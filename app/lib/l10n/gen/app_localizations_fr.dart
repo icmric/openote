@@ -7447,11 +7447,11 @@ class LFr extends L {
   String get cfConnectTitle => 'Connecter votre compte Cloudflare';
 
   @override
-  String get cfMakeKey => 'Créer une clé d’accès';
+  String get cfMakeKey => 'Créer un jeton d’API';
 
   @override
   String get cfMakeKeyBody =>
-      'Cloudflare s’ouvre avec les bonnes autorisations déjà cochées. Choisissez Créer, puis copiez la clé.';
+      'Cloudflare s’ouvre avec les bonnes autorisations déjà cochées. Créez le jeton, puis copiez-le.';
 
   @override
   String get cfOpen => 'Ouvrir Cloudflare';
@@ -7460,7 +7460,7 @@ class LFr extends L {
   String get cfPasteKey => 'Collez-la ici';
 
   @override
-  String get cfKey => 'Clé d’accès';
+  String get cfKey => 'Jeton d’API';
 
   @override
   String cfKeyWorks(String name) {
@@ -7472,7 +7472,7 @@ class LFr extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote utilise la clé pour configurer le serveur et la confie au serveur pour ses propres mises à jour. Elle n’est pas conservée sur cet appareil.';
+      'Openote utilise le jeton pour configurer le serveur et le confie au serveur pour ses propres mises à jour. Il n’est pas conservé sur cet appareil.';
 
   @override
   String get cfFree =>
@@ -7482,7 +7482,7 @@ class LFr extends L {
   String get cfWorkingTitle => 'Configuration de votre serveur';
 
   @override
-  String get cfStepCheck => 'Clé et compte vérifiés';
+  String get cfStepCheck => 'Jeton et compte vérifiés';
 
   @override
   String get cfStepName => 'Vérifié que le nom est libre';
@@ -7506,14 +7506,14 @@ class LFr extends L {
 
   @override
   String get cfErrBadKey =>
-      'Cette clé ne fonctionne pas. Créez-en une nouvelle avec Ouvrir Cloudflare et collez-la à nouveau.';
+      'Ce jeton ne fonctionne pas. Créez-en un nouveau avec Ouvrir Cloudflare et collez-le à nouveau.';
 
   @override
   String get cfErrNoRights =>
-      'Il manque une autorisation à cette clé. Créez-en une nouvelle avec Ouvrir Cloudflare, qui les coche pour vous.';
+      'Il manque une autorisation à ce jeton. Créez-en un nouveau avec Ouvrir Cloudflare, qui les coche pour vous.';
 
   @override
-  String get cfErrNoAccount => 'Cette clé n’accède à aucun compte Cloudflare.';
+  String get cfErrNoAccount => 'Ce jeton n’accède à aucun compte Cloudflare.';
 
   @override
   String get cfErrTaken =>

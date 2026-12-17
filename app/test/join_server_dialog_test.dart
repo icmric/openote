@@ -50,6 +50,46 @@ void main() {
     }
   });
 
+  test('a copied invite pasted whole gives the address and the code, in any '
+      'language, and nothing is guessed', () {
+    final l10n = {
+      'en': 'Join “Year-10 notes” in Openote. Server address: '
+          'https://notes.example.workers.dev Join code: 7HMV-Q2KD',
+      'zh': '在 Openote 中加入“笔记”。服务器地址：https://notes.example.workers.dev 加入代码：7HMV-Q2KD',
+      'fr': 'Rejoignez « Notes » dans Openote. Adresse du serveur : '
+          'https://notes.example.workers.dev Code d’accès : 7HMV-Q2KD',
+    };
+    for (final t in l10n.values) {
+      final got = splitInvite(t)!;
+      expect(got.address, 'https://notes.example.workers.dev');
+      expect(got.code, '7HMV-Q2KD');
+    }
+    // A title that looks like a code makes two: nothing is filled in.
+    expect(
+        splitInvite('Join “ABCD-EFGH” in Openote. Server address: '
+            'https://x.example Join code: 7HMV-Q2KD'),
+        isNull);
+    // Only an address, or a code typed on its own: left as typed.
+    expect(splitInvite('https://x.example'), isNull);
+    expect(splitInvite('7HMV-Q2KD'), isNull);
+    expect(splitInvite('notes.example 7HMV-Q2KD'), isNull);
+  });
+
+  test('a code from Add a device asks for no name only when the server says '
+      'who it joins as', () {
+    ServerLookup look(Map<String, dynamic> extra) =>
+        ServerLookup.fromAnswer('https://x.example',
+            {'scope': 'device', 'org': 'Eric', 'open': true, ...extra});
+    expect(look({'as': 'Eric'}).joinsAs, 'Eric');
+    expect(look({'as': 'Eric'}).isDevice, isTrue);
+    // A recovery code makes a new admin, and an older server does not say:
+    // the name is asked for.
+    expect(look({}).isDevice, isFalse);
+    expect(ServerLookup.fromAnswer('https://x.example',
+            {'scope': 'space', 'org': 'R', 'as': 'Jo', 'open': true}).joinsAs,
+        isNull);
+  });
+
   test('what a code joins is read from the answer, and nothing is guessed', () {
     final f = ServerLookup.fromAnswer('https://x.example', {
       'scope': 'space',

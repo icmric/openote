@@ -299,6 +299,10 @@ describe('devices (05 §6, 04 §5)', () => {
     expect(validate('management', 'signInCode', add.body)).toEqual([]);
     expect(add.body.expires - s.clock.now()).toBe(15 * 60_000);
     expect(add.body.replaces).toBeNull();
+    // The lookup names who the code joins as, so the app asks for no name.
+    const look = await j(await s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: add.body.code }) }));
+    expect(validate('http', 'lookup', look.body)).toEqual([]);
+    expect(look.body).toMatchObject({ scope: 'device', as: 'Ms Patel', open: true });
     const second = await s.device();
     expect((await j(await second.join(add.body.code, 'ignored'))).body).toMatchObject({ state: 'approved', as: 'Ms Patel' });
     expect((await j(await second.signIn())).body.person.name).toBe('Ms Patel');
@@ -409,6 +413,10 @@ describe('recovery (05 §7)', () => {
     expect(ok.status).toBe(201);
     expect(ok.body.recoveryCode).toMatch(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){5}$/);
     expect((await post(recoveryCode)).status).toBe(403); // the old one no longer works
+    // It makes a new admin, so the lookup names nobody and the app asks for a name.
+    const look = await j(await s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: ok.body.code }) }));
+    expect(look.body.scope).toBe('device');
+    expect(look.body.as).toBeUndefined();
     const d = await s.device();
     expect((await j(await d.join(ok.body.code, 'Jo Smith'))).body.state).toBe('approved');
     expect((await j(await d.signIn())).body.person).toMatchObject({ name: 'Jo Smith', role: 'admin' });

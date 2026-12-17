@@ -78,7 +78,10 @@ service the project must run for ever, and it would learn which schools use Open
 ```
 
 `open: false` with `"reason": "paused" | "replaced" | "closed" | "full"` when the code cannot be used
-now. A staff code returns `"scope": "staff"` and no space.
+now. A staff code returns `"scope": "staff"` and no space. A code from Add a device returns
+`"scope": "device"` and `"as": "<the person's name>"`, because it joins as that person and the app
+asks for no name. A recovery code also says `"device"`, with no `as`: it makes a new admin, who
+gives a name (17 Dec 2026).
 
 ### 3.2 Ask to join (*signed*)
 
@@ -175,7 +178,7 @@ presence messages (§8) as well as changes.
 **Server → app:**
 
 ```json
-{"t": "welcome", "epoch": "0198…", "level": "write", "lastPos": 1912, "sendEvery": 2000, "aclVersion": 14,
+{"t": "welcome", "epoch": "0198…", "level": "write", "lastPos": 1912, "sendEvery": 500, "aclVersion": 14,
  "logs": [{"log": "0198…", "device": "0198…", "lastSeq": 412}],
  "people": [{"device": "0198…", "name": "Ms Patel", "role": "lead"}]}
 ```
@@ -215,7 +218,10 @@ is acknowledged with its first position (02 §4.3 rule 2).
 **Server → other apps** (`batch`): the same header without `ref`, `refs` and `digest`, plus `pos` and
 `device`, and the same bytes.
 
-The app sends at most one batch per `sendEvery` milliseconds per notebook. The server raises
+The app sends at most one batch per `sendEvery` milliseconds per notebook: 500 by default, so
+words appear on other screens while they are typed (owner, 17 Dec 2026; servers before then said
+2000). The app sends while someone types, never waiting for a pause, and never faster than 500.
+The server holds each device to five pushes in any two seconds. The server raises
 `sendEvery` (up to 5000) when a notebook is busy and lowers it again, with `{"t": "pace",
 "sendEvery": 5000}` (plan §3, "Busy notebooks slow down gracefully").
 

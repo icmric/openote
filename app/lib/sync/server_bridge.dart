@@ -195,6 +195,16 @@ class ServerBridge implements NotebookBridge {
   Timer? _offlineTimer;
   Timer? _wakeTimer;
   int _sendEvery = 2000;
+
+  /// The server's pace, kept to what the protocol allows: never faster than
+  /// [kFastestSend] (a server may ask for half a second while someone types,
+  /// spec 15 §6.4), never slower than ten seconds. Two seconds until it says.
+  static int _paceFrom(Map<String, dynamic> h) =>
+      (h['sendEvery'] as int? ?? 2000).clamp(kFastestSend, 10000);
+
+  /// The shortest gap between two pushes this app keeps to, whatever a
+  /// server says. Servers allow five pushes in two seconds.
+  static const int kFastestSend = 500;
   Completer<void>? _stopWait;
 
   /// Which run of the connection loop is current: a stop and a quick start
@@ -328,7 +338,7 @@ class ServerBridge implements NotebookBridge {
     switch (f.type) {
       case 'welcome':
         final r = inbox.welcome(h);
-        _sendEvery = (h['sendEvery'] as int? ?? 2000).clamp(2000, 10000);
+        _sendEvery = _paceFrom(h);
         _welcomed = true;
         _offlineTimer?.cancel();
         _set(ServerLinkState.connected);
@@ -359,7 +369,7 @@ class ServerBridge implements NotebookBridge {
         if (state.state == 'deleted') _stopFor(ServerProblemKind.noAccess);
         onChanged?.call();
       case 'pace':
-        _sendEvery = (h['sendEvery'] as int? ?? 2000).clamp(2000, 10000);
+        _sendEvery = _paceFrom(h);
       case 'bye':
         final reason = h['reason'];
         if (reason == 'revoked') _stopFor(ServerProblemKind.noAccess);
@@ -420,6 +430,10 @@ class ServerBridge implements NotebookBridge {
   /// The highest seq of this device's log the server holds.
   int _sent = 0;
   bool _pushing = false;
+
+  /// A push was asked for while one was running: the running one looks once
+  /// more before it stops, so the last words typed are not left behind.
+  bool _pushAgain = false;
   DateTime _lastPush = DateTime.fromMillisecondsSinceEpoch(0);
   int _ref = 0;
   final Map<int, Completer<Map<String, dynamic>>> _pending = {};
@@ -447,7 +461,11 @@ class ServerBridge implements NotebookBridge {
   Future<PushReport> push() async {
     final report = PushReport();
     final ch = _ch;
-    if (ch == null || !_welcomed || _pushing || !canWrite) return report;
+    if (_pushing) {
+      _pushAgain = true;
+      return report;
+    }
+    if (ch == null || !_welcomed || !canWrite) return report;
     if (ownDevice() != serverDevice) {
       _problem = ServerProblemKind.otherId;
       onChanged?.call();
@@ -457,8 +475,13 @@ class ServerBridge implements NotebookBridge {
     final sw = Stopwatch()..start();
     try {
       while (_ch == ch && canWrite) {
+        _pushAgain = false;
         final ops = await _ownAfter(_sent);
-        if (ops.isEmpty) break;
+        if (ops.isEmpty) {
+          // A push asked for since the read began may have saved more.
+          if (_pushAgain) continue;
+          break;
+        }
         if (ops.first.seq != _sent + 1) {
           // A hole in this device's own log after what the server holds:
           // nothing to send that the server would take.

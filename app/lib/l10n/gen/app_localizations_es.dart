@@ -7416,11 +7416,11 @@ class LEs extends L {
   String get cfConnectTitle => 'Conecta tu cuenta de Cloudflare';
 
   @override
-  String get cfMakeKey => 'Crea una clave de acceso';
+  String get cfMakeKey => 'Crea un token de API';
 
   @override
   String get cfMakeKeyBody =>
-      'Cloudflare se abre con los permisos correctos ya marcados. Elige Crear y luego copia la clave.';
+      'Cloudflare se abre con los permisos correctos ya marcados. Crea el token y luego cópialo.';
 
   @override
   String get cfOpen => 'Abrir Cloudflare';
@@ -7429,7 +7429,7 @@ class LEs extends L {
   String get cfPasteKey => 'Pégala aquí';
 
   @override
-  String get cfKey => 'Clave de acceso';
+  String get cfKey => 'Token de API';
 
   @override
   String cfKeyWorks(String name) {
@@ -7441,7 +7441,7 @@ class LEs extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote usa la clave para configurar el servidor y se la da al servidor para sus propias actualizaciones. No se guarda en este dispositivo.';
+      'Openote usa el token para configurar el servidor y se lo da al servidor para sus propias actualizaciones. No se guarda en este dispositivo.';
 
   @override
   String get cfFree =>
@@ -7451,7 +7451,7 @@ class LEs extends L {
   String get cfWorkingTitle => 'Configurando tu servidor';
 
   @override
-  String get cfStepCheck => 'Clave y cuenta comprobadas';
+  String get cfStepCheck => 'Token y cuenta comprobados';
 
   @override
   String get cfStepName => 'Comprobado que el nombre está libre';
@@ -7475,15 +7475,15 @@ class LEs extends L {
 
   @override
   String get cfErrBadKey =>
-      'Esa clave no funciona. Crea una nueva con Abrir Cloudflare y vuelve a pegarla.';
+      'Ese token no funciona. Crea uno nuevo con Abrir Cloudflare y vuelve a pegarlo.';
 
   @override
   String get cfErrNoRights =>
-      'A esa clave le falta un permiso. Crea una nueva con Abrir Cloudflare, que los marca por ti.';
+      'A ese token le falta un permiso. Crea uno nuevo con Abrir Cloudflare, que los marca por ti.';
 
   @override
   String get cfErrNoAccount =>
-      'Esa clave no llega a ninguna cuenta de Cloudflare.';
+      'Ese token no llega a ninguna cuenta de Cloudflare.';
 
   @override
   String get cfErrTaken =>

@@ -29,12 +29,32 @@ JoinState _joinState(String s) => switch (s) {
 
 /// What a join code joins, asked before anything is sent (spec 15 §5.1), so
 /// the person sees the class's name before they give theirs.
+/// The address and the code out of a copied invite (Share ▸ Copy), so the
+/// whole message can be pasted into either box. It is read by shape, not by
+/// words, so it works in every language: one web address, and one code of
+/// two groups of four from the code alphabet (spec 15 §5.1). Anything else,
+/// or more than one of either, is left as typed: null.
+({String address, String code})? splitInvite(String text) {
+  if (!text.contains(RegExp(r'\s'))) return null;
+  final urls = RegExp(r'https?://[^\s]+').allMatches(text).toList();
+  if (urls.length != 1) return null;
+  final address =
+      urls.single.group(0)!.replaceFirst(RegExp(r'[.,;:!?)\]”"’»。，]+$'), '');
+  final rest = text.replaceRange(urls.single.start, urls.single.end, ' ');
+  final codes = RegExp(r'(?<![A-Za-z0-9])[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}(?![A-Za-z0-9])')
+      .allMatches(rest)
+      .toList();
+  if (codes.length != 1) return null;
+  return (address: address, code: codes.single.group(0)!);
+}
+
 class ServerLookup {
   /// From the server's answer to a lookup (spec 15 §5.1).
   ServerLookup.fromAnswer(this.origin, Map<String, dynamic> j)
       : orgName = j['org'] as String? ?? '',
         isSpace = j['scope'] == 'space',
         isNotebook = j['scope'] == 'notebook',
+        joinsAs = j['scope'] == 'device' ? j['as'] as String? : null,
         needsApproval = j['mode'] == 'approve',
         level = j['level'] == 'write' ? 'write' : 'read',
         title = (j['space'] is Map ? (j['space'] as Map)['name'] : null)
@@ -65,6 +85,12 @@ class ServerLookup {
   /// One notebook someone shared (docs/server/14 §3.2): [title] is the
   /// notebook's, [approver] its owner, [level] what the code gives.
   final bool isNotebook;
+
+  /// Who a code from Add a device joins as: the person who made it, so there
+  /// is no name to ask for. Null for any other code, for a recovery code
+  /// (which makes a new admin) and from a server too old to say.
+  final String? joinsAs;
+  bool get isDevice => joinsAs != null;
 
   /// `read` or `write`, for a notebook code.
   final String level;
@@ -298,7 +324,9 @@ class ServerAccount {
         email: email,
         withSession: again);
     account
-      ..name = name
+      // A code from Add a device joins as the person who made it, and the
+      // server says who that is: the name typed (if any) is not theirs.
+      ..name = answer['as'] as String? ?? name
       ..request = answer['request'] as String?
       ..state = again && answer['state'] != 'approved'
           ? JoinState.approved // still a member while the new space waits

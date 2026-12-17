@@ -53,7 +53,7 @@
         },
         "sendEvery": {
           "type": "integer",
-          "minimum": 2000,
+          "minimum": 500,
           "maximum": 10000
         },
         "logs": {
@@ -469,7 +469,7 @@
         },
         "sendEvery": {
           "type": "integer",
-          "minimum": 2000,
+          "minimum": 500,
           "maximum": 10000
         }
       },

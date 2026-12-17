@@ -115,12 +115,22 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     // A server already joined is offered, so the address is typed once.
     final known = widget.app.serverAccounts();
     if (known.isNotEmpty) _address.text = known.last.origin;
+    // And the name given there, so it is typed once too.
+    _name.text = widget.app.serverPersonName;
     final found = widget.debugFound;
     if (found != null) {
       _found = found;
       _step = widget.debugWaiting ? _Step.waiting : _Step.details;
       _askedAt = DateTime(2026, 12, 5, 9, 2);
     }
+  }
+
+  /// The whole copied invite pasted into either box fills in both.
+  void _pasted(String text) {
+    final got = splitInvite(text);
+    if (got == null) return;
+    _address.text = got.address;
+    _code.text = got.code;
   }
 
   @override
@@ -167,7 +177,11 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         final a = await widget.app.joinServer(
             address: found.origin,
             code: _code.text,
-            name: _name.text.trim(),
+            // A device code joins as its maker; the server needs some name
+            // and keeps the maker's, so this device's own name goes.
+            name: found.isDevice
+                ? widget.app.thisComputerName
+                : _name.text.trim(),
             memberId: found.needsMemberId ? _member.text.trim() : null,
             email: found.needsEmail ? _email.text.trim() : null,
             waitingFor: found.isSpace
@@ -264,6 +278,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                 helperText: l.serverAddressHelp,
                 // stays-english: an example address
                 hintText: 'notes.school.example'),
+            onChanged: _pasted,
           ),
           const SizedBox(height: 16),
           TextField(
@@ -277,6 +292,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                 isDense: true,
                 labelText: l.serverCode,
                 helperText: l.serverCodeHelp),
+            onChanged: _pasted,
             onSubmitted: (_) => _busy ? null : _next(),
           ),
           error(),
@@ -322,15 +338,18 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                   ]),
             ),
           ]),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _name,
-            enabled: !_busy,
-            autofocus: true,
-            decoration:
-                InputDecoration(isDense: true, labelText: l.serverYourName),
-            onChanged: (_) => setState(() {}),
-          ),
+          // Add a device: the server already knows who this is.
+          if (!found.isDevice) ...[
+            const SizedBox(height: 16),
+            TextField(
+              controller: _name,
+              enabled: !_busy,
+              autofocus: true,
+              decoration:
+                  InputDecoration(isDense: true, labelText: l.serverYourName),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
           if (found.needsMemberId) ...[
             const SizedBox(height: 16),
             TextField(
@@ -388,7 +407,10 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                       }),
               child: Text(l.commonBack)),
           FilledButton(
-              onPressed: _busy || _name.text.trim().isEmpty ? null : _ask,
+              onPressed:
+                  _busy || (!found.isDevice && _name.text.trim().isEmpty)
+                      ? null
+                      : _ask,
               child:
                   Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
         ];
