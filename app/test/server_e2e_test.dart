@@ -406,6 +406,15 @@ void main() {
     expect(await d.addServerNotebooks(accD), 1);
     expect(accD.person, accA.person);
 
+    // Kim bins the notebook while it is open: its connection closes with it.
+    // It went on running, and writing what arrived into a notebook no longer
+    // shown (review of 1.0.4).
+    await b.createNotebook('Spare'); // the last notebook cannot be binned
+    await b.selectNotebook(nbB);
+    await _until(() => b.serverLinkState(nbB) == ServerLinkState.connected);
+    expect(await b.deleteNotebook(nbB), isTrue);
+    expect(b.serverLinkState(nbB), ServerLinkState.idle);
+
     // Lou forgets the server: the notebook stays on her device as an
     // ordinary one, every page still there (docs/server/15 B1).
     final dirC = c.notebookLogDir(nbC)!;
