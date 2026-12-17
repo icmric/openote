@@ -289,12 +289,15 @@ const openoteMarker = {
 
 /// Letters a workers.dev subdomain may hold.
 String subdomainFrom(String accountName, Random r) {
+  // Cloudflare names a new account after its email address. The address is
+  // shared with everyone invited, so the email never goes into it.
   var s = accountName
+      .replaceAll(RegExp(r'\S*@\S*'), ' ')
       .toLowerCase()
       .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
   if (s.length > 40) s = s.substring(0, 40).replaceAll(RegExp(r'-+$'), '');
-  if (s.isEmpty) s = 'openote';
+  if (s.isEmpty || s == 'account') s = 'openote';
   return '$s-${r.nextInt(9000) + 1000}';
 }
 
@@ -433,8 +436,17 @@ class CloudflareSetup {
               'CF_TOKEN': api.key,
             };
           }
-          await api.upload(a.id, name, module,
-              workerMetadata(oldTag: _migrationTag, secrets: secrets));
+          try {
+            await api.upload(a.id, name, module,
+                workerMetadata(oldTag: _migrationTag, secrets: secrets));
+          } catch (_) {
+            // An upload that timed out may still have landed. Look at the
+            // Worker again on the next try: one there now is ours, with its
+            // migrations, and is updated rather than made again (which
+            // Cloudflare refuses, every time).
+            done.remove(CloudflareStep.name);
+            rethrow;
+          }
           _ours = true;
         case CloudflareStep.address:
           final sub = await api.subdomain(a.id) ??
