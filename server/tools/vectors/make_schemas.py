@@ -71,7 +71,7 @@ http={
  "lookupRequest":{"oneOf":[obj({"code":c("shortCode")}),obj({"token":c("linkToken")})]},
  "lookup":obj({"scope":{"enum":["staff","space","device"]},"org":c("name"),
    "space":obj({"name":c("name"),"color":c("color"),"leads":{"type":"array","maxItems":20,"items":c("name")}}),
-   "mode":{"enum":["approve","open"]},"open":{"type":"boolean"},"reason":{"enum":["paused","replaced","closed","full","expired"]},
+   "mode":{"enum":["approve","open"]},"open":{"type":"boolean"},"as":c("name"),"reason":{"enum":["paused","replaced","closed","full","expired"]},
    "needs":obj({"memberId":{"anyOf":[{"type":"null"},obj({"pattern":c("text"),"example":c("text")})]},"email":{"type":"boolean"}})},["scope","org","open"]),
  "joinRequest":{"allOf":[obj({"code":c("shortCode"),"token":c("linkToken"),"device":c("deviceId"),"publicKey":c("key32"),"boxKey":{"anyOf":[c("key32"),{"type":"null"}]},
    "name":c("name"),"memberId":{"anyOf":[{"type":"string","maxLength":64},{"type":"null"}]},"email":{"anyOf":[{"type":"string","maxLength":254},{"type":"null"}]},"platform":c("platform"),"appVersion":c("version")},
@@ -93,7 +93,7 @@ L=lambda n: h(n)
 nb={"anyOf":[c("b64url"),{"type":"null"}]}
 live={
  "hello":msg("hello",{"have":c("pos"),"epoch":{"anyOf":[c("text"),{"type":"null"}]},"live":{"type":"boolean"}}),
- "welcome":msg("welcome",{"epoch":c("text"),"level":c("level"),"state":c("notebookState"),"lastPos":c("pos"),"sendEvery":{"type":"integer","minimum":2000,"maximum":10000},
+ "welcome":msg("welcome",{"epoch":c("text"),"level":c("level"),"state":c("notebookState"),"lastPos":c("pos"),"sendEvery":{"type":"integer","minimum":500,"maximum":10000},
    "logs":{"type":"array","maxItems":100000,"items":obj({"log":c("logId"),"device":c("deviceId"),"lastSeq":c("count"),"retired":{"type":"boolean"}})},
    "people":{"type":"array","maxItems":100000,"items":obj({"device":c("deviceId"),"name":c("name"),"role":c("spaceRole")})},
    "devices":{"type":"array","maxItems":100000,"items":obj({"device":c("deviceId"),"pos":c("pos")})}}),
@@ -110,7 +110,7 @@ live={
  "access":msg("access",{"level":{"enum":["read","write","manage","none"]}}),
  "state":msg("state",{"state":c("notebookState")}),
  "logWithdrawn":msg("log.withdrawn",{"log":c("logId")}),
- "pace":msg("pace",{"sendEvery":{"type":"integer","minimum":2000,"maximum":10000}}),
+ "pace":msg("pace",{"sendEvery":{"type":"integer","minimum":500,"maximum":10000}}),
  "hereUp":msg("here",{"page":c("uuid"),"box":{"anyOf":[c("uuid"),{"type":"null"}]},"x":{"type":"number","minimum":0,"maximum":1},"y":{"type":"number","minimum":0,"maximum":1},"sharing":{"type":"boolean"}}),
  "hereDown":msg("here",{"device":c("deviceId"),"page":c("uuid"),"box":{"anyOf":[c("uuid"),{"type":"null"}]},"x":{"type":"number","minimum":0,"maximum":1},"y":{"type":"number","minimum":0,"maximum":1},"sharing":{"type":"boolean"}}),
  "gone":msg("gone",{"device":c("deviceId")}),
