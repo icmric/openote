@@ -341,6 +341,13 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
     const r = sql.one<JoinRow>(Q.joinGet, requestId);
     if (!r || r.state !== 'pending') fail('not_found', 'no pending request');
     const code = sql.one<CodeRow>(Q.codeGet, r!.code_id)!;
+    // A device or admin code lets in one device, and only while it is open: two devices that both
+    // asked with it at the device limit must not both get in, and a 15-minute code must not be
+    // confirmed days later. (A request on another kind of code is the approver's choice.)
+    if (code.scope === 'device' || code.scope === 'admin') {
+      const why = closedReason(a, code);
+      if (why) fail('code_closed', why, { reason: why });
+    }
     let person: PersonRow;
     if (r!.as_person) {
       person = sql.one<PersonRow>(Q.personGet, r!.as_person)!;
