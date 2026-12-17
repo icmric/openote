@@ -17,10 +17,11 @@ library;
 // OPENOTE_SESSION_KEY (see its README), then run as above.
 //
 // A server is set up once, so each test needs its own fresh server: run one
-// at a time with --plain-name "set up, join", --plain-name "moves to" and
-// --plain-name "built into the app". Run the last against the bundle in
-// app/assets/server (wrangler dev with that file as main, no bundling), so
-// what Set up on Cloudflare uploads is what is tested.
+// at a time with --plain-name "set up, join", --plain-name "moves to",
+// --plain-name "same box" and --plain-name "built into the app". Run the
+// last against the bundle in app/assets/server (wrangler dev with that file
+// as main, no bundling), so what Set up on Cloudflare uploads is what is
+// tested.
 //
 // Temp workspaces only, a test key store, a local server with throwaway data.
 // Never a real notebook, a cloud folder or a real Cloudflare account.
@@ -425,5 +426,72 @@ void main() {
     expect(c.notebookLogDir(nbC), dirC);
     expect(repos['C']!.readPage(nbC, pageId).blocks.map((x) => x.id),
         contains('t1'));
+  }, skip: skip);
+
+  test(
+      'two people type in the same box at once and both end with the same '
+      'words', () async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    await a.createNotebook('Shared');
+    await a.addSection(nameIt: false);
+    final nb = a.notebookId!;
+    final pageId = a.pageId!;
+    a.blocks = [
+      Block(
+          id: 't1', type: BlockType.text, x: 0, y: 0, content: {'text': 'one'}),
+    ];
+    a.markDirty();
+    await a.flushSave();
+    expect(await a.moveNotebookToServer(nb, accA), isNull);
+    final st = ServerNotebookState.load(a.notebookLogDir(nb)!);
+    final code = await accA.manage(
+        'POST', '/api/v1/notebooks/${st.notebook}/codes',
+        body: {'level': 'write', 'mode': 'open'});
+    final b = await device('B');
+    final accB = await b.joinServer(
+        address: _server!, code: code['short'] as String, name: 'Kim');
+    expect(await b.addServerNotebooks(accB), 1);
+    final nbB =
+        repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
+    await a.selectNotebook(nb);
+    await b.selectNotebook(nbB);
+    await a.selectPage(pageId);
+    await b.selectPage(pageId);
+    await _until(() =>
+        a.serverLinkState(nb) == ServerLinkState.connected &&
+        b.serverLinkState(nbB) == ServerLinkState.connected);
+
+    // The one whose words lose puts the two together when the other's
+    // arrive. That was written but not sent until its next edit, and the
+    // other device kept only its own words (review of 1.0.4).
+    Block typed(Block x, String text) => x.id == 't1'
+        ? Block(
+            id: 't1', type: BlockType.text, x: 0, y: 0, content: {'text': text})
+        : x;
+    a.blocks = [for (final x in a.blocks) typed(x, 'one plus A')];
+    a.markDirty();
+    b.blocks = [for (final x in b.blocks) typed(x, 'one plus B')];
+    b.markDirty();
+    await a.flushSave();
+    await b.flushSave();
+    String t1(String who, String n) => repos[who]!
+        .readPage(n, pageId)
+        .blocks
+        .firstWhere((x) => x.id == 't1')
+        .content['text'] as String;
+    await _until(() =>
+        t1('A', nb) == t1('B', nbB) &&
+        t1('A', nb).contains('A') &&
+        t1('A', nb).contains('B'));
   }, skip: skip);
 }
