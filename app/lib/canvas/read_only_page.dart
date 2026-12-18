@@ -90,6 +90,7 @@ class ReadOnlyBar extends StatelessWidget {
       ReadOnlyWhy.viewOnly => l.readOnlyViewOnly,
       ReadOnlyWhy.noAccess => l.serverWhyNoAccess,
       ReadOnlyWhy.takenOver => l.serverWhyTakenOver,
+      ReadOnlyWhy.movedHere => l.serverWhyMovedHere,
       ReadOnlyWhy.otherId => l.serverWhyOtherId,
       ReadOnlyWhy.other => l.readOnlyOther,
     };

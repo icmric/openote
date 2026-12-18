@@ -7130,6 +7130,10 @@ class LPt extends L {
       'Outra cópia do Openote está a usar o lugar deste dispositivo no servidor.';
 
   @override
+  String get serverWhyMovedHere =>
+      'Este bloco de notas foi movido para aqui a partir de uma pasta na nuvem. Este dispositivo pode lê-lo aqui, e as suas alterações anteriores ficam nessa pasta.';
+
+  @override
   String get serverWhyOtherId => 'Este dispositivo mudou desde que entrou.';
 
   @override

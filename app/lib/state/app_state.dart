@@ -386,6 +386,10 @@ enum ReadOnlyWhy {
   /// Another copy of Openote is using this device's place on the server.
   takenOver,
 
+  /// It moved to the server from a cloud folder this device wrote in, and
+  /// this device cannot carry on its earlier edits there.
+  movedHere,
+
   /// This device changed since it joined.
   otherId,
 
@@ -1658,7 +1662,45 @@ class AppState extends ChangeNotifier
         _invalidateSyncStatus();
         notifyListeners();
       },
+      holdOwnLog: () => _holdOwnLog(nb),
+      releaseOwnLog: (seq) => _releaseOwnLog(nb, seq),
     );
+  }
+
+  /// **This device's own log, written in from the server** (a notebook moved
+  /// there from a cloud folder this device had written in; see
+  /// `ServerInbox.adopting`). Nothing may append to that log meanwhile, so no
+  /// recorder is open on it, exactly as during an import. Refused when the
+  /// open recorder has written anything, or an import holds the files.
+  bool _holdOwnLog(String nb) {
+    if (_disposed || _importingNotebooks.contains(nb)) return false;
+    final r = _recorders[nb];
+    if (r != null && r.lastWritten.seq > 0) return false;
+    _importingNotebooks.add(nb);
+    _recorders.remove(nb);
+    return true;
+  }
+
+  /// The log now ends at [seq]: remember that, as an import does, so the
+  /// next recorder does not take the new lines for another writer's; open it
+  /// again; and have the next pull write what those lines changed into the
+  /// container, which never had them.
+  Future<void> _releaseOwnLog(String nb, int seq) async {
+    rememberImportedSeq(nb, seq);
+    // A replay that started before the hold read the log as it was: let it
+    // finish and be thrown away (it lost the race while the hold stood).
+    final inFlight = _recorderWarms[nb];
+    if (inFlight != null) {
+      try {
+        await inFlight;
+      } on Object catch (_) {}
+    }
+    _importingNotebooks.remove(nb);
+    _recorders.remove(nb);
+    _invalidateSyncStatus();
+    if (_disposed) return;
+    final r = await warmRecorder(nb);
+    r?.ownLogArrived();
   }
 
   /// Keep a live connection for the open server notebook only: one socket per
@@ -3775,7 +3817,7 @@ class AppState extends ChangeNotifier
         // Pages can be behind with nothing new to read: the replay at open
         // folded ops the container never received (a pull that failed, or
         // one cut short by the app closing).
-        if (pending.isEmpty && r.containerBehind.isEmpty) {
+        if (pending.isEmpty && r.containerBehind.isEmpty && !r.treeBehind) {
           _purgeWhatWaited(nb, r);
           continue;
         }
@@ -4008,7 +4050,10 @@ class AppState extends ChangeNotifier
       // joined from a git URL has no container to copy — the log IS the
       // notebook — so its very first pull creates every node and every page at
       // once, and the order stops being an implementation detail.
-      final treeChanged = changed.treeChanged || repaired;
+      // `treeBehind`: this device's own log was written in from the server
+      // (a notebook moved there from a cloud folder) and its tree has not
+      // reached the container yet.
+      final treeChanged = changed.treeChanged || repaired || r.treeBehind;
       if (treeChanged) {
         // PARENTS BEFORE CHILDREN. `nodes.parent_id` is a self-referencing
         // foreign key, so a page written before its section fails the same way
@@ -4194,6 +4239,7 @@ class AppState extends ChangeNotifier
             }
           });
         });
+        r.treeBehind = false;
       }
     } finally {
       final gate = _applyingPull;
@@ -15959,6 +16005,8 @@ class AppState extends ChangeNotifier
           return ReadOnlyWhy.noAccess;
         case ServerProblemKind.takenOver:
           return ReadOnlyWhy.takenOver;
+        case ServerProblemKind.movedHere:
+          return ReadOnlyWhy.movedHere;
         case ServerProblemKind.otherId:
           return ReadOnlyWhy.otherId;
         default:

@@ -10811,6 +10811,12 @@ abstract class L {
   /// **'Another copy of Openote is using this device’s place on the server.'**
   String get serverWhyTakenOver;
 
+  /// Why a server notebook is read-only on this device: it was moved to the server from a cloud folder, and the server cannot let this device carry on its own earlier edits there.
+  ///
+  /// In en, this message translates to:
+  /// **'This notebook moved here from a cloud folder. This device can read it here, and its earlier edits stay in that folder.'**
+  String get serverWhyMovedHere;
+
   /// Reason: this device’s identity changed since it joined.
   ///
   /// In en, this message translates to:

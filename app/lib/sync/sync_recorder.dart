@@ -1258,6 +1258,31 @@ class SyncRecorder {
   /// asks it whether the copy it would read is behind.
   final Set<String> containerBehind = {};
 
+  /// The tree in [state] has changes the container has not had: the next
+  /// pull writes the whole tree, as it does after another device's tree ops.
+  bool treeBehind = false;
+
+  /// This device's own log was written from elsewhere (a server's copy of
+  /// it, for a notebook moved there from a cloud folder) while no recorder
+  /// was open: the replay at open folded it, but the container never had
+  /// it, which for every other own op it can assume. The pages those ops
+  /// touch are behind, and so is the tree.
+  void ownLogArrived() {
+    var tree = false;
+    for (final op in store.readDevice(device.id)) {
+      for (final k in keysOf(op)) {
+        if (k.startsWith('page:')) containerBehind.add(k.substring(5));
+      }
+      if (op.kind == OpKind.nodeUpsert ||
+          op.kind == OpKind.nodeDelete ||
+          op.kind == OpKind.nodeRestore ||
+          op.kind == OpKind.nodePurge) {
+        tree = true;
+      }
+    }
+    if (tree) treeBehind = true;
+  }
+
   /// The pull has written [state]'s copy of [pages] into the container.
   void wroteThrough(Iterable<String> pages) => containerBehind.removeAll(pages);
 

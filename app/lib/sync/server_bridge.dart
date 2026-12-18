@@ -110,6 +110,11 @@ enum ServerProblemKind {
   /// This app is too old for the server.
   update,
 
+  /// The notebook moved here from a cloud folder this device had written in,
+  /// and the server holds this device's earlier edits in a way it cannot
+  /// carry on (imported by someone else, or with a gap): read-only here.
+  movedHere,
+
   /// The server moved.
   moved,
 
@@ -126,6 +131,8 @@ class ServerBridge implements NotebookBridge {
     required this.ownDevice,
     this.onArrived,
     this.onChanged,
+    this.holdOwnLog,
+    this.releaseOwnLog,
     @visibleForTesting Duration Function(int attempt, int? retryAfter)? wait,
     @visibleForTesting Duration ackTimeout = const Duration(seconds: 30),
   })  : inbox = ServerInbox(logDirPath, self: serverDevice),
@@ -150,6 +157,16 @@ class ServerBridge implements NotebookBridge {
 
   /// The connection's state or [problem] changed.
   final void Function()? onChanged;
+
+  /// Stop the app writing this device's log (no recorder open on it), so
+  /// the server's imported copy can be written in as this device's own.
+  /// Returns false when that is not safe now: something was written here.
+  /// Without it, an imported copy is never taken over.
+  final bool Function()? holdOwnLog;
+
+  /// Let the app write this device's log again: it now ends at [seq], and
+  /// what came from the server is not in the notebook's pages yet.
+  final Future<void> Function(int seq)? releaseOwnLog;
 
   final ServerInbox inbox;
   final Duration Function(int attempt, int? retryAfter) _wait;
@@ -183,6 +200,7 @@ class ServerBridge implements NotebookBridge {
       state.state == 'deleted' ||
       (state.state == 'paused' && state.level != 'manage') ||
       _problem == ServerProblemKind.takenOver ||
+      _problem == ServerProblemKind.movedHere ||
       _problem == ServerProblemKind.otherId ||
       _problem == ServerProblemKind.noAccess;
 
@@ -228,6 +246,8 @@ class ServerBridge implements NotebookBridge {
   Future<void> stop() async {
     _running = false;
     _gen++;
+    _adoptCutShort();
+    unawaited(_release(store.lastSeq(serverDevice)));
     final w = _stopWait;
     if (w != null && !w.isCompleted) w.complete();
     _offlineTimer?.cancel();
@@ -283,6 +303,7 @@ class ServerBridge implements NotebookBridge {
           final r = await _onMessage(f);
           if (r != null) retryAfter = r;
         }
+        _adoptCutShort();
         _ch = null;
         _failPending();
         switch (ch.closeCode) {
@@ -375,6 +396,7 @@ class ServerBridge implements NotebookBridge {
       case 'device':
         if (inbox.device(h)) _wakeSoon();
       case 'caughtUp':
+        if (inbox.adopting) await _adoptDone();
         inbox.caughtUp();
         _wake();
         final c = _caughtUp;
@@ -437,19 +459,104 @@ class ServerBridge implements NotebookBridge {
     _wakeTimer = Timer(const Duration(milliseconds: 300), _wake);
   }
 
+  /// The seq this device's own log should reach from the server's imported
+  /// copy, while [ServerInbox.adopting].
+  int _adoptTo = 0;
+
   void _afterWelcome(WelcomeResult r) {
     final local = store.lastSeq(serverDevice);
+    if (r.serverSeq > local && _mayAdopt(r, local)) {
+      // **A notebook moved here from a cloud folder** this device had written
+      // in: the server holds this device's earlier edits as imported, and
+      // lets it carry that log on. Written in as this device's own, checked
+      // op by op, before anything is typed (read-only until then).
+      if (state.have > 0) {
+        // Its batches went by unwritten: read everything again (the rest is
+        // skipped as already here). Nothing more from this connection.
+        inbox.restartFromZero();
+        unawaited(_ch?.close(4000));
+      } else {
+        inbox.startAdopting();
+        _adoptTo = r.serverSeq;
+      }
+      _problem = ServerProblemKind.takenOver;
+      onChanged?.call();
+      _sent = r.serverSeq;
+      return;
+    }
     if (r.serverSeq > local) {
       // The server holds more of this device's log than this device does:
-      // another install writes under this id, or this one lost its log.
-      // Sending more would interleave two writers in one log.
-      _problem = ServerProblemKind.takenOver;
+      // another install writes under this id, or this one lost its log, or
+      // it came in with a notebook moved from a cloud folder. Sending more
+      // would interleave two writers in one log.
+      _problem = inbox.selfImported
+          ? ServerProblemKind.movedHere
+          : ServerProblemKind.takenOver;
       onChanged?.call();
     }
     _sent = r.serverSeq;
     state.sent = r.serverSeq;
     state.save();
     unawaited(push());
+  }
+
+  /// Whether this device's own log may be written from the server's
+  /// imported copy now: the server allows it, everything here came that way
+  /// (nothing typed), it has not stopped at a gap before, and the app's
+  /// recorder is held off it.
+  bool _mayAdopt(WelcomeResult r, int local) {
+    if (!r.carryOn || state.adopted < 0 || local != state.adopted) return false;
+    if (holdOwnLog == null || releaseOwnLog == null) return false;
+    if (ownDevice() != serverDevice) return false;
+    if (_holding) return true;
+    if (!holdOwnLog!()) return false;
+    _holding = true;
+    return true;
+  }
+
+  /// [holdOwnLog] said yes and [releaseOwnLog] has not been called yet.
+  bool _holding = false;
+
+  /// The first catch-up of an adopting connection is in: carry on if this
+  /// device's log is all here, or stay read-only for good if not.
+  Future<void> _adoptDone() async {
+    inbox.adopting = false;
+    final got = store.lastSeq(serverDevice);
+    final whole = !inbox.adoptHeld && got == _adoptTo;
+    state.adopted = whole ? got : -1;
+    if (whole) state.sent = got;
+    state.save();
+    await _release(got);
+    if (whole) {
+      _problem = null;
+      onChanged?.call();
+      unawaited(push());
+    } else {
+      debugPrint('[openote/server] own log stopped at $got of $_adoptTo');
+      _problem = ServerProblemKind.movedHere;
+      onChanged?.call();
+    }
+  }
+
+  Future<void> _release(int seq) async {
+    if (!_holding) return;
+    _holding = false;
+    try {
+      await releaseOwnLog?.call(seq);
+    } on Object catch (e) {
+      debugPrint('[openote/server] after writing in this device\'s log: $e');
+    }
+  }
+
+  /// A connection that ended part way through [ServerInbox.adopting]: what
+  /// came in is this device's and stays; the next connection goes on from it.
+  void _adoptCutShort() {
+    if (!inbox.adopting) return;
+    inbox.adopting = false;
+    if (!inbox.adoptHeld) {
+      state.adopted = store.lastSeq(serverDevice);
+      state.save();
+    }
   }
 
   // ── Sending ───────────────────────────────────────────────────────────────

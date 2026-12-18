@@ -7146,6 +7146,10 @@ class LIt extends L {
       'Un’altra copia di Openote usa il posto di questo dispositivo sul server.';
 
   @override
+  String get serverWhyMovedHere =>
+      'Questo blocco note è stato spostato qui da una cartella cloud. Questo dispositivo può leggerlo qui, e le sue modifiche precedenti restano in quella cartella.';
+
+  @override
   String get serverWhyOtherId =>
       'Questo dispositivo è cambiato da quando si è unito.';
 

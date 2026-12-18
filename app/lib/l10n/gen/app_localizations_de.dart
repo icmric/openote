@@ -7160,6 +7160,10 @@ class LDe extends L {
       'Eine andere Openote-Installation nutzt den Platz dieses Geräts auf dem Server.';
 
   @override
+  String get serverWhyMovedHere =>
+      'Dieses Notizbuch wurde aus einem Cloud-Ordner hierher verschoben. Dieses Gerät kann es hier lesen, und seine früheren Änderungen bleiben in diesem Ordner.';
+
+  @override
   String get serverWhyOtherId =>
       'Dieses Gerät hat sich seit dem Beitritt verändert.';
 

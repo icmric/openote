@@ -72,6 +72,12 @@ class _FakeServer implements ServerLink {
   int closeWith = 0;
   int sendEvery = 2000;
 
+  /// This device's log came in with a notebook moved from a cloud folder.
+  bool selfImported = false;
+
+  /// ... and the server lets this device carry it on.
+  bool carryOn = false;
+
   @override
   Future<void> ensureSession() async {}
   void Function()? onDrop;
@@ -99,7 +105,14 @@ class _FakeServer implements ServerLink {
       'lastPos': 100,
       'sendEvery': sendEvery,
       'logs': [
-        {'log': _me, 'device': _me, 'lastSeq': lastSeq, 'retired': false}
+        {
+          'log': _me,
+          'device': _me,
+          'lastSeq': lastSeq,
+          'retired': false,
+          if (selfImported) 'imported': true,
+          if (carryOn) 'carryOn': true,
+        }
       ],
       'people': [],
     });
@@ -171,13 +184,19 @@ void main() {
   late int arrived;
   ServerBridge? bridge;
 
-  ServerBridge make({String own = _me}) => bridge = ServerBridge(
+  ServerBridge make(
+          {String own = _me,
+          bool Function()? hold,
+          Future<void> Function(int seq)? release}) =>
+      bridge = ServerBridge(
         link: server,
         notebook: _nb,
         logDirPath: dir.path,
         serverDevice: _me,
         ownDevice: () => own,
         onArrived: () => arrived++,
+        holdOwnLog: hold,
+        releaseOwnLog: release,
         wait: (_, __) => const Duration(milliseconds: 1),
         ackTimeout: const Duration(seconds: 2),
       );
@@ -427,5 +446,115 @@ void main() {
     expect(b.problem, isNull);
     expect(b.linkState, isNot(ServerLinkState.stopped));
     expect(b.readOnly, isFalse);
+  });
+
+  group('a notebook moved here from a cloud folder this device wrote in', () {
+    late int holds;
+    late List<int> released;
+    late bool holdSays;
+    ServerBridge carryOn() => make(hold: () {
+          holds++;
+          return holdSays;
+        }, release: (seq) async {
+          released.add(seq);
+        });
+    setUp(() {
+      holds = 0;
+      released = [];
+      holdSays = true;
+      server.selfImported = true;
+      server.carryOn = true;
+      server.lastSeq = 4;
+    });
+
+    test('its earlier edits are written in as its own, and it carries on',
+        () async {
+      server.catchUp = [_batch(1, _me, 1, 3), _batch(2, _me, 4, 4)];
+      final b = carryOn();
+      await b.pull();
+      await _until(() => released.isNotEmpty);
+      expect(holds, 1);
+      expect(released, [4]);
+      expect(store().lastSeq(_me), 4);
+      expect(b.problem, isNull);
+      expect(b.state.adopted, 4);
+      // The lines are the server's, byte for byte.
+      expect(store().readDevice(_me).map((o) => o.seq), [1, 2, 3, 4]);
+      // Typed here: seq 5 goes up.
+      store().appendLines(_me, [_line(_me, 5)]);
+      await b.push();
+      await _until(() => server.lastSeq == 5);
+      expect(server.pushes.single.h['firstSeq'], 5);
+    });
+
+    test('a gap in it: read-only with the moved banner, and nothing is sent',
+        () async {
+      server.catchUp = [_batch(1, _me, 1, 2), _batch(2, _me, 4, 4)];
+      final b = carryOn();
+      await b.pull();
+      await _until(() => released.isNotEmpty);
+      expect(store().lastSeq(_me), 2);
+      expect(b.problem, ServerProblemKind.movedHere);
+      expect(b.state.adopted, -1);
+      expect(b.canWrite, isFalse);
+      await b.push();
+      expect(server.pushes, isEmpty);
+    });
+
+    test('something already typed here: not written over', () async {
+      store().appendLines(_me, [_line(_me, 1)]);
+      server.catchUp = [_batch(1, _me, 1, 4)];
+      final b = carryOn();
+      await b.pull();
+      expect(holds, 0);
+      expect(b.problem, ServerProblemKind.movedHere);
+      expect(store().lastSeq(_me), 1);
+      expect(server.pushes, isEmpty);
+    });
+
+    test('the app cannot hold its recorder off: read-only, moved banner',
+        () async {
+      holdSays = false;
+      server.catchUp = [_batch(1, _me, 1, 4)];
+      final b = carryOn();
+      await b.pull();
+      expect(holds, 1);
+      expect(released, isEmpty);
+      expect(b.problem, ServerProblemKind.movedHere);
+      expect(store().lastSeq(_me), 0);
+    });
+
+    test('the server not allowing it: moved banner; not imported: taken over',
+        () async {
+      server.carryOn = false;
+      final b = carryOn();
+      await b.pull();
+      expect(holds, 0);
+      expect(b.problem, ServerProblemKind.movedHere);
+      await b.stop();
+      bridge = null;
+      server.selfImported = false;
+      final b2 = carryOn();
+      await b2.pull();
+      expect(b2.problem, ServerProblemKind.takenOver);
+      expect(holds, 0);
+    });
+
+    test('already past some of it: reads everything again, then carries on',
+        () async {
+      ServerNotebookState.load(dir.path)
+        ..epoch = 'e1'
+        ..have = 2
+        ..save();
+      server.catchUp = [_batch(1, _me, 1, 3), _batch(2, _me, 4, 4)];
+      final b = carryOn();
+      await b.pull();
+      await _until(() => released.isNotEmpty, tries: 2000);
+      expect(server.hellos.length, greaterThanOrEqualTo(2));
+      expect(server.hellos.last['have'] ?? 0, 0);
+      expect(released, [4]);
+      expect(store().lastSeq(_me), 4);
+      expect(b.problem, isNull);
+    });
   });
 }

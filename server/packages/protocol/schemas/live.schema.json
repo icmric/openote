@@ -76,6 +76,9 @@
               },
               "imported": {
                 "type": "boolean"
+              },
+              "carryOn": {
+                "type": "boolean"
               }
             },
             "required": [

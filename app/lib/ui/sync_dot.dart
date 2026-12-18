@@ -86,6 +86,7 @@ String serverTooltip(AppState app, String nb, L l) {
   if (problem != null) {
     return l.serverNotSending(switch (problem) {
       ServerProblemKind.takenOver => l.serverWhyTakenOver,
+      ServerProblemKind.movedHere => l.serverWhyMovedHere,
       ServerProblemKind.otherId => l.serverWhyOtherId,
       ServerProblemKind.overLimit => l.serverWhyFull,
       ServerProblemKind.noAccess => l.serverWhyNoAccess,

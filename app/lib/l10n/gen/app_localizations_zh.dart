@@ -6773,6 +6773,10 @@ class LZh extends L {
   String get serverWhyTakenOver => '另一份 Openote 正在服务器上使用此设备的位置。';
 
   @override
+  String get serverWhyMovedHere =>
+      '此笔记本已从云文件夹移到这里。此设备可以在这里阅读它，而它之前的修改仍留在那个文件夹中。';
+
+  @override
   String get serverWhyOtherId => '此设备自加入以来已发生变化。';
 
   @override

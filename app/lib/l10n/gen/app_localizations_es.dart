@@ -7135,6 +7135,10 @@ class LEs extends L {
       'Otra copia de Openote está usando el sitio de este dispositivo en el servidor.';
 
   @override
+  String get serverWhyMovedHere =>
+      'Este cuaderno se trasladó aquí desde una carpeta en la nube. Este dispositivo puede leerlo aquí, y sus cambios anteriores siguen en esa carpeta.';
+
+  @override
   String get serverWhyOtherId =>
       'Este dispositivo ha cambiado desde que se unió.';
 

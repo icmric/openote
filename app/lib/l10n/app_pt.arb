@@ -1784,6 +1784,7 @@
   "serverUpdate": "Atualize o Openote para continuar a sincronizar",
   "serverNotSending": "Não está a enviar. {why}",
   "serverWhyTakenOver": "Outra cópia do Openote está a usar o lugar deste dispositivo no servidor.",
+  "serverWhyMovedHere": "Este bloco de notas foi movido para aqui a partir de uma pasta na nuvem. Este dispositivo pode lê-lo aqui, e as suas alterações anteriores ficam nessa pasta.",
   "serverWhyOtherId": "Este dispositivo mudou desde que entrou.",
   "serverWhyFull": "O limite de armazenamento do servidor foi atingido. As alterações ficam aqui.",
   "serverWhyNoAccess": "Já não tem acesso a este bloco de notas. O que está neste dispositivo fica aqui.",

@@ -18,7 +18,8 @@ library;
 //
 // A server is set up once, so each test needs its own fresh server: run one
 // at a time with --plain-name "set up, join", --plain-name "moves to",
-// --plain-name "same box", --plain-name "a cloud folder" and
+// --plain-name "same box", --plain-name "a cloud folder",
+// --plain-name "my other device" and
 // --plain-name "built into the app". Run the
 // last against the bundle in app/assets/server (wrangler dev with that file
 // as main, no bundling), so what Set up on Cloudflare uploads is what is
@@ -531,6 +532,112 @@ void main() {
         .readPage(nbB, pageId)
         .blocks
         .any((x) => x.content['text'] == 'tomatoes and beans'));
+  }, skip: skip);
+
+  test(
+      'my other device wrote in the cloud folder: after the move it carries on '
+      'its own edits on the server, and they show', () async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    await a.createNotebook('Garden');
+    await a.addSection(nameIt: false);
+    final nb = a.notebookId!;
+    final pageId = a.pageId!;
+    a.blocks = [
+      Block(
+          id: 't1',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          content: {'text': 'tomatoes'}),
+    ];
+    a.markDirty();
+    await a.flushSave();
+    final cloud = Directory(p.join(root.path, 'Cloud'))..createSync();
+    final inCloud = await a.moveNotebookToFolder(nb, cloud.path);
+    await a.setAutoSync(false);
+
+    // The laptop opens it from the cloud folder and writes a page of its own.
+    final l = await device('L');
+    await l.openExistingNotebook(inCloud);
+    await l.setAutoSync(false);
+    final nbL = repos['L']!.notebooks.firstWhere((n) => n.title == 'Garden').id;
+    if (l.notebookId != nbL) await l.selectNotebook(nbL);
+    await l.syncPull(nbL);
+    await l.addPage(focusTitle: false);
+    final laptopPage = l.pageId!;
+    l.renameNode(laptopPage, 'Seeds');
+    l.blocks = [
+      Block(
+          id: 'l1',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          content: {'text': 'beans'}),
+    ];
+    l.markDirty();
+    await l.flushSave();
+    await a.syncPull(nb);
+
+    expect(await a.moveNotebookToServer(nb, accA), isNull);
+    await _until(() => a.serverLinkState(nb) == ServerLinkState.connected);
+
+    // The laptop joins the same server as Eric's next device.
+    final add = await accA.addDeviceCode();
+    final accL =
+        await l.joinServer(address: _server!, code: add.code, name: 'ignored');
+    expect(accL.state, JoinState.approved);
+    expect(await l.addServerNotebooks(accL), 1);
+    final onServer =
+        repos['L']!.notebooks.firstWhere((n) => l.isServerNotebook(n.id)).id;
+    await l.selectNotebook(onServer);
+    await _until(
+        () => l.serverLinkState(onServer) == ServerLinkState.connected);
+    await _until(() => l.serverProblem(onServer) == null);
+    expect(l.notebookIsReadOnly(onServer), isFalse);
+    // Its own earlier page is there, words and all.
+    await _until(() => repos['L']!
+        .readPage(onServer, laptopPage)
+        .blocks
+        .any((x) => x.content['text'] == 'beans'));
+    l.reloadNodes();
+    expect(
+        l.nodes.any((n) => n.id == laptopPage && n.title == 'Seeds'), isTrue);
+    expect(
+        repos['L']!
+            .readPage(onServer, pageId)
+            .blocks
+            .any((x) => x.content['text'] == 'tomatoes'),
+        isTrue);
+
+    // It writes on, and Eric's first device gets it.
+    await l.selectPage(laptopPage);
+    l.blocks = [
+      Block(
+          id: 'l1',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          content: {'text': 'beans and peas'}),
+    ];
+    l.markDirty();
+    await l.flushSave();
+    await l.pushFolderNow(onServer);
+    await a.selectNotebook(nb);
+    await _until(() => repos['A']!
+        .readPage(nb, laptopPage)
+        .blocks
+        .any((x) => x.content['text'] == 'beans and peas'));
+    expect(l.serverProblem(onServer), isNull);
   }, skip: skip);
 
   test(

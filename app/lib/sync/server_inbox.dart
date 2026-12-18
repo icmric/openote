@@ -43,6 +43,12 @@ class ServerNotebookState {
 
   /// The highest seq of this device's log the server holds.
   int sent = 0;
+
+  /// How far this device's own log was written from the server's imported
+  /// copy of it (a notebook moved here from a cloud folder; see
+  /// [ServerInbox.adopting]). Any seq above it was typed here, so the log is
+  /// never written that way again. -1: tried and stopped (a gap), never again.
+  int adopted = 0;
   String level = 'read';
   String state = 'active';
   String? title;
@@ -61,6 +67,7 @@ class ServerNotebookState {
         s.epoch = j['epoch'] as String?;
         s.have = j['have'] as int? ?? 0;
         s.sent = j['sent'] as int? ?? 0;
+        s.adopted = j['adopted'] as int? ?? 0;
         s.level = j['level'] as String? ?? 'read';
         s.state = j['state'] as String? ?? 'active';
         s.title = j['title'] as String?;
@@ -87,6 +94,7 @@ class ServerNotebookState {
         'epoch': epoch,
         'have': have,
         'sent': sent,
+        if (adopted != 0) 'adopted': adopted,
         'level': level,
         'state': state,
         'title': title,
@@ -98,7 +106,8 @@ class ServerNotebookState {
 
 /// What a `welcome` changed.
 class WelcomeResult {
-  WelcomeResult({required this.reset, required this.serverSeq});
+  WelcomeResult(
+      {required this.reset, required this.serverSeq, this.carryOn = false});
 
   /// The server's storage went back in time or was re-imported (spec 15 §7.7):
   /// `have` is now 0 and this device must send again what the server lacks.
@@ -106,6 +115,10 @@ class WelcomeResult {
 
   /// The highest seq of this device's own log the server holds.
   final int serverSeq;
+
+  /// The server holds this device's log as imported (a notebook moved there
+  /// from a cloud folder) and lets this device carry it on (`logs[].carryOn`).
+  final bool carryOn;
 }
 
 /// Why something received was not written.
@@ -140,6 +153,38 @@ class ServerInbox {
   /// Logs whose holes are permanent (`welcome.logs[].imported`).
   final Set<String> _imported = {};
 
+  /// Write this device's own log from what the server holds of it, checked
+  /// op by op with no gap, as for any other device's live log. Only while
+  /// nothing else writes that log (the bridge holds the app's recorder off)
+  /// and only from where [ServerNotebookState.adopted] says it got to.
+  /// Otherwise this device's own batches are skipped: the recorder wrote them.
+  bool adopting = false;
+
+  /// [adopting] stopped at something it would not write.
+  bool adoptHeld = false;
+
+  /// The server holds this device's own log as imported (`welcome`).
+  bool get selfImported => _imported.contains(self);
+
+  /// Nothing more is taken from this connection, and the next one starts
+  /// from position 0 (see [restartFromZero]).
+  bool _paused = false;
+
+  /// Read everything again from the next connection: this one's remaining
+  /// items are ignored, so `have` cannot move past what was not written.
+  void restartFromZero() {
+    _paused = true;
+    state.have = 0;
+    state.save();
+  }
+
+  /// Start [adopting]: what is on disk of this device's log is read again.
+  void startAdopting() {
+    adopting = true;
+    adoptHeld = false;
+    _last.remove(self);
+  }
+
   /// Each log's last seq on disk, read once.
   final Map<String, int> _last = {};
 
@@ -154,6 +199,7 @@ class ServerInbox {
   /// The server's `welcome`.
   WelcomeResult welcome(Map<String, dynamic> w) {
     _held = false;
+    _paused = false;
     final epoch = w['epoch'] as String?;
     final lastPos = w['lastPos'] as int? ?? 0;
     final reset =
@@ -163,13 +209,17 @@ class ServerInbox {
     if (w['level'] is String) state.level = w['level'] as String;
     if (w['state'] is String) state.state = w['state'] as String;
     var serverSeq = 0;
+    var carryOn = false;
     _imported.clear();
     for (final l in (w['logs'] as List? ?? const [])) {
       if (l is! Map) continue;
       final log = l['log'];
       if (log is! String) continue;
       if (l['imported'] == true) _imported.add(log);
-      if (log == self) serverSeq = l['lastSeq'] as int? ?? 0;
+      if (log == self) {
+        serverSeq = l['lastSeq'] as int? ?? 0;
+        carryOn = l['carryOn'] == true;
+      }
     }
     final ppl = w['people'];
     if (ppl is List) {
@@ -180,17 +230,18 @@ class ServerInbox {
       };
     }
     state.save();
-    return WelcomeResult(reset: reset, serverSeq: serverSeq);
+    return WelcomeResult(reset: reset, serverSeq: serverSeq, carryOn: carryOn);
   }
 
   void _moveHave(int pos) {
-    if (_held || pos <= state.have) return;
+    if (_held || _paused || pos <= state.have) return;
     state.have = pos;
   }
 
   /// One `batch`. Returns whether lines were written. Throws [WireError] only
   /// for a body that cannot be read at all (the caller drops the connection).
   bool batch(Frame f) {
+    if (_paused) return false;
     final h = f.header;
     final pos = h['pos'];
     final log = h['log'];
@@ -211,11 +262,13 @@ class ServerInbox {
     if (pos <= state.have) return false; // had it already
     // This device's own log: the recorder writes it. The server holding it is
     // only news for sending.
-    if (log == self || device == self) {
+    final adopt = adopting && log == self && device == self;
+    if (!adopt && (log == self || device == self)) {
       _moveHave(pos);
       return false;
     }
-    final imported = _imported.contains(log);
+    // This device's own log is written strictly, gap or not on the server.
+    final imported = !adopt && _imported.contains(log);
     final have = _lastOf(log);
     if (last <= have) {
       _moveHave(pos);
@@ -272,7 +325,7 @@ class ServerInbox {
     final pos = m['pos'];
     final device = m['device'];
     final doc = m['doc'];
-    if (pos is! int || pos <= state.have) return false;
+    if (_paused || pos is! int || pos <= state.have) return false;
     var wrote = false;
     if (device is String &&
         device != self &&
@@ -286,13 +339,16 @@ class ServerInbox {
 
   /// Everything up to `caughtUp`'s position is here (or held). Saved now so a
   /// restart resumes from it.
-  void caughtUp() => state.save();
+  void caughtUp() {
+    if (!_paused) state.save();
+  }
 
   /// Save how far this got (after a burst, not after every line).
   void save() => state.save();
 
   void _hold(String log, String why) {
     _held = true;
+    if (adopting && log == self) adoptHeld = true;
     problems.add(InboxProblem(log, why));
   }
 }

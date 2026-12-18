@@ -1784,6 +1784,7 @@
   "serverUpdate": "Aktualisiere Openote, um weiter zu synchronisieren",
   "serverNotSending": "Wird nicht gesendet. {why}",
   "serverWhyTakenOver": "Eine andere Openote-Installation nutzt den Platz dieses Geräts auf dem Server.",
+  "serverWhyMovedHere": "Dieses Notizbuch wurde aus einem Cloud-Ordner hierher verschoben. Dieses Gerät kann es hier lesen, und seine früheren Änderungen bleiben in diesem Ordner.",
   "serverWhyOtherId": "Dieses Gerät hat sich seit dem Beitritt verändert.",
   "serverWhyFull": "Das Speicherlimit auf dem Server ist erreicht. Änderungen bleiben hier.",
   "serverWhyNoAccess": "Du hast keinen Zugriff mehr auf dieses Notizbuch. Was auf diesem Gerät ist, bleibt hier.",

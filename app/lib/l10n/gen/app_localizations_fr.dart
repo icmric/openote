@@ -7165,6 +7165,10 @@ class LFr extends L {
       'Une autre copie d’Openote utilise la place de cet appareil sur le serveur.';
 
   @override
+  String get serverWhyMovedHere =>
+      'Ce bloc-notes a été déplacé ici depuis un dossier cloud. Cet appareil peut le lire ici, et ses modifications précédentes restent dans ce dossier.';
+
+  @override
   String get serverWhyOtherId =>
       'Cet appareil a changé depuis qu’il a rejoint.';
 

@@ -7075,6 +7075,10 @@ class LEn extends L {
       'Another copy of Openote is using this device’s place on the server.';
 
   @override
+  String get serverWhyMovedHere =>
+      'This notebook moved here from a cloud folder. This device can read it here, and its earlier edits stay in that folder.';
+
+  @override
   String get serverWhyOtherId => 'This device has changed since it joined.';
 
   @override

@@ -262,6 +262,8 @@ export class NotebookActor {
           retired: !devices.some((d) => d.device_id === l.device_id),
           // An imported log may have holes that never fill (spec §7.6); a client must know which.
           ...(l.origin === 'live' ? {} : { imported: true }),
+          // This device may write its own imported log as its own and carry it on (`carriesOn`).
+          ...(l.origin !== 'live' && l.log_id === c.device && this.carriesOn(c, l.log_id) ? { carryOn: true } : {}),
         })),
       people: devices
         .filter((d) => named.has(d.person_id))
@@ -410,7 +412,8 @@ export class NotebookActor {
         sql.run(Q.logInsert, h.log, importing ? h.log.replace(/ \(\d{1,3}\)$/, '') : c.device, c.person, importing ? 'import' : 'live', now);
         log = { last_seq: 0, person_id: c.person, origin: importing ? 'import' : 'live' };
       }
-      if (importing !== (log.origin === 'import')) return nack('forbidden');
+      // A live push may carry on an imported log only where `carriesOn` allows it: its own device's.
+      if (importing !== (log.origin === 'import') && !(!importing && this.carriesOn(c, h.log))) return nack('forbidden');
       // Rule 1: compare-and-append. An import may leave holes, but never goes back (spec §11).
       if (importing ? h.firstSeq <= log.last_seq : h.firstSeq !== log.last_seq + 1) return nack('seq_conflict', { lastSeq: log.last_seq });
       const pos = sql.one<{ last_pos: number }>(Q.metaNextPos)!.last_pos;
@@ -429,6 +432,26 @@ export class NotebookActor {
       live.relay(this, { pos: stored, header: batchHeader(b), body: b.bytes! }, c.device);
     }
     return out;
+  }
+
+  /**
+   * Whether the caller's device may carry on the imported log `logId` with live pushes from its next
+   * seq. A notebook moved here from a cloud folder brings in every device's log as imported (spec
+   * §11); without this, the device that wrote one could never write again here.
+   *
+   * Only when all of these hold, so nothing is guessed: the import is closed; the log is the device's
+   * own (its id, not a conflict copy's " (n)"); the person who imported it is this device's person,
+   * so one person's devices only; and its batches cover every seq from 1 with no gap between them.
+   * The app still checks each op inside them before it writes the log as its own.
+   */
+  carriesOn(c: Pick<Caller, 'device' | 'person'>, logId: string): boolean {
+    if (logId !== c.device) return false;
+    const meta = this.meta()!;
+    if (meta.importing) return false;
+    const log = this.env.sql.one<{ device_id: string; person_id: string; origin: string; last_seq: number; withdrawn_at: number | null }>(Q.logGet, logId);
+    if (!log || log.origin !== 'import' || log.device_id !== c.device || log.person_id !== c.person || log.withdrawn_at !== null) return false;
+    const r = this.env.sql.one<{ n: number; seqs: number; first: number }>(Q.logCoverage, logId)!;
+    return log.last_seq > 0 && r.n > 0 && r.first === 1 && r.seqs === log.last_seq;
   }
 
   /** Limits before an upload (spec §9.3); the spec's own size limits are checked by the caller. */

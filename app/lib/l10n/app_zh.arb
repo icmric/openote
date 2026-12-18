@@ -1784,6 +1784,7 @@
   "serverUpdate": "请更新 Openote 以继续同步",
   "serverNotSending": "未发送。{why}",
   "serverWhyTakenOver": "另一份 Openote 正在服务器上使用此设备的位置。",
+  "serverWhyMovedHere": "此笔记本已从云文件夹移到这里。此设备可以在这里阅读它，而它之前的修改仍留在那个文件夹中。",
   "serverWhyOtherId": "此设备自加入以来已发生变化。",
   "serverWhyFull": "服务器存储空间已达上限。更改保存在本地。",
   "serverWhyNoAccess": "你已无法访问此笔记本。此设备上的内容会保留。",

@@ -21,6 +21,7 @@ export const Q = {
   logGet: 'SELECT * FROM log WHERE log_id = ?',
   logInsert: "INSERT INTO log (log_id, device_id, person_id, origin, last_seq, bytes, created_at) VALUES (?, ?, ?, ?, 0, 0, ?)",
   logAdvance: 'UPDATE log SET last_seq = ?, bytes = bytes + ? WHERE log_id = ?',
+  logCoverage: 'SELECT COUNT(*) AS n, COALESCE(SUM(last_seq - first_seq + 1), 0) AS seqs, COALESCE(MIN(first_seq), 0) AS first FROM batch WHERE log_id = ?',
   logsAll: 'SELECT log_id, device_id, person_id, last_seq, withdrawn_at, origin FROM log ORDER BY log_id',
   logWriters: 'SELECT DISTINCT person_id FROM log WHERE withdrawn_at IS NULL',
 
