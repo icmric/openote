@@ -231,6 +231,10 @@
         },
         "t": {
           "$ref": "common.schema.json#/$defs/text"
+        },
+        "serverTime": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [

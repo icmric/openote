@@ -132,6 +132,26 @@ describe('sessions (spec §4)', () => {
     expect((await admin.req('GET', '/api/v1/me/devices')).status).toBe(200);
   });
 
+  it('a device clock minutes out is told the server time, and signing again with it works', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    // Ten minutes slow, as a laptop that missed its time sync might be.
+    const off = await j(await admin.req('GET', '/api/v1/org/people', undefined, { time: s.clock.now() - 600_000 }));
+    expect(off.status).toBe(401);
+    expect(off.body.error).toBe('bad_signature');
+    expect(off.body.reason).toBe('clock');
+    expect(off.body.serverTime).toBe(s.clock.now());
+    // The device adds the difference and signs again: accepted.
+    expect((await admin.req('GET', '/api/v1/org/people', undefined, { time: off.body.serverTime as number })).status).toBe(200);
+    // A bad signature with a good time says nothing about the clock.
+    const thief = await s.device();
+    thief.token = admin.token;
+    const bad = await j(await thief.req('GET', '/api/v1/org/people'));
+    expect(bad.body.error).toBe('bad_signature');
+    expect(bad.body.reason).toBeUndefined();
+    expect(bad.body.serverTime).toBeUndefined();
+  });
+
   it('management needs both the token and a fresh signature from the same device (10 §3.3)', async () => {
     const s = new TestServer();
     const { admin } = await s.setUp();

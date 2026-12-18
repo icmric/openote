@@ -21,7 +21,11 @@ describe('signed requests (vectors/15/signatures.json)', () => {
         publicKey: pub,
         now: c.serverTime ?? c.time,
       });
-      expect(r).toBe(c.valid ? null : c.error);
+      // A time outside the window is told apart as 'clock' inside the server; on the wire it is
+      // still bad_signature (with the server's time added), which is what the vectors give.
+      const wire = r === 'clock' ? 'bad_signature' : r;
+      expect(wire).toBe(c.valid ? null : c.error);
+      if (c.serverTime !== undefined && Math.abs(c.serverTime - c.time) > 60_000) expect(r).toBe('clock');
     });
   }
   it('session challenge signature', async () => {

@@ -5,7 +5,7 @@ import type { ActorEnv } from '../ports.js';
 import { Router, type Route } from '../http/router.js';
 import { ApiError, fail, type ErrorCode } from '../http/errors.js';
 import { json, JSON_LIMIT, readBytes, readJson } from '../http/respond.js';
-import { checkSignedRequest, parseSignatureHeader, REPLAY_MEMORY_MS } from '../auth/sign.js';
+import { checkSignedRequest, clockExtra, parseSignatureHeader, REPLAY_MEMORY_MS } from '../auth/sign.js';
 import { INTERNAL_PREFIX } from '../internal.js';
 import { b64url, fromB64url, sha256 } from '../auth/bytes.js';
 import { parseSessionKeys, readToken } from '../auth/token.js';
@@ -153,7 +153,7 @@ export class NotebookActor {
     const url = new URL(req.url);
     const now = this.env.clock.now();
     const bad = await checkSignedRequest({ origin: url.origin, method: req.method, pathAndQuery: url.pathname + url.search, body: await readBytes(req, JSON_LIMIT), header: header!, publicKey: publicKey!, now });
-    if (bad) fail(bad);
+    if (bad) fail('bad_signature', bad, bad === 'clock' ? clockExtra(now) : {});
     if (this.env.sql.run(Q.signatureSeen, header!.signature, now).changes === 0) fail('replayed');
     this.env.sql.run(Q.signaturePrune, now - REPLAY_MEMORY_MS);
   }

@@ -4,7 +4,7 @@ import type { Auth } from '../http/router.js';
 import { ApiError, fail } from '../http/errors.js';
 import { readBytes, JSON_LIMIT } from '../http/respond.js';
 import { fromB64url, fromUtf8 } from '../auth/bytes.js';
-import { checkSignedRequest, parseSignatureHeader, REPLAY_MEMORY_MS } from '../auth/sign.js';
+import { checkSignedRequest, clockExtra, parseSignatureHeader, REPLAY_MEMORY_MS } from '../auth/sign.js';
 import { parseSessionKeys, readToken, type TokenPayload } from '../auth/token.js';
 import { INTERNAL_PREFIX } from '../internal.js';
 import type { OrgActor } from './actor.js';
@@ -136,7 +136,7 @@ async function signed(actor: OrgActor, req: Request, call: Call, mustBe: DeviceR
     publicKey: publicKey!,
     now,
   });
-  if (bad) fail(bad);
+  if (bad) fail('bad_signature', bad, bad === 'clock' ? clockExtra(now) : {});
   // A signature is good once (spec §3.2 SHOULD): remember it for its window.
   if (sql.run(Q.signatureSeen, header!.signature, now).changes === 0) fail('replayed');
   sql.run(Q.signaturePrune, now - REPLAY_MEMORY_MS);

@@ -42,6 +42,13 @@ export function parseSignatureHeader(value: string | null): SignatureHeader | nu
 }
 
 /**
+ * The error for a signed request whose time is outside the window: still `bad_signature` (old apps
+ * know it), with `reason: 'clock'` and the server's own time, so a device whose clock is off can
+ * sign again with the difference added and carry on (spec 15 §3.2).
+ */
+export const clockExtra = (now: number): Record<string, unknown> => ({ reason: 'clock', serverTime: now });
+
+/**
  * Checks a signed request: the time window and the signature. Replay memory is the caller's (it
  * needs the database). Returns the reason it failed, or null when good.
  */
@@ -53,8 +60,10 @@ export async function checkSignedRequest(args: {
   header: SignatureHeader;
   publicKey: Uint8Array;
   now: number;
-}): Promise<'bad_signature' | null> {
-  if (Math.abs(args.now - args.header.time) > SIGNATURE_WINDOW_MS) return 'bad_signature';
+}): Promise<'bad_signature' | 'clock' | null> {
+  // Times are milliseconds since 1970 in UTC on both sides, so time zones never matter; only a
+  // device clock that is minutes out does. That is told apart so the device can correct for it.
+  if (Math.abs(args.now - args.header.time) > SIGNATURE_WINDOW_MS) return 'clock';
   const sig = fromB64url(args.header.signature);
   if (!sig) return 'bad_signature';
   const text = requestText(args.origin, args.method, args.pathAndQuery, args.header.time, hex(await sha256(args.body)));

@@ -166,6 +166,32 @@ class ServerClient {
   /// The session token, when signed in. Sent on every call but the open ones.
   String? token;
 
+  /// How far each server's clock is from this device's, in milliseconds, as
+  /// the server last said (spec 15 §3.2). Signatures carry a time the server
+  /// checks to within a minute; a device clock that is minutes out would
+  /// otherwise have every signed call refused. Kept for the app's life, by
+  /// address, so a second client for the same server starts corrected.
+  static final Map<String, int> _clockOffsets = {};
+
+  /// The time a signature carries: this device's clock, corrected.
+  int _signedNow() => _now() + (_clockOffsets[origin] ?? 0);
+
+  /// The server's own time from a refusal that says the signature's time was
+  /// outside its window, or null for any other answer.
+  static int? _serverTimeIn(int status, Uint8List body) {
+    if (status != 401 || body.isEmpty || body.length > 4096) return null;
+    try {
+      final j = jsonDecode(utf8.decode(body));
+      if (j is Map &&
+          j['error'] == 'bad_signature' &&
+          j['reason'] == 'clock' &&
+          j['serverTime'] is int) {
+        return j['serverTime'] as int;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static String _platform() {
     if (Platform.isWindows) return 'windows';
     if (Platform.isMacOS) return 'macos';
@@ -189,6 +215,40 @@ class ServerClient {
     Duration timeout = const Duration(seconds: 60),
   }) async {
     final bytes = body ?? const <int>[];
+    final first = await _sendOnce(method, path,
+        bytes: bytes,
+        contentType: contentType,
+        signAs: signAs,
+        session: session,
+        headers: headers,
+        timeout: timeout);
+    if (signAs == null) return first;
+    // A device clock out by minutes: the server says its own time, so the
+    // difference is added and the call signed again, once. Times are
+    // milliseconds since 1970 in UTC on both sides, so time zones never
+    // matter here.
+    final serverTime = _serverTimeIn(first.status, first.body);
+    if (serverTime == null) return first;
+    _clockOffsets[origin] = serverTime - _now();
+    return _sendOnce(method, path,
+        bytes: bytes,
+        contentType: contentType,
+        signAs: signAs,
+        session: session,
+        headers: headers,
+        timeout: timeout);
+  }
+
+  Future<({int status, Map<String, String> headers, Uint8List body})> _sendOnce(
+    String method,
+    String path, {
+    required List<int> bytes,
+    String? contentType,
+    ServerIdentity? signAs,
+    required bool session,
+    required Map<String, String> headers,
+    required Duration timeout,
+  }) async {
     try {
       final req = await _http
           .openUrl(method, Uri.parse('$origin$path'))
@@ -204,7 +264,7 @@ class ServerClient {
         req.headers.set(
             'Openote-Signature',
             signatureHeader(signAs.key, signAs.device, origin, method, path,
-                _now(), bytes));
+                _signedNow(), bytes));
       }
       final t = token;
       if (session && t != null) req.headers.set('Authorization', 'Bearer $t');
@@ -274,10 +334,11 @@ class ServerClient {
   /// Whether [code] is this new server's setup code: true, false, or a
   /// [ServerProblem] (`not_found` once the server is set up).
   Future<bool> setupCodeWorks(String code) async {
-    final r = await _send(
-        'GET', '/setup?code=${Uri.encodeQueryComponent(code)}',
-        // stays-english: an HTTP header, never shown
-        session: false, headers: {'Accept': 'application/json'});
+    final r =
+        await _send('GET', '/setup?code=${Uri.encodeQueryComponent(code)}',
+            // stays-english: an HTTP header, never shown
+            session: false,
+            headers: {'Accept': 'application/json'});
     if (r.status == 200) return true;
     if (r.status == 403) return false;
     return _answer(r.status, r.body).isEmpty;
@@ -296,7 +357,8 @@ class ServerClient {
   }
 
   Future<Map<String, dynamic>> lookup(String code) =>
-      _json('POST', '/api/v1/join/lookup', body: {'code': code}, session: false);
+      _json('POST', '/api/v1/join/lookup',
+          body: {'code': code}, session: false);
 
   /// Ask to join with [code]. Signed with the new key, whose public half is
   /// in the body (spec 15 §5.2).
@@ -352,7 +414,8 @@ class ServerClient {
 
   /// A management call (spec 15 §11, §12): session and signed.
   Future<Map<String, dynamic>> manage(
-          String method, String path, ServerIdentity as, {Object? body}) =>
+          String method, String path, ServerIdentity as,
+          {Object? body}) =>
       _json(method, path, body: body, signAs: as);
 
   // ── A notebook (spec 15 §6.6, §9) ─────────────────────────────────────────
@@ -360,7 +423,8 @@ class ServerClient {
   String _n(String nb) => '/api/v1/n/$nb';
 
   Future<List<String>> missing(String nb, List<String> ids) async {
-    final j = await _json('POST', '${_n(nb)}/files/missing', body: {'ids': ids});
+    final j =
+        await _json('POST', '${_n(nb)}/files/missing', body: {'ids': ids});
     return [for (final x in (j['missing'] as List? ?? const [])) x as String];
   }
 
@@ -386,7 +450,9 @@ class ServerClient {
     final upload = start['upload'] as String;
     final part = start['partSize'] as int? ?? WireLimits.uploadPart;
     final have = await _json('GET', '${_n(nb)}/files/$id/upload/$upload');
-    final done = {for (final p in (have['parts'] as List? ?? const [])) p as int};
+    final done = {
+      for (final p in (have['parts'] as List? ?? const [])) p as int
+    };
     final parts = (size + part - 1) ~/ part;
     for (var i = 1; i <= parts; i++) {
       if (done.contains(i)) continue;
@@ -459,12 +525,13 @@ class ServerClient {
     if (t == null) throw ServerProblem('unauthorised', status: 401);
     final ws = origin.replaceFirst(RegExp('^http'), 'ws');
     try {
-      final s = await WebSocket.connect('$ws${_n(nb)}/live',
-          protocols: ['openote.v1', 'bearer.$t'],
-          headers: {
-            'Openote-Protocol': '1',
-            'Openote-App': '$appVersion $platform',
-          }).timeout(const Duration(seconds: 20));
+      final s = await WebSocket.connect('$ws${_n(nb)}/live', protocols: [
+        'openote.v1',
+        'bearer.$t'
+      ], headers: {
+        'Openote-Protocol': '1',
+        'Openote-App': '$appVersion $platform',
+      }).timeout(const Duration(seconds: 20));
       s.pingInterval = const Duration(seconds: 25);
       return LiveSocket._(s);
     } on Object {
