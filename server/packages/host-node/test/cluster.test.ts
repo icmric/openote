@@ -2,6 +2,7 @@
 // notebooks in two other processes; then the real program, started as the image starts it, with a
 // notebook process stopped under it.
 import { spawn, type ChildProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { scenarios, type Host } from '../../testkit/src/conformance.js';
@@ -116,7 +117,7 @@ describe('the program as the image runs it', () => {
     if (data) fs.rmSync(data, { recursive: true, force: true });
   });
 
-  it('starts three processes, says how to set up, brings back a process that stops, and stops cleanly', async () => {
+  it('starts the supervisor and three processes, says how to set up, brings back a process that stops, and stops cleanly', async () => {
     data = tempData();
     const port = await freePort();
     child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', file], {
@@ -138,18 +139,62 @@ describe('the program as the image runs it', () => {
     // A notebook process that stops is started again.
     const socket = `${data}/run/p1.sock`;
     for (let i = 0; i < 200 && !fs.existsSync(socket); i++) await new Promise((r) => setTimeout(r, 25)); // sleep-ok: the worker starting
-    const pids = await workerPids(child.pid!);
+    // The supervisor runs one build, the router, which runs the other two.
+    const routers = await workerPids(child.pid!);
+    expect(routers.length).toBe(1);
+    const router = routers[0]!;
+    const pids = await workerPids(router);
     expect(pids.length).toBe(2);
     process.kill(pids[0]!, 'SIGKILL');
     await waitFor(/"event":"host.restart"/);
-    for (let i = 0; i < 200 && (await workerPids(child.pid!)).length < 2; i++) await new Promise((r) => setTimeout(r, 25)); // sleep-ok: the restart
-    expect((await workerPids(child.pid!)).length).toBe(2);
+    for (let i = 0; i < 200 && (await workerPids(router)).length < 2; i++) await new Promise((r) => setTimeout(r, 25)); // sleep-ok: the restart
+    expect((await workerPids(router)).length).toBe(2);
 
     const exited = new Promise<number | null>((resolve) => child!.once('exit', (code) => resolve(code)));
     child.kill('SIGTERM');
     expect(await exited).toBe(0);
-    const left = await workerPids(child.pid!);
-    expect(left).toEqual([]);
+    expect(await workerPids(child.pid!)).toEqual([]);
+    expect(await workerPids(router)).toEqual([]);
+    child = null;
+  }, 30_000);
+});
+
+describe('the image with a newer build waiting (docs/server/20-updates.md)', () => {
+  let child: ChildProcess | null = null;
+  let data = '';
+  afterAll(() => {
+    child?.kill('SIGKILL');
+    if (data) fs.rmSync(data, { recursive: true, force: true });
+  });
+
+  it('backs up the data, starts the newer build, and keeps it once it has answered', async () => {
+    const file = await bundle();
+    data = tempData();
+    // The same program, calling itself 9.0.0, as an update would have left it.
+    const text = fs.readFileSync(file, 'utf8').replace(/var SERVER_VERSION = "[0-9.]+";/, 'var SERVER_VERSION = "9.0.0";');
+    expect(text).toContain('"9.0.0"');
+    fs.mkdirSync(`${data}/server`, { recursive: true });
+    fs.writeFileSync(`${data}/server/9.0.0.mjs`, text);
+    const sha256 = createHash('sha256').update(text).digest('hex');
+    fs.writeFileSync(`${data}/server/state.json`, JSON.stringify({ current: null, trial: { version: '9.0.0', file: '9.0.0.mjs', sha256 }, tries: 0 }));
+    const port = await freePort();
+    child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', file], {
+      env: { PATH: process.env.PATH, OPENOTE_ADDRESS: 'http://127.0.0.1:' + port, OPENOTE_PORT: String(port), OPENOTE_DATA: data, OPENOTE_PROCESSES: '1', ...TEST_ENV },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let out = '';
+    child.stdout!.on('data', (b: Buffer) => (out += b.toString()));
+    child.stderr!.on('data', (b: Buffer) => (out += b.toString()));
+    for (let i = 0; i < 200 && !/to finish setting up\./.test(out); i++) await new Promise((r) => setTimeout(r, 25)); // sleep-ok: the child's output
+    expect(out).toMatch(/"event":"host.build","version":"9.0.0","trial":true/);
+    expect(out).toMatch(/"event":"update.backup"/);
+    const res = await fetcher(`http://127.0.0.1:${port}`)('/.well-known/openote');
+    expect(res.headers.get('Openote-Server')).toMatch(/^9\.0\.0;/);
+    for (let i = 0; i < 200 && JSON.parse(fs.readFileSync(`${data}/server/state.json`, 'utf8')).trial; i++) await new Promise((r) => setTimeout(r, 25)); // sleep-ok: marked once it answered
+    expect(JSON.parse(fs.readFileSync(`${data}/server/state.json`, 'utf8'))).toMatchObject({ current: { version: '9.0.0' }, trial: null });
+    const exited = new Promise<number | null>((resolve) => child!.once('exit', (code) => resolve(code)));
+    child.kill('SIGTERM');
+    expect(await exited).toBe(0);
     child = null;
   }, 30_000);
 });

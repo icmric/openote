@@ -9,11 +9,18 @@
 //   OPENOTE_MAX_OPEN_NOTEBOOKS  notebooks held open at once, default from memory
 //   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default true
 //   OPENOTE_TIME_ZONE (or TZ)   the server's time zone, offered at setup
+//   OPENOTE_SELF_UPDATE         "off" runs without the supervisor, so the server never updates itself
+//
+// The first process is the supervisor (supervisor.ts): it starts the newest checked build, which
+// is the router (process 0), which starts the others.
 import { fork, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
+import { SERVER_VERSION } from '@openote/core';
 import { roleOf } from './cluster.js';
 import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
+import { supervise } from './supervisor.js';
+import { markHealthy, NodeUpdater, RESTART } from './update.js';
 
 export class SettingError extends Error {}
 
@@ -106,9 +113,13 @@ async function runRouter(s: Settings): Promise<void> {
     });
   };
   for (let i = 1; i < s.processes; i++) spawn(i);
+  const supervised = s.base.env?.OPENOTE_SUPERVISED === '1';
+  // Stops every process and asks the supervisor to start the build it now chooses.
+  let stopWith = (_code: number) => {};
+  const updater = new NodeUpdater({ data: s.base.data, supervised, restart: () => stopWith(RESTART) });
   let node: RunningNode;
   try {
-    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes) });
+    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater });
   } catch (e) {
     stopping = true;
     for (const w of workers.values()) w.kill('SIGTERM');
@@ -117,7 +128,12 @@ async function runRouter(s: Settings): Promise<void> {
   stdoutLog.event('host.start', { address: s.base.address, port: node.port, processes: s.processes });
   const line = await setupLine(node, s.base.address).catch(() => null);
   if (line) process.stdout.write(line + '\n');
-  const stop = () => {
+  // A new build is the build once it has opened the organisation's database and answered.
+  if (supervised) {
+    const res = await node.front(new Request(new URL('/.well-known/openote', s.base.address))).catch(() => null);
+    if (res?.status === 200) markHealthy(s.base.data, SERVER_VERSION);
+  }
+  stopWith = (code: number) => {
     if (stopping) return;
     stopping = true;
     const gone = [...workers.values()].map(
@@ -128,8 +144,9 @@ async function runRouter(s: Settings): Promise<void> {
           w.kill('SIGTERM');
         }),
     );
-    void Promise.all([node.stop(), ...gone]).finally(() => process.exit(0));
+    void Promise.all([node.stop(), ...gone]).finally(() => process.exit(code));
   };
+  const stop = () => stopWith(0);
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
 }
@@ -145,5 +162,6 @@ export async function main(env = process.env): Promise<void> {
   }
   const i = env.OPENOTE_PROCESS ? Number(env.OPENOTE_PROCESS) : 0;
   if (i > 0) await runWorker(s, i);
+  else if (env.OPENOTE_SUPERVISED !== '1' && env.OPENOTE_SELF_UPDATE !== 'off') await supervise(s.base.data, process.argv[1]!);
   else await runRouter(s);
 }

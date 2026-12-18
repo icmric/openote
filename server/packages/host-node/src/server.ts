@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
-import { handleFront, type ActorHost, type Log, type Secrets } from '@openote/core';
+import { handleFront, type ActorHost, type Log, type Secrets, type Updater } from '@openote/core';
 import { LocalActors } from './actors.js';
 import { PEER_HEADER, listenLocal, passUpgrade, serveActors, type Role } from './cluster.js';
 import { FolderBlobs } from './blobs.js';
@@ -28,6 +28,8 @@ export interface NodeOptions {
   role?: Role | null;
   /** Secrets as the environment gives them; otherwise kept in the data folder. */
   env?: Record<string, string | undefined>;
+  /** How the server installs its own update (the process that holds the organisation). */
+  updater?: Updater;
 }
 
 export interface RunningNode {
@@ -100,6 +102,7 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
     owns,
     route: () => routed,
     maxOpenNotebooks: o.maxOpenNotebooks ?? defaultMaxOpen(),
+    ...(o.updater ? { updater: o.updater } : {}),
   });
   routed = {
     call: (kind, id, request) => (owns(kind, id) || !role ? actors.call(kind, id, request) : role.remote(kind, id, request)),
