@@ -419,13 +419,68 @@ void main() {
     // Lou forgets the server: the notebook stays on her device as an
     // ordinary one, every page still there (docs/server/15 B1).
     final dirC = c.notebookLogDir(nbC)!;
+    // The devices in this test share one key store, so Lou's Forget drops
+    // Eric's key too: it is put back for him after.
+    final shared = SecretStore.read(ServerAccount.keyName(accC.org))!;
     expect(await c.forgetServer(accC), 1);
+    await SecretStore.write(ServerAccount.keyName(accC.org), shared);
     expect(c.isServerNotebook(nbC), isFalse);
     expect(c.notebookIsReadOnly(nbC), isFalse);
     expect(c.serverAccounts(), isEmpty);
     expect(c.notebookLogDir(nbC), dirC);
     expect(repos['C']!.readPage(nbC, pageId).blocks.map((x) => x.id),
         contains('t1'));
+
+    // Lou joins again with a new code, as if she had never joined (owner,
+    // 18 Dec 2026). Forget signed this device out, and that is no bar.
+    final back =
+        (await sharing.makeCode('write', open: true)).codeFor('write')!;
+    final accC2 =
+        await c.joinServer(address: _server!, code: back.short, name: 'Lou');
+    expect(accC2.state, JoinState.approved);
+    expect(accC2.device, accC.device, reason: 'the same install');
+    expect(await c.addServerNotebooks(accC2), 1);
+    expect(c.isServerNotebook(nbC), isTrue, reason: 'the copy she kept');
+    await c.selectNotebook(nbC);
+    await _until(() => c.serverLinkState(nbC) == ServerLinkState.connected);
+    expect(c.notebookIsReadOnly(nbC), isFalse);
+    expect(c.serverProblem(nbC), isNull);
+  }, skip: skip);
+
+  test(
+      'forgotten while the server could not be told: joining again signs the '
+      'device out first, then joins as new', () async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    await a.createNotebook('Shared');
+    await a.addSection(nameIt: false);
+    final nb = a.notebookId!;
+    await a.flushSave();
+    expect(await a.moveNotebookToServer(nb, accA), isNull);
+    final sharing = a.sharingFor(nb)!;
+    final code = (await sharing.makeCode('write', open: true))
+        .codeFor('write')!;
+    final b = await device('B');
+    final accB =
+        await b.joinServer(address: _server!, code: code.short, name: 'Kim');
+    expect(accB.state, JoinState.approved);
+    await accB.ensureSession();
+    // As forgetServer does when the server can't be reached.
+    accB.forget(keepKey: true);
+    final again =
+        await b.joinServer(address: _server!, code: code.short, name: 'Kim');
+    expect(again.state, JoinState.approved);
+    expect(again.person, isNot(accB.person), reason: 'joined as new');
+    expect(await b.addServerNotebooks(again), 1);
   }, skip: skip);
 
   test(

@@ -2044,11 +2044,13 @@ class AppState extends ChangeNotifier
   /// now; then the account file is moved aside and the key dropped. Nothing
   /// in any notebook is deleted. Returns how many notebooks it kept.
   Future<int> forgetServer(ServerAccount account) async {
+    var signedOut = account.state != JoinState.approved;
     if (account.state == JoinState.approved) {
       try {
         await account
             .manage('DELETE', '/api/v1/me/devices/${account.device}')
             .timeout(const Duration(seconds: 10));
+        signedOut = true;
       } catch (e) {
         // Away, or another organisation now: the server's admin can still
         // remove this device. Forgetting here goes ahead either way.
@@ -2064,7 +2066,9 @@ class AppState extends ChangeNotifier
       _repo.setSetting(_serverKey(n.id), null);
       kept++;
     }
-    account.forget();
+    // Not signed out: the key stays, so joining this server again can sign
+    // this device out first and then join as new.
+    account.forget(keepKey: !signedOut);
     _serverAccounts.remove(account.org);
     _serverJoinWatches.remove(account.org);
     _invalidateSyncStatus();

@@ -110,8 +110,11 @@ async function signed(actor: OrgActor, req: Request, call: Call, mustBe: DeviceR
   if (mustBe && header!.device !== mustBe.id) fail('bad_signature', 'signed by another device');
   let publicKey: Uint8Array | null = null;
   const device = sql.one<DeviceRow>(Q.deviceGet, header!.device);
-  if (device) {
-    if (device.revoked_at !== null) fail('device_revoked');
+  // A signed-out device may only ask to join again, as a device never seen
+  // (owner, 18 Dec 2026: "if someone forgets and leaves a server they should
+  // be able to join it as if they have never joined it before"). Every
+  // 'signed' route is a join route, and each works for an unknown device.
+  if (device && device.revoked_at === null) {
     publicKey = device.public_key;
   } else {
     const pending = sql.one<{ public_key: Uint8Array; state: string }>(Q.joinLatestForDevice, header!.device);

@@ -22,6 +22,7 @@ export const Q = {
   deviceGet: 'SELECT * FROM device WHERE id = ?',
   deviceInsert: 'INSERT INTO device (id, person_id, public_key, box_key, label, platform, app_version, protocol, created_at, last_seen_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   deviceRevoke: 'UPDATE device SET revoked_at = ?, revoked_by = ?, updated_at = ? WHERE id = ? AND revoked_at IS NULL',
+  deviceReinstate: 'UPDATE device SET person_id = ?, public_key = ?, box_key = ?, label = ?, platform = ?, app_version = ?, protocol = ?, last_seen_at = ?, revoked_at = NULL, revoked_by = NULL, updated_at = ? WHERE id = ? AND revoked_at IS NOT NULL',
   deviceSeen: 'UPDATE device SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
   devicesOfPerson: 'SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL ORDER BY COALESCE(last_seen_at, created_at), created_at',
   devicesOfPersonAll: 'SELECT * FROM device WHERE person_id = ? ORDER BY created_at',

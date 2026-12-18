@@ -318,11 +318,26 @@ class ServerAccount {
     // Already a member here: join the new space as that person.
     final again = account.state == JoinState.approved;
     if (again) await account.ensureSession();
-    final answer = await account.client.join(
+    Future<Map<String, dynamic>> ask() => account.client.join(
         code: c, as: id, name: name,
         memberId: memberId,
         email: email,
         withSession: again);
+    Map<String, dynamic> answer;
+    try {
+      answer = await ask();
+    } on ServerProblem catch (e) {
+      // **Forgotten while the server could not be reached.** The server still
+      // has this device signed in under the key Forget kept for this moment.
+      // Sign it out now, then ask again as a device never seen (owner, 18 Dec
+      // 2026: "they should be able to join it as if they have never joined it
+      // before").
+      if (e.code != 'forbidden' || again || known != null) rethrow;
+      await account.client.signIn(id);
+      await account.client.manage('DELETE', '/api/v1/me/devices/$device', id);
+      account.client.token = null;
+      answer = await ask();
+    }
     account
       // A code from Add a device joins as the person who made it, and the
       // server says who that is: the name typed (if any) is not theirs.
@@ -423,12 +438,16 @@ class ServerAccount {
   /// account file aside (kept, never read again) and drops the sign-in key.
   /// Never touches a notebook folder, even the ones kept inside [dir]: the
   /// caller turns those into ordinary notebooks first.
-  void forget({int Function()? now}) {
+  ///
+  /// [keepKey] when the server could not be told: this device is still signed
+  /// in there, and the next join to this server signs it out with that key
+  /// first (see [join]).
+  void forget({int Function()? now, bool keepKey = false}) {
     final t = (now ?? () => DateTime.now().millisecondsSinceEpoch)();
     if (_file.existsSync()) {
       _file.renameSync(p.join(dir.path, 'account.json.forgotten-$t'));
     }
-    SecretStore.delete(keyName(org));
+    if (!keepKey) SecretStore.delete(keyName(org));
   }
 
   /// A one-time code for this person's next device (05 §6): 15 minutes, no

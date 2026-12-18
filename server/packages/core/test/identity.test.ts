@@ -392,6 +392,41 @@ describe('devices (05 §6, 04 §5)', () => {
     expect((await j(await t.signIn())).body.error).toBe('device_revoked');
   });
 
+  it('a device that signed itself out (Forget) joins again as if never seen, with a new key', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin);
+    const before = t.person!.id;
+    expect((await t.req('DELETE', `/api/v1/me/devices/${t.id}`, {})).status).toBe(200);
+    expect((await j(await t.signIn())).body.error).toBe('device_revoked');
+
+    // The same install (same device id), its key dropped by Forget, joins with a new code.
+    const again = await s.device(t.id);
+    s.clock.advance(1000); // a second identical request in the same millisecond is a replay
+    const code = await staffCode(s, admin);
+    const asked = await j(await again.join(code, 'Kim'));
+    expect(asked.body.state).toBe('pending');
+    // It can wait on its own request, signed with the new key.
+    expect((await j(await again.req('GET', `/api/v1/join/${asked.body.request}`))).body.state).toBe('pending');
+    expect((await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/approve`, {})).status).toBe(200);
+    const signed = await j(await again.signIn());
+    expect(signed.status).toBe(200);
+    expect(signed.body.person.name).toBe('Kim');
+    expect(signed.body.person.id).not.toBe(before);
+    // The old key stays out.
+    expect((await j(await t.signIn())).body.error).toBe('bad_signature');
+  });
+
+  it('a device still signed in cannot be taken over by a new key without its session', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin);
+    const other = await s.device(t.id);
+    s.clock.advance(1000);
+    const code = await staffCode(s, admin);
+    expect((await j(await other.join(code, 'Someone'))).body.error).toBe('bad_signature');
+  });
+
   it('revoking another admin\'s device needs confirm', async () => {
     const s = new TestServer();
     const { admin } = await s.setUp();
