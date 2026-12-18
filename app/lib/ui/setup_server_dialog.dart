@@ -70,6 +70,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// once this device has joined it.
   ({String origin, Future<DeviceCode> Function() ask})? _joined;
   bool _saved = false;
+
+  /// The server updates itself unless the admin turns this off (Eric, 18 Dec).
+  bool _autoUpdate = true;
   bool _busy = false;
   String? _error;
   String? _errorCode;
@@ -205,7 +208,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             name: _name.text,
             adminName: _you.text,
             recoveryCode: _recovery,
-            locale: _locale());
+            locale: _locale(),
+            autoUpdate: _autoUpdate);
         // This device is the server's first admin: it joins as any device
         // does, with the sign-in code the server made for it.
         final a = await widget.app.joinServer(
@@ -674,6 +678,17 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             decoration:
                 InputDecoration(isDense: true, labelText: l.serverYourName),
             onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            value: _autoUpdate,
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l.serverSetupAutoUpdate,
+                style: const TextStyle(fontSize: 13)),
+            onChanged:
+                _busy ? null : (v) => setState(() => _autoUpdate = v == true),
           ),
           error,
         ];

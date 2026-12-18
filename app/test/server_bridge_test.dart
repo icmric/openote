@@ -78,6 +78,10 @@ class _FakeServer implements ServerLink {
   /// ... and the server lets this device carry it on.
   bool carryOn = false;
 
+  /// The next hello is answered with `bye` reason `update`: the server is
+  /// being updated.
+  bool updating = false;
+
   @override
   Future<void> ensureSession() async {}
   void Function()? onDrop;
@@ -97,6 +101,12 @@ class _FakeServer implements ServerLink {
   void onText(_Channel ch, Map<String, dynamic> m) {
     if (m['t'] != 'hello') return;
     hellos.add(m);
+    if (updating) {
+      updating = false;
+      ch.deliver({'t': 'bye', 'reason': 'update', 'retryAfter': 0});
+      unawaited(ch.close(1000));
+      return;
+    }
     ch.deliver({
       't': 'welcome',
       'epoch': epoch,
@@ -446,6 +456,18 @@ void main() {
     expect(b.problem, isNull);
     expect(b.linkState, isNot(ServerLinkState.stopped));
     expect(b.readOnly, isFalse);
+  });
+
+  test('the server being updated: the app comes back after the wait and '
+      'carries on, with nothing to fix on this device', () async {
+    store().appendLines(_me, [_line(_me, 1)]);
+    server.updating = true;
+    final b = make();
+    await b.pull();
+    await _until(() => server.hellos.length >= 2, tries: 2000);
+    await _until(() => server.lastSeq == 1, tries: 2000);
+    expect(b.problem, isNull);
+    expect(b.linkState, isNot(ServerLinkState.stopped));
   });
 
   group('a notebook moved here from a cloud folder this device wrote in', () {

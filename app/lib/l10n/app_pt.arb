@@ -1838,6 +1838,7 @@
   "serverKindSchoolHint": "Turmas, com os seus professores e alunos",
   "serverKindBusiness": "Empresa",
   "serverKindBusinessHint": "Equipas e as pessoas que as compõem",
+  "serverSetupAutoUpdate": "Atualizar o servidor automaticamente",
   "serverSetupName": "Nome do servidor",
   "serverSetupNameHelp": "O que as pessoas veem ao entrar",
   "serverRecoveryTitle": "O seu código de recuperação",

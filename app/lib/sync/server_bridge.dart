@@ -422,8 +422,11 @@ class ServerBridge implements NotebookBridge {
         // that follows (4401) signs in again with the device key, and a
         // device that really was revoked is refused at that sign-in.
         if (reason == 'revoked') link.dropSession();
-        if (reason == 'update') _stopFor(ServerProblemKind.update);
         if (reason == 'moved') _stopFor(ServerProblemKind.moved);
+        // `update`: the server itself is being updated. Come back after the
+        // wait it gives (spec 03 §5), never a reason to stop: it is not this
+        // app that is too old (that is `upgrade_required`).
+        if (reason == 'update') return h['retryAfter'] as int? ?? 30;
         return h['retryAfter'] as int?;
       case 'log.withdrawn':
         // Not acted on in this step (plan §5.8): nothing is deleted until the

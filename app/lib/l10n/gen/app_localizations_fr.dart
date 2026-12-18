@@ -7367,6 +7367,10 @@ class LFr extends L {
       'Des équipes, et les personnes qui en font partie';
 
   @override
+  String get serverSetupAutoUpdate =>
+      'Mettre à jour le serveur automatiquement';
+
+  @override
   String get serverSetupName => 'Nom du serveur';
 
   @override

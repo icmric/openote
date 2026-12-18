@@ -7271,6 +7271,9 @@ class LEn extends L {
   String get serverKindBusinessHint => 'Teams, and the people in them';
 
   @override
+  String get serverSetupAutoUpdate => 'Update the server automatically';
+
+  @override
   String get serverSetupName => 'Server name';
 
   @override

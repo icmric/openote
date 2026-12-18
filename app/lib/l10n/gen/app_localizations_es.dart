@@ -7333,6 +7333,9 @@ class LEs extends L {
   String get serverKindBusinessHint => 'Equipos y las personas que los forman';
 
   @override
+  String get serverSetupAutoUpdate => 'Actualizar el servidor automáticamente';
+
+  @override
   String get serverSetupName => 'Nombre del servidor';
 
   @override

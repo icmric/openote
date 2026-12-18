@@ -7328,6 +7328,9 @@ class LPt extends L {
   String get serverKindBusinessHint => 'Equipas e as pessoas que as compõem';
 
   @override
+  String get serverSetupAutoUpdate => 'Atualizar o servidor automaticamente';
+
+  @override
   String get serverSetupName => 'Nome do servidor';
 
   @override

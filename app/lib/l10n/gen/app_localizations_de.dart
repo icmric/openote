@@ -7360,6 +7360,9 @@ class LDe extends L {
   String get serverKindBusinessHint => 'Teams und die Personen darin';
 
   @override
+  String get serverSetupAutoUpdate => 'Server automatisch aktualisieren';
+
+  @override
   String get serverSetupName => 'Servername';
 
   @override

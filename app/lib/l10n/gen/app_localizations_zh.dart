@@ -6958,6 +6958,9 @@ class LZh extends L {
   String get serverKindBusinessHint => '团队及其成员';
 
   @override
+  String get serverSetupAutoUpdate => '自动更新服务器';
+
+  @override
   String get serverSetupName => '服务器名称';
 
   @override

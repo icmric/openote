@@ -1838,6 +1838,7 @@
   "serverKindSchoolHint": "Klassen mit ihren Lehrkräften und Lernenden",
   "serverKindBusiness": "Unternehmen",
   "serverKindBusinessHint": "Teams und die Personen darin",
+  "serverSetupAutoUpdate": "Server automatisch aktualisieren",
   "serverSetupName": "Servername",
   "serverSetupNameHelp": "Das sehen andere, wenn sie beitreten",
   "serverRecoveryTitle": "Dein Wiederherstellungscode",

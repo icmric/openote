@@ -94,6 +94,7 @@ class ServerSetup {
     required String recoveryCode,
     String? timeZone,
     String locale = 'en-AU',
+    bool autoUpdate = true,
   }) async {
     final Map<String, dynamic> a;
     try {
@@ -104,6 +105,8 @@ class ServerSetup {
         'adminName': adminName.trim(),
         'timeZone': timeZone ?? deviceTimeZone(),
         'locale': locale,
+        // Left out, the server takes it as off: say it either way.
+        'updatesAuto': autoUpdate,
         'updatesTime': '03:00',
         'recoveryCode': recoveryCode,
         'saved': true,

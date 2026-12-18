@@ -11135,6 +11135,12 @@ abstract class L {
   /// **'Teams, and the people in them'**
   String get serverKindBusinessHint;
 
+  /// Server setup: tick box, on by default. Off means the admin updates the server from the app or the server instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the server automatically'**
+  String get serverSetupAutoUpdate;
+
   /// Field label: the name of the new server, which people see when they join.
   ///
   /// In en, this message translates to:

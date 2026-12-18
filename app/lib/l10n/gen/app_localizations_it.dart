@@ -7345,6 +7345,9 @@ class LIt extends L {
   String get serverKindBusinessHint => 'Team e le persone che ne fanno parte';
 
   @override
+  String get serverSetupAutoUpdate => 'Aggiorna il server automaticamente';
+
+  @override
   String get serverSetupName => 'Nome del server';
 
   @override

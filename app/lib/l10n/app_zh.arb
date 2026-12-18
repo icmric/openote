@@ -1838,6 +1838,7 @@
   "serverKindSchoolHint": "班级，以及其中的老师和学生",
   "serverKindBusiness": "企业",
   "serverKindBusinessHint": "团队及其成员",
+  "serverSetupAutoUpdate": "自动更新服务器",
   "serverSetupName": "服务器名称",
   "serverSetupNameHelp": "他人加入时看到的名称",
   "serverRecoveryTitle": "你的恢复代码",

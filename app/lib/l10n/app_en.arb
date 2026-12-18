@@ -9506,6 +9506,10 @@
   "@serverKindBusinessHint": {
     "description": "Caption under the Business choice."
   },
+  "serverSetupAutoUpdate": "Update the server automatically",
+  "@serverSetupAutoUpdate": {
+    "description": "Server setup: tick box, on by default. Off means the admin updates the server from the app or the server instead."
+  },
   "serverSetupName": "Server name",
   "@serverSetupName": {
     "description": "Field label: the name of the new server, which people see when they join."

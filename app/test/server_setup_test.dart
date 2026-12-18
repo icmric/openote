@@ -5,7 +5,21 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/sync/server_client.dart';
 import 'package:openote/sync/server_setup.dart';
+
+/// Answers as a server waiting to be set up, and keeps what setup sent.
+class _Waiting extends ServerClient {
+  _Waiting(super.origin);
+  Map<String, Object>? sent;
+  @override
+  Future<Map<String, dynamic>> discover() async => {'state': 'setup'};
+  @override
+  Future<Map<String, dynamic>> setup(Map<String, Object> form) async {
+    sent = form;
+    return {'address': origin, 'code': 'ABCD-EFGH'};
+  }
+}
 
 void main() {
   test('a recovery code is six groups of four from the code letters', () {
@@ -46,5 +60,34 @@ void main() {
             localtimeLink: '',
             offset: const Duration(hours: 5, minutes: 30)),
         'UTC');
+  });
+
+  test('setup says whether the server updates itself: on unless turned off',
+      () async {
+    Future<Map<String, Object>> sent({bool? auto}) async {
+      late _Waiting c;
+      final s = await ServerSetup.at('https://notes.example.org',
+          clientFor: (o) => c = _Waiting(o));
+      if (auto == null) {
+        await s.finish(
+            code: 'x',
+            kind: ServerKind.personal,
+            name: 'n',
+            adminName: 'a',
+            recoveryCode: 'r');
+      } else {
+        await s.finish(
+            code: 'x',
+            kind: ServerKind.personal,
+            name: 'n',
+            adminName: 'a',
+            recoveryCode: 'r',
+            autoUpdate: auto);
+      }
+      return c.sent!;
+    }
+
+    expect((await sent())['updatesAuto'], isTrue);
+    expect((await sent(auto: false))['updatesAuto'], isFalse);
   });
 }
