@@ -189,3 +189,54 @@ describe('sharing a notebook with a code (14 §3.2, §3.3)', () => {
     expect((await admin.req('POST', `/api/v1/notebooks/${nb}/codes`, { level: 'read' })).status).toBe(403);
   });
 });
+
+describe('who adds notebooks to a "Just me" server (owner, 19 Dec 2026)', () => {
+  it('only the owner, until the owner lets others', async () => {
+    const { s, admin, code, ask } = await eric();
+    const c = await code('write', 'open');
+    const { d: kim } = await ask(c.short, 'Kim');
+    expect((await kim.signIn()).status).toBe(200);
+    const add = () => {
+      s.clock.advance(1);
+      return kim.req('POST', '/api/v1/notebooks', { id: crypto.randomUUID(), title: 'Kim’s notes', kind: 'personal' });
+    };
+    const refused = await j(await add());
+    expect(refused.status).toBe(403);
+    expect(refused.body.reason).toBe('owner_only');
+
+    // The setting, as the app reads it: off by default here.
+    s.clock.advance(1);
+    const before = await j(await admin.req('GET', '/api/v1/org/settings'));
+    expect(validate('management', 'settings', before.body)).toEqual([]);
+    expect(before.body['personal.othersMayAdd']).toEqual({ value: false, default: false, changed: false, editable: true });
+
+    s.clock.advance(1);
+    const on = await j(await admin.req('PATCH', '/api/v1/org/settings', { 'personal.othersMayAdd': true }));
+    expect(on.status).toBe(200);
+    expect(on.body['personal.othersMayAdd']).toMatchObject({ value: true, changed: true });
+    expect((await add()).status).toBe(201);
+  });
+
+  it('only admins change settings, and only the ones offered, with the right kind of value', async () => {
+    const { s, admin, code, ask } = await eric();
+    const c = await code('write', 'open');
+    const { d: kim } = await ask(c.short, 'Kim');
+    expect((await kim.signIn()).status).toBe(200);
+    s.clock.advance(1);
+    expect((await kim.req('GET', '/api/v1/org/settings')).status).toBe(403);
+    s.clock.advance(1);
+    expect((await kim.req('PATCH', '/api/v1/org/settings', { 'personal.othersMayAdd': true })).status).toBe(403);
+    s.clock.advance(1);
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'personal.othersMayAdd': 'yes' })).status).toBe(400);
+    s.clock.advance(1);
+    // One wrong key changes nothing, not even the right one beside it.
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'personal.othersMayAdd': true, 'devices.max': 50 })).status).toBe(400);
+    s.clock.advance(1);
+    const now = await j(await admin.req('GET', '/api/v1/org/settings'));
+    expect(now.body['personal.othersMayAdd'].value).toBe(false);
+  });
+
+  it('school and business servers are not changed by it', () => {
+    expect(SETTINGS['personal.othersMayAdd']).toEqual({ school: true, business: true, personal: false });
+  });
+});

@@ -76,6 +76,10 @@ export function notebookCreate(a: OrgActor, call: Call): Response {
   let nb: NotebookRow;
   if (b.kind === 'personal') {
     if (!a.setting<boolean>('personal.allowed')) fail('forbidden', 'personal notebooks are off');
+    // A Just me server is the owner's: others add notebooks only when the owner lets them.
+    if (a.org().kind === 'personal' && w.person.role !== 'admin' && !a.setting<boolean>('personal.othersMayAdd')) {
+      fail('forbidden', 'only the owner adds notebooks here', { reason: 'owner_only' });
+    }
     nb = sql.tx(() => createNotebook(a, b.id, b.title, 'personal', null, w.person.id, w.person.id));
   } else {
     if (!b.space) fail('bad_request', 'space', { field: 'space' });

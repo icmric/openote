@@ -20,6 +20,10 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   'join.requireEmail': { school: false, business: false, personal: false },
   'devices.max': { school: 2, business: 2, personal: 5 },
   'personal.allowed': { school: true, business: true, personal: true },
+  // On a Just me server, whether people the owner shared with may also add notebooks of their own
+  // there. Off unless the owner turns it on (owner, 19 Dec 2026). School and business keep
+  // `personal.allowed` alone.
+  'personal.othersMayAdd': { school: true, business: true, personal: false },
   'storage.limit.personal': { school: null, business: null, personal: null },
   'personal.membersMayShare': { school: false, business: true, personal: true },
   'links.allowed': { school: false, business: true, personal: true },
@@ -47,3 +51,10 @@ export function putSetting(sql: Sql, key: string, value: Value, by: string | nul
   if (!SETTINGS[key]) throw new Error(`unknown setting ${key}`);
   sql.run(Q.settingPut, key, JSON.stringify(value), by, now);
 }
+
+/** The settings an admin can change through `/api/v1/org/settings`, with what each value must be.
+ * Others have their own routes and rules (updates: `/api/v1/org/updates`, which confirms turning
+ * them off), or are not offered yet. */
+export const EDITABLE: Record<string, (v: unknown) => boolean> = {
+  'personal.othersMayAdd': (v) => typeof v === 'boolean',
+};

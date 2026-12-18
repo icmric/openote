@@ -10,6 +10,7 @@ import type { CodeRow, DeviceRow, JoinRow, PersonRow } from './rows.js';
 import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
 import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
+import { EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
 export const requireAdmin = (w: Who) => {
@@ -327,4 +328,38 @@ export function audit(a: OrgActor, call: Call): Response {
     items: rows.slice(0, limit).map((r) => ({ at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail) })),
     next: rows.length > limit ? String(rows[limit - 1]!.id) : null,
   });
+}
+
+/** The organisation's settings (03 §13): every one, with its default for this kind of server and
+ * whether an admin changed it. Admins only. */
+export function settingsGet(a: OrgActor, call: Call): Response {
+  requireAdmin(call.who!);
+  const kind = a.org().kind;
+  const out: Record<string, { value: unknown; default: unknown; changed: boolean; editable: boolean }> = {};
+  for (const [key, def] of Object.entries(SETTINGS)) {
+    const value = setting(a.env.sql, kind, key);
+    out[key] = { value, default: def[kind], changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
+  }
+  return json(out);
+}
+
+/** Changes settings an admin may change here. Every key is checked before any is written, so a
+ * patch with one wrong value changes nothing. */
+export function settingsPatch(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  requireAdmin(w);
+  const b = parsed<Record<string, unknown>>(call, 'settingsPatch');
+  const changes = Object.entries(b).filter(([k]) => k !== 'confirm');
+  if (!changes.length) fail('bad_request', 'nothing to change');
+  for (const [k, v] of changes) {
+    const ok = EDITABLE[k];
+    if (!ok) fail('bad_request', `${k} cannot be changed here`, { field: k });
+    if (!ok!(v)) fail('bad_request', `${k} has the wrong kind of value`, { field: k });
+  }
+  const t = now(a);
+  a.env.sql.tx(() => {
+    for (const [k, v] of changes) putSetting(a.env.sql, k, v as boolean, w.person.id, t);
+  });
+  a.audit(w.person, w.device.id, 'org.settings', `org:${a.org().id}`, Object.fromEntries(changes));
+  return settingsGet(a, call);
 }
