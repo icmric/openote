@@ -744,6 +744,49 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # Name the downloads so the release page lists them in the order people
+      # want: the installers, then the portable archives, then the checksums.
+      #
+      # GitHub gives no way to order a release's files. The page and the API
+      # both list them sorted by name, ignoring case (seen on 1.0.1 to 1.0.3,
+      # whose files were uploaded in a random order and still listed A to Z,
+      # and on other projects, where SHA256SUMS sorts after lowercase names).
+      # So the names carry the order:
+      #   openote-X-<platform>.<installer>   installers, first
+      #   openote-portable-X-<platform>.*    the .zip and .tar.gz, next
+      #   sha256-openote-X-...setup.exe.sha256, SHA256SUMS, .sig   last
+      # The updater and the website find files by their endings (-setup.exe,
+      # .dmg, .deb, .rpm, windows...zip, -setup.exe.sha256) and by the exact
+      # names SHA256SUMS and SHA256SUMS.sig, so none of them change. Renaming
+      # happens before signing, so SHA256SUMS lists the final names.
+      - name: Name the downloads in display order
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd dist
+          v="$VERSION"
+          mv -- "openote-$v-windows-x64.zip" "openote-portable-$v-windows-x64.zip"
+          mv -- "openote-$v-linux-x64.tar.gz" "openote-portable-$v-linux-x64.tar.gz"
+          mv -- "openote-$v-windows-x64-setup.exe.sha256" "sha256-openote-$v-windows-x64-setup.exe.sha256"
+          want="openote-$v-linux-amd64.deb
+          openote-$v-linux-x86_64.rpm
+          openote-$v-macos-universal.dmg
+          openote-$v-windows-x64-setup.exe
+          openote-portable-$v-linux-x64.tar.gz
+          openote-portable-$v-windows-x64.zip
+          sha256-openote-$v-windows-x64-setup.exe.sha256"
+          want="$(printf '%s\n' "$want" | sed 's/^ *//')"
+          have="$(ls -1 | sort -f)"
+          if [ "$have" != "$want" ]; then
+            echo "::error::The downloads are not the expected set, or no longer sort into installers, archives, checksums."
+            diff <(printf '%s\n' "$want") <(printf '%s\n' "$have") || true
+            exit 1
+          fi
+          # Each group must also hold together under a plain byte sort, in
+          # case GitHub ever stops ignoring case.
+          [ "$(ls -1 | LC_ALL=C sort)" = "$want" ] || { echo "::error::byte order differs"; exit 1; }
+
       # SHA256SUMS lists every download; SHA256SUMS.sig is a raw Ed25519
       # signature over it, checked against packaging/signing/ before upload.
       # The app's updater refuses a release without a valid signature (#89),
@@ -909,8 +952,9 @@ jobs:
             - **Windows**: `openote-*-windows-x64-setup.exe` — the installer.
               Installs for your user only, so it never asks for an
               administrator password. (Prefer no installer? The
-              `…-windows-x64.zip` is the same build — unzip it anywhere and run
-              `openote.exe` from inside the folder it extracts.)
+              `openote-portable-*-windows-x64.zip` is the same build —
+              unzip it anywhere and run `openote.exe` from inside the folder
+              it extracts.)
             - **Linux**: `openote-*-linux-amd64.deb` on Ubuntu/Debian/Mint, or
               `openote-*-linux-x86_64.rpm` on Fedora/RHEL/openSUSE. Double-click
               it, or install from a terminal — then Openote is in your
