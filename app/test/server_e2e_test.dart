@@ -451,7 +451,7 @@ void main() {
   }, skip: skip);
 
   test(
-      'a notebook in a cloud folder moves to a server and leaves that folder '
+      'a notebook in a cloud folder goes to a server and leaves that folder '
       'on this device only', () async {
     final setup = await ServerSetup.at(_server!);
     await setup.checkCode(_setup!);
