@@ -6883,6 +6883,17 @@ class LZh extends L {
   String get shareRemove => '移除';
 
   @override
+  String get shareAskFirstTitle => '让人加入前先询问？';
+
+  @override
+  String shareAskFirstBody(String name) {
+    return '任何有代码的人都无需询问即可加入，所以$name可以用它再次加入。如果先询问，代码会更换，由你逐个让人加入。';
+  }
+
+  @override
+  String get shareAskFirst => '先问我';
+
+  @override
   String get shareStop => '停止共享';
 
   @override

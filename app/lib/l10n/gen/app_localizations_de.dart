@@ -7278,6 +7278,17 @@ class LDe extends L {
   String get shareRemove => 'Entfernen';
 
   @override
+  String get shareAskFirstTitle => 'Fragen, bevor jemand beitritt?';
+
+  @override
+  String shareAskFirstBody(String name) {
+    return 'Wer den Code hat, kommt ohne Nachfrage hinein, also könnte $name damit wieder beitreten. Wenn du zuerst fragst, ändert sich der Code und du lässt jede Person selbst hinein.';
+  }
+
+  @override
+  String get shareAskFirst => 'Zuerst fragen';
+
+  @override
   String get shareStop => 'Nicht mehr teilen';
 
   @override

@@ -7283,6 +7283,18 @@ class LFr extends L {
   String get shareRemove => 'Retirer';
 
   @override
+  String get shareAskFirstTitle =>
+      'Demander avant de laisser entrer quelqu’un ?';
+
+  @override
+  String shareAskFirstBody(String name) {
+    return 'Toute personne qui a le code entre sans demander, donc $name pourrait revenir avec. Si vous demandez d’abord, le code change et vous laissez entrer chaque personne.';
+  }
+
+  @override
+  String get shareAskFirst => 'Me demander d’abord';
+
+  @override
   String get shareStop => 'Arrêter le partage';
 
   @override

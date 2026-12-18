@@ -7264,6 +7264,17 @@ class LIt extends L {
   String get shareRemove => 'Rimuovi';
 
   @override
+  String get shareAskFirstTitle => 'Chiedere prima di far entrare qualcuno?';
+
+  @override
+  String shareAskFirstBody(String name) {
+    return 'Chiunque abbia il codice entra senza chiedere, quindi $name potrebbe rientrare con esso. Se chiedi prima, il codice cambia e fai entrare tu ogni persona.';
+  }
+
+  @override
+  String get shareAskFirst => 'Chiedimi prima';
+
+  @override
   String get shareStop => 'Interrompi la condivisione';
 
   @override

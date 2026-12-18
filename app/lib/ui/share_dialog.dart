@@ -198,11 +198,36 @@ class _ShareDialogState extends State<ShareDialog> {
             (v) => _levelName(l, v)),
         const SizedBox(width: 8),
         OutlinedButton(
-            onPressed:
-                _busy ? null : () => _run(() => widget.sharing.remove(p.id)),
+            onPressed: _busy ? null : () => _remove(p),
             child: Text(l.shareRemove)),
       ],
     ]);
+  }
+
+  /// **Remove someone, and close the door behind them when it is open**
+  /// (owner, 18 Dec 2026: "There are legitimate reasons where someone might
+  /// be removed and rejoin. Maybe we have a prompt in there though when
+  /// removing them to enable join approvals if it is off"). A code that lets
+  /// anyone in still works for the person removed, so the owner is asked
+  /// whether to let people in themselves from now on. Yes makes each open
+  /// code ask first, which also changes it.
+  Future<void> _remove(SharePerson p) async {
+    await _run(() => widget.sharing.remove(p.id));
+    final open = [
+      for (final c in _state?.codes ?? const <ShareCode>[])
+        if (c.open) c.level
+    ];
+    if (!mounted || _error != null || open.isEmpty) return;
+    final l = L.of(context);
+    final ok = await confirmAction(context,
+        title: l.shareAskFirstTitle,
+        body: l.shareAskFirstBody(p.name),
+        confirm: l.shareAskFirst);
+    if (!ok || !mounted) return;
+    for (final level in open) {
+      await _run(() => widget.sharing.makeCode(level, open: false));
+      if (_error != null || !mounted) return;
+    }
   }
 
   Future<void> _stop() async {

@@ -11003,6 +11003,24 @@ abstract class L {
   /// **'Remove'**
   String get shareRemove;
 
+  /// Asked after removing someone from a shared notebook while a code lets anyone in without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before letting people in?'**
+  String get shareAskFirstTitle;
+
+  /// Body of the question after removing someone. name is the person just removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the code gets in without asking, so {name} could join again with it. If you ask first, the code changes and you let each person in.'**
+  String shareAskFirstBody(String name);
+
+  /// Button: turn off letting people in without asking. The code changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask me first'**
+  String get shareAskFirst;
+
   /// Button and confirm action: everyone but the owner loses the notebook.
   ///
   /// In en, this message translates to:

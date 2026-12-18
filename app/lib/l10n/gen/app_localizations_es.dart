@@ -7251,6 +7251,18 @@ class LEs extends L {
   String get shareRemove => 'Quitar';
 
   @override
+  String get shareAskFirstTitle =>
+      '¿Preguntar antes de dejar entrar a alguien?';
+
+  @override
+  String shareAskFirstBody(String name) {
+    return 'Cualquiera con el código entra sin preguntar, así que $name podría volver a unirse con él. Si preguntas antes, el código cambia y tú dejas entrar a cada persona.';
+  }
+
+  @override
+  String get shareAskFirst => 'Preguntarme antes';
+
+  @override
   String get shareStop => 'Dejar de compartir';
 
   @override

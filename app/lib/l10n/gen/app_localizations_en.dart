@@ -7190,6 +7190,17 @@ class LEn extends L {
   String get shareRemove => 'Remove';
 
   @override
+  String get shareAskFirstTitle => 'Ask before letting people in?';
+
+  @override
+  String shareAskFirstBody(String name) {
+    return 'Anyone with the code gets in without asking, so $name could join again with it. If you ask first, the code changes and you let each person in.';
+  }
+
+  @override
+  String get shareAskFirst => 'Ask me first';
+
+  @override
   String get shareStop => 'Stop sharing';
 
   @override

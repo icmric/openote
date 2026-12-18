@@ -11,7 +11,10 @@ import 'package:openote/ui/share_dialog.dart';
 import 'support/app.dart';
 
 Map<String, dynamic> _state(
-        {bool codes = true, bool kim = true, bool lou = true}) =>
+        {bool codes = true,
+        bool kim = true,
+        bool lou = true,
+        bool open = false}) =>
     {
       'codes': [
         if (codes)
@@ -19,7 +22,7 @@ Map<String, dynamic> _state(
             'id': 'c1',
             'short': 'ABCD-EFGH',
             'level': 'read',
-            'mode': 'approve'
+            'mode': open ? 'open' : 'approve'
           },
       ],
       'people': [
@@ -82,6 +85,37 @@ void main() {
     await t.tap(find.text('Remove'));
     await t.pumpAndSettle();
     expect(f.calls, ['load', 'let in r1', 'code write', 'remove p1']);
+  });
+
+  testWidgets(
+      'removing someone while the code lets anyone in offers to ask first',
+      (t) async {
+    final f = _Fake()..next = _state(open: true);
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    f.next = _state(open: true, kim: false);
+    await t.tap(find.text('Remove'));
+    await t.pumpAndSettle();
+    expect(find.text('Ask before letting people in?'), findsOneWidget);
+    expect(find.textContaining('so Kim could join again'), findsOneWidget);
+    f.next = _state(kim: false);
+    await t.tap(find.text('Ask me first'));
+    await t.pumpAndSettle();
+    expect(f.calls, ['load', 'remove p1', 'code read']);
+    expect(find.text('Anyone with the code gets in'), findsNothing);
+  });
+
+  testWidgets('removing someone: no question when the code already asks',
+      (t) async {
+    final f = _Fake();
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Remove'));
+    await t.pumpAndSettle();
+    expect(find.text('Ask before letting people in?'), findsNothing);
+    expect(f.calls, ['load', 'remove p1']);
   });
 
   testWidgets('Stop sharing asks first, and is off when nothing is shared',

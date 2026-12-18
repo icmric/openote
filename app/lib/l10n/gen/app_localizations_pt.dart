@@ -7247,6 +7247,17 @@ class LPt extends L {
   String get shareRemove => 'Remover';
 
   @override
+  String get shareAskFirstTitle => 'Perguntar antes de deixar entrar alguém?';
+
+  @override
+  String shareAskFirstBody(String name) {
+    return 'Quem tiver o código entra sem perguntar, por isso $name poderia voltar a entrar com ele. Se perguntar primeiro, o código muda e é você quem deixa entrar cada pessoa.';
+  }
+
+  @override
+  String get shareAskFirst => 'Perguntar-me primeiro';
+
+  @override
   String get shareStop => 'Parar de partilhar';
 
   @override

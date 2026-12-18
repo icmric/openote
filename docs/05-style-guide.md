@@ -1091,6 +1091,11 @@ everyone else loses the notebook at once).
 3. **People**: the owner first (*Owner* in `caption`, nothing to change),
    then each person by name with a small dropdown, *Can view* / *Can edit*,
    and **Remove** (Standard, not red: it can be undone by sharing again).
+   When a code still lets anyone in, Remove then asks (18 December):
+   *Ask before letting people in?* / *Anyone with the code gets in without
+   asking, so Kim could join again with it. If you ask first, the code
+   changes and you let each person in.* with *Cancel* and **Ask me first**.
+   Yes turns each open code into an asking code, which also changes it.
 
 The section headings (*Share with a code*, *Waiting*, *People*) are the
 `caption` headings of §7i. **Stop sharing** asks first: *Stop sharing
