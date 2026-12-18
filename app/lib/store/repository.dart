@@ -1060,10 +1060,18 @@ class Repository {
   /// safe for a dumb file-copying service to replicate.
   ///
   /// Returns the new log directory path.
-  Future<String> moveNotebookTo(String notebookId, String targetDir) async {
+  ///
+  /// [exactDir] names the new log directory itself rather than a folder to
+  /// put it in, and [keepSource] leaves the original where it was: "Move to
+  /// my server" takes a notebook out of a cloud folder on this device only,
+  /// and the copy other people and devices use there is theirs (owner,
+  /// 18 December 2026: "they will need to manually share access again").
+  Future<String> moveNotebookTo(String notebookId, String targetDir,
+      {String? exactDir, bool keepSource = false}) async {
     final ref = notebooks.firstWhere((n) => n.id == notebookId);
     final src = File(ref.file);
     if (!src.existsSync()) throw StateError('notebook file is missing');
+    if (exactDir != null) targetDir = p.dirname(exactDir);
 
     final dir = Directory(targetDir);
     if (!dir.existsSync()) dir.createSync(recursive: true);
@@ -1082,7 +1090,7 @@ class Repository {
       final from = Directory(ref.logDirPath);
       if (!from.existsSync()) throw StateError('the shared folder is missing');
       final name = p.basename(from.path);
-      final to = Directory(p.join(targetDir, name));
+      final to = Directory(exactDir ?? p.join(targetDir, name));
       if (p.equals(from.path, to.path)) return to.path;
       if (to.existsSync()) throw StateError('$name is already in that folder');
       await _copyDirectory(from, to);
@@ -1108,6 +1116,7 @@ class Repository {
         } catch (_) {/* a stray copy; the original is still authoritative */}
         rethrow;
       }
+      if (keepSource) return to.path;
       try {
         from.deleteSync(recursive: true);
       } catch (_) {
@@ -1137,7 +1146,13 @@ class Repository {
     // a stray `.onote` left in the folder by an older build is somebody else's
     // leftover, not a name this notebook has to dodge.
     var n = 2;
-    while (Directory(destLog).existsSync()) {
+    if (exactDir != null) {
+      if (Directory(exactDir).existsSync()) {
+        throw StateError('${p.basename(exactDir)} is already there');
+      }
+      destLog = exactDir;
+    }
+    while (exactDir == null && Directory(destLog).existsSync()) {
       destLog = p.join(targetDir, '$base ($n).onotebook');
       n++;
       if (n > 500) throw StateError('cannot find a free name in that folder');
@@ -1164,6 +1179,7 @@ class Repository {
       } catch (_) {/* a stray copy; the original is still authoritative */}
       rethrow;
     }
+    if (keepSource) return destLog;
     try {
       srcLog.deleteSync(recursive: true);
     } catch (_) {

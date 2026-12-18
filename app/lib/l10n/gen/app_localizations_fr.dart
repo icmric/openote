@@ -7198,6 +7198,11 @@ class LFr extends L {
   }
 
   @override
+  String serverMoveLeaves(String folder) {
+    return 'Sur cet appareil, il n’est plus synchronisé par $folder. Toute autre personne qui l’utilise là-bas, y compris vos autres appareils, aura besoin que vous partagiez à nouveau l’accès. La copie dans $folder reste telle quelle.';
+  }
+
+  @override
   String get serverMoveConfirm => 'Déplacer';
 
   @override

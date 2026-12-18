@@ -7179,6 +7179,11 @@ class LIt extends L {
   }
 
   @override
+  String serverMoveLeaves(String folder) {
+    return 'Su questo dispositivo smette di sincronizzarsi tramite $folder. Chiunque altro lo usi lì, compresi i tuoi altri dispositivi, avrà bisogno che tu condivida di nuovo l’accesso. La copia in $folder resta com’è.';
+  }
+
+  @override
   String get serverMoveConfirm => 'Sposta';
 
   @override

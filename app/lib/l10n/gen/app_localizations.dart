@@ -10859,6 +10859,12 @@ abstract class L {
   /// **'It will sync through “{org}”. It stays on this device too, and nothing is deleted.'**
   String serverMoveBody(String org);
 
+  /// Second paragraph of the Move to my server question, for a notebook in a cloud folder. folder is the cloud folder's name, such as Google Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device it stops syncing through {folder}. Anyone else who uses it there, including your other devices, will need access shared again. The copy in {folder} is left as it is.'**
+  String serverMoveLeaves(String folder);
+
   /// The Primary button of the move confirm.
   ///
   /// In en, this message translates to:

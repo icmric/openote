@@ -1094,6 +1094,13 @@ void main() {
             orgName: "Eric's notebooks",
             move: (_) async => null,
             debugProgress: 0.4))),
+    'move-to-server-cloud': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => MoveToServerDialog(
+            title: 'Kitchen',
+            orgName: "Eric's notebooks",
+            leaves: 'Google Drive',
+            move: (_) async => null))),
     'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
         messenger: ScaffoldMessenger.of(c))),
     'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(

@@ -7166,6 +7166,11 @@ class LEs extends L {
   }
 
   @override
+  String serverMoveLeaves(String folder) {
+    return 'En este dispositivo deja de sincronizarse a través de $folder. Cualquier otra persona que lo use allí, incluidos tus otros dispositivos, necesitará que vuelvas a compartir el acceso. La copia en $folder se queda como está.';
+  }
+
+  @override
   String get serverMoveConfirm => 'Mover';
 
   @override

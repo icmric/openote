@@ -325,6 +325,50 @@ void main() {
         reason: 'the ops travelled');
   });
 
+  test('moving to a server copies the notebook out of the cloud folder and '
+      'leaves the copy there as it was', () async {
+    // "Move to my server" for a notebook in a cloud folder (owner,
+    // 18 December 2026): this device follows a copy beside its server
+    // notebooks, and the folder others use is not touched.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final root = Directory.systemTemp.createTempSync('onote_keepsrc_');
+    final ws = Directory(p.join(root.path, 'ws'))..createSync();
+    final cloud = Directory(p.join(root.path, 'Drive'))..createSync();
+    final repo = await Repository.openAt(ws);
+    addTearDown(() {
+      repo.dispose();
+      try {
+        root.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final nb = await repo.createNotebook('Shared');
+    final app = AppState(repo)..notebookId = nb.id;
+    addTearDown(app.dispose);
+    app.reloadNodes();
+    app.pageId = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+    app.blocks = [
+      Block(type: BlockType.text, x: 0, y: 0, content: {'text': 'real ops'})
+    ];
+    app.markDirty();
+    await app.flushSave();
+    final inCloud = await repo.moveNotebookTo(nb.id, cloud.path);
+
+    final exact = p.join(root.path, 'server', 'abc.onotebook');
+    final dest =
+        await repo.moveNotebookTo(nb.id, '', exactDir: exact, keepSource: true);
+    expect(dest, exact);
+    expect(repo.notebooks.single.logDir, exact);
+    expect(Directory(p.join(exact, 'ops')).existsSync(), isTrue,
+        reason: 'the ops travelled');
+    expect(Directory(p.join(inCloud, 'ops')).existsSync(), isTrue,
+        reason: 'the copy in the cloud folder is left as it was');
+    // Never over a folder that is already there.
+    await expectLater(
+        repo.moveNotebookTo(nb.id, '', exactDir: inCloud, keepSource: true),
+        throwsA(isA<StateError>()));
+    expect(repo.notebooks.single.logDir, exact);
+  });
+
   test('A COPY THAT CANNOT BE MADE DELETES NOTHING', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final root = Directory.systemTemp.createTempSync('onote_movefail_');

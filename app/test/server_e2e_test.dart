@@ -18,18 +18,21 @@ library;
 //
 // A server is set up once, so each test needs its own fresh server: run one
 // at a time with --plain-name "set up, join", --plain-name "moves to",
-// --plain-name "same box" and --plain-name "built into the app". Run the
+// --plain-name "same box", --plain-name "a cloud folder" and
+// --plain-name "built into the app". Run the
 // last against the bundle in app/assets/server (wrangler dev with that file
 // as main, no bundling), so what Set up on Cloudflare uploads is what is
 // tested.
 //
 // Temp workspaces only, a test key store, a local server with throwaway data.
-// Never a real notebook, a cloud folder or a real Cloudflare account.
+// Never a real notebook, a real cloud folder (a stand-in folder in the
+// test's own temp folder at most) or a real Cloudflare account.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:openote/core/secret_store.dart';
 import 'package:openote/model/models.dart';
@@ -445,6 +448,89 @@ void main() {
     await _until(() => c.serverLinkState(nbC) == ServerLinkState.connected);
     expect(c.notebookIsReadOnly(nbC), isFalse);
     expect(c.serverProblem(nbC), isNull);
+  }, skip: skip);
+
+  test(
+      'a notebook in a cloud folder moves to a server and leaves that folder '
+      'on this device only', () async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    await a.createNotebook('Garden');
+    await a.addSection(nameIt: false);
+    final nb = a.notebookId!;
+    final pageId = a.pageId!;
+    a.blocks = [
+      Block(
+          id: 't1', type: BlockType.text, x: 0, y: 0, content: {'text': 'tomatoes'}),
+    ];
+    a.markDirty();
+    await a.flushSave();
+    // A stand-in cloud folder inside this test's own temporary folder.
+    final cloud = Directory(p.join(root.path, 'Cloud'))..createSync();
+    final inCloud = await a.moveNotebookToFolder(nb, cloud.path);
+    expect(a.moveToServerLeaves(nb), isNotNull);
+    expect(a.canMoveToServer(nb), isTrue);
+
+    expect(await a.moveNotebookToServer(nb, accA), isNull);
+    expect(a.isServerNotebook(nb), isTrue);
+    final here = a.notebookLogDir(nb)!;
+    expect(p.isWithin(cloud.path, here), isFalse, reason: 'left the folder');
+    expect(a.moveToServerLeaves(nb), isNull);
+    // The copy in the cloud folder is left as it was, for anyone using it.
+    expect(Directory(inCloud).existsSync(), isTrue);
+    final before = Directory(inCloud)
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((f) => '${f.path}:${f.lengthSync()}')
+        .toSet();
+    await _until(() => a.serverLinkState(nb) == ServerLinkState.connected);
+    expect(a.serverProblem(nb), isNull);
+    expect(a.notebookIsReadOnly(nb), isFalse);
+
+    // Typing now goes to the server, not into the cloud folder.
+    await a.selectPage(pageId);
+    a.blocks = [
+      Block(
+          id: 't1',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          content: {'text': 'tomatoes and beans'}),
+    ];
+    a.markDirty();
+    await a.flushSave();
+    await a.pushFolderNow(nb);
+    final after = Directory(inCloud)
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((f) => '${f.path}:${f.lengthSync()}')
+        .toSet();
+    expect(after, before);
+
+    final st = ServerNotebookState.load(here);
+    final code = await accA.manage(
+        'POST', '/api/v1/notebooks/${st.notebook}/codes',
+        body: {'level': 'write', 'mode': 'open'});
+    final b = await device('B');
+    final accB = await b.joinServer(
+        address: _server!, code: code['short'] as String, name: 'Kim');
+    expect(await b.addServerNotebooks(accB), 1);
+    final nbB =
+        repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
+    await b.selectNotebook(nbB);
+    await _until(() => repos['B']!
+        .readPage(nbB, pageId)
+        .blocks
+        .any((x) => x.content['text'] == 'tomatoes and beans'));
   }, skip: skip);
 
   test(

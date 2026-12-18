@@ -1792,6 +1792,7 @@
   "serverMoveButton": "Sposta sul mio server",
   "serverMoveTitle": "Spostare “{name}” sul tuo server?",
   "serverMoveBody": "Si sincronizzerà tramite “{org}”. Resta anche su questo dispositivo e non viene eliminato nulla.",
+  "serverMoveLeaves": "Su questo dispositivo smette di sincronizzarsi tramite {folder}. Chiunque altro lo usi lì, compresi i tuoi altri dispositivi, avrà bisogno che tu condivida di nuovo l’accesso. La copia in {folder} resta com’è.",
   "serverMoveConfirm": "Sposta",
   "serverMoved": "“{name}” è stato spostato sul tuo server",
   "serverMoveFailed": "Il blocco note non è stato spostato e su questo dispositivo non è cambiato nulla.",

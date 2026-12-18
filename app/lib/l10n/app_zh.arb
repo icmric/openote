@@ -1792,6 +1792,7 @@
   "serverMoveButton": "移到我的服务器",
   "serverMoveTitle": "将“{name}”移到你的服务器？",
   "serverMoveBody": "它将通过“{org}”同步。它也会留在此设备上，不会删除任何内容。",
+  "serverMoveLeaves": "在此设备上，它将不再通过 {folder} 同步。在那里使用它的其他人，包括你的其他设备，需要你重新共享访问权限。{folder} 中的副本保持不变。",
   "serverMoveConfirm": "移动",
   "serverMoved": "已将“{name}”移到你的服务器",
   "serverMoveFailed": "笔记本没有移动，此设备上没有任何更改。",

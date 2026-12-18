@@ -78,6 +78,14 @@ For a notebook that is **only on this device**, with a "Just me" account here. I
 notebook that syncs through a folder, a cloud folder or git is not offered the move: other devices
 write to it there, and their work would not reach the server. (Built in step 8c.)
 
+*Since 18 December 2026, a notebook in a cloud folder is offered it too* (owner: "Still allow it,
+but have a confirmation popup and say they will need to manually share access again"). After the
+import closes, the notebook's folder is copied (checked by hash) to the account's own folder,
+`<account>/<server notebook id>.onotebook`, and this device follows the copy. The cloud folder is
+left exactly as it was, so nothing others use there changes, and the cloud client and the server
+never write the same logs. The question says that others need access shared again. A Drive folder
+notebook and a git notebook are still not offered the move.
+
 1. Create an empty `personal` notebook on the server with a **new id**. A local notebook's id need
    not be a UUID, and a new one cannot clash with a copy of this notebook moved from somewhere else.
 2. Open the import. Send every picture first. This device's own log goes up as a **live** log from

@@ -1792,6 +1792,7 @@
   "serverMoveButton": "Auf meinen Server verschieben",
   "serverMoveTitle": "„{name}“ auf deinen Server verschieben?",
   "serverMoveBody": "Es wird über „{org}“ synchronisiert. Es bleibt auch auf diesem Gerät, und nichts wird gelöscht.",
+  "serverMoveLeaves": "Auf diesem Gerät wird es nicht mehr über {folder} synchronisiert. Für alle anderen, die es dort nutzen, auch deine anderen Geräte, musst du den Zugriff erneut teilen. Die Kopie in {folder} bleibt, wie sie ist.",
   "serverMoveConfirm": "Verschieben",
   "serverMoved": "„{name}“ ist jetzt auf deinem Server",
   "serverMoveFailed": "Das Notizbuch wurde nicht verschoben, und auf diesem Gerät hat sich nichts geändert.",

@@ -7162,6 +7162,11 @@ class LPt extends L {
   }
 
   @override
+  String serverMoveLeaves(String folder) {
+    return 'Neste dispositivo deixa de sincronizar através de $folder. Qualquer outra pessoa que o use lá, incluindo os seus outros dispositivos, vai precisar que partilhe o acesso de novo. A cópia em $folder fica como está.';
+  }
+
+  @override
   String get serverMoveConfirm => 'Mover';
 
   @override

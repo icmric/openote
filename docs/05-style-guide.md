@@ -1071,6 +1071,15 @@ never grey for the part). A failure is a `danger` line under the prose, and
 the notebook is as it was. Done closes the dialog with a toast, *Moved
 “Kitchen” to your server*.
 
+*A notebook in a cloud folder* (18 December): the same button sits under the
+cloud folder card's own buttons, and the question gains a second paragraph:
+*On this device it stops syncing through Google Drive. Anyone else who uses
+it there, including your other devices, will need access shared again. The
+copy in Google Drive is left as it is.* The move copies the notebook's folder
+beside this device's server notebooks and follows the copy; the cloud folder
+is not touched. A Drive folder notebook and one that syncs through git are
+still not offered it.
+
 **Share.** The server card in Notebook details (§7j) gains a Secondary button,
 **Share** (`Icons.person_add_alt`, never brass), for the notebook's owner. It
 opens the Share dialog: 480 px, title *Share “Recipes”*, closed with **Done**
@@ -1295,7 +1304,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Can view** / **Can edit** | What someone may do with a shared notebook | read-only, viewer, editor |
 | **Let in** / **Decline** | Answering someone who asked to join | approve, accept, reject |
 | **Stop sharing** | Everyone but the owner loses the notebook | unshare |
-| **Move to my server** | A notebook on this device starts syncing through your "Just me" server, and stays here too | upload, migrate |
+| **Move to my server** | A notebook on this device, or in a cloud folder, starts syncing through your "Just me" server, and stays here too | upload, migrate |
 | **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
 | **API token** | Cloudflare's own name for what Openote needs to set a server up there, so the steps match Cloudflare's page (owner, 17 Dec 2026). Never kept on the device | access key, API key, key |
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |

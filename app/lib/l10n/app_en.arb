@@ -9289,6 +9289,15 @@
       "org": {"type": "String"}
     }
   },
+  "serverMoveLeaves": "On this device it stops syncing through {folder}. Anyone else who uses it there, including your other devices, will need access shared again. The copy in {folder} is left as it is.",
+  "@serverMoveLeaves": {
+    "description": "Second paragraph of the Move to my server question, for a notebook in a cloud folder. folder is the cloud folder's name, such as Google Drive.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "serverMoveConfirm": "Move",
   "@serverMoveConfirm": {
     "description": "The Primary button of the move confirm."

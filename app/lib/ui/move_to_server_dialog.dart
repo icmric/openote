@@ -1,6 +1,6 @@
-/// **Move to my server**: a notebook kept on this device starts syncing
-/// through the person's "Just me" server, and stays here too (style guide
-/// §7k; docs/server/14 §3.4).
+/// **Move to my server**: a notebook kept on this device, or in a cloud
+/// folder, starts syncing through the person's "Just me" server, and stays
+/// here too (style guide §7k; docs/server/14 §3.4).
 library;
 
 import 'package:flutter/material.dart';
@@ -26,11 +26,13 @@ Future<void> showMoveToServerDialog(
     builder: (_) => MoveToServerDialog(
         title: title,
         orgName: servers.first.orgName,
+        leaves: app.moveToServerLeaves(nb),
         move: (onProgress) => app.moveNotebookToServer(nb, servers.first,
             onProgress: onProgress)),
   );
-  if (moved == true)
+  if (moved == true) {
     m?.showToast(SnackBar(content: Text(l.serverMoved(title))));
+  }
 }
 
 class MoveToServerDialog extends StatefulWidget {
@@ -39,11 +41,17 @@ class MoveToServerDialog extends StatefulWidget {
       required this.title,
       required this.orgName,
       required this.move,
+      this.leaves,
       this.debugProgress});
   final String title;
 
   /// The server's name.
   final String orgName;
+
+  /// The cloud folder the notebook leaves on this device, by name, or null
+  /// for one kept on this device only. The question then says that others
+  /// need access shared again (owner, 18 December 2026).
+  final String? leaves;
 
   /// Moves the notebook; null when it moved, or the problem's code.
   final Future<String?> Function(void Function(int done, int all) onProgress)
@@ -107,6 +115,12 @@ class _MoveToServerDialogState extends State<MoveToServerDialog> {
             Text(l.serverMoveBody(widget.orgName),
                 style: TextStyle(
                     fontSize: 13, height: 1.45, color: s.textSecondary)),
+            if (widget.leaves case final folder?) ...[
+              const SizedBox(height: 10),
+              Text(l.serverMoveLeaves(folder),
+                  style: TextStyle(
+                      fontSize: 13, height: 1.45, color: s.textSecondary)),
+            ],
             if (_busy) ...[
               const SizedBox(height: 14),
               ClipRRect(

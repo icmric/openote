@@ -7193,6 +7193,11 @@ class LDe extends L {
   }
 
   @override
+  String serverMoveLeaves(String folder) {
+    return 'Auf diesem Gerät wird es nicht mehr über $folder synchronisiert. Für alle anderen, die es dort nutzen, auch deine anderen Geräte, musst du den Zugriff erneut teilen. Die Kopie in $folder bleibt, wie sie ist.';
+  }
+
+  @override
   String get serverMoveConfirm => 'Verschieben';
 
   @override

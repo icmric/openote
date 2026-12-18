@@ -6801,6 +6801,11 @@ class LZh extends L {
   }
 
   @override
+  String serverMoveLeaves(String folder) {
+    return '在此设备上，它将不再通过 $folder 同步。在那里使用它的其他人，包括你的其他设备，需要你重新共享访问权限。$folder 中的副本保持不变。';
+  }
+
+  @override
   String get serverMoveConfirm => '移动';
 
   @override

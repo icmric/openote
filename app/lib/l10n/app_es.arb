@@ -1792,6 +1792,7 @@
   "serverMoveButton": "Mover a mi servidor",
   "serverMoveTitle": "¿Mover «{name}» a tu servidor?",
   "serverMoveBody": "Se sincronizará a través de «{org}». También se queda en este dispositivo y no se borra nada.",
+  "serverMoveLeaves": "En este dispositivo deja de sincronizarse a través de {folder}. Cualquier otra persona que lo use allí, incluidos tus otros dispositivos, necesitará que vuelvas a compartir el acceso. La copia en {folder} se queda como está.",
   "serverMoveConfirm": "Mover",
   "serverMoved": "«{name}» se movió a tu servidor",
   "serverMoveFailed": "El cuaderno no se movió y nada cambió en este dispositivo.",

@@ -7106,6 +7106,11 @@ class LEn extends L {
   }
 
   @override
+  String serverMoveLeaves(String folder) {
+    return 'On this device it stops syncing through $folder. Anyone else who uses it there, including your other devices, will need access shared again. The copy in $folder is left as it is.';
+  }
+
+  @override
   String get serverMoveConfirm => 'Move';
 
   @override

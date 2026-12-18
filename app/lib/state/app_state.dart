@@ -2025,17 +2025,23 @@ class AppState extends ChangeNotifier
           if (a.kind == 'personal' && a.state == JoinState.approved) a
       ];
 
-  /// Whether notebook [nb] can be moved to a server in this round: a notebook
-  /// kept on this device only. One that syncs through a folder, a cloud
-  /// folder or git already has other devices writing to it, and those would
-  /// not reach the server (14 §3.4).
+  /// Whether notebook [nb] can be moved to a server: one kept on this device,
+  /// or one in a cloud folder, which then leaves that folder on this device
+  /// ([moveNotebookToServer]). A Drive folder notebook or one that syncs
+  /// through git is not offered it (14 §3.4).
   bool canMoveToServer(String nb) {
     if (isServerNotebook(nb) || isFolderNotebook(nb)) return false;
     final git = _repo.getSetting(_gitKey(nb));
     if (git is Map && git['enabled'] == true) return false;
+    return notebookLogDir(nb) != null;
+  }
+
+  /// The cloud folder notebook [nb] syncs through, by name, when moving it to
+  /// a server would take it out of one: what the move's question names.
+  String? moveToServerLeaves(String nb) {
     final dir = notebookLogDir(nb);
-    if (dir == null) return false;
-    return cloudFolderContaining(dir, also: _syncRoots) == null;
+    if (dir == null) return null;
+    return cloudFolderContaining(dir, also: _syncRoots)?.name;
   }
 
   /// **Forget server [account] on this device** (docs/server/15 B1). This
@@ -2128,9 +2134,28 @@ class AppState extends ChangeNotifier
         store: OpLogStore(Directory(dir)),
         self: account.device,
       ).run(onProgress: onProgress);
+      // **Out of a cloud folder, on this device only** (owner, 18 December
+      // 2026: "Still allow it, but have a confirmation popup and say they
+      // will need to manually share access again"). The notebook's folder is
+      // copied beside the server's other notebooks and this device follows
+      // the copy; the one in the cloud folder is left exactly as it was, for
+      // whoever else uses it there. Two ways of syncing one folder at once
+      // would have the cloud client and the server both writing the same
+      // logs. A failed copy changes nothing here (the registry moves only
+      // after every byte is checked) and lands in the catch below.
+      var into = dir;
+      if (cloudFolderContaining(dir, also: _syncRoots) != null) {
+        into = await _relocateLog(nb, () => _repo.moveNotebookTo(nb, '',
+            exactDir: account.notebookDir(id), keepSource: true));
+        _invalidateSyncStatus();
+        if (nb == notebookId) {
+          await _loadNotebook();
+          unawaited(_startWatching());
+        }
+      }
       // Only now does the folder know about the server: the next connection
       // finds it holds everything up to [lastPos] and reads nothing again.
-      ServerNotebookState.load(dir)
+      ServerNotebookState.load(into)
         ..notebook = id
         ..epoch = result.epoch
         ..have = result.lastPos
@@ -4229,6 +4254,29 @@ class AppState extends ChangeNotifier
   /// means they never have to merge anything — which is the thing they do
   /// badly. See `sync/cloud_folders.dart` for the full reasoning.
   Future<String> moveNotebookToFolder(String nb, String targetDir) async {
+    final path = await _relocateLog(nb, () => _repo.moveNotebookTo(nb, targetDir));
+    // The user just told us this folder is where their notes sync. Remember
+    // it, rather than re-guessing later from a list of well-known provider
+    // paths that will not contain it.
+    rememberSyncRoot(targetDir);
+    _invalidateSyncStatus();
+    // This notebook's images have been living only in the container. They are
+    // about to be someone else's only copy, so write them out now rather than
+    // whenever this notebook next happens to be opened.
+    materialiseBlobsIfShared(nb);
+    if (nb == notebookId) {
+      await _loadNotebook();
+      _startWatching();
+    }
+    notifyListeners();
+    return path;
+  }
+
+  /// Points notebook [nb] at a new log directory made by [move], with the
+  /// recorder and the folder watcher let go of the old one first and dropped
+  /// again after, so nothing is written where nobody reads. The watcher is
+  /// left stopped: the caller starts it once the notebook is reloaded.
+  Future<String> _relocateLog(String nb, Future<String> Function() move) async {
     await flushSave();
     // **Let a recorder that is still warming finish first.** It was opened with
     // the OLD paths; installed after the removal below, it would write every
@@ -4251,7 +4299,14 @@ class AppState extends ChangeNotifier
     // an orphaned `.onotebook` behind to collide with the next free-name
     // search — a silent, cumulative mess rather than an error.
     await _stopWatching();
-    final path = await _repo.moveNotebookTo(nb, targetDir);
+    final String path;
+    try {
+      path = await move();
+    } catch (_) {
+      // Nothing moved: watch the old place again.
+      unawaited(_startWatching());
+      rethrow;
+    }
     // And again now the move is done: a recorder that started warming DURING
     // the move read the old paths too. Whatever is open now is dropped, so
     // the next one is opened from the notebook's new place.
@@ -4262,20 +4317,6 @@ class AppState extends ChangeNotifier
       if (identical(w, _recorderWarms[nb])) break;
     }
     _recorders.remove(nb);
-    // The user just told us this folder is where their notes sync. Remember
-    // it, rather than re-guessing later from a list of well-known provider
-    // paths that will not contain it.
-    rememberSyncRoot(targetDir);
-    _invalidateSyncStatus();
-    // This notebook's images have been living only in the container. They are
-    // about to be someone else's only copy, so write them out now rather than
-    // whenever this notebook next happens to be opened.
-    materialiseBlobsIfShared(nb);
-    if (nb == notebookId) {
-      await _loadNotebook();
-      _startWatching();
-    }
-    notifyListeners();
     return path;
   }
 
