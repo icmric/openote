@@ -721,9 +721,42 @@ jobs:
           path: openote-*.dmg
           if-no-files-found: error
 
+  # The server's part of the release (docs/server/20-updates.md): the two
+  # server builds and update-server.json, signed below with the app's
+  # downloads. Servers install only what that signature covers, and only from
+  # a published release (a draft is never "latest").
+  server:
+    name: server update files
+    needs: version
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: The server built into the app is what this source builds
+        run: |
+          npm run bundle
+          git diff --exit-code ../app/assets/server || { echo "::error::Run npm run bundle in server/ and commit app/assets/server."; exit 1; }
+      - run: npm run bundle:node
+      - run: node tools/release-manifest.mjs ../server-update
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-update
+          path: server-update/*
+          if-no-files-found: error
+
   release:
     name: draft release
-    needs: [version, windows, linux, macos]
+    needs: [version, windows, linux, macos, server]
     # A dry run stops here: the artifacts are on the run page for inspection
     # and nothing reaches the Releases tab.
     if: github.event_name == 'push'
@@ -754,7 +787,9 @@ jobs:
       # So the names carry the order:
       #   openote-X-<platform>.<installer>   installers, first
       #   openote-portable-X-<platform>.*    the .zip and .tar.gz, next
-      #   sha256-openote-X-...setup.exe.sha256, SHA256SUMS, .sig   last
+      #   sha256-openote-X-...setup.exe.sha256, SHA256SUMS, .sig   then
+      #   update-server-*, update-server.json   last: servers find these
+      #   by these exact names (docs/server/20-updates.md)
       # The updater and the website find files by their endings (-setup.exe,
       # .dmg, .deb, .rpm, windows...zip, -setup.exe.sha256) and by the exact
       # names SHA256SUMS and SHA256SUMS.sig, so none of them change. Renaming
@@ -775,7 +810,10 @@ jobs:
           openote-$v-windows-x64-setup.exe
           openote-portable-$v-linux-x64.tar.gz
           openote-portable-$v-windows-x64.zip
-          sha256-openote-$v-windows-x64-setup.exe.sha256"
+          sha256-openote-$v-windows-x64-setup.exe.sha256
+          update-server-cloudflare.js
+          update-server-docker.mjs
+          update-server.json"
           want="$(printf '%s\n' "$want" | sed 's/^ *//')"
           have="$(ls -1 | sort -f)"
           if [ "$have" != "$want" ]; then

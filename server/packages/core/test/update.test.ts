@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { validate } from '@openote/protocol';
 import { NodeSql, TestServer } from '@openote/testkit';
-import { RELEASE_KEYS, SERVER_VERSION, compareVersions, migrate, toHex, type ReleaseManifest, type Updater } from '@openote/core';
+import { MANIFEST, RELEASE_KEYS, SERVER_VERSION, compareVersions, migrate, toHex, type ReleaseManifest, type Updater } from '@openote/core';
 import { nextLocalTime } from '../src/org/update.js';
+import { parseManifest } from '../src/update/release.js';
+import { FILES, manifest as releaseManifest } from '../../../tools/release-manifest.mjs';
 import { j } from './fixtures.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -90,6 +92,16 @@ describe('server updates', () => {
       const der = Buffer.from(pem.replace(/-----[^-]+-----|\s/g, ''), 'base64');
       expect(der.subarray(der.length - 32).toString('hex')).toBe(RELEASE_KEYS[i]);
     }
+  });
+
+  it("the release's own manifest is one this server accepts, for this version, with the same file names", () => {
+    const m = parseManifest(JSON.stringify(releaseManifest()))!;
+    expect(m).not.toBeNull();
+    expect(m.server).toBe(SERVER_VERSION);
+    expect(compareVersions(SERVER_VERSION, m.minServer)).toBeGreaterThanOrEqual(0);
+    expect([m.cloudflare.file, m.docker.file]).toEqual([FILES.cloudflare, FILES.docker]);
+    expect(m.cloudflare.migrations.map((x) => x.tag)).toEqual(['v1', 'v2']);
+    expect(MANIFEST).toBe(FILES.manifest);
   });
 
   it('compares versions by their numbers', () => {
