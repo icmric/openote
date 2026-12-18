@@ -12,9 +12,16 @@ import '../theme/tokens.dart';
 /// the page itself, editable in place — no menu. Rendered in page-space so it
 /// pans and zooms with the page. Bound to the page node, not a Block.
 class PageTitleView extends StatefulWidget {
-  const PageTitleView({super.key, required this.app, required this.width});
+  const PageTitleView(
+      {super.key,
+      required this.app,
+      required this.width,
+      this.readOnly = false});
   final AppState app;
   final double width;
+
+  /// Shown, never edited: the page of a notebook this device can only read.
+  final bool readOnly;
 
   @override
   State<PageTitleView> createState() => _PageTitleViewState();
@@ -57,7 +64,7 @@ class _PageTitleViewState extends State<PageTitleView> {
 
   void _startEdit() {
     final page = _page;
-    if (page == null) return;
+    if (page == null || widget.readOnly) return;
     _editingPageId = page.id;
     _controller.text = isDefaultPageName(page.title) ? '' : page.title;
     // **Clicking the title is clicking out of whatever was being typed into.**
@@ -94,7 +101,9 @@ class _PageTitleViewState extends State<PageTitleView> {
     if (page == null) return const SizedBox.shrink();
 
     // New page → drop the cursor straight into the title (OneNote behaviour).
-    if (!_editing && widget.app.pendingTitleEdit == page.id) {
+    if (!_editing &&
+        !widget.readOnly &&
+        widget.app.pendingTitleEdit == page.id) {
       widget.app.pendingTitleEdit = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _startEdit();
@@ -166,14 +175,17 @@ class _PageTitleViewState extends State<PageTitleView> {
                   )
                 : Semantics(
                     label: L.of(context).pageTitleA11y(page.title),
-                    button: true,
+                    button: !widget.readOnly,
                     // A click starts typing, so the pointer is the text
                     // cursor, as over any other text that can be edited.
+                    // Read-only, nothing happens, so it is the plain arrow.
                     child: MouseRegion(
-                      cursor: SystemMouseCursors.text,
+                      cursor: widget.readOnly
+                          ? SystemMouseCursors.basic
+                          : SystemMouseCursors.text,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: _startEdit,
+                        onTap: widget.readOnly ? null : _startEdit,
                         child: Text(
                           page.title,
                           style: titleStyle.copyWith(

@@ -7124,11 +7124,11 @@ class LEs extends L {
 
   @override
   String get serverWhyTakenOver =>
-      'Otra copia de Openote está usando el sitio de este dispositivo en el servidor. Los cambios se guardan aquí.';
+      'Otra copia de Openote está usando el sitio de este dispositivo en el servidor.';
 
   @override
   String get serverWhyOtherId =>
-      'Este dispositivo ha cambiado desde que se unió. Los cambios se guardan aquí.';
+      'Este dispositivo ha cambiado desde que se unió.';
 
   @override
   String get serverWhyFull =>
@@ -7145,6 +7145,12 @@ class LEs extends L {
   @override
   String get serverWhyNoKey =>
       'Falta la clave de acceso en este dispositivo. Vuelve a unirte con un código.';
+
+  @override
+  String get readOnlyViewOnly => 'Puedes ver este cuaderno, pero no cambiarlo.';
+
+  @override
+  String get readOnlyOther => 'Este cuaderno no se puede cambiar ahora.';
 
   @override
   String get serverMoveButton => 'Mover a mi servidor';

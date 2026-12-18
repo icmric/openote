@@ -7119,11 +7119,10 @@ class LPt extends L {
 
   @override
   String get serverWhyTakenOver =>
-      'Outra cópia do Openote está a usar o lugar deste dispositivo no servidor. As alterações ficam aqui.';
+      'Outra cópia do Openote está a usar o lugar deste dispositivo no servidor.';
 
   @override
-  String get serverWhyOtherId =>
-      'Este dispositivo mudou desde que entrou. As alterações ficam aqui.';
+  String get serverWhyOtherId => 'Este dispositivo mudou desde que entrou.';
 
   @override
   String get serverWhyFull =>
@@ -7140,6 +7139,14 @@ class LPt extends L {
   @override
   String get serverWhyNoKey =>
       'Falta a chave de acesso neste dispositivo. Entre de novo com um código.';
+
+  @override
+  String get readOnlyViewOnly =>
+      'Pode ver este bloco de notas, mas não alterá-lo.';
+
+  @override
+  String get readOnlyOther =>
+      'Este bloco de notas não pode ser alterado agora.';
 
   @override
   String get serverMoveButton => 'Mover para o meu servidor';

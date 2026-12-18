@@ -7135,11 +7135,11 @@ class LIt extends L {
 
   @override
   String get serverWhyTakenOver =>
-      'Un’altra copia di Openote usa il posto di questo dispositivo sul server. Le modifiche restano qui.';
+      'Un’altra copia di Openote usa il posto di questo dispositivo sul server.';
 
   @override
   String get serverWhyOtherId =>
-      'Questo dispositivo è cambiato da quando si è unito. Le modifiche restano qui.';
+      'Questo dispositivo è cambiato da quando si è unito.';
 
   @override
   String get serverWhyFull =>
@@ -7156,6 +7156,14 @@ class LIt extends L {
   @override
   String get serverWhyNoKey =>
       'Su questo dispositivo manca la chiave di accesso. Unisciti di nuovo con un codice.';
+
+  @override
+  String get readOnlyViewOnly =>
+      'Puoi vedere questo blocco appunti, ma non modificarlo.';
+
+  @override
+  String get readOnlyOther =>
+      'Questo blocco appunti non può essere modificato ora.';
 
   @override
   String get serverMoveButton => 'Sposta sul mio server';

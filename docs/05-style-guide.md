@@ -714,6 +714,24 @@ below, standard control metrics. Match count in `caption`; Enter/Shift-Enter
 step; Esc closes and restores focus to the canvas. Never a floating overlay
 over the page: find is a mode of the frame, not a thing on the note.
 
+**Notice lines above the page** *(added 18 December)*. A notebook that is not
+all here, or one that this device can only read, says so in **one line above
+the page**, never over it: `chrome2`, padding `x5` across and `x3` down, a
+16 px icon and `small` text, both `textSecondary`, two lines at most. Quiet
+buttons (`TextButton`) at the end only when there is something to do. It
+steals no focus and renders nothing when there is nothing to say.
+
+**A read-only page** *(added 18 December; owner: "if they are read only they
+shouldn't be able to edit the page")*. When the notebook can only be read
+(the person may only view it, they were removed, a newer format), the page is
+drawn **without an editor**: the same read-only views as a window onto
+another page, on a `canvas` card with a `border` and `radius-md`, fitted to
+the width with the − 100% + zoom in the corner (as in *Earlier versions*).
+Links and videos work and text can be selected; nothing can be typed, and the
+title shows the plain arrow, not the text cursor. The notice line says why:
+`Icons.visibility_outlined` and *You can view this notebook but not change
+it.*, or the sync dot's reason (§7j) when the server gave one.
+
 **Empty states of the shell** (no notebook, no page) get the §7 empty-state
 treatment at `lg` icon size, centred, with the primary action as a real button
 — not a link.

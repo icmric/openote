@@ -374,6 +374,25 @@ enum SaveProblemKind {
 
 /// Why a notebook was not taken off this computer
 /// ([AppState.removeNotebookFromThisComputer]); the manager says each in words.
+/// Why a notebook can only be read, for the line above its page
+/// ([AppState.readOnlyWhy]).
+enum ReadOnlyWhy {
+  /// The person may view it but not change it.
+  viewOnly,
+
+  /// They were removed from it, or the device was signed out.
+  noAccess,
+
+  /// Another copy of Openote is using this device's place on the server.
+  takenOver,
+
+  /// This device changed since it joined.
+  otherId,
+
+  /// Anything else: a newer format, an archived or paused notebook.
+  other,
+}
+
 enum RemoveRefusal { notFound, notInCloud, lastNotebook, unsaved, unsent }
 
 /// Why other devices' changes are not being watched for
@@ -15882,6 +15901,29 @@ class AppState extends ChangeNotifier
   /// diff against a replay that is missing whatever those operations did.
   bool notebookIsReadOnly(String nb) =>
       _logAhead.containsKey(nb) || (_serverBridgeFor(nb)?.readOnly ?? false);
+
+  /// Why [nb] can only be read, for the line above its page: null when it
+  /// can be changed. The server's own problem comes first, because it says
+  /// what to do; a person who may only view it comes next.
+  ReadOnlyWhy? readOnlyWhy(String nb) {
+    if (!notebookIsReadOnly(nb)) return null;
+    final bridge = _serverBridgeFor(nb);
+    if (bridge != null && !_logAhead.containsKey(nb)) {
+      switch (bridge.problem) {
+        case ServerProblemKind.noAccess:
+          return ReadOnlyWhy.noAccess;
+        case ServerProblemKind.takenOver:
+          return ReadOnlyWhy.takenOver;
+        case ServerProblemKind.otherId:
+          return ReadOnlyWhy.otherId;
+        default:
+          break;
+      }
+      final level = bridge.state.level;
+      if (level != 'write' && level != 'manage') return ReadOnlyWhy.viewOnly;
+    }
+    return ReadOnlyWhy.other;
+  }
 
   /// Put [nb] into the read-only state a log from a newer build produces,
   /// without needing one. For the tests that check what this build refuses to

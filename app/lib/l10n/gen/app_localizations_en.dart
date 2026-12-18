@@ -7064,11 +7064,10 @@ class LEn extends L {
 
   @override
   String get serverWhyTakenOver =>
-      'Another copy of Openote is using this device’s place on the server. Changes are kept here.';
+      'Another copy of Openote is using this device’s place on the server.';
 
   @override
-  String get serverWhyOtherId =>
-      'This device has changed since it joined. Changes are kept here.';
+  String get serverWhyOtherId => 'This device has changed since it joined.';
 
   @override
   String get serverWhyFull =>
@@ -7085,6 +7084,13 @@ class LEn extends L {
   @override
   String get serverWhyNoKey =>
       'The sign-in key is missing from this device. Join again with a code.';
+
+  @override
+  String get readOnlyViewOnly =>
+      'You can view this notebook but not change it.';
+
+  @override
+  String get readOnlyOther => 'This notebook can’t be changed right now.';
 
   @override
   String get serverMoveButton => 'Move to my server';

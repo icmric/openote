@@ -6764,10 +6764,10 @@ class LZh extends L {
   }
 
   @override
-  String get serverWhyTakenOver => '另一份 Openote 正在服务器上使用此设备的位置。更改保存在本地。';
+  String get serverWhyTakenOver => '另一份 Openote 正在服务器上使用此设备的位置。';
 
   @override
-  String get serverWhyOtherId => '此设备自加入以来已发生变化。更改保存在本地。';
+  String get serverWhyOtherId => '此设备自加入以来已发生变化。';
 
   @override
   String get serverWhyFull => '服务器存储空间已达上限。更改保存在本地。';
@@ -6780,6 +6780,12 @@ class LZh extends L {
 
   @override
   String get serverWhyNoKey => '此设备上缺少登录密钥。请用代码重新加入。';
+
+  @override
+  String get readOnlyViewOnly => '你可以查看此笔记本，但不能更改。';
+
+  @override
+  String get readOnlyOther => '此笔记本目前无法更改。';
 
   @override
   String get serverMoveButton => '移到我的服务器';

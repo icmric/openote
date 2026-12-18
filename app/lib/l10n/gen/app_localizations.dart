@@ -10796,13 +10796,13 @@ abstract class L {
   /// Reason: another install is sending as this device.
   ///
   /// In en, this message translates to:
-  /// **'Another copy of Openote is using this device’s place on the server. Changes are kept here.'**
+  /// **'Another copy of Openote is using this device’s place on the server.'**
   String get serverWhyTakenOver;
 
   /// Reason: this device’s identity changed since it joined.
   ///
   /// In en, this message translates to:
-  /// **'This device has changed since it joined. Changes are kept here.'**
+  /// **'This device has changed since it joined.'**
   String get serverWhyOtherId;
 
   /// Reason: a storage limit on the server is reached.
@@ -10828,6 +10828,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The sign-in key is missing from this device. Join again with a code.'**
   String get serverWhyNoKey;
+
+  /// Line above a page when the person may only view the notebook. The page cannot be typed on.
+  ///
+  /// In en, this message translates to:
+  /// **'You can view this notebook but not change it.'**
+  String get readOnlyViewOnly;
+
+  /// Line above a page when the notebook can only be read for another reason: archived, paused, or from a newer version.
+  ///
+  /// In en, this message translates to:
+  /// **'This notebook can’t be changed right now.'**
+  String get readOnlyOther;
 
   /// Button in Notebook details: move this notebook onto your own "Just me" server.
   ///

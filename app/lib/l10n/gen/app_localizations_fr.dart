@@ -7154,11 +7154,11 @@ class LFr extends L {
 
   @override
   String get serverWhyTakenOver =>
-      'Une autre copie d’Openote utilise la place de cet appareil sur le serveur. Les modifications sont gardées ici.';
+      'Une autre copie d’Openote utilise la place de cet appareil sur le serveur.';
 
   @override
   String get serverWhyOtherId =>
-      'Cet appareil a changé depuis qu’il a rejoint. Les modifications sont gardées ici.';
+      'Cet appareil a changé depuis qu’il a rejoint.';
 
   @override
   String get serverWhyFull =>
@@ -7175,6 +7175,14 @@ class LFr extends L {
   @override
   String get serverWhyNoKey =>
       'La clé de connexion manque sur cet appareil. Rejoignez à nouveau avec un code.';
+
+  @override
+  String get readOnlyViewOnly =>
+      'Vous pouvez consulter ce bloc-notes, mais pas le modifier.';
+
+  @override
+  String get readOnlyOther =>
+      'Ce bloc-notes ne peut pas être modifié pour le moment.';
 
   @override
   String get serverMoveButton => 'Déplacer vers mon serveur';

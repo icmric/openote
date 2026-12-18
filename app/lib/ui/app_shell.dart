@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import '../canvas/block_view.dart';
 import '../canvas/media_drop.dart';
 import '../canvas/page_canvas.dart';
+import '../canvas/read_only_page.dart';
 import '../math/math_field.dart';
 import '../model/models.dart';
 import '../model/tags.dart';
@@ -81,6 +82,13 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   AppState get app => widget.app;
+
+  /// The open notebook can only be read: its page is drawn without an
+  /// editor, so nothing is typed that could not be kept.
+  bool get _readOnlyHere {
+    final nb = app.notebookId;
+    return nb != null && app.notebookIsReadOnly(nb);
+  }
 
   /// Whether the Ctrl+/ shortcut reference is up. Tracked here because the
   /// global handler runs even under a dialog: Ctrl+/ must toggle rather than
@@ -1665,6 +1673,9 @@ class _AppShellState extends State<AppShell> {
                     // covered. It renders nothing at all unless there is
                     // something unfinished.
                     UnfinishedImportBar(app: app),
+                    // A notebook this device can only read says why, and its
+                    // page takes no typing (see [ReadOnlyPage]).
+                    ReadOnlyBar(app: app),
                     // A teacher looking at one student's work: whose, and the
                     // arrows to the next (docs/server/19 §3).
                     StudentStrip(app: app),
@@ -1686,6 +1697,8 @@ class _AppShellState extends State<AppShell> {
                                     ? _EmptyState(app: app)
                                     : app.isLocked(page.id)
                                         ? _LockedPage(app: app, page: page)
+                                        : _readOnlyHere
+                                        ? ReadOnlyPage(app: app)
                                         : _canvasKeys(PageCanvas(
                                             key: ValueKey(app.pageId),
                                             state: app))),
@@ -1740,6 +1753,7 @@ extension _PhoneShell on _AppShellState {
                   onMenu: () => _scaffoldKey.currentState?.openDrawer()),
               if (app.findOpen) _FindBar(app: app),
               UnfinishedImportBar(app: app),
+              ReadOnlyBar(app: app),
               Expanded(
                 child: Stack(children: [
                   Positioned.fill(
@@ -1749,6 +1763,8 @@ extension _PhoneShell on _AppShellState {
                         ? _EmptyState(app: app)
                         : app.isLocked(page.id)
                             ? _LockedPage(app: app, page: page)
+                            : _readOnlyHere
+                            ? ReadOnlyPage(app: app)
                             : _canvasKeys(PageCanvas(
                                 key: ValueKey(app.pageId), state: app)),
                   ),

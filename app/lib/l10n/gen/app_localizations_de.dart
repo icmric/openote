@@ -7149,11 +7149,11 @@ class LDe extends L {
 
   @override
   String get serverWhyTakenOver =>
-      'Eine andere Openote-Installation nutzt den Platz dieses Geräts auf dem Server. Änderungen bleiben hier.';
+      'Eine andere Openote-Installation nutzt den Platz dieses Geräts auf dem Server.';
 
   @override
   String get serverWhyOtherId =>
-      'Dieses Gerät hat sich seit dem Beitritt verändert. Änderungen bleiben hier.';
+      'Dieses Gerät hat sich seit dem Beitritt verändert.';
 
   @override
   String get serverWhyFull =>
@@ -7170,6 +7170,14 @@ class LDe extends L {
   @override
   String get serverWhyNoKey =>
       'Der Anmeldeschlüssel fehlt auf diesem Gerät. Tritt mit einem Code erneut bei.';
+
+  @override
+  String get readOnlyViewOnly =>
+      'Du kannst dieses Notizbuch ansehen, aber nicht ändern.';
+
+  @override
+  String get readOnlyOther =>
+      'Dieses Notizbuch kann gerade nicht geändert werden.';
 
   @override
   String get serverMoveButton => 'Auf meinen Server verschieben';

@@ -9239,11 +9239,11 @@
       "why": {"type": "String"}
     }
   },
-  "serverWhyTakenOver": "Another copy of Openote is using this device’s place on the server. Changes are kept here.",
+  "serverWhyTakenOver": "Another copy of Openote is using this device’s place on the server.",
   "@serverWhyTakenOver": {
     "description": "Reason: another install is sending as this device."
   },
-  "serverWhyOtherId": "This device has changed since it joined. Changes are kept here.",
+  "serverWhyOtherId": "This device has changed since it joined.",
   "@serverWhyOtherId": {
     "description": "Reason: this device’s identity changed since it joined."
   },
@@ -9262,6 +9262,14 @@
   "serverWhyNoKey": "The sign-in key is missing from this device. Join again with a code.",
   "@serverWhyNoKey": {
     "description": "Reason: the sign-in key is gone from this device."
+  },
+  "readOnlyViewOnly": "You can view this notebook but not change it.",
+  "@readOnlyViewOnly": {
+    "description": "Line above a page when the person may only view the notebook. The page cannot be typed on."
+  },
+  "readOnlyOther": "This notebook can’t be changed right now.",
+  "@readOnlyOther": {
+    "description": "Line above a page when the notebook can only be read for another reason: archived, paused, or from a newer version."
   },
   "serverMoveButton": "Move to my server",
   "@serverMoveButton": {
