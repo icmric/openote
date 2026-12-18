@@ -302,9 +302,16 @@ String subdomainFrom(String accountName, Random r) {
 }
 
 /// The settings uploaded with the server (plan 16 §3). [secrets] are only
-/// sent when the Worker is new; a re-run keeps the ones it has.
+/// sent when the Worker is new; a re-run keeps the ones it has. [account],
+/// [script] and [token] let the server update itself later
+/// (docs/server/20-updates.md); the key is sent on every run, so a re-run
+/// with a new key gives the server the new one.
 Map<String, Object?> workerMetadata(
-        {required String? oldTag, Map<String, String>? secrets}) =>
+        {required String? oldTag,
+        String? account,
+        String? script,
+        String? token,
+        Map<String, String>? secrets}) =>
     {
       'main_module': 'index.js',
       'compatibility_date': '2026-11-15',
@@ -320,11 +327,24 @@ Map<String, Object?> workerMetadata(
         // Files in Durable Objects: the "No card" store (build plan 12 §7).
         {'type': 'plain_text', 'name': 'FILE_STORE', 'text': 'objects'},
         openoteMarker,
+        // stays-english: binding names the Worker reads
+        if (account != null)
+          {'type': 'plain_text', 'name': 'CF_ACCOUNT', 'text': account},
+        // stays-english: binding names the Worker reads
+        if (script != null)
+          {'type': 'plain_text', 'name': 'CF_SCRIPT', 'text': script},
+        // stays-english: binding names the Worker reads
+        if (token != null)
+          {'type': 'secret_text', 'name': 'CF_TOKEN', 'text': token},
         if (secrets != null)
           for (final e in secrets.entries)
-            {'type': 'secret_text', 'name': e.key, 'text': e.value},
+            {'type': 'secret_text', 'name': e.key, 'text': e.value}
+        else
+          // A re-run keeps the session key (nobody is signed out) and the
+          // setup code, without sending them again.
+          for (final n in const ['SESSION_KEY', 'SETUP_TOKEN'])
+            {'type': 'inherit', 'name': n},
       ],
-      if (secrets == null) 'keep_bindings': ['secret_text'],
       // The same migrations as wrangler.jsonc, from where the Worker is.
       if (oldTag != 'v2')
         'migrations': {
@@ -433,12 +453,19 @@ class CloudflareSetup {
             secrets = {
               'SESSION_KEY': 'k1:${_b64url(key)}',
               'SETUP_TOKEN': setupCode!,
-              'CF_TOKEN': api.key,
             };
           }
           try {
-            await api.upload(a.id, name, module,
-                workerMetadata(oldTag: _migrationTag, secrets: secrets));
+            await api.upload(
+                a.id,
+                name,
+                module,
+                workerMetadata(
+                    oldTag: _migrationTag,
+                    account: a.id,
+                    script: name,
+                    token: api.key,
+                    secrets: secrets));
           } catch (_) {
             // An upload that timed out may still have landed. Look at the
             // Worker again on the next try: one there now is ours, with its

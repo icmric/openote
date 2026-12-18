@@ -231,6 +231,12 @@ void main() {
     // No R2 anywhere: the No card store (Eric's cost rule).
     expect(jsonEncode(md), isNot(contains('r2')));
     expect(cf.secrets.keys.toSet(), {'SESSION_KEY', 'SETUP_TOKEN', 'CF_TOKEN'});
+    expect(cf.secrets['CF_TOKEN'], 'good-key');
+    // Which account and Worker it is, so the server can update itself.
+    String? text(String name) => bindings.firstWhere((b) => b['name'] == name,
+        orElse: () => const {})['text'];
+    expect(text('CF_ACCOUNT'), isNotEmpty);
+    expect(text('CF_SCRIPT'), 'openote');
     expect(cf.secrets['SESSION_KEY'], startsWith('k1:'));
     expect(cf.secrets['SETUP_TOKEN'], s.setupCode);
     expect(cf.subdomain, startsWith('eric-s-account-'));
@@ -297,7 +303,13 @@ void main() {
     final again = setupWith(api);
     await again.checkKey();
     await again.run();
-    expect(cf.lastMetadata!['keep_bindings'], ['secret_text']);
+    final kept = (cf.lastMetadata!['bindings'] as List).cast<Map>();
+    expect(
+        kept.where((b) => b['type'] == 'inherit').map((b) => b['name']).toSet(),
+        {'SESSION_KEY', 'SETUP_TOKEN'});
+    // The key is sent again on every run, so a server set up before the
+    // server could update itself gets it now.
+    expect(kept.any((b) => b['name'] == 'CF_TOKEN'), isTrue);
     expect(cf.lastMetadata!.containsKey('migrations'), isFalse);
     expect(cf.secrets['SESSION_KEY'], key);
     // Still waiting to be set up, and this device has lost the first code.

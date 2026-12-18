@@ -13,13 +13,15 @@ import {
   type LiveSocket,
   type Log,
   type Secrets,
+  type Updater,
 } from '@openote/core';
 import { DurableSql } from './sql.js';
 import { NoBlobs, R2Blobs } from './r2.js';
 import { FileObject, ObjectBlobs } from './objects.js';
+import { CloudflareUpdater, type CloudflareUpdateEnv } from './update.js';
 export { FileObject };
 
-export interface Env {
+export interface Env extends CloudflareUpdateEnv {
   ORG: DurableObjectNamespace<OrgObject>;
   NOTEBOOK: DurableObjectNamespace<NotebookObject>;
   FILES?: R2Bucket;
@@ -99,6 +101,10 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
   protected abstract make(env: ActorEnv): A;
   /** Notebooks take live sockets; the Org actor does not (yet). */
   protected readonly hasLive: boolean = false;
+  /** Only the org object updates the server. */
+  protected updater(): Updater | undefined {
+    return undefined;
+  }
 
   protected actorFor(id: string | null): A {
     if (this.actor) return this.actor;
@@ -123,6 +129,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
       },
       actors: actorsOf(this.env),
       live: this.hasLive ? liveOf(this.ctx) : null,
+      ...(this.updater() ? { updater: this.updater()! } : {}),
     });
     return this.actor;
   }
@@ -138,6 +145,9 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
 }
 
 export class OrgObject extends ActorObject<OrgActor> {
+  protected override updater(): Updater {
+    return new CloudflareUpdater(this.env, this.ctx.storage);
+  }
   protected make(env: ActorEnv) {
     return new OrgActor(env);
   }
