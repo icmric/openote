@@ -7222,4 +7222,67 @@ class LZh extends L {
 
   @override
   String get serverReadyDeviceBody => '另一台设备会得到一个只能用一次的代码。无需批准。';
+
+  @override
+  String get serverUpdatesButton => '更新';
+
+  @override
+  String get serverUpdatesTip => '安装更新的服务器版本';
+
+  @override
+  String get serverUpdatesTitle => '服务器更新';
+
+  @override
+  String serverUpdatesVersion(String version) {
+    return '此服务器运行的是 $version 版。';
+  }
+
+  @override
+  String get serverUpdatesUpToDate => '已是最新版本。';
+
+  @override
+  String serverUpdatesReady(String version) {
+    return '$version 版可以安装了。';
+  }
+
+  @override
+  String serverUpdatesInstalling(String version) {
+    return '正在安装 $version 版。完成后笔记本会自动重新连接。';
+  }
+
+  @override
+  String serverUpdatesFailed(String version) {
+    return '上次更新未能安装，服务器仍是 $version 版。你可以再试一次。';
+  }
+
+  @override
+  String get serverUpdatesSetUpAgain =>
+      '此服务器是在服务器能自动更新之前设置的。请用同一个 Cloudflare 帐户再使用一次“设置服务器”。它的笔记本和人员都会保留。';
+
+  @override
+  String get serverUpdatesCannot => '此服务器无法在其运行的位置自行更新。请在那里更新它。';
+
+  @override
+  String serverUpdatesInstallTitle(String version) {
+    return '将服务器更新到 $version？';
+  }
+
+  @override
+  String get serverUpdatesInstallBody =>
+      '服务器会先备份，然后以新版本重新启动。所有人的笔记本会暂停一下，然后重新连接。如果新版本无法启动，服务器会自动回到当前版本。';
+
+  @override
+  String get serverUpdatesAutoOffTitle => '停止自动更新？';
+
+  @override
+  String get serverUpdatesAutoOffBody => '之后每个更新都需要你在这里自行安装，包括安全修复。';
+
+  @override
+  String get serverUpdatesAutoOff => '关闭';
+
+  @override
+  String get serverPage => '服务器页面';
+
+  @override
+  String get serverPageTip => '在浏览器中打开服务器自己的网页';
 }

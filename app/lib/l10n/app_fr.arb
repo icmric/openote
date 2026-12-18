@@ -1917,5 +1917,22 @@
   "serverReadyMoveTitle": "Y déplacer un carnet",
   "serverReadyMoveBody": "Ouvrez les détails d’un carnet et choisissez Déplacer vers mon serveur.",
   "serverReadyDeviceTitle": "L’utiliser sur un autre appareil",
-  "serverReadyDeviceBody": "L’autre appareil reçoit un code qui ne fonctionne qu’une fois. Aucune approbation n’est nécessaire."
+  "serverReadyDeviceBody": "L’autre appareil reçoit un code qui ne fonctionne qu’une fois. Aucune approbation n’est nécessaire.",
+  "serverUpdatesButton": "Mises à jour",
+  "serverUpdatesTip": "Installer une version plus récente du serveur",
+  "serverUpdatesTitle": "Mises à jour du serveur",
+  "serverUpdatesVersion": "Ce serveur utilise la version {version}.",
+  "serverUpdatesUpToDate": "Il est à jour.",
+  "serverUpdatesReady": "La version {version} est prête à être installée.",
+  "serverUpdatesInstalling": "Installation de la version {version}. Les blocs-notes se reconnectent seuls ensuite.",
+  "serverUpdatesFailed": "La dernière mise à jour ne s’est pas installée, le serveur est donc resté en version {version}. Tu peux réessayer.",
+  "serverUpdatesSetUpAgain": "Ce serveur a été configuré avant que les serveurs puissent se mettre à jour seuls. Utilise Configurer un serveur encore une fois avec le même compte Cloudflare. Ses blocs-notes et ses personnes sont conservés.",
+  "serverUpdatesCannot": "Ce serveur ne peut pas se mettre à jour seul là où il fonctionne. Mets-le à jour là-bas.",
+  "serverUpdatesInstallTitle": "Mettre à jour le serveur vers {version} ?",
+  "serverUpdatesInstallBody": "Le serveur fait une sauvegarde, puis redémarre avec la nouvelle version. Les blocs-notes de tout le monde font une pause, puis se reconnectent. Si la nouvelle version ne démarre pas, le serveur revient seul à celle-ci.",
+  "serverUpdatesAutoOffTitle": "Arrêter les mises à jour automatiques ?",
+  "serverUpdatesAutoOffBody": "Tu installeras toi-même chaque mise à jour depuis ici, y compris les correctifs de sécurité.",
+  "serverUpdatesAutoOff": "Désactiver",
+  "serverPage": "Page du serveur",
+  "serverPageTip": "Ouvrir la page web du serveur dans le navigateur"
 }

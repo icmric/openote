@@ -19,6 +19,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText, showJoinServerDialog;
 import 'onote_dialog.dart';
+import 'server_updates_dialog.dart' show showServerUpdatesDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'sync_dot.dart';
 import 'toast.dart';
@@ -60,6 +61,19 @@ class ServersDialog extends StatefulWidget {
 }
 
 class _ServersDialogState extends State<ServersDialog> {
+  @override
+  void initState() {
+    super.initState();
+    // Sign in to each joined server once, quietly, so an admin's actions
+    // show for a server this device joined before roles were kept.
+    for (final a in widget.app.serverAccounts()) {
+      if (a.state != JoinState.approved || a.role != null) continue;
+      a.ensureSession().then((_) {
+        if (mounted) setState(() {});
+      }, onError: (Object _) {});
+    }
+  }
+
   String _kindName(L l, String kind) => switch (kind) {
         'personal' => l.serverKindJustMe,
         'business' => l.serverKindBusiness,
@@ -134,6 +148,15 @@ class _ServersDialogState extends State<ServersDialog> {
                   builder: (_) =>
                       AddDeviceDialog(origin: a.origin, ask: a.addDeviceCode)),
               child: Text(l.serversAddDevice)),
+        ],
+        if (joined && a.isAdmin) ...[
+          const SizedBox(width: 4),
+          Tooltip(
+            message: l.serverUpdatesTip,
+            child: TextButton(
+                onPressed: () => showServerUpdatesDialog(context, a),
+                child: Text(l.serverUpdatesButton)),
+          ),
         ],
         const SizedBox(width: 4),
         TextButton(

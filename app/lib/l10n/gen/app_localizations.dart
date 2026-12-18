@@ -11614,6 +11614,108 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The other device gets a code that works once. No approval is needed.'**
   String get serverReadyDeviceBody;
+
+  /// Servers: button on a server the person is an admin of; opens Server updates.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get serverUpdatesButton;
+
+  /// Tooltip on the Updates button in Servers.
+  ///
+  /// In en, this message translates to:
+  /// **'Install a newer server version'**
+  String get serverUpdatesTip;
+
+  /// Title of the dialog where an admin updates their server.
+  ///
+  /// In en, this message translates to:
+  /// **'Server updates'**
+  String get serverUpdatesTitle;
+
+  /// Server updates: the version the server runs now.
+  ///
+  /// In en, this message translates to:
+  /// **'This server runs version {version}.'**
+  String serverUpdatesVersion(String version);
+
+  /// Server updates: no newer version is known.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s up to date.'**
+  String get serverUpdatesUpToDate;
+
+  /// Server updates: a newer, checked version can be installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is ready to install.'**
+  String serverUpdatesReady(String version);
+
+  /// Server updates: the server is installing a version now.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing version {version}. Notebooks reconnect by themselves when it’s done.'**
+  String serverUpdatesInstalling(String version);
+
+  /// Server updates: the last install did not work and the server kept its version.
+  ///
+  /// In en, this message translates to:
+  /// **'The last update didn’t install, so the server stayed on version {version}. You can try again.'**
+  String serverUpdatesFailed(String version);
+
+  /// Server updates: a Cloudflare server set up before servers could update themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'This server was set up before servers could update themselves. Use Set up a server once more with the same Cloudflare account. Its notebooks and people stay.'**
+  String get serverUpdatesSetUpAgain;
+
+  /// Server updates: the server cannot install updates itself where it runs (for example a Docker container without its updater).
+  ///
+  /// In en, this message translates to:
+  /// **'This server can’t update itself where it runs. Update it there instead.'**
+  String get serverUpdatesCannot;
+
+  /// Confirm: install a server version now.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the server to {version}?'**
+  String serverUpdatesInstallTitle(String version);
+
+  /// Confirm body: what installing a server version does.
+  ///
+  /// In en, this message translates to:
+  /// **'The server makes a backup, then restarts on the new version. Everyone’s notebooks pause and then reconnect. If the new version doesn’t start, the server goes back to this one by itself.'**
+  String get serverUpdatesInstallBody;
+
+  /// Confirm: turn off automatic server updates.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop updating automatically?'**
+  String get serverUpdatesAutoOffTitle;
+
+  /// Confirm body: what turning off automatic server updates means.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll install each update yourself from here, security fixes too.'**
+  String get serverUpdatesAutoOffBody;
+
+  /// Confirm button: turn off automatic server updates.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get serverUpdatesAutoOff;
+
+  /// Server updates: link that opens the server’s own web page in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Server page'**
+  String get serverPage;
+
+  /// Tooltip on the Server page link.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the server’s own web page in your browser'**
+  String get serverPageTip;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

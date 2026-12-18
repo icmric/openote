@@ -7652,4 +7652,72 @@ class LFr extends L {
   @override
   String get serverReadyDeviceBody =>
       'L’autre appareil reçoit un code qui ne fonctionne qu’une fois. Aucune approbation n’est nécessaire.';
+
+  @override
+  String get serverUpdatesButton => 'Mises à jour';
+
+  @override
+  String get serverUpdatesTip =>
+      'Installer une version plus récente du serveur';
+
+  @override
+  String get serverUpdatesTitle => 'Mises à jour du serveur';
+
+  @override
+  String serverUpdatesVersion(String version) {
+    return 'Ce serveur utilise la version $version.';
+  }
+
+  @override
+  String get serverUpdatesUpToDate => 'Il est à jour.';
+
+  @override
+  String serverUpdatesReady(String version) {
+    return 'La version $version est prête à être installée.';
+  }
+
+  @override
+  String serverUpdatesInstalling(String version) {
+    return 'Installation de la version $version. Les blocs-notes se reconnectent seuls ensuite.';
+  }
+
+  @override
+  String serverUpdatesFailed(String version) {
+    return 'La dernière mise à jour ne s’est pas installée, le serveur est donc resté en version $version. Tu peux réessayer.';
+  }
+
+  @override
+  String get serverUpdatesSetUpAgain =>
+      'Ce serveur a été configuré avant que les serveurs puissent se mettre à jour seuls. Utilise Configurer un serveur encore une fois avec le même compte Cloudflare. Ses blocs-notes et ses personnes sont conservés.';
+
+  @override
+  String get serverUpdatesCannot =>
+      'Ce serveur ne peut pas se mettre à jour seul là où il fonctionne. Mets-le à jour là-bas.';
+
+  @override
+  String serverUpdatesInstallTitle(String version) {
+    return 'Mettre à jour le serveur vers $version ?';
+  }
+
+  @override
+  String get serverUpdatesInstallBody =>
+      'Le serveur fait une sauvegarde, puis redémarre avec la nouvelle version. Les blocs-notes de tout le monde font une pause, puis se reconnectent. Si la nouvelle version ne démarre pas, le serveur revient seul à celle-ci.';
+
+  @override
+  String get serverUpdatesAutoOffTitle =>
+      'Arrêter les mises à jour automatiques ?';
+
+  @override
+  String get serverUpdatesAutoOffBody =>
+      'Tu installeras toi-même chaque mise à jour depuis ici, y compris les correctifs de sécurité.';
+
+  @override
+  String get serverUpdatesAutoOff => 'Désactiver';
+
+  @override
+  String get serverPage => 'Page du serveur';
+
+  @override
+  String get serverPageTip =>
+      'Ouvrir la page web du serveur dans le navigateur';
 }

@@ -1917,5 +1917,22 @@
   "serverReadyMoveTitle": "把笔记本移到这里",
   "serverReadyMoveBody": "打开某个笔记本的详细信息，然后选择“移到我的服务器”。",
   "serverReadyDeviceTitle": "在另一台设备上使用",
-  "serverReadyDeviceBody": "另一台设备会得到一个只能用一次的代码。无需批准。"
+  "serverReadyDeviceBody": "另一台设备会得到一个只能用一次的代码。无需批准。",
+  "serverUpdatesButton": "更新",
+  "serverUpdatesTip": "安装更新的服务器版本",
+  "serverUpdatesTitle": "服务器更新",
+  "serverUpdatesVersion": "此服务器运行的是 {version} 版。",
+  "serverUpdatesUpToDate": "已是最新版本。",
+  "serverUpdatesReady": "{version} 版可以安装了。",
+  "serverUpdatesInstalling": "正在安装 {version} 版。完成后笔记本会自动重新连接。",
+  "serverUpdatesFailed": "上次更新未能安装，服务器仍是 {version} 版。你可以再试一次。",
+  "serverUpdatesSetUpAgain": "此服务器是在服务器能自动更新之前设置的。请用同一个 Cloudflare 帐户再使用一次“设置服务器”。它的笔记本和人员都会保留。",
+  "serverUpdatesCannot": "此服务器无法在其运行的位置自行更新。请在那里更新它。",
+  "serverUpdatesInstallTitle": "将服务器更新到 {version}？",
+  "serverUpdatesInstallBody": "服务器会先备份，然后以新版本重新启动。所有人的笔记本会暂停一下，然后重新连接。如果新版本无法启动，服务器会自动回到当前版本。",
+  "serverUpdatesAutoOffTitle": "停止自动更新？",
+  "serverUpdatesAutoOffBody": "之后每个更新都需要你在这里自行安装，包括安全修复。",
+  "serverUpdatesAutoOff": "关闭",
+  "serverPage": "服务器页面",
+  "serverPageTip": "在浏览器中打开服务器自己的网页"
 }

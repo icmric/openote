@@ -9865,5 +9865,103 @@
   "serverReadyDeviceBody": "The other device gets a code that works once. No approval is needed.",
   "@serverReadyDeviceBody": {
     "description": "Under serverReadyDeviceTitle, beside the Add a device button."
+  },
+  "serverUpdatesButton": "Updates",
+  "@serverUpdatesButton": {
+    "description": "Servers: button on a server the person is an admin of; opens Server updates."
+  },
+  "serverUpdatesTip": "Install a newer server version",
+  "@serverUpdatesTip": {
+    "description": "Tooltip on the Updates button in Servers."
+  },
+  "serverUpdatesTitle": "Server updates",
+  "@serverUpdatesTitle": {
+    "description": "Title of the dialog where an admin updates their server."
+  },
+  "serverUpdatesVersion": "This server runs version {version}.",
+  "@serverUpdatesVersion": {
+    "description": "Server updates: the version the server runs now.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.3.0"
+      }
+    }
+  },
+  "serverUpdatesUpToDate": "It’s up to date.",
+  "@serverUpdatesUpToDate": {
+    "description": "Server updates: no newer version is known."
+  },
+  "serverUpdatesReady": "Version {version} is ready to install.",
+  "@serverUpdatesReady": {
+    "description": "Server updates: a newer, checked version can be installed.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.3.0"
+      }
+    }
+  },
+  "serverUpdatesInstalling": "Installing version {version}. Notebooks reconnect by themselves when it’s done.",
+  "@serverUpdatesInstalling": {
+    "description": "Server updates: the server is installing a version now.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.3.0"
+      }
+    }
+  },
+  "serverUpdatesFailed": "The last update didn’t install, so the server stayed on version {version}. You can try again.",
+  "@serverUpdatesFailed": {
+    "description": "Server updates: the last install did not work and the server kept its version.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.3.0"
+      }
+    }
+  },
+  "serverUpdatesSetUpAgain": "This server was set up before servers could update themselves. Use Set up a server once more with the same Cloudflare account. Its notebooks and people stay.",
+  "@serverUpdatesSetUpAgain": {
+    "description": "Server updates: a Cloudflare server set up before servers could update themselves."
+  },
+  "serverUpdatesCannot": "This server can’t update itself where it runs. Update it there instead.",
+  "@serverUpdatesCannot": {
+    "description": "Server updates: the server cannot install updates itself where it runs (for example a Docker container without its updater)."
+  },
+  "serverUpdatesInstallTitle": "Update the server to {version}?",
+  "@serverUpdatesInstallTitle": {
+    "description": "Confirm: install a server version now.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.3.0"
+      }
+    }
+  },
+  "serverUpdatesInstallBody": "The server makes a backup, then restarts on the new version. Everyone’s notebooks pause and then reconnect. If the new version doesn’t start, the server goes back to this one by itself.",
+  "@serverUpdatesInstallBody": {
+    "description": "Confirm body: what installing a server version does."
+  },
+  "serverUpdatesAutoOffTitle": "Stop updating automatically?",
+  "@serverUpdatesAutoOffTitle": {
+    "description": "Confirm: turn off automatic server updates."
+  },
+  "serverUpdatesAutoOffBody": "You’ll install each update yourself from here, security fixes too.",
+  "@serverUpdatesAutoOffBody": {
+    "description": "Confirm body: what turning off automatic server updates means."
+  },
+  "serverUpdatesAutoOff": "Turn off",
+  "@serverUpdatesAutoOff": {
+    "description": "Confirm button: turn off automatic server updates."
+  },
+  "serverPage": "Server page",
+  "@serverPage": {
+    "description": "Server updates: link that opens the server’s own web page in the browser."
+  },
+  "serverPageTip": "Open the server’s own web page in your browser",
+  "@serverPageTip": {
+    "description": "Tooltip on the Server page link."
   }
 }

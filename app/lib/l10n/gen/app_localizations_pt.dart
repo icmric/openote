@@ -7612,4 +7612,70 @@ class LPt extends L {
   @override
   String get serverReadyDeviceBody =>
       'O outro dispositivo recebe um código que funciona uma vez. Não é preciso aprovação.';
+
+  @override
+  String get serverUpdatesButton => 'Atualizações';
+
+  @override
+  String get serverUpdatesTip => 'Instalar uma versão mais recente do servidor';
+
+  @override
+  String get serverUpdatesTitle => 'Atualizações do servidor';
+
+  @override
+  String serverUpdatesVersion(String version) {
+    return 'Este servidor usa a versão $version.';
+  }
+
+  @override
+  String get serverUpdatesUpToDate => 'Está atualizado.';
+
+  @override
+  String serverUpdatesReady(String version) {
+    return 'A versão $version está pronta para instalar.';
+  }
+
+  @override
+  String serverUpdatesInstalling(String version) {
+    return 'A instalar a versão $version. Os blocos de notas voltam a ligar-se sozinhos quando terminar.';
+  }
+
+  @override
+  String serverUpdatesFailed(String version) {
+    return 'A última atualização não foi instalada, por isso o servidor ficou na versão $version. Pode tentar novamente.';
+  }
+
+  @override
+  String get serverUpdatesSetUpAgain =>
+      'Este servidor foi configurado antes de os servidores se poderem atualizar sozinhos. Use Configurar um servidor mais uma vez com a mesma conta Cloudflare. Os blocos de notas e as pessoas mantêm-se.';
+
+  @override
+  String get serverUpdatesCannot =>
+      'Este servidor não se pode atualizar sozinho onde está a correr. Atualize-o lá.';
+
+  @override
+  String serverUpdatesInstallTitle(String version) {
+    return 'Atualizar o servidor para $version?';
+  }
+
+  @override
+  String get serverUpdatesInstallBody =>
+      'O servidor faz uma cópia de segurança e depois reinicia com a nova versão. Os blocos de notas de todos fazem uma pausa e depois voltam a ligar-se. Se a nova versão não arrancar, o servidor volta sozinho a esta.';
+
+  @override
+  String get serverUpdatesAutoOffTitle =>
+      'Deixar de atualizar automaticamente?';
+
+  @override
+  String get serverUpdatesAutoOffBody =>
+      'Vai instalar cada atualização a partir daqui, incluindo as correções de segurança.';
+
+  @override
+  String get serverUpdatesAutoOff => 'Desativar';
+
+  @override
+  String get serverPage => 'Página do servidor';
+
+  @override
+  String get serverPageTip => 'Abrir a página web do servidor no navegador';
 }

@@ -1,0 +1,123 @@
+// Server updates (docs/server/20-updates.md): an admin sees the version the
+// server runs and the newer one, installs it only after confirming, and
+// turning automatic updates off is confirmed too and sends the server's name,
+// which the server asks for. A server that cannot update itself offers no
+// install, and says what to do instead.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/ui/server_updates_dialog.dart';
+
+import 'support/app.dart';
+
+Map<String, dynamic> answer(
+        {String? ready,
+        String phase = 'idle',
+        String? blocked,
+        bool auto = true}) =>
+    {
+      'auto': auto,
+      'time': '03:00',
+      'version': '0.2.0',
+      'available': ready == null
+          ? null
+          : {'version': ready, 'urgent': false, 'notes': ''},
+      'history': [],
+      'state': {'phase': phase, 'to': phase == 'idle' ? null : ready},
+      'canInstall': blocked,
+    };
+
+void main() {
+  late List<(String, String, Object?)> calls;
+  late List<Map<String, dynamic>> answers;
+
+  Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
+    calls.add((m, p, body));
+    return answers.isEmpty ? answer() : answers.removeAt(0);
+  }
+
+  Future<L> open(WidgetTester tester) async {
+    await tester.pumpWidget(testApp(Scaffold(
+        body: ServerUpdatesDialog(
+            orgName: 'Riverside High School',
+            origin: 'https://notes.example',
+            call: call))));
+    await tester.pumpAndSettle();
+    return L.of(tester.element(find.byType(ServerUpdatesDialog)));
+  }
+
+  setUp(() {
+    calls = [];
+    answers = [];
+  });
+
+  testWidgets('a newer version installs only after confirming', (tester) async {
+    answers = [
+      answer(ready: '0.3.0'),
+      answer(ready: '0.3.0', phase: 'installing'),
+    ];
+    final l = await open(tester);
+    expect(find.text(l.serverUpdatesVersion('0.2.0')), findsOneWidget);
+    expect(find.text(l.serverUpdatesReady('0.3.0')), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, l.updateNow));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverUpdatesInstallTitle('0.3.0')), findsOneWidget);
+    expect(calls.map((c) => c.$1), ['GET'], reason: 'nothing sent yet');
+
+    // The confirm dialog's own Update now.
+    await tester.tap(find.widgetWithText(FilledButton, l.updateNow).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(calls.last.$1, 'POST');
+    expect(calls.last.$2, '/api/v1/org/updates/install');
+    expect(find.text(l.serverUpdatesInstalling('0.3.0')), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, l.updateNow), findsNothing);
+    // Stop asking again before the test ends.
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('turning automatic updates off is confirmed and sends the name',
+      (tester) async {
+    final l = await open(tester);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverUpdatesAutoOffTitle), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, l.serverUpdatesAutoOff));
+    await tester.pumpAndSettle();
+    expect(calls.last.$1, 'PATCH');
+    expect(calls.last.$3, {'auto': false, 'confirm': 'Riverside High School'});
+  });
+
+  testWidgets('turning them back on needs no confirming', (tester) async {
+    answers = [answer(auto: false)];
+    final l = await open(tester);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverUpdatesAutoOffTitle), findsNothing);
+    expect(calls.last.$3, {'auto': true});
+  });
+
+  testWidgets('a server set up before updates says to set it up again',
+      (tester) async {
+    answers = [answer(ready: '0.3.0', blocked: 'set_up_again')];
+    final l = await open(tester);
+    expect(find.text(l.serverUpdatesSetUpAgain), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, l.updateNow), findsNothing);
+    expect(
+        tester
+            .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, l.settingsCheckUpdates))
+            .onPressed,
+        isNull);
+  });
+
+  testWidgets('a server that cannot update itself says so', (tester) async {
+    answers = [answer(ready: '0.3.0', blocked: 'not_supervised')];
+    final l = await open(tester);
+    expect(find.text(l.serverUpdatesCannot), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, l.updateNow), findsNothing);
+  });
+}

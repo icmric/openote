@@ -1,0 +1,257 @@
+/// **Server updates**: for a server's admins, from Settings ▸ Connections ▸
+/// Servers (docs/server/20-updates.md).
+///
+/// Says which version the server runs and whether a newer one is ready, and
+/// offers **Check for updates**, **Update now** and the **Update the server
+/// automatically** switch. Everything shown is what the server answered:
+/// nothing is guessed, and an install is the server's own (it backs up
+/// first and goes back by itself if the new version does not start).
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
+import '../core/platform_open.dart';
+import '../sync/server_account.dart';
+import '../sync/server_client.dart' show ServerProblem;
+import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
+import 'join_server_dialog.dart' show serverProblemText;
+import 'onote_dialog.dart';
+
+Future<void> showServerUpdatesDialog(
+        BuildContext context, ServerAccount account) =>
+    showOnoteDialog<void>(
+      context: context,
+      builder: (_) => ServerUpdatesDialog(
+        orgName: account.orgName,
+        origin: account.origin,
+        call: account.manage,
+      ),
+    );
+
+/// The server's management call: `(method, path, {body})`.
+typedef ManageCall = Future<Map<String, dynamic>>
+    Function(String method, String path, {Object? body});
+
+class ServerUpdatesDialog extends StatefulWidget {
+  const ServerUpdatesDialog(
+      {super.key,
+      required this.orgName,
+      required this.origin,
+      required this.call,
+      this.debugAnswer});
+
+  /// The server's name, which the server asks for when automatic updates
+  /// are turned off (the person has just confirmed it here).
+  final String orgName;
+  final String origin;
+  final ManageCall call;
+
+  /// For the screenshots and tests: show this instead of asking the server.
+  final Map<String, dynamic>? debugAnswer;
+
+  @override
+  State<ServerUpdatesDialog> createState() => _ServerUpdatesDialogState();
+}
+
+const _path = '/api/v1/org/updates';
+const _running = {'queued', 'downloading', 'installing'};
+
+class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
+  Map<String, dynamic>? _a;
+  String? _error;
+  bool _busy = false;
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    _a = widget.debugAnswer;
+    if (_a == null) _ask(() => widget.call('GET', _path));
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  String? get _phase => (_a?['state'] as Map?)?['phase'] as String?;
+  bool get _installing => _running.contains(_phase);
+  Map? get _available => _a?['available'] as Map?;
+  String? get _blocked => _a?['canInstall'] as String?;
+
+  Future<void> _ask(Future<Map<String, dynamic>> Function() go,
+      {bool quiet = false}) async {
+    if (!quiet) setState(() => _busy = true);
+    try {
+      final a = await go();
+      if (!mounted) return;
+      setState(() {
+        _a = a;
+        _error = null;
+      });
+    } on ServerProblem catch (e) {
+      // While it installs the server restarts, so a missed answer is
+      // expected: keep saying it is installing and ask again.
+      if (mounted && !(quiet && _installing)) {
+        setState(() => _error = serverProblemText(L.of(context), e));
+      }
+    } finally {
+      if (mounted && !quiet) setState(() => _busy = false);
+      _keepAsking();
+    }
+  }
+
+  void _keepAsking() {
+    _poll?.cancel();
+    if (!mounted || !_installing || widget.debugAnswer != null) return;
+    _poll = Timer(const Duration(seconds: 5),
+        () => _ask(() => widget.call('GET', _path), quiet: true));
+  }
+
+  Future<void> _install(String version) async {
+    final l = L.of(context);
+    final ok = await confirmAction(context,
+        title: l.serverUpdatesInstallTitle(version),
+        body: l.serverUpdatesInstallBody,
+        confirm: l.updateNow);
+    if (!ok || !mounted) return;
+    await _ask(() => widget.call('POST', '$_path/install'));
+  }
+
+  Future<void> _setAuto(bool on) async {
+    final l = L.of(context);
+    if (!on) {
+      final ok = await confirmAction(context,
+          title: l.serverUpdatesAutoOffTitle,
+          body: l.serverUpdatesAutoOffBody,
+          confirm: l.serverUpdatesAutoOff);
+      if (!ok || !mounted) return;
+    }
+    // stays-english: an HTTP method, never shown
+    await _ask(() => widget.call('PATCH', _path, body: {
+          'auto': on,
+          if (!on) 'confirm': widget.orgName,
+        }));
+  }
+
+  String? _blockedText(L l) => switch (_blocked) {
+        null => null,
+        'set_up_again' => l.serverUpdatesSetUpAgain,
+        _ => l.serverUpdatesCannot,
+      };
+
+  String _statusText(L l) {
+    final version = _a?['version'] as String? ?? '';
+    final to = ((_a?['state'] as Map?)?['to'] as String?) ??
+        _available?['version'] as String? ??
+        '';
+    if (_installing) return l.serverUpdatesInstalling(to);
+    final ready = _available?['version'] as String?;
+    return switch (_phase) {
+      'failed' ||
+      'rolled_back' when ready != null =>
+        l.serverUpdatesFailed(version),
+      _ when ready != null => l.serverUpdatesReady(ready),
+      _ => l.serverUpdatesUpToDate,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final a = _a;
+    final body = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final ready = _available?['version'] as String?;
+    final blocked = _blockedText(l);
+    final canInstall =
+        a != null && ready != null && _blocked == null && !_installing;
+    return AlertDialog(
+      title: Text(l.serverUpdatesTitle),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (a == null && _error == null)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2)),
+                ),
+              ),
+            if (a != null) ...[
+              Text(l.serverUpdatesVersion(a['version'] as String? ?? ''),
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Row(children: [
+                if (_installing) ...[
+                  const SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(child: Text(_statusText(l), style: body)),
+              ]),
+              if (blocked != null) ...[
+                const SizedBox(height: 8),
+                Text(blocked, style: body),
+              ],
+              const SizedBox(height: 12),
+              SwitchListTile(
+                value: a['auto'] == true,
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.serverSetupAutoUpdate,
+                    style: const TextStyle(fontSize: 13)),
+                onChanged: _busy || _blocked != null ? null : _setAuto,
+              ),
+            ],
+            Tooltip(
+              message: l.serverPageTip,
+              child: TextButton.icon(
+                  onPressed: () => PlatformOpen.url('${widget.origin}/status'),
+                  icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+                  label: Text(l.serverPage)),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!,
+                  style: const TextStyle(
+                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        OutlinedButton(
+            onPressed: _busy || _installing || a == null || _blocked != null
+                ? null
+                : () => _ask(() => widget.call('POST', '$_path/check')),
+            child: Text(l.settingsCheckUpdates)),
+        if (canInstall) ...[
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.updateNotNow)),
+          FilledButton(
+              onPressed: _busy ? null : () => _install(ready),
+              child: Text(l.updateNow)),
+        ] else
+          FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonDone)),
+      ],
+    );
+  }
+}

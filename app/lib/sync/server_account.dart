@@ -125,6 +125,7 @@ class ServerAccount {
         request = j['request'] as String?,
         state = _joinState(j['state'] as String? ?? 'pending'),
         person = j['person'] as String?,
+        role = j['role'] as String?,
         moreRequest = j['moreRequest'] as String?,
         spaces = [
           for (final x in (j['spaces'] as List? ?? const []))
@@ -147,6 +148,12 @@ class ServerAccount {
   String? request;
   JoinState state;
   String? person;
+
+  /// The person's role on the server (`admin`, `lead` or `member`) as the
+  /// last session said, kept so Servers can offer an admin's actions.
+  /// Null until this device has signed in once.
+  String? role;
+  bool get isAdmin => role == 'admin';
 
   /// A request for one more class or notebook, made while already a member.
   /// It is answered on its own, and the membership stands whatever the answer.
@@ -183,6 +190,7 @@ class ServerAccount {
         'request': request,
         'state': state.name,
         'person': person,
+        if (role != null) 'role': role,
         if (moreRequest != null) 'moreRequest': moreRequest,
         if (spaces.isNotEmpty) 'spaces': spaces,
         if (waitingFor != null) 'waitingFor': waitingFor,
@@ -418,6 +426,7 @@ class ServerAccount {
     if (org is String && org != this.org) throw ServerProblem('wrong_server');
     session = fresh;
     person = fresh.person['id'] as String? ?? person;
+    role = fresh.person['role'] as String? ?? role;
     final n = fresh.org['name'];
     if (n is String && n.isNotEmpty) orgName = n;
     if (state != JoinState.approved) state = JoinState.approved;

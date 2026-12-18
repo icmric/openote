@@ -1917,5 +1917,22 @@
   "serverReadyMoveTitle": "Spostare un quaderno lì",
   "serverReadyMoveBody": "Apri i dettagli di un quaderno e scegli Sposta sul mio server.",
   "serverReadyDeviceTitle": "Usarlo su un altro dispositivo",
-  "serverReadyDeviceBody": "L’altro dispositivo riceve un codice che funziona una volta. Non serve approvazione."
+  "serverReadyDeviceBody": "L’altro dispositivo riceve un codice che funziona una volta. Non serve approvazione.",
+  "serverUpdatesButton": "Aggiornamenti",
+  "serverUpdatesTip": "Installa una versione più recente del server",
+  "serverUpdatesTitle": "Aggiornamenti del server",
+  "serverUpdatesVersion": "Questo server usa la versione {version}.",
+  "serverUpdatesUpToDate": "È aggiornato.",
+  "serverUpdatesReady": "La versione {version} è pronta per l’installazione.",
+  "serverUpdatesInstalling": "Installazione della versione {version}. I blocchi appunti si riconnettono da soli al termine.",
+  "serverUpdatesFailed": "L’ultimo aggiornamento non è stato installato, quindi il server è rimasto alla versione {version}. Puoi riprovare.",
+  "serverUpdatesSetUpAgain": "Questo server è stato configurato prima che i server potessero aggiornarsi da soli. Usa Configura un server ancora una volta con lo stesso account Cloudflare. I suoi blocchi appunti e le persone restano.",
+  "serverUpdatesCannot": "Questo server non può aggiornarsi da solo dove è in esecuzione. Aggiornalo lì.",
+  "serverUpdatesInstallTitle": "Aggiornare il server alla {version}?",
+  "serverUpdatesInstallBody": "Il server fa un backup, poi si riavvia con la nuova versione. I blocchi appunti di tutti si fermano e poi si riconnettono. Se la nuova versione non si avvia, il server torna da solo a questa.",
+  "serverUpdatesAutoOffTitle": "Interrompere gli aggiornamenti automatici?",
+  "serverUpdatesAutoOffBody": "Installerai tu ogni aggiornamento da qui, anche le correzioni di sicurezza.",
+  "serverUpdatesAutoOff": "Disattiva",
+  "serverPage": "Pagina del server",
+  "serverPageTip": "Apri la pagina web del server nel browser"
 }

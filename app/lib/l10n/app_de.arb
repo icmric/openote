@@ -1917,5 +1917,22 @@
   "serverReadyMoveTitle": "Ein Notizbuch dorthin verschieben",
   "serverReadyMoveBody": "Öffne die Details eines Notizbuchs und wähle Auf meinen Server verschieben.",
   "serverReadyDeviceTitle": "Auf einem anderen Gerät nutzen",
-  "serverReadyDeviceBody": "Das andere Gerät bekommt einen Code, der einmal funktioniert. Keine Bestätigung nötig."
+  "serverReadyDeviceBody": "Das andere Gerät bekommt einen Code, der einmal funktioniert. Keine Bestätigung nötig.",
+  "serverUpdatesButton": "Updates",
+  "serverUpdatesTip": "Eine neuere Serverversion installieren",
+  "serverUpdatesTitle": "Server-Updates",
+  "serverUpdatesVersion": "Dieser Server läuft mit Version {version}.",
+  "serverUpdatesUpToDate": "Er ist auf dem neuesten Stand.",
+  "serverUpdatesReady": "Version {version} kann installiert werden.",
+  "serverUpdatesInstalling": "Version {version} wird installiert. Notizbücher verbinden sich danach von selbst wieder.",
+  "serverUpdatesFailed": "Das letzte Update wurde nicht installiert, daher blieb der Server auf Version {version}. Du kannst es erneut versuchen.",
+  "serverUpdatesSetUpAgain": "Dieser Server wurde eingerichtet, bevor Server sich selbst aktualisieren konnten. Nutze Server einrichten noch einmal mit demselben Cloudflare-Konto. Notizbücher und Personen bleiben erhalten.",
+  "serverUpdatesCannot": "Dieser Server kann sich dort, wo er läuft, nicht selbst aktualisieren. Aktualisiere ihn stattdessen dort.",
+  "serverUpdatesInstallTitle": "Server auf {version} aktualisieren?",
+  "serverUpdatesInstallBody": "Der Server legt eine Sicherung an und startet dann mit der neuen Version neu. Die Notizbücher aller pausieren kurz und verbinden sich dann wieder. Startet die neue Version nicht, kehrt der Server von selbst zu dieser zurück.",
+  "serverUpdatesAutoOffTitle": "Automatische Updates beenden?",
+  "serverUpdatesAutoOffBody": "Du installierst dann jedes Update selbst von hier aus, auch Sicherheitskorrekturen.",
+  "serverUpdatesAutoOff": "Ausschalten",
+  "serverPage": "Serverseite",
+  "serverPageTip": "Die eigene Webseite des Servers im Browser öffnen"
 }

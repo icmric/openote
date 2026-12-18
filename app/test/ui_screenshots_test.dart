@@ -65,6 +65,7 @@ import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
 import 'package:openote/sync/server_sharing.dart';
@@ -1063,6 +1064,7 @@ void main() {
           'device': 'dev-a',
           'name': 'Eric',
           'state': 'approved',
+          'role': 'admin',
         },
         {
           'origin': 'https://notes.riverside.example',
@@ -1087,6 +1089,21 @@ void main() {
             origin: 'https://notes.example.workers.dev',
             ask: () async => throw UnimplementedError(),
             debugCode: (code: '7HMV-Q2KD', expires: null, replaces: null)))),
+    'server-updates': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerUpdatesDialog(
+            orgName: "Eric's notebooks",
+            origin: 'https://notes.example.workers.dev',
+            call: (m, p, {body}) async => throw UnimplementedError(),
+            debugAnswer: const {
+              'auto': true,
+              'time': '03:00',
+              'version': '0.2.0',
+              'available': {'version': '0.3.0', 'urgent': false, 'notes': ''},
+              'history': [],
+              'state': {'phase': 'idle'},
+              'canInstall': null,
+            }))),
     'move-to-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => MoveToServerDialog(

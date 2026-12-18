@@ -7552,4 +7552,69 @@ class LEn extends L {
   @override
   String get serverReadyDeviceBody =>
       'The other device gets a code that works once. No approval is needed.';
+
+  @override
+  String get serverUpdatesButton => 'Updates';
+
+  @override
+  String get serverUpdatesTip => 'Install a newer server version';
+
+  @override
+  String get serverUpdatesTitle => 'Server updates';
+
+  @override
+  String serverUpdatesVersion(String version) {
+    return 'This server runs version $version.';
+  }
+
+  @override
+  String get serverUpdatesUpToDate => 'It’s up to date.';
+
+  @override
+  String serverUpdatesReady(String version) {
+    return 'Version $version is ready to install.';
+  }
+
+  @override
+  String serverUpdatesInstalling(String version) {
+    return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
+  }
+
+  @override
+  String serverUpdatesFailed(String version) {
+    return 'The last update didn’t install, so the server stayed on version $version. You can try again.';
+  }
+
+  @override
+  String get serverUpdatesSetUpAgain =>
+      'This server was set up before servers could update themselves. Use Set up a server once more with the same Cloudflare account. Its notebooks and people stay.';
+
+  @override
+  String get serverUpdatesCannot =>
+      'This server can’t update itself where it runs. Update it there instead.';
+
+  @override
+  String serverUpdatesInstallTitle(String version) {
+    return 'Update the server to $version?';
+  }
+
+  @override
+  String get serverUpdatesInstallBody =>
+      'The server makes a backup, then restarts on the new version. Everyone’s notebooks pause and then reconnect. If the new version doesn’t start, the server goes back to this one by itself.';
+
+  @override
+  String get serverUpdatesAutoOffTitle => 'Stop updating automatically?';
+
+  @override
+  String get serverUpdatesAutoOffBody =>
+      'You’ll install each update yourself from here, security fixes too.';
+
+  @override
+  String get serverUpdatesAutoOff => 'Turn off';
+
+  @override
+  String get serverPage => 'Server page';
+
+  @override
+  String get serverPageTip => 'Open the server’s own web page in your browser';
 }

@@ -7644,4 +7644,70 @@ class LDe extends L {
   @override
   String get serverReadyDeviceBody =>
       'Das andere Gerät bekommt einen Code, der einmal funktioniert. Keine Bestätigung nötig.';
+
+  @override
+  String get serverUpdatesButton => 'Updates';
+
+  @override
+  String get serverUpdatesTip => 'Eine neuere Serverversion installieren';
+
+  @override
+  String get serverUpdatesTitle => 'Server-Updates';
+
+  @override
+  String serverUpdatesVersion(String version) {
+    return 'Dieser Server läuft mit Version $version.';
+  }
+
+  @override
+  String get serverUpdatesUpToDate => 'Er ist auf dem neuesten Stand.';
+
+  @override
+  String serverUpdatesReady(String version) {
+    return 'Version $version kann installiert werden.';
+  }
+
+  @override
+  String serverUpdatesInstalling(String version) {
+    return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
+  }
+
+  @override
+  String serverUpdatesFailed(String version) {
+    return 'Das letzte Update wurde nicht installiert, daher blieb der Server auf Version $version. Du kannst es erneut versuchen.';
+  }
+
+  @override
+  String get serverUpdatesSetUpAgain =>
+      'Dieser Server wurde eingerichtet, bevor Server sich selbst aktualisieren konnten. Nutze Server einrichten noch einmal mit demselben Cloudflare-Konto. Notizbücher und Personen bleiben erhalten.';
+
+  @override
+  String get serverUpdatesCannot =>
+      'Dieser Server kann sich dort, wo er läuft, nicht selbst aktualisieren. Aktualisiere ihn stattdessen dort.';
+
+  @override
+  String serverUpdatesInstallTitle(String version) {
+    return 'Server auf $version aktualisieren?';
+  }
+
+  @override
+  String get serverUpdatesInstallBody =>
+      'Der Server legt eine Sicherung an und startet dann mit der neuen Version neu. Die Notizbücher aller pausieren kurz und verbinden sich dann wieder. Startet die neue Version nicht, kehrt der Server von selbst zu dieser zurück.';
+
+  @override
+  String get serverUpdatesAutoOffTitle => 'Automatische Updates beenden?';
+
+  @override
+  String get serverUpdatesAutoOffBody =>
+      'Du installierst dann jedes Update selbst von hier aus, auch Sicherheitskorrekturen.';
+
+  @override
+  String get serverUpdatesAutoOff => 'Ausschalten';
+
+  @override
+  String get serverPage => 'Serverseite';
+
+  @override
+  String get serverPageTip =>
+      'Die eigene Webseite des Servers im Browser öffnen';
 }
