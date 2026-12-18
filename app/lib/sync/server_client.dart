@@ -336,8 +336,8 @@ class ServerClient {
   Future<bool> setupCodeWorks(String code) async {
     final r =
         await _send('GET', '/setup?code=${Uri.encodeQueryComponent(code)}',
-            // stays-english: an HTTP header, never shown
             session: false,
+            // stays-english: an HTTP header, never shown
             headers: {'Accept': 'application/json'});
     if (r.status == 200) return true;
     if (r.status == 403) return false;
