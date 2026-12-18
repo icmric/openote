@@ -1744,6 +1744,8 @@
   "serverAddressHelp": "Seulement la première fois. Ensuite, Openote s’en souvient",
   "serverCode": "Code d’accès",
   "serverCodeHelp": "8 lettres et chiffres. Majuscules ou minuscules, peu importe",
+  "serverCodeBadLetters": "Les codes n’utilisent jamais I, L, O, 0 ni 1. Vérifiez le code.",
+  "serverCodeTooLong": "Un code a 8 lettres et chiffres. Celui-ci en a plus.",
   "serverJoinNamed": "Rejoindre « {name} »",
   "serverYourName": "Votre nom",
   "serverStudentId": "Numéro d’élève",

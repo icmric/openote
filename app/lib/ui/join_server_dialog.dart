@@ -11,11 +11,13 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
+import '../sync/server_wire.dart' show normaliseCode;
 import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
@@ -53,6 +55,71 @@ Future<void> showJoinServerDialog(BuildContext context, AppState app,
 
 /// How the dialog closed: joined, or still waiting on [waiting]'s request.
 typedef JoinServerResult = ({String title, ServerAccount? waiting});
+
+/// The join code box as it is typed: capitals always, the hyphen after the
+/// fourth character added by itself, and nothing but letters and numbers let
+/// in (spaces, hyphens and other marks are dropped). A whole copied invite is
+/// left alone, so the paste handler can split it into the address and code.
+///
+/// More than eight characters, or a letter or number no code uses (I, L, O,
+/// 0, 1), are kept as typed so the person can see them; [joinCodeProblem]
+/// names them and the Next button stays off.
+class JoinCodeFormatter extends TextInputFormatter {
+  const JoinCodeFormatter();
+
+  static final _letterOrNumber = RegExp(r'[A-Za-z0-9]');
+
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final text = newValue.text;
+    if (splitInvite(text) != null) return newValue;
+    final sel = newValue.selection;
+    final cursor =
+        sel.isValid ? sel.extentOffset.clamp(0, text.length) : text.length;
+    final raw = StringBuffer();
+    var before = 0;
+    for (var i = 0; i < text.length; i++) {
+      final ch = text[i];
+      if (!_letterOrNumber.hasMatch(ch)) continue;
+      raw.write(ch.toUpperCase());
+      if (i < cursor) before++;
+    }
+    final r = raw.toString();
+    // Backspace over the added hyphen takes the hyphen away, so the fourth
+    // character can be deleted next; typing the fourth adds it.
+    final deleting = text.length < oldValue.text.length;
+    final String shown;
+    if (r.length > 4) {
+      shown = '${r.substring(0, 4)}-${r.substring(4)}';
+    } else if (r.length == 4 && !deleting) {
+      shown = '$r-';
+    } else {
+      shown = r;
+    }
+    final at = (before + (shown.length > 4 && before >= 4 ? 1 : 0))
+        .clamp(0, shown.length);
+    return TextEditingValue(
+        text: shown, selection: TextSelection.collapsed(offset: at));
+  }
+}
+
+/// What is wrong with a join code as typed, or null when there is nothing
+/// to say yet (empty, still being typed, or a whole valid code).
+enum JoinCodeProblem { badLetters, tooLong }
+
+JoinCodeProblem? joinCodeProblem(String typed) {
+  final raw = typed.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (RegExp(r'[ILO01]').hasMatch(raw)) return JoinCodeProblem.badLetters;
+  if (raw.length > 8) return JoinCodeProblem.tooLong;
+  return null;
+}
+
+/// True only for a whole code in the 4-4 form, with letters and numbers that
+/// codes use: the Next button is off until then.
+bool joinCodeReady(String typed) =>
+    RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$').hasMatch(typed.trim()) &&
+    normaliseCode(typed) != null;
 
 /// The words for a refusal or failure, by the spec's code (spec 15 §13).
 String serverProblemText(L l, ServerProblem e) => switch (e.code) {
@@ -128,9 +195,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   /// The whole copied invite pasted into either box fills in both.
   void _pasted(String text) {
     final got = splitInvite(text);
-    if (got == null) return;
-    _address.text = got.address;
-    _code.text = got.code;
+    if (got != null) {
+      _address.text = got.address;
+      _code.text = got.code;
+    }
+    // The Next button follows the code as it is typed.
+    setState(() {});
   }
 
   @override
@@ -232,30 +302,26 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         ? const SizedBox.shrink()
         : Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_error!,
-                      style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: OnoteColors.danger)),
-                  if (old != null)
-                    TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                if (await forgetServer(
-                                        context, widget.app, old) &&
-                                    mounted) {
-                                  setState(() {
-                                    _error = null;
-                                    _errorCode = null;
-                                  });
-                                }
-                              },
-                        child: Text(l.serversForgetOld)),
-                ]),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_error!,
+                  style: const TextStyle(
+                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+              if (old != null)
+                TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            if (await forgetServer(context, widget.app, old) &&
+                                mounted) {
+                              setState(() {
+                                _error = null;
+                                _errorCode = null;
+                              });
+                            }
+                          },
+                    child: Text(l.serversForgetOld)),
+            ]),
           );
 
     final List<Widget> body;
@@ -287,13 +353,22 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             autofocus: _address.text.isNotEmpty,
             textAlign: TextAlign.center,
             textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            enableSuggestions: false,
+            inputFormatters: const [JoinCodeFormatter()],
             style: OnoteType.mono.copyWith(fontSize: 20, letterSpacing: 3),
             decoration: InputDecoration(
                 isDense: true,
                 labelText: l.serverCode,
-                helperText: l.serverCodeHelp),
+                helperText: l.serverCodeHelp,
+                errorText: switch (joinCodeProblem(_code.text)) {
+                  JoinCodeProblem.badLetters => l.serverCodeBadLetters,
+                  JoinCodeProblem.tooLong => l.serverCodeTooLong,
+                  null => null,
+                }),
             onChanged: _pasted,
-            onSubmitted: (_) => _busy ? null : _next(),
+            onSubmitted: (_) =>
+                _busy || !joinCodeReady(_code.text) ? null : _next(),
           ),
           error(),
         ];
@@ -302,7 +377,10 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               onPressed: _busy ? null : () => Navigator.pop(context),
               child: Text(l.commonCancel)),
           FilledButton(
-              onPressed: _busy ? null : _next, child: Text(l.commonNext)),
+              // Off until the code is whole and in the 4-4 form, so a code
+              // missing or adding a character is never sent.
+              onPressed: _busy || !joinCodeReady(_code.text) ? null : _next,
+              child: Text(l.commonNext)),
         ];
       case _Step.details:
         title = l.serverJoinNamed(found!.title);
@@ -407,10 +485,9 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                       }),
               child: Text(l.commonBack)),
           FilledButton(
-              onPressed:
-                  _busy || (!found.isDevice && _name.text.trim().isEmpty)
-                      ? null
-                      : _ask,
+              onPressed: _busy || (!found.isDevice && _name.text.trim().isEmpty)
+                  ? null
+                  : _ask,
               child:
                   Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
         ];

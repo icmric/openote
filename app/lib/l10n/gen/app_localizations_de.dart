@@ -6999,6 +6999,14 @@ class LDe extends L {
       '8 Buchstaben und Ziffern. Groß- und Kleinschreibung egal';
 
   @override
+  String get serverCodeBadLetters =>
+      'Codes enthalten nie I, L, O, 0 oder 1. Prüf den Code noch einmal.';
+
+  @override
+  String get serverCodeTooLong =>
+      'Ein Code hat 8 Buchstaben und Ziffern. Dieser hat mehr.';
+
+  @override
   String serverJoinNamed(String name) {
     return '„$name“ beitreten';
   }

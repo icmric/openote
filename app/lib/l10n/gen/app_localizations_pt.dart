@@ -6971,6 +6971,14 @@ class LPt extends L {
       '8 letras e números. Maiúsculas ou minúsculas tanto faz';
 
   @override
+  String get serverCodeBadLetters =>
+      'Os códigos nunca usam I, L, O, 0 ou 1. Verifique o código.';
+
+  @override
+  String get serverCodeTooLong =>
+      'Um código tem 8 letras e números. Este tem mais.';
+
+  @override
   String serverJoinNamed(String name) {
     return 'Entrar em “$name”';
   }

@@ -10571,6 +10571,18 @@ abstract class L {
   /// **'8 letters and numbers. Capitals don’t matter'**
   String get serverCodeHelp;
 
+  /// Under the join code field when it holds a letter or number that no code uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes never use I, L, O, 0 or 1. Check the code again.'**
+  String get serverCodeBadLetters;
+
+  /// Under the join code field when more than 8 letters and numbers are typed.
+  ///
+  /// In en, this message translates to:
+  /// **'A code has 8 letters and numbers. This one has more.'**
+  String get serverCodeTooLong;
+
   /// Title of the second step: join the class or organisation named.
   ///
   /// In en, this message translates to:

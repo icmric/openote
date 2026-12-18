@@ -6631,6 +6631,12 @@ class LZh extends L {
   String get serverCodeHelp => '8 位字母和数字，不区分大小写';
 
   @override
+  String get serverCodeBadLetters => '代码中不会出现 I、L、O、0 或 1。请再检查一下代码。';
+
+  @override
+  String get serverCodeTooLong => '代码共 8 位字母和数字，这里多了。';
+
+  @override
   String serverJoinNamed(String name) {
     return '加入“$name”';
   }

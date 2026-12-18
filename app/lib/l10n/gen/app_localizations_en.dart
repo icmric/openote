@@ -6917,6 +6917,14 @@ class LEn extends L {
   String get serverCodeHelp => '8 letters and numbers. Capitals don’t matter';
 
   @override
+  String get serverCodeBadLetters =>
+      'Codes never use I, L, O, 0 or 1. Check the code again.';
+
+  @override
+  String get serverCodeTooLong =>
+      'A code has 8 letters and numbers. This one has more.';
+
+  @override
   String serverJoinNamed(String name) {
     return 'Join “$name”';
   }

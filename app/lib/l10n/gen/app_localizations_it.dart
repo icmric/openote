@@ -6988,6 +6988,14 @@ class LIt extends L {
       '8 lettere e numeri. Maiuscole e minuscole non contano';
 
   @override
+  String get serverCodeBadLetters =>
+      'I codici non usano mai I, L, O, 0 o 1. Controlla il codice.';
+
+  @override
+  String get serverCodeTooLong =>
+      'Un codice ha 8 lettere e numeri. Questo ne ha di più.';
+
+  @override
   String serverJoinNamed(String name) {
     return 'Unisciti a “$name”';
   }

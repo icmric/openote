@@ -9056,6 +9056,14 @@
   "@serverCodeHelp": {
     "description": "Helper text under the join code field."
   },
+  "serverCodeBadLetters": "Codes never use I, L, O, 0 or 1. Check the code again.",
+  "@serverCodeBadLetters": {
+    "description": "Under the join code field when it holds a letter or number that no code uses."
+  },
+  "serverCodeTooLong": "A code has 8 letters and numbers. This one has more.",
+  "@serverCodeTooLong": {
+    "description": "Under the join code field when more than 8 letters and numbers are typed."
+  },
   "serverJoinNamed": "Join “{name}”",
   "@serverJoinNamed": {
     "description": "Title of the second step: join the class or organisation named.",

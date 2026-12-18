@@ -6975,6 +6975,14 @@ class LEs extends L {
       '8 letras y números. Da igual mayúsculas o minúsculas';
 
   @override
+  String get serverCodeBadLetters =>
+      'Los códigos nunca usan I, L, O, 0 ni 1. Revisa el código.';
+
+  @override
+  String get serverCodeTooLong =>
+      'Un código tiene 8 letras y números. Este tiene más.';
+
+  @override
   String serverJoinNamed(String name) {
     return 'Unirse a “$name”';
   }

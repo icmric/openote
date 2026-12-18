@@ -7004,6 +7004,14 @@ class LFr extends L {
       '8 lettres et chiffres. Majuscules ou minuscules, peu importe';
 
   @override
+  String get serverCodeBadLetters =>
+      'Les codes n’utilisent jamais I, L, O, 0 ni 1. Vérifiez le code.';
+
+  @override
+  String get serverCodeTooLong =>
+      'Un code a 8 lettres et chiffres. Celui-ci en a plus.';
+
+  @override
   String serverJoinNamed(String name) {
     return 'Rejoindre « $name »';
   }
