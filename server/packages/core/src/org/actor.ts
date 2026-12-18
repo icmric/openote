@@ -2,8 +2,8 @@
 // devices, codes, and the management that goes with them.
 import type { ActorEnv } from '../ports.js';
 import { Router, type Route } from '../http/router.js';
-import { fail } from '../http/errors.js';
-import { json } from '../http/respond.js';
+import { ApiError, fail } from '../http/errors.js';
+import { errorResponse, finish, json } from '../http/respond.js';
 import { migrate } from '../util/migrate.js';
 import { ORG_MIGRATIONS } from './schema.js';
 import { Q } from './queries.js';
@@ -18,6 +18,7 @@ import * as spaces from './spaces.js';
 import * as sharing from './sharing.js';
 import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
+import * as update from './update.js';
 
 export interface OrgRow {
   [k: string]: string | number | null;
@@ -91,6 +92,10 @@ const routes: R[] = [
   { method: 'DELETE', path: '/api/v1/spaces/:id/members/:person', auth: 'session+signed', handle: (a, _r, p, c) => spaces.memberRemove(a, c, p.id!, p.person!) },
   { method: 'GET', path: '/api/v1/org/_quota', auth: 'internal', handle: (a, _r, _p, c) => usage.quota(a, c) },
   { method: 'PUT', path: '/api/v1/org/_usage', auth: 'internal', handle: (a, _r, _p, c) => usage.report(a, c) },
+  { method: 'GET', path: '/api/v1/org/updates', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesGet(a, c) },
+  { method: 'POST', path: '/api/v1/org/updates/check', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesCheck(a, c) },
+  { method: 'POST', path: '/api/v1/org/updates/install', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesInstall(a, c) },
+  { method: 'PATCH', path: '/api/v1/org/updates', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesPatch(a, c) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
   { method: 'DELETE', path: '/api/v1/me/devices/:device', auth: 'session+signed', handle: (a, _r, p, c) => manage.revoke(a, c, c.who!.person.id, p.device!) },
@@ -105,9 +110,41 @@ export class OrgActor {
   /** Join requests being waited on (spec §5.3): woken when decided. */
   readonly waiters = new Map<string, Set<() => void>>();
 
+  /** Set when this build could not open the database just after an update installed it. */
+  private badStart: { previous: string | null; error: string } | null = null;
+
   constructor(readonly env: ActorEnv) {
-    migrate(env.sql, ORG_MIGRATIONS);
+    try {
+      migrate(env.sql, ORG_MIGRATIONS);
+    } catch (e) {
+      // Just installed by an update and cannot open the data: go back (docs/server/20-updates.md).
+      const r = this.installing();
+      if (!r) throw e;
+      this.badStart = { previous: r.previous, error: String(e) };
+      return;
+    }
     this.ensureOrg();
+  }
+
+  /** The install under way that put this very build in place, read without the usual helpers. */
+  private installing(): { previous: string | null } | null {
+    try {
+      const r = this.env.sql.one<{ phase: string; to_version: string | null; previous: string | null }>('SELECT phase, to_version, previous FROM server_update WHERE id = 1');
+      return r && r.phase === 'installing' && r.to_version === SERVER_VERSION ? { previous: r.previous } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private rolledBack = false;
+  /** In a bad start, goes back once, and answers nothing else until the previous build is in place. */
+  private async refuseBadStart(): Promise<void> {
+    const b = this.badStart!;
+    if (!this.rolledBack) {
+      this.rolledBack = true;
+      await update.rollBackAfterBadStart(this, b.previous, b.error).catch((e: unknown) => this.env.log.event('update.rollback-failed', { error: String(e) }));
+    }
+    fail('maintenance', 'going back to the previous version', { retryAfter: 60 });
   }
 
   /** The first time the server starts, it is an organisation in `setup` until the setup page is finished (05 §3). */
@@ -127,8 +164,18 @@ export class OrgActor {
   }
 
   async fetch(req: Request): Promise<Response> {
+    if (this.badStart) {
+      try {
+        await this.refuseBadStart();
+      } catch (e) {
+        if (e instanceof ApiError) return finish(errorResponse(e));
+        throw e;
+      }
+    }
     await this.ensureAlarm();
     const res = await router.handle(this, req, (e) => this.env.log.event('org.error', { error: String(e), stack: e instanceof Error ? e.stack : undefined }));
+    // A server set up just now has its first update time once setup has finished.
+    if (!this.updateArmed) this.updateArmed = await update.ensureUpdateAlarm(this);
     // Changes to who may use a notebook are in force before the answer (04 §5).
     if (this.dirty.size) await flush(this);
     return res;
@@ -136,6 +183,13 @@ export class OrgActor {
 
   /** The daily clean-up (build plan 12 §5): expired codes, challenges, requests, rate counters, old audit. */
   async alarm(): Promise<void> {
+    if (this.badStart) return this.refuseBadStart().catch(() => undefined);
+    await update.onUpdateAlarm(this);
+    await this.daily();
+    await update.ensureUpdateAlarm(this);
+  }
+
+  private async daily(): Promise<void> {
     const now = this.env.clock.now();
     const sql = this.env.sql;
     // A retry of unsent access copies can wake this before the daily run; it then only retries.
@@ -161,8 +215,12 @@ export class OrgActor {
   private async ensureAlarm(): Promise<void> {
     if (this.alarmChecked) return;
     this.alarmChecked = true;
+    // The first request after a start settles an update that put this build in place.
+    await update.afterStart(this);
     if ((await this.env.scheduler.getAlarm()) === null) await this.env.scheduler.setAlarm(this.env.clock.now() + DAY);
+    this.updateArmed = await update.ensureUpdateAlarm(this);
   }
+  private updateArmed = false;
 
   audit(actor: PersonRow | null, device: string | null, action: string, target: string, detail: Record<string, unknown> = {}): void {
     this.env.sql.run(Q.auditInsert, this.env.clock.now(), actor?.id ?? null, device, action, target, JSON.stringify(detail));

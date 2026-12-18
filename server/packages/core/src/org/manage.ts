@@ -12,7 +12,7 @@ import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
-const requireAdmin = (w: Who) => {
+export const requireAdmin = (w: Who) => {
   if (!isAdmin(w)) fail('forbidden', 'admins only');
 };
 const now = (a: OrgActor) => a.env.clock.now();

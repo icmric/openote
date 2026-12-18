@@ -14,6 +14,7 @@ import {
   type Log,
   type Scheduler,
   type Secrets,
+  type Updater,
 } from '@openote/core';
 import { NodeSql } from '../../host-node/src/sql.js';
 import { TestDevice } from './client.js';
@@ -112,6 +113,8 @@ export class TestServer implements ActorHost {
   readonly secrets: Secrets = { get: async (n) => TEST_SECRETS[n] };
   private readonly slots = new Map<string, Slot>();
   readonly origin = 'https://notes.test.example';
+  /** The Org actor's Updater, for update tests; set before the first request. */
+  updater: Updater | undefined;
 
   private slot(kind: ActorKind, id: string): Slot {
     const key = `${kind}:${id}`;
@@ -121,6 +124,7 @@ export class TestServer implements ActorHost {
       const scheduler = new MemoryScheduler();
       const live = kind === 'notebook' ? new MemoryLive(() => this.slots.get(key)!.actor as NotebookActor, (c) => this.handOver(c)) : null;
       const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live };
+      if (kind === 'org' && this.updater) env.updater = this.updater;
       const actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);
       s = { actor, sql, scheduler, env };
       this.slots.set(key, s);

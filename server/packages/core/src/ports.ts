@@ -1,5 +1,6 @@
 // The eight ports (server design 09 §1.2). Everything host-specific is behind these; the core uses
 // only web-standard APIs besides them. A host implements these and nothing else.
+import type { ReleaseManifest } from './update/release.js';
 
 /** A value SQLite and the hosts store as-is. Times are integers (spec 15 §2.5). */
 export type SqlValue = string | number | bigint | null | Uint8Array;
@@ -80,6 +81,33 @@ export interface Live {
   sockets(): LiveSocket[];
 }
 
+/**
+ * How this host puts a new server build in place (docs/server/20-updates.md). Only the Org actor is
+ * given one, and only on a host that can update itself; without it the server says it cannot.
+ */
+export interface Updater {
+  /** Which build of a release this host runs. */
+  readonly build: 'cloudflare' | 'docker';
+  /** Downloads release files. */
+  fetch(url: string): Promise<Response>;
+  /** Tests only: other release keys and another place to look. */
+  readonly keys?: readonly string[];
+  readonly releases?: string;
+  /** Why this server cannot install a build by itself now (a short code), or null when it can. */
+  blocked(): Promise<string | null>;
+  /** A reference to the build running now, to go back to; null when there is nothing to go back to. */
+  current(): Promise<string | null>;
+  /** Keeps a way back to the data as it is now, where the host can; returns its name, or null. */
+  backup(): Promise<string | null>;
+  /**
+   * Puts `file` in place as the server. The running build may stop before this returns (Cloudflare
+   * restarts the object; Docker restarts the process), so everything needed after it is saved first.
+   */
+  install(file: Uint8Array, manifest: ReleaseManifest): Promise<void>;
+  /** Goes back to the build `current()` named. */
+  rollback(previous: string | null): Promise<void>;
+}
+
 /** What every actor is given. */
 export interface ActorEnv {
   id: string;
@@ -91,6 +119,8 @@ export interface ActorEnv {
   scheduler: Scheduler;
   actors: ActorHost;
   live: Live | null;
+  /** The Org actor only, on a host that can update itself. */
+  updater?: Updater;
 }
 
 /** What the front (the stateless request handler) is given. */

@@ -265,4 +265,21 @@ INSERT INTO join_request SELECT * FROM join_request_v4_aside;
 DROP TABLE join_request_v4_aside;
 CREATE INDEX join_request_device ON join_request(device_id);
 `,
+  /* 5: the server's own updates (docs/server/20-updates.md). One row: where the last update got to. */ `-- additive
+CREATE TABLE server_update (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  phase TEXT NOT NULL CHECK (phase IN ('idle','queued','downloading','installing','done','failed','rolled_back')),
+  from_version TEXT,
+  to_version TEXT,
+  by_person TEXT,
+  previous TEXT,
+  backup TEXT,
+  error TEXT,
+  started_at INTEGER,
+  finished_at INTEGER,
+  available TEXT,
+  checked_at INTEGER,
+  next_check INTEGER
+);
+`,
 ];

@@ -25,7 +25,7 @@ describe('step 1: discovery and status', () => {
     const s = new TestServer();
     for (const path of ['/.well-known/openote', '/status', '/nope']) {
       const res = await s.fetch(path, { headers: { Origin: 'https://evil.example' } });
-      expect(res.headers.get('Openote-Server')).toMatch(/^0\.1\.0; protocol=1-1; min-app=/);
+      expect(res.headers.get('Openote-Server')).toMatch(/^0\.2\.0; protocol=1-1; min-app=/);
       expect(res.headers.get('Strict-Transport-Security')).toBe('max-age=31536000');
       expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull();

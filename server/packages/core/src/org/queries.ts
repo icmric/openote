@@ -117,4 +117,14 @@ export const Q = {
   usagePersonalOfPerson: "SELECT COALESCE(SUM(u.log_bytes + u.file_bytes), 0) AS n FROM usage u JOIN notebook n ON n.id = u.notebook_id WHERE u.person_id = ? AND n.kind = 'personal'",
   usageClearNotebook: 'DELETE FROM usage WHERE notebook_id = ?',
   usagePut: 'INSERT INTO usage (person_id, notebook_id, log_bytes, file_bytes) VALUES (?, ?, ?, ?) ON CONFLICT (person_id, notebook_id) DO UPDATE SET log_bytes = excluded.log_bytes, file_bytes = excluded.file_bytes',
+  // The server's own updates (docs/server/20-updates.md).
+  updateGet: 'SELECT * FROM server_update WHERE id = 1',
+  updateEnsure: "INSERT OR IGNORE INTO server_update (id, phase) VALUES (1, 'idle')",
+  updatePhase: 'UPDATE server_update SET phase = ?, error = ?, finished_at = ? WHERE id = 1',
+  updateQueue: "UPDATE server_update SET phase = 'queued', by_person = ?, error = NULL, started_at = ?, finished_at = NULL WHERE id = 1",
+  updateStart: "UPDATE server_update SET phase = 'downloading', from_version = ?, to_version = ?, started_at = ?, finished_at = NULL, error = NULL, previous = NULL, backup = NULL WHERE id = 1",
+  updateInstalling: "UPDATE server_update SET phase = 'installing', previous = ?, backup = ?, by_person = ? WHERE id = 1",
+  updateChecked: 'UPDATE server_update SET available = ?, checked_at = ? WHERE id = 1',
+  updateNext: 'UPDATE server_update SET next_check = ? WHERE id = 1',
+  updateHistory: "SELECT at, action, detail FROM audit WHERE action LIKE 'server.update.%' ORDER BY id DESC LIMIT 20",
 } as const;
