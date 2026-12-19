@@ -19,6 +19,7 @@ import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/cloudflare_setup.dart';
+import '../sync/server_account.dart' show JoinState;
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart';
 import '../theme/onote_theme.dart';
@@ -38,7 +39,10 @@ Future<void> showSetupServerDialog(BuildContext context, AppState app,
   );
 }
 
-enum _Step { where, cfKey, cfWorking, code, about, recovery, ready }
+/// [updated]: Set up a server run again for a Cloudflare server already set
+/// up. Its Worker was updated in place (same name, same data and sign-ins),
+/// which is how a server from before self-updates gets its new version.
+enum _Step { where, cfKey, cfWorking, code, about, recovery, ready, updated }
 
 enum _Where { cloudflare, own }
 
@@ -96,6 +100,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       3 => _Step.recovery,
       4 => _Step.ready,
       5 || 6 || 7 => _Step.values[widget.debugStep! - 5],
+      8 => _Step.updated,
       _ => _Step.where,
     };
     // The name given on another server here, so it is typed once.
@@ -111,7 +116,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     }
     if (widget.debugStep != null && widget.debugStep! >= 5) {
       // stays-english: a made-up version for the screenshots
-      _built = (module: Uint8List(0), version: '0.1.0');
+      _built = (module: Uint8List(0), version: '1.0.0');
       _builtLoaded = true;
       if (widget.debugStep! >= 6) _debugCloudflare();
       return;
@@ -143,6 +148,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _cf!
         ..done.add(CloudflareStep.name)
         ..running = CloudflareStep.upload;
+    }
+    if (widget.debugStep == 8) {
+      _cf!.origin = 'https://openote.alex.workers.dev';
     }
   }
 
@@ -275,8 +283,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         if (mounted) setState(() {});
       });
       if (!cf.waitingForSetup) {
-        // Set up already, on an earlier try: it is joined with a code.
-        throw ServerProblem('already_set_up');
+        // Set up already: the Worker was updated in place, keeping its data
+        // and everyone's sign-in. Said as what it is, not as a failure.
+        if (mounted) setState(() => _step = _Step.updated);
+        return;
       }
       final s = await ServerSetup.at(cf.origin!);
       await s.checkCode(cf.setupCode!);
@@ -811,6 +821,42 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   builder: (_) =>
                       AddDeviceDialog(origin: joined.origin, ask: joined.ask));
             }),
+        ];
+        actions = [
+          FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonDone)),
+        ];
+      case _Step.updated:
+        final at = _cf?.origin;
+        final here = at != null &&
+            widget.app
+                .serverAccounts()
+                .any((a) => a.origin == at && a.state == JoinState.approved);
+        title = l.serverSetupUpdatedTitle;
+        body = [
+          Row(children: [
+            const Icon(Icons.check_circle,
+                size: OnoteIcon.md, color: OnoteColors.success),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(l.serverSetupUpdatedBody(_built?.version ?? ''),
+                  style: const TextStyle(fontSize: 13)),
+            ),
+          ]),
+          if (at != null) ...[
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
+              child: SelectableText(shownAddress(at),
+                  style: OnoteType.mono.copyWith(
+                      fontSize: 12, color: context.surfaces.textSecondary)),
+            ),
+          ],
+          if (at != null && !here) ...[
+            const SizedBox(height: 12),
+            Text(l.serverSetupUpdatedJoin, style: prose),
+          ],
         ];
         actions = [
           FilledButton(

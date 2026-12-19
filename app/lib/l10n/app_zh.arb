@@ -1951,5 +1951,8 @@
   "shareDiscoverable": "可发现",
   "shareDiscoverableHint": "此服务器上的所有人都能看到并加入",
   "shareDiscoverOpen": "此服务器上的任何人都能进入",
-  "shareDiscoverTip": "更改加入方式"
+  "shareDiscoverTip": "更改加入方式",
+  "serverSetupUpdatedTitle": "你的服务器已更新",
+  "serverSetupUpdatedBody": "它现在运行 {version} 版。其笔记本、人员和登录都保持不变。",
+  "serverSetupUpdatedJoin": "要在此设备上使用，请用代码加入。"
 }

@@ -1051,6 +1051,9 @@ void main() {
             app: app,
             debugStep: 3,
             debugRecovery: 'K7QM-2XPA-9RTB-4WCE-H8NV-3JDF'))),
+    'server-setup-updated': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 8))),
     'server-setup-ready': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 4))),
@@ -1145,8 +1148,8 @@ void main() {
             debugAnswer: const {
               'auto': true,
               'time': '03:00',
-              'version': '0.2.0',
-              'available': {'version': '0.3.0', 'urgent': false, 'notes': ''},
+              'version': '1.0.0',
+              'available': {'version': '1.1.0', 'urgent': false, 'notes': ''},
               'history': [],
               'state': {'phase': 'idle'},
               'canInstall': null,

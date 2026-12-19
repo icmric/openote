@@ -7338,4 +7338,15 @@ class LZh extends L {
 
   @override
   String get shareDiscoverTip => '更改加入方式';
+
+  @override
+  String get serverSetupUpdatedTitle => '你的服务器已更新';
+
+  @override
+  String serverSetupUpdatedBody(String version) {
+    return '它现在运行 $version 版。其笔记本、人员和登录都保持不变。';
+  }
+
+  @override
+  String get serverSetupUpdatedJoin => '要在此设备上使用，请用代码加入。';
 }

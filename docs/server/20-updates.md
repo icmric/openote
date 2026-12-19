@@ -1,7 +1,8 @@
 # 20. A server's own updates
 
 How an Openote Server moves to a newer version in place, with nothing lost. Built 18 December 2026 on
-`v1.0.4` (server 0.2.0). The owner's decisions: only an admin can update; updates are automatic by
+`v1.0.4`. The server's version is 1.0.0 at launch (owner, 19 Dec 2026); it moves on its own, not
+with the app's version. Servers built before it (0.1.0, and 0.2.0 from `v1.0.4`) count as older. The owner's decisions: only an admin can update; updates are automatic by
 default, with a tick box at setup and a switch in the app to turn them off; nothing is installed that
 Openote did not sign; content must never be lost.
 
@@ -60,8 +61,12 @@ migrations go from the current tag only, and an unknown tag refuses the install.
 keeps a point-in-time bookmark of its storage. Durable Object data is untouched by a code upload.
 
 A server set up before this (version 0.1.0) has no `CF_TOKEN`, so the app says **set up again**: running
-*Set up a server* once more with the same Cloudflare account adds the three values and keeps every
-notebook, person and session.
+*Set up a server* ▸ Cloudflare once more with the same Cloudflare account finds its own Worker (named
+`openote`, marked as Openote's) and uploads the app's server over it in place: same address, same
+Durable Objects, so every notebook, person and sign-in stays, and it adds the three values. **Never
+delete the Worker first**: deleting it deletes its Durable Objects, which hold all the server's data.
+The dialog ends on *Your server is updated* with the new version (checked from a 0.1.0 server's data
+to 1.0.0 on the Node host: every row kept, the new tables added).
 
 **Docker.** The container's first process is a **supervisor** that starts the server as a child. An
 install writes the new bundle to `/data/server/<version>.mjs`, marks it as a trial in

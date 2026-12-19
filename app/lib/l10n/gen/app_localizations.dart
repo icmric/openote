@@ -11818,6 +11818,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Change how people join'**
   String get shareDiscoverTip;
+
+  /// Set up a server, run again for a Cloudflare server already set up: its title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server is updated'**
+  String get serverSetupUpdatedTitle;
+
+  /// Set up a server run again: the server now runs the version built into the app, and nothing on it was lost.
+  ///
+  /// In en, this message translates to:
+  /// **'It now runs version {version}. Its notebooks, people and sign-ins stay as they were.'**
+  String serverSetupUpdatedBody(String version);
+
+  /// Set up a server run again, on a device that has not joined that server.
+  ///
+  /// In en, this message translates to:
+  /// **'To use it on this device, join it with a code.'**
+  String get serverSetupUpdatedJoin;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

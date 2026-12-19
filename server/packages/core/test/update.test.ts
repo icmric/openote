@@ -108,6 +108,10 @@ describe('server updates', () => {
     expect(compareVersions('0.10.0', '0.9.9')).toBe(1);
     expect(compareVersions('1.0.0', '1.0.0')).toBe(0);
     expect(compareVersions('0.2.0', '0.10.0')).toBe(-1);
+    // The launch version (owner, 19 Dec 2026) is newer than every server before it.
+    expect(compareVersions('1.0.0', '0.2.0')).toBe(1);
+    expect(compareVersions('1.0.0', '0.10.0')).toBe(1);
+    expect(compareVersions('0.1.0', '1.0.0')).toBe(-1);
   });
 
   it('finds the next update time in the server time zone', () => {

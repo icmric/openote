@@ -10037,5 +10037,23 @@
   "shareDiscoverTip": "Change how people join",
   "@shareDiscoverTip": {
     "description": "Tooltip on the menu that changes the level and asking for a discoverable notebook."
+  },
+  "serverSetupUpdatedTitle": "Your server is updated",
+  "@serverSetupUpdatedTitle": {
+    "description": "Set up a server, run again for a Cloudflare server already set up: its title."
+  },
+  "serverSetupUpdatedBody": "It now runs version {version}. Its notebooks, people and sign-ins stay as they were.",
+  "@serverSetupUpdatedBody": {
+    "description": "Set up a server run again: the server now runs the version built into the app, and nothing on it was lost.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.0.0"
+      }
+    }
+  },
+  "serverSetupUpdatedJoin": "To use it on this device, join it with a code.",
+  "@serverSetupUpdatedJoin": {
+    "description": "Set up a server run again, on a device that has not joined that server."
   }
 }

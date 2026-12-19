@@ -7777,4 +7777,16 @@ class LFr extends L {
 
   @override
   String get shareDiscoverTip => 'Modifier la façon de rejoindre';
+
+  @override
+  String get serverSetupUpdatedTitle => 'Ton serveur est à jour';
+
+  @override
+  String serverSetupUpdatedBody(String version) {
+    return 'Il utilise maintenant la version $version. Ses blocs-notes, personnes et connexions restent inchangés.';
+  }
+
+  @override
+  String get serverSetupUpdatedJoin =>
+      'Pour l’utiliser sur cet appareil, rejoins-le avec un code.';
 }

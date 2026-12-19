@@ -7754,4 +7754,16 @@ class LIt extends L {
 
   @override
   String get shareDiscoverTip => 'Cambia come si unisce la gente';
+
+  @override
+  String get serverSetupUpdatedTitle => 'Il tuo server è aggiornato';
+
+  @override
+  String serverSetupUpdatedBody(String version) {
+    return 'Ora usa la versione $version. I suoi blocchi appunti, le persone e gli accessi restano come prima.';
+  }
+
+  @override
+  String get serverSetupUpdatedJoin =>
+      'Per usarlo su questo dispositivo, unisciti con un codice.';
 }

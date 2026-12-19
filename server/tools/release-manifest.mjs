@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** The oldest server that can install this release itself: the first that could update at all. */
+/** The oldest server that can install this release itself: the first that could update at all
+ * (0.2.0, built from v1.0.4 before launch). 0.1.0 servers are set up again from the app instead. */
 export const MIN_SERVER = '0.2.0';
 
 export const FILES = {

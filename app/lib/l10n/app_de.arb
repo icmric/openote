@@ -1951,5 +1951,8 @@
   "shareDiscoverable": "Auffindbar",
   "shareDiscoverableHint": "Alle auf diesem Server können es sehen und beitreten",
   "shareDiscoverOpen": "Alle auf diesem Server kommen hinein",
-  "shareDiscoverTip": "Ändern, wie Personen beitreten"
+  "shareDiscoverTip": "Ändern, wie Personen beitreten",
+  "serverSetupUpdatedTitle": "Dein Server ist aktualisiert",
+  "serverSetupUpdatedBody": "Er läuft jetzt mit Version {version}. Notizbücher, Personen und Anmeldungen bleiben, wie sie waren.",
+  "serverSetupUpdatedJoin": "Um ihn auf diesem Gerät zu nutzen, tritt ihm mit einem Code bei."
 }

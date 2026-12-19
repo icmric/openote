@@ -7766,4 +7766,16 @@ class LDe extends L {
 
   @override
   String get shareDiscoverTip => 'Ändern, wie Personen beitreten';
+
+  @override
+  String get serverSetupUpdatedTitle => 'Dein Server ist aktualisiert';
+
+  @override
+  String serverSetupUpdatedBody(String version) {
+    return 'Er läuft jetzt mit Version $version. Notizbücher, Personen und Anmeldungen bleiben, wie sie waren.';
+  }
+
+  @override
+  String get serverSetupUpdatedJoin =>
+      'Um ihn auf diesem Gerät zu nutzen, tritt ihm mit einem Code bei.';
 }

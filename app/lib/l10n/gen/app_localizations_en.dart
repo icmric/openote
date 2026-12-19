@@ -7672,4 +7672,16 @@ class LEn extends L {
 
   @override
   String get shareDiscoverTip => 'Change how people join';
+
+  @override
+  String get serverSetupUpdatedTitle => 'Your server is updated';
+
+  @override
+  String serverSetupUpdatedBody(String version) {
+    return 'It now runs version $version. Its notebooks, people and sign-ins stay as they were.';
+  }
+
+  @override
+  String get serverSetupUpdatedJoin =>
+      'To use it on this device, join it with a code.';
 }

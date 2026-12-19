@@ -7742,4 +7742,16 @@ class LEs extends L {
 
   @override
   String get shareDiscoverTip => 'Cambiar cómo se une la gente';
+
+  @override
+  String get serverSetupUpdatedTitle => 'Tu servidor está actualizado';
+
+  @override
+  String serverSetupUpdatedBody(String version) {
+    return 'Ahora tiene la versión $version. Sus blocs, personas e inicios de sesión siguen igual.';
+  }
+
+  @override
+  String get serverSetupUpdatedJoin =>
+      'Para usarlo en este dispositivo, únete con un código.';
 }

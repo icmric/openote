@@ -1951,5 +1951,8 @@
   "shareDiscoverable": "Visible",
   "shareDiscoverableHint": "Todos en este servidor pueden verlo y unirse",
   "shareDiscoverOpen": "Cualquiera en este servidor entra",
-  "shareDiscoverTip": "Cambiar cómo se une la gente"
+  "shareDiscoverTip": "Cambiar cómo se une la gente",
+  "serverSetupUpdatedTitle": "Tu servidor está actualizado",
+  "serverSetupUpdatedBody": "Ahora tiene la versión {version}. Sus blocs, personas e inicios de sesión siguen igual.",
+  "serverSetupUpdatedJoin": "Para usarlo en este dispositivo, únete con un código."
 }

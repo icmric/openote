@@ -7734,4 +7734,16 @@ class LPt extends L {
 
   @override
   String get shareDiscoverTip => 'Alterar como as pessoas se juntam';
+
+  @override
+  String get serverSetupUpdatedTitle => 'O seu servidor está atualizado';
+
+  @override
+  String serverSetupUpdatedBody(String version) {
+    return 'Agora usa a versão $version. Os blocos de notas, as pessoas e as sessões ficam como estavam.';
+  }
+
+  @override
+  String get serverSetupUpdatedJoin =>
+      'Para o usar neste dispositivo, junte-se com um código.';
 }
