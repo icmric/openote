@@ -41,7 +41,9 @@ The server was designed with this in mind, and most of it is already built and t
   to the person's name ("Eric's notebooks").
 - Its defaults (settings.ts gains a third column, `personal`): `personal.allowed` true,
   `personal.membersMayShare` true, no per-person storage limit (the host's own limits still hold),
-  `devices.max` 5, and no classes or teams (the app shows no space screens for this kind).
+  `devices.max` 10 (the owner can choose 1 to 20 in the server window; lowering it signs nobody
+  out, it only stops new devices), and no classes or teams (the app shows no space screens for this
+  kind).
 - The person who sets it up is its admin, as now. Everyone they share with joins as a **member**
   with no space: they see only what was shared with them (04 §3 already holds for this).
 - **Schema:** migration 4 rebuilds `org` (the kind CHECK) and `code` (§3.2), keeping every row.
@@ -130,7 +132,21 @@ join still apply if set."*
   or **Add to this device**; *Notebooks you can join*, with **Join** (anyone gets in) or **Ask to join**
   (the owner lets each person in), then *Waiting for …*. On a Just me server its owner also has **Let
   others add their own notebooks** (`personal.othersMayAdd`, off by default). **Add a device** and, for
-  admins, **Updates** are its actions.
+  admins, **Updates** and **People** are its actions. The subtitle says what the person is there
+  (Admin, Teacher, Student, Owner, Member, or *Shared with you* on someone's Just me server).
+- **Your devices**, in the server window: each device this person is signed in with, named by the
+  device itself when it joined (Settings' device name, sent as `label` with the join request,
+  migration 7), with when it was last seen and **Sign out** (confirmed). *2 of 10 devices* shows the
+  limit; an admin can change it there.
+- **People** (admins): requests waiting to be let in (staff and class; a notebook's own requests stay
+  with that notebook), the staff code on a school or business server (**Copy**, **New code**), and
+  everyone on the server with their role. Making or unmaking an admin, and **Suspend**, are
+  confirmed; an admin cannot change their own role here.
+- **Remove from this device** (Notebook details) works for a server notebook: it waits until
+  everything written on this device has reached the server, then takes the notebook off this device
+  only. It stays on the server and in the server window, where **Add to this device** brings it back.
+  The device's own log folder is kept. If something has not reached the server it says so and
+  removes nothing.
 - **Private or Discoverable**, in a notebook's Share (*Who can find it*). **Private**, the default for
   every new notebook on every kind of server, is listed nowhere and joined only with its code.
   **Discoverable** is listed to everyone already on the server, at Can view or Can edit, and asks the

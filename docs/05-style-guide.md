@@ -1359,6 +1359,10 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Private** / **Discoverable** | Who can find a server notebook (*Who can find it* in Share): only people with its code, or everyone already on the server, who can **Join** it (or **Ask to join** when its owner lets each person in) | hidden, public, listed |
 | **Add to this device** | Bring a server notebook this person can open onto this device, from the server window. Nothing comes onto a device by itself | download, sync, sync down |
 | **Server page** | The server's own web page (its `/status`), opened in the browser | dashboard, portal |
+| **Your devices** | The devices you are signed in with on a server, in the server window. Each can be signed out (**Sign out**) | sessions, logins |
+| **People** (a server) | Everyone on a server, for its admins: who is waiting to be let in, the staff code, each person's role, **Suspend** and **Resume** | users, members, directory |
+| **Suspend** / **Resume** | Stop someone using the server for now, keeping everything of theirs; and let them back | ban, disable, block |
+| **Remove from this device** (a server notebook) | Takes it off this device only, once everything written here has reached the server. It stays on the server, where **Add to this device** brings it back | delete, leave |
 | **Forget** (a server) | This device signs out of a server and keeps its notebooks as ordinary ones. Never deletes | remove, leave, disconnect |
 | **Recovery code** | The one code that gets the owner back in after losing every device | backup code, master password |
 | **Ask to join** | Sending a join request that a teacher or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |

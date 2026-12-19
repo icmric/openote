@@ -178,7 +178,8 @@ So a restore loses nothing that any device still holds. What only the lost part 
 
 ## 6. New devices, and lost ones
 
-Each person can use 2 devices at once (`devices.max`, 02 §2), with no new approval:
+Each person can use 2 devices at once on a school or business server, 10 on a Just me server
+(`devices.max`, 02 §2; an admin can change it, 1 to 20, in the server window), with no new approval:
 
 | Situation | What they do |
 |---|---|
@@ -199,6 +200,9 @@ For the one case the app cannot handle: every admin's device lost (plan §4).
 - **On the server's page** `/recover`: enter the recovery code. The page gives a one-time admin join
   code (and its link), valid 1 hour. Joining with it makes a new admin. The recovery code
   is then replaced, and the new one shown once.
+- **On a Just me server** the code it gives brings back the owner instead: the device that joins with
+  it signs in as the owner, with all their notebooks, and no second person is made (owner, 19 Dec
+  2026: multi-device admin on personal servers).
 - **On Docker** also: `docker compose exec openote openote-server recover` prints the same one-time
   code, for an IT person who has the machine but not the recovery code.
 - Every use is audited, and the next time any admin opens the Organisation window it says *Recovery
