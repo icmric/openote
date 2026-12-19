@@ -318,6 +318,9 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const autoApprove =
     code.scope === 'admin' ||
     (code.scope === 'device' && !replaces) ||
+    // The recovery code on a "Just me" server: its owner lost every device, so nobody is left to
+    // approve the one this replaces (pages.ts recoverFinish).
+    (code.scope === 'device' && code.created_by === 'recovery') ||
     (code.scope === 'staff' && !a.setting<boolean>('join.staffApproval')) ||
     (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open') ||
     (code.scope === 'notebook' && code.mode === 'open');

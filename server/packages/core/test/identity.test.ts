@@ -512,6 +512,25 @@ describe('recovery (05 §7)', () => {
     expect((await j(await d.signIn())).body.person).toMatchObject({ name: 'Jo Smith', role: 'admin' });
   });
 
+  it('on a "Just me" server it brings back the owner, with their notebooks (owner, 19 Dec 2026)', async () => {
+    const s = new TestServer();
+    const { admin, recoveryCode } = await s.setUp('Eric', "Eric's notebooks", 'personal');
+    const nb = crypto.randomUUID();
+    expect((await admin.req('POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' })).status).toBe(201);
+    const form = await s.fetch('/recover', { headers: { 'Accept-Language': 'en' } });
+    expect(await form.text()).toContain('Get back in with the recovery code');
+    const ok = await j(await s.fetch('/recover', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ recoveryCode }) }));
+    expect(ok.status).toBe(201);
+    // A code for the owner: the lookup names them, and the device joins as them without an approval.
+    const look = await j(await s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: ok.body.code }) }));
+    expect(look.body.as).toBe('Eric');
+    const d = await s.device();
+    expect((await j(await d.join(ok.body.code, 'ignored'))).body.state).toBe('approved');
+    const session = await j(await d.signIn());
+    expect(session.body.person).toMatchObject({ id: admin.person!.id, name: 'Eric', role: 'admin' });
+    expect(session.body.notebooks.map((n: { id: string }) => n.id)).toContain(nb);
+  });
+
   it('recovery tries are limited: 10 an hour per address', async () => {
     const s = new TestServer();
     await s.setUp();

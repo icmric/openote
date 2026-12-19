@@ -4,6 +4,9 @@ export const LANGS = ['en', 'de', 'es', 'fr', 'it', 'pt', 'zh'] as const;
 export type Lang = (typeof LANGS)[number];
 
 const en = {
+  recoverOwnerTitle: 'Get back in with the recovery code',
+  recoverOwnerHint: 'Only if every device of yours is lost. This device joins as you, with all your notebooks. Each use is recorded.',
+  ownerTitle: 'Join as yourself',
   working: 'Working',
   waiting: 'Waiting to be set up',
   moved: 'This server has moved.',
@@ -60,6 +63,9 @@ const en = {
 export type Words = typeof en;
 
 const de: Partial<Words> = {
+  recoverOwnerTitle: 'Mit dem Wiederherstellungscode wieder hineinkommen',
+  recoverOwnerHint: 'Nur wenn alle deine Geräte verloren sind. Dieses Gerät tritt als du bei, mit allen deinen Notizbüchern. Jede Verwendung wird aufgezeichnet.',
+  ownerTitle: 'Als du selbst beitreten',
   working: 'In Betrieb',
   waiting: 'Wartet auf die Einrichtung',
   moved: 'Dieser Server ist umgezogen.',
@@ -115,6 +121,9 @@ const de: Partial<Words> = {
 };
 
 const es: Partial<Words> = {
+  recoverOwnerTitle: 'Volver a entrar con el código de recuperación',
+  recoverOwnerHint: 'Solo si has perdido todos tus dispositivos. Este dispositivo se une como tú, con todos tus blocs. Cada uso queda registrado.',
+  ownerTitle: 'Unirte como tú',
   working: 'Funcionando',
   waiting: 'Esperando la configuración',
   moved: 'Este servidor se ha trasladado.',
@@ -170,6 +179,9 @@ const es: Partial<Words> = {
 };
 
 const fr: Partial<Words> = {
+  recoverOwnerTitle: 'Revenir avec le code de récupération',
+  recoverOwnerHint: 'Seulement si tous tes appareils sont perdus. Cet appareil te rejoint en ton nom, avec tous tes blocs-notes. Chaque utilisation est enregistrée.',
+  ownerTitle: 'Rejoindre en ton nom',
   working: 'En service',
   waiting: 'En attente de configuration',
   moved: 'Ce serveur a déménagé.',
@@ -225,6 +237,9 @@ const fr: Partial<Words> = {
 };
 
 const it: Partial<Words> = {
+  recoverOwnerTitle: 'Rientrare con il codice di recupero',
+  recoverOwnerHint: 'Solo se hai perso tutti i tuoi dispositivi. Questo dispositivo si unisce come te, con tutti i tuoi blocchi appunti. Ogni uso viene registrato.',
+  ownerTitle: 'Unisciti come te stesso',
   working: 'In funzione',
   waiting: 'In attesa di configurazione',
   moved: 'Questo server si è spostato.',
@@ -280,6 +295,9 @@ const it: Partial<Words> = {
 };
 
 const pt: Partial<Words> = {
+  recoverOwnerTitle: 'Voltar a entrar com o código de recuperação',
+  recoverOwnerHint: 'Só se perdeu todos os seus dispositivos. Este dispositivo junta-se como você, com todos os seus blocos de notas. Cada utilização fica registada.',
+  ownerTitle: 'Juntar-se como você',
   working: 'Em funcionamento',
   waiting: 'À espera de configuração',
   moved: 'Este servidor mudou de lugar.',
@@ -335,6 +353,9 @@ const pt: Partial<Words> = {
 };
 
 const zh: Partial<Words> = {
+  recoverOwnerTitle: '用恢复代码重新进入',
+  recoverOwnerHint: '仅在你的所有设备都丢失时使用。此设备将以你的身份加入，包含你所有的笔记本。每次使用都会被记录。',
+  ownerTitle: '以你自己的身份加入',
   working: '运行中',
   waiting: '等待设置',
   moved: '此服务器已迁移。',

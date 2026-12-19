@@ -224,11 +224,13 @@ function done(req: Request, lang: Lang, brand: string, origin: string, code: str
 export function recoverForm(a: OrgActor, req: Request, _call: Call): Response {
   if (a.org().state !== 'active') fail('not_found');
   const { w, lang } = wordsOf(a, req);
+  // On a "Just me" server the code brings back its owner, not a new admin (owner, 19 Dec 2026).
+  const personal = a.org().kind === 'personal';
   return page(
     lang,
-    w.recoverTitle,
+    personal ? w.recoverOwnerTitle : w.recoverTitle,
     brandOf(a),
-    `<h1>${esc(w.recoverTitle)}</h1><p class="lead">${esc(w.recoverHint)}</p><form method="post" action="/recover"><label for="rc">${esc(w.recovery)}</label><input id="rc" name="recoveryCode" required autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><button type="submit" style="margin-top:16px">${esc(w.continue)}</button></form>`,
+    `<h1>${esc(personal ? w.recoverOwnerTitle : w.recoverTitle)}</h1><p class="lead">${esc(personal ? w.recoverOwnerHint : w.recoverHint)}</p><form method="post" action="/recover"><label for="rc">${esc(w.recovery)}</label><input id="rc" name="recoveryCode" required autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><button type="submit" style="margin-top:16px">${esc(w.continue)}</button></form>`,
   );
 }
 
@@ -245,10 +247,15 @@ export async function recoverFinish(a: OrgActor, req: Request, call: Call): Prom
   // A one-time code that makes a new admin (05 §7), and a new recovery code, shown once.
   const fresh = newRecoveryCode();
   a.env.sql.run(Q.secretHashPut, 'recovery', await sha256(fresh), a.env.clock.now());
-  const made = await makeCode(a, call.origin, { scope: 'admin', ttl: RECOVERY_CODE_MS, by: 'recovery' });
-  a.audit(null, null, 'org.recovery', `code:${made.row.id}`, { ip: call.ip });
+  // On a "Just me" server it is a device code for its owner, so the device that uses it is the owner
+  // again, with every notebook; anywhere else, a new admin (05 §7). Owner, 19 Dec 2026.
+  const owner = a.org().kind === 'personal' ? a.env.sql.one<PersonRow>(Q.personFirstAdmin) : undefined;
+  const made = owner
+    ? await makeCode(a, call.origin, { scope: 'device', personId: owner.id, ttl: RECOVERY_CODE_MS, by: 'recovery' })
+    : await makeCode(a, call.origin, { scope: 'admin', ttl: RECOVERY_CODE_MS, by: 'recovery' });
+  a.audit(null, null, 'org.recovery', `code:${made.row.id}`, { ip: call.ip, owner: owner ? owner.id : null });
   const { w, lang } = wordsOf(a, req);
-  return done(req, lang, brandOf(a), call.origin, made.shown, made.link, made.row, w.adminTitle, w.step3Hour, w, showRecoveryCode(fresh));
+  return done(req, lang, brandOf(a), call.origin, made.shown, made.link, made.row, owner ? w.ownerTitle : w.adminTitle, w.step3Hour, w, showRecoveryCode(fresh));
 }
 
 /** `/j/<token>` opened in a browser (07 S2): what it joins, and the address and code to type. */

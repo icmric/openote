@@ -358,7 +358,7 @@ export function settingsPatch(a: OrgActor, call: Call): Response {
   }
   const t = now(a);
   a.env.sql.tx(() => {
-    for (const [k, v] of changes) putSetting(a.env.sql, k, v as boolean, w.person.id, t);
+    for (const [k, v] of changes) putSetting(a.env.sql, k, v as boolean | number, w.person.id, t);
   });
   a.audit(w.person, w.device.id, 'org.settings', `org:${a.org().id}`, Object.fromEntries(changes));
   return settingsGet(a, call);

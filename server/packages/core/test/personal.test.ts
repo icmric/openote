@@ -16,7 +16,7 @@ describe('a "Just me" server (14 §3.1)', () => {
     expect(wk.body.kind).toBe('personal');
     const session = await j(await admin.signIn());
     expect(session.body.org.kind).toBe('personal');
-    expect(session.body.devices.max).toBe(5);
+    expect(session.body.devices.max).toBe(10);
     const nb = crypto.randomUUID();
     const made = await admin.req('POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' });
     expect(made.status).toBe(201);
@@ -319,5 +319,23 @@ describe('private or discoverable notebooks (owner, 19 Dec 2026; 14 §3.6)', () 
     // Stop sharing ends it too.
     await as(admin, 'POST', `/api/v1/notebooks/${second}/stop-sharing`, {});
     expect((await as(kim, 'GET', '/api/v1/discover')).body.items).toEqual([]);
+  });
+});
+
+describe('how many devices one person may use (owner, 19 Dec 2026)', () => {
+  it('ten on a "Just me" server, and its owner can change it', async () => {
+    const { s, admin } = await eric();
+    s.clock.advance(1);
+    const got = await j(await admin.req('GET', '/api/v1/org/settings'));
+    expect(got.body['devices.max']).toMatchObject({ value: 10, default: 10, editable: true });
+    s.clock.advance(1);
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'devices.max': 0 })).status).toBe(400);
+    s.clock.advance(1);
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'devices.max': 2.5 })).status).toBe(400);
+    s.clock.advance(1);
+    const set = await j(await admin.req('PATCH', '/api/v1/org/settings', { 'devices.max': 3 }));
+    expect(set.body['devices.max']).toMatchObject({ value: 3, changed: true });
+    s.clock.advance(1);
+    expect((await j(await admin.req('GET', '/api/v1/me/devices'))).body.max).toBe(3);
   });
 });
