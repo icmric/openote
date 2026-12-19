@@ -1,0 +1,103 @@
+// People (docs/server/07 §3 B2, B3): an admin lets people in, makes the
+// staff code, changes roles (making or unmaking an admin is confirmed, with
+// the name the server asks for) and suspends someone, each sent to the
+// server; their own row offers none of it.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/ui/server_people_dialog.dart';
+
+import 'support/app.dart';
+
+void main() {
+  late List<(String, String, Object?)> calls;
+
+  Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
+    calls.add((m, p, body));
+    return switch (p) {
+      '/api/v1/org/people' => {
+          'items': [
+            {'id': 'me', 'name': 'Alex', 'role': 'admin', 'status': 'active'},
+            {'id': 'p2', 'name': 'Sam', 'role': 'lead', 'status': 'active'},
+            {'id': 'p3', 'name': 'Kim', 'role': 'member', 'status': 'active'},
+          ]
+        },
+      '/api/v1/org/requests' => {
+          'items': [
+            {'id': 'r1', 'scope': 'staff', 'name': 'Lou'},
+            {'id': 'r2', 'scope': 'notebook', 'name': 'Not here'},
+          ]
+        },
+      '/api/v1/org/codes' => {'items': const []},
+      _ => const {},
+    };
+  }
+
+  Future<L> open(WidgetTester t) async {
+    t.view.physicalSize = const Size(1200, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(testApp(Scaffold(
+        body: ServerPeopleDialog(
+            kind: 'school',
+            origin: 'https://notes.school.example',
+            me: 'me',
+            call: call))));
+    await t.pumpAndSettle();
+    return L.of(t.element(find.byType(ServerPeopleDialog)));
+  }
+
+  setUp(() => calls = []);
+
+  testWidgets('lists who waits and who is here; a share request is not here',
+      (t) async {
+    final l = await open(t);
+    expect(find.text('Lou'), findsOneWidget);
+    expect(find.text('Not here'), findsNothing);
+    expect(find.text(l.serverAskedStaff), findsOneWidget);
+    expect(find.text('Sam'), findsOneWidget);
+    // Your own role is shown, not offered.
+    expect(find.byType(DropdownButton<String>), findsNWidgets(2));
+    await t.tap(find.text(l.shareLetIn));
+    await t.pumpAndSettle();
+    expect(calls.map((c) => '${c.$1} ${c.$2}'),
+        contains('POST /api/v1/org/requests/r1/approve'));
+  });
+
+  testWidgets('making someone an admin is confirmed and sends their name',
+      (t) async {
+    final l = await open(t);
+    await t.tap(find.byType(DropdownButton<String>).first);
+    await t.pumpAndSettle();
+    await t.tap(find.text(l.serverRoleAdmin).last);
+    await t.pumpAndSettle();
+    expect(find.text(l.serverMakeAdminTitle('Kim')), findsOneWidget);
+    await t.tap(find.text(l.serverChangeRole));
+    await t.pumpAndSettle();
+    final patch = calls.firstWhere((c) => c.$1 == 'PATCH');
+    expect(patch.$2, '/api/v1/org/people/p3');
+    expect(patch.$3, {'role': 'admin', 'confirm': 'Kim'});
+  });
+
+  testWidgets('a staff code is made when there is none', (t) async {
+    final l = await open(t);
+    expect(find.text(l.serverStaffNoCode), findsOneWidget);
+    await t.tap(find.text(l.shareMakeCode));
+    await t.pumpAndSettle();
+    expect(calls.where((c) => c.$1 == 'POST' && c.$2 == '/api/v1/org/codes'),
+        hasLength(1));
+  });
+
+  testWidgets('suspending is confirmed', (t) async {
+    final l = await open(t);
+    await t.tap(find.text(l.serverSuspend).first);
+    await t.pumpAndSettle();
+    expect(find.text(l.serverSuspendTitle('Kim')), findsOneWidget);
+    await t.tap(find.widgetWithText(FilledButton, l.serverSuspend));
+    await t.pumpAndSettle();
+    expect(calls.map((c) => '${c.$1} ${c.$2}'),
+        contains('POST /api/v1/org/people/p3/suspend'));
+  });
+}

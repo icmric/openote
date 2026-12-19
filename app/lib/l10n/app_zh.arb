@@ -1973,5 +1973,22 @@
   "serverSignOutBody": "它将停止与此服务器同步，直到再次用代码加入。服务器上的内容不会被删除。",
   "serverDevicesUsed": "已使用 {used}/{max} 台设备",
   "serverDevicesEach": "每人 {count} 台",
-  "serverDevicesMaxTip": "每人可使用的设备数量。调低不会让任何人退出登录。"
+  "serverDevicesMaxTip": "每人可使用的设备数量。调低不会让任何人退出登录。",
+  "serverPeopleTip": "谁在此服务器上，谁在等待",
+  "serverAskedStaff": "申请以员工身份加入",
+  "serverAskedClass": "申请加入班级或团队",
+  "serverStaffCode": "员工加入代码",
+  "serverStaffCodeHint": "用它加入的员工需先征得你的同意",
+  "serverStaffNoCode": "还没有代码",
+  "serverStaffCopyText": "以员工身份加入我的 Openote 服务器：打开 Openote，选择“添加笔记本”，再选“用代码加入”，然后输入 {address} 和 {code}。",
+  "serverMakeAdminTitle": "让 {name} 成为管理员？",
+  "serverMakeAdminBody": "管理员可以让人加入、更改他们的角色，并更改和更新整个服务器。",
+  "serverUnmakeAdminTitle": "取消 {name} 的管理员身份？",
+  "serverUnmakeAdminBody": "此人将不能再让人加入或更改服务器。其笔记本仍归其所有。",
+  "serverChangeRole": "更改",
+  "serverSuspend": "暂停",
+  "serverResume": "恢复",
+  "serverSuspended": "已暂停",
+  "serverSuspendTitle": "暂停 {name}？",
+  "serverSuspendBody": "在你恢复之前，此人无法登录或同步。其任何内容都不会被删除。"
 }

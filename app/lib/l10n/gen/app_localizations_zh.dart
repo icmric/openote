@@ -7418,4 +7418,63 @@ class LZh extends L {
 
   @override
   String get serverDevicesMaxTip => '每人可使用的设备数量。调低不会让任何人退出登录。';
+
+  @override
+  String get serverPeopleTip => '谁在此服务器上，谁在等待';
+
+  @override
+  String get serverAskedStaff => '申请以员工身份加入';
+
+  @override
+  String get serverAskedClass => '申请加入班级或团队';
+
+  @override
+  String get serverStaffCode => '员工加入代码';
+
+  @override
+  String get serverStaffCodeHint => '用它加入的员工需先征得你的同意';
+
+  @override
+  String get serverStaffNoCode => '还没有代码';
+
+  @override
+  String serverStaffCopyText(String address, String code) {
+    return '以员工身份加入我的 Openote 服务器：打开 Openote，选择“添加笔记本”，再选“用代码加入”，然后输入 $address 和 $code。';
+  }
+
+  @override
+  String serverMakeAdminTitle(String name) {
+    return '让 $name 成为管理员？';
+  }
+
+  @override
+  String get serverMakeAdminBody => '管理员可以让人加入、更改他们的角色，并更改和更新整个服务器。';
+
+  @override
+  String serverUnmakeAdminTitle(String name) {
+    return '取消 $name 的管理员身份？';
+  }
+
+  @override
+  String get serverUnmakeAdminBody => '此人将不能再让人加入或更改服务器。其笔记本仍归其所有。';
+
+  @override
+  String get serverChangeRole => '更改';
+
+  @override
+  String get serverSuspend => '暂停';
+
+  @override
+  String get serverResume => '恢复';
+
+  @override
+  String get serverSuspended => '已暂停';
+
+  @override
+  String serverSuspendTitle(String name) {
+    return '暂停 $name？';
+  }
+
+  @override
+  String get serverSuspendBody => '在你恢复之前，此人无法登录或同步。其任何内容都不会被删除。';
 }

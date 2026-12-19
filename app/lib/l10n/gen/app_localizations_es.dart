@@ -7826,4 +7826,67 @@ class LEs extends L {
   @override
   String get serverDevicesMaxTip =>
       'Cuántos dispositivos puede usar cada persona. Bajarlo no cierra la sesión de nadie.';
+
+  @override
+  String get serverPeopleTip => 'Quién está en este servidor y quién espera';
+
+  @override
+  String get serverAskedStaff => 'Pidió unirse como personal';
+
+  @override
+  String get serverAskedClass => 'Pidió unirse a una clase o equipo';
+
+  @override
+  String get serverStaffCode => 'Código para el personal';
+
+  @override
+  String get serverStaffCodeHint =>
+      'El personal que se une con él te pregunta primero';
+
+  @override
+  String get serverStaffNoCode => 'Aún no hay código';
+
+  @override
+  String serverStaffCopyText(String address, String code) {
+    return 'Únete a mi servidor de Openote como personal: abre Openote, elige Añadir bloc, luego Unirse con un código, y escribe $address y $code.';
+  }
+
+  @override
+  String serverMakeAdminTitle(String name) {
+    return '¿Hacer administrador a $name?';
+  }
+
+  @override
+  String get serverMakeAdminBody =>
+      'Los administradores pueden dejar entrar a personas, cambiar sus roles y cambiar y actualizar todo el servidor.';
+
+  @override
+  String serverUnmakeAdminTitle(String name) {
+    return '¿Quitar a $name como administrador?';
+  }
+
+  @override
+  String get serverUnmakeAdminBody =>
+      'Ya no podrá dejar entrar a personas ni cambiar el servidor. Sus blocs siguen siendo suyos.';
+
+  @override
+  String get serverChangeRole => 'Cambiar';
+
+  @override
+  String get serverSuspend => 'Suspender';
+
+  @override
+  String get serverResume => 'Reanudar';
+
+  @override
+  String get serverSuspended => 'Suspendido';
+
+  @override
+  String serverSuspendTitle(String name) {
+    return '¿Suspender a $name?';
+  }
+
+  @override
+  String get serverSuspendBody =>
+      'No podrá iniciar sesión ni sincronizar hasta que la reanudes. No se elimina nada suyo.';
 }

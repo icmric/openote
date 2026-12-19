@@ -11950,6 +11950,108 @@ abstract class L {
   /// In en, this message translates to:
   /// **'How many devices each person can use. Lowering it signs nobody out.'**
   String get serverDevicesMaxTip;
+
+  /// Tooltip on People in the server window, for admins.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is on this server, and who is waiting'**
+  String get serverPeopleTip;
+
+  /// People, a request: someone asked to join as staff.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked to join as staff'**
+  String get serverAskedStaff;
+
+  /// People, a request: someone asked to join a class or team.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked to join a class or team'**
+  String get serverAskedClass;
+
+  /// People: heading over the join code for staff.
+  ///
+  /// In en, this message translates to:
+  /// **'Join code for staff'**
+  String get serverStaffCode;
+
+  /// People: what the staff join code does.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff who join with it ask you first'**
+  String get serverStaffCodeHint;
+
+  /// People: there is no staff join code yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No code yet'**
+  String get serverStaffNoCode;
+
+  /// What Copy puts on the clipboard for the staff join code.
+  ///
+  /// In en, this message translates to:
+  /// **'Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code, and type {address} and {code}.'**
+  String serverStaffCopyText(String address, String code);
+
+  /// Confirm: make someone an admin of the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Make {name} an admin?'**
+  String serverMakeAdminTitle(String name);
+
+  /// Confirm body: what an admin can do.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins can let people in, change their roles, and change and update the whole server.'**
+  String get serverMakeAdminBody;
+
+  /// Confirm: someone stops being an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Make {name} no longer an admin?'**
+  String serverUnmakeAdminTitle(String name);
+
+  /// Confirm body: what someone loses when they stop being an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'They can no longer let people in or change the server. Their notebooks stay theirs.'**
+  String get serverUnmakeAdminBody;
+
+  /// Confirm button: change someone's role.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get serverChangeRole;
+
+  /// People: stop someone from signing in or syncing, without deleting anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend'**
+  String get serverSuspend;
+
+  /// People: let a suspended person sign in and sync again.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get serverResume;
+
+  /// People: this person is suspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get serverSuspended;
+
+  /// Confirm: suspend someone.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend {name}?'**
+  String serverSuspendTitle(String name);
+
+  /// Confirm body: what suspending does.
+  ///
+  /// In en, this message translates to:
+  /// **'They can’t sign in or sync until you resume them. Nothing of theirs is deleted.'**
+  String get serverSuspendBody;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

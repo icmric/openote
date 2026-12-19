@@ -1973,5 +1973,22 @@
   "serverSignOutBody": "Es synchronisiert nicht mehr mit diesem Server, bis es mit einem Code wieder beitritt. Auf dem Server wird nichts gelöscht.",
   "serverDevicesUsed": "{used} von {max} Geräten in Verwendung",
   "serverDevicesEach": "{count} pro Person",
-  "serverDevicesMaxTip": "Wie viele Geräte jede Person nutzen kann. Ein niedrigerer Wert meldet niemanden ab."
+  "serverDevicesMaxTip": "Wie viele Geräte jede Person nutzen kann. Ein niedrigerer Wert meldet niemanden ab.",
+  "serverPeopleTip": "Wer auf diesem Server ist und wer wartet",
+  "serverAskedStaff": "Möchte als Personal beitreten",
+  "serverAskedClass": "Möchte einer Klasse oder einem Team beitreten",
+  "serverStaffCode": "Beitrittscode für Personal",
+  "serverStaffCodeHint": "Personal, das damit beitritt, fragt dich zuerst",
+  "serverStaffNoCode": "Noch kein Code",
+  "serverStaffCopyText": "Tritt meinem Openote-Server als Personal bei: Öffne Openote, wähle Notizbuch hinzufügen, dann Mit einem Code beitreten, und gib {address} und {code} ein.",
+  "serverMakeAdminTitle": "{name} zum Admin machen?",
+  "serverMakeAdminBody": "Admins können Personen hereinlassen, ihre Rollen ändern und den ganzen Server ändern und aktualisieren.",
+  "serverUnmakeAdminTitle": "{name} nicht mehr Admin sein lassen?",
+  "serverUnmakeAdminBody": "Diese Person kann keine Personen mehr hereinlassen oder den Server ändern. Ihre Notizbücher bleiben ihre.",
+  "serverChangeRole": "Ändern",
+  "serverSuspend": "Sperren",
+  "serverResume": "Entsperren",
+  "serverSuspended": "Gesperrt",
+  "serverSuspendTitle": "{name} sperren?",
+  "serverSuspendBody": "Die Person kann sich nicht anmelden oder synchronisieren, bis du sie entsperrst. Nichts von ihr wird gelöscht."
 }

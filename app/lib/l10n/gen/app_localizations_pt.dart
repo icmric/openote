@@ -7818,4 +7818,67 @@ class LPt extends L {
   @override
   String get serverDevicesMaxTip =>
       'Quantos dispositivos cada pessoa pode usar. Baixar o número não termina a sessão de ninguém.';
+
+  @override
+  String get serverPeopleTip => 'Quem está neste servidor e quem está à espera';
+
+  @override
+  String get serverAskedStaff => 'Pediu para se juntar como pessoal';
+
+  @override
+  String get serverAskedClass => 'Pediu para se juntar a uma turma ou equipa';
+
+  @override
+  String get serverStaffCode => 'Código para o pessoal';
+
+  @override
+  String get serverStaffCodeHint =>
+      'O pessoal que se junta com ele pergunta-lhe primeiro';
+
+  @override
+  String get serverStaffNoCode => 'Ainda sem código';
+
+  @override
+  String serverStaffCopyText(String address, String code) {
+    return 'Junte-se ao meu servidor Openote como pessoal: abra o Openote, escolha Adicionar bloco de notas, depois Juntar-se com um código, e escreva $address e $code.';
+  }
+
+  @override
+  String serverMakeAdminTitle(String name) {
+    return 'Tornar $name administrador?';
+  }
+
+  @override
+  String get serverMakeAdminBody =>
+      'Os administradores podem deixar entrar pessoas, mudar os papéis delas e alterar e atualizar todo o servidor.';
+
+  @override
+  String serverUnmakeAdminTitle(String name) {
+    return 'Retirar a $name o papel de administrador?';
+  }
+
+  @override
+  String get serverUnmakeAdminBody =>
+      'Deixa de poder deixar entrar pessoas ou alterar o servidor. Os blocos de notas continuam a ser seus.';
+
+  @override
+  String get serverChangeRole => 'Alterar';
+
+  @override
+  String get serverSuspend => 'Suspender';
+
+  @override
+  String get serverResume => 'Retomar';
+
+  @override
+  String get serverSuspended => 'Suspenso';
+
+  @override
+  String serverSuspendTitle(String name) {
+    return 'Suspender $name?';
+  }
+
+  @override
+  String get serverSuspendBody =>
+      'Não pode iniciar sessão nem sincronizar até a retomar. Nada seu é eliminado.';
 }

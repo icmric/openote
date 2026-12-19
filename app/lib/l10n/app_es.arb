@@ -1973,5 +1973,22 @@
   "serverSignOutBody": "Deja de sincronizar con este servidor hasta que vuelva a unirse con un código. No se elimina nada del servidor.",
   "serverDevicesUsed": "{used} de {max} dispositivos en uso",
   "serverDevicesEach": "{count} por persona",
-  "serverDevicesMaxTip": "Cuántos dispositivos puede usar cada persona. Bajarlo no cierra la sesión de nadie."
+  "serverDevicesMaxTip": "Cuántos dispositivos puede usar cada persona. Bajarlo no cierra la sesión de nadie.",
+  "serverPeopleTip": "Quién está en este servidor y quién espera",
+  "serverAskedStaff": "Pidió unirse como personal",
+  "serverAskedClass": "Pidió unirse a una clase o equipo",
+  "serverStaffCode": "Código para el personal",
+  "serverStaffCodeHint": "El personal que se une con él te pregunta primero",
+  "serverStaffNoCode": "Aún no hay código",
+  "serverStaffCopyText": "Únete a mi servidor de Openote como personal: abre Openote, elige Añadir bloc, luego Unirse con un código, y escribe {address} y {code}.",
+  "serverMakeAdminTitle": "¿Hacer administrador a {name}?",
+  "serverMakeAdminBody": "Los administradores pueden dejar entrar a personas, cambiar sus roles y cambiar y actualizar todo el servidor.",
+  "serverUnmakeAdminTitle": "¿Quitar a {name} como administrador?",
+  "serverUnmakeAdminBody": "Ya no podrá dejar entrar a personas ni cambiar el servidor. Sus blocs siguen siendo suyos.",
+  "serverChangeRole": "Cambiar",
+  "serverSuspend": "Suspender",
+  "serverResume": "Reanudar",
+  "serverSuspended": "Suspendido",
+  "serverSuspendTitle": "¿Suspender a {name}?",
+  "serverSuspendBody": "No podrá iniciar sesión ni sincronizar hasta que la reanudes. No se elimina nada suyo."
 }

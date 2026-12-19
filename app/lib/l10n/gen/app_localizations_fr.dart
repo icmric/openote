@@ -7861,4 +7861,68 @@ class LFr extends L {
   @override
   String get serverDevicesMaxTip =>
       'Combien d’appareils chaque personne peut utiliser. Baisser ce nombre ne déconnecte personne.';
+
+  @override
+  String get serverPeopleTip => 'Qui est sur ce serveur, et qui attend';
+
+  @override
+  String get serverAskedStaff => 'A demandé à rejoindre en tant que personnel';
+
+  @override
+  String get serverAskedClass =>
+      'A demandé à rejoindre une classe ou une équipe';
+
+  @override
+  String get serverStaffCode => 'Code pour le personnel';
+
+  @override
+  String get serverStaffCodeHint =>
+      'Le personnel qui l’utilise te le demande d’abord';
+
+  @override
+  String get serverStaffNoCode => 'Pas encore de code';
+
+  @override
+  String serverStaffCopyText(String address, String code) {
+    return 'Rejoins mon serveur Openote en tant que personnel : ouvre Openote, choisis Ajouter un bloc-notes, puis Rejoindre avec un code, et tape $address et $code.';
+  }
+
+  @override
+  String serverMakeAdminTitle(String name) {
+    return 'Faire de $name un admin ?';
+  }
+
+  @override
+  String get serverMakeAdminBody =>
+      'Les admins peuvent laisser entrer des personnes, changer leurs rôles, et modifier et mettre à jour tout le serveur.';
+
+  @override
+  String serverUnmakeAdminTitle(String name) {
+    return 'Retirer à $name son rôle d’admin ?';
+  }
+
+  @override
+  String get serverUnmakeAdminBody =>
+      'Cette personne ne pourra plus laisser entrer des personnes ni modifier le serveur. Ses blocs-notes restent les siens.';
+
+  @override
+  String get serverChangeRole => 'Changer';
+
+  @override
+  String get serverSuspend => 'Suspendre';
+
+  @override
+  String get serverResume => 'Rétablir';
+
+  @override
+  String get serverSuspended => 'Suspendu';
+
+  @override
+  String serverSuspendTitle(String name) {
+    return 'Suspendre $name ?';
+  }
+
+  @override
+  String get serverSuspendBody =>
+      'Elle ne peut ni se connecter ni synchroniser jusqu’à ce que tu la rétablisses. Rien de ce qui lui appartient n’est supprimé.';
 }

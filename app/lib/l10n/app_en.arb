@@ -10168,5 +10168,101 @@
   "serverDevicesMaxTip": "How many devices each person can use. Lowering it signs nobody out.",
   "@serverDevicesMaxTip": {
     "description": "Tooltip on the devices-per-person choice."
+  },
+  "serverPeopleTip": "Who is on this server, and who is waiting",
+  "@serverPeopleTip": {
+    "description": "Tooltip on People in the server window, for admins."
+  },
+  "serverAskedStaff": "Asked to join as staff",
+  "@serverAskedStaff": {
+    "description": "People, a request: someone asked to join as staff."
+  },
+  "serverAskedClass": "Asked to join a class or team",
+  "@serverAskedClass": {
+    "description": "People, a request: someone asked to join a class or team."
+  },
+  "serverStaffCode": "Join code for staff",
+  "@serverStaffCode": {
+    "description": "People: heading over the join code for staff."
+  },
+  "serverStaffCodeHint": "Staff who join with it ask you first",
+  "@serverStaffCodeHint": {
+    "description": "People: what the staff join code does."
+  },
+  "serverStaffNoCode": "No code yet",
+  "@serverStaffNoCode": {
+    "description": "People: there is no staff join code yet."
+  },
+  "serverStaffCopyText": "Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code, and type {address} and {code}.",
+  "@serverStaffCopyText": {
+    "description": "What Copy puts on the clipboard for the staff join code.",
+    "placeholders": {
+      "address": {
+        "type": "String",
+        "example": "notes.school.example"
+      },
+      "code": {
+        "type": "String",
+        "example": "K7QM-2XPA"
+      }
+    }
+  },
+  "serverMakeAdminTitle": "Make {name} an admin?",
+  "@serverMakeAdminTitle": {
+    "description": "Confirm: make someone an admin of the server.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Sam Lee"
+      }
+    }
+  },
+  "serverMakeAdminBody": "Admins can let people in, change their roles, and change and update the whole server.",
+  "@serverMakeAdminBody": {
+    "description": "Confirm body: what an admin can do."
+  },
+  "serverUnmakeAdminTitle": "Make {name} no longer an admin?",
+  "@serverUnmakeAdminTitle": {
+    "description": "Confirm: someone stops being an admin.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Sam Lee"
+      }
+    }
+  },
+  "serverUnmakeAdminBody": "They can no longer let people in or change the server. Their notebooks stay theirs.",
+  "@serverUnmakeAdminBody": {
+    "description": "Confirm body: what someone loses when they stop being an admin."
+  },
+  "serverChangeRole": "Change",
+  "@serverChangeRole": {
+    "description": "Confirm button: change someone's role."
+  },
+  "serverSuspend": "Suspend",
+  "@serverSuspend": {
+    "description": "People: stop someone from signing in or syncing, without deleting anything."
+  },
+  "serverResume": "Resume",
+  "@serverResume": {
+    "description": "People: let a suspended person sign in and sync again."
+  },
+  "serverSuspended": "Suspended",
+  "@serverSuspended": {
+    "description": "People: this person is suspended."
+  },
+  "serverSuspendTitle": "Suspend {name}?",
+  "@serverSuspendTitle": {
+    "description": "Confirm: suspend someone.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Sam Lee"
+      }
+    }
+  },
+  "serverSuspendBody": "They can’t sign in or sync until you resume them. Nothing of theirs is deleted.",
+  "@serverSuspendBody": {
+    "description": "Confirm body: what suspending does."
   }
 }

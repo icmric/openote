@@ -1973,5 +1973,22 @@
   "serverSignOutBody": "Deixa de sincronizar com este servidor até se juntar de novo com um código. Nada é eliminado no servidor.",
   "serverDevicesUsed": "{used} de {max} dispositivos em uso",
   "serverDevicesEach": "{count} por pessoa",
-  "serverDevicesMaxTip": "Quantos dispositivos cada pessoa pode usar. Baixar o número não termina a sessão de ninguém."
+  "serverDevicesMaxTip": "Quantos dispositivos cada pessoa pode usar. Baixar o número não termina a sessão de ninguém.",
+  "serverPeopleTip": "Quem está neste servidor e quem está à espera",
+  "serverAskedStaff": "Pediu para se juntar como pessoal",
+  "serverAskedClass": "Pediu para se juntar a uma turma ou equipa",
+  "serverStaffCode": "Código para o pessoal",
+  "serverStaffCodeHint": "O pessoal que se junta com ele pergunta-lhe primeiro",
+  "serverStaffNoCode": "Ainda sem código",
+  "serverStaffCopyText": "Junte-se ao meu servidor Openote como pessoal: abra o Openote, escolha Adicionar bloco de notas, depois Juntar-se com um código, e escreva {address} e {code}.",
+  "serverMakeAdminTitle": "Tornar {name} administrador?",
+  "serverMakeAdminBody": "Os administradores podem deixar entrar pessoas, mudar os papéis delas e alterar e atualizar todo o servidor.",
+  "serverUnmakeAdminTitle": "Retirar a {name} o papel de administrador?",
+  "serverUnmakeAdminBody": "Deixa de poder deixar entrar pessoas ou alterar o servidor. Os blocos de notas continuam a ser seus.",
+  "serverChangeRole": "Alterar",
+  "serverSuspend": "Suspender",
+  "serverResume": "Retomar",
+  "serverSuspended": "Suspenso",
+  "serverSuspendTitle": "Suspender {name}?",
+  "serverSuspendBody": "Não pode iniciar sessão nem sincronizar até a retomar. Nada seu é eliminado."
 }

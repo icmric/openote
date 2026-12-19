@@ -1973,5 +1973,22 @@
   "serverSignOutBody": "Il ne se synchronise plus avec ce serveur jusqu’à ce qu’il le rejoigne avec un code. Rien n’est supprimé sur le serveur.",
   "serverDevicesUsed": "{used} appareils utilisés sur {max}",
   "serverDevicesEach": "{count} par personne",
-  "serverDevicesMaxTip": "Combien d’appareils chaque personne peut utiliser. Baisser ce nombre ne déconnecte personne."
+  "serverDevicesMaxTip": "Combien d’appareils chaque personne peut utiliser. Baisser ce nombre ne déconnecte personne.",
+  "serverPeopleTip": "Qui est sur ce serveur, et qui attend",
+  "serverAskedStaff": "A demandé à rejoindre en tant que personnel",
+  "serverAskedClass": "A demandé à rejoindre une classe ou une équipe",
+  "serverStaffCode": "Code pour le personnel",
+  "serverStaffCodeHint": "Le personnel qui l’utilise te le demande d’abord",
+  "serverStaffNoCode": "Pas encore de code",
+  "serverStaffCopyText": "Rejoins mon serveur Openote en tant que personnel : ouvre Openote, choisis Ajouter un bloc-notes, puis Rejoindre avec un code, et tape {address} et {code}.",
+  "serverMakeAdminTitle": "Faire de {name} un admin ?",
+  "serverMakeAdminBody": "Les admins peuvent laisser entrer des personnes, changer leurs rôles, et modifier et mettre à jour tout le serveur.",
+  "serverUnmakeAdminTitle": "Retirer à {name} son rôle d’admin ?",
+  "serverUnmakeAdminBody": "Cette personne ne pourra plus laisser entrer des personnes ni modifier le serveur. Ses blocs-notes restent les siens.",
+  "serverChangeRole": "Changer",
+  "serverSuspend": "Suspendre",
+  "serverResume": "Rétablir",
+  "serverSuspended": "Suspendu",
+  "serverSuspendTitle": "Suspendre {name} ?",
+  "serverSuspendBody": "Elle ne peut ni se connecter ni synchroniser jusqu’à ce que tu la rétablisses. Rien de ce qui lui appartient n’est supprimé."
 }

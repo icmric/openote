@@ -65,6 +65,7 @@ import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/ui/server_people_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
@@ -1150,6 +1151,22 @@ void main() {
                   maxDevices: 10,
                   maxEditable: true))));
     },
+    'server-people': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerPeopleDialog(
+            kind: 'school',
+            origin: 'https://notes.riverside.example',
+            me: 'me',
+            call: (m, p, {body}) async => throw UnimplementedError(),
+            debugListing: const PeopleListing(people: [
+              {'id': 'me', 'name': 'Ms Patel', 'role': 'admin', 'status': 'active'},
+              {'id': 'p2', 'name': 'Mr Okafor', 'role': 'lead', 'status': 'active'},
+              {'id': 'p3', 'name': 'Sam Lee', 'role': 'member', 'status': 'active'},
+              {'id': 'p4', 'name': 'Kim Nguyen', 'role': 'member', 'status': 'suspended'},
+            ], requests: [
+              {'id': 'r1', 'scope': 'staff', 'name': 'Lou Brown'},
+              {'id': 'r2', 'scope': 'space', 'name': 'Ari Chen'},
+            ], staffCode: 'K7QM-2XPA')))),
     'server-updates': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerUpdatesDialog(

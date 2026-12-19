@@ -7756,4 +7756,66 @@ class LEn extends L {
   @override
   String get serverDevicesMaxTip =>
       'How many devices each person can use. Lowering it signs nobody out.';
+
+  @override
+  String get serverPeopleTip => 'Who is on this server, and who is waiting';
+
+  @override
+  String get serverAskedStaff => 'Asked to join as staff';
+
+  @override
+  String get serverAskedClass => 'Asked to join a class or team';
+
+  @override
+  String get serverStaffCode => 'Join code for staff';
+
+  @override
+  String get serverStaffCodeHint => 'Staff who join with it ask you first';
+
+  @override
+  String get serverStaffNoCode => 'No code yet';
+
+  @override
+  String serverStaffCopyText(String address, String code) {
+    return 'Join my Openote server as staff: open Openote, choose Add notebook, then Join with a code, and type $address and $code.';
+  }
+
+  @override
+  String serverMakeAdminTitle(String name) {
+    return 'Make $name an admin?';
+  }
+
+  @override
+  String get serverMakeAdminBody =>
+      'Admins can let people in, change their roles, and change and update the whole server.';
+
+  @override
+  String serverUnmakeAdminTitle(String name) {
+    return 'Make $name no longer an admin?';
+  }
+
+  @override
+  String get serverUnmakeAdminBody =>
+      'They can no longer let people in or change the server. Their notebooks stay theirs.';
+
+  @override
+  String get serverChangeRole => 'Change';
+
+  @override
+  String get serverSuspend => 'Suspend';
+
+  @override
+  String get serverResume => 'Resume';
+
+  @override
+  String get serverSuspended => 'Suspended';
+
+  @override
+  String serverSuspendTitle(String name) {
+    return 'Suspend $name?';
+  }
+
+  @override
+  String get serverSuspendBody =>
+      'They can’t sign in or sync until you resume them. Nothing of theirs is deleted.';
 }

@@ -7850,4 +7850,68 @@ class LDe extends L {
   @override
   String get serverDevicesMaxTip =>
       'Wie viele Geräte jede Person nutzen kann. Ein niedrigerer Wert meldet niemanden ab.';
+
+  @override
+  String get serverPeopleTip => 'Wer auf diesem Server ist und wer wartet';
+
+  @override
+  String get serverAskedStaff => 'Möchte als Personal beitreten';
+
+  @override
+  String get serverAskedClass =>
+      'Möchte einer Klasse oder einem Team beitreten';
+
+  @override
+  String get serverStaffCode => 'Beitrittscode für Personal';
+
+  @override
+  String get serverStaffCodeHint =>
+      'Personal, das damit beitritt, fragt dich zuerst';
+
+  @override
+  String get serverStaffNoCode => 'Noch kein Code';
+
+  @override
+  String serverStaffCopyText(String address, String code) {
+    return 'Tritt meinem Openote-Server als Personal bei: Öffne Openote, wähle Notizbuch hinzufügen, dann Mit einem Code beitreten, und gib $address und $code ein.';
+  }
+
+  @override
+  String serverMakeAdminTitle(String name) {
+    return '$name zum Admin machen?';
+  }
+
+  @override
+  String get serverMakeAdminBody =>
+      'Admins können Personen hereinlassen, ihre Rollen ändern und den ganzen Server ändern und aktualisieren.';
+
+  @override
+  String serverUnmakeAdminTitle(String name) {
+    return '$name nicht mehr Admin sein lassen?';
+  }
+
+  @override
+  String get serverUnmakeAdminBody =>
+      'Diese Person kann keine Personen mehr hereinlassen oder den Server ändern. Ihre Notizbücher bleiben ihre.';
+
+  @override
+  String get serverChangeRole => 'Ändern';
+
+  @override
+  String get serverSuspend => 'Sperren';
+
+  @override
+  String get serverResume => 'Entsperren';
+
+  @override
+  String get serverSuspended => 'Gesperrt';
+
+  @override
+  String serverSuspendTitle(String name) {
+    return '$name sperren?';
+  }
+
+  @override
+  String get serverSuspendBody =>
+      'Die Person kann sich nicht anmelden oder synchronisieren, bis du sie entsperrst. Nichts von ihr wird gelöscht.';
 }

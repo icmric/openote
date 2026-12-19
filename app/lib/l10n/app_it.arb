@@ -1973,5 +1973,22 @@
   "serverSignOutBody": "Smette di sincronizzarsi con questo server finché non si unisce di nuovo con un codice. Sul server non viene eliminato nulla.",
   "serverDevicesUsed": "{used} di {max} dispositivi in uso",
   "serverDevicesEach": "{count} a persona",
-  "serverDevicesMaxTip": "Quanti dispositivi può usare ogni persona. Abbassarlo non disconnette nessuno."
+  "serverDevicesMaxTip": "Quanti dispositivi può usare ogni persona. Abbassarlo non disconnette nessuno.",
+  "serverPeopleTip": "Chi è su questo server e chi è in attesa",
+  "serverAskedStaff": "Ha chiesto di unirsi come personale",
+  "serverAskedClass": "Ha chiesto di unirsi a una classe o a un team",
+  "serverStaffCode": "Codice per il personale",
+  "serverStaffCodeHint": "Il personale che lo usa te lo chiede prima",
+  "serverStaffNoCode": "Ancora nessun codice",
+  "serverStaffCopyText": "Unisciti al mio server Openote come personale: apri Openote, scegli Aggiungi blocco appunti, poi Unisciti con un codice, e digita {address} e {code}.",
+  "serverMakeAdminTitle": "Rendere {name} amministratore?",
+  "serverMakeAdminBody": "Gli amministratori possono far entrare persone, cambiarne i ruoli, e modificare e aggiornare tutto il server.",
+  "serverUnmakeAdminTitle": "Togliere a {name} il ruolo di amministratore?",
+  "serverUnmakeAdminBody": "Non potrà più far entrare persone né modificare il server. I suoi blocchi appunti restano suoi.",
+  "serverChangeRole": "Cambia",
+  "serverSuspend": "Sospendi",
+  "serverResume": "Riattiva",
+  "serverSuspended": "Sospeso",
+  "serverSuspendTitle": "Sospendere {name}?",
+  "serverSuspendBody": "Non potrà accedere né sincronizzare finché non la riattivi. Nulla di suo viene eliminato."
 }
