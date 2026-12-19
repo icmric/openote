@@ -286,4 +286,7 @@ CREATE TABLE server_update (
      ordinary notebook code that is never shown and only used through POST /notebooks/:id/join. */ `-- additive
 ALTER TABLE code ADD COLUMN discover INTEGER NOT NULL DEFAULT 0;
 `,
+  /* 7: the name a device gives itself when it asks to join, shown in Your devices. */ `-- additive
+ALTER TABLE join_request ADD COLUMN label TEXT;
+`,
 ];

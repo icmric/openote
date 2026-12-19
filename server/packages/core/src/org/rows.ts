@@ -61,6 +61,8 @@ export interface JoinRow extends R {
   app_version: string;
   state: 'pending' | 'approved' | 'declined' | 'expired' | 'withdrawn';
   created_at: number;
+  /** The name the device gave itself (migration 7); null from older apps. */
+  label: string | null;
 }
 
 export interface SpaceRow extends R {

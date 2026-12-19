@@ -300,6 +300,7 @@ class ServerAccount {
     required String device,
     String? memberId,
     String? email,
+    String? label,
     Map<String, dynamic>? waitingFor,
     ServerClient Function(String origin)? clientFor,
   }) async {
@@ -358,6 +359,7 @@ class ServerAccount {
         code: c, as: id, name: name,
         memberId: memberId,
         email: email,
+        label: label,
         withSession: again);
     Map<String, dynamic> answer;
     try {

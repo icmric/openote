@@ -1748,6 +1748,7 @@ class AppState extends ChangeNotifier
         memberId: memberId,
         email: email,
         waitingFor: waitingFor,
+        label: thisComputerName,
         device: localDeviceId());
     _serverAccounts[a.org] = a;
     return a;

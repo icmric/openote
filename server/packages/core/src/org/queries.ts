@@ -62,7 +62,7 @@ export const Q = {
   codesOfSpace: "SELECT * FROM code WHERE scope = 'space' AND space_id = ? AND state IN ('active','paused') ORDER BY created_at",
 
   // Join requests
-  joinInsert: 'INSERT INTO join_request (id, code_id, device_id, public_key, box_key, name, member_id, email, as_person, replaces_device, platform, app_version, state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  joinInsert: 'INSERT INTO join_request (id, code_id, device_id, public_key, box_key, name, member_id, email, as_person, replaces_device, platform, app_version, state, created_at, label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   joinGet: 'SELECT * FROM join_request WHERE id = ?',
   joinLatestForDevice: 'SELECT * FROM join_request WHERE device_id = ? ORDER BY created_at DESC LIMIT 1',
   joinPendingForPersonAndCode: "SELECT * FROM join_request WHERE as_person = ? AND code_id = ? AND state = 'pending'",

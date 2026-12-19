@@ -552,6 +552,10 @@
             },
             "appVersion": {
               "$ref": "common.schema.json#/$defs/version"
+            },
+            "label": {
+              "description": "This device's own name, as the person sees it in Your devices (owner, 19 Dec 2026). Optional: without it the server names the device by its platform",
+              "$ref": "common.schema.json#/$defs/name"
             }
           },
           "required": [

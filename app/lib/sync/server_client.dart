@@ -368,6 +368,7 @@ class ServerClient {
           required String name,
           String? memberId,
           String? email,
+          String? label,
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
@@ -380,6 +381,12 @@ class ServerClient {
             'email': email,
             'platform': platform,
             'appVersion': appVersion,
+            // This device's own name, for Your devices (servers before 1.0
+            // ignore it and name the device by its platform).
+            if (label != null && label.trim().isNotEmpty)
+              'label': label.trim().length > 120
+                  ? label.trim().substring(0, 120)
+                  : label.trim(),
           },
           signAs: as,
           // Joining a space as someone already on this server (spec 15 §5.2).

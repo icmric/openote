@@ -225,6 +225,7 @@ interface JoinBody {
   email?: string | null;
   platform: string;
   appVersion: string;
+  label?: string;
 }
 
 export async function join(a: OrgActor, req: Request, call: Call): Promise<Response> {
@@ -312,6 +313,7 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     b.appVersion,
     'pending',
     now,
+    b.label?.trim() || null,
   );
   a.audit(asPerson, b.device, 'join.request', `request:${id}`, { scope: code.scope, code: code.id });
 
@@ -379,11 +381,11 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
     // A device signed out before (Forget, or removed by an admin) comes back as a new sign-in, with the
     // key and the person of this request.
     if (found && found.revoked_at !== null) {
-      sql.run(Q.deviceReinstate, person.id, r!.public_key, r!.box_key, labelFor(r!.platform), r!.platform, r!.app_version, PROTOCOL_MAX, roundHour(now), now, r!.device_id);
+      sql.run(Q.deviceReinstate, person.id, r!.public_key, r!.box_key, r!.label ?? labelFor(r!.platform), r!.platform, r!.app_version, PROTOCOL_MAX, roundHour(now), now, r!.device_id);
     }
     const existing = found && found.revoked_at === null ? found : null;
     if (!found) {
-      sql.run(Q.deviceInsert, r!.device_id, person.id, r!.public_key, r!.box_key, labelFor(r!.platform), r!.platform, r!.app_version, PROTOCOL_MAX, now, roundHour(now), now);
+      sql.run(Q.deviceInsert, r!.device_id, person.id, r!.public_key, r!.box_key, r!.label ?? labelFor(r!.platform), r!.platform, r!.app_version, PROTOCOL_MAX, now, roundHour(now), now);
     }
     if (code.scope === 'space' && !sql.one(Q.spaceMembership, code.space_id!, person.id)) {
       sql.run(Q.spaceMemberInsert, code.space_id!, person.id, 'member', by ? by.person.id : `code:${code.id}`, now);

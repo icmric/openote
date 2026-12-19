@@ -101,7 +101,7 @@ export function discoverJoin(a: OrgActor, call: Call, id: string): Response {
 
   const rid = crypto.randomUUID();
   const d = w.device;
-  sql.run(Q.joinInsert, rid, code!.id, d.id, d.public_key, d.box_key, w.person.name, null, null, w.person.id, null, d.platform, d.app_version, 'pending', a.env.clock.now());
+  sql.run(Q.joinInsert, rid, code!.id, d.id, d.public_key, d.box_key, w.person.name, null, null, w.person.id, null, d.platform, d.app_version, 'pending', a.env.clock.now(), d.label);
   a.audit(w.person, d.id, 'join.request', `request:${rid}`, { scope: 'notebook', notebook: id, discover: true });
   if (code!.mode === 'open') approve(a, rid, null);
   const r = sql.one<JoinRow>(Q.joinGet, rid)!;

@@ -339,3 +339,20 @@ describe('how many devices one person may use (owner, 19 Dec 2026)', () => {
     expect((await j(await admin.req('GET', '/api/v1/me/devices'))).body.max).toBe(3);
   });
 });
+
+describe('a device names itself when it joins (owner, 19 Dec 2026)', () => {
+  it('Your devices shows the name it gave, or its platform when it gave none', async () => {
+    const { s, admin } = await eric();
+    s.clock.advance(1);
+    const code = await j(await admin.req('POST', '/api/v1/me/devices'));
+    const laptop = await s.device();
+    s.clock.advance(1);
+    expect((await j(await laptop.join(code.body.code, 'Eric', { label: 'Uni laptop' }))).body.state).toBe('approved');
+    expect((await laptop.signIn()).status).toBe(200);
+    s.clock.advance(1);
+    const mine = await j(await laptop.req('GET', '/api/v1/me/devices'));
+    const labels = mine.body.items.map((d: { label: string; this: boolean }) => [d.label, d.this]);
+    expect(labels).toContainEqual(['Uni laptop', true]);
+    expect(labels.filter((x: [string, boolean]) => !x[1]).length).toBe(1);
+  });
+});
