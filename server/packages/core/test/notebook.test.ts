@@ -100,6 +100,13 @@ describe('push (spec §7.2)', () => {
 });
 
 describe('since and wait (spec §6.6)', () => {
+  it('a made-up notebook id is not found and builds no notebook', async () => {
+    const { s, teacher } = await aClass();
+    const madeUp = crypto.randomUUID();
+    expect((await teacher.since(madeUp)).error).toBe('not_found');
+    expect(s.started('notebook', madeUp)).toBe(false);
+  });
+
   it('sends welcome, the batches in order, then caughtUp', async () => {
     const { student, teacher } = await aClass();
     const sam = await student('Sam Lee');

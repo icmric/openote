@@ -1,10 +1,26 @@
 // The front: the stateless part every request passes first (build plan 12 §4). It removes headers a
 // client must not set, adds the client's address for rate limits, and sends the request to its actor.
 // It holds no rule that needs state: the actors decide who may do what.
-import type { FrontEnv } from './ports.js';
+import type { ActorKind, FrontEnv } from './ports.js';
 import { Router, type Route } from './http/router.js';
+import { ApiError } from './http/errors.js';
+import { errorResponse } from './http/respond.js';
 import { INTERNAL_PREFIX } from './internal.js';
 export { INTERNAL_PREFIX };
+
+/**
+ * Whether a request may build an actor that has no storage yet. The org always; a notebook only on
+ * the org's own call, which is how a notebook is first made. So an id a client made up creates
+ * nothing on the host (a cost and abuse risk on a free plan).
+ */
+export function mayStart(kind: ActorKind, req: Request): boolean {
+  return kind === 'org' || req.headers.get(`${INTERNAL_PREFIX}caller`) === 'org';
+}
+
+/** What a host answers for a notebook that was never made: what the notebook answers a stranger. */
+export function notStarted(): Response {
+  return errorResponse(new ApiError('not_found'));
+}
 
 const routes: Route<FrontEnv>[] = [
   {

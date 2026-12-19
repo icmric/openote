@@ -16,6 +16,8 @@ export interface Host {
   socketOf?: (res: Response) => WsLike | null;
   /** Runs an actor's alarm now, whatever time it was set for. */
   runAlarm(kind: 'org' | 'notebook', id: string): Promise<void>;
+  /** Whether an actor has storage on the host. */
+  started(kind: 'org' | 'notebook', id: string): Promise<boolean>;
   setupToken: string;
 }
 
@@ -186,6 +188,27 @@ export const scenarios: Scenario[] = [
       expect(await b.next()).toEqual({ t: 'pong' });
       a.close();
       b.close();
+    },
+  },
+  {
+    name: 'a made-up notebook id is not found, and makes nothing on the host',
+    async run(h) {
+      const { a, shared } = await withClass(h);
+      const madeUp = crypto.randomUUID();
+      for (const path of [`/api/v1/n/${madeUp}/since?have=0`, `/api/v1/n/${madeUp}/wait?pos=0&wait=1`, `/api/v1/n/${madeUp}/live`]) {
+        const res = await a.nb('GET', path);
+        expect(res.status).toBe(404);
+        expect(((await res.json()) as { error: string }).error).toBe('not_found');
+      }
+      const stranger = await h.fetch(`/api/v1/n/${madeUp}/since`);
+      expect(stranger.status).toBe(404);
+      // A client cannot pass as the org: the front removes internal headers.
+      const forged = await h.fetch(`/api/v1/n/${madeUp}/_access`, { method: 'PUT', headers: { 'Openote-Internal-Caller': 'org', 'Content-Type': 'application/json' }, body: '{}' });
+      expect(forged.status).toBe(404);
+      expect(await h.started('notebook', madeUp)).toBe(false);
+      // A notebook the org made still answers.
+      expect(await h.started('notebook', shared)).toBe(true);
+      expect((await a.since(shared)).status).toBe(200);
     },
   },
 ];

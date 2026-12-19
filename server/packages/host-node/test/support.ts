@@ -7,6 +7,7 @@ import path from 'node:path';
 import type { Host } from '../../testkit/src/conformance.js';
 import type { WsLike } from '../../testkit/src/live.js';
 import { startNode, type NodeOptions, type RunningNode } from '../src/server.js';
+import { actorFile } from '../src/paths.js';
 
 export const TEST_ENV = { OPENOTE_SESSION_KEY: 'k1:' + 'A'.repeat(43), OPENOTE_SETUP_TOKEN: 'test-setup-token-not-secret' };
 
@@ -63,6 +64,7 @@ export async function startHost(extra: Partial<NodeOptions> = {}, data = tempDat
     socketOf,
     setupToken: TEST_ENV.OPENOTE_SETUP_TOKEN,
     runAlarm: (kind, id) => node.actors.runAlarmNow(kind, id),
+    started: async (kind, id) => fs.existsSync(actorFile(data, kind, id)),
     stop: () => node.stop(),
   };
 }

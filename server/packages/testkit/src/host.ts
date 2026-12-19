@@ -2,6 +2,8 @@
 // the same tests here and on Cloudflare (09 §1.4).
 import {
   handleFront,
+  mayStart,
+  notStarted,
   NotebookActor,
   OrgActor,
   type ActorEnv,
@@ -138,6 +140,8 @@ export class TestServer implements ActorHost {
    */
   call(kind: ActorKind, id: string, request: Request): Promise<Response> {
     if (kind === 'notebook' && this.notebooksDown) return Promise.reject(new Error('notebook unreachable (test)'));
+    // Like the real hosts: a notebook never made is made only by the org.
+    if (!this.started(kind, id) && !mayStart(kind, request)) return Promise.resolve(notStarted());
     return this.slot(kind, id).actor.fetch(request);
   }
 
@@ -153,6 +157,11 @@ export class TestServer implements ActorHost {
     const ws = id ? this.tickets.get(id) : undefined;
     if (id) this.tickets.delete(id);
     return ws ?? null;
+  }
+
+  /** Whether an actor has been built, so has storage. */
+  started(kind: ActorKind, id: string): boolean {
+    return this.slots.has(`${kind}:${id}`);
   }
 
   /** Drops an actor's memory and builds it again from its database, like a Durable Object waking. */

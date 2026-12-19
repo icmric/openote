@@ -14,6 +14,8 @@ import {
   type Log,
   type Secrets,
   type Updater,
+  mayStart,
+  notStarted,
 } from '@openote/core';
 import { DurableSql } from './sql.js';
 import { NoBlobs, R2Blobs } from './r2.js';
@@ -99,6 +101,7 @@ function liveOf(ctx: DurableObjectState): Live {
 abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> extends DurableObject<Env> {
   private actor: A | null = null;
   protected abstract make(env: ActorEnv): A;
+  protected abstract readonly kind: ActorKind;
   /** Notebooks take live sockets; the Org actor does not (yet). */
   protected readonly hasLive: boolean = false;
   /** Only the org object updates the server. */
@@ -135,7 +138,14 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
   }
 
   override fetch(request: Request): Promise<Response> {
+    // A notebook with no storage yet is made only by the org, so a made-up id writes nothing.
+    if (!this.actor && !mayStart(this.kind, request) && !this.started()) return Promise.resolve(notStarted());
     return this.actorFor(request.headers.get(ID_HEADER)).fetch(request);
+  }
+
+  /** Whether this object has ever been built: it then has its `_host` table. Reading writes nothing. */
+  private started(): boolean {
+    return this.ctx.storage.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '_host'").toArray().length > 0;
   }
 
   override async alarm(): Promise<void> {
@@ -145,6 +155,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
 }
 
 export class OrgObject extends ActorObject<OrgActor> {
+  protected readonly kind = 'org';
   protected override updater(): Updater {
     return new CloudflareUpdater(this.env, this.ctx.storage);
   }
@@ -155,6 +166,7 @@ export class OrgObject extends ActorObject<OrgActor> {
 
 export class NotebookObject extends ActorObject<NotebookActor> {
   protected override readonly hasLive = true;
+  protected readonly kind = 'notebook';
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);

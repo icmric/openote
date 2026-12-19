@@ -12,6 +12,7 @@ import { settingsFrom, SettingError } from '../src/main.js';
 import { startNode, type RunningNode } from '../src/server.js';
 import { bundle } from '../scripts/bundle.mjs';
 import { fetcher, freePort, socketOf, tempData, TEST_ENV } from './support.js';
+import { actorFile } from '../src/paths.js';
 
 const quiet = { event() {} };
 const PROCESSES = 3;
@@ -29,6 +30,7 @@ async function startGroup(data = tempData()) {
     socketOf,
     setupToken: TEST_ENV.OPENOTE_SETUP_TOKEN,
     runAlarm: (kind, id) => nodes[ownerOf(kind, id, PROCESSES)]!.actors.runAlarmNow(kind, id),
+    started: async (kind, id) => fs.existsSync(actorFile(data, kind, id)),
   };
   const stop = async () => {
     for (const n of nodes) await n.stop();
