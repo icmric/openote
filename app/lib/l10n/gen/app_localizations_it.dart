@@ -7801,4 +7801,41 @@ class LIt extends L {
 
   @override
   String get serverRoleGuest => 'Condiviso con te';
+
+  @override
+  String get serverYourDevices => 'I tuoi dispositivi';
+
+  @override
+  String get serverThisDevice => 'Questo dispositivo';
+
+  @override
+  String serverLastSeen(String date) {
+    return 'Usato l’ultima volta il $date';
+  }
+
+  @override
+  String get serverSignOut => 'Disconnetti';
+
+  @override
+  String serverSignOutTitle(String device) {
+    return 'Disconnettere “$device”?';
+  }
+
+  @override
+  String get serverSignOutBody =>
+      'Smette di sincronizzarsi con questo server finché non si unisce di nuovo con un codice. Sul server non viene eliminato nulla.';
+
+  @override
+  String serverDevicesUsed(int used, int max) {
+    return '$used di $max dispositivi in uso';
+  }
+
+  @override
+  String serverDevicesEach(int count) {
+    return '$count a persona';
+  }
+
+  @override
+  String get serverDevicesMaxTip =>
+      'Quanti dispositivi può usare ogni persona. Abbassarlo non disconnette nessuno.';
 }

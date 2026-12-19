@@ -21,6 +21,7 @@ import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import 'compact_choice.dart';
 import 'onote_dialog.dart';
 import 'server_updates_dialog.dart' show showServerUpdatesDialog;
 import 'servers_dialog.dart' show AddDeviceDialog, serverRoleName, shownAddress;
@@ -62,13 +63,40 @@ class ServerNotebook {
   final bool waiting;
 }
 
+/// One of this person's devices on the server.
+@visibleForTesting
+class ServerDevice {
+  const ServerDevice(
+      {required this.id,
+      required this.label,
+      this.lastSeen,
+      this.here = false});
+  final String id;
+  final String label;
+  final DateTime? lastSeen;
+
+  /// This device.
+  final bool here;
+}
+
 /// What the window shows, read from the server.
 @visibleForTesting
 class ServerListing {
   const ServerListing(
-      {required this.mine, required this.toJoin, this.othersMayAdd});
+      {required this.mine,
+      required this.toJoin,
+      this.othersMayAdd,
+      this.devices = const [],
+      this.maxDevices,
+      this.maxEditable = false});
   final List<ServerNotebook> mine;
   final List<ServerNotebook> toJoin;
+
+  /// This person's devices, and how many one person may use (an admin can
+  /// change that when [maxEditable]).
+  final List<ServerDevice> devices;
+  final int? maxDevices;
+  final bool maxEditable;
 
   /// The owner's setting on a "Just me" server; null when this person does
   /// not manage it.
@@ -148,12 +176,29 @@ class _ServerWindowState extends State<ServerWindow> {
       final v = (s['personal.othersMayAdd'] as Map?)?['value'];
       if (v is bool) othersMayAdd = v;
     }
+    final mineDevices = await _a.manage('GET', '/api/v1/me/devices');
+    final devices = [
+      for (final d in (mineDevices['items'] as List? ?? const []))
+        if (d is Map && d['id'] is String)
+          ServerDevice(
+              id: d['id'] as String,
+              label: d['label'] as String? ?? '',
+              lastSeen: d['lastSeen'] is int
+                  ? DateTime.fromMillisecondsSinceEpoch(d['lastSeen'] as int)
+                  : null,
+              here: d['this'] == true)
+    ]..sort((a, b) => a.here == b.here
+        ? (b.lastSeen ?? DateTime(0)).compareTo(a.lastSeen ?? DateTime(0))
+        : (a.here ? -1 : 1));
     int byTitle(ServerNotebook x, ServerNotebook y) =>
         x.title.toLowerCase().compareTo(y.title.toLowerCase());
     return ServerListing(
         mine: mine..sort(byTitle),
         toJoin: toJoin..sort(byTitle),
-        othersMayAdd: othersMayAdd);
+        othersMayAdd: othersMayAdd,
+        devices: devices,
+        maxDevices: mineDevices['max'] as int?,
+        maxEditable: _a.isAdmin);
   }
 
   Future<void> _act(String key, Future<void> Function() work) async {
@@ -194,6 +239,57 @@ class _ServerWindowState extends State<ServerWindow> {
         widget.app.watchServerJoin(_a).ignore();
       }
     });
+  }
+
+  /// One server setting, changed by an admin.
+  Future<void> _setting(String key, Object value) => _act('settings', () {
+        // stays-english: an HTTP method, never shown
+        return _a.manage('PATCH', '/api/v1/org/settings', body: {key: value});
+      });
+
+  Future<void> _signOut(ServerDevice d) async {
+    final l = L.of(context);
+    final ok = await confirmAction(context,
+        title: l.serverSignOutTitle(d.label),
+        body: l.serverSignOutBody,
+        confirm: l.serverSignOut);
+    if (!ok || !mounted) return;
+    // stays-english: an HTTP method, never shown
+    await _act(d.id, () => _a.manage('DELETE', '/api/v1/me/devices/${d.id}'));
+  }
+
+  Widget _device(L l, ServerDevice d) {
+    final s = context.surfaces;
+    final m = MaterialLocalizations.of(context);
+    final seen = d.lastSeen;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
+      child: Row(children: [
+        Icon(Icons.devices_outlined,
+            size: OnoteIcon.md, color: s.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(d.label,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(
+                d.here
+                    ? l.serverThisDevice
+                    : seen == null
+                        ? ''
+                        : l.serverLastSeen(m.formatMediumDate(seen)),
+                style: TextStyle(fontSize: 11, color: s.textSecondary)),
+          ]),
+        ),
+        if (!d.here)
+          TextButton(
+              onPressed: _busy.contains(d.id) ? null : () => _signOut(d),
+              child: Text(l.serverSignOut)),
+      ]),
+    );
   }
 
   String _levelName(L l, String level) => switch (level) {
@@ -311,6 +407,33 @@ class _ServerWindowState extends State<ServerWindow> {
                   _heading(l.serverNotebooksToJoin),
                   ...list.toJoin.map((n) => _findable(l, n)),
                 ],
+                if (list.devices.isNotEmpty) ...[
+                  _heading(l.serverYourDevices),
+                  ...list.devices.map((d) => _device(l, d)),
+                  if (list.maxDevices != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(children: [
+                        Expanded(
+                          child: Text(
+                              l.serverDevicesUsed(
+                                  list.devices.length, list.maxDevices!),
+                              style: TextStyle(
+                                  fontSize: 12, color: s.textSecondary)),
+                        ),
+                        if (list.maxEditable)
+                          Tooltip(
+                            message: l.serverDevicesMaxTip,
+                            child: compactChoice<int>(
+                                context,
+                                const [2, 3, 5, 10, 15, 20],
+                                list.maxDevices!,
+                                (v) => _setting('devices.max', v),
+                                (v) => l.serverDevicesEach(v)),
+                          ),
+                      ]),
+                    ),
+                ],
                 if (list.othersMayAdd != null) ...[
                   const SizedBox(height: 12),
                   SwitchListTile(
@@ -323,11 +446,7 @@ class _ServerWindowState extends State<ServerWindow> {
                         style: TextStyle(fontSize: 11, color: s.textSecondary)),
                     onChanged: _busy.contains('settings')
                         ? null
-                        : (v) => _act(
-                            'settings',
-                            // stays-english: an HTTP method, never shown
-                            () => _a.manage('PATCH', '/api/v1/org/settings',
-                                body: {'personal.othersMayAdd': v})),
+                        : (v) => _setting('personal.othersMayAdd', v),
                   ),
                 ],
               ],

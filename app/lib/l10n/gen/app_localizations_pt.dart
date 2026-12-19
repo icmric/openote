@@ -7781,4 +7781,41 @@ class LPt extends L {
 
   @override
   String get serverRoleGuest => 'Partilhado consigo';
+
+  @override
+  String get serverYourDevices => 'Os seus dispositivos';
+
+  @override
+  String get serverThisDevice => 'Este dispositivo';
+
+  @override
+  String serverLastSeen(String date) {
+    return 'Usado pela última vez a $date';
+  }
+
+  @override
+  String get serverSignOut => 'Terminar sessão';
+
+  @override
+  String serverSignOutTitle(String device) {
+    return 'Terminar a sessão de “$device”?';
+  }
+
+  @override
+  String get serverSignOutBody =>
+      'Deixa de sincronizar com este servidor até se juntar de novo com um código. Nada é eliminado no servidor.';
+
+  @override
+  String serverDevicesUsed(int used, int max) {
+    return '$used de $max dispositivos em uso';
+  }
+
+  @override
+  String serverDevicesEach(int count) {
+    return '$count por pessoa';
+  }
+
+  @override
+  String get serverDevicesMaxTip =>
+      'Quantos dispositivos cada pessoa pode usar. Baixar o número não termina a sessão de ninguém.';
 }

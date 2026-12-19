@@ -7813,4 +7813,41 @@ class LDe extends L {
 
   @override
   String get serverRoleGuest => 'Mit dir geteilt';
+
+  @override
+  String get serverYourDevices => 'Deine Geräte';
+
+  @override
+  String get serverThisDevice => 'Dieses Gerät';
+
+  @override
+  String serverLastSeen(String date) {
+    return 'Zuletzt verwendet am $date';
+  }
+
+  @override
+  String get serverSignOut => 'Abmelden';
+
+  @override
+  String serverSignOutTitle(String device) {
+    return '„$device“ abmelden?';
+  }
+
+  @override
+  String get serverSignOutBody =>
+      'Es synchronisiert nicht mehr mit diesem Server, bis es mit einem Code wieder beitritt. Auf dem Server wird nichts gelöscht.';
+
+  @override
+  String serverDevicesUsed(int used, int max) {
+    return '$used von $max Geräten in Verwendung';
+  }
+
+  @override
+  String serverDevicesEach(int count) {
+    return '$count pro Person';
+  }
+
+  @override
+  String get serverDevicesMaxTip =>
+      'Wie viele Geräte jede Person nutzen kann. Ein niedrigerer Wert meldet niemanden ab.';
 }

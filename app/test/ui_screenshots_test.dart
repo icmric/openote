@@ -1113,7 +1113,7 @@ void main() {
           builder: (_) => ServerWindow(
               app: app,
               account: a,
-              debugListing: const ServerListing(mine: [
+              debugListing: ServerListing(mine: const [
                 ServerNotebook(
                     id: 'n1', title: 'Recipes', level: 'manage', here: true),
                 ServerNotebook(
@@ -1124,7 +1124,7 @@ void main() {
                     owner: 'Kim Nguyen',
                     level: 'write',
                     here: true),
-              ], toJoin: [
+              ], toJoin: const [
                 ServerNotebook(
                     id: 'n4',
                     title: 'Book club',
@@ -1137,7 +1137,18 @@ void main() {
                     owner: 'Lou',
                     joinLevel: 'write',
                     waiting: true),
-              ], othersMayAdd: false))));
+              ],
+                  othersMayAdd: false,
+                  devices: [
+                    ServerDevice(
+                        id: 'd1', label: 'Windows device', here: true),
+                    ServerDevice(
+                        id: 'd2',
+                        label: 'Mac',
+                        lastSeen: DateTime(2026, 12, 18)),
+                  ],
+                  maxDevices: 10,
+                  maxEditable: true))));
     },
     'server-updates': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,

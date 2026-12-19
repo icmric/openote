@@ -7719,4 +7719,41 @@ class LEn extends L {
 
   @override
   String get serverRoleGuest => 'Shared with you';
+
+  @override
+  String get serverYourDevices => 'Your devices';
+
+  @override
+  String get serverThisDevice => 'This device';
+
+  @override
+  String serverLastSeen(String date) {
+    return 'Last used $date';
+  }
+
+  @override
+  String get serverSignOut => 'Sign out';
+
+  @override
+  String serverSignOutTitle(String device) {
+    return 'Sign out “$device”?';
+  }
+
+  @override
+  String get serverSignOutBody =>
+      'It stops syncing with this server until it joins again with a code. Nothing on the server is deleted.';
+
+  @override
+  String serverDevicesUsed(int used, int max) {
+    return '$used of $max devices in use';
+  }
+
+  @override
+  String serverDevicesEach(int count) {
+    return '$count per person';
+  }
+
+  @override
+  String get serverDevicesMaxTip =>
+      'How many devices each person can use. Lowering it signs nobody out.';
 }

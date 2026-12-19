@@ -10107,5 +10107,66 @@
   "serverRoleGuest": "Shared with you",
   "@serverRoleGuest": {
     "description": "On a Just me server: someone the owner shared a notebook with."
+  },
+  "serverYourDevices": "Your devices",
+  "@serverYourDevices": {
+    "description": "Server window: heading over this person's devices on the server."
+  },
+  "serverThisDevice": "This device",
+  "@serverThisDevice": {
+    "description": "Server window, a device row: it is the device in use."
+  },
+  "serverLastSeen": "Last used {date}",
+  "@serverLastSeen": {
+    "description": "Server window, a device row: when it last connected.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "19 Dec 2026"
+      }
+    }
+  },
+  "serverSignOut": "Sign out",
+  "@serverSignOut": {
+    "description": "Server window: sign one of your devices out of this server."
+  },
+  "serverSignOutTitle": "Sign out “{device}”?",
+  "@serverSignOutTitle": {
+    "description": "Confirm: sign a device out of a server.",
+    "placeholders": {
+      "device": {
+        "type": "String",
+        "example": "Windows device"
+      }
+    }
+  },
+  "serverSignOutBody": "It stops syncing with this server until it joins again with a code. Nothing on the server is deleted.",
+  "@serverSignOutBody": {
+    "description": "Confirm body: what signing a device out does."
+  },
+  "serverDevicesUsed": "{used} of {max} devices in use",
+  "@serverDevicesUsed": {
+    "description": "Server window: how many of the devices one person may use are in use.",
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "serverDevicesEach": "{count} per person",
+  "@serverDevicesEach": {
+    "description": "Server window, admin: choice of how many devices one person may use.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serverDevicesMaxTip": "How many devices each person can use. Lowering it signs nobody out.",
+  "@serverDevicesMaxTip": {
+    "description": "Tooltip on the devices-per-person choice."
   }
 }

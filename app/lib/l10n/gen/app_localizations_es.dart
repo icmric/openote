@@ -7789,4 +7789,41 @@ class LEs extends L {
 
   @override
   String get serverRoleGuest => 'Compartido contigo';
+
+  @override
+  String get serverYourDevices => 'Tus dispositivos';
+
+  @override
+  String get serverThisDevice => 'Este dispositivo';
+
+  @override
+  String serverLastSeen(String date) {
+    return 'Usado por última vez el $date';
+  }
+
+  @override
+  String get serverSignOut => 'Cerrar sesión';
+
+  @override
+  String serverSignOutTitle(String device) {
+    return '¿Cerrar la sesión de “$device”?';
+  }
+
+  @override
+  String get serverSignOutBody =>
+      'Deja de sincronizar con este servidor hasta que vuelva a unirse con un código. No se elimina nada del servidor.';
+
+  @override
+  String serverDevicesUsed(int used, int max) {
+    return '$used de $max dispositivos en uso';
+  }
+
+  @override
+  String serverDevicesEach(int count) {
+    return '$count por persona';
+  }
+
+  @override
+  String get serverDevicesMaxTip =>
+      'Cuántos dispositivos puede usar cada persona. Bajarlo no cierra la sesión de nadie.';
 }

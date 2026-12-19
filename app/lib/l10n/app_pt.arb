@@ -1964,5 +1964,14 @@
   "serverRoleLead": "Responsável",
   "serverRoleMember": "Membro",
   "serverRoleOwner": "Proprietário",
-  "serverRoleGuest": "Partilhado consigo"
+  "serverRoleGuest": "Partilhado consigo",
+  "serverYourDevices": "Os seus dispositivos",
+  "serverThisDevice": "Este dispositivo",
+  "serverLastSeen": "Usado pela última vez a {date}",
+  "serverSignOut": "Terminar sessão",
+  "serverSignOutTitle": "Terminar a sessão de “{device}”?",
+  "serverSignOutBody": "Deixa de sincronizar com este servidor até se juntar de novo com um código. Nada é eliminado no servidor.",
+  "serverDevicesUsed": "{used} de {max} dispositivos em uso",
+  "serverDevicesEach": "{count} por pessoa",
+  "serverDevicesMaxTip": "Quantos dispositivos cada pessoa pode usar. Baixar o número não termina a sessão de ninguém."
 }

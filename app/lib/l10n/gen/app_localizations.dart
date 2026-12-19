@@ -11896,6 +11896,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Shared with you'**
   String get serverRoleGuest;
+
+  /// Server window: heading over this person's devices on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Your devices'**
+  String get serverYourDevices;
+
+  /// Server window, a device row: it is the device in use.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get serverThisDevice;
+
+  /// Server window, a device row: when it last connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used {date}'**
+  String serverLastSeen(String date);
+
+  /// Server window: sign one of your devices out of this server.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get serverSignOut;
+
+  /// Confirm: sign a device out of a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out “{device}”?'**
+  String serverSignOutTitle(String device);
+
+  /// Confirm body: what signing a device out does.
+  ///
+  /// In en, this message translates to:
+  /// **'It stops syncing with this server until it joins again with a code. Nothing on the server is deleted.'**
+  String get serverSignOutBody;
+
+  /// Server window: how many of the devices one person may use are in use.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {max} devices in use'**
+  String serverDevicesUsed(int used, int max);
+
+  /// Server window, admin: choice of how many devices one person may use.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} per person'**
+  String serverDevicesEach(int count);
+
+  /// Tooltip on the devices-per-person choice.
+  ///
+  /// In en, this message translates to:
+  /// **'How many devices each person can use. Lowering it signs nobody out.'**
+  String get serverDevicesMaxTip;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

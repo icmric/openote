@@ -1964,5 +1964,14 @@
   "serverRoleLead": "负责人",
   "serverRoleMember": "成员",
   "serverRoleOwner": "所有者",
-  "serverRoleGuest": "与你共享"
+  "serverRoleGuest": "与你共享",
+  "serverYourDevices": "你的设备",
+  "serverThisDevice": "此设备",
+  "serverLastSeen": "上次使用：{date}",
+  "serverSignOut": "退出登录",
+  "serverSignOutTitle": "让“{device}”退出登录？",
+  "serverSignOutBody": "它将停止与此服务器同步，直到再次用代码加入。服务器上的内容不会被删除。",
+  "serverDevicesUsed": "已使用 {used}/{max} 台设备",
+  "serverDevicesEach": "每人 {count} 台",
+  "serverDevicesMaxTip": "每人可使用的设备数量。调低不会让任何人退出登录。"
 }

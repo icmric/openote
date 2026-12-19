@@ -7383,4 +7383,39 @@ class LZh extends L {
 
   @override
   String get serverRoleGuest => '与你共享';
+
+  @override
+  String get serverYourDevices => '你的设备';
+
+  @override
+  String get serverThisDevice => '此设备';
+
+  @override
+  String serverLastSeen(String date) {
+    return '上次使用：$date';
+  }
+
+  @override
+  String get serverSignOut => '退出登录';
+
+  @override
+  String serverSignOutTitle(String device) {
+    return '让“$device”退出登录？';
+  }
+
+  @override
+  String get serverSignOutBody => '它将停止与此服务器同步，直到再次用代码加入。服务器上的内容不会被删除。';
+
+  @override
+  String serverDevicesUsed(int used, int max) {
+    return '已使用 $used/$max 台设备';
+  }
+
+  @override
+  String serverDevicesEach(int count) {
+    return '每人 $count 台';
+  }
+
+  @override
+  String get serverDevicesMaxTip => '每人可使用的设备数量。调低不会让任何人退出登录。';
 }

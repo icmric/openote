@@ -7824,4 +7824,41 @@ class LFr extends L {
 
   @override
   String get serverRoleGuest => 'Partagé avec toi';
+
+  @override
+  String get serverYourDevices => 'Tes appareils';
+
+  @override
+  String get serverThisDevice => 'Cet appareil';
+
+  @override
+  String serverLastSeen(String date) {
+    return 'Utilisé pour la dernière fois le $date';
+  }
+
+  @override
+  String get serverSignOut => 'Déconnecter';
+
+  @override
+  String serverSignOutTitle(String device) {
+    return 'Déconnecter « $device » ?';
+  }
+
+  @override
+  String get serverSignOutBody =>
+      'Il ne se synchronise plus avec ce serveur jusqu’à ce qu’il le rejoigne avec un code. Rien n’est supprimé sur le serveur.';
+
+  @override
+  String serverDevicesUsed(int used, int max) {
+    return '$used appareils utilisés sur $max';
+  }
+
+  @override
+  String serverDevicesEach(int count) {
+    return '$count par personne';
+  }
+
+  @override
+  String get serverDevicesMaxTip =>
+      'Combien d’appareils chaque personne peut utiliser. Baisser ce nombre ne déconnecte personne.';
 }

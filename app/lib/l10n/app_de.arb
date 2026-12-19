@@ -1964,5 +1964,14 @@
   "serverRoleLead": "Inhaber",
   "serverRoleMember": "Mitglied",
   "serverRoleOwner": "Inhaber",
-  "serverRoleGuest": "Mit dir geteilt"
+  "serverRoleGuest": "Mit dir geteilt",
+  "serverYourDevices": "Deine Geräte",
+  "serverThisDevice": "Dieses Gerät",
+  "serverLastSeen": "Zuletzt verwendet am {date}",
+  "serverSignOut": "Abmelden",
+  "serverSignOutTitle": "„{device}“ abmelden?",
+  "serverSignOutBody": "Es synchronisiert nicht mehr mit diesem Server, bis es mit einem Code wieder beitritt. Auf dem Server wird nichts gelöscht.",
+  "serverDevicesUsed": "{used} von {max} Geräten in Verwendung",
+  "serverDevicesEach": "{count} pro Person",
+  "serverDevicesMaxTip": "Wie viele Geräte jede Person nutzen kann. Ein niedrigerer Wert meldet niemanden ab."
 }

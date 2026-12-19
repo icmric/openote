@@ -1964,5 +1964,14 @@
   "serverRoleLead": "Responsable",
   "serverRoleMember": "Membre",
   "serverRoleOwner": "Propriétaire",
-  "serverRoleGuest": "Partagé avec toi"
+  "serverRoleGuest": "Partagé avec toi",
+  "serverYourDevices": "Tes appareils",
+  "serverThisDevice": "Cet appareil",
+  "serverLastSeen": "Utilisé pour la dernière fois le {date}",
+  "serverSignOut": "Déconnecter",
+  "serverSignOutTitle": "Déconnecter « {device} » ?",
+  "serverSignOutBody": "Il ne se synchronise plus avec ce serveur jusqu’à ce qu’il le rejoigne avec un code. Rien n’est supprimé sur le serveur.",
+  "serverDevicesUsed": "{used} appareils utilisés sur {max}",
+  "serverDevicesEach": "{count} par personne",
+  "serverDevicesMaxTip": "Combien d’appareils chaque personne peut utiliser. Baisser ce nombre ne déconnecte personne."
 }
