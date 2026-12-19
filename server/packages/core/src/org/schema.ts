@@ -282,4 +282,8 @@ CREATE TABLE server_update (
   next_check INTEGER
 );
 `,
+  /* 6: a notebook anyone on the server can find (owner, 19 Dec 2026). Its "discover code" is an
+     ordinary notebook code that is never shown and only used through POST /notebooks/:id/join. */ `-- additive
+ALTER TABLE code ADD COLUMN discover INTEGER NOT NULL DEFAULT 0;
+`,
 ];

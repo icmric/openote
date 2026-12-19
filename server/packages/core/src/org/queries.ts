@@ -41,8 +41,13 @@ export const Q = {
 
   // Codes
   codeInsert: "INSERT INTO code (id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
-  codeActiveForNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND notebook_id = ? AND level = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
-  codesOfNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND notebook_id = ? AND state IN ('active','paused') ORDER BY level",
+  codeActiveForNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND level = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
+  codesOfNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND state IN ('active','paused') ORDER BY level",
+  // A notebook anyone on the server can find (migration 6).
+  codeDiscoverOf: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 1 AND notebook_id = ? AND state = 'active' ORDER BY created_at DESC LIMIT 1",
+  codeMarkDiscover: 'UPDATE code SET discover = 1 WHERE id = ?',
+  codesDiscoverEnd: "UPDATE code SET state = 'replaced' WHERE scope = 'notebook' AND discover = 1 AND notebook_id = ? AND state IN ('active','paused')",
+  discoverList: "SELECT c.id AS code_id, c.level, c.mode, n.id, n.title, n.owner_id FROM code c JOIN notebook n ON n.id = c.notebook_id WHERE c.scope = 'notebook' AND c.discover = 1 AND c.state = 'active' AND n.state = 'active' ORDER BY n.title COLLATE NOCASE",
   codesOfNotebookEnd: "UPDATE code SET state = 'replaced' WHERE scope = 'notebook' AND notebook_id = ? AND state IN ('active','paused')",
   codeByShort: 'SELECT * FROM code WHERE short = ?',
   codeByTokenHash: 'SELECT * FROM code WHERE token_hash = ?',
@@ -58,6 +63,7 @@ export const Q = {
   joinInsert: 'INSERT INTO join_request (id, code_id, device_id, public_key, box_key, name, member_id, email, as_person, replaces_device, platform, app_version, state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   joinGet: 'SELECT * FROM join_request WHERE id = ?',
   joinLatestForDevice: 'SELECT * FROM join_request WHERE device_id = ? ORDER BY created_at DESC LIMIT 1',
+  joinPendingForPersonAndCode: "SELECT * FROM join_request WHERE as_person = ? AND code_id = ? AND state = 'pending'",
   joinPendingForDeviceAndCode: "SELECT * FROM join_request WHERE device_id = ? AND code_id = ? AND state = 'pending'",
   joinDecide: "UPDATE join_request SET state = ?, decided_by = ?, decided_at = ? WHERE id = ? AND state = 'pending'",
   joinPendingList: "SELECT j.*, c.scope AS code_scope, c.space_id AS code_space, c.notebook_id AS code_notebook, c.level AS code_level FROM join_request j JOIN code c ON c.id = j.code_id WHERE j.state = 'pending' AND j.created_at > ? AND c.scope IN ('staff','space','notebook') ORDER BY j.created_at",

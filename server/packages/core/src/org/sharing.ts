@@ -11,6 +11,7 @@ import type { CodeRow, PersonRow } from './rows.js';
 import { touch, type NotebookRow } from './access.js';
 import { makeCode } from './identity.js';
 import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
+import { discoverOf } from './discover.js';
 
 const PENDING_WINDOW_MS = 14 * 86_400_000;
 
@@ -53,6 +54,8 @@ export function sharing(a: OrgActor, call: Call, id: string): Response {
     codes: sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map((c) => codeOut(a, c, null)),
     people: peopleOf(a, nb),
     requests: sql.all<PendingRow>(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
+    // Private (null) or how anyone on the server can join it (14 §3.5).
+    discover: discoverOf(a, nb.id),
   });
 }
 

@@ -240,3 +240,84 @@ describe('who adds notebooks to a "Just me" server (owner, 19 Dec 2026)', () => 
     expect(SETTINGS['personal.othersMayAdd']).toEqual({ school: true, business: true, personal: false });
   });
 });
+
+describe('private or discoverable notebooks (owner, 19 Dec 2026; 14 §3.5)', () => {
+  async function withKim() {
+    const e = await eric();
+    const c = await e.code('read', 'open');
+    const { d: kim } = await e.ask(c.short, 'Kim');
+    expect((await kim.signIn()).status).toBe(200);
+    const second = crypto.randomUUID();
+    e.s.clock.advance(1);
+    expect((await e.admin.req('POST', '/api/v1/notebooks', { id: second, title: 'Holidays', kind: 'personal' })).status).toBe(201);
+    const as = async (dev: typeof kim, method: string, path: string, body?: unknown) => {
+      e.s.clock.advance(1);
+      return j(await dev.req(method, path, body));
+    };
+    return { ...e, kim, second, as };
+  }
+
+  it('a new notebook is private: nobody else sees it, or can join it', async () => {
+    const { kim, admin, second, as } = await withKim();
+    expect((await as(kim, 'GET', '/api/v1/discover')).body.items).toEqual([]);
+    expect((await as(kim, 'POST', `/api/v1/notebooks/${second}/join`, {})).status).toBe(404);
+    expect((await as(admin, 'GET', `/api/v1/notebooks/${second}/sharing`)).body.discover).toBe(null);
+  });
+
+  it('discoverable, asking the owner: listed, the person waits, the owner lets them in', async () => {
+    const { s, kim, admin, second, as } = await withKim();
+    const put = await as(admin, 'PUT', `/api/v1/notebooks/${second}/discover`, { discoverable: true, level: 'write', mode: 'approve' });
+    expect(put.body.discover).toEqual({ level: 'write', mode: 'approve' });
+    const shared = await as(admin, 'GET', `/api/v1/notebooks/${second}/sharing`);
+    expect(validate('management', 'sharing', shared.body)).toEqual([]);
+    // The discover code is never shown as a share code.
+    expect(shared.body.codes).toEqual([]);
+
+    const list = await as(kim, 'GET', '/api/v1/discover');
+    expect(list.body.items).toEqual([{ id: second, title: 'Holidays', owner: 'Eric', level: 'write', mode: 'approve', have: null, waiting: false }]);
+    const asked = await as(kim, 'POST', `/api/v1/notebooks/${second}/join`, {});
+    expect(asked.status).toBe(201);
+    expect(asked.body.state).toBe('pending');
+    expect((await as(kim, 'GET', '/api/v1/discover')).body.items[0].waiting).toBe(true);
+    // Asking twice is the same request.
+    expect((await as(kim, 'POST', `/api/v1/notebooks/${second}/join`, {})).body.request).toBe(asked.body.request);
+
+    const reqs = await as(admin, 'GET', `/api/v1/notebooks/${second}/sharing`);
+    expect(reqs.body.requests.map((r: { name: string }) => r.name)).toEqual(['Kim']);
+    expect((await as(admin, 'POST', `/api/v1/org/requests/${asked.body.request}/approve`, {})).status).toBe(200);
+    expect(s.accessCopy(second).people[kim.person!.id]).toBe('write');
+    const after = await as(kim, 'GET', '/api/v1/discover');
+    expect(after.body.items[0]).toMatchObject({ have: 'write', waiting: false });
+    expect((await as(kim, 'POST', `/api/v1/notebooks/${second}/join`, {})).body.error).toBe('already_member');
+  });
+
+  it('discoverable and open: anyone on the server is in at once', async () => {
+    const { s, kim, admin, second, as } = await withKim();
+    await as(admin, 'PUT', `/api/v1/notebooks/${second}/discover`, { discoverable: true, level: 'read', mode: 'open' });
+    const r = await as(kim, 'POST', `/api/v1/notebooks/${second}/join`, {});
+    expect(r.body.state).toBe('approved');
+    expect(s.accessCopy(second).people[kim.person!.id]).toBe('read');
+  });
+
+  it('back to private: no longer listed or joinable, and those in keep it', async () => {
+    const { s, kim, admin, second, as } = await withKim();
+    await as(admin, 'PUT', `/api/v1/notebooks/${second}/discover`, { discoverable: true, level: 'read', mode: 'open' });
+    await as(kim, 'POST', `/api/v1/notebooks/${second}/join`, {});
+    expect((await as(admin, 'PUT', `/api/v1/notebooks/${second}/discover`, { discoverable: false })).body.discover).toBe(null);
+    expect((await as(kim, 'GET', '/api/v1/discover')).body.items).toEqual([]);
+    expect(s.accessCopy(second).people[kim.person!.id]).toBe('read');
+  });
+
+  it('only the notebook’s manager changes it, and its code cannot be typed or linked', async () => {
+    const { s, kim, admin, second, as } = await withKim();
+    expect((await as(kim, 'PUT', `/api/v1/notebooks/${second}/discover`, { discoverable: true })).status).toBe(404);
+    await as(admin, 'PUT', `/api/v1/notebooks/${second}/discover`, { discoverable: true, level: 'read', mode: 'open' });
+    const row = s.sqlOf('org', 'org').one<{ short: string }>("SELECT short FROM code WHERE discover = 1 AND state = 'active'");
+    expect(row).toBeTruthy();
+    const look = await s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: row!.short }) });
+    expect(look.status).toBe(404);
+    // Stop sharing ends it too.
+    await as(admin, 'POST', `/api/v1/notebooks/${second}/stop-sharing`, {});
+    expect((await as(kim, 'GET', '/api/v1/discover')).body.items).toEqual([]);
+  });
+});

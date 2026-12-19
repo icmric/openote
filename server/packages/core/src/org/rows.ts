@@ -42,6 +42,8 @@ export interface CodeRow extends R {
   expires_at: number | null;
   created_by: string;
   created_at: number;
+  /** 1 for a notebook's discover code (migration 6): never shown, never typed. */
+  discover: number;
 }
 
 export interface JoinRow extends R {

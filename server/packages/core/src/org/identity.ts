@@ -97,7 +97,9 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
     const raw = fromB64url(req.token);
     if (raw && raw.length === 32) code = a.env.sql.one<CodeRow>(Q.codeByTokenHash, await sha256(req.token));
   }
-  if (!code) {
+  // A discover code is used only by people already on the server (POST /notebooks/:id/join), so
+  // typed or linked it does not exist.
+  if (!code || code.discover === 1) {
     a.rate('lookup', call.ip, 'hit');
     fail('not_found', 'no such code');
   }
