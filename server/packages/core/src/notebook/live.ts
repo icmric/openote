@@ -214,8 +214,15 @@ function hello(a: NotebookActor, s: LiveSocket, c: Caller, at: Attachment, m: { 
   }
 }
 
+/** Where in the box (`bx`, `by`, caret height `h`) or on the page (`px`, `py`), in page units: optional (17 Dec 2026). */
+const PLACE_KEYS = ['bx', 'by', 'h', 'px', 'py'] as const;
+
 function here(a: NotebookActor, s: LiveSocket, c: Caller, at: Attachment, m: Record<string, unknown>): void {
-  const mine = { t: 'here', page: m.page, box: m.box, x: m.x, y: m.y, sharing: m.sharing };
+  const mine: Record<string, unknown> = { t: 'here', page: m.page, box: m.box, x: m.x, y: m.y, sharing: m.sharing };
+  for (const k of PLACE_KEYS) if (typeof m[k] === 'number') mine[k] = m[k];
+  // The name, so a device that came after the welcome is named too; only those allowed to see it get it.
+  const name = a.env.sql.one<{ name: string }>(Q.accessOfDevice, c.device)?.name;
+  if (name) mine.name = name;
   const first = at.here === null;
   s.attach({ ...at, here: mine });
   for (const o of a.env.live!.sockets()) {

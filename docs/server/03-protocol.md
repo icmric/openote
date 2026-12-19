@@ -317,6 +317,10 @@ presence (04 §4).
 | `{"t":"gone","device":"…"}` | server → app | Closed cleanly, or 30 seconds without a word |
 | `{"t":"follow", …}` / `{"t":"bring", …}` | both | Reserved for Follow me and Bring everyone here (plan §6.6) |
 
+Optional, in page units: `bx`, `by` and `h` place a caret inside `box`; `px` and `py` place a
+pointer on the page when there is no box. The server passes them on with the person's `name`,
+so a device that arrived after the welcome is named too (spec 15 §10, 17 Dec 2026).
+
 `box` lets a device warn before deleting a box someone else is typing in (sync-core-progress, S4
 follow-up). Presence never decides anything; the sync rules keep content safe without it.
 

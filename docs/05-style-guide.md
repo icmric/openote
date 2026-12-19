@@ -240,7 +240,7 @@ colour: ask first and add it here.
 | **Danger red** | destructive actions and the confirmation of one, errors, the *Delete* row at the end of a menu | decoration, "important", anything that is not about loss or failure |
 | **Success green** | saved, synced, a tick that something worked | buttons, decoration |
 | **Warning** / **Info** | reversible caution / neutral information. Warning is `context.surfaces.warning` (1 Dec); Info is not yet in code: add to `tokens.dart` at first use | buttons |
-| **Section colours** (the eight) | a section's or notebook's own mark, chosen by the person | button or chrome colour; they label content, they do not style the app |
+| **Section colours** (the eight) | a section's or notebook's own mark, chosen by the person; another person's caret, pointer and name tag on a shared page (§7m) | button or chrome colour; they label content, they do not style the app |
 | **Paper / night surfaces** (§3.7) | regions, by role | text, or a status |
 | **Graphite / moon text** | body, secondary and disabled text by role | a data colour |
 
@@ -1156,6 +1156,35 @@ shared file, `site/guides/guides.css`, and load nothing from another site.
 - **Warnings** use the brass left rule, as on the home page. **Next** links one or two guides.
 
 Writing follows §11.3, and a guide reads in under two minutes.
+
+## 7m. Other people on the page *(added 19 December — normative)*
+
+On a server notebook, everyone else on the same page shows where they are,
+live, the way Eric expected after trying a real server (17 December): *"it
+doesnt show the other persons cursor or caret at all"*. Nothing is shown on a
+notebook that is not on a server, or to a person the server does not let see
+the other (docs/server/04 §4).
+
+- **One colour per person**: one of the eight section hues (§3.9), picked
+  from the person's name, so it is the same on every device and every page.
+  In a big class two people can share one; the name tag tells them apart.
+- **Writing in a box**: a caret in their colour, 2 px wide and the height of
+  their line, where their caret is in the box. It follows the box if the box
+  moves.
+- **Not writing**: a small pointer arrow in their colour, outlined in the
+  page colour so it reads on any page, where their pointer is.
+- **Name tag**: the person's name in `caption`, weight 600, in the page colour
+  on a fill of their colour, 4 px by 1 px padding, radius 3 (a rounded
+  rectangle, not a pill). Over the top of a caret, or below and to the right
+  of a pointer. It shows while they move and fades 3 seconds after they keep
+  still, so it never sits on the words for long; the caret or pointer stays.
+- Drawn over the page at screen size, so a caret and a tag stay the same
+  size at any zoom. They take no clicks.
+- Someone who leaves the page, closes the notebook or goes quiet for 30
+  seconds disappears. Their own other devices show too, with their name.
+
+Nothing else: no list of who is here, no colour on boxes, no follow mode yet
+(spec 15 reserves *Follow me* and *Bring everyone here*).
 
 ## 8. Canvas interaction guidelines
 

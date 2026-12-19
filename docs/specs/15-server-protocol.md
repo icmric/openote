@@ -480,8 +480,11 @@ Only on WebSockets opened with `live: true`. Never stored.
 
 - Client: `{"t": "here", "page": "<page id>", "box": "<block id>" | null, "x": 0.42, "y": 0.18,
   "sharing": true}`. `x` and `y` are 0 to 1 across the page. At most 10 a second while moving, none
-  while still, a repeat every 10 to 15 seconds.
-- Server: the same with `device` added, sent only to devices whose person may see this person's
+  while still, a repeat every 10 to 15 seconds. Optional, in page units (17 Dec 2026): where the
+  caret is in the box, `bx` and `by` from the box's top-left with the line's height `h`, or, with no
+  box, where the pointer is on the page, `px` and `py`. A page's size differs a little between
+  devices, so these place a caret or pointer exactly where `x` and `y` only come close.
+- Server: the same with `device` added, and `name`, the person's name, when it knows it, sent only to devices whose person may see this person's
   presence ([server design 04 §4](../server/04-permissions.md)), coalesced to the latest per device.
 - `gone` after a clean close, or 30 seconds without a `here` or a frame from that device.
 - *Reserved:* `follow`, `bring` (Follow me, Bring everyone here).

@@ -80,6 +80,7 @@ import 'package:openote/ui/settings_dialog.dart';
 import 'package:openote/ui/ui_scale_host.dart';
 
 import 'support/sqlite.dart';
+import 'package:openote/sync/server_presence.dart';
 
 final bool _enabled = Platform.environment['ONOTE_SCREENSHOTS'] == '1';
 
@@ -254,6 +255,40 @@ void main() {
     final app = await seed(tester);
     arrange?.call(app);
     await shot(tester, app, brightness, name, appearance: appearance);
+  }
+
+  // **Other people on the page** (style guide §7m): Ann writing in the first
+  // box and Ben's pointer, both just moved, so both tags show.
+  for (final b in Brightness.values) {
+    testWidgets('presence ${b.name}', (t) async {
+      await run(t, 'presence_${b.name}', brightness: b, arrange: (app) {
+        final box = app.blocks.first;
+        final page = app.pageId!;
+        final now = DateTime.now();
+        app.debugOthersOnPage = [
+          Presence(
+              device: 'ann',
+              name: 'Ann Lee',
+              page: page,
+              box: box.id,
+              x: 0,
+              y: 0,
+              bx: 236,
+              by: 58,
+              h: 21,
+              at: now.add(const Duration(minutes: 1))),
+          Presence(
+              device: 'ben',
+              name: 'Ben Carter',
+              page: page,
+              x: 0,
+              y: 0,
+              px: 640,
+              py: 330,
+              at: now.add(const Duration(minutes: 1))),
+        ];
+      });
+    });
   }
 
   // **Classes in the sidebar** (docs/server/19, owner 5 December): a student

@@ -13,6 +13,7 @@ import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/server_bridge.dart';
 import 'package:openote/sync/server_client.dart';
 import 'package:openote/sync/server_inbox.dart';
+import 'package:openote/sync/server_presence.dart';
 import 'package:openote/sync/server_wire.dart';
 
 const _nb = '0198f3c2-0000-7000-8000-00000000b001';
@@ -98,7 +99,11 @@ class _FakeServer implements ServerLink {
     return ch;
   }
 
+  final List<Map<String, dynamic>> heres = [];
+  List<Map<String, dynamic>> people = [];
+
   void onText(_Channel ch, Map<String, dynamic> m) {
+    if (m['t'] == 'here') heres.add(m);
     if (m['t'] != 'hello') return;
     hellos.add(m);
     if (updating) {
@@ -124,7 +129,7 @@ class _FakeServer implements ServerLink {
           if (carryOn) 'carryOn': true,
         }
       ],
-      'people': [],
+      'people': people,
     });
     for (final f in catchUp) {
       ch.deliver(f.header, f.body);
@@ -229,7 +234,7 @@ void main() {
     server.catchUp = [_batch(1, _ann, 1, 3), _batch(2, _ann, 4, 4)];
     final b = make();
     await b.pull();
-    expect(server.hellos.single, {'t': 'hello', 'have': 0, 'epoch': null, 'live': false});
+    expect(server.hellos.single, {'t': 'hello', 'have': 0, 'epoch': null, 'live': true});
     expect([for (final o in store().readDevice(_ann)) o.seq], [1, 2, 3, 4]);
     expect(arrived, greaterThanOrEqualTo(1));
     expect(b.linkState, ServerLinkState.connected);
@@ -323,6 +328,79 @@ void main() {
     // Half a second after the first push, not the server's tenth.
     expect(sw.elapsedMilliseconds, greaterThan(ServerBridge.kFastestSend - 150));
     expect(ServerBridge.kFastestSend, 500);
+  });
+
+  test('presence: it asks for it, names people from the welcome, and drops '
+      'them when they go or the connection does', () async {
+    const page = '0198f3c2-0000-7000-8000-0000000000a1';
+    const box = '0198f3c2-0000-7000-8000-0000000000b1';
+    server.people = [
+      {'device': _ann, 'name': 'Ann', 'role': 'member'}
+    ];
+    var ticks = 0;
+    final b = ServerBridge(
+      link: server,
+      notebook: _nb,
+      logDirPath: dir.path,
+      serverDevice: _me,
+      ownDevice: () => _me,
+      onPresence: () => ticks++,
+      wait: (_, __) => const Duration(milliseconds: 1),
+    );
+    bridge = b;
+    await b.pull();
+    expect(server.hellos.single['live'], isTrue);
+    final ch = server.channels.single;
+
+    // An older server's here: no name of its own, so the welcome's.
+    ch.deliver({
+      't': 'here', 'device': _ann, 'page': page, 'box': box, 'x': 0.2,
+      'y': 0.4, 'sharing': true, 'bx': 12.5, 'by': 20, 'h': 18,
+    });
+    await _until(() => b.others.isNotEmpty);
+    final ann = b.others[_ann]!;
+    expect(ann.name, 'Ann');
+    expect(ann.isCaret, isTrue);
+    expect([ann.bx, ann.by, ann.h], [12.5, 20, 18]);
+    // Its own device echoed back is never shown.
+    ch.deliver({
+      't': 'here', 'device': _me, 'page': page, 'box': null, 'x': 0,
+      'y': 0, 'sharing': true,
+    });
+    // A repeat in the same place keeps the time it last moved.
+    final at = ann.at;
+    await Future<void>.delayed(const Duration(milliseconds: 5)); // sleep-ok: so a new time would differ
+    ch.deliver({
+      't': 'here', 'device': _ann, 'page': page, 'box': box, 'x': 0.2,
+      'y': 0.4, 'sharing': true, 'bx': 12.5, 'by': 20, 'h': 18,
+    });
+    await _until(() => ticks >= 2);
+    expect(b.others.keys, [_ann]);
+    expect(b.others[_ann]!.at, at);
+
+    ch.deliver({'t': 'gone', 'device': _ann});
+    await _until(() => b.others.isEmpty);
+
+    ch.deliver({
+      't': 'here', 'device': _ann, 'page': page, 'box': null, 'x': 0.5,
+      'y': 0.5, 'sharing': true, 'px': 300, 'py': 120, 'name': 'Ann Lee',
+    });
+    await _until(() => b.others.isNotEmpty);
+    expect(b.others[_ann]!.name, 'Ann Lee');
+    await b.stop();
+    expect(b.others, isEmpty);
+  });
+
+  test('presence: where this device is goes up once it is welcomed', () async {
+    const page = '0198f3c2-0000-7000-8000-0000000000a1';
+    final b = make();
+    b.here(const HereNow(page: page, x: 0.25, y: 0.5, px: 100.04, py: 50));
+    await b.pull();
+    await _until(() => server.heres.isNotEmpty);
+    expect(server.heres.single, {
+      't': 'here', 'page': page, 'box': null, 'x': 0.25, 'y': 0.5,
+      'sharing': true, 'px': 100.0, 'py': 50.0,
+    });
   });
 
   test('the server holding more of our log than we have: nothing is sent',

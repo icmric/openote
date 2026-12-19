@@ -34,6 +34,7 @@ import 'page_title_view.dart';
 import 'portal_view.dart';
 import '../ui/toast.dart';
 import '../ui/keyboard_map.dart' show keysIn;
+import 'presence_layer.dart';
 
 /// The page canvas (CANVAS-1 v0.3): an auto-growing page surface on a neutral
 /// backdrop. Select-mode input model (style guide §8):
@@ -2181,6 +2182,11 @@ class _PageCanvasState extends State<PageCanvas> {
                       ),
                     ),
                   ),
+                // Other people's carets and pointers on a server notebook
+                // (style guide §7m), over the page and under the marquee.
+                Positioned.fill(
+                  child: PresenceLayer(app: app, controller: controller),
+                ),
                 // Marquee + selected-ink outlines (screen-space overlay)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -2584,7 +2590,11 @@ class _PageCanvasState extends State<PageCanvas> {
         // exit event; the region that sets the cursor is the one that knows
         // when the pointer has left.
         onEnter: (e) => controller.pointer = e.localPosition,
-        onHover: (e) => controller.pointer = e.localPosition,
+        onHover: (e) {
+          controller.pointer = e.localPosition;
+          // Where other people see this person's pointer (§7m).
+          app.notePointer(controller.screenToPage(e.localPosition));
+        },
         onExit: (_) {
           controller.pointer = null;
           _noteEraser(null);

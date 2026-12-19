@@ -512,6 +512,31 @@
         },
         "sharing": {
           "type": "boolean"
+        },
+        "bx": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "by": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "px": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "py": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
         }
       },
       "required": [
@@ -557,6 +582,34 @@
         },
         "sharing": {
           "type": "boolean"
+        },
+        "bx": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "by": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "px": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "py": {
+          "type": "number",
+          "minimum": -100000,
+          "maximum": 100000
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "name": {
+          "$ref": "common.schema.json#/$defs/name"
         }
       },
       "required": [

@@ -94,6 +94,7 @@ import '../sync/server_client.dart'
     show ServerProblem, ServerSession, reconnectWait;
 import '../sync/server_import.dart';
 import '../sync/server_inbox.dart' show ServerNotebookState;
+import '../sync/server_presence.dart' show HereNow, Presence;
 import '../sync/server_sharing.dart';
 import '../sync/server_wire.dart' show serverOrigin;
 import '../sync/folder_publish.dart';
@@ -1661,6 +1662,9 @@ class AppState extends ChangeNotifier
         if (_disposed) return;
         _invalidateSyncStatus();
         notifyListeners();
+      },
+      onPresence: () {
+        if (!_disposed) presenceTick.value++;
       },
       holdOwnLog: () => _holdOwnLog(nb),
       releaseOwnLog: (seq) => _releaseOwnLog(nb, seq),
@@ -15949,6 +15953,77 @@ class AppState extends ChangeNotifier
     return count;
   }
 
+  // ── Other people on the page (spec 15 §10, style guide §7m) ─────────────
+
+  /// Ticks when someone else moves, arrives or leaves on a server notebook.
+  /// The page's presence layer listens to it, so a pointer moving repaints
+  /// that layer and nothing else.
+  final ValueNotifier<int> presenceTick = ValueNotifier(0);
+
+  /// For the screenshots: people on the page without a server.
+  @visibleForTesting
+  List<Presence>? debugOthersOnPage;
+
+  /// Everyone else on the open page of the open notebook.
+  List<Presence> othersOnPage() {
+    final debug = debugOthersOnPage;
+    if (debug != null) return debug;
+    final nb = notebookId, page = pageId;
+    if (nb == null || page == null) return const [];
+    final b = _serverBridges[nb];
+    if (b == null) return const [];
+    return [
+      for (final p in b.others.values)
+        if (p.page == page) p
+    ];
+  }
+
+  /// Where this device is, sent to the open notebook's server, if it has one.
+  void _reportHere({String? box, double? bx, double? by, double? h,
+      required Offset at}) {
+    final nb = notebookId, page = pageId;
+    if (nb == null || page == null || !isServerNotebook(nb)) return;
+    final b = _serverBridges[nb];
+    if (b == null) return;
+    final size = canvas.pageSize;
+    final w = size == null || size.width <= 0 ? 1.0 : size.width;
+    final hh = size == null || size.height <= 0 ? 1.0 : size.height;
+    b.here(HereNow(
+      page: page,
+      box: box,
+      x: at.dx / w,
+      y: at.dy / hh,
+      bx: bx,
+      by: by,
+      h: h,
+      px: box == null ? at.dx : null,
+      py: box == null ? at.dy : null,
+    ));
+  }
+
+  /// The caret, at [global] on screen, in the box being edited.
+  void _reportCaret(Rect global) {
+    final id = editingBlockId;
+    final origin = canvas.viewportOrigin?.call();
+    if (id == null || origin == null) return;
+    final b = blocks.where((b) => b.id == id).firstOrNull;
+    if (b == null) return;
+    final top = canvas.screenToPage(global.topLeft - origin);
+    _reportHere(
+        box: id,
+        bx: top.dx - b.x,
+        by: top.dy - b.y,
+        h: global.height / canvas.scale,
+        at: top);
+  }
+
+  /// The pointer moved over the page, at [pagePos] in page units. While a
+  /// box is being written in, the caret says where this person is instead.
+  void notePointer(Offset pagePos) {
+    if (editingBlockId != null) return;
+    _reportHere(at: pagePos);
+  }
+
   /// Keep the caret in sight while somebody writes.
   ///
   /// Called on every keystroke and every caret move, so it does as little as
@@ -15967,6 +16042,9 @@ class AppState extends ChangeNotifier
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _caretRevealScheduled = false;
       final r = activeSession?.caretRectGlobal();
+      // Where other people see this caret: read against the view it was
+      // drawn in, before the reveal below may move that view.
+      if (r != null) _reportCaret(r);
       if (r != null) canvas.revealGlobalRect(r);
     });
   }
@@ -16506,6 +16584,7 @@ class AppState extends ChangeNotifier
   @override
   void dispose() {
     _disposed = true;
+    presenceTick.dispose();
     _folderPushTimer?.cancel();
     _folderTicker?.cancel();
     for (final b in _serverBridges.values) {

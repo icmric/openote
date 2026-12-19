@@ -111,6 +111,7 @@ live={
  "state":msg("state",{"state":c("notebookState")}),
  "logWithdrawn":msg("log.withdrawn",{"log":c("logId")}),
  "pace":msg("pace",{"sendEvery":{"type":"integer","minimum":500,"maximum":10000}}),
+ # 17 Dec 2026: optional bx, by, h, px, py (and name on hereDown) were added to live.schema.json by hand; msg() makes every key required.
  "hereUp":msg("here",{"page":c("uuid"),"box":{"anyOf":[c("uuid"),{"type":"null"}]},"x":{"type":"number","minimum":0,"maximum":1},"y":{"type":"number","minimum":0,"maximum":1},"sharing":{"type":"boolean"}}),
  "hereDown":msg("here",{"device":c("deviceId"),"page":c("uuid"),"box":{"anyOf":[c("uuid"),{"type":"null"}]},"x":{"type":"number","minimum":0,"maximum":1},"y":{"type":"number","minimum":0,"maximum":1},"sharing":{"type":"boolean"}}),
  "gone":msg("gone",{"device":c("deviceId")}),

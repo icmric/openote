@@ -176,7 +176,7 @@ describe('presence (spec §10)', () => {
     const here = { t: 'here', page: P1, box: null, x: 0.5, y: 0.25, sharing: true };
     s.json(here);
     const atTeacher = await t.next();
-    expect(atTeacher).toEqual({ ...here, device: sam.id });
+    expect(atTeacher).toEqual({ ...here, device: sam.id, name: 'Sam Lee' });
     expect(validate('live', 'hereDown', atTeacher)).toEqual([]);
     // Kim has not written in Shared, nor has Sam: classmates do not see each other (04 §4).
     expect(await k.quiet()).toBe(true);
@@ -198,6 +198,22 @@ describe('presence (spec §10)', () => {
     server.clock.advance(15_000);
     await server.runAlarms();
     expect(await t.next()).toEqual({ t: 'gone', device: sam.id });
+  });
+
+  it('a caret in a box and a pointer on the page are passed on in page units', async () => {
+    const { student, teacher } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const s = (await joined(sam, part, 0, true)).c;
+    const t = (await joined(teacher, part, 0, true)).c;
+    const caret = { t: 'here', page: P1, box: P9, x: 0.2, y: 0.3, sharing: true, bx: 41.5, by: 22, h: 19 };
+    s.json(caret);
+    const got = await t.next();
+    expect(got).toEqual({ ...caret, device: sam.id, name: 'Sam Lee' });
+    expect(validate('live', 'hereDown', got)).toEqual([]);
+    // A pointer with no box gives its place on the page.
+    s.json({ t: 'here', page: P1, box: null, x: 0.2, y: 0.3, sharing: true, px: 300, py: 120 });
+    expect(await t.next()).toEqual({ t: 'here', page: P1, box: null, x: 0.2, y: 0.3, sharing: true, px: 300, py: 120, device: sam.id, name: 'Sam Lee' });
   });
 
   it('someone joining sees who is already here', async () => {

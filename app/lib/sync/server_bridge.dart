@@ -27,6 +27,7 @@ import 'server_account.dart';
 import 'server_client.dart';
 import 'server_inbox.dart';
 import 'server_wire.dart';
+import 'server_presence.dart';
 
 /// What the bridge needs from a server: [ServerAccount] and its client in the
 /// app, a fake in tests.
@@ -131,6 +132,7 @@ class ServerBridge implements NotebookBridge {
     required this.ownDevice,
     this.onArrived,
     this.onChanged,
+    this.onPresence,
     this.holdOwnLog,
     this.releaseOwnLog,
     @visibleForTesting Duration Function(int attempt, int? retryAfter)? wait,
@@ -157,6 +159,37 @@ class ServerBridge implements NotebookBridge {
 
   /// The connection's state or [problem] changed.
   final void Function()? onChanged;
+
+  /// Someone else moved, arrived or left ([others]).
+  final void Function()? onPresence;
+
+  /// Everyone else on this notebook now, by device (spec 15 §10). Only what
+  /// the server lets this person see; never stored.
+  Map<String, Presence> get others => Map.unmodifiable(_others);
+  final Map<String, Presence> _others = {};
+
+  /// Names by device, from the welcome: a `here` from an older server has
+  /// no name of its own.
+  final Map<String, String> _names = {};
+
+  late final HereSender _here = HereSender((m) {
+    final ch = _ch;
+    if (ch == null || !_welcomed) return false;
+    ch.send(m);
+    return true;
+  });
+
+  /// This device is here now: sent at the pace the spec allows.
+  void here(HereNow now) => _here.here(now);
+
+  /// This device left the notebook's pages.
+  void away() => _here.away();
+
+  void _clearOthers() {
+    if (_others.isEmpty) return;
+    _others.clear();
+    onPresence?.call();
+  }
 
   /// Stop the app writing this device's log (no recorder open on it), so
   /// the server's imported copy can be written in as this device's own.
@@ -255,6 +288,8 @@ class ServerBridge implements NotebookBridge {
     _retryTimer?.cancel();
     await _ch?.close();
     _ch = null;
+    _here.away();
+    _clearOthers();
     if (_link != ServerLinkState.stopped) _set(ServerLinkState.idle);
   }
 
@@ -297,7 +332,8 @@ class ServerBridge implements NotebookBridge {
           't': 'hello',
           'have': state.have,
           'epoch': state.epoch,
-          'live': false,
+          // Presence: other people's carets and pointers (style guide §7m).
+          'live': true,
         });
         await for (final f in ch.messages) {
           final r = await _onMessage(f);
@@ -305,6 +341,7 @@ class ServerBridge implements NotebookBridge {
         }
         _adoptCutShort();
         _ch = null;
+        _clearOthers();
         _failPending();
         switch (ch.closeCode) {
           case 4401:
@@ -388,7 +425,15 @@ class ServerBridge implements NotebookBridge {
         _offlineTimer?.cancel();
         _set(ServerLinkState.connected);
         _caughtUp ??= Completer<void>();
+        _names
+          ..clear()
+          ..addAll({
+            for (final p in (h['people'] as List? ?? const []))
+              if (p is Map && p['device'] is String && p['name'] is String)
+                p['device'] as String: p['name'] as String
+          });
         _afterWelcome(r);
+        _here.connected();
       case 'batch':
         if (inbox.batch(f)) _wakeSoon();
       case 'segment':
@@ -428,6 +473,21 @@ class ServerBridge implements NotebookBridge {
         // app that is too old (that is `upgrade_required`).
         if (reason == 'update') return h['retryAfter'] as int? ?? 30;
         return h['retryAfter'] as int?;
+      case 'here':
+        final d = h['device'];
+        if (d is! String || d == serverDevice) break;
+        final now = DateTime.now();
+        final p = Presence.fromMessage(h, knownName: _names[d], now: now);
+        if (p == null) break;
+        final was = _others[d];
+        // A repeat in the same place is not a move: it keeps the time, so
+        // the name tag still fades (style guide §7m).
+        _others[d] = was != null && was.samePlace(p)
+            ? Presence.fromMessage(h, knownName: _names[d], now: was.at)!
+            : p;
+        onPresence?.call();
+      case 'gone':
+        if (_others.remove(h['device']) != null) onPresence?.call();
       case 'log.withdrawn':
         // Not acted on in this step (plan §5.8): nothing is deleted until the
         // erase flow and its rebuild are built and tested.
