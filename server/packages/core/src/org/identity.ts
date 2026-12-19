@@ -148,7 +148,16 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
     token,
     expires: exp,
     person: { id: person.id, name: person.name, role: person.role },
-    org: { id: org.id, name: org.name, kind: org.kind, timeZone: org.time_zone },
+    org: {
+      id: org.id,
+      name: org.name,
+      kind: org.kind,
+      timeZone: org.time_zone,
+      // Whether "Move to my server" may be offered to this person (14 §3.4; owner, 19 Dec 2026).
+      addNotebooks:
+        a.setting<boolean>('personal.allowed') &&
+        (org.kind !== 'personal' || person.role === 'admin' || a.setting<boolean>('personal.othersMayAdd')),
+    },
     devices: {
       max: a.setting<number>('devices.max'),
       mine: mine.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id })),

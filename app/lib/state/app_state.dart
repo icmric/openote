@@ -2061,10 +2061,14 @@ class AppState extends ChangeNotifier
   }
 
   /// The "Just me" servers this device belongs to, where a notebook can be
-  /// moved (docs/server/14 §3.4).
+  /// moved (docs/server/14 §3.4): only where this person may add notebooks
+  /// (the owner, or anyone once the owner allows it).
   List<ServerAccount> personalServers() => [
         for (final a in serverAccounts())
-          if (a.kind == 'personal' && a.state == JoinState.approved) a
+          if (a.kind == 'personal' &&
+              a.state == JoinState.approved &&
+              a.mayAddNotebooks)
+            a
       ];
 
   /// Whether notebook [nb] can be moved to a server: one kept on this device,

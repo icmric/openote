@@ -126,6 +126,7 @@ class ServerAccount {
         state = _joinState(j['state'] as String? ?? 'pending'),
         person = j['person'] as String?,
         role = j['role'] as String?,
+        addNotebooks = j['addNotebooks'] as bool?,
         moreRequest = j['moreRequest'] as String?,
         spaces = [
           for (final x in (j['spaces'] as List? ?? const []))
@@ -154,6 +155,13 @@ class ServerAccount {
   /// Null until this device has signed in once.
   String? role;
   bool get isAdmin => role == 'admin';
+
+  /// Whether this person may add notebooks of their own here, as the last
+  /// session said: on a Just me server, the owner, or anyone once the owner
+  /// allows it. Null from a server too old to say, which let everyone; the
+  /// server checks again either way.
+  bool? addNotebooks;
+  bool get mayAddNotebooks => addNotebooks ?? true;
 
   /// A request for one more class or notebook, made while already a member.
   /// It is answered on its own, and the membership stands whatever the answer.
@@ -191,6 +199,7 @@ class ServerAccount {
         'state': state.name,
         'person': person,
         if (role != null) 'role': role,
+        if (addNotebooks != null) 'addNotebooks': addNotebooks,
         if (moreRequest != null) 'moreRequest': moreRequest,
         if (spaces.isNotEmpty) 'spaces': spaces,
         if (waitingFor != null) 'waitingFor': waitingFor,
@@ -427,6 +436,7 @@ class ServerAccount {
     session = fresh;
     person = fresh.person['id'] as String? ?? person;
     role = fresh.person['role'] as String? ?? role;
+    addNotebooks = fresh.org['addNotebooks'] as bool? ?? addNotebooks;
     final n = fresh.org['name'];
     if (n is String && n.isNotEmpty) orgName = n;
     if (state != JoinState.approved) state = JoinState.approved;

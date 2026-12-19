@@ -173,6 +173,10 @@
             },
             "timeZone": {
               "$ref": "common.schema.json#/$defs/text"
+            },
+            "addNotebooks": {
+              "type": "boolean",
+              "description": "Whether this person may add notebooks of their own here (Just me: the owner, or anyone when the owner allows it)"
             }
           },
           "required": [
