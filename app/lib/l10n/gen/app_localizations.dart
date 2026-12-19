@@ -11854,6 +11854,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your latest changes aren’t on “{server}” yet, so the notebook wasn’t removed. Try again when you’re online.'**
   String nbdRefuseUnsentServer(String server);
+
+  /// A person's role on a School or Business server: administrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get serverRoleAdmin;
+
+  /// A person's role on a School server: teacher (staff).
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get serverRoleTeacher;
+
+  /// A person's role on a School server: student.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get serverRoleStudent;
+
+  /// A person's role on a Business server: owner of teams (staff).
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get serverRoleLead;
+
+  /// A person's role on a Business server: member.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get serverRoleMember;
+
+  /// On a Just me server: the person whose server it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get serverRoleOwner;
+
+  /// On a Just me server: someone the owner shared a notebook with.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with you'**
+  String get serverRoleGuest;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

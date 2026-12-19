@@ -7792,4 +7792,25 @@ class LDe extends L {
   String nbdRefuseUnsentServer(String server) {
     return 'Deine neuesten Änderungen sind noch nicht auf „$server“, daher wurde das Notizbuch nicht entfernt. Versuche es erneut, wenn du online bist.';
   }
+
+  @override
+  String get serverRoleAdmin => 'Admin';
+
+  @override
+  String get serverRoleTeacher => 'Lehrkraft';
+
+  @override
+  String get serverRoleStudent => 'Schüler';
+
+  @override
+  String get serverRoleLead => 'Inhaber';
+
+  @override
+  String get serverRoleMember => 'Mitglied';
+
+  @override
+  String get serverRoleOwner => 'Inhaber';
+
+  @override
+  String get serverRoleGuest => 'Mit dir geteilt';
 }

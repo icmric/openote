@@ -7362,4 +7362,25 @@ class LZh extends L {
   String nbdRefuseUnsentServer(String server) {
     return '你最近的更改还没有到达“$server”，所以笔记本没有被移除。联网后再试一次。';
   }
+
+  @override
+  String get serverRoleAdmin => '管理员';
+
+  @override
+  String get serverRoleTeacher => '教师';
+
+  @override
+  String get serverRoleStudent => '学生';
+
+  @override
+  String get serverRoleLead => '负责人';
+
+  @override
+  String get serverRoleMember => '成员';
+
+  @override
+  String get serverRoleOwner => '所有者';
+
+  @override
+  String get serverRoleGuest => '与你共享';
 }

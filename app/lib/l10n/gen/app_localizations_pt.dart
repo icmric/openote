@@ -7760,4 +7760,25 @@ class LPt extends L {
   String nbdRefuseUnsentServer(String server) {
     return 'As suas últimas alterações ainda não estão em “$server”, por isso o bloco de notas não foi removido. Tente novamente quando estiver online.';
   }
+
+  @override
+  String get serverRoleAdmin => 'Administrador';
+
+  @override
+  String get serverRoleTeacher => 'Professor';
+
+  @override
+  String get serverRoleStudent => 'Aluno';
+
+  @override
+  String get serverRoleLead => 'Responsável';
+
+  @override
+  String get serverRoleMember => 'Membro';
+
+  @override
+  String get serverRoleOwner => 'Proprietário';
+
+  @override
+  String get serverRoleGuest => 'Partilhado consigo';
 }

@@ -23,7 +23,7 @@ import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
 import 'server_updates_dialog.dart' show showServerUpdatesDialog;
-import 'servers_dialog.dart' show AddDeviceDialog, shownAddress;
+import 'servers_dialog.dart' show AddDeviceDialog, serverRoleName, shownAddress;
 import 'toast.dart';
 
 Future<void> showServerWindow(
@@ -275,7 +275,11 @@ class _ServerWindowState extends State<ServerWindow> {
     return AlertDialog(
       title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(name),
-        Text(shownAddress(_a.origin),
+        Text(
+            [
+              shownAddress(_a.origin),
+              if (serverRoleName(l, _a) != null) serverRoleName(l, _a)!,
+            ].join(' · '),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.normal,

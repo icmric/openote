@@ -7803,4 +7803,25 @@ class LFr extends L {
   String nbdRefuseUnsentServer(String server) {
     return 'Tes dernières modifications ne sont pas encore sur « $server », le bloc-notes n’a donc pas été retiré. Réessaie quand tu es en ligne.';
   }
+
+  @override
+  String get serverRoleAdmin => 'Admin';
+
+  @override
+  String get serverRoleTeacher => 'Enseignant';
+
+  @override
+  String get serverRoleStudent => 'Élève';
+
+  @override
+  String get serverRoleLead => 'Responsable';
+
+  @override
+  String get serverRoleMember => 'Membre';
+
+  @override
+  String get serverRoleOwner => 'Propriétaire';
+
+  @override
+  String get serverRoleGuest => 'Partagé avec toi';
 }

@@ -1957,5 +1957,12 @@
   "serverSetupUpdatedBody": "Er läuft jetzt mit Version {version}. Notizbücher, Personen und Anmeldungen bleiben, wie sie waren.",
   "serverSetupUpdatedJoin": "Um ihn auf diesem Gerät zu nutzen, tritt ihm mit einem Code bei.",
   "nbdRemoveServerBody": "Es bleibt auf „{server}“ und auf deinen anderen Geräten. Füge es hier über Server wieder hinzu.",
-  "nbdRefuseUnsentServer": "Deine neuesten Änderungen sind noch nicht auf „{server}“, daher wurde das Notizbuch nicht entfernt. Versuche es erneut, wenn du online bist."
+  "nbdRefuseUnsentServer": "Deine neuesten Änderungen sind noch nicht auf „{server}“, daher wurde das Notizbuch nicht entfernt. Versuche es erneut, wenn du online bist.",
+  "serverRoleAdmin": "Admin",
+  "serverRoleTeacher": "Lehrkraft",
+  "serverRoleStudent": "Schüler",
+  "serverRoleLead": "Inhaber",
+  "serverRoleMember": "Mitglied",
+  "serverRoleOwner": "Inhaber",
+  "serverRoleGuest": "Mit dir geteilt"
 }

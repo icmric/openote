@@ -34,6 +34,19 @@ Future<void> showServersDialog(BuildContext context, AppState app) =>
 String shownAddress(String origin) =>
     origin.replaceFirst(RegExp(r'^https?://'), '');
 
+/// What this person is on [a]'s server, in that kind of server's words, or
+/// null before this device has signed in there.
+String? serverRoleName(L l, ServerAccount a) => switch ((a.kind, a.role)) {
+      (_, null) => null,
+      ('personal', 'admin') => l.serverRoleOwner,
+      ('personal', _) => l.serverRoleGuest,
+      (_, 'admin') => l.serverRoleAdmin,
+      ('business', 'lead') => l.serverRoleLead,
+      ('business', _) => l.serverRoleMember,
+      (_, 'lead') => l.serverRoleTeacher,
+      _ => l.serverRoleStudent,
+    };
+
 /// Forget [account] on this device, after asking. True when it was forgotten.
 Future<bool> forgetServer(
     BuildContext context, AppState app, ServerAccount account) async {
@@ -88,6 +101,7 @@ class _ServersDialogState extends State<ServersDialog> {
       shownAddress(a.origin),
       _kindName(l, a.kind),
       if (joined && a.name.isNotEmpty) l.serversJoinedAs(a.name),
+      if (joined && serverRoleName(l, a) != null) serverRoleName(l, a)!,
     ].join(' · ');
     // Said plainly, with the same dot as the notebook list (mockup A7). Only
     // the open notebook keeps a connection, so a server none of whose

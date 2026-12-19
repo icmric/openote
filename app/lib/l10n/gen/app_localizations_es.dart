@@ -7768,4 +7768,25 @@ class LEs extends L {
   String nbdRefuseUnsentServer(String server) {
     return 'Tus últimos cambios aún no están en “$server”, así que el bloc no se quitó. Vuelve a intentarlo cuando tengas conexión.';
   }
+
+  @override
+  String get serverRoleAdmin => 'Administrador';
+
+  @override
+  String get serverRoleTeacher => 'Docente';
+
+  @override
+  String get serverRoleStudent => 'Estudiante';
+
+  @override
+  String get serverRoleLead => 'Responsable';
+
+  @override
+  String get serverRoleMember => 'Miembro';
+
+  @override
+  String get serverRoleOwner => 'Propietario';
+
+  @override
+  String get serverRoleGuest => 'Compartido contigo';
 }

@@ -7698,4 +7698,25 @@ class LEn extends L {
   String nbdRefuseUnsentServer(String server) {
     return 'Your latest changes aren’t on “$server” yet, so the notebook wasn’t removed. Try again when you’re online.';
   }
+
+  @override
+  String get serverRoleAdmin => 'Admin';
+
+  @override
+  String get serverRoleTeacher => 'Teacher';
+
+  @override
+  String get serverRoleStudent => 'Student';
+
+  @override
+  String get serverRoleLead => 'Owner';
+
+  @override
+  String get serverRoleMember => 'Member';
+
+  @override
+  String get serverRoleOwner => 'Owner';
+
+  @override
+  String get serverRoleGuest => 'Shared with you';
 }

@@ -1957,5 +1957,12 @@
   "serverSetupUpdatedBody": "它现在运行 {version} 版。其笔记本、人员和登录都保持不变。",
   "serverSetupUpdatedJoin": "要在此设备上使用，请用代码加入。",
   "nbdRemoveServerBody": "它仍在“{server}”和你的其他设备上。可从“服务器”再次添加到这里。",
-  "nbdRefuseUnsentServer": "你最近的更改还没有到达“{server}”，所以笔记本没有被移除。联网后再试一次。"
+  "nbdRefuseUnsentServer": "你最近的更改还没有到达“{server}”，所以笔记本没有被移除。联网后再试一次。",
+  "serverRoleAdmin": "管理员",
+  "serverRoleTeacher": "教师",
+  "serverRoleStudent": "学生",
+  "serverRoleLead": "负责人",
+  "serverRoleMember": "成员",
+  "serverRoleOwner": "所有者",
+  "serverRoleGuest": "与你共享"
 }

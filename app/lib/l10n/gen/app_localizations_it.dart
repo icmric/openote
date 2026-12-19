@@ -7780,4 +7780,25 @@ class LIt extends L {
   String nbdRefuseUnsentServer(String server) {
     return 'Le tue ultime modifiche non sono ancora su “$server”, quindi il blocco appunti non è stato rimosso. Riprova quando sei online.';
   }
+
+  @override
+  String get serverRoleAdmin => 'Amministratore';
+
+  @override
+  String get serverRoleTeacher => 'Docente';
+
+  @override
+  String get serverRoleStudent => 'Studente';
+
+  @override
+  String get serverRoleLead => 'Responsabile';
+
+  @override
+  String get serverRoleMember => 'Membro';
+
+  @override
+  String get serverRoleOwner => 'Proprietario';
+
+  @override
+  String get serverRoleGuest => 'Condiviso con te';
 }

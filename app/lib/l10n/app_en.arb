@@ -10079,5 +10079,33 @@
         "example": "Riverside High School"
       }
     }
+  },
+  "serverRoleAdmin": "Admin",
+  "@serverRoleAdmin": {
+    "description": "A person's role on a School or Business server: administrator."
+  },
+  "serverRoleTeacher": "Teacher",
+  "@serverRoleTeacher": {
+    "description": "A person's role on a School server: teacher (staff)."
+  },
+  "serverRoleStudent": "Student",
+  "@serverRoleStudent": {
+    "description": "A person's role on a School server: student."
+  },
+  "serverRoleLead": "Owner",
+  "@serverRoleLead": {
+    "description": "A person's role on a Business server: owner of teams (staff)."
+  },
+  "serverRoleMember": "Member",
+  "@serverRoleMember": {
+    "description": "A person's role on a Business server: member."
+  },
+  "serverRoleOwner": "Owner",
+  "@serverRoleOwner": {
+    "description": "On a Just me server: the person whose server it is."
+  },
+  "serverRoleGuest": "Shared with you",
+  "@serverRoleGuest": {
+    "description": "On a Just me server: someone the owner shared a notebook with."
   }
 }
