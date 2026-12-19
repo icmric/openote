@@ -7285,4 +7285,57 @@ class LZh extends L {
 
   @override
   String get serverPageTip => '在浏览器中打开服务器自己的网页';
+
+  @override
+  String get serverOpenTip => '查看其笔记本和设置';
+
+  @override
+  String get serverNotebooksHere => '你在此服务器上的笔记本';
+
+  @override
+  String get serverNotebooksToJoin => '你可以加入的笔记本';
+
+  @override
+  String get serverNoNotebooks => '还没有。';
+
+  @override
+  String get serverOnThisDevice => '在此设备上';
+
+  @override
+  String get serverAddToDevice => '添加到此设备';
+
+  @override
+  String get serverJoinNow => '加入';
+
+  @override
+  String get serverOthersMayAdd => '允许其他人添加自己的笔记本';
+
+  @override
+  String get serverOthersMayAddHint => '与你共享笔记本的人也可以在这里保存自己的笔记本。';
+
+  @override
+  String serverAddedToDevice(String title) {
+    return '“$title”现在在此设备上';
+  }
+
+  @override
+  String get shareFindHeading => '谁能找到它';
+
+  @override
+  String get sharePrivate => '私密';
+
+  @override
+  String get sharePrivateHint => '只有拥有代码的人可以加入';
+
+  @override
+  String get shareDiscoverable => '可发现';
+
+  @override
+  String get shareDiscoverableHint => '此服务器上的所有人都能看到并加入';
+
+  @override
+  String get shareDiscoverOpen => '此服务器上的任何人都能进入';
+
+  @override
+  String get shareDiscoverTip => '更改加入方式';
 }

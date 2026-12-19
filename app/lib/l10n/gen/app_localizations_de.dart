@@ -7710,4 +7710,60 @@ class LDe extends L {
   @override
   String get serverPageTip =>
       'Die eigene Webseite des Servers im Browser öffnen';
+
+  @override
+  String get serverOpenTip => 'Notizbücher und Einstellungen ansehen';
+
+  @override
+  String get serverNotebooksHere => 'Deine Notizbücher auf diesem Server';
+
+  @override
+  String get serverNotebooksToJoin => 'Notizbücher, denen du beitreten kannst';
+
+  @override
+  String get serverNoNotebooks => 'Noch keine.';
+
+  @override
+  String get serverOnThisDevice => 'Auf diesem Gerät';
+
+  @override
+  String get serverAddToDevice => 'Zu diesem Gerät hinzufügen';
+
+  @override
+  String get serverJoinNow => 'Beitreten';
+
+  @override
+  String get serverOthersMayAdd =>
+      'Andere eigene Notizbücher hinzufügen lassen';
+
+  @override
+  String get serverOthersMayAddHint =>
+      'Personen, mit denen du ein Notizbuch teilst, können hier auch eigene Notizbücher haben.';
+
+  @override
+  String serverAddedToDevice(String title) {
+    return '„$title“ ist jetzt auf diesem Gerät';
+  }
+
+  @override
+  String get shareFindHeading => 'Wer es finden kann';
+
+  @override
+  String get sharePrivate => 'Privat';
+
+  @override
+  String get sharePrivateHint => 'Nur Personen mit einem Code können beitreten';
+
+  @override
+  String get shareDiscoverable => 'Auffindbar';
+
+  @override
+  String get shareDiscoverableHint =>
+      'Alle auf diesem Server können es sehen und beitreten';
+
+  @override
+  String get shareDiscoverOpen => 'Alle auf diesem Server kommen hinein';
+
+  @override
+  String get shareDiscoverTip => 'Ändern, wie Personen beitreten';
 }

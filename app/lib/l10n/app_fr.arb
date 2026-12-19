@@ -1934,5 +1934,22 @@
   "serverUpdatesAutoOffBody": "Tu installeras toi-même chaque mise à jour depuis ici, y compris les correctifs de sécurité.",
   "serverUpdatesAutoOff": "Désactiver",
   "serverPage": "Page du serveur",
-  "serverPageTip": "Ouvrir la page web du serveur dans le navigateur"
+  "serverPageTip": "Ouvrir la page web du serveur dans le navigateur",
+  "serverOpenTip": "Voir ses blocs-notes et réglages",
+  "serverNotebooksHere": "Tes blocs-notes sur ce serveur",
+  "serverNotebooksToJoin": "Blocs-notes que tu peux rejoindre",
+  "serverNoNotebooks": "Aucun pour l’instant.",
+  "serverOnThisDevice": "Sur cet appareil",
+  "serverAddToDevice": "Ajouter à cet appareil",
+  "serverJoinNow": "Rejoindre",
+  "serverOthersMayAdd": "Laisser les autres ajouter leurs propres blocs-notes",
+  "serverOthersMayAddHint": "Les personnes avec qui tu partages un bloc-notes peuvent aussi garder ici leurs propres blocs-notes.",
+  "serverAddedToDevice": "« {title} » est maintenant sur cet appareil",
+  "shareFindHeading": "Qui peut le trouver",
+  "sharePrivate": "Privé",
+  "sharePrivateHint": "Seules les personnes avec un code peuvent le rejoindre",
+  "shareDiscoverable": "Visible",
+  "shareDiscoverableHint": "Tout le monde sur ce serveur peut le voir et le rejoindre",
+  "shareDiscoverOpen": "Tout le monde sur ce serveur peut entrer",
+  "shareDiscoverTip": "Modifier la façon de rejoindre"
 }

@@ -9963,5 +9963,79 @@
   "serverPageTip": "Open the server’s own web page in your browser",
   "@serverPageTip": {
     "description": "Tooltip on the Server page link."
+  },
+  "serverOpenTip": "See its notebooks and settings",
+  "@serverOpenTip": {
+    "description": "Tooltip on Open, on a server in Servers: opens the server window."
+  },
+  "serverNotebooksHere": "Your notebooks on this server",
+  "@serverNotebooksHere": {
+    "description": "Server window: heading over the notebooks on this server the person can open."
+  },
+  "serverNotebooksToJoin": "Notebooks you can join",
+  "@serverNotebooksToJoin": {
+    "description": "Server window: heading over notebooks anyone on the server can find and join."
+  },
+  "serverNoNotebooks": "None yet.",
+  "@serverNoNotebooks": {
+    "description": "Server window: the person has no notebooks on this server yet."
+  },
+  "serverOnThisDevice": "On this device",
+  "@serverOnThisDevice": {
+    "description": "Server window: this notebook is already on this device."
+  },
+  "serverAddToDevice": "Add to this device",
+  "@serverAddToDevice": {
+    "description": "Server window button: bring a server notebook onto this device."
+  },
+  "serverJoinNow": "Join",
+  "@serverJoinNow": {
+    "description": "Server window button: join a discoverable notebook that lets anyone on the server in at once."
+  },
+  "serverOthersMayAdd": "Let others add their own notebooks",
+  "@serverOthersMayAdd": {
+    "description": "Server window, owner of a Just me server: switch letting people they share with add their own notebooks."
+  },
+  "serverOthersMayAddHint": "People you share a notebook with can keep their own notebooks here too.",
+  "@serverOthersMayAddHint": {
+    "description": "Caption under the switch that lets others add their own notebooks."
+  },
+  "serverAddedToDevice": "“{title}” is on this device now",
+  "@serverAddedToDevice": {
+    "description": "Toast after a server notebook was added to this device.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Recipes"
+      }
+    }
+  },
+  "shareFindHeading": "Who can find it",
+  "@shareFindHeading": {
+    "description": "Share dialog: heading over whether the notebook is private or discoverable on the server."
+  },
+  "sharePrivate": "Private",
+  "@sharePrivate": {
+    "description": "Share dialog: the notebook is private (only people with a code can join)."
+  },
+  "sharePrivateHint": "Only people with a code can join",
+  "@sharePrivateHint": {
+    "description": "Share dialog: what Private means."
+  },
+  "shareDiscoverable": "Discoverable",
+  "@shareDiscoverable": {
+    "description": "Share dialog: the notebook is listed to everyone already on the server."
+  },
+  "shareDiscoverableHint": "Everyone on this server can see it and join",
+  "@shareDiscoverableHint": {
+    "description": "Share dialog: what Discoverable means."
+  },
+  "shareDiscoverOpen": "Anyone on this server gets in",
+  "@shareDiscoverOpen": {
+    "description": "Share dialog, discoverable notebook: anyone on the server gets in without being let in."
+  },
+  "shareDiscoverTip": "Change how people join",
+  "@shareDiscoverTip": {
+    "description": "Tooltip on the menu that changes the level and asking for a discoverable notebook."
   }
 }

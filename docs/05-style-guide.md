@@ -1310,6 +1310,8 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |
 | **Add a device** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
 | **Server updates** | Where an admin sees the server's version, installs a newer one (**Check for updates**, **Update now**) and turns **Update the server automatically** on or off. The button on a server in Servers is **Updates**, for admins only | upgrade, patch |
+| **Private** / **Discoverable** | Who can find a server notebook (*Who can find it* in Share): only people with its code, or everyone already on the server, who can **Join** it (or **Ask to join** when its owner lets each person in) | hidden, public, listed |
+| **Add to this device** | Bring a server notebook this person can open onto this device, from the server window. Nothing comes onto a device by itself | download, sync, sync down |
 | **Server page** | The server's own web page (its `/status`), opened in the browser | dashboard, portal |
 | **Forget** (a server) | This device signs out of a server and keeps its notebooks as ordinary ones. Never deletes | remove, leave, disconnect |
 | **Recovery code** | The one code that gets the owner back in after losing every device | backup code, master password |

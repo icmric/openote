@@ -214,7 +214,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         // does, with the sign-in code the server made for it.
         final a = await widget.app.joinServer(
             address: done.address, code: done.code, name: _you.text.trim());
-        await widget.app.addServerNotebooks(a);
+        await widget.app.addServerNotebooks(a, joined: true);
         if (mounted) {
           setState(() {
             _joined = (origin: a.origin, ask: a.addDeviceCode);

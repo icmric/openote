@@ -66,6 +66,7 @@ import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
+import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
 import 'package:openote/sync/server_sharing.dart';
@@ -1028,6 +1029,7 @@ void main() {
                 {'id': 'r1', 'name': 'Lou', 'level': 'read',
                   'created': DateTime.now().millisecondsSinceEpoch},
               ],
+              'discover': {'level': 'read', 'mode': 'approve'},
             })))),
     'server-setup': (t, app, c) async =>
         unawaited(showSetupServerDialog(c, app)),
@@ -1089,6 +1091,51 @@ void main() {
             origin: 'https://notes.example.workers.dev',
             ask: () async => throw UnimplementedError(),
             debugCode: (code: '7HMV-Q2KD', expires: null, replaces: null)))),
+    'server-window': (t, app, c) async {
+      File('${app.workspacePath}/servers/org-a/account.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(jsonEncode({
+          'origin': 'https://notes.example.workers.dev',
+          'org': 'org-a',
+          'orgName': "Eric's notebooks",
+          'kind': 'personal',
+          'device': 'dev-a',
+          'name': 'Eric',
+          'state': 'approved',
+          'role': 'admin',
+        }));
+      final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => ServerWindow(
+              app: app,
+              account: a,
+              debugListing: const ServerListing(mine: [
+                ServerNotebook(
+                    id: 'n1', title: 'Recipes', level: 'manage', here: true),
+                ServerNotebook(
+                    id: 'n2', title: 'Holidays', level: 'manage'),
+                ServerNotebook(
+                    id: 'n3',
+                    title: 'Garden plans',
+                    owner: 'Kim Nguyen',
+                    level: 'write',
+                    here: true),
+              ], toJoin: [
+                ServerNotebook(
+                    id: 'n4',
+                    title: 'Book club',
+                    owner: 'Sam',
+                    joinLevel: 'read',
+                    open: true),
+                ServerNotebook(
+                    id: 'n5',
+                    title: 'Family history',
+                    owner: 'Lou',
+                    joinLevel: 'write',
+                    waiting: true),
+              ], othersMayAdd: false))));
+    },
     'server-updates': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerUpdatesDialog(

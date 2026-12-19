@@ -1934,5 +1934,22 @@
   "serverUpdatesAutoOffBody": "Du installierst dann jedes Update selbst von hier aus, auch Sicherheitskorrekturen.",
   "serverUpdatesAutoOff": "Ausschalten",
   "serverPage": "Serverseite",
-  "serverPageTip": "Die eigene Webseite des Servers im Browser öffnen"
+  "serverPageTip": "Die eigene Webseite des Servers im Browser öffnen",
+  "serverOpenTip": "Notizbücher und Einstellungen ansehen",
+  "serverNotebooksHere": "Deine Notizbücher auf diesem Server",
+  "serverNotebooksToJoin": "Notizbücher, denen du beitreten kannst",
+  "serverNoNotebooks": "Noch keine.",
+  "serverOnThisDevice": "Auf diesem Gerät",
+  "serverAddToDevice": "Zu diesem Gerät hinzufügen",
+  "serverJoinNow": "Beitreten",
+  "serverOthersMayAdd": "Andere eigene Notizbücher hinzufügen lassen",
+  "serverOthersMayAddHint": "Personen, mit denen du ein Notizbuch teilst, können hier auch eigene Notizbücher haben.",
+  "serverAddedToDevice": "„{title}“ ist jetzt auf diesem Gerät",
+  "shareFindHeading": "Wer es finden kann",
+  "sharePrivate": "Privat",
+  "sharePrivateHint": "Nur Personen mit einem Code können beitreten",
+  "shareDiscoverable": "Auffindbar",
+  "shareDiscoverableHint": "Alle auf diesem Server können es sehen und beitreten",
+  "shareDiscoverOpen": "Alle auf diesem Server kommen hinein",
+  "shareDiscoverTip": "Ändern, wie Personen beitreten"
 }

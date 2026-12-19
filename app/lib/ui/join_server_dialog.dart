@@ -22,6 +22,7 @@ import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'server_window.dart' show showServerWindow;
 import 'servers_dialog.dart' show forgetServer;
 import 'toast.dart';
 
@@ -45,7 +46,11 @@ Future<void> showJoinServerDialog(BuildContext context, AppState app,
   }
 
   final waiting = r.waiting;
-  if (waiting == null) {
+  final opened = r.opened;
+  if (opened != null && context.mounted) {
+    say(JoinState.approved);
+    await showServerWindow(context, app, opened);
+  } else if (waiting == null) {
     say(JoinState.approved);
   } else {
     // Closed while waiting: the app keeps asking, and says so when answered.
@@ -54,7 +59,13 @@ Future<void> showJoinServerDialog(BuildContext context, AppState app,
 }
 
 /// How the dialog closed: joined, or still waiting on [waiting]'s request.
-typedef JoinServerResult = ({String title, ServerAccount? waiting});
+/// [opened] is the server a device code just joined: its window opens next,
+/// since nothing comes onto a new device until it is added there.
+typedef JoinServerResult = ({
+  String title,
+  ServerAccount? waiting,
+  ServerAccount? opened
+});
 
 /// The join code box as it is typed: capitals always, the hyphen after the
 /// fourth character added by itself, and nothing but letters and numbers let
@@ -260,9 +271,15 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         if (!mounted) return;
         _account = a;
         if (a.state == JoinState.approved && a.moreRequest == null) {
-          await widget.app.addServerNotebooks(a);
+          // A device code joins this device as its person: their notebooks
+          // stay on the server until added here (owner, 19 Dec 2026).
+          await widget.app.addServerNotebooks(a, joined: !found.isDevice);
           if (mounted) {
-            Navigator.pop(context, (title: found.title, waiting: null));
+            Navigator.pop(context, (
+              title: found.title,
+              waiting: null,
+              opened: found.isDevice ? a : null
+            ));
           }
           return;
         }
@@ -275,7 +292,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         unawaited(widget.app.watchServerJoin(a).then((s) {
           if (_closed || !mounted) return;
           if (s == JoinState.approved) {
-            Navigator.pop(context, (title: found.title, waiting: null));
+            Navigator.pop(
+                context, (title: found.title, waiting: null, opened: null));
           }
         }));
       });
@@ -520,7 +538,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
           const Spacer(),
           FilledButton(
               onPressed: () => Navigator.pop(
-                  context, (title: found.title, waiting: _account)),
+                  context, (title: found.title, waiting: _account, opened: null)),
               child: Text(l.commonClose)),
         ];
     }

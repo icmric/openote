@@ -7720,4 +7720,61 @@ class LFr extends L {
   @override
   String get serverPageTip =>
       'Ouvrir la page web du serveur dans le navigateur';
+
+  @override
+  String get serverOpenTip => 'Voir ses blocs-notes et réglages';
+
+  @override
+  String get serverNotebooksHere => 'Tes blocs-notes sur ce serveur';
+
+  @override
+  String get serverNotebooksToJoin => 'Blocs-notes que tu peux rejoindre';
+
+  @override
+  String get serverNoNotebooks => 'Aucun pour l’instant.';
+
+  @override
+  String get serverOnThisDevice => 'Sur cet appareil';
+
+  @override
+  String get serverAddToDevice => 'Ajouter à cet appareil';
+
+  @override
+  String get serverJoinNow => 'Rejoindre';
+
+  @override
+  String get serverOthersMayAdd =>
+      'Laisser les autres ajouter leurs propres blocs-notes';
+
+  @override
+  String get serverOthersMayAddHint =>
+      'Les personnes avec qui tu partages un bloc-notes peuvent aussi garder ici leurs propres blocs-notes.';
+
+  @override
+  String serverAddedToDevice(String title) {
+    return '« $title » est maintenant sur cet appareil';
+  }
+
+  @override
+  String get shareFindHeading => 'Qui peut le trouver';
+
+  @override
+  String get sharePrivate => 'Privé';
+
+  @override
+  String get sharePrivateHint =>
+      'Seules les personnes avec un code peuvent le rejoindre';
+
+  @override
+  String get shareDiscoverable => 'Visible';
+
+  @override
+  String get shareDiscoverableHint =>
+      'Tout le monde sur ce serveur peut le voir et le rejoindre';
+
+  @override
+  String get shareDiscoverOpen => 'Tout le monde sur ce serveur peut entrer';
+
+  @override
+  String get shareDiscoverTip => 'Modifier la façon de rejoindre';
 }

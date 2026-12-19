@@ -61,7 +61,19 @@ class ShareState {
         requests = [
           for (final r in (j['requests'] as List? ?? const []))
             if (r is Map) ShareRequest.fromJson(r)
-        ];
+        ],
+        discover = j['discover'] is Map
+            ? (
+                level: (j['discover'] as Map)['level'] == 'write'
+                    ? 'write'
+                    : 'read',
+                open: (j['discover'] as Map)['mode'] == 'open'
+              )
+            : null;
+
+  /// Null when the notebook is private (only its codes let people in);
+  /// otherwise how anyone already on the server joins it (14 §3.6).
+  final ({String level, bool open})? discover;
 
   final List<ShareCode> codes;
   final List<SharePerson> people;
@@ -81,6 +93,11 @@ abstract interface class ShareActions {
   Future<ShareState> remove(String person);
   Future<ShareState> answer(String request, bool yes);
   Future<ShareState> stop();
+
+  /// Private ([on] false) or findable by everyone on the server, joining at
+  /// [level], let in at once when [open].
+  Future<ShareState> setDiscover(bool on,
+      {String level = 'read', bool open = false});
 }
 
 /// One notebook's sharing on [account]'s server. Each change answers with the
@@ -133,6 +150,17 @@ class NotebookSharing implements ShareActions {
   @override
   Future<ShareState> stop() async {
     await account.manage('POST', '$_n/stop-sharing', body: const {});
+    return load();
+  }
+
+  @override
+  Future<ShareState> setDiscover(bool on,
+      {String level = 'read', bool open = false}) async {
+    await account.manage('PUT', '$_n/discover', body: {
+      'discoverable': on,
+      if (on) 'level': level,
+      if (on) 'mode': open ? 'open' : 'approve',
+    });
     return load();
   }
 }

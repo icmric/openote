@@ -11716,6 +11716,108 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Open the server’s own web page in your browser'**
   String get serverPageTip;
+
+  /// Tooltip on Open, on a server in Servers: opens the server window.
+  ///
+  /// In en, this message translates to:
+  /// **'See its notebooks and settings'**
+  String get serverOpenTip;
+
+  /// Server window: heading over the notebooks on this server the person can open.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebooks on this server'**
+  String get serverNotebooksHere;
+
+  /// Server window: heading over notebooks anyone on the server can find and join.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks you can join'**
+  String get serverNotebooksToJoin;
+
+  /// Server window: the person has no notebooks on this server yet.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet.'**
+  String get serverNoNotebooks;
+
+  /// Server window: this notebook is already on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get serverOnThisDevice;
+
+  /// Server window button: bring a server notebook onto this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to this device'**
+  String get serverAddToDevice;
+
+  /// Server window button: join a discoverable notebook that lets anyone on the server in at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get serverJoinNow;
+
+  /// Server window, owner of a Just me server: switch letting people they share with add their own notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Let others add their own notebooks'**
+  String get serverOthersMayAdd;
+
+  /// Caption under the switch that lets others add their own notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'People you share a notebook with can keep their own notebooks here too.'**
+  String get serverOthersMayAddHint;
+
+  /// Toast after a server notebook was added to this device.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is on this device now'**
+  String serverAddedToDevice(String title);
+
+  /// Share dialog: heading over whether the notebook is private or discoverable on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can find it'**
+  String get shareFindHeading;
+
+  /// Share dialog: the notebook is private (only people with a code can join).
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get sharePrivate;
+
+  /// Share dialog: what Private means.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people with a code can join'**
+  String get sharePrivateHint;
+
+  /// Share dialog: the notebook is listed to everyone already on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Discoverable'**
+  String get shareDiscoverable;
+
+  /// Share dialog: what Discoverable means.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone on this server can see it and join'**
+  String get shareDiscoverableHint;
+
+  /// Share dialog, discoverable notebook: anyone on the server gets in without being let in.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on this server gets in'**
+  String get shareDiscoverOpen;
+
+  /// Tooltip on the menu that changes the level and asking for a discoverable notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Change how people join'**
+  String get shareDiscoverTip;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

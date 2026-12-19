@@ -137,6 +137,63 @@ class _ShareDialogState extends State<ShareDialog> {
     ]);
   }
 
+  /// **Who can find it**: private (only a code lets people in) or
+  /// discoverable to everyone already on the server, at a level, asking the
+  /// owner first unless they chose otherwise.
+  Widget _findRow() {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final d = _state?.discover;
+    return _row([
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              d == null
+                  ? l.sharePrivate
+                  : '${l.shareDiscoverable} · ${_levelName(l, d.level)}',
+              style:
+                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(
+              d == null
+                  ? l.sharePrivateHint
+                  : d.open
+                      ? l.shareDiscoverOpen
+                      : l.shareAskEach,
+              style: TextStyle(fontSize: 11, color: s.textSecondary)),
+        ]),
+      ),
+      compactChoice<bool>(context, const [false, true], d != null, (on) {
+        if (on == (d != null)) return;
+        _run(() => widget.sharing.setDiscover(on));
+      }, (on) => on ? l.shareDiscoverable : l.sharePrivate,
+          tip: (on) => on ? l.shareDiscoverableHint : l.sharePrivateHint),
+      if (d != null)
+        PopupMenuButton<String>(
+          enabled: !_busy,
+          tooltip: l.shareDiscoverTip,
+          icon: const Icon(Icons.more_vert, size: OnoteIcon.sm),
+          onSelected: (v) => _run(() => widget.sharing.setDiscover(true,
+              level: v == 'open' ? d.level : v,
+              open: v == 'open' ? !d.open : d.open)),
+          itemBuilder: (_) => [
+            CheckedPopupMenuItem(
+                value: 'read',
+                checked: d.level == 'read',
+                child: Text(l.serverCanView)),
+            CheckedPopupMenuItem(
+                value: 'write',
+                checked: d.level == 'write',
+                child: Text(l.serverCanEdit)),
+            const PopupMenuDivider(),
+            CheckedPopupMenuItem(
+                value: 'open',
+                checked: d.open,
+                child: Text(l.shareLetInWithoutAsking)),
+          ],
+        ),
+    ]);
+  }
+
   String _when(DateTime t) {
     final now = DateTime.now();
     final m = MaterialLocalizations.of(context);
@@ -246,6 +303,7 @@ class _ShareDialogState extends State<ShareDialog> {
     final st = _state;
     final shared = st != null &&
         (st.codes.isNotEmpty ||
+            st.discover != null ||
             st.requests.isNotEmpty ||
             st.people.any((p) => !p.owner));
     return AlertDialog(
@@ -267,6 +325,8 @@ class _ShareDialogState extends State<ShareDialog> {
                           child: CircularProgressIndicator(strokeWidth: 2))),
                 ),
               if (st != null) ...[
+                _heading(l.shareFindHeading),
+                _findRow(),
                 _heading(l.shareWithCode),
                 _codeRow('read'),
                 _codeRow('write'),

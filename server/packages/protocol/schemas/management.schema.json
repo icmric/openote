@@ -1127,7 +1127,7 @@
           }
         },
         "discover": {
-          "description": "Null when the notebook is private; otherwise how anyone already on the server can join it (14 §3.5)",
+          "description": "Null when the notebook is private; otherwise how anyone already on the server can join it (14 §3.6)",
           "anyOf": [
             {
               "type": "null"

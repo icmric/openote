@@ -1934,5 +1934,22 @@
   "serverUpdatesAutoOffBody": "之后每个更新都需要你在这里自行安装，包括安全修复。",
   "serverUpdatesAutoOff": "关闭",
   "serverPage": "服务器页面",
-  "serverPageTip": "在浏览器中打开服务器自己的网页"
+  "serverPageTip": "在浏览器中打开服务器自己的网页",
+  "serverOpenTip": "查看其笔记本和设置",
+  "serverNotebooksHere": "你在此服务器上的笔记本",
+  "serverNotebooksToJoin": "你可以加入的笔记本",
+  "serverNoNotebooks": "还没有。",
+  "serverOnThisDevice": "在此设备上",
+  "serverAddToDevice": "添加到此设备",
+  "serverJoinNow": "加入",
+  "serverOthersMayAdd": "允许其他人添加自己的笔记本",
+  "serverOthersMayAddHint": "与你共享笔记本的人也可以在这里保存自己的笔记本。",
+  "serverAddedToDevice": "“{title}”现在在此设备上",
+  "shareFindHeading": "谁能找到它",
+  "sharePrivate": "私密",
+  "sharePrivateHint": "只有拥有代码的人可以加入",
+  "shareDiscoverable": "可发现",
+  "shareDiscoverableHint": "此服务器上的所有人都能看到并加入",
+  "shareDiscoverOpen": "此服务器上的任何人都能进入",
+  "shareDiscoverTip": "更改加入方式"
 }

@@ -128,6 +128,12 @@ class ServerAccount {
         role = j['role'] as String?,
         addNotebooks = j['addNotebooks'] as bool?,
         moreRequest = j['moreRequest'] as String?,
+        seen = j['seen'] is List
+            ? {
+                for (final x in j['seen'] as List)
+                  if (x is String) x
+              }
+            : null,
         spaces = [
           for (final x in (j['spaces'] as List? ?? const []))
             if (x is Map) x.cast<String, dynamic>()
@@ -167,6 +173,18 @@ class ServerAccount {
   /// It is answered on its own, and the membership stands whatever the answer.
   String? moreRequest;
 
+  /// The server notebooks this device has been told about, whether or not
+  /// they are here. A notebook is brought onto a device only when this
+  /// device joins it (owner, 19 Dec 2026), so one that appears later (joined
+  /// on another device) is marked seen and waits in the server window. Null
+  /// until the first list after this was added.
+  Set<String>? seen;
+
+  void keepSeen(Iterable<String> ids) {
+    seen = {...?seen, ...ids};
+    _save();
+  }
+
   /// The person's classes as the last session listed them (`id`, `name`,
   /// `color`, `role`), kept so the sidebar can name them while offline.
   List<Map<String, dynamic>> spaces;
@@ -201,6 +219,7 @@ class ServerAccount {
         if (role != null) 'role': role,
         if (addNotebooks != null) 'addNotebooks': addNotebooks,
         if (moreRequest != null) 'moreRequest': moreRequest,
+        if (seen != null) 'seen': seen!.toList()..sort(),
         if (spaces.isNotEmpty) 'spaces': spaces,
         if (waitingFor != null) 'waitingFor': waitingFor,
       };
@@ -486,6 +505,38 @@ class ServerAccount {
           ? rep['label'] as String
           : null,
     );
+  }
+
+  /// The notebooks on this server that anyone here can find (docs/server/14
+  /// §3.6), each with what this person has of it (`have`) and whether they
+  /// are waiting to be let in. Empty from a server too old to list them.
+  Future<List<Map<String, dynamic>>> discoverable() async {
+    final Map<String, dynamic> a;
+    try {
+      a = await manage('GET', '/api/v1/discover');
+    } on ServerProblem catch (e) {
+      if (e.code == 'not_found') return const [];
+      rethrow;
+    }
+    return [
+      for (final x in (a['items'] as List? ?? const []))
+        if (x is Map && x['id'] is String) x.cast<String, dynamic>()
+    ];
+  }
+
+  /// Join discoverable notebook [notebook] as this person, on this device.
+  /// True when let in at once; otherwise the request waits for the
+  /// notebook's owner and [moreRequest] holds it, so the app's watch brings
+  /// the notebook in when the answer comes.
+  Future<bool> joinDiscoverable(String notebook) async {
+    final a = await manage('POST', '/api/v1/notebooks/$notebook/join');
+    if (a['state'] == 'approved') return true;
+    final r = a['request'];
+    if (r is String) {
+      moreRequest = r;
+      _save();
+    }
+    return false;
   }
 
   /// Where a server notebook's log folder lives on this device.

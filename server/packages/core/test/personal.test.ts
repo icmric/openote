@@ -241,7 +241,7 @@ describe('who adds notebooks to a "Just me" server (owner, 19 Dec 2026)', () => 
   });
 });
 
-describe('private or discoverable notebooks (owner, 19 Dec 2026; 14 §3.5)', () => {
+describe('private or discoverable notebooks (owner, 19 Dec 2026; 14 §3.6)', () => {
   async function withKim() {
     const e = await eric();
     const c = await e.code('read', 'open');

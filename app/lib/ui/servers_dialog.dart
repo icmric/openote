@@ -19,7 +19,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText, showJoinServerDialog;
 import 'onote_dialog.dart';
-import 'server_updates_dialog.dart' show showServerUpdatesDialog;
+import 'server_window.dart' show showServerWindow;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'sync_dot.dart';
 import 'toast.dart';
@@ -142,20 +142,11 @@ class _ServersDialogState extends State<ServersDialog> {
         ),
         if (joined) ...[
           const SizedBox(width: 8),
-          OutlinedButton(
-              onPressed: () => showOnoteDialog<void>(
-                  context: context,
-                  builder: (_) =>
-                      AddDeviceDialog(origin: a.origin, ask: a.addDeviceCode)),
-              child: Text(l.serversAddDevice)),
-        ],
-        if (joined && a.isAdmin) ...[
-          const SizedBox(width: 4),
           Tooltip(
-            message: l.serverUpdatesTip,
-            child: TextButton(
-                onPressed: () => showServerUpdatesDialog(context, a),
-                child: Text(l.serverUpdatesButton)),
+            message: l.serverOpenTip,
+            child: OutlinedButton(
+                onPressed: () => showServerWindow(context, widget.app, a),
+                child: Text(l.commonOpen)),
           ),
         ],
         const SizedBox(width: 4),

@@ -7698,4 +7698,60 @@ class LIt extends L {
 
   @override
   String get serverPageTip => 'Apri la pagina web del server nel browser';
+
+  @override
+  String get serverOpenTip => 'Vedi i suoi blocchi appunti e le impostazioni';
+
+  @override
+  String get serverNotebooksHere => 'I tuoi blocchi appunti su questo server';
+
+  @override
+  String get serverNotebooksToJoin => 'Blocchi appunti a cui puoi unirti';
+
+  @override
+  String get serverNoNotebooks => 'Ancora nessuno.';
+
+  @override
+  String get serverOnThisDevice => 'Su questo dispositivo';
+
+  @override
+  String get serverAddToDevice => 'Aggiungi a questo dispositivo';
+
+  @override
+  String get serverJoinNow => 'Unisciti';
+
+  @override
+  String get serverOthersMayAdd =>
+      'Consenti ad altri di aggiungere i propri blocchi appunti';
+
+  @override
+  String get serverOthersMayAddHint =>
+      'Le persone con cui condividi un blocco appunti possono tenere qui anche i propri.';
+
+  @override
+  String serverAddedToDevice(String title) {
+    return '“$title” ora è su questo dispositivo';
+  }
+
+  @override
+  String get shareFindHeading => 'Chi può trovarlo';
+
+  @override
+  String get sharePrivate => 'Privato';
+
+  @override
+  String get sharePrivateHint => 'Solo chi ha un codice può unirsi';
+
+  @override
+  String get shareDiscoverable => 'Visibile';
+
+  @override
+  String get shareDiscoverableHint =>
+      'Tutti su questo server possono vederlo e unirsi';
+
+  @override
+  String get shareDiscoverOpen => 'Chiunque su questo server può entrare';
+
+  @override
+  String get shareDiscoverTip => 'Cambia come si unisce la gente';
 }

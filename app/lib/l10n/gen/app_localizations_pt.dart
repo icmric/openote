@@ -7678,4 +7678,60 @@ class LPt extends L {
 
   @override
   String get serverPageTip => 'Abrir a página web do servidor no navegador';
+
+  @override
+  String get serverOpenTip => 'Ver os blocos de notas e as definições';
+
+  @override
+  String get serverNotebooksHere => 'Os seus blocos de notas neste servidor';
+
+  @override
+  String get serverNotebooksToJoin => 'Blocos de notas a que se pode juntar';
+
+  @override
+  String get serverNoNotebooks => 'Ainda nenhum.';
+
+  @override
+  String get serverOnThisDevice => 'Neste dispositivo';
+
+  @override
+  String get serverAddToDevice => 'Adicionar a este dispositivo';
+
+  @override
+  String get serverJoinNow => 'Juntar-se';
+
+  @override
+  String get serverOthersMayAdd =>
+      'Deixar outros adicionar os seus próprios blocos de notas';
+
+  @override
+  String get serverOthersMayAddHint =>
+      'As pessoas com quem partilha um bloco de notas também podem guardar aqui os seus.';
+
+  @override
+  String serverAddedToDevice(String title) {
+    return '“$title” já está neste dispositivo';
+  }
+
+  @override
+  String get shareFindHeading => 'Quem o pode encontrar';
+
+  @override
+  String get sharePrivate => 'Privado';
+
+  @override
+  String get sharePrivateHint => 'Só quem tem um código se pode juntar';
+
+  @override
+  String get shareDiscoverable => 'Visível';
+
+  @override
+  String get shareDiscoverableHint =>
+      'Todos neste servidor o podem ver e juntar-se';
+
+  @override
+  String get shareDiscoverOpen => 'Qualquer pessoa neste servidor entra';
+
+  @override
+  String get shareDiscoverTip => 'Alterar como as pessoas se juntam';
 }

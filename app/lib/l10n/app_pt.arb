@@ -1934,5 +1934,22 @@
   "serverUpdatesAutoOffBody": "Vai instalar cada atualização a partir daqui, incluindo as correções de segurança.",
   "serverUpdatesAutoOff": "Desativar",
   "serverPage": "Página do servidor",
-  "serverPageTip": "Abrir a página web do servidor no navegador"
+  "serverPageTip": "Abrir a página web do servidor no navegador",
+  "serverOpenTip": "Ver os blocos de notas e as definições",
+  "serverNotebooksHere": "Os seus blocos de notas neste servidor",
+  "serverNotebooksToJoin": "Blocos de notas a que se pode juntar",
+  "serverNoNotebooks": "Ainda nenhum.",
+  "serverOnThisDevice": "Neste dispositivo",
+  "serverAddToDevice": "Adicionar a este dispositivo",
+  "serverJoinNow": "Juntar-se",
+  "serverOthersMayAdd": "Deixar outros adicionar os seus próprios blocos de notas",
+  "serverOthersMayAddHint": "As pessoas com quem partilha um bloco de notas também podem guardar aqui os seus.",
+  "serverAddedToDevice": "“{title}” já está neste dispositivo",
+  "shareFindHeading": "Quem o pode encontrar",
+  "sharePrivate": "Privado",
+  "sharePrivateHint": "Só quem tem um código se pode juntar",
+  "shareDiscoverable": "Visível",
+  "shareDiscoverableHint": "Todos neste servidor o podem ver e juntar-se",
+  "shareDiscoverOpen": "Qualquer pessoa neste servidor entra",
+  "shareDiscoverTip": "Alterar como as pessoas se juntam"
 }

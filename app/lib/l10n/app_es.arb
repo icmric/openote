@@ -1934,5 +1934,22 @@
   "serverUpdatesAutoOffBody": "Instalarás cada actualización tú mismo desde aquí, también las correcciones de seguridad.",
   "serverUpdatesAutoOff": "Desactivar",
   "serverPage": "Página del servidor",
-  "serverPageTip": "Abrir la página web del servidor en el navegador"
+  "serverPageTip": "Abrir la página web del servidor en el navegador",
+  "serverOpenTip": "Ver sus blocs y ajustes",
+  "serverNotebooksHere": "Tus blocs en este servidor",
+  "serverNotebooksToJoin": "Blocs a los que puedes unirte",
+  "serverNoNotebooks": "Ninguno todavía.",
+  "serverOnThisDevice": "En este dispositivo",
+  "serverAddToDevice": "Añadir a este dispositivo",
+  "serverJoinNow": "Unirse",
+  "serverOthersMayAdd": "Permitir que otros añadan sus propios blocs",
+  "serverOthersMayAddHint": "Las personas con las que compartes un bloc también pueden guardar aquí sus propios blocs.",
+  "serverAddedToDevice": "“{title}” ya está en este dispositivo",
+  "shareFindHeading": "Quién puede encontrarlo",
+  "sharePrivate": "Privado",
+  "sharePrivateHint": "Solo pueden unirse quienes tengan un código",
+  "shareDiscoverable": "Visible",
+  "shareDiscoverableHint": "Todos en este servidor pueden verlo y unirse",
+  "shareDiscoverOpen": "Cualquiera en este servidor entra",
+  "shareDiscoverTip": "Cambiar cómo se une la gente"
 }

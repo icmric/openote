@@ -54,7 +54,7 @@ export function sharing(a: OrgActor, call: Call, id: string): Response {
     codes: sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map((c) => codeOut(a, c, null)),
     people: peopleOf(a, nb),
     requests: sql.all<PendingRow>(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
-    // Private (null) or how anyone on the server can join it (14 §3.5).
+    // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
   });
 }

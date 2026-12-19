@@ -1934,5 +1934,22 @@
   "serverUpdatesAutoOffBody": "Installerai tu ogni aggiornamento da qui, anche le correzioni di sicurezza.",
   "serverUpdatesAutoOff": "Disattiva",
   "serverPage": "Pagina del server",
-  "serverPageTip": "Apri la pagina web del server nel browser"
+  "serverPageTip": "Apri la pagina web del server nel browser",
+  "serverOpenTip": "Vedi i suoi blocchi appunti e le impostazioni",
+  "serverNotebooksHere": "I tuoi blocchi appunti su questo server",
+  "serverNotebooksToJoin": "Blocchi appunti a cui puoi unirti",
+  "serverNoNotebooks": "Ancora nessuno.",
+  "serverOnThisDevice": "Su questo dispositivo",
+  "serverAddToDevice": "Aggiungi a questo dispositivo",
+  "serverJoinNow": "Unisciti",
+  "serverOthersMayAdd": "Consenti ad altri di aggiungere i propri blocchi appunti",
+  "serverOthersMayAddHint": "Le persone con cui condividi un blocco appunti possono tenere qui anche i propri.",
+  "serverAddedToDevice": "“{title}” ora è su questo dispositivo",
+  "shareFindHeading": "Chi può trovarlo",
+  "sharePrivate": "Privato",
+  "sharePrivateHint": "Solo chi ha un codice può unirsi",
+  "shareDiscoverable": "Visibile",
+  "shareDiscoverableHint": "Tutti su questo server possono vederlo e unirsi",
+  "shareDiscoverOpen": "Chiunque su questo server può entrare",
+  "shareDiscoverTip": "Cambia come si unisce la gente"
 }

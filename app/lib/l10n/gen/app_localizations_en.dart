@@ -7617,4 +7617,59 @@ class LEn extends L {
 
   @override
   String get serverPageTip => 'Open the server’s own web page in your browser';
+
+  @override
+  String get serverOpenTip => 'See its notebooks and settings';
+
+  @override
+  String get serverNotebooksHere => 'Your notebooks on this server';
+
+  @override
+  String get serverNotebooksToJoin => 'Notebooks you can join';
+
+  @override
+  String get serverNoNotebooks => 'None yet.';
+
+  @override
+  String get serverOnThisDevice => 'On this device';
+
+  @override
+  String get serverAddToDevice => 'Add to this device';
+
+  @override
+  String get serverJoinNow => 'Join';
+
+  @override
+  String get serverOthersMayAdd => 'Let others add their own notebooks';
+
+  @override
+  String get serverOthersMayAddHint =>
+      'People you share a notebook with can keep their own notebooks here too.';
+
+  @override
+  String serverAddedToDevice(String title) {
+    return '“$title” is on this device now';
+  }
+
+  @override
+  String get shareFindHeading => 'Who can find it';
+
+  @override
+  String get sharePrivate => 'Private';
+
+  @override
+  String get sharePrivateHint => 'Only people with a code can join';
+
+  @override
+  String get shareDiscoverable => 'Discoverable';
+
+  @override
+  String get shareDiscoverableHint =>
+      'Everyone on this server can see it and join';
+
+  @override
+  String get shareDiscoverOpen => 'Anyone on this server gets in';
+
+  @override
+  String get shareDiscoverTip => 'Change how people join';
 }

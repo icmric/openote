@@ -19,7 +19,7 @@ library;
 // A server is set up once, so each test needs its own fresh server: run one
 // at a time with --plain-name "set up, join", --plain-name "moves to",
 // --plain-name "same box", --plain-name "a cloud folder",
-// --plain-name "my other device" and
+// --plain-name "my other device", --plain-name "discoverable:" and
 // --plain-name "built into the app". Run the
 // last against the bundle in app/assets/server (wrangler dev with that file
 // as main, no bundling), so what Set up on Cloudflare uploads is what is
@@ -338,7 +338,7 @@ void main() {
     final accB = await b.joinServer(
         address: _server!, code: code['short'] as String, name: 'Kim');
     expect(accB.state, JoinState.approved);
-    expect(await b.addServerNotebooks(accB), 1);
+    expect(await b.addServerNotebooks(accB, joined: true), 1);
     final nbB =
         repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
     await b.selectNotebook(nbB);
@@ -408,7 +408,13 @@ void main() {
     final accD =
         await d.joinServer(address: _server!, code: second.code, name: 'Eric');
     expect(accD.state, JoinState.approved);
-    expect(await d.addServerNotebooks(accD), 1);
+    // Nothing comes onto a new device by itself (owner, 19 Dec 2026): the
+    // notebook is added there from the server window.
+    expect(await d.addServerNotebooks(accD), 0);
+    expect(
+        await d.addServerNotebook(
+            accD, accD.session!.notebooks.single['id'] as String),
+        isTrue);
     expect(accD.person, accA.person);
 
     // Kim bins the notebook while it is open: its connection closes with it.
@@ -443,7 +449,7 @@ void main() {
         await c.joinServer(address: _server!, code: back.short, name: 'Lou');
     expect(accC2.state, JoinState.approved);
     expect(accC2.device, accC.device, reason: 'the same install');
-    expect(await c.addServerNotebooks(accC2), 1);
+    expect(await c.addServerNotebooks(accC2, joined: true), 1);
     expect(c.isServerNotebook(nbC), isTrue, reason: 'the copy she kept');
     await c.selectNotebook(nbC);
     await _until(() => c.serverLinkState(nbC) == ServerLinkState.connected);
@@ -524,7 +530,7 @@ void main() {
     final b = await device('B');
     final accB = await b.joinServer(
         address: _server!, code: code['short'] as String, name: 'Kim');
-    expect(await b.addServerNotebooks(accB), 1);
+    expect(await b.addServerNotebooks(accB, joined: true), 1);
     final nbB =
         repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
     await b.selectNotebook(nbB);
@@ -596,7 +602,13 @@ void main() {
     final accL =
         await l.joinServer(address: _server!, code: add.code, name: 'ignored');
     expect(accL.state, JoinState.approved);
-    expect(await l.addServerNotebooks(accL), 1);
+    // Nothing comes onto a new device by itself (owner, 19 Dec 2026): the
+    // notebook is added there from the server window.
+    expect(await l.addServerNotebooks(accL), 0);
+    expect(
+        await l.addServerNotebook(
+            accL, accL.session!.notebooks.single['id'] as String),
+        isTrue);
     final onServer =
         repos['L']!.notebooks.firstWhere((n) => l.isServerNotebook(n.id)).id;
     await l.selectNotebook(onServer);
@@ -673,7 +685,61 @@ void main() {
         await b.joinServer(address: _server!, code: code.short, name: 'Kim');
     expect(again.state, JoinState.approved);
     expect(again.person, isNot(accB.person), reason: 'joined as new');
-    expect(await b.addServerNotebooks(again), 1);
+    expect(await b.addServerNotebooks(again, joined: true), 1);
+  }, skip: skip);
+
+  test(
+      'discoverable: someone already on the server finds a second notebook and '
+      'adds it, and nothing comes onto a device by itself', () async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    await a.createNotebook('Recipes');
+    await a.addSection(nameIt: false);
+    final recipes = a.notebookId!;
+    await a.flushSave();
+    expect(await a.moveNotebookToServer(recipes, accA), isNull);
+    await a.createNotebook('Holidays');
+    await a.addSection(nameIt: false);
+    final holidays = a.notebookId!;
+    await a.flushSave();
+    expect(await a.moveNotebookToServer(holidays, accA), isNull);
+
+    // Kim joins with Recipes' code, and gets Recipes only.
+    final code = (await a.sharingFor(recipes)!.makeCode('write', open: true))
+        .codeFor('write')!;
+    final b = await device('B');
+    final accB =
+        await b.joinServer(address: _server!, code: code.short, name: 'Kim');
+    expect(await b.addServerNotebooks(accB, joined: true), 1);
+    expect(await accB.discoverable(), isEmpty, reason: 'Holidays is private');
+
+    // Eric makes Holidays discoverable; Kim sees it and joins it.
+    final hol = a.sharingFor(holidays)!;
+    expect((await hol.setDiscover(true, open: true)).discover,
+        (level: 'read', open: true));
+    final found = await accB.discoverable();
+    expect(found.map((x) => x['title']), ['Holidays']);
+    final id = found.single['id'] as String;
+    expect(await accB.joinDiscoverable(id), isTrue);
+    expect(await b.addServerNotebook(accB, id), isTrue);
+    expect(b.hasServerNotebook(accB, id), isTrue);
+
+    // Kim's next device gets neither by itself.
+    final c = await device('C');
+    final dev = await accB.addDeviceCode();
+    final accC =
+        await c.joinServer(address: _server!, code: dev.code, name: 'Kim');
+    expect(await c.addServerNotebooks(accC), 0);
+    expect(c.hasServerNotebook(accC, id), isFalse);
   }, skip: skip);
 
   test(
@@ -708,7 +774,7 @@ void main() {
     final b = await device('B');
     final accB = await b.joinServer(
         address: _server!, code: code['short'] as String, name: 'Kim');
-    expect(await b.addServerNotebooks(accB), 1);
+    expect(await b.addServerNotebooks(accB, joined: true), 1);
     final nbB =
         repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
     await a.selectNotebook(nb);

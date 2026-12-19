@@ -1778,7 +1778,7 @@ class AppState extends ChangeNotifier
               a.state == JoinState.approved &&
               answer == JoinState.approved) {
             try {
-              await addServerNotebooks(a);
+              await addServerNotebooks(a, joined: true);
             } on ServerProblem catch (e) {
               // Tried again the next time the app starts.
               debugPrint('[openote/server] bringing notebooks in: ${e.code}');
@@ -1999,65 +1999,113 @@ class AppState extends ChangeNotifier
     navRevision++;
   }
 
-  /// **Bring [account]'s notebooks onto this device**: each one the person may
-  /// see and does not have here yet becomes an ordinary notebook, filled from
-  /// the server before it is listed. Returns how many were added. Throws
-  /// [ServerProblem] when the server cannot be asked; a notebook that cannot
-  /// be read in all the way is not added (it is tried again next time).
+  /// **Bring [account]'s notebooks onto this device** that belong here, and
+  /// note the rest. A notebook comes onto a device only when that device
+  /// joins it (owner, 19 Dec 2026: "They shouldn't automatically be
+  /// added"): [joined] is true right after a join on this device, when the
+  /// notebooks this person newly has are what they joined. A class's
+  /// notebooks still come with the class. Everything else stays on the
+  /// server, listed in the server window with Add to this device. Returns
+  /// how many were added. Throws [ServerProblem] when the server cannot be
+  /// asked; a notebook that cannot be read in all the way is not added (it
+  /// is tried again next time).
   Future<int> addServerNotebooks(ServerAccount account,
-      {void Function(String title)? onNotebook}) async {
+      {bool joined = false, void Function(String title)? onNotebook}) async {
     final session = await account.ensureSession(again: true);
-    final known = <String>{
-      for (final n in [..._repo.notebooks, ..._repo.trashedNotebooks])
-        if (_repo.getSetting(_serverKey(n.id)) case {'org': final String o, 'notebook': final String id}
-            when o == account.org)
-          id
-    };
+    final known = _serverNotebooksHere(account);
     _keepClasses(account, session);
+    final seen = account.seen;
     var added = 0;
     for (final n in session.notebooks) {
       final id = n['id'];
       if (id is! String || known.contains(id)) continue;
       if (n['state'] == 'deleted') continue;
-      final title = (n['title'] is String && (n['title'] as String).trim().isNotEmpty)
-          ? (n['title'] as String).trim()
-          : strings.defaultNotebookName;
-      onNotebook?.call(title);
-      final String dir;
-      try {
-        dir = account.notebookDir(id);
-      } on ServerProblem {
-        continue;
+      final inClass = n['space'] is String;
+      // With no list yet: right after the first join here, everything is
+      // what was joined; otherwise (an account from before this was added)
+      // what is there is already on the devices that had it.
+      final fresh = seen == null ? joined : !seen.contains(id);
+      if (!inClass && !(joined && fresh)) continue;
+      if (await _addServerNotebook(account, n, onNotebook: onNotebook)) {
+        added++;
       }
-      OpLogStore(Directory(dir))
-          .ensureInitialised(notebookId: id, title: title, words: strings);
-      final st = ServerNotebookState.load(dir)
-        ..notebook = id
-        ..title = title
-        ..kind = n['kind'] as String?
-        ..level = n['level'] as String? ?? 'read'
-        ..state = n['state'] as String? ?? 'active';
-      st.save();
-      final ref = await _repo.adoptLogDirectory(dir, title: title);
-      _repo.setSetting(_serverKey(ref.id), {
-        'org': account.org,
-        'notebook': id,
-        if (n['space'] is String) 'space': n['space'],
-      });
-      // **Read in all the way before it is listed or opened**, for the reason
-      // joinNotebookFromFolder gives: a page opened half-folded is an old page.
-      final bridge = _serverBridgeFor(ref.id);
-      if (bridge != null) {
-        bridge.start();
-        await bridge.caughtUp(timeout: const Duration(seconds: 60));
-        await _syncPullComplete(ref.id);
-        if (notebookId != ref.id) unawaited(bridge.stop());
-      }
-      added++;
     }
+    account.keepSeen([
+      for (final n in session.notebooks)
+        if (n['id'] is String) n['id'] as String
+    ]);
     _invalidateSyncStatus();
     notifyListeners();
     return added;
+  }
+
+  /// The ids, on [account]'s server, of the server notebooks on this device
+  /// (the recycle bin's included).
+  Set<String> _serverNotebooksHere(ServerAccount account) => <String>{
+        for (final n in [..._repo.notebooks, ..._repo.trashedNotebooks])
+          if (_repo.getSetting(_serverKey(n.id)) case {'org': final String o, 'notebook': final String id}
+              when o == account.org)
+            id
+      };
+
+  /// Whether server notebook [serverId] is on this device.
+  bool hasServerNotebook(ServerAccount account, String serverId) =>
+      _serverNotebooksHere(account).contains(serverId);
+
+  /// **Add to this device**: server notebook [serverId], which this person
+  /// may open, filled from the server before it is listed. True when it was
+  /// added (or was here already).
+  Future<bool> addServerNotebook(ServerAccount account, String serverId) async {
+    if (hasServerNotebook(account, serverId)) return true;
+    final session = await account.ensureSession(again: true);
+    final n = session.notebooks.firstWhere((x) => x['id'] == serverId,
+        orElse: () => const <String, dynamic>{});
+    if (n.isEmpty || n['state'] == 'deleted') return false;
+    final ok = await _addServerNotebook(account, n);
+    account.keepSeen([serverId]);
+    _invalidateSyncStatus();
+    notifyListeners();
+    return ok;
+  }
+
+  Future<bool> _addServerNotebook(ServerAccount account, Map<String, dynamic> n,
+      {void Function(String title)? onNotebook}) async {
+    final id = n['id'] as String;
+    final title = (n['title'] is String && (n['title'] as String).trim().isNotEmpty)
+        ? (n['title'] as String).trim()
+        : strings.defaultNotebookName;
+    onNotebook?.call(title);
+    final String dir;
+    try {
+      dir = account.notebookDir(id);
+    } on ServerProblem {
+      return false;
+    }
+    OpLogStore(Directory(dir))
+        .ensureInitialised(notebookId: id, title: title, words: strings);
+    final st = ServerNotebookState.load(dir)
+      ..notebook = id
+      ..title = title
+      ..kind = n['kind'] as String?
+      ..level = n['level'] as String? ?? 'read'
+      ..state = n['state'] as String? ?? 'active';
+    st.save();
+    final ref = await _repo.adoptLogDirectory(dir, title: title);
+    _repo.setSetting(_serverKey(ref.id), {
+      'org': account.org,
+      'notebook': id,
+      if (n['space'] is String) 'space': n['space'],
+    });
+    // **Read in all the way before it is listed or opened**, for the reason
+    // joinNotebookFromFolder gives: a page opened half-folded is an old page.
+    final bridge = _serverBridgeFor(ref.id);
+    if (bridge != null) {
+      bridge.start();
+      await bridge.caughtUp(timeout: const Duration(seconds: 60));
+      await _syncPullComplete(ref.id);
+      if (notebookId != ref.id) unawaited(bridge.stop());
+    }
+    return true;
   }
 
   /// The "Just me" servers this device belongs to, where a notebook can be

@@ -113,6 +113,35 @@ The test kit already deploys and prints the setup code. The app gains **Set up a
 your name, and the kind (Just me, School, Business). The recovery code is shown once with *I've saved
 it*, as the setup page does now. Then the app joins as admin, as step 7 does in its end-to-end test.
 
+### 3.6 The server window, and private or discoverable notebooks (owner, 19 Dec 2026)
+
+Owner's words: *"They shouldn't automatically be added. There should be a way that once I've joined a
+server (via a notebook) I am on it and can see a list of 'discoverable' notebooks, so I can create a
+notebook and set it to either be private, where someone needs the code to join and it doesn't appear,
+and discoverable, where anyone already on the server can join it, although the settings for request to
+join still apply if set."*
+
+- **Nothing comes onto a device by itself.** A notebook arrives on a device when that device joins it
+  (a share code, a discoverable notebook) or when it is added from the server window. A device that
+  joins with Add a device gets none: the server window opens so they can be picked. A class's
+  notebooks still come with the class (school). The app keeps a list of the notebooks it has been told
+  about (`seen` in the account file), so a notebook joined on another device waits in the window.
+- **The server window** (Servers ▸ **Open**): *Your notebooks on this server*, each **On this device**
+  or **Add to this device**; *Notebooks you can join*, with **Join** (anyone gets in) or **Ask to join**
+  (the owner lets each person in), then *Waiting for …*. On a Just me server its owner also has **Let
+  others add their own notebooks** (`personal.othersMayAdd`, off by default). **Add a device** and, for
+  admins, **Updates** are its actions.
+- **Private or Discoverable**, in a notebook's Share (*Who can find it*). **Private**, the default for
+  every new notebook on every kind of server, is listed nowhere and joined only with its code.
+  **Discoverable** is listed to everyone already on the server, at Can view or Can edit, and asks the
+  owner first unless they choose *Let people in without asking*. Back to Private stops new joins and
+  keeps the people already in; Stop sharing ends it too.
+- **Server:** `PUT /api/v1/notebooks/:id/discover` (the notebook's manager), `GET /api/v1/discover`
+  (everyone on the server), `POST /api/v1/notebooks/:id/join` (makes the same join request a share code
+  does, approved the same way). Underneath is a notebook code marked `discover` (migration 6, additive)
+  that is never shown and cannot be typed or linked. On a school or business server a member may list
+  a notebook only where members may share (`personal.membersMayShare`); teachers, leads and admins may.
+
 ## 4. The screens (style guide first: a new §7k before building)
 
 - **Share** (a button in Notebook details for a notebook on a server the person manages; Secondary

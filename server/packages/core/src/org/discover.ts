@@ -1,4 +1,4 @@
-// Notebooks anyone on the server can find (owner, 19 Dec 2026; docs/server/14 §3.5). A notebook is
+// Notebooks anyone on the server can find (owner, 19 Dec 2026; docs/server/14 §3.6). A notebook is
 // **private** (only its share code lets someone in, and it is listed nowhere) or **discoverable**
 // (listed to everyone already on the server, who can join it from the app). Joining still goes
 // through the notebook's own rule: the owner lets each person in unless they chose otherwise.

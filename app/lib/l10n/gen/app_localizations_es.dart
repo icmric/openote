@@ -7686,4 +7686,60 @@ class LEs extends L {
   @override
   String get serverPageTip =>
       'Abrir la página web del servidor en el navegador';
+
+  @override
+  String get serverOpenTip => 'Ver sus blocs y ajustes';
+
+  @override
+  String get serverNotebooksHere => 'Tus blocs en este servidor';
+
+  @override
+  String get serverNotebooksToJoin => 'Blocs a los que puedes unirte';
+
+  @override
+  String get serverNoNotebooks => 'Ninguno todavía.';
+
+  @override
+  String get serverOnThisDevice => 'En este dispositivo';
+
+  @override
+  String get serverAddToDevice => 'Añadir a este dispositivo';
+
+  @override
+  String get serverJoinNow => 'Unirse';
+
+  @override
+  String get serverOthersMayAdd =>
+      'Permitir que otros añadan sus propios blocs';
+
+  @override
+  String get serverOthersMayAddHint =>
+      'Las personas con las que compartes un bloc también pueden guardar aquí sus propios blocs.';
+
+  @override
+  String serverAddedToDevice(String title) {
+    return '“$title” ya está en este dispositivo';
+  }
+
+  @override
+  String get shareFindHeading => 'Quién puede encontrarlo';
+
+  @override
+  String get sharePrivate => 'Privado';
+
+  @override
+  String get sharePrivateHint => 'Solo pueden unirse quienes tengan un código';
+
+  @override
+  String get shareDiscoverable => 'Visible';
+
+  @override
+  String get shareDiscoverableHint =>
+      'Todos en este servidor pueden verlo y unirse';
+
+  @override
+  String get shareDiscoverOpen => 'Cualquiera en este servidor entra';
+
+  @override
+  String get shareDiscoverTip => 'Cambiar cómo se une la gente';
 }

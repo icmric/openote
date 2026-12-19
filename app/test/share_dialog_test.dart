@@ -60,11 +60,23 @@ class _Fake implements ShareActions {
       _say('${yes ? 'let in' : 'decline'} $request');
   @override
   Future<ShareState> stop() => _say('stop');
+  @override
+  Future<ShareState> setDiscover(bool on,
+          {String level = 'read', bool open = false}) =>
+      _say(on ? 'find $level${open ? ' open' : ''}' : 'private');
+}
+
+/// The dialog is taller than the test's default window; every row on screen.
+void tall(WidgetTester t) {
+  t.view.physicalSize = const Size(1200, 1600);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
 }
 
 void main() {
   testWidgets('shows the codes, who is waiting and who has it, from the server',
       (t) async {
+    tall(t);
     final f = _Fake();
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
@@ -90,6 +102,7 @@ void main() {
   testWidgets(
       'removing someone while the code lets anyone in offers to ask first',
       (t) async {
+    tall(t);
     final f = _Fake()..next = _state(open: true);
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
@@ -108,6 +121,7 @@ void main() {
 
   testWidgets('removing someone: no question when the code already asks',
       (t) async {
+    tall(t);
     final f = _Fake();
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
@@ -120,6 +134,7 @@ void main() {
 
   testWidgets('Stop sharing asks first, and is off when nothing is shared',
       (t) async {
+    tall(t);
     final f = _Fake();
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
@@ -151,5 +166,27 @@ void main() {
     expect(f.approver, 'Eric');
     expect(f.level, 'write');
     expect(f.needsApproval, isTrue);
+  });
+
+  testWidgets('private or discoverable: the choice goes to the server',
+      (t) async {
+    tall(t);
+    final f = _Fake();
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    expect(find.text('Who can find it'), findsOneWidget);
+    expect(find.text('Only people with a code can join'), findsOneWidget);
+    f.next = {
+      ..._state(),
+      'discover': {'level': 'read', 'mode': 'approve'}
+    };
+    await t.tap(find.byType(DropdownButton<bool>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Discoverable').last);
+    await t.pumpAndSettle();
+    expect(f.calls.last, 'find read');
+    expect(find.text('Discoverable · Can view'), findsOneWidget);
+    expect(find.text('You let each person in'), findsWidgets);
   });
 }
