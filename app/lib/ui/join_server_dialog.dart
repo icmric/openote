@@ -441,8 +441,13 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               controller: _name,
               enabled: !_busy,
               autofocus: true,
-              decoration:
-                  InputDecoration(isDense: true, labelText: l.serverYourName),
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.serverYourName,
+                  // A share code makes a new person: the owner's own other
+                  // device joined this way would only be able to view.
+                  helperText: found.isNotebook ? l.serverOwnNotebookHint : null,
+                  helperMaxLines: 2),
               onChanged: (_) => setState(() {}),
             ),
           ],
@@ -537,8 +542,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               child: Text(l.serverWithdraw)),
           const Spacer(),
           FilledButton(
-              onPressed: () => Navigator.pop(
-                  context, (title: found.title, waiting: _account, opened: null)),
+              onPressed: () => Navigator.pop(context,
+                  (title: found.title, waiting: _account, opened: null)),
               child: Text(l.commonClose)),
         ];
     }

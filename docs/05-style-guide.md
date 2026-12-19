@@ -946,7 +946,10 @@ closes and a toast says *Joined “Year 10 Physics”*.
    wrong thing: the class mark in the class's colour (§3.8 data colours, never
    grey) or the organisation mark, the name in `ui-strong`, and *School ·
    teacher* in `caption`. Then *Your name* and, only when the server asks,
-   *Student ID* with the server's example as helper text. Then one tinted note
+   *Student ID* with the server's example as helper text. For a notebook's
+   share code, *Your name* has the helper *Your own notebook? On a device that
+   already has it, choose Add a device instead.*, because a share code makes a
+   new person who can only view or edit. Then one tinted note
    (`surfaceMuted`, `radius-md`, a shield icon) saying who will be asked and
    where the notes are kept. Actions: *Back* (Quiet), **Ask to join**
    (Primary), or **Join** when no one has to approve.

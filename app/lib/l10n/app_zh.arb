@@ -1748,6 +1748,7 @@
   "serverCodeTooLong": "代码共 8 位字母和数字，这里多了。",
   "serverJoinNamed": "加入“{name}”",
   "serverYourName": "你的名字",
+  "serverOwnNotebookHint": "是你自己的笔记本？请在已有它的设备上选择“添加设备”。",
   "serverStudentId": "学号",
   "serverEmail": "电子邮箱",
   "serverAskNote": "将请 {who} 批准你加入。这里的笔记保存在 {org} 的服务器上。",

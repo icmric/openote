@@ -7020,6 +7020,10 @@ class LFr extends L {
   String get serverYourName => 'Votre nom';
 
   @override
+  String get serverOwnNotebookHint =>
+      'C’est votre propre carnet ? Sur un appareil qui l’a déjà, choisissez plutôt Ajouter un appareil.';
+
+  @override
   String get serverStudentId => 'Numéro d’élève';
 
   @override

@@ -9074,7 +9074,11 @@
   "serverYourName": "Your name",
   "@serverYourName": {
     "description": "Field label: the person’s name as others will see it."
+  },  "serverOwnNotebookHint": "Your own notebook? On a device that already has it, choose Add a device instead.",
+  "@serverOwnNotebookHint": {
+    "description": "Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code."
   },
+
   "serverStudentId": "Student ID",
   "@serverStudentId": {
     "description": "Field label: the student ID the school asks for."

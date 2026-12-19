@@ -1748,6 +1748,7 @@
   "serverCodeTooLong": "Un code a 8 lettres et chiffres. Celui-ci en a plus.",
   "serverJoinNamed": "Rejoindre « {name} »",
   "serverYourName": "Votre nom",
+  "serverOwnNotebookHint": "C’est votre propre carnet ? Sur un appareil qui l’a déjà, choisissez plutôt Ajouter un appareil.",
   "serverStudentId": "Numéro d’élève",
   "serverEmail": "E-mail",
   "serverAskNote": "{who} devra accepter votre demande. Les notes d’ici sont gardées sur le serveur de {org}.",

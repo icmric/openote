@@ -1748,6 +1748,7 @@
   "serverCodeTooLong": "Ein Code hat 8 Buchstaben und Ziffern. Dieser hat mehr.",
   "serverJoinNamed": "„{name}“ beitreten",
   "serverYourName": "Dein Name",
+  "serverOwnNotebookHint": "Dein eigenes Notizbuch? Wähle auf einem Gerät, das es schon hat, stattdessen Gerät hinzufügen.",
   "serverStudentId": "Schülernummer",
   "serverEmail": "E-Mail",
   "serverAskNote": "{who} wird gefragt, ob du beitreten darfst. Die Notizen hier liegen auf dem Server von {org}.",

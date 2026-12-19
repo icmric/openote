@@ -7004,6 +7004,10 @@ class LIt extends L {
   String get serverYourName => 'Il tuo nome';
 
   @override
+  String get serverOwnNotebookHint =>
+      'È il tuo quaderno? Su un dispositivo che lo ha già, scegli invece Aggiungi un dispositivo.';
+
+  @override
   String get serverStudentId => 'Matricola';
 
   @override

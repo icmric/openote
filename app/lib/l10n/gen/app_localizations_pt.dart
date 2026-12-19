@@ -6987,6 +6987,10 @@ class LPt extends L {
   String get serverYourName => 'O seu nome';
 
   @override
+  String get serverOwnNotebookHint =>
+      'É o seu próprio caderno? Num dispositivo que já o tenha, escolha Adicionar um dispositivo.';
+
+  @override
   String get serverStudentId => 'Número de aluno';
 
   @override

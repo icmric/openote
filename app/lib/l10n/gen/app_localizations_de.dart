@@ -7015,6 +7015,10 @@ class LDe extends L {
   String get serverYourName => 'Dein Name';
 
   @override
+  String get serverOwnNotebookHint =>
+      'Dein eigenes Notizbuch? Wähle auf einem Gerät, das es schon hat, stattdessen Gerät hinzufügen.';
+
+  @override
   String get serverStudentId => 'Schülernummer';
 
   @override

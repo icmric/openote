@@ -6991,6 +6991,10 @@ class LEs extends L {
   String get serverYourName => 'Tu nombre';
 
   @override
+  String get serverOwnNotebookHint =>
+      '¿Es tu propio cuaderno? En un dispositivo que ya lo tenga, elige Añadir un dispositivo.';
+
+  @override
   String get serverStudentId => 'Número de estudiante';
 
   @override

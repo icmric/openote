@@ -6645,6 +6645,9 @@ class LZh extends L {
   String get serverYourName => '你的名字';
 
   @override
+  String get serverOwnNotebookHint => '是你自己的笔记本？请在已有它的设备上选择“添加设备”。';
+
+  @override
   String get serverStudentId => '学号';
 
   @override

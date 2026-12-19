@@ -14,6 +14,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/join_server_dialog.dart';
+import 'package:openote/sync/server_account.dart';
 
 import 'support/app.dart';
 import 'support/sqlite.dart';
@@ -234,6 +235,35 @@ void main() {
       expect(find.text('7HMV-Q2KD'), findsOneWidget,
           reason: 'the space and the mark are not let in');
       expect(next().onPressed, isNotNull);
+    });
+
+    testWidgets(
+        'a share code says how to add your own device instead; a device '
+        'code does not', (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await newApp(tester);
+      ServerLookup lookup(String scope) =>
+          ServerLookup.fromAnswer('https://notes.example', {
+            'scope': scope,
+            'org': 'Home',
+            'open': true,
+            'mode': scope == 'notebook' ? 'approve' : 'open',
+            if (scope == 'notebook') 'level': 'read',
+            if (scope == 'notebook')
+              'notebook': {'title': 'Uni notes', 'owner': 'Eric'},
+            if (scope == 'device') 'as': 'Eric',
+          });
+      await tester.pumpWidget(testApp(Scaffold(
+          body: JoinServerDialog(app: app, debugFound: lookup('notebook')))));
+      await tester.pumpAndSettle();
+      final l = L.of(tester.element(find.byType(JoinServerDialog)));
+      expect(find.text(l.serverOwnNotebookHint), findsOneWidget);
+
+      await tester.pumpWidget(testApp(Scaffold(
+          key: UniqueKey(),
+          body: JoinServerDialog(app: app, debugFound: lookup('device')))));
+      await tester.pumpAndSettle();
+      expect(find.text(l.serverOwnNotebookHint), findsNothing);
     });
   });
 }

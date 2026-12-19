@@ -1748,6 +1748,7 @@
   "serverCodeTooLong": "Un codice ha 8 lettere e numeri. Questo ne ha di più.",
   "serverJoinNamed": "Unisciti a “{name}”",
   "serverYourName": "Il tuo nome",
+  "serverOwnNotebookHint": "È il tuo quaderno? Su un dispositivo che lo ha già, scegli invece Aggiungi un dispositivo.",
   "serverStudentId": "Matricola",
   "serverEmail": "E-mail",
   "serverAskNote": "A {who} verrà chiesto di farti entrare. Le note qui sono conservate sul server di {org}.",

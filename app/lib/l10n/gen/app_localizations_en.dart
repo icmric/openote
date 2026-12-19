@@ -6933,6 +6933,10 @@ class LEn extends L {
   String get serverYourName => 'Your name';
 
   @override
+  String get serverOwnNotebookHint =>
+      'Your own notebook? On a device that already has it, choose Add a device instead.';
+
+  @override
   String get serverStudentId => 'Student ID';
 
   @override
