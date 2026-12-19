@@ -366,6 +366,37 @@ void main() {
       expect(s.lastSeq('devA'), 1);
     });
 
+    test('lastSeq reads only what was added, and the whole log when it changed',
+        () {
+      final s = store()..ensureInitialised(notebookId: 'nb1', title: 'Book');
+      final put = <Op>[
+        for (var i = 1; i <= 3; i++)
+          _op('devA', i, i, OpKind.nodePurge, {'id': 'a$i'}),
+      ];
+      s.append('devA', put);
+      expect(s.lastSeq('devA'), 3);
+      s.append('devA', [_op('devA', 4, 4, OpKind.nodePurge, {'id': 'a4'})]);
+      expect(s.lastSeq('devA'), 4);
+      expect(s.lastSeq('devA'), 4, reason: 'nothing new');
+      // A torn end: the whole op is not there yet, so it does not count.
+      final f = s.logFor('devA');
+      final whole = _op('devA', 5, 5, OpKind.nodePurge, {'id': 'a5'}).encode();
+      f.writeAsStringSync(whole.substring(0, 10), mode: FileMode.append);
+      expect(s.lastSeq('devA'), 4);
+      s.append('devA', [_op('devA', 6, 6, OpKind.nodePurge, {'id': 'a6'})]);
+      expect(s.lastSeq('devA'), 6);
+      // The file replaced by a shorter one (a cloud folder's older copy).
+      f.writeAsStringSync('${put.take(2).map((o) => o.encode()).join('\n')}\n');
+      expect(s.lastSeq('devA'), 2);
+      // Replaced by one as long, with other lines: read whole again.
+      f.deleteSync();
+      expect(s.lastSeq('devA'), 0);
+      s.append('devA', [_op('devA', 9, 9, OpKind.nodePurge, {'id': 'b9'})]);
+      expect(s.lastSeq('devA'), 9);
+      // Each answer matches reading the whole log.
+      expect(s.lastSeq('devA'), OpLogStore(s.dir).lastSeq('devA'));
+    });
+
     test('readBlob answers null, never a throw, for a file it cannot read',
         () {
       // `readBlob` sits on the paint path (`Repository.getBlob`), and the

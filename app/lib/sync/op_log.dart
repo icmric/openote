@@ -897,14 +897,44 @@ class OpLogStore {
   }
 
   /// Highest seq in [device]'s own log, 0 if none. Used by the fork-on-conflict
-  /// check in `device_identity.dart`.
+  /// check in `device_identity.dart`, and by a server notebook at every
+  /// reconnect.
+  ///
+  /// **Only what was appended since the last call is read.** A reconnect asks
+  /// every time, and reading a big log whole froze the UI for a moment. The
+  /// answer is kept with the log's length and the line that ended there; next
+  /// time, if that same line still ends at that same place, only the bytes
+  /// after it are read. Anything else (a shorter file, another line there, a
+  /// torn end) reads the whole log, as before. The answer is a maximum and the
+  /// log only grows, so reading a line twice never changes it.
   int lastSeq(String device) {
-    var hi = 0;
-    for (final op in readDevice(device)) {
+    final f = logFor(device);
+    if (!f.existsSync()) {
+      _lastSeqSeen.remove(device);
+      return 0;
+    }
+    final len = f.lengthSync();
+    final seen = _lastSeqSeen[device];
+    final same = seen != null &&
+        len >= seen.len &&
+        opEndingAt(device, seen.len)?.encode() == seen.line;
+    var hi = same ? seen.hi : 0;
+    final ops =
+        same ? readDeviceFromSync(device, seen.len) : readDevice(device);
+    for (final op in ops) {
       if (op.seq > hi) hi = op.seq;
+    }
+    final end = opEndingAt(device, len)?.encode();
+    if (end == null) {
+      _lastSeqSeen.remove(device);
+    } else {
+      _lastSeqSeen[device] = (len: len, line: end, hi: hi);
     }
     return hi;
   }
+
+  /// What [lastSeq] last found for each device.
+  final _lastSeqSeen = <String, ({int len, String line, int hi})>{};
 
   /// Append to [device]'s log.
   ///
