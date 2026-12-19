@@ -27,8 +27,20 @@ harper-core = { version = "=2.13.0", default-features = false, features = ["conc
 serde_json = "1"
 
 [profile.release]
-# Not `lto = true` as onote_core has: Harper alone takes ~4 minutes to relink
-# under full LTO and the speed it buys is not what this library is limited by.
-opt-level = 3
-lto = false
-codegen-units = 16
+# Built for SIZE (measured 18 Dec 2026 on Linux, Harper 2.13.0): opt-level "s"
+# with thin LTO and one codegen unit takes the library from 11.8 MB to 9.1 MB
+# once stripped (Windows: 12.0 MB before), and a check of a long paragraph
+# from 0.81 ms to 0.96 ms, far below what typing can notice. Thin LTO, not
+# `lto = true` as onote_core has: Harper takes ~4 minutes to relink under full
+# LTO. What gets underlined does not depend on any of this; `cargo test
+# --release` runs the same expectations as the default build.
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+# Symbols only help a debugger, and the shipped library is never debugged in
+# place. Windows keeps them in a .pdb beside the build anyway; Linux and macOS
+# carry them inside the file (2.4 MB here) unless stripped.
+strip = true
+# MUST stay unwind (the Rust default), as in onote_core: the FFI layer catches
+# a panic with `catch_unwind` so it never crosses the C ABI.
+panic = "unwind"
