@@ -33,6 +33,19 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   above it. Enter takes the top result while searching; Tab and the arrow
   keys walk the list.
 
+### Changed
+
+- **A much smaller download.** Windows plays video through its own engine
+  (Media Foundation) and macOS through AVFoundation, so the 48 MB libmpv
+  player no longer ships beside the app; the installer removes the old copy.
+  Videos have Openote's own play bar there, with the time, the place in the
+  video, sound and full screen. What plays is what Windows Media Player
+  plays: HEVC, AV1 and VP9 need Microsoft's extensions on machines without
+  them, FLV does not play, and **Open in your usual player** is still there.
+  Linux still plays through the system's libmpv. The writing checker is built
+  for size (2.7 MB smaller, same results) and the Dart code's debugging
+  symbols stay out of the install (4 MB).
+
 ### Fixed
 
 - **Code cells colour HTML, CSS, Python docstrings and SQL properly.** HTML

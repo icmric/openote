@@ -5603,6 +5603,27 @@ class LZh extends L {
   String get videoPlayFailed => '无法播放此视频。';
 
   @override
+  String get videoPlay => '播放';
+
+  @override
+  String get videoPause => '暂停';
+
+  @override
+  String get videoMute => '静音';
+
+  @override
+  String get videoUnmute => '打开声音';
+
+  @override
+  String get videoFullScreen => '全屏';
+
+  @override
+  String get videoExitFullScreen => '退出全屏';
+
+  @override
+  String get videoPosition => '视频进度';
+
+  @override
   String videoPlaysElsewhere(String size) {
     return '$size · 在常用播放器中播放';
   }

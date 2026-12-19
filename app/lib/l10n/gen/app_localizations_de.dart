@@ -5927,6 +5927,27 @@ class LDe extends L {
   String get videoPlayFailed => 'Dieses Video ließ sich nicht abspielen.';
 
   @override
+  String get videoPlay => 'Abspielen';
+
+  @override
+  String get videoPause => 'Pause';
+
+  @override
+  String get videoMute => 'Ton aus';
+
+  @override
+  String get videoUnmute => 'Ton an';
+
+  @override
+  String get videoFullScreen => 'Vollbild';
+
+  @override
+  String get videoExitFullScreen => 'Vollbild beenden';
+
+  @override
+  String get videoPosition => 'Stelle im Video';
+
+  @override
   String videoPlaysElsewhere(String size) {
     return '$size · spielt im üblichen Player';
   }

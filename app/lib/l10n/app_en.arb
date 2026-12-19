@@ -7810,6 +7810,34 @@
   "@videoPlayFailed": {
     "description": "A video would not play. The reason shows on hover."
   },
+  "videoPlay": "Play",
+  "@videoPlay": {
+    "description": "The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon."
+  },
+  "videoPause": "Pause",
+  "@videoPause": {
+    "description": "The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon."
+  },
+  "videoMute": "Mute",
+  "@videoMute": {
+    "description": "The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon."
+  },
+  "videoUnmute": "Sound on",
+  "@videoUnmute": {
+    "description": "The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon. Turns the sound back on."
+  },
+  "videoFullScreen": "Full screen",
+  "@videoFullScreen": {
+    "description": "The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon. Fills the whole Openote window with the video."
+  },
+  "videoExitFullScreen": "Exit full screen",
+  "@videoExitFullScreen": {
+    "description": "The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon. Goes back to the page."
+  },
+  "videoPosition": "Place in the video",
+  "@videoPosition": {
+    "description": "The bar that shows and moves the place in a playing video. Read out by screen readers."
+  },
   "videoPlaysElsewhere": "{size} · plays in your usual player",
   "@videoPlaysElsewhere": {
     "description": "A video box on the page.",

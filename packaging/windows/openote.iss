@@ -281,6 +281,21 @@ begin
   Result := WizardSilent;
 end;
 
+[InstallDelete]
+; The video player 1.0.3 carried beside openote.exe (libmpv, ANGLE and their
+; helpers, 48 MB), which nothing loads since Windows began playing video
+; through its own engine (18 Dec 2026). Without this an update would leave
+; them in the app folder for good. Each file is named: nothing else in {app}
+; is touched, and notebooks never live here.
+Type: files; Name: "{app}\libmpv-2.dll"
+Type: files; Name: "{app}\libEGL.dll"
+Type: files; Name: "{app}\libGLESv2.dll"
+Type: files; Name: "{app}\d3dcompiler_47.dll"
+Type: files; Name: "{app}\vk_swiftshader.dll"
+Type: files; Name: "{app}\vulkan-1.dll"
+Type: files; Name: "{app}\zlib.dll"
+Type: files; Name: "{app}\media_kit_libs_windows_video_plugin.dll"
+
 [UninstallDelete]
 ; Only what the installer itself created. **The user's notebooks live in their
 ; own workspace directory and are never touched** — an uninstaller that deletes

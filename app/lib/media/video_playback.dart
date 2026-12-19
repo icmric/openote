@@ -1,7 +1,10 @@
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
+
+import 'in_page_video.dart';
 
 /// Why a machine cannot play video in the page, when it cannot.
 enum VideoUnavailable {
@@ -11,16 +14,22 @@ enum VideoUnavailable {
   /// Linux: libmpv is a distribution package and this machine has not got it.
   /// Nothing Openote can download will help; the answer is a package name.
   missingSystemLibrary,
+
+  /// Windows without Media Foundation: an "N" edition that has not got the
+  /// Media Feature Pack. The video plays in another app instead.
+  noWindowsMedia,
 }
 
 /// Whether this machine can actually play video, and why not when it cannot.
 ///
-/// media_kit plays through libmpv. On Linux it is a system library —
-/// `mpv-libs` on Fedora, `libmpv2` on Debian and Ubuntu — declared as a
-/// dependency by the .rpm and the .deb, so the package manager normally
-/// installs it alongside Openote. Windows and macOS bundle it beside the app.
-/// (Windows once fetched it the first time somebody played a video; the
-/// owner chose one download over a smaller first one, 30 Nov 2026.)
+/// Linux plays through libmpv (media_kit), a system library — `mpv-libs` on
+/// Fedora, `libmpv2` on Debian and Ubuntu — declared as a dependency by the
+/// .rpm and the .deb, so the package manager normally installs it alongside
+/// Openote. Windows and macOS play through the system's own engine (see
+/// in_page_video.dart), which every supported version has, so there is
+/// nothing to look for: whether one particular file plays is answered when it
+/// is opened. (Windows carried libmpv beside the app until 18 Dec 2026, and
+/// before 30 Nov fetched it the first time somebody played a video.)
 ///
 /// None of those is a state a widget may discover by throwing. Availability is
 /// resolved ONCE, at startup, before any block asks to play something: a throw
@@ -51,6 +60,24 @@ abstract final class VideoPlayback {
   static Future<void> _resolve() async {
     _error = null;
     if (Platform.isWindows) _forgetDownloadedPlayer();
+    if (InPageVideo.engine == VideoEngine.system) {
+      // The player links Media Foundation only when first used (see
+      // windows/CMakeLists.txt), so ask for it here, before Play is offered,
+      // rather than let the first Play find it missing.
+      if (Platform.isWindows) {
+        try {
+          DynamicLibrary.open('mfplat.dll');
+        } catch (e) {
+          _error = e;
+          _available = false;
+          _reason = VideoUnavailable.noWindowsMedia;
+          return;
+        }
+      }
+      _available = true;
+      _reason = VideoUnavailable.none;
+      return;
+    }
     try {
       MediaKit.ensureInitialized();
       _available = true;
@@ -63,8 +90,8 @@ abstract final class VideoPlayback {
   }
 
   /// **The player a Windows build used to download**, 48 MB in this
-  /// device's app folder, which nothing loads any more now that it ships
-  /// beside openote.exe. Only that folder, never anything of a notebook's:
+  /// device's app folder, which nothing loads any more: Windows plays
+  /// video through its own engine. Only that folder, never anything of a notebook's:
   /// a video lives in `<notebook>.onotebook/media/`. Quietly, after start-up;
   /// a failure leaves it for next time.
   static void _forgetDownloadedPlayer() {

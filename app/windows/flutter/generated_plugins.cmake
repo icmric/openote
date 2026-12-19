@@ -7,12 +7,12 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_windows
   flutter_js
   irondash_engine_context
-  media_kit_libs_windows_video
   media_kit_video
   printing
   sqlite3_flutter_libs
   super_native_extensions
   url_launcher_windows
+  video_player_win
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

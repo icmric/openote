@@ -5927,6 +5927,27 @@ class LFr extends L {
   String get videoPlayFailed => 'Impossible de lire cette vidéo.';
 
   @override
+  String get videoPlay => 'Lire';
+
+  @override
+  String get videoPause => 'Pause';
+
+  @override
+  String get videoMute => 'Couper le son';
+
+  @override
+  String get videoUnmute => 'Activer le son';
+
+  @override
+  String get videoFullScreen => 'Plein écran';
+
+  @override
+  String get videoExitFullScreen => 'Quitter le plein écran';
+
+  @override
+  String get videoPosition => 'Position dans la vidéo';
+
+  @override
   String videoPlaysElsewhere(String size) {
     return '$size · se lit dans votre lecteur habituel';
   }

@@ -5916,6 +5916,27 @@ class LIt extends L {
   String get videoPlayFailed => 'Impossibile riprodurre questo video.';
 
   @override
+  String get videoPlay => 'Riproduci';
+
+  @override
+  String get videoPause => 'Pausa';
+
+  @override
+  String get videoMute => 'Disattiva audio';
+
+  @override
+  String get videoUnmute => 'Attiva audio';
+
+  @override
+  String get videoFullScreen => 'Schermo intero';
+
+  @override
+  String get videoExitFullScreen => 'Esci da schermo intero';
+
+  @override
+  String get videoPosition => 'Posizione nel video';
+
+  @override
   String videoPlaysElsewhere(String size) {
     return '$size · si riproduce nel tuo lettore abituale';
   }

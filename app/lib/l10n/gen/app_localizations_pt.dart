@@ -5898,6 +5898,27 @@ class LPt extends L {
   String get videoPlayFailed => 'Não foi possível reproduzir este vídeo.';
 
   @override
+  String get videoPlay => 'Reproduzir';
+
+  @override
+  String get videoPause => 'Pausar';
+
+  @override
+  String get videoMute => 'Silenciar';
+
+  @override
+  String get videoUnmute => 'Ativar som';
+
+  @override
+  String get videoFullScreen => 'Tela cheia';
+
+  @override
+  String get videoExitFullScreen => 'Sair da tela cheia';
+
+  @override
+  String get videoPosition => 'Posição no vídeo';
+
+  @override
   String videoPlaysElsewhere(String size) {
     return '$size · reproduz no seu player de costume';
   }

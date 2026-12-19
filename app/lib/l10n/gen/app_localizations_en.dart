@@ -5853,6 +5853,27 @@ class LEn extends L {
   String get videoPlayFailed => 'Couldn’t play this video.';
 
   @override
+  String get videoPlay => 'Play';
+
+  @override
+  String get videoPause => 'Pause';
+
+  @override
+  String get videoMute => 'Mute';
+
+  @override
+  String get videoUnmute => 'Sound on';
+
+  @override
+  String get videoFullScreen => 'Full screen';
+
+  @override
+  String get videoExitFullScreen => 'Exit full screen';
+
+  @override
+  String get videoPosition => 'Place in the video';
+
+  @override
   String videoPlaysElsewhere(String size) {
     return '$size · plays in your usual player';
   }

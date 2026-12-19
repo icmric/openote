@@ -2,10 +2,9 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 
 import '../core/platform_open.dart';
+import '../media/in_page_video.dart';
 import '../media/video_playback.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -26,12 +25,12 @@ import '../store/atomic_write.dart';
 /// is a filename inside `<notebook>.onotebook/media/` (see store/media_store.dart
 /// for why a lecture does not go in the container).
 ///
-/// **The player is not built until Play is pressed.** Every live player is an
-/// mpv instance holding a decoder, a GPU texture and a file handle; a page with
-/// six recordings on it would open six of them just by being looked at. So the
-/// resting state is a poster card that costs nothing, and pressing Stop takes
-/// it all back down again. This also means the common case — a page you
-/// scrolled past — never touches libmpv at all.
+/// **The player is not built until Play is pressed.** Every live player holds
+/// a decoder, a GPU texture and a file handle; a page with six recordings on
+/// it would open six of them just by being looked at. So the resting state is
+/// a poster card that costs nothing, and pressing Stop takes it all back down
+/// again. This also means the common case — a page you scrolled past — never
+/// touches a video engine at all. Which engine plays it is in_page_video.dart.
 class VideoBlockView extends StatefulWidget {
   const VideoBlockView({super.key, required this.block, required this.app});
   final Block block;
@@ -42,8 +41,7 @@ class VideoBlockView extends StatefulWidget {
 }
 
 class _VideoBlockViewState extends State<VideoBlockView> {
-  Player? _player;
-  VideoController? _controller;
+  InPageVideo? _video;
   Object? _failure;
 
   String get _name =>
@@ -68,16 +66,16 @@ class _VideoBlockViewState extends State<VideoBlockView> {
 
   Future<void> _play() async {
     final file = _file;
-    if (file == null) return;
+    // A second press while the first is still opening the file.
+    if (file == null || _video != null) return;
+    final video = InPageVideo(file.path);
     try {
-      final player = Player();
-      final controller = VideoController(player);
       setState(() {
-        _player = player;
-        _controller = controller;
+        _video = video;
         _failure = null;
       });
-      await player.open(Media(file.path));
+      await video.open();
+      if (mounted && _video == video) setState(() {});
     } catch (e) {
       await _stop();
       if (mounted) setState(() => _failure = e);
@@ -85,32 +83,29 @@ class _VideoBlockViewState extends State<VideoBlockView> {
   }
 
   Future<void> _stop() async {
-    final player = _player;
-    setState(() {
-      _player = null;
-      _controller = null;
-    });
-    await player?.dispose();
+    final video = _video;
+    if (mounted) setState(() => _video = null);
+    await video?.dispose();
   }
 
   @override
   void dispose() {
-    // Not awaited: dispose() cannot be async, and mpv tears itself down.
-    _player?.dispose();
+    // Not awaited: dispose() cannot be async, and the engine tears itself down.
+    _video?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = _controller;
-    if (controller != null) return _playing(controller);
+    final video = _video;
+    if (video != null && video.isOpen) return _playing(video);
     return _poster(context);
   }
 
-  Widget _playing(VideoController controller) => Stack(
+  Widget _playing(InPageVideo video) => Stack(
         children: [
           Positioned.fill(
-            child: Video(controller: controller),
+            child: video.view(),
           ),
           // Stop, not pause: this is what gives the decoder and the file handle
           // back. Placed clear of the controls at the bottom.

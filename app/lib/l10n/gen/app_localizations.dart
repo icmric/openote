@@ -9131,6 +9131,48 @@ abstract class L {
   /// **'Couldn’t play this video.'**
   String get videoPlayFailed;
 
+  /// The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get videoPlay;
+
+  /// The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get videoPause;
+
+  /// The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get videoMute;
+
+  /// The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon. Turns the sound back on.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound on'**
+  String get videoUnmute;
+
+  /// The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon. Fills the whole Openote window with the video.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get videoFullScreen;
+
+  /// The play bar of a video playing on the page, on Windows and macOS. A tooltip on an icon. Goes back to the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get videoExitFullScreen;
+
+  /// The bar that shows and moves the place in a playing video. Read out by screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Place in the video'**
+  String get videoPosition;
+
   /// A video box on the page.
   ///
   /// In en, this message translates to:

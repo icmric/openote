@@ -129,10 +129,9 @@ jobs:
           # package documents this command for release builds.
           dart run pdfrx:remove_wasm_modules
           dart run tool/strip_web_assets.dart
-          # The video player (libmpv and ANGLE) ships in the bundle, beside
-          # openote.exe: it used to be a separate download fetched the first
-          # time somebody played a video, and the owner chose one download
-          # over the smaller first one (30 Nov 2026).
+          # Video plays through Windows' own engine (Media Foundation, via
+          # video_player_win), so no player ships beside openote.exe
+          # (18 Dec 2026; libmpv and ANGLE were 48 MB of the install).
           # Retries only a plugin's broken download; see the tool's header.
           # --split-debug-info: the Dart code's debugging symbols (4 MB of
           # app.so) go to build/symbols, kept as a workflow artifact below,
@@ -143,17 +142,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dart run tool/shake_icons.dart windows
 
-      # The video player must BE in the bundle: without it a video plays only
-      # in another app, and nothing in the build would say so.
+      # The video player must BE in the bundle (without it a video plays
+      # only in another app, and nothing in the build would say so), and the
+      # 48 MB libmpv player it replaced must not come back with a dependency.
       - name: Verify the video player is in the bundle
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $rel = 'app/build/windows/x64/runner/Release'
-          $want = @('libmpv-2.dll','libEGL.dll','libGLESv2.dll','d3dcompiler_47.dll','vk_swiftshader.dll','vulkan-1.dll','zlib.dll')
-          $missing = $want | Where-Object { -not (Test-Path (Join-Path $rel $_)) }
-          if ($missing) {
-            throw "The video player is not in the bundle: $($missing -join ', ') missing beside openote.exe."
+          if (-not (Test-Path (Join-Path $rel 'video_player_win_plugin.dll'))) {
+            throw "The video player (video_player_win_plugin.dll) is not beside openote.exe."
+          }
+          $old = @('libmpv-2.dll','libEGL.dll','libGLESv2.dll','d3dcompiler_47.dll','vk_swiftshader.dll','vulkan-1.dll','zlib.dll')
+          $back = $old | Where-Object { Test-Path (Join-Path $rel $_) }
+          if ($back) {
+            throw "The old video player is back in the bundle: $($back -join ', '). Check which package brought it."
           }
 
       # The FFI loader (app/lib/core/onote_ffi.dart) looks next to the exe

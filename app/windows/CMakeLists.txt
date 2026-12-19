@@ -57,6 +57,17 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# The video player (video_player_win) links Media Foundation's mfplat.dll.
+# Windows "N" editions leave Media Foundation out unless the Media Feature
+# Pack is installed, and openote.exe loads every plugin as it starts, so a
+# plain link would stop Openote from opening at all on those machines. Loaded
+# on first use instead: the app checks for it before offering Play
+# (lib/media/video_playback.dart), and plays elsewhere when it is missing.
+if(TARGET video_player_win_plugin)
+  target_link_options(video_player_win_plugin PRIVATE "/DELAYLOAD:mfplat.dll")
+  target_link_libraries(video_player_win_plugin PRIVATE delayimp)
+endif()
+
 
 # === onote_core (Rust): build the native core with the app ==================
 # Ends the stale-DLL trap (rust/onote_core/INTEGRATION.md): every

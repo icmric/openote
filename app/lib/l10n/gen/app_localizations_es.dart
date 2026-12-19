@@ -5902,6 +5902,27 @@ class LEs extends L {
   String get videoPlayFailed => 'No se pudo reproducir este vídeo.';
 
   @override
+  String get videoPlay => 'Reproducir';
+
+  @override
+  String get videoPause => 'Pausa';
+
+  @override
+  String get videoMute => 'Silenciar';
+
+  @override
+  String get videoUnmute => 'Activar sonido';
+
+  @override
+  String get videoFullScreen => 'Pantalla completa';
+
+  @override
+  String get videoExitFullScreen => 'Salir de pantalla completa';
+
+  @override
+  String get videoPosition => 'Posición en el vídeo';
+
+  @override
   String videoPlaysElsewhere(String size) {
     return '$size · se reproduce en tu reproductor habitual';
   }

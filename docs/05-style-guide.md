@@ -811,6 +811,20 @@ the app and most of it is invisible until pointed at.
 - **Media blocks** (image, PDF slide, attachment) carry no frame of their own;
   the block frame above is the whole treatment. An attachment shows its icon,
   filename in `ui`, and size in `caption`/`textSecondary`.
+- **A playing video's bar** *(added 19 December, when Windows and macOS began
+  playing through their own engine)*. On Windows and macOS the bar is
+  Openote's (`media/video_controls.dart`); on Linux, libmpv's. One row along
+  the bottom of the video on a `black54` scrim, **white on black in both
+  themes**, because the video is the background, not the page: Play or Pause,
+  the time (`m:ss / m:ss`, tabular figures, 12px), the place in the video as
+  a slider (white, a 3px track, `white24` behind), sound off or on, and Full
+  screen. Every control is an `IconTap` (20px glyph, 32px box) with a short
+  tooltip, and has the hand pointer. A click on the picture plays or pauses.
+  The bar shows while the pointer is on the video or it is paused, and fades
+  after 2.5 s of stillness while it plays. **Full screen** fills the Openote
+  window with the same player, so nothing restarts; Escape or Exit full screen
+  goes back. Close (the ✕ at top right) is unchanged and gives the player
+  back.
 - **Tables** use `border` hairlines, a `chrome-2` header row, `ui` cells, 8×4
   cell padding. The grid is the structure — no zebra striping, no shadows.
 - **The tag gutter** hangs in reserved space to the left of the line and
