@@ -774,6 +774,19 @@ class ServerBridge implements NotebookBridge {
     ch.send({'t': 'device.put', 'ref': ++_ref, 'doc': doc});
   }
 
+  /// **Whether everything written on this device is on the server**, for
+  /// Remove from this device: connects, sends what is left when it may, and
+  /// answers true only when the server has said it holds every op of this
+  /// device's log. Unsure (offline, read-only with ops left, still sending)
+  /// is false, so nothing is removed on a guess.
+  Future<bool> everythingSent() async {
+    start();
+    await caughtUp(timeout: const Duration(seconds: 10));
+    if (_welcomed && canWrite) await push();
+    final held = _welcomed ? _sent : state.sent;
+    return (await _ownAfter(held)).isEmpty;
+  }
+
   // ── Receiving, for the app ────────────────────────────────────────────────
 
   /// Starts the connection if it is not running, and waits a little for the

@@ -7750,4 +7750,14 @@ class LPt extends L {
   @override
   String get serverSetupUpdatedJoin =>
       'Para o usar neste dispositivo, junte-se com um código.';
+
+  @override
+  String nbdRemoveServerBody(String server) {
+    return 'Fica em “$server” e nos seus outros dispositivos. Adicione-o aqui novamente em Servidores.';
+  }
+
+  @override
+  String nbdRefuseUnsentServer(String server) {
+    return 'As suas últimas alterações ainda não estão em “$server”, por isso o bloco de notas não foi removido. Tente novamente quando estiver online.';
+  }
 }

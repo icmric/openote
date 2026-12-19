@@ -2048,6 +2048,12 @@ class AppState extends ChangeNotifier
             id
       };
 
+  /// The id on its server of server notebook [nb] here, or null.
+  String? serverNotebookId(String nb) => switch (_repo.getSetting(_serverKey(nb))) {
+        {'notebook': final String id} => id,
+        _ => null,
+      };
+
   /// Whether server notebook [serverId] is on this device.
   bool hasServerNotebook(ServerAccount account, String serverId) =>
       _serverNotebooksHere(account).contains(serverId);
@@ -12042,8 +12048,14 @@ class AppState extends ChangeNotifier
   /// Nothing in the cloud folder is touched, and it goes past the recycle bin:
   /// it is still in the folder, and appears under *Found in your cloud* where
   /// Open brings it back. Returns null when done.
+  ///
+  /// A server notebook goes the same way once the server holds every change
+  /// made on this device ([ServerBridge.everythingSent]): it stays on the
+  /// server, and the server window offers Add to this device. It is not
+  /// brought back by itself (owner, 19 Dec 2026).
   Future<RemoveRefusal?> removeNotebookFromThisComputer(String id) async {
     if (!_repo.notebooks.any((n) => n.id == id)) return RemoveRefusal.notFound;
+    if (isServerNotebook(id)) return _removeServerNotebookHere(id);
     if (!livesInSharedFolder(id)) return RemoveRefusal.notInCloud;
     if (_repo.notebooks.length <= 1) return RemoveRefusal.lastNotebook;
     // The change log is what reaches the folder, and its recorder may still
@@ -12076,6 +12088,42 @@ class AppState extends ChangeNotifier
     }
     _recorders.remove(id);
     await _repo.trashNotebook(id);
+    await _repo.purgeNotebook(id, scope: PurgeScope.thisComputerOnly);
+    setNotebookHidden(id, false);
+    _invalidateSyncStatus();
+    notifyListeners();
+    return null;
+  }
+
+  Future<RemoveRefusal?> _removeServerNotebookHere(String id) async {
+    if (_repo.notebooks.length <= 1) return RemoveRefusal.lastNotebook;
+    await warmRecorder(id);
+    await settleBackgroundWork();
+    if (id == notebookId) {
+      await flushSave();
+      await settleBackgroundWork();
+      if (hasUnsavedChanges || saveError != null) return RemoveRefusal.unsaved;
+    }
+    final bridge = _serverBridgeFor(id);
+    if (bridge == null || !await bridge.everythingSent()) {
+      return RemoveRefusal.unsent;
+    }
+    if (id == notebookId) {
+      final next = orderedNotebooks.firstWhere((n) => n.id != id);
+      await selectNotebook(next.id);
+    }
+    final warm = _recorderWarms[id];
+    if (warm != null) {
+      try {
+        await warm;
+      } catch (_) {/* a failed warm is not this operation's problem */}
+    }
+    _recorders.remove(id);
+    await bridge.stop();
+    _serverBridges.remove(id);
+    await _repo.trashNotebook(id);
+    // The log folder stays (thisComputerOnly), so adding it here again
+    // starts from what this device already read.
     await _repo.purgeNotebook(id, scope: PurgeScope.thisComputerOnly);
     setNotebookHidden(id, false);
     _invalidateSyncStatus();

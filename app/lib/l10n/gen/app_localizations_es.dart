@@ -7758,4 +7758,14 @@ class LEs extends L {
   @override
   String get serverSetupUpdatedJoin =>
       'Para usarlo en este dispositivo, únete con un código.';
+
+  @override
+  String nbdRemoveServerBody(String server) {
+    return 'Sigue en “$server” y en tus otros dispositivos. Vuelve a añadirlo aquí desde Servidores.';
+  }
+
+  @override
+  String nbdRefuseUnsentServer(String server) {
+    return 'Tus últimos cambios aún no están en “$server”, así que el bloc no se quitó. Vuelve a intentarlo cuando tengas conexión.';
+  }
 }

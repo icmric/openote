@@ -7352,4 +7352,14 @@ class LZh extends L {
 
   @override
   String get serverSetupUpdatedJoin => '要在此设备上使用，请用代码加入。';
+
+  @override
+  String nbdRemoveServerBody(String server) {
+    return '它仍在“$server”和你的其他设备上。可从“服务器”再次添加到这里。';
+  }
+
+  @override
+  String nbdRefuseUnsentServer(String server) {
+    return '你最近的更改还没有到达“$server”，所以笔记本没有被移除。联网后再试一次。';
+  }
 }

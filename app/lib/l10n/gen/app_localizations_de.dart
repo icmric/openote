@@ -7782,4 +7782,14 @@ class LDe extends L {
   @override
   String get serverSetupUpdatedJoin =>
       'Um ihn auf diesem Gerät zu nutzen, tritt ihm mit einem Code bei.';
+
+  @override
+  String nbdRemoveServerBody(String server) {
+    return 'Es bleibt auf „$server“ und auf deinen anderen Geräten. Füge es hier über Server wieder hinzu.';
+  }
+
+  @override
+  String nbdRefuseUnsentServer(String server) {
+    return 'Deine neuesten Änderungen sind noch nicht auf „$server“, daher wurde das Notizbuch nicht entfernt. Versuche es erneut, wenn du online bist.';
+  }
 }

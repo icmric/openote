@@ -1955,5 +1955,7 @@
   "shareDiscoverTip": "Cambiar cómo se une la gente",
   "serverSetupUpdatedTitle": "Tu servidor está actualizado",
   "serverSetupUpdatedBody": "Ahora tiene la versión {version}. Sus blocs, personas e inicios de sesión siguen igual.",
-  "serverSetupUpdatedJoin": "Para usarlo en este dispositivo, únete con un código."
+  "serverSetupUpdatedJoin": "Para usarlo en este dispositivo, únete con un código.",
+  "nbdRemoveServerBody": "Sigue en “{server}” y en tus otros dispositivos. Vuelve a añadirlo aquí desde Servidores.",
+  "nbdRefuseUnsentServer": "Tus últimos cambios aún no están en “{server}”, así que el bloc no se quitó. Vuelve a intentarlo cuando tengas conexión."
 }

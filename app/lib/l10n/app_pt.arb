@@ -1955,5 +1955,7 @@
   "shareDiscoverTip": "Alterar como as pessoas se juntam",
   "serverSetupUpdatedTitle": "O seu servidor está atualizado",
   "serverSetupUpdatedBody": "Agora usa a versão {version}. Os blocos de notas, as pessoas e as sessões ficam como estavam.",
-  "serverSetupUpdatedJoin": "Para o usar neste dispositivo, junte-se com um código."
+  "serverSetupUpdatedJoin": "Para o usar neste dispositivo, junte-se com um código.",
+  "nbdRemoveServerBody": "Fica em “{server}” e nos seus outros dispositivos. Adicione-o aqui novamente em Servidores.",
+  "nbdRefuseUnsentServer": "As suas últimas alterações ainda não estão em “{server}”, por isso o bloco de notas não foi removido. Tente novamente quando estiver online."
 }

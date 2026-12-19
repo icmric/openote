@@ -1955,5 +1955,7 @@
   "shareDiscoverTip": "Modifier la façon de rejoindre",
   "serverSetupUpdatedTitle": "Ton serveur est à jour",
   "serverSetupUpdatedBody": "Il utilise maintenant la version {version}. Ses blocs-notes, personnes et connexions restent inchangés.",
-  "serverSetupUpdatedJoin": "Pour l’utiliser sur cet appareil, rejoins-le avec un code."
+  "serverSetupUpdatedJoin": "Pour l’utiliser sur cet appareil, rejoins-le avec un code.",
+  "nbdRemoveServerBody": "Il reste sur « {server} » et sur tes autres appareils. Ajoute-le ici à nouveau depuis Serveurs.",
+  "nbdRefuseUnsentServer": "Tes dernières modifications ne sont pas encore sur « {server} », le bloc-notes n’a donc pas été retiré. Réessaie quand tu es en ligne."
 }

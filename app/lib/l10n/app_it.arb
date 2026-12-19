@@ -1955,5 +1955,7 @@
   "shareDiscoverTip": "Cambia come si unisce la gente",
   "serverSetupUpdatedTitle": "Il tuo server è aggiornato",
   "serverSetupUpdatedBody": "Ora usa la versione {version}. I suoi blocchi appunti, le persone e gli accessi restano come prima.",
-  "serverSetupUpdatedJoin": "Per usarlo su questo dispositivo, unisciti con un codice."
+  "serverSetupUpdatedJoin": "Per usarlo su questo dispositivo, unisciti con un codice.",
+  "nbdRemoveServerBody": "Resta su “{server}” e sugli altri tuoi dispositivi. Aggiungilo di nuovo qui da Server.",
+  "nbdRefuseUnsentServer": "Le tue ultime modifiche non sono ancora su “{server}”, quindi il blocco appunti non è stato rimosso. Riprova quando sei online."
 }

@@ -7793,4 +7793,14 @@ class LFr extends L {
   @override
   String get serverSetupUpdatedJoin =>
       'Pour l’utiliser sur cet appareil, rejoins-le avec un code.';
+
+  @override
+  String nbdRemoveServerBody(String server) {
+    return 'Il reste sur « $server » et sur tes autres appareils. Ajoute-le ici à nouveau depuis Serveurs.';
+  }
+
+  @override
+  String nbdRefuseUnsentServer(String server) {
+    return 'Tes dernières modifications ne sont pas encore sur « $server », le bloc-notes n’a donc pas été retiré. Réessaie quand tu es en ligne.';
+  }
 }

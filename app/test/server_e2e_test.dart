@@ -733,6 +733,17 @@ void main() {
     expect(await b.addServerNotebook(accB, id), isTrue);
     expect(b.hasServerNotebook(accB, id), isTrue);
 
+    // Remove from this device: gone here, still on the server, added back.
+    final here = repos['B']!
+        .notebooks
+        .firstWhere((n) => b.serverNotebookId(n.id) == id)
+        .id;
+    expect(await b.removeNotebookFromThisComputer(here), isNull);
+    expect(b.hasServerNotebook(accB, id), isFalse);
+    expect(await b.addServerNotebooks(accB), 0, reason: 'not by itself');
+    expect(await b.addServerNotebook(accB, id), isTrue);
+    expect(b.hasServerNotebook(accB, id), isTrue);
+
     // Kim's next device gets neither by itself.
     final c = await device('C');
     final dev = await accB.addDeviceCode();

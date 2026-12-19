@@ -11842,6 +11842,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'To use it on this device, join it with a code.'**
   String get serverSetupUpdatedJoin;
+
+  /// Confirm body: remove a server notebook from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on “{server}” and on your other devices. Add it here again from Servers.'**
+  String nbdRemoveServerBody(String server);
+
+  /// Toast: a server notebook was not removed because changes have not reached the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Your latest changes aren’t on “{server}” yet, so the notebook wasn’t removed. Try again when you’re online.'**
+  String nbdRefuseUnsentServer(String server);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

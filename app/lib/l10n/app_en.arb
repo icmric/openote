@@ -10059,5 +10059,25 @@
   "serverSetupUpdatedJoin": "To use it on this device, join it with a code.",
   "@serverSetupUpdatedJoin": {
     "description": "Set up a server run again, on a device that has not joined that server."
+  },
+  "nbdRemoveServerBody": "It stays on “{server}” and on your other devices. Add it here again from Servers.",
+  "@nbdRemoveServerBody": {
+    "description": "Confirm body: remove a server notebook from this device.",
+    "placeholders": {
+      "server": {
+        "type": "String",
+        "example": "Riverside High School"
+      }
+    }
+  },
+  "nbdRefuseUnsentServer": "Your latest changes aren’t on “{server}” yet, so the notebook wasn’t removed. Try again when you’re online.",
+  "@nbdRefuseUnsentServer": {
+    "description": "Toast: a server notebook was not removed because changes have not reached the server.",
+    "placeholders": {
+      "server": {
+        "type": "String",
+        "example": "Riverside High School"
+      }
+    }
   }
 }

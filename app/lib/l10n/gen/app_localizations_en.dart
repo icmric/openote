@@ -7688,4 +7688,14 @@ class LEn extends L {
   @override
   String get serverSetupUpdatedJoin =>
       'To use it on this device, join it with a code.';
+
+  @override
+  String nbdRemoveServerBody(String server) {
+    return 'It stays on “$server” and on your other devices. Add it here again from Servers.';
+  }
+
+  @override
+  String nbdRefuseUnsentServer(String server) {
+    return 'Your latest changes aren’t on “$server” yet, so the notebook wasn’t removed. Try again when you’re online.';
+  }
 }

@@ -789,7 +789,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                     icon: const Icon(Icons.merge_type, size: 16),
                     label: Text(l.mergeButton),
                   ),
-                if (shared)
+                if (shared || app.isServerNotebook(nb))
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _askRemove,
                     icon: const Icon(Icons.cloud_off_outlined, size: 16),
@@ -958,9 +958,15 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   Future<void> _askRemove() async {
     final l = L.of(context);
     final title = app.orderedNotebooks.firstWhere((n) => n.id == nb).title;
+    // A server notebook stays on its server; Servers adds it back.
+    final server = app.isServerNotebook(nb)
+        ? (app.serverOrgName(nb) ?? l.serverHeading)
+        : null;
     final ok = await confirmAction(context,
         title: l.nbRemoveSharedTitle(title),
-        body: l.nbdRemoveBody(_service()),
+        body: server != null
+            ? l.nbdRemoveServerBody(server)
+            : l.nbdRemoveBody(_service()),
         confirm: l.nbRemoveFromComputer);
     if (!ok || !mounted) return;
     setState(() => _busy = true);
@@ -974,7 +980,9 @@ class _NotebookDetailsState extends State<NotebookDetails> {
     _toast(switch (refusal) {
       RemoveRefusal.lastNotebook => l.nbdOnlyNotebook,
       RemoveRefusal.unsaved => l.nbdRefuseUnsaved,
-      RemoveRefusal.unsent => l.nbdRefuseUnsent(_service()),
+      RemoveRefusal.unsent => server != null
+          ? l.nbdRefuseUnsentServer(server)
+          : l.nbdRefuseUnsent(_service()),
       RemoveRefusal.notInCloud || RemoveRefusal.notFound => l.nbdRefuseNotCloud,
     });
   }

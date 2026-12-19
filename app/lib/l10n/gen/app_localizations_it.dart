@@ -7770,4 +7770,14 @@ class LIt extends L {
   @override
   String get serverSetupUpdatedJoin =>
       'Per usarlo su questo dispositivo, unisciti con un codice.';
+
+  @override
+  String nbdRemoveServerBody(String server) {
+    return 'Resta su “$server” e sugli altri tuoi dispositivi. Aggiungilo di nuovo qui da Server.';
+  }
+
+  @override
+  String nbdRefuseUnsentServer(String server) {
+    return 'Le tue ultime modifiche non sono ancora su “$server”, quindi il blocco appunti non è stato rimosso. Riprova quando sei online.';
+  }
 }
