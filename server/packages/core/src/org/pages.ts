@@ -107,17 +107,30 @@ export function status(a: OrgActor, req: Request): Response {
 
 /** Setup is possible only in `setup` state and only with the setup token; no token set means never (12 §9). */
 async function setupAllowed(a: OrgActor, code: string | null): Promise<void> {
-  if (a.org().state !== 'setup') fail('not_found');
+  const refused = await setupRefusal(a, code);
+  if (refused === 'done') fail('not_found');
+  if (refused === 'code') fail('forbidden', 'setup code');
+}
+
+/** Why setup is refused: already set up, or the setup code is missing or wrong; null when allowed. */
+async function setupRefusal(a: OrgActor, code: string | null): Promise<'done' | 'code' | null> {
+  if (a.org().state !== 'setup') return 'done';
   const expected = await a.env.secrets.get('SETUP_TOKEN');
-  if (!expected || !code || !sameText(code, expected)) fail('forbidden', 'setup code');
+  if (!expected || !code || !sameText(code, expected)) return 'code';
+  return null;
 }
 
 const TIME_ZONE = /^[A-Za-z0-9_+\-/]{1,64}$/;
 
 export async function setupForm(a: OrgActor, req: Request, call: Call): Promise<Response> {
   const code = call.url.searchParams.get('code');
-  await setupAllowed(a, code);
   const { w, lang } = wordsOf(a, req);
+  // Someone opening the setup page in a browser reads a sentence, not the API's answer.
+  const refused = await setupRefusal(a, code);
+  if (refused) {
+    const brand = brandOf(a);
+    return page(lang, brand, brand, `<p class="lead">${esc(refused === 'done' ? w.setupDone : w.setupBadCode)}</p>`, refused === 'done' ? 404 : 403, true);
+  }
   const recovery = showRecoveryCode(newRecoveryCode());
   // Only a time zone the host knows for the visitor (Cloudflare does); never one guessed.
   const tzHint = req.headers.get(`${INTERNAL_PREFIX}tz`) ?? '';

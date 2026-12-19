@@ -48,6 +48,27 @@ describe('step 1: discovery and status', () => {
     expect(await status.text()).toContain('Waiting to be set up');
   });
 
+  it('sends the bare address to the status page', async () => {
+    const s = new TestServer();
+    const res = await s.fetch('/');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Location')).toBe('/status');
+  });
+
+  it('answers a setup page opened without its code, or after setup, with a page a person can read', async () => {
+    const s = new TestServer();
+    for (const path of ['/setup', '/setup?code=wrong']) {
+      const res = await s.fetch(path);
+      expect(res.status).toBe(403);
+      expect(res.headers.get('Content-Type')).toContain('text/html');
+      expect(await res.text()).toContain('missing or wrong');
+    }
+    await s.setUp();
+    const done = await s.fetch('/setup?code=anything');
+    expect(done.status).toBe(404);
+    expect(await done.text()).toContain('already set up');
+  });
+
   it('redirects plain HTTP to HTTPS', async () => {
     const s = new TestServer();
     const { handleFront } = await import('@openote/core');

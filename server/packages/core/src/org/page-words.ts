@@ -54,6 +54,8 @@ const en = {
   getApp: 'Get Openote',
   getFirst: 'Getting Openote first? Come back to this page afterwards.',
   badLink: 'This link no longer works. Ask for a new one.',
+  setupBadCode: "The code in this setup link is missing or wrong. Open the link exactly as it was given.",
+  setupDone: "This server is already set up. Join it from Openote with a code.",
 };
 export type Words = typeof en;
 
@@ -108,6 +110,8 @@ const de: Partial<Words> = {
   getApp: 'Openote holen',
   getFirst: 'Holst du dir zuerst Openote? Komm danach auf diese Seite zurück.',
   badLink: 'Dieser Link funktioniert nicht mehr. Bitte um einen neuen.',
+  setupBadCode: "Der Code in diesem Einrichtungslink fehlt oder ist falsch. Öffne den Link genau so, wie du ihn bekommen hast.",
+  setupDone: "Dieser Server ist schon eingerichtet. Tritt ihm in Openote mit einem Code bei.",
 };
 
 const es: Partial<Words> = {
@@ -161,6 +165,8 @@ const es: Partial<Words> = {
   getApp: 'Obtener Openote',
   getFirst: '¿Primero vas a obtener Openote? Vuelve a esta página después.',
   badLink: 'Este enlace ya no funciona. Pide uno nuevo.',
+  setupBadCode: "El código de este enlace de configuración falta o no es correcto. Ábrelo tal como te lo dieron.",
+  setupDone: "Este servidor ya está configurado. Únete desde Openote con un código.",
 };
 
 const fr: Partial<Words> = {
@@ -214,6 +220,8 @@ const fr: Partial<Words> = {
   getApp: 'Obtenir Openote',
   getFirst: 'Vous installez d’abord Openote ? Revenez ensuite sur cette page.',
   badLink: 'Ce lien ne fonctionne plus. Demandez-en un nouveau.',
+  setupBadCode: "Le code de ce lien de configuration manque ou est faux. Ouvrez le lien tel qu’il vous a été donné.",
+  setupDone: "Ce serveur est déjà configuré. Rejoignez-le depuis Openote avec un code.",
 };
 
 const it: Partial<Words> = {
@@ -267,6 +275,8 @@ const it: Partial<Words> = {
   getApp: 'Scarica Openote',
   getFirst: 'Prima scarichi Openote? Torna su questa pagina dopo.',
   badLink: 'Questo link non funziona più. Chiedine uno nuovo.',
+  setupBadCode: "Il codice di questo link di configurazione manca o è sbagliato. Apri il link esattamente come ti è stato dato.",
+  setupDone: "Questo server è già configurato. Unisciti da Openote con un codice.",
 };
 
 const pt: Partial<Words> = {
@@ -320,6 +330,8 @@ const pt: Partial<Words> = {
   getApp: 'Obter o Openote',
   getFirst: 'Vai obter o Openote primeiro? Volte a esta página depois.',
   badLink: 'Esta ligação já não funciona. Peça uma nova.',
+  setupBadCode: "O código desta ligação de configuração falta ou está errado. Abra a ligação tal como lhe foi dada.",
+  setupDone: "Este servidor já está configurado. Junte-se a ele no Openote com um código.",
 };
 
 const zh: Partial<Words> = {
@@ -373,6 +385,8 @@ const zh: Partial<Words> = {
   getApp: '获取 Openote',
   getFirst: '要先获取 Openote 吗？之后请回到此页面。',
   badLink: '此链接已失效。请索取新的链接。',
+  setupBadCode: "此设置链接中的代码缺失或有误。请按收到时的原样打开链接。",
+  setupDone: "此服务器已设置完成。请在 Openote 中用代码加入。",
 };
 
 const ALL: Record<Lang, Partial<Words>> = { en, de, es, fr, it, pt, zh };
