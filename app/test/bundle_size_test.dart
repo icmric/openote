@@ -136,6 +136,12 @@ void main() {
       expect('tool/strip_web_assets.dart'.allMatches(text).length, 3);
       expect('tool/shake_icons.dart'.allMatches(text).length, 2,
           reason: 'macOS subsets correctly on its own');
+      // 3.9 MB of debugging symbols out of every install (18 Dec 2026).
+      expect('--split-debug-info=build/symbols'.allMatches(text).length, 3,
+          reason: 'windows, linux and macos');
+      // Kept with the run, and taken out before the release is assembled.
+      expect('name: debug-symbols-'.allMatches(text).length, 3);
+      expect(text, contains('rm -v -- dist/*.symbols'));
     });
   });
 }

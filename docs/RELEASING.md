@@ -183,6 +183,14 @@ the release carries them as `openote-portable-X.Y.Z-windows-x64.zip`,
 and the website match files by their endings and by the exact names
 `SHA256SUMS` and `SHA256SUMS.sig`, so none of them notice.
 
+The Dart code's debugging symbols are built separately (`--split-debug-info`),
+which keeps 4 MB out of every install. They are not on the release page: each
+run keeps them for 90 days as the artifacts `debug-symbols-windows-x64`,
+`debug-symbols-linux-x64` and `debug-symbols-macos-universal`. To read a stack
+trace from a released build, download the one for its platform and run
+`flutter symbolize -i trace.txt -d app.<platform>.symbols`. Download them
+before the 90 days are up if a release may need it later.
+
 Every release also carries `SHA256SUMS` (the hash of each download) and
 `SHA256SUMS.sig`, an Ed25519 signature over it. The release job fails without
 the signing key, because the app's updater (1.0.4 onward) refuses an unsigned

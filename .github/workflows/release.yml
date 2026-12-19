@@ -134,7 +134,12 @@ jobs:
           # time somebody played a video, and the owner chose one download
           # over the smaller first one (30 Nov 2026).
           # Retries only a plugin's broken download; see the tool's header.
-          dart run tool/build_desktop.dart windows --release --build-name=$env:VERSION
+          # --split-debug-info: the Dart code's debugging symbols (4 MB of
+          # app.so) go to build/symbols, kept as a workflow artifact below,
+          # instead of into every install. Stack traces still name the code
+          # once read back with `flutter symbolize`. Not --obfuscate: it
+          # saves 0.2 MB more and renames types the code prints.
+          dart run tool/build_desktop.dart windows --release --build-name=$env:VERSION --split-debug-info=build/symbols
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dart run tool/shake_icons.dart windows
 
@@ -297,6 +302,16 @@ jobs:
             openote-*-setup.exe.sha256
           if-no-files-found: error
 
+      # Read a stack trace from this build with
+      # `flutter symbolize -i <trace> -d app.<platform>.symbols`. Kept with
+      # the run, not the release, so the release page stays downloads only.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-windows-x64
+          path: app/build/symbols/*.symbols
+          if-no-files-found: error
+          retention-days: 90
+
   linux:
     name: linux x64
     needs: version
@@ -454,7 +469,8 @@ jobs:
           flutter pub get
           dart run pdfrx:remove_wasm_modules
           dart run tool/strip_web_assets.dart
-          dart run tool/build_desktop.dart linux --release --build-name="$VERSION"
+          # Symbols out of the install; see the Windows build.
+          dart run tool/build_desktop.dart linux --release --build-name="$VERSION" --split-debug-info=build/symbols
           dart run tool/shake_icons.dart linux
 
       # Loader contract: libonote_core.so next to the 'openote' binary. The
@@ -586,6 +602,16 @@ jobs:
             openote-*.rpm
           if-no-files-found: error
 
+      # Read a stack trace from this build with
+      # `flutter symbolize -i <trace> -d app.<platform>.symbols`. Kept with
+      # the run, not the release, so the release page stays downloads only.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-linux-x64
+          path: app/build/symbols/*.symbols
+          if-no-files-found: error
+          retention-days: 90
+
   macos:
     name: macos universal
     needs: version
@@ -650,7 +676,8 @@ jobs:
           flutter pub get
           dart run pdfrx:remove_wasm_modules
           dart run tool/strip_web_assets.dart
-          flutter build macos --release --build-name="$VERSION"
+          # Symbols out of the install; see the Windows build.
+          flutter build macos --release --build-name="$VERSION" --split-debug-info=build/symbols
 
       # Flutter 3.44 writes App.framework in a form macOS 11 and earlier can't
       # load (the app dies at once on Catalina). Relinked with Apple's linker,
@@ -721,6 +748,16 @@ jobs:
           path: openote-*.dmg
           if-no-files-found: error
 
+      # Read a stack trace from this build with
+      # `flutter symbolize -i <trace> -d app.<platform>.symbols`. Kept with
+      # the run, not the release, so the release page stays downloads only.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-macos-universal
+          path: app/build/symbols/*.symbols
+          if-no-files-found: error
+          retention-days: 90
+
   # The server's part of the release (docs/server/20-updates.md): the two
   # server builds and update-server.json, signed below with the app's
   # downloads. Servers install only what that signature covers, and only from
@@ -776,6 +813,11 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      # The debug symbols are for reading crash reports, not for people to
+      # download: they stay on the run page (90 days) and out of the release.
+      - name: Leave the debug symbols out of the release
+        run: rm -v -- dist/*.symbols
 
       # Name the downloads so the release page lists them in the order people
       # want: the installers, then the portable archives, then the checksums.
