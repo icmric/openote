@@ -1602,7 +1602,102 @@ class AppState extends ChangeNotifier
       _serverAccounts.putIfAbsent(a.org, () => a);
     }
     _serverAccountsRead = true;
-    return _serverAccounts.values.toList();
+    final all = _serverAccounts.values.toList();
+    if (all.any((a) => a.state == JoinState.approved)) _watchJoinAsks();
+    return all;
+  }
+
+  // ── People asking to join a notebook this person shares (§7k) ───────────
+
+  List<JoinAsk> _joinAsks = const [];
+  final Set<String> _joinAsksHidden = {};
+  Timer? _joinAskTimer;
+  bool _joinAsksReading = false;
+
+  /// How often the servers are asked who is waiting. One small call per
+  /// server, so a request shows within two minutes wherever the owner is.
+  static const joinAskEvery = Duration(minutes: 2);
+
+  /// For the screenshots: requests without a server.
+  @visibleForTesting
+  set debugJoinAsks(List<JoinAsk> asks) => _joinAsks = asks;
+
+  /// Who is waiting to be let into a notebook this person shares and has
+  /// here, oldest first, less any set aside with Not now.
+  List<JoinAsk> get joinAsks => [
+        for (final a in _joinAsks)
+          if (!_joinAsksHidden.contains(a.request.id)) a
+      ];
+
+  void _watchJoinAsks() {
+    if (_joinAskTimer != null || _disposed) return;
+    _joinAskTimer =
+        Timer.periodic(joinAskEvery, (_) => unawaited(refreshJoinAsks()));
+    scheduleMicrotask(() => unawaited(refreshJoinAsks()));
+  }
+
+  /// Ask each server who is waiting. A server that cannot be reached keeps
+  /// what was known from it, so a card does not flicker away while offline.
+  Future<void> refreshJoinAsks() async {
+    if (_disposed || _joinAsksReading) return;
+    _joinAsksReading = true;
+    try {
+      final here = <String, NotebookRef>{};
+      for (final n in _repo.notebooks) {
+        final s = _repo.getSetting(_serverKey(n.id));
+        if (s is Map && s['org'] is String && s['notebook'] is String) {
+          here['${s['org']}/${s['notebook']}'] = n;
+        }
+      }
+      final found = <JoinAsk>[];
+      for (final a in _serverAccounts.values.toList()) {
+        if (a.state != JoinState.approved) continue;
+        try {
+          final j = await a
+              .manage('GET', '/api/v1/org/requests')
+              .timeout(const Duration(seconds: 15));
+          found.addAll(joinAsksIn(a, j, here));
+        } on Object catch (e) {
+          if (e is! ServerProblem && e is! TimeoutException) {
+            debugPrint('[openote/server] who is waiting: $e');
+          }
+          found.addAll(_joinAsks.where((x) => x.account.org == a.org));
+        }
+      }
+      found.sort((x, y) => x.request.at.compareTo(y.request.at));
+      if (_disposed) return;
+      final before = _joinAsks.map((x) => x.request.id).join(',');
+      _joinAsks = found;
+      if (found.map((x) => x.request.id).join(',') != before) {
+        notifyListeners();
+      }
+    } finally {
+      _joinAsksReading = false;
+    }
+  }
+
+  /// Let [ask]'s person in, or decline them. False when the server could not
+  /// be reached or refused; the card stays.
+  Future<bool> answerJoinAsk(JoinAsk ask, bool yes) async {
+    try {
+      await NotebookSharing(ask.account, ask.notebook)
+          .answer(ask.request.id, yes);
+    } on ServerProblem {
+      return false;
+    }
+    _joinAsks = [
+      for (final x in _joinAsks)
+        if (x.request.id != ask.request.id) x
+    ];
+    notifyListeners();
+    return true;
+  }
+
+  /// Not now: the card goes on this device until the app opens again. The
+  /// request still waits in Share.
+  void hideJoinAsk(JoinAsk ask) {
+    _joinAsksHidden.add(ask.request.id);
+    notifyListeners();
   }
 
   bool _serverAccountsRead = false;
@@ -16585,6 +16680,7 @@ class AppState extends ChangeNotifier
   void dispose() {
     _disposed = true;
     presenceTick.dispose();
+    _joinAskTimer?.cancel();
     _folderPushTimer?.cancel();
     _folderTicker?.cancel();
     for (final b in _serverBridges.values) {

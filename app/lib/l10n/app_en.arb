@@ -9443,6 +9443,29 @@
   "@shareDecline": {
     "description": "Button: turn down a person who asked."
   },
+  "joinAskTitle": "{name} asked to join “{notebook}”",
+  "@joinAskTitle": {
+    "description": "Alert card title: someone asked to join a notebook this person shares (style guide 7k).",
+    "placeholders": {
+      "name": {"type": "String"},
+      "notebook": {"type": "String"}
+    }
+  },
+  "joinAskLetInDone": "Let {name} in",
+  "@joinAskLetInDone": {
+    "description": "Toast after letting a person into a shared notebook from the alert card.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "joinAskFailed": "Couldn’t reach the server. Try again, or answer in Share.",
+  "@joinAskFailed": {
+    "description": "Toast when answering a join request from the alert card failed."
+  },
+  "joinAskNotNow": "Not now",
+  "@joinAskNotNow": {
+    "description": "Tooltip on the join request card's close button: hides it on this device; the request still waits in Share."
+  },
   "sharePeople": "People",
   "@sharePeople": {
     "description": "Small heading above who has the notebook."

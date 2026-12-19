@@ -7311,6 +7311,23 @@ class LDe extends L {
   String get shareDecline => 'Ablehnen';
 
   @override
+  String joinAskTitle(String name, String notebook) {
+    return '$name möchte „$notebook“ beitreten';
+  }
+
+  @override
+  String joinAskLetInDone(String name) {
+    return '$name hereingelassen';
+  }
+
+  @override
+  String get joinAskFailed =>
+      'Der Server war nicht erreichbar. Versuche es noch einmal oder antworte unter Teilen.';
+
+  @override
+  String get joinAskNotNow => 'Nicht jetzt';
+
+  @override
   String get sharePeople => 'Personen';
 
   @override

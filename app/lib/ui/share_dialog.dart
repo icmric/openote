@@ -194,14 +194,6 @@ class _ShareDialogState extends State<ShareDialog> {
     ]);
   }
 
-  String _when(DateTime t) {
-    final now = DateTime.now();
-    final m = MaterialLocalizations.of(context);
-    return t.year == now.year && t.month == now.month && t.day == now.day
-        ? m.formatTimeOfDay(TimeOfDay.fromDateTime(t))
-        : m.formatMediumDate(t);
-  }
-
   Widget _requestRow(ShareRequest r) {
     final l = L.of(context);
     return _row([
@@ -212,8 +204,8 @@ class _ShareDialogState extends State<ShareDialog> {
                   const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           Text(
               r.level == 'write'
-                  ? l.shareAskedEdit(_when(r.at))
-                  : l.shareAskedView(_when(r.at)),
+                  ? l.shareAskedEdit(askedWhen(context, r.at))
+                  : l.shareAskedView(askedWhen(context, r.at)),
               style: TextStyle(
                   fontSize: 11, color: context.surfaces.textSecondary)),
         ]),
@@ -364,4 +356,14 @@ class _ShareDialogState extends State<ShareDialog> {
       ],
     );
   }
+}
+
+/// When someone asked: the time today, the date before that. Shared with the
+/// join request card (§7k) so both say it the same way.
+String askedWhen(BuildContext context, DateTime t) {
+  final now = DateTime.now();
+  final m = MaterialLocalizations.of(context);
+  return t.year == now.year && t.month == now.month && t.day == now.day
+      ? m.formatTimeOfDay(TimeOfDay.fromDateTime(t))
+      : m.formatMediumDate(t);
 }

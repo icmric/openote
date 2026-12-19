@@ -1,6 +1,7 @@
 // Sharing one notebook on a "Just me" server (docs/server/14 §3.2, §3.3):
 // its two share codes, who has it, who is waiting, and taking it back. Every
 // call needs `manage` of the notebook, which only its owner has.
+import '../model/models.dart' show NotebookRef;
 import 'server_account.dart';
 
 class ShareCode {
@@ -163,4 +164,50 @@ class NotebookSharing implements ShareActions {
     });
     return load();
   }
+}
+
+/// **Someone asking to join a notebook this person shares** (style guide
+/// §7k): shown as a card where they are, not only inside Share.
+class JoinAsk {
+  const JoinAsk({
+    required this.account,
+    required this.notebook,
+    required this.localId,
+    required this.title,
+    required this.request,
+  });
+
+  final ServerAccount account;
+
+  /// The notebook's id on the server.
+  final String notebook;
+
+  /// The same notebook here, and its name here.
+  final String localId;
+  final String title;
+  final ShareRequest request;
+}
+
+/// The requests in a server's answer to `GET /api/v1/org/requests` that are
+/// for a notebook [account] shares and this device has. [here] maps
+/// `org/notebook` (the server's ids) to the notebook here. Anything else, a
+/// space's or a staff code's, or a notebook not on this device, is left out:
+/// there is no name to show for it.
+List<JoinAsk> joinAsksIn(
+    ServerAccount account, Object? answer, Map<String, NotebookRef> here) {
+  final items = answer is Map ? answer['items'] : null;
+  return [
+    for (final r in (items is List ? items : const []))
+      if (r is Map &&
+          r['scope'] == 'notebook' &&
+          r['id'] is String &&
+          r['notebook'] is String)
+        if (here['${account.org}/${r['notebook']}'] case final n?)
+          JoinAsk(
+              account: account,
+              notebook: r['notebook'] as String,
+              localId: n.id,
+              title: n.title,
+              request: ShareRequest.fromJson(r))
+  ];
 }

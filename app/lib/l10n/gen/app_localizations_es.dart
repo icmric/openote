@@ -7284,6 +7284,23 @@ class LEs extends L {
   String get shareDecline => 'Rechazar';
 
   @override
+  String joinAskTitle(String name, String notebook) {
+    return '$name pidió unirse a «$notebook»';
+  }
+
+  @override
+  String joinAskLetInDone(String name) {
+    return 'Has dejado entrar a $name';
+  }
+
+  @override
+  String get joinAskFailed =>
+      'No se pudo conectar con el servidor. Inténtalo de nuevo o responde en Compartir.';
+
+  @override
+  String get joinAskNotNow => 'Ahora no';
+
+  @override
   String get sharePeople => 'Personas';
 
   @override

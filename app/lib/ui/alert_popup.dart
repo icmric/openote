@@ -33,8 +33,10 @@ import '../l10n/planner_words.dart';
 import '../planner/alerts.dart';
 import '../planner/event_kinds.dart';
 import '../state/app_state.dart';
+import '../sync/server_sharing.dart' show JoinAsk;
 import '../theme/tokens.dart';
 import 'event_alert_dialog.dart' show eventKindLabel;
+import 'share_dialog.dart' show askedWhen;
 import 'toast.dart';
 
 /// How many cards are shown before the rest collapse into a count.
@@ -63,10 +65,14 @@ class AlertPopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alerts = app.planner.pendingAlerts;
-    if (alerts.isEmpty) return const SizedBox.shrink();
-    final shown = alerts.length <= alertStackMax
+    // People asking to join a notebook this person shares (§7k) come first:
+    // someone is waiting on them now.
+    final asks = app.joinAsks.take(alertStackMax).toList();
+    if (alerts.isEmpty && asks.isEmpty) return const SizedBox.shrink();
+    final room = alertStackMax - asks.length;
+    final shown = alerts.length <= room
         ? alerts
-        : alerts.sublist(alerts.length - alertStackMax);
+        : alerts.sublist(alerts.length - room);
     final hidden = alerts.length - shown.length;
 
     return Positioned(
@@ -85,7 +91,12 @@ class AlertPopup extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (hidden > 0 || alerts.length > 1)
+            for (final a in asks)
+              Padding(
+                padding: const EdgeInsets.only(top: OnoteSpace.x3),
+                child: _JoinAskCard(app: app, ask: a),
+              ),
+            if (alerts.isNotEmpty && (hidden > 0 || alerts.length > 1))
               _StackHeader(
                 app: app,
                 total: alerts.length,
@@ -315,6 +326,111 @@ class _AlertCard extends StatelessWidget {
       return l.alertWasDue(clockIn(l, a.at));
     }
     return clockIn(l, a.at);
+  }
+}
+
+/// **Someone asked to join a notebook this person shares** (style guide
+/// §7k): the same card as a reminder's, so letting them in is one click
+/// from wherever the owner is, not only inside Share. Let in is the thing to
+/// do; Decline turns them down; the close button only sets the card aside on
+/// this device, and the request still waits in Share.
+class _JoinAskCard extends StatefulWidget {
+  const _JoinAskCard({required this.app, required this.ask});
+
+  final AppState app;
+  final JoinAsk ask;
+
+  @override
+  State<_JoinAskCard> createState() => _JoinAskCardState();
+}
+
+class _JoinAskCardState extends State<_JoinAskCard> {
+  bool _busy = false;
+
+  Future<void> _answer(bool yes) async {
+    final l = L.of(context);
+    final m = ScaffoldMessenger.maybeOf(context);
+    final name = widget.ask.request.name;
+    setState(() => _busy = true);
+    final ok = await widget.app.answerJoinAsk(widget.ask, yes);
+    if (mounted) setState(() => _busy = false);
+    if (!ok) {
+      m?.showToast(SnackBar(content: Text(l.joinAskFailed)));
+    } else if (yes) {
+      m?.showToast(SnackBar(content: Text(l.joinAskLetInDone(name))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final scheme = Theme.of(context).colorScheme;
+    final r = widget.ask.request;
+    final when = askedWhen(context, r.at);
+    return Material(
+      color: s.raised,
+      elevation: 6,
+      shadowColor: Colors.black.withValues(alpha: .28),
+      borderRadius: OnoteRadius.lgAll,
+      child: Container(
+        padding: const EdgeInsets.all(OnoteSpace.x5),
+        decoration: BoxDecoration(
+          borderRadius: OnoteRadius.lgAll,
+          border: Border.all(color: s.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.person_add_alt,
+                  size: OnoteIcon.md, color: scheme.primary),
+              const SizedBox(width: OnoteSpace.x4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(l.joinAskTitle(r.name, widget.ask.title),
+                        style:
+                            OnoteType.uiStrong.copyWith(color: s.textPrimary),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: OnoteSpace.x1),
+                    Text(
+                        r.level == 'write'
+                            ? l.shareAskedEdit(when)
+                            : l.shareAskedView(when),
+                        style:
+                            OnoteType.small.copyWith(color: s.textSecondary)),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: OnoteIcon.sm),
+                tooltip: l.joinAskNotNow,
+                visualDensity: VisualDensity.compact,
+                onPressed:
+                    _busy ? null : () => widget.app.hideJoinAsk(widget.ask),
+              ),
+            ]),
+            const SizedBox(height: OnoteSpace.x3),
+            Row(children: [
+              FilledButton(
+                onPressed: _busy ? null : () => _answer(true),
+                child: Text(l.shareLetIn),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: _busy ? null : () => _answer(false),
+                child: Text(l.shareDecline),
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
   }
 }
 

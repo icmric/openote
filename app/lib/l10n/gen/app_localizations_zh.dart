@@ -6913,6 +6913,22 @@ class LZh extends L {
   String get shareDecline => '拒绝';
 
   @override
+  String joinAskTitle(String name, String notebook) {
+    return '$name 请求加入“$notebook”';
+  }
+
+  @override
+  String joinAskLetInDone(String name) {
+    return '已放行 $name';
+  }
+
+  @override
+  String get joinAskFailed => '无法连接服务器。请重试，或在“共享”中回复。';
+
+  @override
+  String get joinAskNotNow => '暂不';
+
+  @override
   String get sharePeople => '成员';
 
   @override

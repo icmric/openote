@@ -7297,6 +7297,23 @@ class LIt extends L {
   String get shareDecline => 'Rifiuta';
 
   @override
+  String joinAskTitle(String name, String notebook) {
+    return '$name ha chiesto di unirsi a “$notebook”';
+  }
+
+  @override
+  String joinAskLetInDone(String name) {
+    return 'Accesso dato a $name';
+  }
+
+  @override
+  String get joinAskFailed =>
+      'Impossibile raggiungere il server. Riprova o rispondi in Condividi.';
+
+  @override
+  String get joinAskNotNow => 'Non ora';
+
+  @override
   String get sharePeople => 'Persone';
 
   @override

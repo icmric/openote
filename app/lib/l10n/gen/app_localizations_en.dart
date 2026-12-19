@@ -7223,6 +7223,23 @@ class LEn extends L {
   String get shareDecline => 'Decline';
 
   @override
+  String joinAskTitle(String name, String notebook) {
+    return '$name asked to join “$notebook”';
+  }
+
+  @override
+  String joinAskLetInDone(String name) {
+    return 'Let $name in';
+  }
+
+  @override
+  String get joinAskFailed =>
+      'Couldn’t reach the server. Try again, or answer in Share.';
+
+  @override
+  String get joinAskNotNow => 'Not now';
+
+  @override
   String get sharePeople => 'People';
 
   @override

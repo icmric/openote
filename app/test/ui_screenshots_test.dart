@@ -71,7 +71,6 @@ import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
 import 'package:openote/sync/server_sharing.dart';
-import 'package:openote/sync/server_account.dart' show ServerLookup;
 import 'package:openote/ui/open_notebook.dart';
 import 'package:openote/ui/open_notice_dialog.dart';
 import 'package:openote/ui/phone_shell.dart';
@@ -81,6 +80,7 @@ import 'package:openote/ui/ui_scale_host.dart';
 
 import 'support/sqlite.dart';
 import 'package:openote/sync/server_presence.dart';
+import 'package:openote/sync/server_account.dart';
 
 final bool _enabled = Platform.environment['ONOTE_SCREENSHOTS'] == '1';
 
@@ -286,6 +286,43 @@ void main() {
               px: 640,
               py: 330,
               at: now.add(const Duration(minutes: 1))),
+        ];
+      });
+    });
+  }
+
+  // **Someone asking to join a shared notebook** (style guide §7k): the card
+  // in the corner, where the owner is.
+  for (final b in Brightness.values) {
+    testWidgets('join ask ${b.name}', (t) async {
+      await run(t, 'join_ask_${b.name}', brightness: b, arrange: (app) {
+        final ws = Directory.systemTemp.createTempSync('onote_shot_ask_');
+        addTearDown(() => ws.deleteSync(recursive: true));
+        const org = '0198f3c2-0000-7000-8000-00000000e001';
+        final d = Directory('${ws.path}/servers/$org')
+          ..createSync(recursive: true);
+        File('${d.path}/account.json').writeAsStringSync(jsonEncode({
+          'origin': 'https://notes.example.workers.dev',
+          'org': org,
+          'device': '0198f3c2-0000-7000-8000-00000000d001',
+          'name': 'Eric',
+          'state': 'pending',
+        }));
+        final account = ServerAccount.all(ws.path).single;
+        final now = DateTime.now();
+        app.debugJoinAsks = [
+          JoinAsk(
+              account: account,
+              notebook: '0198f3c2-0000-7000-8000-00000000b001',
+              localId: app.notebookId!,
+              title: 'Discrete Maths',
+              request: ShareRequest.fromJson({
+                'id': 'r1',
+                'name': 'Kim Ng',
+                'level': 'write',
+                'created': DateTime(now.year, now.month, now.day, 9, 2)
+                    .millisecondsSinceEpoch,
+              })),
         ];
       });
     });

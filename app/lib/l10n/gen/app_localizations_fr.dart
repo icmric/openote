@@ -7316,6 +7316,23 @@ class LFr extends L {
   String get shareDecline => 'Refuser';
 
   @override
+  String joinAskTitle(String name, String notebook) {
+    return '$name demande à rejoindre « $notebook »';
+  }
+
+  @override
+  String joinAskLetInDone(String name) {
+    return 'Accès accordé à $name';
+  }
+
+  @override
+  String get joinAskFailed =>
+      'Impossible de joindre le serveur. Réessayez ou répondez dans Partager.';
+
+  @override
+  String get joinAskNotNow => 'Plus tard';
+
+  @override
   String get sharePeople => 'Personnes';
 
   @override

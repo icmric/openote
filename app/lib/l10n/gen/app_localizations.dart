@@ -11057,6 +11057,30 @@ abstract class L {
   /// **'Decline'**
   String get shareDecline;
 
+  /// Alert card title: someone asked to join a notebook this person shares (style guide 7k).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asked to join “{notebook}”'**
+  String joinAskTitle(String name, String notebook);
+
+  /// Toast after letting a person into a shared notebook from the alert card.
+  ///
+  /// In en, this message translates to:
+  /// **'Let {name} in'**
+  String joinAskLetInDone(String name);
+
+  /// Toast when answering a join request from the alert card failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach the server. Try again, or answer in Share.'**
+  String get joinAskFailed;
+
+  /// Tooltip on the join request card's close button: hides it on this device; the request still waits in Share.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get joinAskNotNow;
+
   /// Small heading above who has the notebook.
   ///
   /// In en, this message translates to:

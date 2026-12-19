@@ -7280,6 +7280,23 @@ class LPt extends L {
   String get shareDecline => 'Recusar';
 
   @override
+  String joinAskTitle(String name, String notebook) {
+    return '$name pediu para entrar em “$notebook”';
+  }
+
+  @override
+  String joinAskLetInDone(String name) {
+    return 'Deixou $name entrar';
+  }
+
+  @override
+  String get joinAskFailed =>
+      'Não foi possível contactar o servidor. Tente de novo ou responda em Partilhar.';
+
+  @override
+  String get joinAskNotNow => 'Agora não';
+
+  @override
   String get sharePeople => 'Pessoas';
 
   @override

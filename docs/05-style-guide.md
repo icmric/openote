@@ -1129,6 +1129,19 @@ The section headings (*Share with a code*, *Waiting*, *People*) are the
 What is on their devices stays there.* with *Cancel* and **Stop sharing**
 (`danger` fill, the guide's look for loss).
 
+**Someone asking, where the owner is** (19 December, after Eric found sharing
+clunky: the owner only saw a request by opening Share). Each request for a
+notebook this person shares and has on this device is also a card in the
+alert stack (§7f-2), above any reminders and counted in its three: the
+person-add icon in `primary`, *Kim Ng asked to join “Recipes”* in `ui-strong`,
+*Asked to edit · 9:02 AM* in `small`, then **Let in** (Primary) and
+**Decline** (Quiet) on the right. Its close button (tooltip *Not now*) only
+sets the card aside on this device; the request still waits in Share, and
+both answers there and on the card are the same. The app asks each server
+who is waiting when it starts and every two minutes, one small call each, so
+a card shows within two minutes wherever the owner is. A request for a
+notebook not on this device makes no card: there is no name to show.
+
 **Joining with a share code** uses the Join with a code dialog (§7j)
 unchanged. The summary row shows the notebook mark in the default notebook
 colour, the notebook's title in `ui-strong`, and *Eric · Can view* in
