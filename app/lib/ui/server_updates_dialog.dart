@@ -81,7 +81,17 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   void initState() {
     super.initState();
     _a = widget.debugAnswer;
-    if (_a == null) _ask(() => widget.call('GET', _path));
+    if (_a == null) unawaited(_open());
+  }
+
+  /// Opening the window looks for an update by itself, so the admin has one
+  /// button to press at most: *Update* (owner, 20 Dec 2026: "very obtuse").
+  Future<void> _open() async {
+    await _ask(() => widget.call('GET', _path));
+    if (!mounted || _installing || _blocked != null || _a == null) return;
+    if (_available == null) {
+      await _ask(() => widget.call('POST', '$_path/check'));
+    }
   }
 
   @override
@@ -261,11 +271,6 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
         ),
       ),
       actions: [
-        OutlinedButton(
-            onPressed: _busy || _installing || a == null || _blocked != null
-                ? null
-                : () => _ask(() => widget.call('POST', '$_path/check')),
-            child: Text(l.settingsCheckUpdates)),
         if (canInstall) ...[
           TextButton(
               onPressed: () => Navigator.pop(context),
@@ -273,10 +278,18 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
           FilledButton(
               onPressed: _busy ? null : () => _install(ready),
               child: Text(l.updateNow)),
-        ] else
+        ] else ...[
+          // Nothing to install: the check has already run on opening, so
+          // looking again is a quiet choice, and Done is the main one.
+          TextButton(
+              onPressed: _busy || _installing || a == null || _blocked != null
+                  ? null
+                  : () => _ask(() => widget.call('POST', '$_path/check')),
+              child: Text(l.settingsCheckUpdates)),
           FilledButton(
               onPressed: () => Navigator.pop(context),
               child: Text(l.commonDone)),
+        ],
       ],
     );
   }

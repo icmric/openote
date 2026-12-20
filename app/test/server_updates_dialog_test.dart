@@ -79,6 +79,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('opening looks for an update by itself: one Update button at most',
+      (tester) async {
+    answers = [answer(), answer(ready: '0.3.0')];
+    final l = await open(tester);
+    expect(calls.map((c) => '${c.$1} ${c.$2}'),
+        ['GET /api/v1/org/updates', 'POST /api/v1/org/updates/check']);
+    expect(find.widgetWithText(FilledButton, l.updateNow), findsOneWidget);
+    expect(find.widgetWithText(TextButton, l.settingsCheckUpdates), findsNothing);
+  });
+
   testWidgets('turning automatic updates off is confirmed and sends the name',
       (tester) async {
     final l = await open(tester);
@@ -92,7 +102,8 @@ void main() {
   });
 
   testWidgets('turning them back on needs no confirming', (tester) async {
-    answers = [answer(auto: false)];
+    // Opening asks, then looks for an update by itself.
+    answers = [answer(auto: false), answer(auto: false)];
     final l = await open(tester);
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
@@ -108,8 +119,8 @@ void main() {
     expect(find.widgetWithText(FilledButton, l.updateNow), findsNothing);
     expect(
         tester
-            .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, l.settingsCheckUpdates))
+            .widget<TextButton>(
+                find.widgetWithText(TextButton, l.settingsCheckUpdates))
             .onPressed,
         isNull);
   });
