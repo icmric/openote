@@ -103,9 +103,9 @@ own it* only to the owner, and `openote://join?server=…&code=…` links: the a
 line or a running copy and opens Join with a code, filled in and looked up; the server's `/j/` page has an
 *Open in Openote* button; Windows (registry), Mac (Info.plist) and Linux (a `-url.desktop` entry) register
 the scheme. **Eric to hand test those three registrations**, which CI can only build. **Not built:** a Settings screen for *Add one
-of my devices* separate from the server window, Google and Microsoft sign-in (Eric: later), the OS opening `openote://`
-or the link itself when Openote is installed (needs Windows installer, macOS plist and Linux desktop
-registration, and single-instance hand-over; untestable from CI), and the web viewer.
+of my devices* separate from the server window, Google and Microsoft sign-in (Eric: later), https links
+opening the app by themselves (a link on any server's own address can't be registered with the OS, hence
+the button), and the web viewer.
 
 ## 3. Build order
 
