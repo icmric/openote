@@ -36,7 +36,7 @@ class PresenceLayer extends StatefulWidget {
   /// How quickly a pointer glides to where it was last seen: the time it
   /// takes to cover about two thirds of the way. Updates come up to ten a
   /// second, so this smooths the steps without trailing behind.
-  static const glide = Duration(milliseconds: 70);
+  static const glide = Duration(milliseconds: 150);
 
   @override
   State<PresenceLayer> createState() => _PresenceLayerState();
@@ -404,7 +404,7 @@ class PresencePainter extends CustomPainter {
   /// the mark and fades in, and closes the same way back.
   void _tag(Canvas canvas, PresenceMark m, Offset at, {required bool above}) {
     final name = m.name;
-    final t = Curves.easeOutCubic.transform(m.tag.clamp(0.0, 1.0));
+    final t = Curves.easeInOut.transform(m.tag.clamp(0.0, 1.0));
     if (name == null || t <= 0) return;
     final tp = TextPainter(
       text: TextSpan(
