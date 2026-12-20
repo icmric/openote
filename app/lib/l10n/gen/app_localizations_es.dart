@@ -6975,6 +6975,9 @@ class LEs extends L {
   }
 
   @override
+  String get serverSettingsTip => 'Ajustes del servidor';
+
+  @override
   String get serverHeading => 'Servidor';
 
   @override

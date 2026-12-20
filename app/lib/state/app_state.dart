@@ -1937,6 +1937,13 @@ class AppState extends ChangeNotifier
     return _serverAccount(raw['org'] as String)?.orgName;
   }
 
+  /// The account notebook [nb]'s server belongs to, or null.
+  ServerAccount? serverAccountOf(String nb) {
+    final raw = _repo.getSetting(_serverKey(nb));
+    if (raw is! Map || raw['org'] is! String) return null;
+    return _serverAccount(raw['org'] as String);
+  }
+
   // ── Classes in the sidebar (docs/server/19, owner 5 December) ─────────
 
   final Map<String, ClassNotebookInfo?> _classInfo = {};

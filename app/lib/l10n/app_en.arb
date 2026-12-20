@@ -9060,6 +9060,10 @@
       "kind": {"type": "String"}
     }
   },
+  "serverSettingsTip": "Server settings",
+  "@serverSettingsTip": {
+    "description": "Tooltip on the gear beside a notebook's server name, shown to server admins: opens that server's settings."
+  },
   "serverHeading": "Server",
   "@serverHeading": {
     "description": "Small heading in the Add notebook menu above Join with a code."

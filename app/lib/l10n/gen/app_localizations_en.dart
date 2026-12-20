@@ -6918,6 +6918,9 @@ class LEn extends L {
   }
 
   @override
+  String get serverSettingsTip => 'Server settings';
+
+  @override
   String get serverHeading => 'Server';
 
   @override

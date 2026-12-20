@@ -1745,6 +1745,7 @@
   "twoVersionsLater": "Später",
   "keptDeletedBox": "Ein auf einem anderen Gerät gelöschtes Feld wurde behalten",
   "navBinItemKept": "{kind} · behalten, weil es nach dem Löschen geändert wurde",
+  "serverSettingsTip": "Servereinstellungen",
   "serverHeading": "Server",
   "serverJoinTitle": "Mit Code beitreten",
   "serverJoinBody": "Gib ein, was du von deiner Lehrkraft oder Organisation bekommen hast.",

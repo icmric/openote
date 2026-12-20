@@ -10577,6 +10577,12 @@ abstract class L {
   /// **'{kind} · kept because it changed after it was deleted'**
   String navBinItemKept(String kind);
 
+  /// Tooltip on the gear beside a notebook's server name, shown to server admins: opens that server's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Server settings'**
+  String get serverSettingsTip;
+
   /// Small heading in the Add notebook menu above Join with a code.
   ///
   /// In en, this message translates to:

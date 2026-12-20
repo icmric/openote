@@ -1745,6 +1745,7 @@
   "twoVersionsLater": "稍后",
   "keptDeletedBox": "已保留在另一台设备上删除的框",
   "navBinItemKept": "{kind} · 已保留，因为删除后又有改动",
+  "serverSettingsTip": "服务器设置",
   "serverHeading": "服务器",
   "serverJoinTitle": "用代码加入",
   "serverJoinBody": "输入老师或组织给你的内容。",

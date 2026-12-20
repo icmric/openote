@@ -40,6 +40,8 @@ import 'device_class.dart' show isTouchPlatform;
 import 'export_dialog.dart';
 import 'merge_dialog.dart';
 import 'icon_tap.dart';
+import 'server_window.dart' show showServerWindow;
+import '../sync/server_bridge.dart' show ServerLinkState;
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'move_to_server_dialog.dart';
@@ -857,24 +859,35 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.serverOn(app.serverOrgName(nb) ?? l.serverHeading),
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              // Where it stands, with the sync dot's colour beside the words
-              // (mockup A7), so "is it working?" has an answer at a glance.
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: SyncDot(app: app, notebookId: nb),
+              // The dot, the server's name and, for a server admin, a gear
+              // to that server's settings. One line says where it lives and
+              // whether it works; words only when something is wrong
+              // (owner, 20 Dec 2026: "Connected to" repeated "On").
+              Row(children: [
+                SyncDot(app: app, notebookId: nb),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                      l.serverOn(app.serverOrgName(nb) ?? l.serverHeading),
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600)),
                 ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(serverTooltip(app, nb, l),
-                      style: TextStyle(
-                          fontSize: 12, height: 1.35, color: s.textPrimary)),
-                ),
+                if (app.serverAccountOf(nb) case final account?
+                    when account.isAdmin)
+                  IconTap(
+                    icon: Icons.settings_outlined,
+                    label: l.serverSettingsTip,
+                    onPressed: () => showServerWindow(context, app, account),
+                  ),
               ]),
+              if (app.serverLinkState(nb) != ServerLinkState.connected &&
+                  app.serverLinkState(nb) != ServerLinkState.idle) ...[
+                const SizedBox(height: 4),
+                Text(serverTooltip(app, nb, l),
+                    style: TextStyle(
+                        fontSize: 12, height: 1.35, color: s.textPrimary)),
+              ],
               const SizedBox(height: 2),
               // What this device may do: the owner is told so in three
               // words rather than shown "Can edit" (owner, 20 Dec 2026).

@@ -6999,6 +6999,9 @@ class LDe extends L {
   }
 
   @override
+  String get serverSettingsTip => 'Servereinstellungen';
+
+  @override
   String get serverHeading => 'Server';
 
   @override

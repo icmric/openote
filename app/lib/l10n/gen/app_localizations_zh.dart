@@ -6634,6 +6634,9 @@ class LZh extends L {
   }
 
   @override
+  String get serverSettingsTip => '服务器设置';
+
+  @override
   String get serverHeading => '服务器';
 
   @override

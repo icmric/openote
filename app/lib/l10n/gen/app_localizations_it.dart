@@ -6989,6 +6989,9 @@ class LIt extends L {
   }
 
   @override
+  String get serverSettingsTip => 'Impostazioni del server';
+
+  @override
   String get serverHeading => 'Server';
 
   @override
