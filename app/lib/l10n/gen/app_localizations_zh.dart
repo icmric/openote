@@ -3618,6 +3618,9 @@ class LZh extends L {
   String get nbmCheck => '检查笔记本';
 
   @override
+  String get nbmImport => '导入';
+
+  @override
   String get nbmAdd => '添加笔记本';
 
   @override

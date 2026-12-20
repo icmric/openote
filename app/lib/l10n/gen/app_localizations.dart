@@ -5987,6 +5987,12 @@ abstract class L {
   /// **'Check notebooks'**
   String get nbmCheck;
 
+  /// Add notebook menu: opens the window listing where a notebook can be imported from.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get nbmImport;
+
   /// Button opening the menu of ways to add a notebook.
   ///
   /// In en, this message translates to:

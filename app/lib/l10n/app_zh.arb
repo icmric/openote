@@ -980,6 +980,7 @@
   "nbmAddFolder": "添加文件夹",
   "nbmThisComputerOnly": "仅这台设备",
   "nbmCheck": "检查笔记本",
+  "nbmImport": "导入",
   "nbmAdd": "添加笔记本",
   "nbmNewEmpty": "新建笔记本",
   "nbmImportFrom": "导入自",

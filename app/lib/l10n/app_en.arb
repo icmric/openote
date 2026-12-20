@@ -5123,6 +5123,10 @@
   "@nbmCheck": {
     "description": "Button at the foot of the notebook list: mend pages and point out duplicate imports."
   },
+  "nbmImport": "Import",
+  "@nbmImport": {
+    "description": "Add notebook menu: opens the window listing where a notebook can be imported from."
+  },
   "nbmAdd": "Add notebook",
   "@nbmAdd": {
     "description": "Button opening the menu of ways to add a notebook."

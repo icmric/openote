@@ -3769,6 +3769,9 @@ class LEn extends L {
   String get nbmCheck => 'Check notebooks';
 
   @override
+  String get nbmImport => 'Import';
+
+  @override
   String get nbmAdd => 'Add notebook';
 
   @override

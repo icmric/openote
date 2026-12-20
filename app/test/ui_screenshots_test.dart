@@ -1321,6 +1321,14 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text(app.strings.nbmAdd));
     },
+    // Add notebook, Import: where a notebook can come from.
+    'add-notebook-import': (t, app, c) async {
+      unawaited(showNotebookManager(c, app));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.nbmAdd));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.nbmImport));
+    },
     // Restoring a notebook: its dates, each with Restore.
     'restore-backup': (t, app, c) async {
       final dir = await t.runAsync(

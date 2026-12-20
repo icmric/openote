@@ -3801,6 +3801,9 @@ class LIt extends L {
   String get nbmCheck => 'Controlla i quaderni';
 
   @override
+  String get nbmImport => 'Importa';
+
+  @override
   String get nbmAdd => 'Aggiungi quaderno';
 
   @override

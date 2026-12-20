@@ -3792,6 +3792,9 @@ class LEs extends L {
   String get nbmCheck => 'Revisar cuadernos';
 
   @override
+  String get nbmImport => 'Importar';
+
+  @override
   String get nbmAdd => 'Añadir cuaderno';
 
   @override

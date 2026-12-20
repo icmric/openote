@@ -3805,6 +3805,9 @@ class LDe extends L {
   String get nbmCheck => 'Notizbücher prüfen';
 
   @override
+  String get nbmImport => 'Importieren';
+
+  @override
   String get nbmAdd => 'Notizbuch hinzufügen';
 
   @override

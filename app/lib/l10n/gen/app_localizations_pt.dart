@@ -3791,6 +3791,9 @@ class LPt extends L {
   String get nbmCheck => 'Verificar cadernos';
 
   @override
+  String get nbmImport => 'Importar';
+
+  @override
   String get nbmAdd => 'Adicionar caderno';
 
   @override

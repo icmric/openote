@@ -705,43 +705,77 @@ class _AddNotebookButton extends StatelessWidget {
           await app.createNotebook(title);
           if (app.notebookId != null) onAdded(app.notebookId!);
         }),
-        item(Icons.folder_open_outlined, l.openFolderTitle,
-            () => closeThen((m, c) => openNotebookFromFolder(c, app, messenger: m))),
-        // A file someone exported from Openote (v1.0.3 S12): a new notebook.
-        item(Icons.file_open_outlined, l.nbmOpenCopy,
-            () => closeThen((m, _) => openOpenoteCopyWithFeedback(m, app))),
-        // A whole notebook as it was on a day, beside the one there is now
-        // (owner, 1 Dec 2026: restoring from a backup had no way in).
-        item(Icons.history, l.nbmRestoreBackup,
-            () => closeThen((_, c) => showRestoreBackup(c, app))),
-        const Divider(height: 8),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-          child: Text(l.nbmImportFrom,
-              style: TextStyle(
-                  fontSize: 11, color: context.surfaces.textSecondary)),
-        ),
-        // One item: its window asks file or sign-in, and the file route takes
-        // a notebook or a section (owner, 1 Dec 2026).
-        item(Icons.library_books_outlined, l.nbmOneNote,
-            () => closeThen((m, c) => showOneNoteCloudDialog(c, app)),
-            needs: Capability.onenoteImport),
-        item(Icons.drive_folder_upload_outlined, l.nbImportMarkdown,
-            () => closeThen((m, _) => importMarkdownWithFeedback(m, app))),
-        item(Icons.cloud_download_outlined, l.nbImportGit,
-            () => closeThen((m, c) => showJoinFromGitDialog(c, app, messenger: m))),
+        // One Import: its window lists where a notebook can come from, so
+        // this menu stays to three choices (owner, 20 Dec 2026).
+        item(Icons.download_outlined, l.nbmImport, () async {
+          final from = await showOnoteDialog<_ImportFrom>(
+              context: context, builder: (_) => const _ImportDialog());
+          if (from == null || !context.mounted) return;
+          switch (from) {
+            case _ImportFrom.folder:
+              closeThen((m, c) => openNotebookFromFolder(c, app, messenger: m));
+            case _ImportFrom.copy:
+              closeThen((m, _) => openOpenoteCopyWithFeedback(m, app));
+            case _ImportFrom.backup:
+              closeThen((_, c) => showRestoreBackup(c, app));
+            case _ImportFrom.oneNote:
+              closeThen((m, c) => showOneNoteCloudDialog(c, app));
+            case _ImportFrom.markdown:
+              closeThen((m, _) => importMarkdownWithFeedback(m, app));
+            case _ImportFrom.git:
+              closeThen((m, c) => showJoinFromGitDialog(c, app, messenger: m));
+          }
+        }),
         const Divider(height: 8),
         // Joining a server is adding its notebooks (style guide §7j).
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-          child: Text(l.serverHeading,
-              style: TextStyle(
-                  fontSize: 11, color: context.surfaces.textSecondary)),
-        ),
         item(Icons.vpn_key_outlined, l.serverJoinTitle,
             () => closeThen((m, c) => showJoinServerDialog(c, app, messenger: m))),
         item(Icons.dns_outlined, l.serverSetupTitle,
             () => closeThen((m, c) => showSetupServerDialog(c, app, messenger: m))),
+      ],
+    );
+  }
+}
+
+enum _ImportFrom { folder, copy, backup, oneNote, markdown, git }
+
+/// *Import*: where the notebook is coming from. One window instead of a long
+/// menu, so Add notebook stays three choices.
+class _ImportDialog extends StatelessWidget {
+  const _ImportDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    Widget row(IconData icon, String label, _ImportFrom from,
+            {Capability needs = Capability.localFiles}) =>
+        ListTile(
+          dense: true,
+          leading: Icon(icon, size: 18),
+          title: Text(label),
+          enabled: Capabilities.has(needs),
+          mouseCursor: SystemMouseCursors.click,
+          onTap: () => Navigator.pop(context, from),
+        );
+    return AlertDialog(
+      title: Text(l.nbmImport),
+      content: SizedBox(
+        width: 400,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          row(Icons.library_books_outlined, l.nbmOneNote, _ImportFrom.oneNote,
+              needs: Capability.onenoteImport),
+          row(Icons.drive_folder_upload_outlined, l.nbImportMarkdown,
+              _ImportFrom.markdown),
+          row(Icons.cloud_download_outlined, l.nbImportGit, _ImportFrom.git),
+          row(Icons.folder_open_outlined, l.openFolderTitle, _ImportFrom.folder),
+          row(Icons.file_open_outlined, l.nbmOpenCopy, _ImportFrom.copy),
+          row(Icons.history, l.nbmRestoreBackup, _ImportFrom.backup),
+        ]),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.commonCancel)),
       ],
     );
   }

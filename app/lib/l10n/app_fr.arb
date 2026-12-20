@@ -980,6 +980,7 @@
   "nbmAddFolder": "Ajouter un dossier",
   "nbmThisComputerOnly": "Cet appareil seulement",
   "nbmCheck": "Vérifier les carnets",
+  "nbmImport": "Importer",
   "nbmAdd": "Ajouter un carnet",
   "nbmNewEmpty": "Nouveau carnet",
   "nbmImportFrom": "Importer depuis",

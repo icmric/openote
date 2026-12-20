@@ -3803,6 +3803,9 @@ class LFr extends L {
   String get nbmCheck => 'Vérifier les carnets';
 
   @override
+  String get nbmImport => 'Importer';
+
+  @override
   String get nbmAdd => 'Ajouter un carnet';
 
   @override
