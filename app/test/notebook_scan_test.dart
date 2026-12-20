@@ -184,8 +184,10 @@ void main() {
           what: 'the notebook list');
       await t.pumpAndSettle();
       // Two taps, on a button that is there on every page, not only the first
-      // run: Add notebook, then Open from folder.
+      // run: Add notebook, Import, then Open from folder.
       await t.tap(find.text('Add notebook'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Import'));
       await t.pumpAndSettle();
       await t.tap(find.text('Open from folder'));
       await pumpUntil(
