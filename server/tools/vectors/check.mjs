@@ -123,7 +123,7 @@ for (const c of seg.cases) {
 
 // Codes.
 const codes = load('codes.json');
-const re = new RegExp(`^[${codes.alphabet}]{4}[- ]?[${codes.alphabet}]{4}$`);
+const re = new RegExp(`^(\\d{3}[- ]?\\d{3}|[${codes.alphabet}]{4}[- ]?[${codes.alphabet}]{4})$`);
 for (const c of codes.cases) {
   const up = c.input.toUpperCase();
   const ok = re.test(up);

@@ -3,7 +3,7 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { fromUtf8, sameBytes, sameText, sha256 } from '../auth/bytes.js';
-import { newRecoveryCode, normaliseRecoveryCode, showRecoveryCode } from '../auth/codes.js';
+import { newRecoveryCode, normaliseRecoveryCode, showRecoveryCode, showShortCode } from '../auth/codes.js';
 import { SERVER_VERSION } from '../version.js';
 import { INTERNAL_PREFIX } from '../internal.js';
 import { pickLang, wordsFor, type Lang, type Words } from './page-words.js';
@@ -279,7 +279,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     if (space?.name) what = space.name;
     who = a.env.sql.all<{ name: string }>(Q.spaceLeadNames, row.space_id)[0]?.name ?? null;
   }
-  const shown = `${row.short.slice(0, 4)}-${row.short.slice(4)}`;
+  const shown = showShortCode(row.short);
   const from = [what === org ? null : org, who].filter((x): x is string => !!x).join(' · ');
   return page(
     lang,

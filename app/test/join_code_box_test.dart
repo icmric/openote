@@ -52,6 +52,10 @@ void main() {
       expect(typeInto('7hm').text, '7HM');
       expect(typeInto('7hmv').text, '7HMV-');
       expect(typeInto('7hmv').selection.extentOffset, 5);
+      expect(typeInto('4829').text, '482 9');
+      expect(typeInto('482916').text, '482 916');
+      expect(typeInto('482 916').text, '482 916');
+      expect(typeInto('4829167').text, '4829-167');
       expect(typeInto('7hmvq2kd').text, '7HMV-Q2KD');
       // Typing the hyphen too gives one hyphen, not two.
       expect(typeInto('7hmv-q2kd').text, '7HMV-Q2KD');
@@ -121,6 +125,9 @@ void main() {
     test('only a whole 4-4 code with letters and numbers codes use is ready',
         () {
       expect(joinCodeReady('7HMV-Q2KD'), isTrue);
+      expect(joinCodeReady('482 916'), isTrue);
+      expect(joinCodeReady('482916'), isFalse); // the box always adds the space
+      expect(joinCodeReady('482 91'), isFalse);
       for (final notYet in [
         '',
         '7HMV',
@@ -149,6 +156,7 @@ void main() {
       expect(joinCodeProblem('7HMO'), JoinCodeProblem.badLetters);
       expect(joinCodeProblem('7HMV-Q2K0'), JoinCodeProblem.badLetters);
       expect(joinCodeProblem('7HMV-Q2KDX'), JoinCodeProblem.tooLong);
+      expect(joinCodeProblem('401 106'), isNull); // 0 and 1 are fine in digits
     });
 
     test('both messages are in every language', () async {

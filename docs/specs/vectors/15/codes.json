@@ -1,7 +1,37 @@
 {
-  "about": "Spec 15 §5: 8 characters from the alphabet, any case, with or without one dash or space. Normalised to upper case without the separator.",
+  "about": "Spec 15 §5: 6 digits, with or without one space or dash (shown 482 916). Codes made before 20 December 2026 were 8 characters from the alphabet, any case, and still work. Normalised to upper case without the separator.",
   "alphabet": "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
   "cases": [
+    {
+      "input": "482 916",
+      "normal": "482916",
+      "valid": true
+    },
+    {
+      "input": "482-916",
+      "normal": "482916",
+      "valid": true
+    },
+    {
+      "input": "482916",
+      "normal": "482916",
+      "valid": true
+    },
+    {
+      "input": "48291",
+      "valid": false,
+      "why": "five digits"
+    },
+    {
+      "input": "4829167",
+      "valid": false,
+      "why": "seven digits"
+    },
+    {
+      "input": "48 2916",
+      "valid": false,
+      "why": "the space is after the third digit"
+    },
     {
       "input": "K7MP-Q2XH",
       "normal": "K7MPQ2XH",

@@ -70,12 +70,15 @@ describe('codes (vectors/15/codes.json)', () => {
   for (const c of v.cases) {
     it(`${c.input}`, () => expect(normaliseShortCode(c.input)).toBe(c.valid ? c.normal : null));
   }
-  it('makes codes only from the alphabet, roughly evenly', () => {
+  it('makes six digits, roughly evenly', () => {
     const counts = new Map<string, number>();
-    for (let i = 0; i < 2000; i++) for (const ch of newShortCode()) counts.set(ch, (counts.get(ch) ?? 0) + 1);
-    expect([...counts.keys()].every((ch) => CODE_ALPHABET.includes(ch))).toBe(true);
-    expect(counts.size).toBe(31);
-    for (const n of counts.values()) expect(n).toBeGreaterThan(16000 / 31 * 0.7);
+    for (let i = 0; i < 2000; i++) {
+      const c = newShortCode();
+      expect(c).toMatch(/^\d{6}$/);
+      for (const ch of c) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+    }
+    expect(counts.size).toBe(10);
+    for (const n of counts.values()) expect(n).toBeGreaterThan(12000 / 10 * 0.7);
     expect(newRecoveryCode()).toMatch(new RegExp(`^[${CODE_ALPHABET}]{24}$`));
   });
 });

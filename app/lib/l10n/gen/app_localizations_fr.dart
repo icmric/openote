@@ -7022,15 +7022,14 @@ class LFr extends L {
 
   @override
   String get serverCodeHelp =>
-      '8 lettres et chiffres. Majuscules ou minuscules, peu importe';
+      '6 chiffres. Les anciens codes ont 8 lettres et chiffres';
 
   @override
   String get serverCodeBadLetters =>
       'Les codes n’utilisent jamais I, L, O, 0 ni 1. Vérifiez le code.';
 
   @override
-  String get serverCodeTooLong =>
-      'Un code a 8 lettres et chiffres. Celui-ci en a plus.';
+  String get serverCodeTooLong => 'Un code a 6 chiffres. Celui-ci en a plus.';
 
   @override
   String serverJoinNamed(String name) {
@@ -7112,7 +7111,7 @@ class LFr extends L {
 
   @override
   String get serverErrCode =>
-      'Un code d’accès compte 8 lettres et chiffres. Vérifiez-le et réessayez.';
+      'Un code d’accès compte 6 chiffres. Vérifiez-le et réessayez.';
 
   @override
   String get serverErrOffline =>

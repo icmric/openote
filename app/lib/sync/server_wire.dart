@@ -348,9 +348,15 @@ bool plainHttpAllowed(String host) =>
     RegExp(r'^172\.(1[6-9]|2[0-9]|3[01])\.').hasMatch(host) ||
     host.endsWith('.local');
 
-/// Short codes: any case, one `-` or space ignored (spec 15 §2.1).
+/// Short codes: six digits (`482 916`), or the older eight characters; any
+/// case, one `-` or space ignored (spec 15 §2.1).
 String? normaliseCode(String typed) {
-  final t = typed.trim().toUpperCase().replaceFirst(RegExp(r'[- ]'), '');
+  final up = typed.trim().toUpperCase();
+  if (!RegExp(r'^(\d{3}[- ]?\d{3}|[A-Z0-9]{4}[- ]?[A-Z0-9]{4})$').hasMatch(up)) {
+    return null;
+  }
+  final t = up.replaceFirst(RegExp(r'[- ]'), '');
+  if (t.length == 6) return t;
   return RegExp(r'^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$').hasMatch(t)
       ? t
       : null;

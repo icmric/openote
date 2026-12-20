@@ -6649,13 +6649,13 @@ class LZh extends L {
   String get serverCode => '加入代码';
 
   @override
-  String get serverCodeHelp => '8 位字母和数字，不区分大小写';
+  String get serverCodeHelp => '6 位数字。旧代码是 8 位字母和数字';
 
   @override
   String get serverCodeBadLetters => '代码中不会出现 I、L、O、0 或 1。请再检查一下代码。';
 
   @override
-  String get serverCodeTooLong => '代码共 8 位字母和数字，这里多了。';
+  String get serverCodeTooLong => '代码共 6 位数字，这里多了。';
 
   @override
   String serverJoinNamed(String name) {
@@ -6733,7 +6733,7 @@ class LZh extends L {
   String get serverErrAddress => '这不是服务器地址。请检查后重试。';
 
   @override
-  String get serverErrCode => '加入代码是 8 位字母和数字。请检查后重试。';
+  String get serverErrCode => '加入代码是 6 位数字。请检查后重试。';
 
   @override
   String get serverErrOffline => 'Openote 无法连接服务器。请检查地址和网络连接。';

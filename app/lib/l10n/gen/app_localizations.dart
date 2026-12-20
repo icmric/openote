@@ -10610,7 +10610,7 @@ abstract class L {
   /// Helper text under the join code field.
   ///
   /// In en, this message translates to:
-  /// **'8 letters and numbers. Capitals don’t matter'**
+  /// **'6 digits. Older codes have 8 letters and numbers'**
   String get serverCodeHelp;
 
   /// Under the join code field when it holds a letter or number that no code uses.
@@ -10622,7 +10622,7 @@ abstract class L {
   /// Under the join code field when more than 8 letters and numbers are typed.
   ///
   /// In en, this message translates to:
-  /// **'A code has 8 letters and numbers. This one has more.'**
+  /// **'A code has 6 digits. This one has more.'**
   String get serverCodeTooLong;
 
   /// Title of the second step: join the class or organisation named.
@@ -10742,7 +10742,7 @@ abstract class L {
   /// Error under the code field.
   ///
   /// In en, this message translates to:
-  /// **'A join code is 8 letters and numbers. Check it and try again.'**
+  /// **'A join code is 6 digits. Check it and try again.'**
   String get serverErrCode;
 
   /// Error: the server could not be reached.

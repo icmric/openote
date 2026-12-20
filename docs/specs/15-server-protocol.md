@@ -43,7 +43,7 @@ MUST still check every received op's `(device, seq)` run as it would for a folde
 | File id, blob | 64 lowercase hex characters (SHA-256 of the plaintext bytes) |
 | File id, media | `^[A-Za-z0-9._-]{1,128}$`, the `media/` file name (spec 10 §3.7) |
 | Log id | a device id, or a device id followed by ` (n)` for an imported conflict copy, `n` 1 to 999 |
-| Short code | 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`. Shown as `XXXX-XXXX`; a receiver MUST accept any case and ignore one `-` or space |
+| Short code | 6 digits, shown `482 916` (from 20 Dec 2026; earlier codes were 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, shown `XXXX-XXXX`, and a server still accepts them); a receiver MUST accept any case and ignore one `-` or space |
 | Origin | `https://` + host (lowercase) + `:port` only when not 443. No trailing slash |
 | SHA-256 in a signed string | lowercase hex |
 

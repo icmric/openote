@@ -67,7 +67,7 @@ describe('setup (05 §3.1)', () => {
     expect(no.status).toBe(400);
     const yes = await s.fetch('/setup', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ ...base, saved: 'true' }).toString() });
     expect(yes.status).toBe(201);
-    expect(await yes.text()).toMatch(/[A-Z2-9]{4}-[A-Z2-9]{4}/);
+    expect(await yes.text()).toMatch(/\d{3} \d{3}/);
   });
 
   it('is impossible when no setup token is configured', async () => {

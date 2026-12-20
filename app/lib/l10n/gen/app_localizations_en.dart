@@ -6935,15 +6935,15 @@ class LEn extends L {
   String get serverCode => 'Join code';
 
   @override
-  String get serverCodeHelp => '8 letters and numbers. Capitals don’t matter';
+  String get serverCodeHelp =>
+      '6 digits. Older codes have 8 letters and numbers';
 
   @override
   String get serverCodeBadLetters =>
       'Codes never use I, L, O, 0 or 1. Check the code again.';
 
   @override
-  String get serverCodeTooLong =>
-      'A code has 8 letters and numbers. This one has more.';
+  String get serverCodeTooLong => 'A code has 6 digits. This one has more.';
 
   @override
   String serverJoinNamed(String name) {
@@ -7025,7 +7025,7 @@ class LEn extends L {
 
   @override
   String get serverErrCode =>
-      'A join code is 8 letters and numbers. Check it and try again.';
+      'A join code is 6 digits. Check it and try again.';
 
   @override
   String get serverErrOffline =>

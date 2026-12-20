@@ -86,7 +86,7 @@
     },
     "shortCode": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9 -]{8,10}$",
+      "pattern": "^[A-Za-z0-9 -]{6,10}$",
       "description": "8 characters from ABCDEFGHJKMNPQRSTUVWXYZ23456789, any case, one '-' or space allowed"
     },
     "linkToken": {

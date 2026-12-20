@@ -6993,15 +6993,14 @@ class LEs extends L {
 
   @override
   String get serverCodeHelp =>
-      '8 letras y números. Da igual mayúsculas o minúsculas';
+      '6 dígitos. Los códigos antiguos tienen 8 letras y números';
 
   @override
   String get serverCodeBadLetters =>
       'Los códigos nunca usan I, L, O, 0 ni 1. Revisa el código.';
 
   @override
-  String get serverCodeTooLong =>
-      'Un código tiene 8 letras y números. Este tiene más.';
+  String get serverCodeTooLong => 'Un código tiene 6 dígitos. Este tiene más.';
 
   @override
   String serverJoinNamed(String name) {
@@ -7083,7 +7082,7 @@ class LEs extends L {
 
   @override
   String get serverErrCode =>
-      'Un código tiene 8 letras y números. Revísalo e inténtalo de nuevo.';
+      'Un código tiene 6 dígitos. Revísalo e inténtalo de nuevo.';
 
   @override
   String get serverErrOffline =>

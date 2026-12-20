@@ -7006,15 +7006,14 @@ class LIt extends L {
 
   @override
   String get serverCodeHelp =>
-      '8 lettere e numeri. Maiuscole e minuscole non contano';
+      '6 cifre. I codici più vecchi hanno 8 lettere e numeri';
 
   @override
   String get serverCodeBadLetters =>
       'I codici non usano mai I, L, O, 0 o 1. Controlla il codice.';
 
   @override
-  String get serverCodeTooLong =>
-      'Un codice ha 8 lettere e numeri. Questo ne ha di più.';
+  String get serverCodeTooLong => 'Un codice ha 6 cifre. Questo ne ha di più.';
 
   @override
   String serverJoinNamed(String name) {
@@ -7095,8 +7094,7 @@ class LIt extends L {
       'Non è un indirizzo di server. Controllalo e riprova.';
 
   @override
-  String get serverErrCode =>
-      'Un codice ha 8 lettere e numeri. Controllalo e riprova.';
+  String get serverErrCode => 'Un codice ha 6 cifre. Controllalo e riprova.';
 
   @override
   String get serverErrOffline =>

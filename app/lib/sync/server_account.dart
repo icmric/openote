@@ -41,7 +41,8 @@ JoinState _joinState(String s) => switch (s) {
   final address =
       urls.single.group(0)!.replaceFirst(RegExp(r'[.,;:!?)\]”"’»。，]+$'), '');
   final rest = text.replaceRange(urls.single.start, urls.single.end, ' ');
-  final codes = RegExp(r'(?<![A-Za-z0-9])[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}(?![A-Za-z0-9])')
+  final codes = RegExp(
+          r'(?<![A-Za-z0-9])(?:\d{3} \d{3}|[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4})(?![A-Za-z0-9])')
       .allMatches(rest)
       .toList();
   if (codes.length != 1) return null;

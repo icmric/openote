@@ -7017,15 +7017,14 @@ class LDe extends L {
 
   @override
   String get serverCodeHelp =>
-      '8 Buchstaben und Ziffern. Groß- und Kleinschreibung egal';
+      '6 Ziffern. Ältere Codes haben 8 Buchstaben und Ziffern';
 
   @override
   String get serverCodeBadLetters =>
       'Codes enthalten nie I, L, O, 0 oder 1. Prüf den Code noch einmal.';
 
   @override
-  String get serverCodeTooLong =>
-      'Ein Code hat 8 Buchstaben und Ziffern. Dieser hat mehr.';
+  String get serverCodeTooLong => 'Ein Code hat 6 Ziffern. Dieser hat mehr.';
 
   @override
   String serverJoinNamed(String name) {
@@ -7107,7 +7106,7 @@ class LDe extends L {
 
   @override
   String get serverErrCode =>
-      'Ein Beitrittscode hat 8 Buchstaben und Ziffern. Prüfe ihn und versuche es noch einmal.';
+      'Ein Beitrittscode hat 6 Ziffern. Prüfe ihn und versuche es noch einmal.';
 
   @override
   String get serverErrOffline =>

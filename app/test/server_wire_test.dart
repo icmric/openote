@@ -218,6 +218,11 @@ void main() {
       expect(normaliseCode('KQ7M 2XHP'), 'KQ7M2XHP');
       expect(normaliseCode('KQ7M2XH'), isNull);
       expect(normaliseCode('KQ7M-2XH0'), isNull);
+      expect(normaliseCode('482 916'), '482916');
+      expect(normaliseCode('482-916'), '482916');
+      expect(normaliseCode('482916'), '482916');
+      expect(normaliseCode('48291'), isNull);
+      expect(normaliseCode('4829167'), isNull);
     });
   });
 }

@@ -97,6 +97,15 @@ class JoinCodeFormatter extends TextInputFormatter {
       if (i < cursor) before++;
     }
     final r = raw.toString();
+    // Six digits are shown `482 916`. A letter, or a seventh character, turns
+    // it into the older eight-character form below.
+    if (RegExp(r'^\d{0,6}$').hasMatch(r)) {
+      final shown = r.length > 3 ? '${r.substring(0, 3)} ${r.substring(3)}' : r;
+      final at = (before + (shown.length > 3 && before >= 3 ? 1 : 0))
+          .clamp(0, shown.length);
+      return TextEditingValue(
+          text: shown, selection: TextSelection.collapsed(offset: at));
+    }
     // Backspace over the added hyphen takes the hyphen away, so the fourth
     // character can be deleted next; typing the fourth adds it.
     final deleting = text.length < oldValue.text.length;
@@ -121,15 +130,17 @@ enum JoinCodeProblem { badLetters, tooLong }
 
 JoinCodeProblem? joinCodeProblem(String typed) {
   final raw = typed.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (RegExp(r'^\d{0,6}$').hasMatch(raw)) return null;
   if (RegExp(r'[ILO01]').hasMatch(raw)) return JoinCodeProblem.badLetters;
   if (raw.length > 8) return JoinCodeProblem.tooLong;
   return null;
 }
 
-/// True only for a whole code in the 4-4 form, with letters and numbers that
-/// codes use: the Next button is off until then.
+/// True only for a whole code: six digits as `482 916`, or the older 4-4 form
+/// with letters and numbers that codes use. The Next button is off until then.
 bool joinCodeReady(String typed) =>
-    RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$').hasMatch(typed.trim()) &&
+    (RegExp(r'^\d{3} \d{3}$').hasMatch(typed.trim()) ||
+        RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$').hasMatch(typed.trim())) &&
     normaliseCode(typed) != null;
 
 /// The words for a refusal or failure, by the spec's code (spec 15 §13).
