@@ -6786,6 +6786,9 @@ class LZh extends L {
   String get serverCanView => '可查看';
 
   @override
+  String get serverCanManage => '可管理';
+
+  @override
   String get serverCanEdit => '可编辑';
 
   @override

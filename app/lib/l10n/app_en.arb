@@ -9268,6 +9268,10 @@
   "@serverCanView": {
     "description": "Notebook details: the person may only read this notebook."
   },
+  "serverCanManage": "Can manage",
+  "@serverCanManage": {
+    "description": "What a person can do in a shared notebook: edit it, let people in, make notebooks, but nothing on the server itself."
+  },
   "serverCanEdit": "Can edit",
   "@serverCanEdit": {
     "description": "Notebook details: the person may change this notebook."

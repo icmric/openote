@@ -92,15 +92,15 @@ void main() {
     expect(f.calls, ['load']);
     expect(find.text('Share “Recipes”'), findsOneWidget);
     expect(find.text('ABCD-EFGH'), findsOneWidget);
-    // No Can edit code yet: a button to make one.
-    expect(find.text('Make code'), findsOneWidget);
+    // No Can edit or Can manage code yet: a button to make each.
+    expect(find.text('Make code'), findsNWidgets(2));
     expect(find.text('Lou'), findsOneWidget);
     expect(find.text('Owner'), findsOneWidget);
     expect(find.text('Kim'), findsOneWidget);
 
     await t.tap(find.text('Let in'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Make code'));
+    await t.tap(find.text('Make code').first);
     await t.pumpAndSettle();
     await removeKim(t);
     expect(f.calls, ['load', 'let in r1', 'code write', 'remove p1']);
@@ -225,7 +225,7 @@ void main() {
     expect(find.text('Anyone with a code, or who finds it, gets in'),
         findsOneWidget);
     // A code made now lets people in the same way.
-    await t.tap(find.text('Make code'));
+    await t.tap(find.text('Make code').first);
     await t.pumpAndSettle();
     expect(f.calls.last, 'code write open');
   });

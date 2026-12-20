@@ -7156,6 +7156,9 @@ class LIt extends L {
   String get serverCanView => 'Può vedere';
 
   @override
+  String get serverCanManage => 'Può gestire';
+
+  @override
   String get serverCanEdit => 'Può modificare';
 
   @override

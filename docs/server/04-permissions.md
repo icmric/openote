@@ -70,7 +70,7 @@ which is audited and shown to the other leads.
 | `part` | Its owner always has `write`; the space's leads always have `manage`; nobody else may be granted anything |
 | `group` | Only the group's members and the space's leads |
 | `material` | The space's members have at most `read` |
-| `personal` | `manage` is its owner's alone; sharing with others needs `personal.membersMayShare` for members |
+| `personal` | The owner always has `manage` and is the only one who can give or take it (*Can manage*, 20 Dec 2026: a teacher or a second device of someone else); sharing with others needs `personal.membersMayShare` for members |
 
 A `paused` notebook answers every push from a non-manager with `forbidden` until resumed. A `deleted`
 notebook refuses everything but restore.

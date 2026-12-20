@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openote.dev/schemas/15/http.schema.json",
-  "title": "HTTP requests and answers (spec 15 §4, §5, §6.6, §9, §11)",
+  "title": "HTTP requests and answers (spec 15 \u00a74, \u00a75, \u00a76.6, \u00a79, \u00a711)",
   "$defs": {
     "wellKnown": {
       "type": "object",
@@ -482,7 +482,8 @@
         "level": {
           "enum": [
             "read",
-            "write"
+            "write",
+            "manage"
           ]
         },
         "as": {

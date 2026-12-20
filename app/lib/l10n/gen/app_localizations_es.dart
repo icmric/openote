@@ -7146,6 +7146,9 @@ class LEs extends L {
   String get serverCanView => 'Puede ver';
 
   @override
+  String get serverCanManage => 'Puede administrar';
+
+  @override
   String get serverCanEdit => 'Puede editar';
 
   @override

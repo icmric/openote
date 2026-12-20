@@ -1789,6 +1789,7 @@
   "serverErrGeneric": "Un problème est survenu sur le serveur. Réessayez.",
   "serverOn": "Sur « {org} »",
   "serverCanView": "Peut consulter",
+  "serverCanManage": "Peut gérer",
   "serverCanEdit": "Peut modifier",
   "serverConnecting": "Connexion en cours",
   "serverNotConnected": "Non connecté. Les modifications sont gardées ici et envoyées plus tard.",

@@ -76,7 +76,11 @@ class ServerLookup {
         isNotebook = j['scope'] == 'notebook',
         joinsAs = j['scope'] == 'device' ? j['as'] as String? : null,
         needsApproval = j['mode'] == 'approve',
-        level = j['level'] == 'write' ? 'write' : 'read',
+        level = switch (j['level']) {
+          'manage' => 'manage',
+          'write' => 'write',
+          _ => 'read'
+        },
         title = (j['space'] is Map ? (j['space'] as Map)['name'] : null)
                 as String? ??
             (j['notebook'] is Map ? (j['notebook'] as Map)['title'] : null)

@@ -1789,6 +1789,7 @@
   "serverErrGeneric": "服务器出了问题。请重试。",
   "serverOn": "位于“{org}”",
   "serverCanView": "可查看",
+  "serverCanManage": "可管理",
   "serverCanEdit": "可编辑",
   "serverConnecting": "正在连接",
   "serverNotConnected": "未连接。更改保存在本地，稍后发送。",

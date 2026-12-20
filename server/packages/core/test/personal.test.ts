@@ -59,9 +59,11 @@ describe('migration 4 (14 §3.1, §3.2)', () => {
     // The new shapes are allowed, and the old rules still hold.
     sql.run("UPDATE org SET kind = 'personal'");
     sql.run("INSERT INTO code (id, scope, notebook_id, level, mode, short, token_hash, state, created_by, created_at) VALUES ('c2', 'notebook', 'n', 'read', 'approve', 'JKMNPQRS', x'03', 'active', 'p', 1)");
-    expect(() => sql.run("INSERT INTO code (id, scope, notebook_id, level, short, token_hash, state, created_by, created_at) VALUES ('c3', 'notebook', 'n', 'manage', 'TUVWXYZ2', x'04', 'active', 'p', 1)")).toThrow();
+    // Migration 8 adds 'manage' to a code's levels; anything else still fails.
+    sql.run("INSERT INTO code (id, scope, notebook_id, level, short, token_hash, state, created_by, created_at) VALUES ('c3', 'notebook', 'n', 'manage', 'TUVWXYZ2', x'04', 'active', 'p', 1)");
+    expect(() => sql.run("INSERT INTO code (id, scope, notebook_id, level, short, token_hash, state, created_by, created_at) VALUES ('c4', 'notebook', 'n', 'owner', 'ABCDEFG2', x'05', 'active', 'p', 1)")).toThrow();
     expect(() => sql.run("INSERT INTO join_request (id, code_id, device_id, public_key, name, platform, app_version, state, created_at) VALUES ('j2', 'nope', 'd', x'02', 'Sam', 'w', '1', 'pending', 1)")).toThrow();
-    expect(sql.all("SELECT name FROM sqlite_master WHERE name LIKE '%_v4%'")).toEqual([]);
+    expect(sql.all("SELECT name FROM sqlite_master WHERE name LIKE '%_v4%' OR name LIKE '%_v8%'")).toEqual([]);
   });
 });
 
@@ -70,7 +72,7 @@ async function eric() {
   const { admin } = await s.setUp('Eric', "Eric's notebooks", 'personal');
   const nb = crypto.randomUUID();
   expect((await admin.req('POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' })).status).toBe(201);
-  const code = async (level: 'read' | 'write', mode?: 'approve' | 'open') => {
+  const code = async (level: 'read' | 'write' | 'manage', mode?: 'approve' | 'open') => {
     const r = await j(await admin.req('POST', `/api/v1/notebooks/${nb}/codes`, { level, ...(mode ? { mode } : {}) }));
     expect(r.status).toBe(201);
     expect(validate('management', 'code', r.body)).toEqual([]);
@@ -168,6 +170,25 @@ describe('sharing a notebook with a code (14 §3.2, §3.3)', () => {
     expect((await kim.req('POST', `/api/v1/notebooks/${nb}/stop-sharing`, {})).status).toBe(404);
     // Write is the most a share gives: manage stays the owner's alone.
     expect((await kim.req('PATCH', `/api/v1/notebooks/${nb}/people/${kim.person!.id}`, { level: 'write' })).status).toBe(404);
+  });
+
+  it('Can manage: only the owner gives it; a manager shares, but cannot give manage or touch the owner (S-R1)', async () => {
+    const { s, admin, nb, code, ask } = await eric();
+    const m = await code('manage', 'open');
+    const { d: teacher } = await ask(m.short, 'Ms Patel');
+    await teacher.signIn();
+    s.clock.advance(1);
+    expect(s.accessCopy(nb).people[teacher.person!.id]).toBe('manage');
+    // A manager sees the sharing and makes a view code...
+    expect((await teacher.req('GET', `/api/v1/notebooks/${nb}/sharing`)).status).toBe(200);
+    expect((await teacher.req('POST', `/api/v1/notebooks/${nb}/codes`, { level: 'read' })).status).toBe(201);
+    // ...but cannot hand out manage, or change the owner.
+    expect((await teacher.req('POST', `/api/v1/notebooks/${nb}/codes`, { level: 'manage' })).status).toBe(403);
+    expect((await teacher.req('DELETE', `/api/v1/notebooks/${nb}/people/${admin.person!.id}`)).status).toBe(403);
+    expect(s.accessCopy(nb).people[admin.person!.id]).toBe('manage');
+    // The owner can still take it back.
+    expect((await admin.req('PATCH', `/api/v1/notebooks/${nb}/people/${teacher.person!.id}`, { level: 'write' })).status).toBe(200);
+    expect(s.accessCopy(nb).people[teacher.person!.id]).toBe('write');
   });
 
   it('someone who already has the notebook is told so, not added twice', async () => {

@@ -7087,6 +7087,9 @@ class LEn extends L {
   String get serverCanView => 'Can view';
 
   @override
+  String get serverCanManage => 'Can manage';
+
+  @override
   String get serverCanEdit => 'Can edit';
 
   @override

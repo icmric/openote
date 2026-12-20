@@ -1789,6 +1789,7 @@
   "serverErrGeneric": "Algo salió mal en el servidor. Inténtalo de nuevo.",
   "serverOn": "En “{org}”",
   "serverCanView": "Puede ver",
+  "serverCanManage": "Puede administrar",
   "serverCanEdit": "Puede editar",
   "serverConnecting": "Conectando",
   "serverNotConnected": "Sin conexión. Los cambios se guardan aquí y se envían después.",

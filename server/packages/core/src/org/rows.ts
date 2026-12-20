@@ -34,7 +34,7 @@ export interface CodeRow extends R {
   person_id: string | null;
   replaces_device: string | null;
   notebook_id: string | null;
-  level: 'read' | 'write' | null;
+  level: 'read' | 'write' | 'manage' | null;
   mode: 'approve' | 'open' | null;
   short: string;
   token_hash: Uint8Array;

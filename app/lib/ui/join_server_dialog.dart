@@ -488,9 +488,11 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                         found.isNotebook
                             ? [
                                 if (who != null) who,
-                                found.level == 'write'
-                                    ? l.serverCanEdit
-                                    : l.serverCanView
+                                switch (found.level) {
+                                  'manage' => l.serverCanManage,
+                                  'write' => l.serverCanEdit,
+                                  _ => l.serverCanView,
+                                }
                               ].join(' · ')
                             : [found.orgName, if (who != null) who].join(' · '),
                         style: help),

@@ -1789,6 +1789,7 @@
   "serverErrGeneric": "Auf dem Server ist etwas schiefgegangen. Versuche es noch einmal.",
   "serverOn": "Auf „{org}“",
   "serverCanView": "Kann ansehen",
+  "serverCanManage": "Kann verwalten",
   "serverCanEdit": "Kann bearbeiten",
   "serverConnecting": "Verbindung wird hergestellt",
   "serverNotConnected": "Nicht verbunden. Änderungen bleiben hier und werden später gesendet.",

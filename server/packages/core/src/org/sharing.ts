@@ -64,7 +64,8 @@ export async function shareCode(a: OrgActor, call: Call, id: string): Promise<Re
   const w = call.who!;
   const nb = managed(a, call, id);
   shareable(a, nb);
-  const b = parsed<{ level: 'read' | 'write'; mode?: 'approve' | 'open' }>(call, 'shareCodeCreate');
+  const b = parsed<{ level: 'read' | 'write' | 'manage'; mode?: 'approve' | 'open' }>(call, 'shareCodeCreate');
+  onlyOwnerGivesManage(nb, w.person.id, b.level);
   const sql = a.env.sql;
   const old = sql.one<CodeRow>(Q.codeActiveForNotebook, nb.id, b.level);
   if (old) sql.run(Q.codeSetState, 'replaced', old.id);
@@ -72,6 +73,11 @@ export async function shareCode(a: OrgActor, call: Call, id: string): Promise<Re
   const m = await makeCode(a, call.origin, { scope: 'notebook', notebookId: nb.id, level: b.level, mode: b.mode ?? 'approve', by: w.person.id });
   a.audit(w.person, w.device.id, 'code.make', `code:${m.row.id}`, { scope: 'notebook', notebook: nb.id, level: b.level, mode: b.mode ?? 'approve' });
   return json(codeOut(a, m.row, m.link), 201);
+}
+
+/** *Can manage* is given by the notebook's owner only, so it can't be passed along or taken from them. */
+function onlyOwnerGivesManage(nb: NotebookRow, me: string, level: string): void {
+  if (level === 'manage' && nb.owner_id !== me) fail('forbidden', 'only the owner gives manage');
 }
 
 function otherPerson(a: OrgActor, nb: NotebookRow, personId: string): string {
@@ -85,7 +91,8 @@ export function personPatch(a: OrgActor, call: Call, id: string, personId: strin
   const w = call.who!;
   const nb = managed(a, call, id);
   const subject = otherPerson(a, nb, personId);
-  const b = parsed<{ level: 'read' | 'write' }>(call, 'sharePersonPatch');
+  const b = parsed<{ level: 'read' | 'write' | 'manage' }>(call, 'sharePersonPatch');
+  onlyOwnerGivesManage(nb, w.person.id, b.level);
   const sql = a.env.sql;
   sql.tx(() => {
     sql.run(Q.grantPut, nb.id, subject, b.level, w.person.id, a.env.clock.now());

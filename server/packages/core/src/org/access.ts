@@ -68,7 +68,6 @@ export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level
         break;
       case 'personal':
         if (g.subject !== `person:${nb.owner_id}`) {
-          if (g.level === 'manage') return "manage is the owner's alone";
           if (ownerRole === 'member' && !membersMayShare) return 'members may not share';
           if (g.subject.startsWith('space:') || g.subject.startsWith('group:')) return 'personal notebooks are shared with people';
         }
@@ -98,7 +97,6 @@ export function resolve(a: OrgActor, nb: NotebookRow): Map<string, Level> {
     let level = g.level;
     // Kind caps, again here, so a bad row can never open more than the rules allow (04 §3).
     if (nb.kind === 'material' && parts[0] === 'space' && parts[2] === 'member') level = cap(level, 'read');
-    if (nb.kind === 'personal' && g.subject !== `person:${nb.owner_id}`) level = cap(level, 'write');
     if (nb.kind === 'part' && g.subject !== `person:${nb.owner_id}` && !(parts[0] === 'space' && parts[2] === 'lead')) continue;
     // A member who has left keeps read of their own work, nothing more (PROGRESS: choice made).
     if (nb.kind === 'part' && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id!, nb.owner_id!)) level = cap(level, 'read');

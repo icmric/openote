@@ -7170,6 +7170,9 @@ class LDe extends L {
   String get serverCanView => 'Kann ansehen';
 
   @override
+  String get serverCanManage => 'Kann verwalten';
+
+  @override
   String get serverCanEdit => 'Kann bearbeiten';
 
   @override

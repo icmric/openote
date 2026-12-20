@@ -289,4 +289,56 @@ ALTER TABLE code ADD COLUMN discover INTEGER NOT NULL DEFAULT 0;
   /* 7: the name a device gives itself when it asks to join, shown in Your devices. */ `-- additive
 ALTER TABLE join_request ADD COLUMN label TEXT;
 `,
+  /* 8: *Can manage* on a share code (owner, 20 Dec 2026): the CHECK on the code's level gains 'manage'.
+     Rebuilt the way migration 4 did it: the child set aside, the parent rebuilt, the child put back. */ `
+CREATE TABLE join_request_v8_aside AS SELECT * FROM join_request;
+DROP TABLE join_request;
+
+CREATE TABLE code_v8 (
+  id TEXT PRIMARY KEY,
+  scope TEXT NOT NULL CHECK (scope IN ('staff','space','device','admin','notebook')),
+  space_id TEXT,
+  person_id TEXT,
+  replaces_device TEXT,
+  notebook_id TEXT,
+  level TEXT CHECK (level IS NULL OR level IN ('read','write','manage')),
+  mode TEXT CHECK (mode IS NULL OR mode IN ('approve','open')),
+  short TEXT NOT NULL UNIQUE,
+  token_hash BLOB NOT NULL UNIQUE,
+  state TEXT NOT NULL CHECK (state IN ('active','paused','replaced','used')),
+  expires_at INTEGER,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  discover INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO code_v8 (id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at, discover)
+  SELECT id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at, discover FROM code;
+DROP TABLE code;
+ALTER TABLE code_v8 RENAME TO code;
+CREATE INDEX code_notebook ON code(notebook_id);
+
+CREATE TABLE join_request (
+  id TEXT PRIMARY KEY,
+  code_id TEXT NOT NULL REFERENCES code(id),
+  device_id TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  box_key BLOB,
+  name TEXT NOT NULL,
+  member_id TEXT,
+  email TEXT,
+  as_person TEXT,
+  replaces_device TEXT,
+  platform TEXT NOT NULL,
+  app_version TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('pending','approved','declined','expired','withdrawn')),
+  decided_by TEXT,
+  decided_at INTEGER,
+  created_at INTEGER NOT NULL,
+  label TEXT
+);
+INSERT INTO join_request (id, code_id, device_id, public_key, box_key, name, member_id, email, as_person, replaces_device, platform, app_version, state, decided_by, decided_at, created_at, label)
+  SELECT id, code_id, device_id, public_key, box_key, name, member_id, email, as_person, replaces_device, platform, app_version, state, decided_by, decided_at, created_at, label FROM join_request_v8_aside;
+DROP TABLE join_request_v8_aside;
+CREATE INDEX join_request_device ON join_request(device_id);
+`,
 ];

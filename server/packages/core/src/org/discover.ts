@@ -24,7 +24,7 @@ export interface Discover {
 /** How notebook [id] can be found: null when it is private. */
 export function discoverOf(a: OrgActor, id: string): Discover | null {
   const c = a.env.sql.one<CodeRow>(Q.codeDiscoverOf, id);
-  return c ? { level: c.level!, mode: c.mode! } : null;
+  return c ? { level: c.level === 'manage' ? 'write' : c.level!, mode: c.mode! } : null;
 }
 
 /** Whether [w] may make their own notebook findable: anyone on a "Just me" server, and on a school
@@ -95,7 +95,7 @@ export function discoverJoin(a: OrgActor, call: Call, id: string): Response {
   if (!code) fail('not_found');
   const nb = sql.one<NotebookRow>(Q.notebookGet, id);
   if (!nb || nb.state !== 'active') fail('not_found');
-  if (covers(resolve(a, nb!).get(w.person.id), code!.level!)) fail('already_member');
+  if (covers(resolve(a, nb!).get(w.person.id), code!.level === 'manage' ? 'write' : code!.level!)) fail('already_member');
   const again = sql.one<JoinRow>(Q.joinPendingForPersonAndCode, w.person.id, code!.id);
   if (again) return json({ request: again.id, state: 'pending' });
 

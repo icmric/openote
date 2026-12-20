@@ -10841,6 +10841,12 @@ abstract class L {
   /// **'Can view'**
   String get serverCanView;
 
+  /// What a person can do in a shared notebook: edit it, let people in, make notebooks, but nothing on the server itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Can manage'**
+  String get serverCanManage;
+
   /// Notebook details: the person may change this notebook.
   ///
   /// In en, this message translates to:

@@ -42,7 +42,7 @@ export interface MadeCode {
 export async function makeCode(
   a: OrgActor,
   origin: string,
-  opts: { scope: CodeRow['scope']; spaceId?: string | null; personId?: string | null; replacesDevice?: string | null; notebookId?: string | null; level?: 'read' | 'write' | null; mode?: 'approve' | 'open' | null; ttl?: number | null; by: string },
+  opts: { scope: CodeRow['scope']; spaceId?: string | null; personId?: string | null; replacesDevice?: string | null; notebookId?: string | null; level?: 'read' | 'write' | 'manage' | null; mode?: 'approve' | 'open' | null; ttl?: number | null; by: string },
 ): Promise<MadeCode> {
   const sql = a.env.sql;
   const now = a.env.clock.now();
@@ -395,7 +395,8 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
       // The share code's level, never less than what they already had (14 §3.2).
       const subject = `person:${person.id}`;
       const had = sql.one<{ level: string }>(Q.grantGet, code.notebook_id!, subject)?.level;
-      if (had !== 'write' && had !== 'manage') sql.run(Q.grantPut, code.notebook_id!, subject, code.level!, by?.person.id ?? `code:${code.id}`, now);
+      const rank = (l: string | undefined): number => (l === 'manage' ? 3 : l === 'write' ? 2 : l === 'read' ? 1 : 0);
+      if (rank(had) < rank(code.level!)) sql.run(Q.grantPut, code.notebook_id!, subject, code.level!, by?.person.id ?? `code:${code.id}`, now);
       touch(a, [code.notebook_id!]);
     }
     if (r!.replaces_device || !existing) touch(a, notebooksOfPerson(a, person.id));

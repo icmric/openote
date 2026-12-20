@@ -7141,6 +7141,9 @@ class LPt extends L {
   String get serverCanView => 'Pode ver';
 
   @override
+  String get serverCanManage => 'Pode gerir';
+
+  @override
   String get serverCanEdit => 'Pode editar';
 
   @override

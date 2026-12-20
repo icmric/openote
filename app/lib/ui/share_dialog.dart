@@ -68,7 +68,11 @@ class _ShareDialogState extends State<ShareDialog> {
   }
 
   String _levelName(L l, String level) =>
-      level == 'write' ? l.serverCanEdit : l.serverCanView;
+      switch (level) {
+        'manage' => l.serverCanManage,
+        'write' => l.serverCanEdit,
+        _ => l.serverCanView,
+      };
 
   Widget _heading(String text) => Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 6),
@@ -295,7 +299,7 @@ class _ShareDialogState extends State<ShareDialog> {
             label: Text(_levelName(l, p.level)),
           ),
           menuChildren: [
-            for (final v in const ['read', 'write'])
+            for (final v in const ['read', 'write', 'manage'])
               MenuItemButton(
                 leadingIcon: Icon(v == p.level ? Icons.check : null,
                     size: OnoteIcon.sm),
@@ -385,6 +389,7 @@ class _ShareDialogState extends State<ShareDialog> {
                 _heading(l.shareWithCode),
                 _codeRow('read'),
                 _codeRow('write'),
+                _codeRow('manage'),
                 _openRow(),
                 if (st.requests.isNotEmpty) ...[
                   _heading(l.shareWaiting),

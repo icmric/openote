@@ -7175,6 +7175,9 @@ class LFr extends L {
   String get serverCanView => 'Peut consulter';
 
   @override
+  String get serverCanManage => 'Peut gérer';
+
+  @override
   String get serverCanEdit => 'Peut modifier';
 
   @override
