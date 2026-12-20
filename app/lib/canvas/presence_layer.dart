@@ -36,7 +36,7 @@ class PresenceLayer extends StatefulWidget {
   /// How quickly a pointer glides to where it was last seen: the time it
   /// takes to cover about two thirds of the way. Updates come up to ten a
   /// second, so this smooths the steps without trailing behind.
-  static const glide = Duration(milliseconds: 70);
+  static const glide = Duration(milliseconds: 150);
 
   @override
   State<PresenceLayer> createState() => _PresenceLayerState();
@@ -223,6 +223,14 @@ class _PresenceLayerState extends State<PresenceLayer>
       if (s.caret != caret) s.shown = at;
       s.caret = caret;
       if (caret) _wrote(s, p.at);
+      // They moved their pointer while the caret shows: both are drawn, and
+      // the pointer goes when they write again.
+      if (caret && p.hasPointerWithCaret) {
+        final pat = Offset(p.px!, p.py!);
+        final pt = _Target(p, pat, caret: false, pointer: true);
+        targets.add(pt);
+        _seen.putIfAbsent(pt.device, () => _Seen(pat));
+      }
     }
     _seen.removeWhere((d, s) {
       final gone = !targets.any((t) => t.device == d);
@@ -266,8 +274,10 @@ const double _outlineGap = 6;
 
 /// Where one person is now, ready for a frame.
 class _Target {
-  _Target(Presence p, this.at, {required this.caret, this.box})
-      : device = p.device,
+  _Target(Presence p, this.at,
+      {required this.caret, this.box, bool pointer = false})
+      // A pointer shown beside the same person's caret is its own mark.
+      : device = pointer ? '${p.device}#pointer' : p.device,
         key = p.name ?? p.device,
         name = p.name,
         caretHeight = caret ? (p.h ?? 18) : null;
@@ -394,7 +404,7 @@ class PresencePainter extends CustomPainter {
   /// the mark and fades in, and closes the same way back.
   void _tag(Canvas canvas, PresenceMark m, Offset at, {required bool above}) {
     final name = m.name;
-    final t = Curves.easeOutCubic.transform(m.tag.clamp(0.0, 1.0));
+    final t = Curves.easeInOut.transform(m.tag.clamp(0.0, 1.0));
     if (name == null || t <= 0) return;
     final tp = TextPainter(
       text: TextSpan(

@@ -35,8 +35,28 @@ class Presence {
   /// that changes nothing keeps this.
   final DateTime at;
 
+  /// The same place with another name on the tag.
+  Presence named(String? tag) => Presence(
+        device: device,
+        page: page,
+        x: x,
+        y: y,
+        at: at,
+        name: tag,
+        box: box,
+        bx: bx,
+        by: by,
+        h: h,
+        px: px,
+        py: py,
+      );
+
   /// A caret in a box this device can place exactly.
   bool get isCaret => box != null && bx != null && by != null;
+
+  /// A caret that also has a pointer: the writer moved their pointer while
+  /// the caret shows. Typing again sends the caret alone.
+  bool get hasPointerWithCaret => isCaret && px != null && py != null;
 
   /// From the server's `here`, or null for one that does not say enough.
   /// Nothing is guessed: no page or no device is nothing to show.
@@ -117,8 +137,10 @@ class HereNow {
       if (b != null && bx != null) 'bx': inPage(bx!),
       if (b != null && by != null) 'by': inPage(by!),
       if (b != null && h != null) 'h': r(h!.clamp(0, 10000)),
-      if (b == null && px != null) 'px': inPage(px!),
-      if (b == null && py != null) 'py': inPage(py!),
+      // A pointer with a caret: the pointer moved while the caret is in a
+      // box. Typing again sends the caret alone, which hides it.
+      if (px != null) 'px': inPage(px!),
+      if (py != null) 'py': inPage(py!),
     };
   }
 
