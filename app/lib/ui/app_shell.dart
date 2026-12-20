@@ -1,3 +1,4 @@
+import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'opening_mark.dart';
 import '../l10n/l10n.dart';
 import '../l10n/labels.dart';
@@ -131,7 +132,9 @@ class _AppShellState extends State<AppShell> {
       // install whose shortcut points at a moved notebook BOTH would fire, and
       // two modal dialogs stacked on first run is a worse first minute than
       // either alone.
-      if (app.pendingOpenNotice != null || app.pendingOpenoteFile != null) {
+      if (app.pendingOpenNotice != null ||
+          app.pendingOpenoteFile != null ||
+          app.pendingJoinLink != null) {
         _openNoticeChanged();
       } else {
         maybeShowOnboarding(context, app);
@@ -177,6 +180,14 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _openNoticeChanged() async {
     if (!mounted) return;
+    // A link from a server's page (openote://join): Join with a code, filled in.
+    final link = app.pendingJoinLink;
+    if (link != null) {
+      app.pendingJoinLink = null;
+      await showJoinServerDialog(context, app,
+          address: link.address, code: link.code);
+      return;
+    }
     // An Openote file handed over (a double-click on one): opened as a new
     // notebook, with a toast in the reader's language.
     final copy = app.pendingOpenoteFile;

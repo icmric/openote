@@ -101,3 +101,37 @@ String? _fromUrlOrPath(String arg) {
     return null;
   }
 }
+
+/// A join link handed to the app by the system: `openote://join?server=<address>&code=<code>`.
+///
+/// It is what the server's link page opens (Open in Openote). Returns the whole
+/// link when it is well formed, else null, so the caller can pass it on as the
+/// one string that travels (the hand-off to a running Openote, and
+/// [AppState.openNotebookFile]). It names a server and a code and nothing
+/// else; what it joins is asked of the server, and the person says Join.
+String? joinLinkFromArgs(List<String> args) {
+  for (final raw in args) {
+    final arg = raw.trim();
+    if (joinLinkParts(arg) != null) return arg;
+  }
+  return null;
+}
+
+/// The address and code in an `openote://join?…` link, or null.
+({String address, String code})? joinLinkParts(String link) {
+  if (!link.toLowerCase().startsWith('openote:')) return null;
+  final uri = Uri.tryParse(link);
+  if (uri == null || uri.scheme.toLowerCase() != 'openote') return null;
+  // `openote://join?...` has the word as its host; `openote:join?...` as its path.
+  final what = uri.host.isNotEmpty ? uri.host : uri.path.replaceAll('/', '');
+  if (what.toLowerCase() != 'join') return null;
+  final server = uri.queryParameters['server'];
+  final code = uri.queryParameters['code']?.toUpperCase().replaceAll(RegExp(r'[- ]'), '');
+  if (server == null || code == null) return null;
+  if (!RegExp(r'^https?://[^\s/]+$').hasMatch(server)) return null;
+  if (!RegExp(r'^(\d{6}|[A-Z0-9]{8})$').hasMatch(code)) return null;
+  return (
+    address: server,
+    code: code.length == 6 ? '${code.substring(0, 3)} ${code.substring(3)}' : '${code.substring(0, 4)}-${code.substring(4)}'
+  );
+}

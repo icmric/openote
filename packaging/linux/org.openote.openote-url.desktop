@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Openote
+# Not shown in menus: it exists only to be the handler for openote:// links, the
+# Open in Openote button on a server's join page (docs/server/21). The main
+# entry keeps `%f`, which is right for files; a link arrives as `%u`.
+NoDisplay=true
+Exec=/opt/openote/openote %u
+Icon=openote
+Terminal=false
+MimeType=x-scheme-handler/openote;
+StartupWMClass=org.openote.openote

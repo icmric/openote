@@ -264,6 +264,21 @@ Root: HKA; Subkey: "Software\Classes\{#CopyExt}\OpenWithProgids"; \
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; \
   ValueType: string; ValueName: "{#CopyExt}"; ValueData: ""
 
+; ── openote://join links (docs/server/21, S-L2) ───────────────────────────
+;
+; A server's link page has an Open in Openote button that goes to
+; `openote://join?server=<address>&code=<code>`. Registered per user or per
+; machine like the rest. The argument arrives as an ordinary one (`%1`), which
+; app/lib/core/startup_args.dart recognises, and a copy already running is
+; handed it by core/single_instance.dart. Ours entirely, so the key goes whole.
+Root: HKA; Subkey: "Software\Classes\openote"; ValueType: string; \
+  ValueName: ""; ValueData: "URL:Openote"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\openote"; ValueType: string; \
+  ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\openote\shell\open\command"; \
+  ValueType: string; ValueName: ""; \
+  ValueData: """{app}\{#AppExe}"" ""%1"""
+
 [Run]
 Filename: "{app}\{#AppExe}"; \
   Description: "Launch {#AppName}"; \

@@ -17,6 +17,7 @@ import 'package:super_clipboard/super_clipboard.dart'
 import '../canvas/align_guides.dart';
 import '../canvas/canvas_controller.dart';
 import '../canvas/ink_shapes.dart';
+import '../core/startup_args.dart' show joinLinkParts;
 import '../core/engine.dart';
 import '../core/ids.dart';
 import '../core/onote_ffi.dart';
@@ -11134,7 +11135,11 @@ class AppState extends ChangeNotifier
     // folder records that folder — and before the choice below, because being
     // handed a notebook IS the choice.
     String? asked;
-    if (notebookPath != null && isOpenoteFilePath(notebookPath.trim())) {
+    if (notebookPath != null && joinLinkParts(notebookPath.trim()) != null) {
+      // Launched by an `openote://join` link: the app comes up as it was and
+      // the shell asks to join once it is drawn.
+      pendingJoinLink = joinLinkParts(notebookPath.trim());
+    } else if (notebookPath != null && isOpenoteFilePath(notebookPath.trim())) {
       // Launched by double-clicking an Openote file: the app comes up as it
       // was, and the shell opens the file as a new notebook once it is drawn.
       pendingOpenoteFile = notebookPath.trim();
@@ -11529,7 +11534,17 @@ class AppState extends ChangeNotifier
   static bool isOpenoteFilePath(String path) =>
       path.toLowerCase().endsWith('.openote');
 
+  /// A server and code from an `openote://join` link, waiting for the shell
+  /// to open Join with a code with them filled in. Taken by `app_shell.dart`.
+  ({String address, String code})? pendingJoinLink;
+
   Future<OpenNotebookResult> openNotebookFile(String path) async {
+    final link = joinLinkParts(path.trim());
+    if (link != null) {
+      pendingJoinLink = link;
+      notifyListeners();
+      return const OpenNotebookResult(OpenNotebookOutcome.opened, '');
+    }
     if (isOpenoteFilePath(path)) {
       // Not a notebook to switch to: a file to open as a new one, which needs
       // the screen (a toast in the reader's language), so it is handed on.

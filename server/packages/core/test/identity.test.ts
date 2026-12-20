@@ -315,7 +315,11 @@ describe('joining (spec §5)', () => {
     const digits = made.body.short.replace(/\D/g, '');
     const ok = await s.fetch(`/j/${digits}`);
     expect(ok.status).toBe(200);
-    expect(await ok.text()).toContain('Join “Riverside High School”');
+    const html = await ok.text();
+    expect(html).toContain('Join “Riverside High School”');
+    // The button the app registers to open, carrying this server's address and the code.
+    expect(html).toMatch(new RegExp(`href="openote://join\\?server=http[^"]+&amp;code=${digits}"`));
+    expect(html).toContain('openote.org/download');
     const wrong = digits === '000000' ? '000001' : '000000';
     expect((await s.fetch(`/j/${wrong}`)).status).toBe(404);
     let limited = false;

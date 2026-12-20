@@ -97,10 +97,13 @@ on the server just appears; Share copies a link; pasting a link fills the join b
 a code and says where to get Openote (openote.org/download). Also built: *Can manage* (given only by the owner; on a Just me server a share code or person can be
 Can manage; migration 8 widens the code's level), the updates window looking for an update by itself so
 there is one *Update* button, and *Add a device* renamed *Add one of my devices* (all seven languages,
-style guide). **Not built:** the second admin agreeing to making or removing an admin (10 §3.3; today
-an admin needs the person's name typed and the last admin is protected), a Settings screen for *Add one
-of my devices* separate from the server window, the notebook card saying *You manage it* to a manager
-who is not the owner (it says *You own it*), Google and Microsoft sign-in (Eric: later), the OS opening `openote://`
+style guide). **Also built (later 20 Dec):** a second admin agrees to making or removing an admin when there are two
+or more (7 days; the proposer can withdraw; a lone admin only confirms), the notebook card says *You
+own it* only to the owner, and `openote://join?server=…&code=…` links: the app takes them from the command
+line or a running copy and opens Join with a code, filled in and looked up; the server's `/j/` page has an
+*Open in Openote* button; Windows (registry), Mac (Info.plist) and Linux (a `-url.desktop` entry) register
+the scheme. **Eric to hand test those three registrations**, which CI can only build. **Not built:** a Settings screen for *Add one
+of my devices* separate from the server window, Google and Microsoft sign-in (Eric: later), the OS opening `openote://`
 or the link itself when Openote is installed (needs Windows installer, macOS plist and Linux desktop
 registration, and single-instance hand-over; untestable from CI), and the web viewer.
 

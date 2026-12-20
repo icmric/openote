@@ -27,12 +27,13 @@ import 'servers_dialog.dart' show forgetServer;
 import 'toast.dart';
 
 Future<void> showJoinServerDialog(BuildContext context, AppState app,
-    {ScaffoldMessengerState? messenger}) async {
+    {ScaffoldMessengerState? messenger, String? address, String? code}) async {
   final m = messenger ?? ScaffoldMessenger.of(context);
   final l = L.of(context);
   final r = await showOnoteDialog<JoinServerResult>(
     context: context,
-    builder: (_) => JoinServerDialog(app: app),
+    builder: (_) =>
+        JoinServerDialog(app: app, startAddress: address, startCode: code),
   );
   if (r == null) return;
   void say(JoinState s) {
@@ -171,8 +172,14 @@ class JoinServerDialog extends StatefulWidget {
       {super.key,
       required this.app,
       this.debugFound,
-      this.debugWaiting = false});
+      this.debugWaiting = false,
+      this.startAddress,
+      this.startCode});
   final AppState app;
+
+  /// From a link that opened Openote: the server and code to start with.
+  final String? startAddress;
+  final String? startCode;
 
   /// For the screenshots: open on the second step with this answer, or on
   /// the third when [debugWaiting].
@@ -212,6 +219,15 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     if (known.isNotEmpty) _address.text = known.last.origin;
     _knownOrigins = [for (final a in known.reversed) a.origin];
     _showAddress = known.isEmpty;
+    if (widget.startAddress != null && widget.startCode != null) {
+      _address.text = widget.startAddress!;
+      _code.text = widget.startCode!;
+      _showAddress = true;
+      // Once drawn, look it up: the link already said everything.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && joinCodeReady(_code.text)) unawaited(_next());
+      });
+    }
     // And the name given there, so it is typed once too.
     _name.text = widget.app.serverPersonName;
     final found = widget.debugFound;

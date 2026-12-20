@@ -73,6 +73,8 @@ chmod 755 "$ROOT/opt/openote/openote"
 ln -s /opt/openote/openote "$ROOT/usr/bin/openote"
 install -m644 "$HERE/org.openote.openote.desktop" \
   "$ROOT/usr/share/applications/org.openote.openote.desktop"
+install -m644 "$HERE/org.openote.openote-url.desktop" \
+  "$ROOT/usr/share/applications/org.openote.openote-url.desktop"
 install -m644 "$HERE/openote.xml" "$ROOT/usr/share/mime/packages/openote.xml"
 install -m644 "$ICON" "$ROOT/usr/share/icons/hicolor/512x512/apps/openote.png"
 install -m644 "$REPO/LICENSE" "$ROOT/usr/share/doc/openote/copyright"
@@ -183,6 +185,7 @@ cp -r ${ROOT}/. %{buildroot}/
 /opt/openote
 /usr/bin/openote
 /usr/share/applications/org.openote.openote.desktop
+/usr/share/applications/org.openote.openote-url.desktop
 /usr/share/icons/hicolor/512x512/apps/openote.png
 /usr/share/mime/packages/openote.xml
 /usr/share/doc/openote/copyright

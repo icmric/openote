@@ -288,6 +288,8 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     who = a.env.sql.all<{ name: string }>(Q.spaceLeadNames, row.space_id)[0]?.name ?? null;
   }
   const shown = showShortCode(row.short);
+  // What the app registers to open (Windows, Mac, Linux): the server's own address and the code.
+  const openLink = `openote://join?server=${encodeURIComponent(call.origin)}&code=${row.short}`;
   const from = [what === org ? null : org, who].filter((x): x is string => !!x).join(' · ');
   return page(
     lang,
@@ -295,7 +297,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     'Openote',
     `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
     200,
     true,
   );

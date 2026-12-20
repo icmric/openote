@@ -54,8 +54,9 @@ Future<void> main(List<String> args) async {
   // hands over a path whether that path is a file or a directory. See
   // core/startup_args.dart, and core/open_target.dart for which of the two it
   // turned out to be.
-  final requested =
-      Capabilities.has(Capability.localFiles) ? notebookPathFromArgs(args) : null;
+  final requested = Capabilities.has(Capability.localFiles)
+      ? (notebookPathFromArgs(args) ?? joinLinkFromArgs(args))
+      : null;
 
   SingleInstance? instance;
   // **Everything from here to runApp is desktop-only**, and it is gated as one
