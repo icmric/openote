@@ -10583,6 +10583,12 @@ abstract class L {
   /// **'Server settings'**
   String get serverSettingsTip;
 
+  /// Quiet button in Join with a code, shown once a server is known: reveals the server address box.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different server'**
+  String get serverOtherServer;
+
   /// Small heading in the Add notebook menu above Join with a code.
   ///
   /// In en, this message translates to:

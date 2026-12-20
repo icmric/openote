@@ -9064,6 +9064,10 @@
   "@serverSettingsTip": {
     "description": "Tooltip on the gear beside a notebook's server name, shown to server admins: opens that server's settings."
   },
+  "serverOtherServer": "Use a different server",
+  "@serverOtherServer": {
+    "description": "Quiet button in Join with a code, shown once a server is known: reveals the server address box."
+  },
   "serverHeading": "Server",
   "@serverHeading": {
     "description": "Small heading in the Add notebook menu above Join with a code."

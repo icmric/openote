@@ -6992,6 +6992,9 @@ class LIt extends L {
   String get serverSettingsTip => 'Impostazioni del server';
 
   @override
+  String get serverOtherServer => 'Usa un altro server';
+
+  @override
   String get serverHeading => 'Server';
 
   @override

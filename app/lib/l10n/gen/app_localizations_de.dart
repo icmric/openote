@@ -7002,6 +7002,9 @@ class LDe extends L {
   String get serverSettingsTip => 'Servereinstellungen';
 
   @override
+  String get serverOtherServer => 'Anderen Server verwenden';
+
+  @override
   String get serverHeading => 'Server';
 
   @override

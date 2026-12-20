@@ -1746,6 +1746,7 @@
   "keptDeletedBox": "Se conservó un cuadro eliminado en otro dispositivo",
   "navBinItemKept": "{kind} · conservado porque cambió después de eliminarse",
   "serverSettingsTip": "Ajustes del servidor",
+  "serverOtherServer": "Usar otro servidor",
   "serverHeading": "Servidor",
   "serverJoinTitle": "Unirse con un código",
   "serverJoinBody": "Escribe lo que te dio tu docente u organización.",

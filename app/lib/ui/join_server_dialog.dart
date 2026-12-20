@@ -198,12 +198,20 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   DateTime? _askedAt;
   bool _closed = false;
 
+  /// The address box. Hidden once a server is known: the code is tried on each
+  /// server this device has joined, so only the first join asks for it
+  /// (owner, 20 Dec 2026).
+  bool _showAddress = true;
+  List<String> _knownOrigins = const [];
+
   @override
   void initState() {
     super.initState();
     // A server already joined is offered, so the address is typed once.
     final known = widget.app.serverAccounts();
     if (known.isNotEmpty) _address.text = known.last.origin;
+    _knownOrigins = [for (final a in known.reversed) a.origin];
+    _showAddress = known.isEmpty;
     // And the name given there, so it is typed once too.
     _name.text = widget.app.serverPersonName;
     final found = widget.debugFound;
@@ -220,9 +228,17 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     if (got != null) {
       _address.text = got.address;
       _code.text = got.code;
+      // A link or invite names its server, so that one is used.
+      _showAddress = true;
     }
     // The Next button follows the code as it is typed.
     setState(() {});
+    // The sixth digit asks straight away: what the code joins appears without
+    // a button press.
+    if (!_busy && _step == _Step.code && joinCodeReady(_code.text) &&
+        RegExp(r'^\d{3} \d{3}$').hasMatch(_code.text.trim())) {
+      unawaited(_next());
+    }
   }
 
   @override
@@ -254,15 +270,41 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     }
   }
 
-  Future<void> _next() => _run(() async {
-        final found = await ServerAccount.lookup(
+  Future<void> _next() async {
+    var joinAtOnce = false;
+    await _run(() async {
+      ServerLookup? found;
+      if (_showAddress || _knownOrigins.isEmpty) {
+        found = await ServerAccount.lookup(
             address: _address.text, code: _code.text);
-        if (!mounted) return;
-        setState(() {
-          _found = found;
-          _step = _Step.details;
-        });
+      } else {
+        // The code is tried on each server this device is on, newest first.
+        ServerProblem? last;
+        for (final origin in _knownOrigins) {
+          try {
+            found = await ServerAccount.lookup(address: origin, code: _code.text);
+            break;
+          } on ServerProblem catch (e) {
+            last = e;
+            if (e.code == 'offline' || e.code == 'bad_code') rethrow;
+          }
+        }
+        if (found == null) throw last ?? ServerProblem('not_found');
+      }
+      if (!mounted) return;
+      // Already on this server and given a notebook: it just appears, with
+      // no more questions (owner, 20 Dec 2026).
+      final account = widget.app.serverAccountAt(found.origin);
+      joinAtOnce = found.isNotebook &&
+          account != null &&
+          account.state == JoinState.approved;
+      setState(() {
+        _found = found;
+        _step = _Step.details;
       });
+    });
+    if (joinAtOnce && mounted && _error == null) await _ask();
+  }
 
   Future<void> _ask() => _run(() async {
         final found = _found!;
@@ -362,24 +404,34 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         body = [
           Text(l.serverJoinBody, style: prose),
           const SizedBox(height: 16),
-          TextField(
-            controller: _address,
-            enabled: !_busy,
-            autofocus: _address.text.isEmpty,
-            style: OnoteType.mono.copyWith(fontSize: 13),
-            decoration: InputDecoration(
-                isDense: true,
-                labelText: l.serverAddress,
-                helperText: l.serverAddressHelp,
-                // stays-english: an example address
-                hintText: 'notes.school.example'),
-            onChanged: _pasted,
-          ),
-          const SizedBox(height: 16),
+          if (_showAddress) ...[
+            TextField(
+              controller: _address,
+              enabled: !_busy,
+              autofocus: _address.text.isEmpty,
+              style: OnoteType.mono.copyWith(fontSize: 13),
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.serverAddress,
+                  helperText: l.serverAddressHelp,
+                  // stays-english: an example address
+                  hintText: 'notes.school.example'),
+              onChanged: _pasted,
+            ),
+            const SizedBox(height: 16),
+          ] else ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                  onPressed: _busy ? null : () => setState(() => _showAddress = true),
+                  child: Text(l.serverOtherServer)),
+            ),
+            const SizedBox(height: 8),
+          ],
           TextField(
             controller: _code,
             enabled: !_busy,
-            autofocus: _address.text.isNotEmpty,
+            autofocus: !_showAddress || _address.text.isNotEmpty,
             textAlign: TextAlign.center,
             textCapitalization: TextCapitalization.characters,
             autocorrect: false,

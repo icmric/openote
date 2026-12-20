@@ -6637,6 +6637,9 @@ class LZh extends L {
   String get serverSettingsTip => '服务器设置';
 
   @override
+  String get serverOtherServer => '使用其他服务器';
+
+  @override
   String get serverHeading => '服务器';
 
   @override

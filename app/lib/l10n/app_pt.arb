@@ -1746,6 +1746,7 @@
   "keptDeletedBox": "Uma caixa apagada noutro dispositivo foi mantida",
   "navBinItemKept": "{kind} · mantido porque foi alterado depois de ser apagado",
   "serverSettingsTip": "Definições do servidor",
+  "serverOtherServer": "Usar outro servidor",
   "serverHeading": "Servidor",
   "serverJoinTitle": "Entrar com um código",
   "serverJoinBody": "Escreva o que o seu professor ou a sua organização lhe deu.",

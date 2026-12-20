@@ -1746,6 +1746,7 @@
   "keptDeletedBox": "Un bloc supprimé sur un autre appareil a été gardé",
   "navBinItemKept": "{kind} · conservé, car modifié après sa suppression",
   "serverSettingsTip": "Réglages du serveur",
+  "serverOtherServer": "Utiliser un autre serveur",
   "serverHeading": "Serveur",
   "serverJoinTitle": "Rejoindre avec un code",
   "serverJoinBody": "Saisissez ce que votre enseignant ou votre organisation vous a donné.",

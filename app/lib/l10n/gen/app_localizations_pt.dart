@@ -6974,6 +6974,9 @@ class LPt extends L {
   String get serverSettingsTip => 'Definições do servidor';
 
   @override
+  String get serverOtherServer => 'Usar outro servidor';
+
+  @override
   String get serverHeading => 'Servidor';
 
   @override

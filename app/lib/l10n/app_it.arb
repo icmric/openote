@@ -1746,6 +1746,7 @@
   "keptDeletedBox": "Un riquadro eliminato su un altro dispositivo è stato tenuto",
   "navBinItemKept": "{kind} · tenuto perché è stato modificato dopo l'eliminazione",
   "serverSettingsTip": "Impostazioni del server",
+  "serverOtherServer": "Usa un altro server",
   "serverHeading": "Server",
   "serverJoinTitle": "Unisciti con un codice",
   "serverJoinBody": "Scrivi quello che ti ha dato il tuo insegnante o la tua organizzazione.",

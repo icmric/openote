@@ -7007,6 +7007,9 @@ class LFr extends L {
   String get serverSettingsTip => 'Réglages du serveur';
 
   @override
+  String get serverOtherServer => 'Utiliser un autre serveur';
+
+  @override
   String get serverHeading => 'Serveur';
 
   @override
