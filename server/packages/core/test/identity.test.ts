@@ -472,6 +472,53 @@ describe('devices (05 §6, 04 §5)', () => {
   });
 });
 
+describe('a second admin agrees (10 §3.3, S-R2, S-R3, S-R4)', () => {
+  it('a lone admin only confirms; with two admins another must agree to make or remove an admin', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin, 'Second Admin');
+    s.clock.advance(1000);
+    const u = await joinAsTeacher(s, admin, 'Third Person');
+    // One admin: the change is made at once, after the name is typed.
+    const first = await admin.req('PATCH', `/api/v1/org/people/${t.person!.id}`, { role: 'admin', confirm: 'Second Admin' });
+    expect(first.status).toBe(200);
+    // Two admins: making another admin waits for the other one.
+    const asked = await j(await admin.req('PATCH', `/api/v1/org/people/${u.person!.id}`, { role: 'admin', confirm: 'Third Person' }));
+    expect(asked.status).toBe(202);
+    const listed = await j(await t.req('GET', '/api/v1/org/proposals'));
+    expect(listed.body.items).toHaveLength(1);
+    expect(listed.body.items[0]).toMatchObject({ name: 'Third Person', role: 'admin', mine: false });
+    expect((await j(await u.req('GET', '/api/v1/org/proposals'))).body.error).toBe('forbidden');
+    expect((await j(await u.req('POST', `/api/v1/org/proposals/${asked.body.proposal}/agree`, {}))).body.error).toBe('forbidden');
+    // The one who proposed cannot agree to their own.
+    expect((await j(await admin.req('POST', `/api/v1/org/proposals/${asked.body.proposal}/agree`, {}))).body.error).toBe('forbidden');
+    expect((await t.req('POST', `/api/v1/org/proposals/${asked.body.proposal}/agree`, {})).status).toBe(200);
+    const got = await j(await admin.req('GET', `/api/v1/org/people/${u.person!.id}`));
+    expect(got.body, JSON.stringify(got)).toMatchObject({ role: 'admin' });
+    // Removing one waits too, and the other admin can decline.
+    const removal = await j(await admin.req('PATCH', `/api/v1/org/people/${u.person!.id}`, { role: 'member', confirm: 'Third Person' }));
+    expect(removal.status).toBe(202);
+    expect((await t.req('POST', `/api/v1/org/proposals/${removal.body.proposal}/decline`, {})).status).toBe(200);
+    expect((await j(await admin.req('GET', '/api/v1/org/people'))).body.items.find((x: { id: string }) => x.id === u.person!.id).role).toBe('admin');
+    expect((await j(await admin.req('GET', '/api/v1/org/proposals'))).body.items).toHaveLength(0);
+  });
+
+  it('a proposal lapses after a week, and its proposer can withdraw it', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin, 'Second Admin');
+    s.clock.advance(1000);
+    const u = await joinAsTeacher(s, admin, 'Third Person');
+    await admin.req('PATCH', `/api/v1/org/people/${t.person!.id}`, { role: 'admin', confirm: 'Second Admin' });
+    const asked = await j(await admin.req('PATCH', `/api/v1/org/people/${u.person!.id}`, { role: 'admin', confirm: 'Third Person' }));
+    expect((await admin.req('POST', `/api/v1/org/proposals/${asked.body.proposal}/decline`, {})).status).toBe(200);
+    const again = await j(await admin.req('PATCH', `/api/v1/org/people/${u.person!.id}`, { role: 'admin', confirm: 'Third Person' }));
+    s.clock.advance(8 * 86_400_000);
+    await t.signIn();
+    expect((await j(await t.req('POST', `/api/v1/org/proposals/${again.body.proposal}/agree`, {}))).body.error).toBe('not_found');
+  });
+});
+
 describe('people (04 §1)', () => {
   it('only admins see the people list and change roles; never their own; never the last admin', async () => {
     const s = new TestServer();

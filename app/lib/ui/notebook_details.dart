@@ -40,6 +40,7 @@ import 'device_class.dart' show isTouchPlatform;
 import 'export_dialog.dart';
 import 'merge_dialog.dart';
 import 'icon_tap.dart';
+import '../sync/server_sharing.dart' show NotebookSharing;
 import 'server_window.dart' show showServerWindow;
 import '../sync/server_bridge.dart' show ServerLinkState;
 import '../theme/tokens.dart';
@@ -891,15 +892,21 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               const SizedBox(height: 2),
               // What this device may do: the owner is told so in three
               // words rather than shown "Can edit" (owner, 20 Dec 2026).
-              Text(
-                  switch (app.serverLevel(nb)) {
-                    _ when app.notebookIsReadOnly(nb) => l.serverCanView,
-                    'manage' when sharing != null => l.serverYouOwn,
-                    'manage' => l.serverYouManage,
-                    _ => l.serverCanEdit,
-                  },
-                  style: TextStyle(
-                      fontSize: 12, height: 1.35, color: s.textSecondary)),
+              FutureBuilder<bool>(
+                // Only the owner is told "You own it"; a manager who was
+                // given the notebook manages it (owner, 20 Dec 2026).
+                future: sharing == null ? null : _isOwner(sharing),
+                builder: (context, owner) => Text(
+                    switch (app.serverLevel(nb)) {
+                      _ when app.notebookIsReadOnly(nb) => l.serverCanView,
+                      'manage' when sharing != null && owner.data == true =>
+                        l.serverYouOwn,
+                      'manage' => l.serverYouManage,
+                      _ => l.serverCanEdit,
+                    },
+                    style: TextStyle(
+                        fontSize: 12, height: 1.35, color: s.textSecondary)),
+              ),
               if (sharing != null) ...[
                 const SizedBox(height: 8),
                 FilledButton.tonalIcon(
@@ -914,6 +921,18 @@ class _NotebookDetailsState extends State<NotebookDetails> {
       ]),
     );
   }
+
+  Future<bool>? _ownerAsked;
+
+  /// Whether this person owns the notebook on its server, asked once.
+  Future<bool> _isOwner(NotebookSharing sharing) => _ownerAsked ??= () async {
+        try {
+          final st = await sharing.load();
+          return st.people.any((p) => p.owner && p.id == sharing.account.person);
+        } catch (_) {
+          return false;
+        }
+      }();
 
   String get _title =>
       app.orderedNotebooks.where((n) => n.id == nb).firstOrNull?.title ?? '';

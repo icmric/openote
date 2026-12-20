@@ -9068,6 +9068,27 @@
   "@serverOtherServer": {
     "description": "Quiet button in Join with a code, shown once a server is known: reveals the server address box."
   },
+  "serverProposalsHeading": "Waiting for another admin",
+  "serverProposalBy": "Asked by {name}",
+  "serverProposalAgree": "Agree",
+  "serverProposalWithdraw": "Withdraw",
+  "serverProposalSent": "Waiting for another admin to agree.",
+  "@serverProposalsHeading": {
+    "description": "People: heading over changes of admin waiting for another admin to agree."
+  },
+  "@serverProposalBy": {
+    "description": "People: under a change of admin waiting for agreement, who asked for it.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "@serverProposalAgree": {
+    "description": "People: button for an admin to agree to another admin's change of admin."
+  },
+  "@serverProposalWithdraw": {
+    "description": "People: button to take back a change of admin you asked for."
+  },
+  "@serverProposalSent": {
+    "description": "Toast after asking to make or remove an admin when another admin must agree."
+  },
   "serverHeading": "Server",
   "@serverHeading": {
     "description": "Small heading in the Add notebook menu above Join with a code."

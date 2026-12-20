@@ -7010,6 +7010,24 @@ class LFr extends L {
   String get serverOtherServer => 'Utiliser un autre serveur';
 
   @override
+  String get serverProposalsHeading => 'En attente d’un autre administrateur';
+
+  @override
+  String serverProposalBy(String name) {
+    return 'Demandé par $name';
+  }
+
+  @override
+  String get serverProposalAgree => 'Accepter';
+
+  @override
+  String get serverProposalWithdraw => 'Retirer';
+
+  @override
+  String get serverProposalSent =>
+      'En attente de l’accord d’un autre administrateur.';
+
+  @override
   String get serverHeading => 'Serveur';
 
   @override

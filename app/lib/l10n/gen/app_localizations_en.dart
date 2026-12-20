@@ -6924,6 +6924,23 @@ class LEn extends L {
   String get serverOtherServer => 'Use a different server';
 
   @override
+  String get serverProposalsHeading => 'Waiting for another admin';
+
+  @override
+  String serverProposalBy(String name) {
+    return 'Asked by $name';
+  }
+
+  @override
+  String get serverProposalAgree => 'Agree';
+
+  @override
+  String get serverProposalWithdraw => 'Withdraw';
+
+  @override
+  String get serverProposalSent => 'Waiting for another admin to agree.';
+
+  @override
   String get serverHeading => 'Server';
 
   @override

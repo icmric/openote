@@ -6995,6 +6995,24 @@ class LIt extends L {
   String get serverOtherServer => 'Usa un altro server';
 
   @override
+  String get serverProposalsHeading => 'In attesa di un altro amministratore';
+
+  @override
+  String serverProposalBy(String name) {
+    return 'Richiesto da $name';
+  }
+
+  @override
+  String get serverProposalAgree => 'Accetta';
+
+  @override
+  String get serverProposalWithdraw => 'Ritira';
+
+  @override
+  String get serverProposalSent =>
+      'In attesa che un altro amministratore accetti.';
+
+  @override
   String get serverHeading => 'Server';
 
   @override

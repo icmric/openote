@@ -38,9 +38,15 @@ Future<void> showServerPeopleDialog(
 @visibleForTesting
 class PeopleListing {
   const PeopleListing(
-      {required this.people, required this.requests, this.staffCode});
+      {required this.people,
+      required this.requests,
+      this.staffCode,
+      this.proposals = const []});
   final List<Map<String, dynamic>> people;
   final List<Map<String, dynamic>> requests;
+
+  /// Changes of admin waiting for another admin to agree.
+  final List<Map<String, dynamic>> proposals;
 
   /// The staff code's short form, null when there is none yet. Not used on
   /// a "Just me" server.
@@ -87,6 +93,17 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     try {
       final people = await widget.call('GET', '/api/v1/org/people');
       final reqs = await widget.call('GET', '/api/v1/org/requests');
+      // Only admins see this dialog, and only admins may ask for these.
+      var proposals = const <Map<String, dynamic>>[];
+      try {
+        final got = await widget.call('GET', '/api/v1/org/proposals');
+        proposals = [
+          for (final x in (got['items'] as List? ?? const []))
+            if (x is Map) x.cast<String, dynamic>()
+        ];
+      } on ServerProblem {
+        // A server from before this: nothing is waiting.
+      }
       String? staff;
       if (!_personal) {
         final codes = await widget.call('GET', '/api/v1/org/codes');
@@ -113,6 +130,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                 r.cast<String, dynamic>()
           ],
           staffCode: staff,
+          proposals: proposals,
         );
       });
     } on ServerProblem catch (e) {
@@ -159,14 +177,69 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
           confirm: l.serverChangeRole);
       if (!ok || !mounted) return;
     }
-    await _act(
-        p['id'] as String,
-        // stays-english: an HTTP method, never shown
-        () => widget.call('PATCH', '/api/v1/org/people/${p['id']}', body: {
-              'role': role,
-              // The server asks for the name when an admin is made or unmade.
-              if (adminChange) 'confirm': name,
-            }));
+    var waiting = false;
+    await _act(p['id'] as String, () async {
+      // stays-english: an HTTP method, never shown
+      final got = await widget.call('PATCH', '/api/v1/org/people/${p['id']}',
+          body: {
+            'role': role,
+            // The server asks for the name when an admin is made or unmade.
+            if (adminChange) 'confirm': name,
+          });
+      // With two or more admins, another must agree before it happens.
+      waiting = got['proposal'] != null;
+    });
+    if (waiting && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showToast(SnackBar(content: Text(l.serverProposalSent)));
+    }
+  }
+
+  Widget _proposal(L l, Map<String, dynamic> x) {
+    final id = x['id'] as String;
+    final busy = _busy.contains(id);
+    final name = x['name'] as String? ?? '';
+    final mine = x['mine'] == true;
+    return _row(
+        // The confirm window's question, as a statement.
+        (x['role'] == 'admin'
+                ? l.serverMakeAdminTitle(name)
+                : l.serverUnmakeAdminTitle(name))
+            .replaceAll(RegExp(r'[?？]$'), ''),
+        l.serverProposalBy(x['by'] as String? ?? ''),
+        [
+          if (mine)
+            TextButton(
+                onPressed: busy
+                    ? null
+                    : () => _act(
+                        id,
+                        () => widget.call(
+                            'POST', '/api/v1/org/proposals/$id/decline',
+                            body: const {})),
+                child: Text(l.serverProposalWithdraw))
+          else ...[
+            OutlinedButton(
+                onPressed: busy
+                    ? null
+                    : () => _act(
+                        id,
+                        () => widget.call(
+                            'POST', '/api/v1/org/proposals/$id/agree',
+                            body: const {})),
+                child: Text(l.serverProposalAgree)),
+            const SizedBox(width: 4),
+            TextButton(
+                onPressed: busy
+                    ? null
+                    : () => _act(
+                        id,
+                        () => widget.call(
+                            'POST', '/api/v1/org/proposals/$id/decline',
+                            body: const {})),
+                child: Text(l.shareDecline)),
+          ],
+        ]);
   }
 
   Future<void> _suspend(Map<String, dynamic> p) async {
@@ -311,6 +384,10 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                 if (list.requests.isNotEmpty) ...[
                   _heading(l.shareWaiting),
                   ...list.requests.map((r) => _request(l, r)),
+                ],
+                if (list.proposals.isNotEmpty) ...[
+                  _heading(l.serverProposalsHeading),
+                  ...list.proposals.map((x) => _proposal(l, x)),
                 ],
                 if (!_personal) ...[
                   _heading(l.serverStaffCode),

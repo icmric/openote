@@ -6,7 +6,7 @@ import { validate } from '@openote/protocol';
 import type { OrgActor } from './actor.js';
 import type { Call, Who } from './gate.js';
 import { Q } from './queries.js';
-import type { CodeRow, DeviceRow, JoinRow, PersonRow } from './rows.js';
+import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
 import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
@@ -212,6 +212,17 @@ function lastAdminGuard(a: OrgActor, p: PersonRow): void {
   if (p.role === 'admin' && p.status === 'active' && Number(a.env.sql.one<{ n: number }>(Q.countActiveAdmins)!.n) <= 1) fail('forbidden', 'the last admin');
 }
 
+/** How long another admin has to agree to a change of admin. */
+const PROPOSAL_MS = 7 * 86_400_000;
+
+const activeAdmins = (a: OrgActor): number => Number(a.env.sql.one<{ n: number }>(Q.countActiveAdmins)!.n);
+
+function applyRole(a: OrgActor, by: { person: PersonRow; deviceId: string }, p: PersonRow, role: PersonRow['role'], via: string | null): void {
+  if (p.role === 'admin') lastAdminGuard(a, p);
+  a.env.sql.run(Q.personSetRole, role, now(a), p.id);
+  a.audit(by.person, by.deviceId, 'person.role', `person:${p.id}`, { from: p.role, to: role, ...(via ? { agreedProposal: via } : {}) });
+}
+
 export function patchPerson(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   requireAdmin(w);
@@ -220,11 +231,71 @@ export function patchPerson(a: OrgActor, call: Call, id: string): Response {
   if (b.role && b.role !== p.role) {
     if (p.id === w.person.id) fail('forbidden', 'not your own role');
     if (b.role === 'admin' || p.role === 'admin') confirmed(call, p.name);
-    if (p.role === 'admin') lastAdminGuard(a, p);
-    a.env.sql.run(Q.personSetRole, b.role, now(a), id);
-    a.audit(w.person, w.device.id, 'person.role', `person:${id}`, { from: p.role, to: b.role });
+    // With two or more admins, making or removing one needs another admin to agree (10 §3.3, owner 20 Dec);
+    // a lone admin only confirms.
+    if ((b.role === 'admin' || p.role === 'admin') && activeAdmins(a) >= 2) {
+      if (p.role === 'admin') lastAdminGuard(a, p);
+      const sql = a.env.sql;
+      const proposal = crypto.randomUUID();
+      sql.tx(() => {
+        sql.run(Q.proposalCloseFor, w.person.id, now(a), p.id);
+        sql.run(Q.proposalInsert, proposal, p.id, b.role!, w.person.id, now(a));
+      });
+      a.audit(w.person, w.device.id, 'admin.propose', `person:${id}`, { from: p.role, to: b.role, proposal });
+      return json({ proposal, state: 'open', person: personOut(p, true) }, 202);
+    }
+    applyRole(a, { person: w.person, deviceId: w.device.id }, p, b.role, null);
   }
   return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
+}
+
+const proposalOut = (a: OrgActor, r: ProposalRow, me: string) => {
+  const target = a.env.sql.one<PersonRow>(Q.personGet, r.target);
+  const by = a.env.sql.one<PersonRow>(Q.personGet, r.proposed_by);
+  return { id: r.id, person: r.target, name: target?.name ?? '', from: target?.role ?? 'member', role: r.new_role, by: by?.name ?? '', mine: r.proposed_by === me, created: r.created_at };
+};
+
+/** The changes of admin waiting for another admin, for every admin to see. */
+export function proposals(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  requireAdmin(w);
+  const rows = a.env.sql.all<ProposalRow>(Q.proposalOpen, now(a) - PROPOSAL_MS);
+  return json({ items: rows.map((r) => proposalOut(a, r, w.person.id)), next: null });
+}
+
+function proposalOr404(a: OrgActor, id: string): ProposalRow {
+  const r = a.env.sql.one<ProposalRow>(Q.proposalGet, id);
+  if (!r || r.state !== 'open') fail('not_found');
+  if (r!.created_at <= now(a) - PROPOSAL_MS) {
+    a.env.sql.run(Q.proposalSetState, 'expired', null, now(a), r!.id);
+    fail('not_found');
+  }
+  return r!;
+}
+
+/** Another admin (never the one who proposed it) agrees: the change is made. */
+export function agreeProposal(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  requireAdmin(w);
+  const r = proposalOr404(a, id);
+  if (r.proposed_by === w.person.id) fail('forbidden', 'another admin must agree');
+  const p = personOr404(a, r.target);
+  const sql = a.env.sql;
+  sql.tx(() => {
+    if (p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role, r.id);
+    sql.run(Q.proposalSetState, 'agreed', w.person.id, now(a), r.id);
+  });
+  return json(personOut(sql.one<PersonRow>(Q.personGet, p.id)!, true));
+}
+
+/** Any admin declines it; the one who proposed it withdraws it. */
+export function declineProposal(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  requireAdmin(w);
+  const r = proposalOr404(a, id);
+  a.env.sql.run(Q.proposalSetState, r.proposed_by === w.person.id ? 'withdrawn' : 'declined', w.person.id, now(a), r.id);
+  a.audit(w.person, w.device.id, r.proposed_by === w.person.id ? 'admin.withdraw' : 'admin.decline', `person:${r.target}`, { proposal: r.id });
+  return json({ id: r.id, state: r.proposed_by === w.person.id ? 'withdrawn' : 'declined' });
 }
 
 export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspended' | 'active'): Response {

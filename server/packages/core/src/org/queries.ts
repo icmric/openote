@@ -8,6 +8,13 @@ export const Q = {
   settingGet: 'SELECT value FROM setting WHERE key = ?',
   settingPut: 'INSERT INTO setting (key, value, updated_by, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at',
 
+  // Admin proposals (a second admin agrees)
+  proposalInsert: 'INSERT INTO admin_proposal (id, target, new_role, proposed_by, created_at) VALUES (?, ?, ?, ?, ?)',
+  proposalGet: 'SELECT * FROM admin_proposal WHERE id = ?',
+  proposalOpen: "SELECT * FROM admin_proposal WHERE state = 'open' AND created_at > ? ORDER BY created_at",
+  proposalSetState: 'UPDATE admin_proposal SET state = ?, decided_by = ?, decided_at = ? WHERE id = ?',
+  proposalCloseFor: "UPDATE admin_proposal SET state = 'withdrawn', decided_by = ?, decided_at = ? WHERE target = ? AND state = 'open'",
+
   // People
   personGet: 'SELECT * FROM person WHERE id = ?',
   personByMemberId: 'SELECT * FROM person WHERE member_id = ?',

@@ -31,6 +31,12 @@ void main() {
           ]
         },
       '/api/v1/org/codes' => {'items': const []},
+      '/api/v1/org/proposals' => {
+          'items': [
+            {'id': 'x1', 'name': 'Kim', 'role': 'admin', 'by': 'Sam', 'mine': false},
+            {'id': 'x2', 'name': 'Sam', 'role': 'member', 'by': 'Alex', 'mine': true},
+          ]
+        },
       _ => const {},
     };
   }
@@ -64,6 +70,22 @@ void main() {
     await t.pumpAndSettle();
     expect(calls.map((c) => '${c.$1} ${c.$2}'),
         contains('POST /api/v1/org/requests/r1/approve'));
+  });
+
+  testWidgets('a change of admin waits for another admin: agree to theirs, withdraw your own (S-R3)',
+      (t) async {
+    final l = await open(t);
+    expect(find.text(l.serverProposalsHeading), findsOneWidget);
+    expect(find.text(l.serverMakeAdminTitle('Kim').replaceAll('?', '')), findsOneWidget);
+    expect(find.text(l.serverProposalBy('Sam')), findsOneWidget);
+    await t.tap(find.text(l.serverProposalAgree));
+    await t.pumpAndSettle();
+    expect(calls.map((c) => '${c.$1} ${c.$2}'),
+        contains('POST /api/v1/org/proposals/x1/agree'));
+    await t.tap(find.text(l.serverProposalWithdraw));
+    await t.pumpAndSettle();
+    expect(calls.map((c) => '${c.$1} ${c.$2}'),
+        contains('POST /api/v1/org/proposals/x2/decline'));
   });
 
   testWidgets('making someone an admin is confirmed and sends their name',

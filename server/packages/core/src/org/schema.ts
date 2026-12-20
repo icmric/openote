@@ -341,4 +341,16 @@ INSERT INTO join_request (id, code_id, device_id, public_key, box_key, name, mem
 DROP TABLE join_request_v8_aside;
 CREATE INDEX join_request_device ON join_request(device_id);
 `,
+  /* 9: a second admin agrees to making or removing an admin when there are two or more (owner, 20 Dec 2026). */ `-- additive
+CREATE TABLE admin_proposal (
+  id TEXT PRIMARY KEY,
+  target TEXT NOT NULL,
+  new_role TEXT NOT NULL,
+  proposed_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','agreed','declined','withdrawn','expired')),
+  decided_by TEXT,
+  decided_at INTEGER
+);
+`,
 ];

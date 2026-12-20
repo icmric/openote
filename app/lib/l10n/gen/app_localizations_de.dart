@@ -7005,6 +7005,24 @@ class LDe extends L {
   String get serverOtherServer => 'Anderen Server verwenden';
 
   @override
+  String get serverProposalsHeading => 'Wartet auf einen anderen Admin';
+
+  @override
+  String serverProposalBy(String name) {
+    return 'Angefragt von $name';
+  }
+
+  @override
+  String get serverProposalAgree => 'Zustimmen';
+
+  @override
+  String get serverProposalWithdraw => 'Zurückziehen';
+
+  @override
+  String get serverProposalSent =>
+      'Wartet darauf, dass ein anderer Admin zustimmt.';
+
+  @override
   String get serverHeading => 'Server';
 
   @override

@@ -6981,6 +6981,23 @@ class LEs extends L {
   String get serverOtherServer => 'Usar otro servidor';
 
   @override
+  String get serverProposalsHeading => 'Esperando a otro administrador';
+
+  @override
+  String serverProposalBy(String name) {
+    return 'Lo pidió $name';
+  }
+
+  @override
+  String get serverProposalAgree => 'Aceptar';
+
+  @override
+  String get serverProposalWithdraw => 'Retirar';
+
+  @override
+  String get serverProposalSent => 'Esperando a que otro administrador acepte.';
+
+  @override
   String get serverHeading => 'Servidor';
 
   @override

@@ -76,3 +76,14 @@ export interface SpaceRow extends R {
   join_limit: number | null;
   state: 'active' | 'archived' | 'deleted';
 }
+
+export type ProposalRow = {
+  id: string;
+  target: string;
+  new_role: PersonRow['role'];
+  proposed_by: string;
+  created_at: number;
+  state: 'open' | 'agreed' | 'declined' | 'withdrawn' | 'expired';
+  decided_by: string | null;
+  decided_at: number | null;
+};

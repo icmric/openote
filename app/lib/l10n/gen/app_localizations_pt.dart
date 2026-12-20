@@ -6977,6 +6977,24 @@ class LPt extends L {
   String get serverOtherServer => 'Usar outro servidor';
 
   @override
+  String get serverProposalsHeading => 'À espera de outro administrador';
+
+  @override
+  String serverProposalBy(String name) {
+    return 'Pedido por $name';
+  }
+
+  @override
+  String get serverProposalAgree => 'Concordar';
+
+  @override
+  String get serverProposalWithdraw => 'Retirar';
+
+  @override
+  String get serverProposalSent =>
+      'À espera de que outro administrador concorde.';
+
+  @override
   String get serverHeading => 'Servidor';
 
   @override

@@ -10589,6 +10589,36 @@ abstract class L {
   /// **'Use a different server'**
   String get serverOtherServer;
 
+  /// People: heading over changes of admin waiting for another admin to agree.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for another admin'**
+  String get serverProposalsHeading;
+
+  /// People: under a change of admin waiting for agreement, who asked for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked by {name}'**
+  String serverProposalBy(String name);
+
+  /// People: button for an admin to agree to another admin's change of admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree'**
+  String get serverProposalAgree;
+
+  /// People: button to take back a change of admin you asked for.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get serverProposalWithdraw;
+
+  /// Toast after asking to make or remove an admin when another admin must agree.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for another admin to agree.'**
+  String get serverProposalSent;
+
   /// Small heading in the Add notebook menu above Join with a code.
   ///
   /// In en, this message translates to:

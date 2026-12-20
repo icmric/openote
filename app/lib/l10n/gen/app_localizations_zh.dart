@@ -6640,6 +6640,23 @@ class LZh extends L {
   String get serverOtherServer => '使用其他服务器';
 
   @override
+  String get serverProposalsHeading => '等待另一位管理员';
+
+  @override
+  String serverProposalBy(String name) {
+    return '由 $name 提出';
+  }
+
+  @override
+  String get serverProposalAgree => '同意';
+
+  @override
+  String get serverProposalWithdraw => '撤回';
+
+  @override
+  String get serverProposalSent => '正在等待另一位管理员同意。';
+
+  @override
   String get serverHeading => '服务器';
 
   @override
