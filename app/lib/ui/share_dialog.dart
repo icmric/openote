@@ -81,8 +81,10 @@ class _ShareDialogState extends State<ShareDialog> {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
     await Clipboard.setData(ClipboardData(
-        text: l.shareCopyText(widget.title, widget.sharing.address, c.short)));
-    m?.showToast(SnackBar(content: Text(l.shareCopied)));
+        text: l.shareCopyLinkText(widget.title,
+            '${widget.sharing.address.replaceFirst(RegExp(r'/+$'), '')}/j/${c.short.replaceAll(RegExp(r'[^0-9A-Z]'), '')}',
+            c.short)));
+    m?.showToast(SnackBar(content: Text(l.shareLinkCopied)));
   }
 
   /// One row of the dialog: every row the same height, whatever it holds.

@@ -11033,17 +11033,23 @@ abstract class L {
   /// **'More'**
   String get shareMore;
 
-  /// What Copy puts on the clipboard for a share code.
+  /// What Copy puts on the clipboard for a share code: a link that works on any server, and the code as a fallback.
   ///
   /// In en, this message translates to:
-  /// **'Join “{name}” in Openote. Server address: {address} Join code: {code}'**
-  String shareCopyText(String name, String address, String code);
+  /// **'Join “{name}” in Openote: {link} Or type the code {code}.'**
+  String shareCopyLinkText(String name, String link, String code);
 
   /// Toast after copying a share code.
   ///
   /// In en, this message translates to:
   /// **'Copied the code and the server address'**
   String get shareCopied;
+
+  /// Toast after Copy in Share: the invite link was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the link'**
+  String get shareLinkCopied;
 
   /// Small heading above the requests waiting to be let in.
   ///

@@ -7297,12 +7297,15 @@ class LFr extends L {
   String get shareMore => 'Plus';
 
   @override
-  String shareCopyText(String name, String address, String code) {
-    return 'Rejoignez « $name » dans Openote. Adresse du serveur : $address Code d’accès : $code';
+  String shareCopyLinkText(String name, String link, String code) {
+    return 'Rejoignez « $name » dans Openote : $link Ou saisissez le code $code.';
   }
 
   @override
   String get shareCopied => 'Code et adresse du serveur copiés';
+
+  @override
+  String get shareLinkCopied => 'Lien copié';
 
   @override
   String get shareWaiting => 'En attente';

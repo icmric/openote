@@ -7265,12 +7265,15 @@ class LEs extends L {
   String get shareMore => 'Más';
 
   @override
-  String shareCopyText(String name, String address, String code) {
-    return 'Únete a «$name» en Openote. Dirección del servidor: $address Código para unirse: $code';
+  String shareCopyLinkText(String name, String link, String code) {
+    return 'Únete a «$name» en Openote: $link O escribe el código $code.';
   }
 
   @override
   String get shareCopied => 'Se copiaron el código y la dirección del servidor';
+
+  @override
+  String get shareLinkCopied => 'Enlace copiado';
 
   @override
   String get shareWaiting => 'En espera';

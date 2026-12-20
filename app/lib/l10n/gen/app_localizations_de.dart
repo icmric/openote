@@ -7292,12 +7292,15 @@ class LDe extends L {
   String get shareMore => 'Mehr';
 
   @override
-  String shareCopyText(String name, String address, String code) {
-    return 'Tritt „$name“ in Openote bei. Serveradresse: $address Beitrittscode: $code';
+  String shareCopyLinkText(String name, String link, String code) {
+    return 'Tritt „$name“ in Openote bei: $link Oder gib den Code $code ein.';
   }
 
   @override
   String get shareCopied => 'Code und Serveradresse kopiert';
+
+  @override
+  String get shareLinkCopied => 'Link kopiert';
 
   @override
   String get shareWaiting => 'Wartet';

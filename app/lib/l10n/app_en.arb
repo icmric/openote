@@ -9416,16 +9416,20 @@
   "@shareMore": {
     "description": "Tooltip on a share code's menu button."
   },
-  "shareCopyText": "Join “{name}” in Openote. Server address: {address} Join code: {code}",
-  "@shareCopyText": {
-    "description": "What Copy puts on the clipboard for a share code.",
+  "shareCopyLinkText": "Join “{name}” in Openote: {link} Or type the code {code}.",
+  "@shareCopyLinkText": {
+    "description": "What Copy puts on the clipboard for a share code: a link that works on any server, and the code as a fallback.",
     "placeholders": {
       "name": {"type": "String"},
-      "address": {"type": "String"},
+      "link": {"type": "String"},
       "code": {"type": "String"}
     }
   },
   "shareCopied": "Copied the code and the server address",
+  "shareLinkCopied": "Copied the link",
+  "@shareLinkCopied": {
+    "description": "Toast after Copy in Share: the invite link was copied."
+  },
   "@shareCopied": {
     "description": "Toast after copying a share code."
   },

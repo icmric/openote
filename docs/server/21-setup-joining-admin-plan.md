@@ -11,8 +11,9 @@ seven languages, new words in the word list (§11.2).
    quiet link below. The three imports become one **Import**; the app works out what was picked.
 2. **Codes are 6 digits** (shown `482 916`), 15 minutes, one use for Add a device; class and notebook
    codes stay long lived but each person is still let in by the owner or teacher.
-3. **Share links** are `https://<server address>/j/<token>`: the server's own address, so any server
-   works. Openote installed: opens it. Not installed: the server's page points to openote.org/download.
+3. **Share links** are `https://<server address>/j/<token or 6-digit code>`: the server's own address, so
+   any server works. What Share copies is `/j/482916` (the code is the same secret as typing it, so it has
+   the same rate limit), because the server keeps only a hash of the long token. Openote installed: opens it. Not installed: the server's page points to openote.org/download.
    That page is the one place a web viewer plugs in later; links already sent keep working.
 4. **A link or code for a server already joined** just adds the notebook. For a new server it asks the
    person's name only.
@@ -87,6 +88,15 @@ Each has an id, used in test names (`// S-J1`). *Done when* is what a test or sc
   sees the verified email; roles can follow groups.
 - **S-S3** As an individual, I need nothing but my device. *Done when:* a Just me server never mentions
   organisation sign-in unless switched on.
+
+## 2a. Built so far (20 Dec)
+
+Steps 1, 2, 5 and most of 3 and 4: 6-digit codes; one Import window; admin gear and one status line in
+the notebook's server card; no address box once a server is known, and a notebook for someone already
+on the server just appears; Share copies a link; pasting a link fills the join box; the `/j/` page takes
+a code and says where to get Openote (openote.org/download). **Not built:** the OS opening `openote://`
+or the link itself when Openote is installed (needs Windows installer, macOS plist and Linux desktop
+registration, and single-instance hand-over; untestable from CI), and the web viewer.
 
 ## 3. Build order
 

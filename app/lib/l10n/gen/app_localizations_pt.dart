@@ -7261,12 +7261,15 @@ class LPt extends L {
   String get shareMore => 'Mais';
 
   @override
-  String shareCopyText(String name, String address, String code) {
-    return 'Entre em “$name” no Openote. Endereço do servidor: $address Código de entrada: $code';
+  String shareCopyLinkText(String name, String link, String code) {
+    return 'Entre em «$name» no Openote: $link Ou digite o código $code.';
   }
 
   @override
   String get shareCopied => 'Código e endereço do servidor copiados';
+
+  @override
+  String get shareLinkCopied => 'Link copiado';
 
   @override
   String get shareWaiting => 'À espera';

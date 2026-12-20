@@ -7205,12 +7205,15 @@ class LEn extends L {
   String get shareMore => 'More';
 
   @override
-  String shareCopyText(String name, String address, String code) {
-    return 'Join “$name” in Openote. Server address: $address Join code: $code';
+  String shareCopyLinkText(String name, String link, String code) {
+    return 'Join “$name” in Openote: $link Or type the code $code.';
   }
 
   @override
   String get shareCopied => 'Copied the code and the server address';
+
+  @override
+  String get shareLinkCopied => 'Copied the link';
 
   @override
   String get shareWaiting => 'Waiting';

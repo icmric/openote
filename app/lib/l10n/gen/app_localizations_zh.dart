@@ -6895,12 +6895,15 @@ class LZh extends L {
   String get shareMore => '更多';
 
   @override
-  String shareCopyText(String name, String address, String code) {
-    return '在 Openote 中加入“$name”。服务器地址：$address 加入代码：$code';
+  String shareCopyLinkText(String name, String link, String code) {
+    return '在 Openote 中加入“$name”：$link 或输入代码 $code。';
   }
 
   @override
   String get shareCopied => '已复制代码和服务器地址';
+
+  @override
+  String get shareLinkCopied => '已复制链接';
 
   @override
   String get shareWaiting => '等待中';

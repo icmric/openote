@@ -7277,12 +7277,15 @@ class LIt extends L {
   String get shareMore => 'Altro';
 
   @override
-  String shareCopyText(String name, String address, String code) {
-    return 'Unisciti a “$name” in Openote. Indirizzo del server: $address Codice di accesso: $code';
+  String shareCopyLinkText(String name, String link, String code) {
+    return 'Unisciti a «$name» in Openote: $link Oppure digita il codice $code.';
   }
 
   @override
   String get shareCopied => 'Codice e indirizzo del server copiati';
+
+  @override
+  String get shareLinkCopied => 'Link copiato';
 
   @override
   String get shareWaiting => 'In attesa';

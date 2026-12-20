@@ -35,18 +35,37 @@ JoinState _joinState(String s) => switch (s) {
 /// two groups of four from the code alphabet (spec 15 §5.1). Anything else,
 /// or more than one of either, is left as typed: null.
 ({String address, String code})? splitInvite(String text) {
+  // A join link carries both: `https://<server address>/j/482916`.
+  final onlyLink =
+      RegExp(r'^https?://[^\s/]+/j/(\d{3})(\d{3})/?$').firstMatch(text.trim());
+  if (onlyLink != null) {
+    return (
+      address: _originOf(text.trim()),
+      code: '${onlyLink.group(1)} ${onlyLink.group(2)}'
+    );
+  }
   if (!text.contains(RegExp(r'\s'))) return null;
   final urls = RegExp(r'https?://[^\s]+').allMatches(text).toList();
   if (urls.length != 1) return null;
-  final address =
+  var address =
       urls.single.group(0)!.replaceFirst(RegExp(r'[.,;:!?)\]”"’»。，]+$'), '');
   final rest = text.replaceRange(urls.single.start, urls.single.end, ' ');
   final codes = RegExp(
           r'(?<![A-Za-z0-9])(?:\d{3} \d{3}|[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4})(?![A-Za-z0-9])')
       .allMatches(rest)
       .toList();
-  if (codes.length != 1) return null;
-  return (address: address, code: codes.single.group(0)!);
+  final inLink = RegExp(r'/j/(\d{3})(\d{3})/?$').firstMatch(address);
+  if (inLink != null) address = _originOf(address);
+  if (codes.length == 1) return (address: address, code: codes.single.group(0)!);
+  if (codes.isEmpty && inLink != null) {
+    return (address: address, code: '${inLink.group(1)} ${inLink.group(2)}');
+  }
+  return null;
+}
+
+String _originOf(String url) {
+  final u = Uri.parse(url);
+  return '${u.scheme}://${u.authority}';
 }
 
 class ServerLookup {

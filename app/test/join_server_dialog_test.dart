@@ -70,6 +70,15 @@ void main() {
             'https://x.example Join code: 7HMV-Q2KD'),
         isNull);
     // Only an address, or a code typed on its own: left as typed.
+    // A join link carries both, whether alone or inside a message.
+    expect(splitInvite('https://notes.school.example/j/482916'),
+        (address: 'https://notes.school.example', code: '482 916'));
+    expect(
+        splitInvite(
+            'Join “Physics” in Openote: https://notes.school.example:8443/j/482916 Or type the code 482 916.'),
+        (address: 'https://notes.school.example:8443', code: '482 916'));
+    // An older long link has no code to read: left as typed.
+    expect(splitInvite('https://notes.school.example/j/${'A' * 43}'), isNull);
     expect(splitInvite('https://x.example'), isNull);
     expect(splitInvite('7HMV-Q2KD'), isNull);
     expect(splitInvite('notes.example 7HMV-Q2KD'), isNull);

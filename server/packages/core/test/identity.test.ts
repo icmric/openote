@@ -307,6 +307,21 @@ describe('joining (spec §5)', () => {
     expect(html).toContain(made.body.short.slice(0, 4));
     expect(html).toContain('Join “Riverside High School”');
   });
+
+  it('a link with the 6-digit code opens the same page; a wrong one does not, and is rate limited (S-L2, S-J5)', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const made = await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
+    const digits = made.body.short.replace(/\D/g, '');
+    const ok = await s.fetch(`/j/${digits}`);
+    expect(ok.status).toBe(200);
+    expect(await ok.text()).toContain('Join “Riverside High School”');
+    const wrong = digits === '000000' ? '000001' : '000000';
+    expect((await s.fetch(`/j/${wrong}`)).status).toBe(404);
+    let limited = false;
+    for (let i = 0; i < 60 && !limited; i++) limited = (await s.fetch(`/j/${wrong}`)).status === 429;
+    expect(limited).toBe(true);
+  });
 });
 
 describe('devices (05 §6, 04 §5)', () => {

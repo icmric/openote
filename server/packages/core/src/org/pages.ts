@@ -3,7 +3,7 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { fromUtf8, sameBytes, sameText, sha256 } from '../auth/bytes.js';
-import { newRecoveryCode, normaliseRecoveryCode, showRecoveryCode, showShortCode } from '../auth/codes.js';
+import { newRecoveryCode, normaliseRecoveryCode, normaliseShortCode, showRecoveryCode, showShortCode } from '../auth/codes.js';
 import { SERVER_VERSION } from '../version.js';
 import { INTERNAL_PREFIX } from '../internal.js';
 import { pickLang, wordsFor, type Lang, type Words } from './page-words.js';
@@ -261,7 +261,15 @@ export async function recoverFinish(a: OrgActor, req: Request, call: Call): Prom
 /** `/j/<token>` opened in a browser (07 S2): what it joins, and the address and code to type. */
 export async function joinLink(a: OrgActor, req: Request, call: Call, token: string): Promise<Response> {
   const { w, lang } = wordsOf(a, req);
-  const row = /^[A-Za-z0-9_-]{43}$/.test(token) ? a.env.sql.one<CodeRow>(Q.codeByTokenHash, await sha256(token)) : undefined;
+  // The link is the server's own address with the token, or with the 6-digit code (what Share copies:
+  // the same secret as typing the code, so the same rate limit).
+  const short = normaliseShortCode(token);
+  if (short) a.rate('lookup', call.ip, 'check');
+  let row: CodeRow | undefined;
+  if (short) row = a.env.sql.one<CodeRow>(Q.codeByShort, short);
+  else if (/^[A-Za-z0-9_-]{43}$/.test(token)) row = a.env.sql.one<CodeRow>(Q.codeByTokenHash, await sha256(token));
+  if (short && (!row || row.discover === 1)) a.rate('lookup', call.ip, 'hit');
+  if (row?.discover === 1) row = undefined;
   const org = a.org().name;
   if (!row || row.state !== 'active' || (row.expires_at !== null && row.expires_at <= a.env.clock.now())) {
     return page(lang, org, org, `<p class="lead">${esc(w.badLink)}</p>`, 404, true);
@@ -287,7 +295,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     'Openote',
     `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button outlined" href="https://openote.org/">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
     200,
     true,
   );
