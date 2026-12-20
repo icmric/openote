@@ -16092,10 +16092,10 @@ class AppState extends ChangeNotifier
         () {
           final who = person(p);
           final label = labels[p.device];
-          final shared = who != null &&
-              (who == own ||
-                  here.any((o) => o.device != p.device && person(o) == who));
-          if (!shared || label == null || who == null) return p;
+          if (who == null || label == null) return p;
+          final shared = who == own ||
+              here.any((o) => o.device != p.device && person(o) == who);
+          if (!shared) return p;
           return p.named('$who ($label)');
         }()
     ];
