@@ -21,14 +21,18 @@ import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
 
+/// [onSetUpAgain] runs Set up a server again (for a server on Cloudflare);
+/// this dialog closes first.
 Future<void> showServerUpdatesDialog(
-        BuildContext context, ServerAccount account) =>
+        BuildContext context, ServerAccount account,
+        {VoidCallback? onSetUpAgain}) =>
     showOnoteDialog<void>(
       context: context,
       builder: (_) => ServerUpdatesDialog(
         orgName: account.orgName,
         origin: account.origin,
         call: account.manage,
+        onSetUpAgain: onSetUpAgain,
       ),
     );
 
@@ -42,6 +46,7 @@ class ServerUpdatesDialog extends StatefulWidget {
       required this.orgName,
       required this.origin,
       required this.call,
+      this.onSetUpAgain,
       this.debugAnswer});
 
   /// The server's name, which the server asks for when automatic updates
@@ -49,6 +54,12 @@ class ServerUpdatesDialog extends StatefulWidget {
   final String orgName;
   final String origin;
   final ManageCall call;
+
+  /// Set up a server once more with the same Cloudflare account, which puts
+  /// the server this app carries in place and keeps everything on it. Only
+  /// offered for an address on Cloudflare (`workers.dev`): it is how a server
+  /// set up before self-updating is updated, and how a test build is tried.
+  final VoidCallback? onSetUpAgain;
 
   /// For the screenshots and tests: show this instead of asking the server.
   final Map<String, dynamic>? debugAnswer;
@@ -225,6 +236,21 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                   icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
                   label: Text(l.serverPage)),
             ),
+            if (widget.onSetUpAgain != null &&
+                (Uri.tryParse(widget.origin)?.host ?? '')
+                    .endsWith('.workers.dev'))
+              Tooltip(
+                message: l.serverSetUpAgainTip,
+                child: TextButton.icon(
+                    onPressed: _installing
+                        ? null
+                        : () {
+                            Navigator.pop(context);
+                            widget.onSetUpAgain!();
+                          },
+                    icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
+                    label: Text(l.serverSetUpAgain)),
+              ),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(_error!,

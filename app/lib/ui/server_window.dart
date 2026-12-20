@@ -25,6 +25,7 @@ import 'compact_choice.dart';
 import 'onote_dialog.dart';
 import 'server_people_dialog.dart' show showServerPeopleDialog;
 import 'server_updates_dialog.dart' show showServerUpdatesDialog;
+import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'servers_dialog.dart' show AddDeviceDialog, serverRoleName, shownAddress;
 import 'toast.dart';
 
@@ -476,7 +477,9 @@ class _ServerWindowState extends State<ServerWindow> {
           Tooltip(
             message: l.serverUpdatesTip,
             child: TextButton(
-                onPressed: () => showServerUpdatesDialog(context, _a),
+                onPressed: () => showServerUpdatesDialog(context, _a,
+                    onSetUpAgain: () =>
+                        showSetupServerDialog(context, widget.app)),
                 child: Text(l.serverUpdatesButton)),
           ),
         TextButton(

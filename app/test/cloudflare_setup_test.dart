@@ -159,6 +159,9 @@ class _FakeCloudflare {
 class _Api extends CloudflareApi {
   _Api(super.key, {required super.base});
   String? state = 'setup';
+
+  /// The version the server there says it runs, if it says one.
+  String? server;
   int notYet = 0;
   final asked = <String>[];
 
@@ -169,7 +172,9 @@ class _Api extends CloudflareApi {
       notYet--;
       return null;
     }
-    return state == null ? null : {'state': state, 'org': 'o'};
+    return state == null
+        ? null
+        : {'state': state, 'org': 'o', if (server != null) 'server': server};
   }
 }
 
@@ -323,6 +328,41 @@ void main() {
     await third.run();
     expect(third.setupCode, isNull);
     expect(third.waitingForSetup, isFalse);
+  });
+
+  test(
+      'setting up again never puts an older server in place of a newer one, '
+      'and does with the same version or an older one there', () async {
+    final first = setupWith(_Api('good-key', base: cf.base));
+    await first.checkKey();
+    await first.run();
+    final uploads = cf.calls.where((c) => c == 'PUT $_script').length;
+    CloudflareSetup at(String mine, String? theirs) => CloudflareSetup(
+        api: _Api('good-key', base: cf.base)
+          ..state = 'active'
+          ..server = theirs,
+        module: module,
+        version: mine,
+        random: Random(7),
+        readyWait: const Duration(seconds: 2),
+        readyEvery: const Duration(milliseconds: 10));
+    final older = at('1.0.0', '1.1.0');
+    await older.checkKey();
+    await expectLater(
+        older.run(),
+        throwsA(
+            isA<CloudflareProblem>().having((e) => e.code, 'code', 'newer')));
+    expect(cf.calls.where((c) => c == 'PUT $_script').length, uploads,
+        reason: 'nothing was uploaded');
+    for (final (mine, theirs) in [
+      ('1.0.0', '1.0.0'),
+      ('1.1.0', '1.0.0'),
+      ('1.0.0', null)
+    ]) {
+      final s = at(mine, theirs);
+      await s.checkKey();
+      await s.run();
+    }
   });
 
   test(

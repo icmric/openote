@@ -238,6 +238,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         'taken' => l.cfErrTaken,
         'not_ready' => l.cfErrNotReady,
         'offline' => l.cfErrOffline,
+        'newer' => l.cfErrNewer,
         _ => l.cfErrRefused,
       };
 
@@ -255,7 +256,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   }
 
   Future<void> _checkKey(String key) async {
-    final cf = CloudflareSetup(api: CloudflareApi(key), module: _built!.module);
+    final cf = CloudflareSetup(
+        api: CloudflareApi(key),
+        module: _built!.module,
+        version: _built!.version);
     setState(() => _checking = true);
     try {
       await cf.checkKey();

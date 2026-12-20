@@ -21,6 +21,8 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../update/app_update.dart' show compareVersions;
+
 /// A refusal or failure from Cloudflare, or a check that did not pass.
 class CloudflareProblem implements Exception {
   CloudflareProblem(this.code, {this.status = 0, this.cfCode});
@@ -28,7 +30,8 @@ class CloudflareProblem implements Exception {
   /// `offline`, `bad_key` (not a working key), `no_rights` (the key lacks a
   /// permission), `no_account`, `taken` (the name belongs to something else
   /// in the account), `not_ready` (the server did not answer in time),
-  /// `refused` (anything else Cloudflare said no to), `bad_answer`.
+  /// `newer` (the server there already runs a newer version than this app
+  /// carries), `refused` (anything else Cloudflare said no to), `bad_answer`.
   final String code;
   final int status;
 
@@ -372,6 +375,7 @@ class CloudflareSetup {
       {required this.api,
       required this.module,
       this.name = 'openote',
+      this.version,
       Random? random,
       this.readyWait = const Duration(minutes: 2),
       this.readyEvery = const Duration(seconds: 3)})
@@ -384,6 +388,11 @@ class CloudflareSetup {
 
   /// The Worker's name; also the first part of its address.
   final String name;
+
+  /// The version of [module]. When given, a server already set up that
+  /// says it runs a newer one is never replaced by it: an older server on a
+  /// newer database could lose what the newer one wrote.
+  final String? version;
   final Random _random;
   final Duration readyWait, readyEvery;
 
@@ -441,6 +450,7 @@ class CloudflareSetup {
                 b['type'] == openoteMarker['type']);
             if (!_ours) throw CloudflareProblem('taken');
             _migrationTag = w.migrationTag;
+            await _refuseOlder(a.id);
           }
         case CloudflareStep.upload:
           final Map<String, String>? secrets;
@@ -504,5 +514,20 @@ class CloudflareSetup {
       done.add(step);
     }
     running = null;
+  }
+
+  /// Refuses to put [version] in place of a newer server already there. A
+  /// server that does not answer, or does not say its version, is not
+  /// refused: setting up again is how a broken one is mended.
+  Future<void> _refuseOlder(String account) async {
+    final mine = version;
+    if (mine == null || mine.isEmpty) return;
+    final sub = await api.subdomain(account);
+    if (sub == null) return;
+    final about = await api.discover('https://$name.$sub.workers.dev');
+    final theirs = about?['server'];
+    if (theirs is String && compareVersions(theirs, mine) > 0) {
+      throw CloudflareProblem('newer');
+    }
   }
 }
