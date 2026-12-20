@@ -16076,15 +16076,34 @@ class AppState extends ChangeNotifier
     if (nb == null || page == null) return const [];
     final b = _serverBridges[nb];
     if (b == null) return const [];
-    return [
+    final here = [
       for (final p in b.others.values)
         if (p.page == page) p
+    ];
+    if (here.isEmpty) return here;
+    // The server names the person, so two devices of one person (or two of
+    // anyone's) would wear the same tag. Where that happens the device's own
+    // name, the one it was given in this notebook, tells them apart.
+    final own = b.personNameOf(b.serverDevice);
+    final labels = deviceLabels(nb);
+    String? person(Presence p) => b.personNameOf(p.device) ?? p.name;
+    return [
+      for (final p in here)
+        () {
+          final who = person(p);
+          final label = labels[p.device];
+          final shared = who != null &&
+              (who == own ||
+                  here.any((o) => o.device != p.device && person(o) == who));
+          if (!shared || label == null || who == null) return p;
+          return p.named('$who ($label)');
+        }()
     ];
   }
 
   /// Where this device is, sent to the open notebook's server, if it has one.
   void _reportHere({String? box, double? bx, double? by, double? h,
-      required Offset at}) {
+      required Offset at, Offset? pointer}) {
     final nb = notebookId, page = pageId;
     if (nb == null || page == null || !isServerNotebook(nb)) return;
     final b = _serverBridges[nb];
@@ -16100,31 +16119,50 @@ class AppState extends ChangeNotifier
       bx: bx,
       by: by,
       h: h,
-      px: box == null ? at.dx : null,
-      py: box == null ? at.dy : null,
+      px: box == null ? at.dx : pointer?.dx,
+      py: box == null ? at.dy : pointer?.dy,
     ));
   }
 
   /// The caret, at [global] on screen, in the box being edited.
   void _reportCaret(Rect global) {
+    _caretHere = null;
     final id = editingBlockId;
     final origin = canvas.viewportOrigin?.call();
     if (id == null || origin == null) return;
     final b = blocks.where((b) => b.id == id).firstOrNull;
     if (b == null) return;
     final top = canvas.screenToPage(global.topLeft - origin);
+    _caretHere = (
+      box: id,
+      bx: top.dx - b.x,
+      by: top.dy - b.y,
+      h: global.height / canvas.scale,
+      at: top,
+    );
     _reportHere(
-        box: id,
-        bx: top.dx - b.x,
-        by: top.dy - b.y,
-        h: global.height / canvas.scale,
+        box: id, bx: _caretHere!.bx, by: _caretHere!.by, h: _caretHere!.h,
         at: top);
   }
+
+  /// The last caret reported, so a pointer that moves while it shows can be
+  /// sent along with it.
+  ({String box, double bx, double by, double h, Offset at})? _caretHere;
 
   /// The pointer moved over the page, at [pagePos] in page units. While a
   /// box is being written in, the caret says where this person is instead.
   void notePointer(Offset pagePos) {
-    if (editingBlockId != null) return;
+    final c = _caretHere;
+    if (editingBlockId != null) {
+      // The caret stays, and the pointer shows beside it until typing starts
+      // again (the next caret report sends the caret alone).
+      if (c != null && c.box == editingBlockId) {
+        _reportHere(
+            box: c.box, bx: c.bx, by: c.by, h: c.h, at: c.at,
+            pointer: pagePos);
+      }
+      return;
+    }
     _reportHere(at: pagePos);
   }
 

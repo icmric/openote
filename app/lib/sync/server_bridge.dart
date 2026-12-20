@@ -172,6 +172,9 @@ class ServerBridge implements NotebookBridge {
   /// no name of its own.
   final Map<String, String> _names = {};
 
+  /// The person's name a device belongs to, from the welcome.
+  String? personNameOf(String device) => _names[device];
+
   late final HereSender _here = HereSender((m) {
     final ch = _ch;
     if (ch == null || !_welcomed) return false;

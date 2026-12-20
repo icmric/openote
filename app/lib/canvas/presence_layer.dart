@@ -223,6 +223,14 @@ class _PresenceLayerState extends State<PresenceLayer>
       if (s.caret != caret) s.shown = at;
       s.caret = caret;
       if (caret) _wrote(s, p.at);
+      // They moved their pointer while the caret shows: both are drawn, and
+      // the pointer goes when they write again.
+      if (caret && p.hasPointerWithCaret) {
+        final pat = Offset(p.px!, p.py!);
+        final pt = _Target(p, pat, caret: false, pointer: true);
+        targets.add(pt);
+        _seen.putIfAbsent(pt.device, () => _Seen(pat));
+      }
     }
     _seen.removeWhere((d, s) {
       final gone = !targets.any((t) => t.device == d);
@@ -266,8 +274,10 @@ const double _outlineGap = 6;
 
 /// Where one person is now, ready for a frame.
 class _Target {
-  _Target(Presence p, this.at, {required this.caret, this.box})
-      : device = p.device,
+  _Target(Presence p, this.at,
+      {required this.caret, this.box, bool pointer = false})
+      // A pointer shown beside the same person's caret is its own mark.
+      : device = pointer ? '${p.device}#pointer' : p.device,
         key = p.name ?? p.device,
         name = p.name,
         caretHeight = caret ? (p.h ?? 18) : null;

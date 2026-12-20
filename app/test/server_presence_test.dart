@@ -41,7 +41,12 @@ void main() {
         .toMessage()!;
     expect(caret['bx'], 10.0);
     expect(caret['by'], 4.0);
-    expect(caret.containsKey('px'), isFalse);
+    // A pointer moved while the caret shows goes along with it.
+    expect([caret['px'], caret['py']], [1.0, 1.0]);
+    final typing = const HereNow(
+            page: _page, box: _box, x: 0.5, y: 0.5, bx: 10, by: 4, h: 18)
+        .toMessage()!;
+    expect(typing.containsKey('px'), isFalse);
     // A box with an id of its own (imported) is sent as no box.
     final odd =
         const HereNow(page: _page, box: 'x', x: 0, y: 0, bx: 1, px: 5, py: 6)
