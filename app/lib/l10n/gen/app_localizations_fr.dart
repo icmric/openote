@@ -7963,4 +7963,32 @@ class LFr extends L {
   @override
   String get serverSuspendBody =>
       'Elle ne peut ni se connecter ni synchroniser jusqu’à ce que tu la rétablisses. Rien de ce qui lui appartient n’est supprimé.';
+
+  @override
+  String get serverYouOwn => 'Il est à toi';
+
+  @override
+  String get serverYouManage => 'Tu le gères';
+
+  @override
+  String get shareFindersCan => 'Qui le trouve';
+
+  @override
+  String get shareOpenAll =>
+      'Toute personne ayant un code, ou qui le trouve, entre';
+
+  @override
+  String get shareOpenTip =>
+      'L’activer ou le désactiver change aussi les codes';
+
+  @override
+  String get serverSetUpAgain => 'Configurer à nouveau';
+
+  @override
+  String get serverSetUpAgainTip =>
+      'Installe le serveur de cette app avec le même compte Cloudflare. Les blocs-notes et les personnes restent.';
+
+  @override
+  String get cfErrNewer =>
+      'Ce serveur a déjà une version plus récente que celle de cette app, donc rien n’a changé. Mets à jour Openote, puis réessaie.';
 }

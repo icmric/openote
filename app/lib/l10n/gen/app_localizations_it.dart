@@ -7940,4 +7940,30 @@ class LIt extends L {
   @override
   String get serverSuspendBody =>
       'Non potrà accedere né sincronizzare finché non la riattivi. Nulla di suo viene eliminato.';
+
+  @override
+  String get serverYouOwn => 'È tuo';
+
+  @override
+  String get serverYouManage => 'Lo gestisci tu';
+
+  @override
+  String get shareFindersCan => 'Chi lo trova';
+
+  @override
+  String get shareOpenAll => 'Chi ha un codice, o lo trova, entra';
+
+  @override
+  String get shareOpenTip => 'Attivarlo o disattivarlo cambia anche i codici';
+
+  @override
+  String get serverSetUpAgain => 'Configura di nuovo';
+
+  @override
+  String get serverSetUpAgainTip =>
+      'Installa il server di questa app con lo stesso account Cloudflare. Blocchi appunti e persone restano.';
+
+  @override
+  String get cfErrNewer =>
+      'Questo server ha già una versione più recente di quella di questa app, quindi non è cambiato nulla. Aggiorna Openote e riprova.';
 }

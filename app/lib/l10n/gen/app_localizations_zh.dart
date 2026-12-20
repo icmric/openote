@@ -7514,4 +7514,28 @@ class LZh extends L {
 
   @override
   String get serverSuspendBody => '在你恢复之前，此人无法登录或同步。其任何内容都不会被删除。';
+
+  @override
+  String get serverYouOwn => '归你所有';
+
+  @override
+  String get serverYouManage => '由你管理';
+
+  @override
+  String get shareFindersCan => '找到它的人';
+
+  @override
+  String get shareOpenAll => '有代码或找到它的人都能进入';
+
+  @override
+  String get shareOpenTip => '打开或关闭也会更换代码';
+
+  @override
+  String get serverSetUpAgain => '重新设置';
+
+  @override
+  String get serverSetUpAgainTip => '用同一个 Cloudflare 帐户装上此应用自带的服务器。笔记本和人员都会保留。';
+
+  @override
+  String get cfErrNewer => '此服务器已运行比此应用自带的更新的版本，因此没有做任何更改。请先更新 Openote，再试一次。';
 }

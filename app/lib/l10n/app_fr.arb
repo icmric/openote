@@ -2001,5 +2001,13 @@
   "serverResume": "Rétablir",
   "serverSuspended": "Suspendu",
   "serverSuspendTitle": "Suspendre {name} ?",
-  "serverSuspendBody": "Elle ne peut ni se connecter ni synchroniser jusqu’à ce que tu la rétablisses. Rien de ce qui lui appartient n’est supprimé."
+  "serverSuspendBody": "Elle ne peut ni se connecter ni synchroniser jusqu’à ce que tu la rétablisses. Rien de ce qui lui appartient n’est supprimé.",
+  "serverYouOwn": "Il est à toi",
+  "serverYouManage": "Tu le gères",
+  "shareFindersCan": "Qui le trouve",
+  "shareOpenAll": "Toute personne ayant un code, ou qui le trouve, entre",
+  "shareOpenTip": "L’activer ou le désactiver change aussi les codes",
+  "serverSetUpAgain": "Configurer à nouveau",
+  "serverSetUpAgainTip": "Installe le serveur de cette app avec le même compte Cloudflare. Les blocs-notes et les personnes restent.",
+  "cfErrNewer": "Ce serveur a déjà une version plus récente que celle de cette app, donc rien n’a changé. Mets à jour Openote, puis réessaie."
 }

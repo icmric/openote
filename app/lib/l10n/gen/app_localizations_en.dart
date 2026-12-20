@@ -7856,4 +7856,30 @@ class LEn extends L {
   @override
   String get serverSuspendBody =>
       'They can’t sign in or sync until you resume them. Nothing of theirs is deleted.';
+
+  @override
+  String get serverYouOwn => 'You own it';
+
+  @override
+  String get serverYouManage => 'You manage it';
+
+  @override
+  String get shareFindersCan => 'People who find it';
+
+  @override
+  String get shareOpenAll => 'Anyone with a code, or who finds it, gets in';
+
+  @override
+  String get shareOpenTip => 'Turning this on or off changes the codes too';
+
+  @override
+  String get serverSetUpAgain => 'Set up again';
+
+  @override
+  String get serverSetUpAgainTip =>
+      'Puts this app’s server in place with the same Cloudflare account. Notebooks and people stay.';
+
+  @override
+  String get cfErrNewer =>
+      'This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.';
 }

@@ -14,7 +14,6 @@ import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_sharing.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
-import 'compact_choice.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
 import 'toast.dart';
@@ -94,22 +93,17 @@ class _ShareDialogState extends State<ShareDialog> {
 
   Widget _codeRow(String level) {
     final l = L.of(context);
-    final s = context.surfaces;
     final code = _state?.codeFor(level);
     return _row([
       Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_levelName(l, level),
+          child: Text(_levelName(l, level),
               style:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          Text(code?.open == true ? l.shareOpen : l.shareAskEach,
-              style: TextStyle(fontSize: 11, color: s.textSecondary)),
-        ]),
-      ),
+                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
       if (code == null)
         OutlinedButton(
-            onPressed:
-                _busy ? null : () => _run(() => widget.sharing.makeCode(level)),
+            onPressed: _busy
+                ? null
+                : () => _run(() => widget.sharing.makeCode(level, open: _open)),
             child: Text(l.shareMakeCode))
       else ...[
         SelectableText(code.short,
@@ -119,78 +113,124 @@ class _ShareDialogState extends State<ShareDialog> {
             onPressed: () => _copy(code),
             icon: const Icon(Icons.copy, size: OnoteIcon.sm),
             label: Text(l.commonCopy)),
-        PopupMenuButton<String>(
-          enabled: !_busy,
-          tooltip: l.shareNewCodeTip,
-          icon: const Icon(Icons.more_vert, size: OnoteIcon.sm),
-          onSelected: (v) => _run(() => widget.sharing
-              .makeCode(level, open: v == 'open' ? !code.open : code.open)),
-          itemBuilder: (_) => [
-            PopupMenuItem(value: 'new', child: Text(l.shareNewCode)),
-            CheckedPopupMenuItem(
-                value: 'open',
-                checked: code.open,
-                child: Text(l.shareLetInWithoutAsking)),
-          ],
-        ),
+        IconButton(
+            tooltip: l.shareNewCodeTip,
+            icon: const Icon(Icons.refresh, size: OnoteIcon.sm),
+            onPressed: _busy
+                ? null
+                : () => _run(
+                    () => widget.sharing.makeCode(level, open: code.open))),
       ],
     ]);
   }
 
+  /// Whether people get in without asking: on when any way in lets them, so
+  /// an open door is never shown as shut. With no way in yet, what the owner
+  /// last chose here, for the first code or listing.
+  bool get _open {
+    final st = _state;
+    if (st == null) return _openWanted;
+    final ways = [
+      for (final c in st.codes) c.open,
+      if (st.discover != null) st.discover!.open,
+    ];
+    return ways.isEmpty ? _openWanted : ways.any((o) => o);
+  }
+
+  bool _openWanted = false;
+
+  /// **Let people in without asking**, for every way in at once: both codes
+  /// and the listing. A code that changes how it lets people in is a new
+  /// code (the old one stops working), as the switch's tooltip says.
+  Future<void> _setOpen(bool on) async {
+    setState(() => _openWanted = on);
+    final st = _state;
+    if (st == null) return;
+    // Every way in as it was when the switch was pressed.
+    final d = st.discover;
+    for (final c in st.codes) {
+      if (c.open == on) continue;
+      await _run(() => widget.sharing.makeCode(c.level, open: on));
+      if (_error != null || !mounted) return;
+    }
+    if (d != null && d.open != on) {
+      await _run(
+          () => widget.sharing.setDiscover(true, level: d.level, open: on));
+    }
+  }
+
+  Widget _openRow() {
+    final l = L.of(context);
+    final s = context.surfaces;
+    return Tooltip(
+      message: l.shareOpenTip,
+      child: SwitchListTile(
+        value: _open,
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        title: Text(l.shareLetInWithoutAsking,
+            style: const TextStyle(fontSize: 13)),
+        subtitle: Text(_open ? l.shareOpenAll : l.shareAskEach,
+            style: TextStyle(fontSize: 11, color: s.textSecondary)),
+        onChanged: _busy ? null : _setOpen,
+      ),
+    );
+  }
+
   /// **Who can find it**: private (only a code lets people in) or
-  /// discoverable to everyone already on the server, at a level, asking the
-  /// owner first unless they chose otherwise.
-  Widget _findRow() {
+  /// discoverable to everyone already on the server. Two words side by side,
+  /// so both choices are always in view; the line under says what the chosen
+  /// one means.
+  Widget _findRows() {
     final l = L.of(context);
     final s = context.surfaces;
     final d = _state?.discover;
-    return _row([
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(
-              d == null
-                  ? l.sharePrivate
-                  : '${l.shareDiscoverable} · ${_levelName(l, d.level)}',
-              style:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          Text(
-              d == null
-                  ? l.sharePrivateHint
-                  : d.open
-                      ? l.shareDiscoverOpen
-                      : l.shareAskEach,
-              style: TextStyle(fontSize: 11, color: s.textSecondary)),
-        ]),
-      ),
-      compactChoice<bool>(context, const [false, true], d != null, (on) {
-        if (on == (d != null)) return;
-        _run(() => widget.sharing.setDiscover(on));
-      }, (on) => on ? l.shareDiscoverable : l.sharePrivate,
-          tip: (on) => on ? l.shareDiscoverableHint : l.sharePrivateHint),
-      if (d != null)
-        PopupMenuButton<String>(
-          enabled: !_busy,
-          tooltip: l.shareDiscoverTip,
-          icon: const Icon(Icons.more_vert, size: OnoteIcon.sm),
-          onSelected: (v) => _run(() => widget.sharing.setDiscover(true,
-              level: v == 'open' ? d.level : v,
-              open: v == 'open' ? !d.open : d.open)),
-          itemBuilder: (_) => [
-            CheckedPopupMenuItem(
-                value: 'read',
-                checked: d.level == 'read',
-                child: Text(l.serverCanView)),
-            CheckedPopupMenuItem(
-                value: 'write',
-                checked: d.level == 'write',
-                child: Text(l.serverCanEdit)),
-            const PopupMenuDivider(),
-            CheckedPopupMenuItem(
-                value: 'open',
-                checked: d.open,
-                child: Text(l.shareLetInWithoutAsking)),
-          ],
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _row([
+        Expanded(
+          child: Text(d == null ? l.sharePrivateHint : l.shareDiscoverableHint,
+              style: TextStyle(fontSize: 12, color: s.textSecondary)),
         ),
+        const SizedBox(width: 8),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: false, label: Text(l.sharePrivate)),
+            ButtonSegment(value: true, label: Text(l.shareDiscoverable)),
+          ],
+          selected: {d != null},
+          onSelectionChanged: _busy
+              ? null
+              : (v) {
+                  final on = v.first;
+                  if (on == (d != null)) return;
+                  _run(() => widget.sharing.setDiscover(on, open: _open));
+                },
+        ),
+      ]),
+      if (d != null)
+        _row([
+          Expanded(
+            child: Text(l.shareFindersCan,
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 'read', label: Text(l.serverCanView)),
+              ButtonSegment(value: 'write', label: Text(l.serverCanEdit)),
+            ],
+            selected: {d.level},
+            onSelectionChanged: _busy
+                ? null
+                : (v) {
+                    if (v.first == d.level) return;
+                    _run(() => widget.sharing
+                        .setDiscover(true, level: v.first, open: d.open));
+                  },
+          ),
+        ]),
     ]);
   }
 
@@ -224,6 +264,9 @@ class _ShareDialogState extends State<ShareDialog> {
     ]);
   }
 
+  /// One person: their name, and what they can do as a quiet button whose
+  /// menu changes it or removes them. One control per row, not a dropdown
+  /// beside a button.
   Widget _personRow(SharePerson p) {
     final l = L.of(context);
     return _row([
@@ -233,23 +276,41 @@ class _ShareDialogState extends State<ShareDialog> {
               style:
                   const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
       if (p.owner)
-        Text(l.shareOwner,
-            style:
-                TextStyle(fontSize: 11, color: context.surfaces.textSecondary))
-      else ...[
-        compactChoice<String>(
-            context,
-            const ['read', 'write'],
-            p.level,
-            (v) => _busy || v == p.level
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Text(l.shareOwner,
+              style: TextStyle(
+                  fontSize: 12, color: context.surfaces.textSecondary)),
+        )
+      else
+        MenuAnchor(
+          builder: (context, controller, _) => TextButton.icon(
+            onPressed: _busy
                 ? null
-                : _run(() => widget.sharing.setLevel(p.id, v)),
-            (v) => _levelName(l, v)),
-        const SizedBox(width: 8),
-        OutlinedButton(
-            onPressed: _busy ? null : () => _remove(p),
-            child: Text(l.shareRemove)),
-      ],
+                : () => controller.isOpen ? controller.close() : controller.open(),
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.arrow_drop_down, size: OnoteIcon.sm),
+            label: Text(_levelName(l, p.level)),
+          ),
+          menuChildren: [
+            for (final v in const ['read', 'write'])
+              MenuItemButton(
+                leadingIcon: Icon(v == p.level ? Icons.check : null,
+                    size: OnoteIcon.sm),
+                onPressed: v == p.level
+                    ? null
+                    : () => _run(() => widget.sharing.setLevel(p.id, v)),
+                child: Text(_levelName(l, v)),
+              ),
+            const Divider(height: 8),
+            MenuItemButton(
+              leadingIcon:
+                  const Icon(Icons.person_remove_outlined, size: OnoteIcon.sm),
+              onPressed: () => _remove(p),
+              child: Text(l.shareRemove),
+            ),
+          ],
+        ),
     ]);
   }
 
@@ -318,10 +379,11 @@ class _ShareDialogState extends State<ShareDialog> {
                 ),
               if (st != null) ...[
                 _heading(l.shareFindHeading),
-                _findRow(),
+                _findRows(),
                 _heading(l.shareWithCode),
                 _codeRow('read'),
                 _codeRow('write'),
+                _openRow(),
                 if (st.requests.isNotEmpty) ...[
                   _heading(l.shareWaiting),
                   ...st.requests.map(_requestRow),

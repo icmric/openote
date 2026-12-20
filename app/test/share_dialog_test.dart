@@ -73,6 +73,14 @@ void tall(WidgetTester t) {
   addTearDown(t.view.reset);
 }
 
+/// Remove, from the menu behind Kim's level (Can edit).
+Future<void> removeKim(WidgetTester t) async {
+  await t.tap(find.widgetWithText(TextButton, 'Can edit'));
+  await t.pumpAndSettle();
+  await t.tap(find.text('Remove'));
+  await t.pumpAndSettle();
+}
+
 void main() {
   testWidgets('shows the codes, who is waiting and who has it, from the server',
       (t) async {
@@ -94,8 +102,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Make code'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Remove'));
-    await t.pumpAndSettle();
+    await removeKim(t);
     expect(f.calls, ['load', 'let in r1', 'code write', 'remove p1']);
   });
 
@@ -108,15 +115,15 @@ void main() {
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
     await t.pumpAndSettle();
     f.next = _state(open: true, kim: false);
-    await t.tap(find.text('Remove'));
-    await t.pumpAndSettle();
+    await removeKim(t);
     expect(find.text('Ask before letting people in?'), findsOneWidget);
     expect(find.textContaining('so Kim could join again'), findsOneWidget);
     f.next = _state(kim: false);
     await t.tap(find.text('Ask me first'));
     await t.pumpAndSettle();
     expect(f.calls, ['load', 'remove p1', 'code read']);
-    expect(find.text('Anyone with the code gets in'), findsNothing);
+    expect(find.text('Anyone with a code, or who finds it, gets in'),
+        findsNothing);
   });
 
   testWidgets('removing someone: no question when the code already asks',
@@ -126,8 +133,7 @@ void main() {
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
     await t.pumpAndSettle();
-    await t.tap(find.text('Remove'));
-    await t.pumpAndSettle();
+    await removeKim(t);
     expect(find.text('Ask before letting people in?'), findsNothing);
     expect(f.calls, ['load', 'remove p1']);
   });
@@ -181,12 +187,46 @@ void main() {
       ..._state(),
       'discover': {'level': 'read', 'mode': 'approve'}
     };
-    await t.tap(find.byType(DropdownButton<bool>));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Discoverable').last);
+    await t.tap(find.text('Discoverable'));
     await t.pumpAndSettle();
     expect(f.calls.last, 'find read');
-    expect(find.text('Discoverable · Can view'), findsOneWidget);
-    expect(find.text('You let each person in'), findsWidgets);
+    expect(find.text('Everyone on this server can see it and join'),
+        findsOneWidget);
+    // What people who find it can do, beside it.
+    f.next = {
+      ..._state(),
+      'discover': {'level': 'write', 'mode': 'approve'}
+    };
+    await t.tap(find.widgetWithText(SegmentedButton<String>, 'Can edit'));
+    await t.pumpAndSettle();
+    expect(f.calls.last, 'find write');
+  });
+
+  testWidgets(
+      'one switch lets people in without asking, for every code and the '
+      'listing at once', (t) async {
+    tall(t);
+    final f = _Fake()
+      ..next = {
+        ..._state(),
+        'discover': {'level': 'read', 'mode': 'approve'}
+      };
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    expect(find.text('You let each person in'), findsOneWidget);
+    f.next = {
+      ..._state(open: true),
+      'discover': {'level': 'read', 'mode': 'open'}
+    };
+    await t.tap(find.byType(Switch));
+    await t.pumpAndSettle();
+    expect(f.calls, ['load', 'code read open', 'find read open']);
+    expect(find.text('Anyone with a code, or who finds it, gets in'),
+        findsOneWidget);
+    // A code made now lets people in the same way.
+    await t.tap(find.text('Make code'));
+    await t.pumpAndSettle();
+    expect(f.calls.last, 'code write open');
   });
 }

@@ -2001,5 +2001,13 @@
   "serverResume": "Riattiva",
   "serverSuspended": "Sospeso",
   "serverSuspendTitle": "Sospendere {name}?",
-  "serverSuspendBody": "Non potrà accedere né sincronizzare finché non la riattivi. Nulla di suo viene eliminato."
+  "serverSuspendBody": "Non potrà accedere né sincronizzare finché non la riattivi. Nulla di suo viene eliminato.",
+  "serverYouOwn": "È tuo",
+  "serverYouManage": "Lo gestisci tu",
+  "shareFindersCan": "Chi lo trova",
+  "shareOpenAll": "Chi ha un codice, o lo trova, entra",
+  "shareOpenTip": "Attivarlo o disattivarlo cambia anche i codici",
+  "serverSetUpAgain": "Configura di nuovo",
+  "serverSetUpAgainTip": "Installa il server di questa app con lo stesso account Cloudflare. Blocchi appunti e persone restano.",
+  "cfErrNewer": "Questo server ha già una versione più recente di quella di questa app, quindi non è cambiato nulla. Aggiorna Openote e riprova."
 }

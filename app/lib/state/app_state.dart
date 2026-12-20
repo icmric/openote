@@ -1596,6 +1596,15 @@ class AppState extends ChangeNotifier
 
   bool isServerNotebook(String nb) => _repo.getSetting(_serverKey(nb)) is Map;
 
+  /// What this person may do in server notebook [nb] (`read`, `write` or
+  /// `manage`), as the server last said; null when it is not one, or not
+  /// known yet.
+  String? serverLevel(String nb) {
+    if (!isServerNotebook(nb)) return null;
+    final dir = notebookLogDir(nb);
+    return dir == null ? null : ServerNotebookState.load(dir).level;
+  }
+
   /// Every server this device has joined or asked to join.
   List<ServerAccount> serverAccounts() {
     for (final a in ServerAccount.all(_repo.workspaceDir.path)) {

@@ -7952,4 +7952,30 @@ class LDe extends L {
   @override
   String get serverSuspendBody =>
       'Die Person kann sich nicht anmelden oder synchronisieren, bis du sie entsperrst. Nichts von ihr wird gelöscht.';
+
+  @override
+  String get serverYouOwn => 'Gehört dir';
+
+  @override
+  String get serverYouManage => 'Du verwaltest es';
+
+  @override
+  String get shareFindersCan => 'Wer es findet';
+
+  @override
+  String get shareOpenAll => 'Wer einen Code hat oder es findet, kommt hinein';
+
+  @override
+  String get shareOpenTip => 'Ein- oder Ausschalten ändert auch die Codes';
+
+  @override
+  String get serverSetUpAgain => 'Erneut einrichten';
+
+  @override
+  String get serverSetUpAgainTip =>
+      'Setzt den Server dieser App mit demselben Cloudflare-Konto ein. Notizbücher und Personen bleiben.';
+
+  @override
+  String get cfErrNewer =>
+      'Dieser Server hat bereits eine neuere Version als die in dieser App, daher wurde nichts geändert. Aktualisiere Openote und versuche es erneut.';
 }

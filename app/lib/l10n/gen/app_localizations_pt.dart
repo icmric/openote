@@ -7919,4 +7919,30 @@ class LPt extends L {
   @override
   String get serverSuspendBody =>
       'Não pode iniciar sessão nem sincronizar até a retomar. Nada seu é eliminado.';
+
+  @override
+  String get serverYouOwn => 'É seu';
+
+  @override
+  String get serverYouManage => 'É gerido por si';
+
+  @override
+  String get shareFindersCan => 'Quem o encontrar';
+
+  @override
+  String get shareOpenAll => 'Quem tiver um código, ou o encontrar, entra';
+
+  @override
+  String get shareOpenTip => 'Ligar ou desligar também muda os códigos';
+
+  @override
+  String get serverSetUpAgain => 'Configurar novamente';
+
+  @override
+  String get serverSetUpAgainTip =>
+      'Instala o servidor desta app com a mesma conta Cloudflare. Os blocos de notas e as pessoas ficam.';
+
+  @override
+  String get cfErrNewer =>
+      'Este servidor já tem uma versão mais recente do que a desta app, por isso nada foi alterado. Atualize o Openote e tente novamente.';
 }

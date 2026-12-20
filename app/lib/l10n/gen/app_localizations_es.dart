@@ -7927,4 +7927,31 @@ class LEs extends L {
   @override
   String get serverSuspendBody =>
       'No podrá iniciar sesión ni sincronizar hasta que la reanudes. No se elimina nada suyo.';
+
+  @override
+  String get serverYouOwn => 'Es tuyo';
+
+  @override
+  String get serverYouManage => 'Lo gestionas tú';
+
+  @override
+  String get shareFindersCan => 'Quien lo encuentre';
+
+  @override
+  String get shareOpenAll => 'Quien tenga un código, o lo encuentre, entra';
+
+  @override
+  String get shareOpenTip =>
+      'Activarlo o desactivarlo también cambia los códigos';
+
+  @override
+  String get serverSetUpAgain => 'Configurar de nuevo';
+
+  @override
+  String get serverSetUpAgainTip =>
+      'Instala el servidor de esta app con la misma cuenta de Cloudflare. Los blocs y las personas se quedan.';
+
+  @override
+  String get cfErrNewer =>
+      'Este servidor ya tiene una versión más nueva que la de esta app, así que no se cambió nada. Actualiza Openote y vuelve a intentarlo.';
 }

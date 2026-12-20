@@ -2001,5 +2001,13 @@
   "serverResume": "Entsperren",
   "serverSuspended": "Gesperrt",
   "serverSuspendTitle": "{name} sperren?",
-  "serverSuspendBody": "Die Person kann sich nicht anmelden oder synchronisieren, bis du sie entsperrst. Nichts von ihr wird gelöscht."
+  "serverSuspendBody": "Die Person kann sich nicht anmelden oder synchronisieren, bis du sie entsperrst. Nichts von ihr wird gelöscht.",
+  "serverYouOwn": "Gehört dir",
+  "serverYouManage": "Du verwaltest es",
+  "shareFindersCan": "Wer es findet",
+  "shareOpenAll": "Wer einen Code hat oder es findet, kommt hinein",
+  "shareOpenTip": "Ein- oder Ausschalten ändert auch die Codes",
+  "serverSetUpAgain": "Erneut einrichten",
+  "serverSetUpAgainTip": "Setzt den Server dieser App mit demselben Cloudflare-Konto ein. Notizbücher und Personen bleiben.",
+  "cfErrNewer": "Dieser Server hat bereits eine neuere Version als die in dieser App, daher wurde nichts geändert. Aktualisiere Openote und versuche es erneut."
 }

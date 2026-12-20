@@ -2001,5 +2001,13 @@
   "serverResume": "Retomar",
   "serverSuspended": "Suspenso",
   "serverSuspendTitle": "Suspender {name}?",
-  "serverSuspendBody": "Não pode iniciar sessão nem sincronizar até a retomar. Nada seu é eliminado."
+  "serverSuspendBody": "Não pode iniciar sessão nem sincronizar até a retomar. Nada seu é eliminado.",
+  "serverYouOwn": "É seu",
+  "serverYouManage": "É gerido por si",
+  "shareFindersCan": "Quem o encontrar",
+  "shareOpenAll": "Quem tiver um código, ou o encontrar, entra",
+  "shareOpenTip": "Ligar ou desligar também muda os códigos",
+  "serverSetUpAgain": "Configurar novamente",
+  "serverSetUpAgainTip": "Instala o servidor desta app com a mesma conta Cloudflare. Os blocos de notas e as pessoas ficam.",
+  "cfErrNewer": "Este servidor já tem uma versão mais recente do que a desta app, por isso nada foi alterado. Atualize o Openote e tente novamente."
 }

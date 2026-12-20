@@ -12118,6 +12118,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'They can’t sign in or sync until you resume them. Nothing of theirs is deleted.'**
   String get serverSuspendBody;
+
+  /// Notebook details, a server notebook: this person owns it (instead of "Can edit").
+  ///
+  /// In en, this message translates to:
+  /// **'You own it'**
+  String get serverYouOwn;
+
+  /// Notebook details, a server notebook this person manages but does not own, such as a teacher's class notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'You manage it'**
+  String get serverYouManage;
+
+  /// Share, under Discoverable: what people who find the notebook and join it can do, chosen beside it (Can view or Can edit).
+  ///
+  /// In en, this message translates to:
+  /// **'People who find it'**
+  String get shareFindersCan;
+
+  /// Share, under Let people in without asking when it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with a code, or who finds it, gets in'**
+  String get shareOpenAll;
+
+  /// Tooltip on Let people in without asking in Share.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this on or off changes the codes too'**
+  String get shareOpenTip;
+
+  /// Server updates, Cloudflare server: runs Set up a server once more with the same account.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up again'**
+  String get serverSetUpAgain;
+
+  /// Tooltip on Set up again in Server updates.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts this app’s server in place with the same Cloudflare account. Notebooks and people stay.'**
+  String get serverSetUpAgainTip;
+
+  /// Set up a server on Cloudflare, run again: the server there is newer than the one this app carries, so nothing was changed.
+  ///
+  /// In en, this message translates to:
+  /// **'This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.'**
+  String get cfErrNewer;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

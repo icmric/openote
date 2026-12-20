@@ -1103,20 +1103,31 @@ opens the Share dialog: 480 px, title *Share “Recipes”*, closed with **Done*
 (Primary), and **Stop sharing** on the left (Quiet, with `danger` text, since
 everyone else loses the notebook at once).
 
-1. **Two codes**, one row each, *Can view* and *Can edit* in `ui-strong` with
-   a `caption` under it: *You let each person in* or *Anyone with the code
-   gets in*. On the right, the code in `mono`, 18 px, letter-spaced, with
-   **Copy** (Quiet, `Icons.copy`) which copies the code and the server
-   address. A row with no code yet has a Standard **Make code** instead.
-   A menu (`Icons.more_vert`, *More*) holds **New code** and the check item
-   **Let people in without asking**; both make a new code, and the old one
-   stops working (its tooltip says so).
+0. **Who can find it** (tidied 20 December, after the owner found the
+   dropdown and the two ⋮ menus messy): a two-segment control on the right,
+   **Private** | **Discoverable**, with what the chosen one means in `small`
+   on the left. When Discoverable, a second row, *People who find it* in
+   `ui-strong`, with **Can view** | **Can edit** as a segmented control. Both
+   choices always in view; no dropdown, no menu.
+1. **Two codes**, one row each, *Can view* and *Can edit* in `ui-strong`. On
+   the right, the code in `mono`, 18 px, letter-spaced, with **Copy** (Quiet,
+   `Icons.copy`) which copies the code and the server address, and a quiet
+   icon button (`Icons.refresh`, tooltip *Makes a new code. The old one stops
+   working*). A row with no code yet has a Standard **Make code** instead.
+   Under the codes, one switch row for every way in at once (both codes and
+   the listing): **Let people in without asking**, with *You let each person
+   in* or *Anyone with a code, or who finds it, gets in* under it, and the
+   tooltip *Turning this on or off changes the codes too*. It shows on when
+   any way in lets people in, so an open door never looks shut.
 2. **Waiting** (only when someone has asked): each request is a row with the
    name in `ui-strong`, *Asked to view* or *Asked to edit* and the time in
    `caption`, then **Let in** (Standard) and **Decline** (Quiet).
 3. **People**: the owner first (*Owner* in `caption`, nothing to change),
-   then each person by name with a small dropdown, *Can view* / *Can edit*,
-   and **Remove** (Standard, not red: it can be undone by sharing again).
+   then each person by name with one Quiet button on the right showing what
+   they can do (*Can edit* ▾). Its menu: **Can view** and **Can edit** (a
+   check on the current one), a divider, then **Remove** (`Icons.person_remove_outlined`,
+   not red: it can be undone by sharing again). One control per row instead
+   of a dropdown beside a button.
    When a code still lets anyone in, Remove then asks (18 December):
    *Ask before letting people in?* / *Anyone with the code gets in without
    asking, so Kim could join again with it. If you ask first, the code
@@ -1128,6 +1139,13 @@ The section headings (*Share with a code*, *Waiting*, *People*) are the
 “Recipes”?* / *Everyone but you loses it now, and both codes stop working.
 What is on their devices stays there.* with *Cancel* and **Stop sharing**
 (`danger` fill, the guide's look for loss).
+
+**What you can do, on the server card** (Notebook details, §7j): one line
+in `small` under the status. The notebook's owner on a Just me server reads
+**You own it**; someone who manages a notebook they do not own (a class's
+lead) reads **You manage it**; everyone else **Can edit** or **Can view**
+(20 December: the owner's own device said *Can edit*, which read as less
+than they are).
 
 **Someone asking, where the owner is** (19 December, after Eric found sharing
 clunky: the owner only saw a request by opening Share). Each request for a
@@ -1368,7 +1386,8 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **API token** | Cloudflare's own name for what Openote needs to set a server up there, so the steps match Cloudflare's page (owner, 17 Dec 2026). Never kept on the device | access key, API key, key |
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |
 | **Add a device** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
-| **Server updates** | Where an admin sees the server's version, installs a newer one (**Check for updates**, **Update now**) and turns **Update the server automatically** on or off. The button on a server in Servers is **Updates**, for admins only | upgrade, patch |
+| **Server updates** | Where an admin sees the server's version, installs a newer one (**Check for updates**, **Update now**) and turns **Update the server automatically** on or off. The button on a server in Servers is **Updates**, for admins only. A server on Cloudflare also has **Set up again** (Quiet), which runs Set up a server with the same account: it puts the server this app carries in place and keeps everything, and never replaces a newer server with an older one | upgrade, patch |
+| **You own it** / **You manage it** | What the server card in Notebook details says for the notebook's owner, or for someone who manages a notebook they do not own, in place of *Can edit* | owner access, admin |
 | **Private** / **Discoverable** | Who can find a server notebook (*Who can find it* in Share): only people with its code, or everyone already on the server, who can **Join** it (or **Ask to join** when its owner lets each person in) | hidden, public, listed |
 | **Add to this device** | Bring a server notebook this person can open onto this device, from the server window. Nothing comes onto a device by itself | download, sync, sync down |
 | **Server page** | The server's own web page (its `/status`), opened in the browser | dashboard, portal |

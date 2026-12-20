@@ -876,10 +876,15 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                 ),
               ]),
               const SizedBox(height: 2),
+              // What this device may do: the owner is told so in three
+              // words rather than shown "Can edit" (owner, 20 Dec 2026).
               Text(
-                  app.notebookIsReadOnly(nb)
-                      ? l.serverCanView
-                      : l.serverCanEdit,
+                  switch (app.serverLevel(nb)) {
+                    _ when app.notebookIsReadOnly(nb) => l.serverCanView,
+                    'manage' when sharing != null => l.serverYouOwn,
+                    'manage' => l.serverYouManage,
+                    _ => l.serverCanEdit,
+                  },
                   style: TextStyle(
                       fontSize: 12, height: 1.35, color: s.textSecondary)),
               if (sharing != null) ...[
