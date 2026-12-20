@@ -111,7 +111,18 @@ class CanvasController extends ChangeNotifier {
 
   /// The pointer's position in the canvas widget, or null while it is outside
   /// the canvas. Written by the canvas on hover; read by paste.
-  Offset? pointer;
+  Offset? get pointer => _pointer;
+  set pointer(Offset? p) {
+    _pointer = p;
+    pointerMoved.value = p;
+  }
+
+  Offset? _pointer;
+
+  /// [pointer] as something to listen to, apart from this controller: a
+  /// mouse move must not rebuild the page, only what hovers (the name tags of
+  /// other people on it, style guide §7m).
+  final ValueNotifier<Offset?> pointerMoved = ValueNotifier(null);
 
   /// Last known viewport size (set by the canvas widget each layout).
   Size viewport = Size.zero;
@@ -348,6 +359,7 @@ class CanvasController extends ChangeNotifier {
   @override
   void dispose() {
     _stopFollowing();
+    pointerMoved.dispose();
     super.dispose();
   }
 

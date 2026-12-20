@@ -1199,22 +1199,33 @@ the other (docs/server/04 §4).
 - **One colour per person**: one of the eight section hues (§3.9), picked
   from the person's name, so it is the same on every device and every page.
   In a big class two people can share one; the name tag tells them apart.
-- **Writing in a box**: a caret in their colour, 2 px wide and the height of
-  their line, where their caret is in the box. It follows the box if the box
-  moves.
+- **Writing in a box** (changed 20 December, Eric: *"while im typing in a box,
+  we should hide my cursor on other devices as it currently moves heaps and
+  blocks it, but instead should highlight the outline of the box in the
+  colour of the cursor of who is typing"*): the box they write in is
+  outlined in their colour, 2 px, 6 px outside its content with the box's
+  own corner radius (12), and their caret shows in it, 2 px wide and the
+  height of their line. No pointer shows for them meanwhile. The caret keeps
+  up with the letters and never glides; it follows the box if the box moves.
 - **Not writing**: a small pointer arrow in their colour, outlined in the
-  page colour so it reads on any page, where their pointer is.
+  page colour so it reads on any page, where their pointer is. It **glides**
+  to each new place rather than jumping (about 70 ms to cover two thirds of
+  the way), so it looks smoother than the updates that move it.
 - **Name tag**: the person's name in `caption`, weight 600, in the page colour
   on a fill of their colour, 4 px by 1 px padding, radius 3 (a rounded
   rectangle, not a pill). Over the top of a caret, or below and to the right
-  of a pointer. It shows while they move and fades 3 seconds after they keep
-  still, so it never sits on the words for long; the caret or pointer stays.
+  of a pointer. **Shut by default.** It opens while the local pointer is over
+  their pointer, their caret or the box they write in, and for 2.5 seconds
+  when they start writing after 20 seconds or more without writing (or for
+  the first time here). It opens by growing from its corner by the mark and
+  fading in over 180 ms, and closes the same way back.
 - Drawn over the page at screen size, so a caret and a tag stay the same
   size at any zoom. They take no clicks.
 - Someone who leaves the page, closes the notebook or goes quiet for 30
   seconds disappears. Their own other devices show too, with their name.
 
-Nothing else: no list of who is here, no colour on boxes, no follow mode yet
+Nothing else: no list of who is here, no colour on any box but the one being
+written in, no follow mode yet
 (spec 15 reserves *Follow me* and *Bring everyone here*).
 
 ## 8. Canvas interaction guidelines

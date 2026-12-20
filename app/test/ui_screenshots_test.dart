@@ -258,7 +258,8 @@ void main() {
   }
 
   // **Other people on the page** (style guide §7m): Ann writing in the first
-  // box and Ben's pointer, both just moved, so both tags show.
+  // box, her box outlined and her tag open as she starts, and Ben's pointer
+  // with its tag shut until someone hovers over it.
   for (final b in Brightness.values) {
     testWidgets('presence ${b.name}', (t) async {
       await run(t, 'presence_${b.name}', brightness: b, arrange: (app) {
