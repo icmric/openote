@@ -7505,7 +7505,7 @@ class LDe extends L {
 
   @override
   String get addDeviceBody =>
-      'Wähle auf deinem anderen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Keine Freigabe nötig.';
+      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Das Gerät wird zu dir, mit allem, was du jetzt darfst, auch als Admin.';
 
   @override
   String get addDeviceExpiry => 'Gilt einmal, 15 Minuten lang.';

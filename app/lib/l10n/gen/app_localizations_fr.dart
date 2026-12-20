@@ -7512,7 +7512,7 @@ class LFr extends L {
 
   @override
   String get addDeviceBody =>
-      'Sur votre autre appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Aucune approbation n’est nécessaire.';
+      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, administrateur compris.';
 
   @override
   String get addDeviceExpiry => 'Fonctionne une fois, pendant 15 minutes.';

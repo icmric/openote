@@ -11384,7 +11384,7 @@ abstract class L {
   /// Add a device: how to use the code on the other device.
   ///
   /// In en, this message translates to:
-  /// **'On your other device, choose Add notebook, then Join with a code, and type these. No approval is needed.'**
+  /// **'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included.'**
   String get addDeviceBody;
 
   /// Add a device: how long the code lasts.

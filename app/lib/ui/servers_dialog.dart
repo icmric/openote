@@ -163,6 +163,15 @@ class _ServersDialogState extends State<ServersDialog> {
                 child: Text(l.commonOpen)),
           ),
         ],
+        if (joined) ...[
+          const SizedBox(width: 4),
+          OutlinedButton(
+              onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) =>
+                      AddDeviceDialog(origin: a.origin, ask: a.addDeviceCode)),
+              child: Text(l.serversAddDevice)),
+        ],
         const SizedBox(width: 4),
         TextButton(
             onPressed: () async {

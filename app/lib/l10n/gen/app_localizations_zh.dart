@@ -7097,7 +7097,8 @@ class LZh extends L {
   String get serversForgetOld => '忘记旧服务器';
 
   @override
-  String get addDeviceBody => '在你的另一台设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。无需批准。';
+  String get addDeviceBody =>
+      '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。';
 
   @override
   String get addDeviceExpiry => '仅可使用一次，15 分钟内有效。';

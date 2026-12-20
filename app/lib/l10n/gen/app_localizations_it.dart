@@ -7490,7 +7490,7 @@ class LIt extends L {
 
   @override
   String get addDeviceBody =>
-      'Sull’altro dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questi dati. Non serve approvazione.';
+      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questo. Diventa te, con tutto ciò che puoi fare ora, amministratore compreso.';
 
   @override
   String get addDeviceExpiry => 'Funziona una volta, per 15 minuti.';

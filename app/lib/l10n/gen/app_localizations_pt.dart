@@ -7473,7 +7473,7 @@ class LPt extends L {
 
   @override
   String get addDeviceBody =>
-      'No seu outro dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Não é preciso aprovação.';
+      'No novo dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Passa a ser você, com tudo o que pode fazer agora, incluindo administrador.';
 
   @override
   String get addDeviceExpiry => 'Funciona uma vez, durante 15 minutos.';

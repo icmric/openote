@@ -1879,7 +1879,7 @@
   "serversForgetBody": "Questo dispositivo esce dal server. I suoi quaderni restano su questo dispositivo come quaderni normali, e non viene eliminato nulla. Per sincronizzarli di nuovo, unisciti con un nuovo codice.",
   "serversForgotten": "“{name}” dimenticato. I suoi quaderni sono ancora qui.",
   "serversForgetOld": "Dimentica il vecchio server",
-  "addDeviceBody": "Sull’altro dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questi dati. Non serve approvazione.",
+  "addDeviceBody": "Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questo. Diventa te, con tutto ciò che puoi fare ora, amministratore compreso.",
   "addDeviceExpiry": "Funziona una volta, per 15 minuti.",
   "addDeviceReplaces": "Hai raggiunto il limite di dispositivi, quindi “{device}” uscirà quando si unirà quello nuovo.",
   "serverConnectedTo": "Connesso a “{org}”",

@@ -9690,7 +9690,7 @@
   "@serversForgetOld": {
     "description": "Button beside the error that an address now belongs to another organisation."
   },
-  "addDeviceBody": "On your other device, choose Add notebook, then Join with a code, and type these. No approval is needed.",
+  "addDeviceBody": "On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included.",
   "@addDeviceBody": {
     "description": "Add a device: how to use the code on the other device."
   },

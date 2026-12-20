@@ -7477,7 +7477,7 @@ class LEs extends L {
 
   @override
   String get addDeviceBody =>
-      'En tu otro dispositivo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto. No hace falta aprobación.';
+      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto. Pasa a ser tú, con todo lo que puedes hacer ahora, incluido ser administrador.';
 
   @override
   String get addDeviceExpiry => 'Funciona una vez, durante 15 minutos.';

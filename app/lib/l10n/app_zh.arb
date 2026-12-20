@@ -1879,7 +1879,7 @@
   "serversForgetBody": "此设备将从该服务器退出。它的笔记本会作为普通笔记本留在此设备上，不会删除任何内容。要再次同步，请用新代码加入。",
   "serversForgotten": "已忘记“{name}”。它的笔记本仍在这里。",
   "serversForgetOld": "忘记旧服务器",
-  "addDeviceBody": "在你的另一台设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。无需批准。",
+  "addDeviceBody": "在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。",
   "addDeviceExpiry": "仅可使用一次，15 分钟内有效。",
   "addDeviceReplaces": "你的设备数量已达上限，新设备加入时“{device}”将被退出。",
   "serverConnectedTo": "已连接到“{org}”",

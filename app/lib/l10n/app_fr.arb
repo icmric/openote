@@ -1879,7 +1879,7 @@
   "serversForgetBody": "Cet appareil s’en déconnecte. Ses carnets restent sur cet appareil comme des carnets ordinaires, et rien n’est supprimé. Pour les synchroniser à nouveau, rejoignez-le avec un nouveau code.",
   "serversForgotten": "« {name} » oublié. Ses carnets sont toujours là.",
   "serversForgetOld": "Oublier l’ancien serveur",
-  "addDeviceBody": "Sur votre autre appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Aucune approbation n’est nécessaire.",
+  "addDeviceBody": "Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, administrateur compris.",
   "addDeviceExpiry": "Fonctionne une fois, pendant 15 minutes.",
   "addDeviceReplaces": "Vous avez atteint votre limite d’appareils : « {device} » sera déconnecté quand le nouveau rejoindra.",
   "serverConnectedTo": "Connecté à « {org} »",

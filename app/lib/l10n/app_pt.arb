@@ -1879,7 +1879,7 @@
   "serversForgetBody": "Este dispositivo termina a sessão. Os seus cadernos ficam neste dispositivo como cadernos normais, e nada é apagado. Para os sincronizar de novo, entre com um código novo.",
   "serversForgotten": "“{name}” esquecido. Os seus cadernos continuam aqui.",
   "serversForgetOld": "Esquecer o servidor antigo",
-  "addDeviceBody": "No seu outro dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Não é preciso aprovação.",
+  "addDeviceBody": "No novo dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Passa a ser você, com tudo o que pode fazer agora, incluindo administrador.",
   "addDeviceExpiry": "Funciona uma vez, durante 15 minutos.",
   "addDeviceReplaces": "Atingiu o limite de dispositivos, por isso “{device}” terminará a sessão quando o novo entrar.",
   "serverConnectedTo": "Ligado a “{org}”",

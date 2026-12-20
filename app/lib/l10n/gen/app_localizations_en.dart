@@ -7415,7 +7415,7 @@ class LEn extends L {
 
   @override
   String get addDeviceBody =>
-      'On your other device, choose Add notebook, then Join with a code, and type these. No approval is needed.';
+      'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included.';
 
   @override
   String get addDeviceExpiry => 'Works once, for 15 minutes.';
