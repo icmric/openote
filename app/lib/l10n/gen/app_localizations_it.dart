@@ -7034,7 +7034,7 @@ class LIt extends L {
 
   @override
   String get serverOwnNotebookHint =>
-      'È il tuo quaderno? Su un dispositivo che lo ha già, scegli invece Aggiungi un dispositivo.';
+      'È il tuo quaderno? Su un dispositivo che lo ha già, scegli invece Aggiungi un mio dispositivo.';
 
   @override
   String get serverStudentId => 'Matricola';
@@ -7448,7 +7448,7 @@ class LIt extends L {
   }
 
   @override
-  String get serversAddDevice => 'Aggiungi un dispositivo';
+  String get serversAddDevice => 'Aggiungi un mio dispositivo';
 
   @override
   String get serversForget => 'Dimentica';

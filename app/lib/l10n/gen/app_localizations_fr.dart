@@ -7050,7 +7050,7 @@ class LFr extends L {
 
   @override
   String get serverOwnNotebookHint =>
-      'C’est votre propre carnet ? Sur un appareil qui l’a déjà, choisissez plutôt Ajouter un appareil.';
+      'C’est votre propre carnet ? Sur un appareil qui l’a déjà, choisissez plutôt Ajouter un de mes appareils.';
 
   @override
   String get serverStudentId => 'Numéro d’élève';
@@ -7470,7 +7470,7 @@ class LFr extends L {
   }
 
   @override
-  String get serversAddDevice => 'Ajouter un appareil';
+  String get serversAddDevice => 'Ajouter un de mes appareils';
 
   @override
   String get serversForget => 'Oublier';

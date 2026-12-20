@@ -962,7 +962,7 @@ closes and a toast says *Joined “Year 10 Physics”*.
    teacher* in `caption`. Then *Your name* and, only when the server asks,
    *Student ID* with the server's example as helper text. For a notebook's
    share code, *Your name* has the helper *Your own notebook? On a device that
-   already has it, choose Add a device instead.*, because a share code makes a
+   already has it, choose Add one of my devices instead.*, because a share code makes a
    new person who can only view or edit. Then one tinted note
    (`surfaceMuted`, `radius-md`, a shield icon) saying who will be asked and
    where the notes are kept. Actions: *Back* (Quiet), **Ask to join**
@@ -990,7 +990,7 @@ fourth step, *“Eric's notebooks” is ready*, opens with a `success` tick and
 `mono` 12 px under it, then one card per next step, each with an icon, a
 `ui-strong` title, a `caption` line and its own button (Standard): *Move a
 notebook to it* with *Open notebooks* (Just me only), and *Use it on another
-device* with *Add a device*, which opens Add a device for the new server.
+device* with *Add one of my devices*, which opens Add one of my devices for the new server.
 **Done** (Primary) is the only action at the foot. *(Polish pass 2, 5
 December: the steps were one paragraph naming menus.)* An address this device already knows answers *This address
 now belongs to another organisation* before setup starts, with **Forget the old
@@ -1028,13 +1028,13 @@ the server's name in `ui-strong` and *address · Just me · Joined as Eric* in
 `caption`, a third line with the sync dot of §7e and its words (*Connected*,
 *Connecting*, *Not connected…*, *Waiting for an answer*, or *Syncs when one of
 its notebooks is open* with the hollow dot, since only the open notebook keeps
-a connection), then **Add a device** (Standard) and **Forget** (Quiet). With no
+a connection), then **Add one of my devices** (Standard) and **Forget** (Quiet). With no
 server yet the list is one card, centred: the server icon at 28 px, *No servers
 yet* in `ui-strong`, one line, then *Join with a code* and *Set up a server*
 (Standard, with the icons the Add notebook menu uses), which close the list
 and open those dialogs. Forget asks
 first (danger confirm): *This device signs out of it. Its notebooks stay on
-this device as ordinary notebooks, and nothing is deleted.* **Add a device**
+this device as ordinary notebooks, and nothing is deleted.* **Add one of my devices**
 (mockup A8) is a 420 px dialog: one line of prose, then the address in `mono`
 16 px and the code in `mono` 34 px, centred, *Works once, for 15 minutes.*
 in `caption`, and the device that will be signed out when the person is at
@@ -1396,7 +1396,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
 | **API token** | Cloudflare's own name for what Openote needs to set a server up there, so the steps match Cloudflare's page (owner, 17 Dec 2026). Never kept on the device | access key, API key, key |
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |
-| **Add a device** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
+| **Add one of my devices** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
 | **Server updates** | Where an admin sees the server's version, installs a newer one (**Check for updates**, **Update now**) and turns **Update the server automatically** on or off. The button on a server in Servers is **Updates**, for admins only. A server on Cloudflare also has **Set up again** (Quiet), which runs Set up a server with the same account: it puts the server this app carries in place and keeps everything, and never replaces a newer server with an older one | upgrade, patch |
 | **You own it** / **You manage it** | What the server card in Notebook details says for the notebook's owner, or for someone who manages a notebook they do not own, in place of *Can edit* | owner access, admin |
 | **Private** / **Discoverable** | Who can find a server notebook (*Who can find it* in Share): only people with its code, or everyone already on the server, who can **Join** it (or **Ask to join** when its owner lets each person in) | hidden, public, listed |

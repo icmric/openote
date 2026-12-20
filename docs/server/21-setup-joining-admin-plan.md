@@ -94,7 +94,13 @@ Each has an id, used in test names (`// S-J1`). *Done when* is what a test or sc
 Steps 1, 2, 5 and most of 3 and 4: 6-digit codes; one Import window; admin gear and one status line in
 the notebook's server card; no address box once a server is known, and a notebook for someone already
 on the server just appears; Share copies a link; pasting a link fills the join box; the `/j/` page takes
-a code and says where to get Openote (openote.org/download). **Not built:** the OS opening `openote://`
+a code and says where to get Openote (openote.org/download). Also built: *Can manage* (given only by the owner; on a Just me server a share code or person can be
+Can manage; migration 8 widens the code's level), the updates window looking for an update by itself so
+there is one *Update* button, and *Add a device* renamed *Add one of my devices* (all seven languages,
+style guide). **Not built:** the second admin agreeing to making or removing an admin (10 §3.3; today
+an admin needs the person's name typed and the last admin is protected), a Settings screen for *Add one
+of my devices* separate from the server window, the notebook card saying *You manage it* to a manager
+who is not the owner (it says *You own it*), Google and Microsoft sign-in (Eric: later), the OS opening `openote://`
 or the link itself when Openote is installed (needs Windows installer, macOS plist and Linux desktop
 registration, and single-instance hand-over; untestable from CI), and the web viewer.
 

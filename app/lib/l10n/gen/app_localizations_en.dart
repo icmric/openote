@@ -6964,7 +6964,7 @@ class LEn extends L {
 
   @override
   String get serverOwnNotebookHint =>
-      'Your own notebook? On a device that already has it, choose Add a device instead.';
+      'Your own notebook? On a device that already has it, choose Add one of my devices instead.';
 
   @override
   String get serverStudentId => 'Student ID';
@@ -7374,7 +7374,7 @@ class LEn extends L {
   }
 
   @override
-  String get serversAddDevice => 'Add a device';
+  String get serversAddDevice => 'Add one of my devices';
 
   @override
   String get serversForget => 'Forget';

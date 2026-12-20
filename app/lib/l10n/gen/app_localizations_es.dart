@@ -7021,7 +7021,7 @@ class LEs extends L {
 
   @override
   String get serverOwnNotebookHint =>
-      '¿Es tu propio cuaderno? En un dispositivo que ya lo tenga, elige Añadir un dispositivo.';
+      '¿Es tu propio cuaderno? En un dispositivo que ya lo tenga, elige Añadir uno de mis dispositivos.';
 
   @override
   String get serverStudentId => 'Número de estudiante';
@@ -7436,7 +7436,7 @@ class LEs extends L {
   }
 
   @override
-  String get serversAddDevice => 'Añadir un dispositivo';
+  String get serversAddDevice => 'Añadir uno de mis dispositivos';
 
   @override
   String get serversForget => 'Olvidar';

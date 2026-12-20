@@ -7045,7 +7045,7 @@ class LDe extends L {
 
   @override
   String get serverOwnNotebookHint =>
-      'Dein eigenes Notizbuch? Wähle auf einem Gerät, das es schon hat, stattdessen Gerät hinzufügen.';
+      'Dein eigenes Notizbuch? Wähle auf einem Gerät, das es schon hat, stattdessen Eines meiner Geräte hinzufügen.';
 
   @override
   String get serverStudentId => 'Schülernummer';
@@ -7463,7 +7463,7 @@ class LDe extends L {
   }
 
   @override
-  String get serversAddDevice => 'Gerät hinzufügen';
+  String get serversAddDevice => 'Eines meiner Geräte hinzufügen';
 
   @override
   String get serversForget => 'Vergessen';

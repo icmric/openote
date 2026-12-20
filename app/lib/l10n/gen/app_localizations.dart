@@ -10658,7 +10658,7 @@ abstract class L {
   /// Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code.
   ///
   /// In en, this message translates to:
-  /// **'Your own notebook? On a device that already has it, choose Add a device instead.'**
+  /// **'Your own notebook? On a device that already has it, choose Add one of my devices instead.'**
   String get serverOwnNotebookHint;
 
   /// Field label: the student ID the school asks for.
@@ -11318,7 +11318,7 @@ abstract class L {
   /// Button and dialog title: make a code so another of this person's devices can join the server.
   ///
   /// In en, this message translates to:
-  /// **'Add a device'**
+  /// **'Add one of my devices'**
   String get serversAddDevice;
 
   /// Button: forget a server on this device. Its notebooks stay on this device.

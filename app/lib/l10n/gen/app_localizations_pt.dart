@@ -7017,7 +7017,7 @@ class LPt extends L {
 
   @override
   String get serverOwnNotebookHint =>
-      'É o seu próprio caderno? Num dispositivo que já o tenha, escolha Adicionar um dispositivo.';
+      'É o seu próprio caderno? Num dispositivo que já o tenha, escolha Adicionar um dos meus dispositivos.';
 
   @override
   String get serverStudentId => 'Número de aluno';
@@ -7431,7 +7431,7 @@ class LPt extends L {
   }
 
   @override
-  String get serversAddDevice => 'Adicionar um dispositivo';
+  String get serversAddDevice => 'Adicionar um dos meus dispositivos';
 
   @override
   String get serversForget => 'Esquecer';
