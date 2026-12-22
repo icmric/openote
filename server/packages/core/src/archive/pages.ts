@@ -12,6 +12,8 @@ import type { ActorEnv, Sql, SqlValue } from '../ports.js';
 /** About this much goes into one page before it is cut (the page may pass it by one row or one file piece). */
 export const PAGE_BYTES = 512 * 1024;
 const CHUNK = 256 * 1024;
+/** The largest file an archive may hold: more than any notebook file, and few enough pieces to join. */
+const MAX_BLOB = 64 * 1024 ** 3;
 
 export type Rec = Record<string, unknown>;
 
@@ -122,6 +124,7 @@ async function readAll(body: ReadableStream<Uint8Array>): Promise<Uint8Array> {
 
 /** One page of a notebook: its tables, then its files and sealed segments in pieces. */
 export async function exportNotebook(env: ActorEnv, cursor: NbCursor | null): Promise<{ records: Rec[]; next: NbCursor | null }> {
+  if (cursor !== null) checkNbCursor(env.id, cursor);
   const tables = tablesOf(env.sql, 'notebook');
   const records: Rec[] = [];
   if (cursor === null) records.push({ t: 'nb', nb: env.id, schema: env.sql.one<{ version: number }>('SELECT version FROM schema_version')?.version ?? 0 });
@@ -172,6 +175,24 @@ export async function exportNotebook(env: ActorEnv, cursor: NbCursor | null): Pr
   return { records, next: c };
 }
 
+const nat = (v: unknown, max = Number.MAX_SAFE_INTEGER) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max;
+
+/** A cursor comes back from the app, so it is checked: it may only name this notebook's own files and real places in the lists. */
+export function checkNbCursor(id: string, c: unknown): asserts c is NbCursor {
+  const x = c as Record<string, unknown> | null;
+  const bad = () => fail('bad_request', 'cursor', { field: 'cursor' });
+  if (typeof x !== 'object' || x === null) return bad();
+  if (x.s === 't') {
+    if (!nat(x.t) || !nat(x.r)) bad();
+    return;
+  }
+  const own = BLOB_KEY(id);
+  const key = (k: unknown) => typeof k === 'string' && own.test(k);
+  if (x.s !== 'b' || !nat(x.p, 1) || typeof x.more !== 'boolean' || !(x.lc === null || (typeof x.lc === 'string' && x.lc.length <= 400))) return bad();
+  if (!Array.isArray(x.keys) || x.keys.length > 1000 || !x.keys.every(key)) return bad();
+  if (!(x.key === null || key(x.key)) || !nat(x.off) || !nat(x.total) || (x.off as number) > (x.total as number)) return bad();
+}
+
 const BLOB_KEY = (id: string) => new RegExp(`^(file|seg)/${id}/[A-Za-z0-9._-]{1,200}$`);
 const tmpKey = (key: string, off: number) => `import-tmp/${key}/${off}`;
 
@@ -179,6 +200,7 @@ const tmpKey = (key: string, off: number) => `import-tmp/${key}/${off}`;
 export async function importNotebook(env: ActorEnv, records: unknown): Promise<void> {
   if (!Array.isArray(records)) fail('bad_request', 'This archive is damaged.');
   for (const rec of records as Rec[]) {
+    if (typeof rec !== 'object' || rec === null) fail('bad_request', 'This archive is damaged.');
     if (rec.t === 'nb') {
       if (rec.nb !== env.id) fail('bad_request', 'This archive is damaged.');
       if (Number(rec.schema) > NOTEBOOK_MIGRATIONS.length) fail('bad_request', 'This archive is from a newer Openote. Update this server first.');

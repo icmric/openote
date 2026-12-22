@@ -39,6 +39,7 @@ async function askNotebook(a: OrgActor, id: string, route: string, body: unknown
       body: JSON.stringify(body),
     }),
   );
+  if (res.status === 400 && route === '_export') fail('bad_request', 'cursor', { field: 'cursor' });
   if (!res.ok) fail('busy', `a notebook did not answer (${res.status})`);
   return (await res.json()) as Record<string, unknown>;
 }
@@ -49,7 +50,8 @@ export async function archiveExport(a: OrgActor, call: Call): Promise<Response> 
   const body = call.json<{ key?: string; cursor?: Cursor | null }>();
   if (typeof body.key !== 'string') fail('bad_request', 'key', { field: 'key' });
   const cur: Cursor = body.cursor ?? { id: crypto.randomUUID(), n: 0, stage: 'o', o: { t: 0, r: 0 } };
-  if (typeof cur.id !== 'string' || cur.id.length > 64 || !Number.isInteger(cur.n)) fail('bad_request', 'cursor', { field: 'cursor' });
+  const place = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  if (typeof cur !== 'object' || cur === null || typeof cur.id !== 'string' || cur.id.length > 64 || !place(cur.n)) fail('bad_request', 'cursor', { field: 'cursor' });
   const sql = a.env.sql;
   const records: Rec[] = [];
   let next: Cursor | null;
@@ -58,6 +60,7 @@ export async function archiveExport(a: OrgActor, call: Call): Promise<Response> 
       const o = a.org();
       records.push({ t: 'head', format: ARCHIVE_FORMAT, name: o.name, kind: o.kind, at: a.env.clock.now(), server: SERVER_VERSION, orgSchema: ORG_MIGRATIONS.length });
     }
+    if (cur.o != null && !(typeof cur.o === 'object' && place(cur.o.t) && place(cur.o.r))) fail('bad_request', 'cursor', { field: 'cursor' });
     const d = dumpRows(sql, tablesOf(sql, 'org'), cur.o ?? { t: 0, r: 0 }, PAGE_BYTES);
     records.push(...d.records);
     if (d.next) next = { id: cur.id, n: cur.n + 1, stage: 'o', o: d.next };
@@ -67,7 +70,7 @@ export async function archiveExport(a: OrgActor, call: Call): Promise<Response> 
     }
   } else {
     const nb = cur.nb;
-    if (typeof nb !== 'string' || !UUID.test(nb)) fail('bad_request', 'cursor', { field: 'cursor' });
+    if (typeof nb !== 'string' || !UUID.test(nb) || !sql.one("SELECT 1 AS x FROM notebook WHERE id = ? AND state != 'deleted'", nb)) fail('bad_request', 'cursor', { field: 'cursor' });
     const got = (await askNotebook(a, nb!, '_export', { cursor: cur.c ?? null })) as { records: Rec[]; next: NbCursor | null };
     records.push(...got.records);
     if (got.next) next = { id: cur.id, n: cur.n + 1, stage: 'n', nb: nb!, c: got.next };
@@ -106,6 +109,7 @@ export async function archiveImport(a: OrgActor, call: Call): Promise<Response> 
   }
   const forNotebooks = new Map<string, Rec[]>();
   for (const rec of (page.plain.records as Rec[] | undefined) ?? []) {
+    if (typeof rec !== 'object' || rec === null) fail('bad_request', 'This archive is damaged.');
     if (rec.t === 'head') continue;
     if (typeof rec.nb === 'string') {
       if (!UUID.test(rec.nb)) fail('bad_request', 'This archive is damaged.');
