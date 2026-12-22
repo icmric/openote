@@ -57,8 +57,8 @@ fi
 # The sign-in's way home: a loopback listener inside the app, reached while the
 # app is in the background (the browser is in front during a real sign-in).
 signin_background() {
-  local log; log="$(mktemp)"
-  (cd "$ROOT/app" && timeout 900 flutter test integration_test/signin_background_test.dart \
+  local log; log="$(mktemp)"; adb logcat -c
+  (cd "$ROOT/app" && timeout 1500 flutter test integration_test/signin_background_test.dart \
     -d emulator-5554 > "$log" 2>&1) &
   local pid=$!
   local port=38911 up=""
@@ -77,15 +77,20 @@ signin_background() {
   sleep 90
   echo "app process after 90 s in the background:"; timeout 30 adb shell 'ps -A | grep openote' || echo '(none)'
   timeout 30 adb shell "printf 'GET /signin?secret=abc123 HTTP/1.0\\r\\n\\r\\n' | nc -w 5 127.0.0.1 $port" | head -5
-  wait $pid
-  local rc=$?
-  tail -15 "$log"
-  # The runner can exit non-zero after the app was sent away even when the test
-  # passed, so the test's own verdict is what counts.
-  if grep -q "✅ the sign-in listener" "$log" && ! grep -q "❌" "$log"; then
+  # The test prints its verdict to the device log; the runner itself may hang
+  # on the way out once the app has been sent away, so it is not waited for.
+  local verdict=""
+  for _ in $(seq 1 30); do
+    verdict="$(timeout 30 adb logcat -d 2>/dev/null | grep -o 'SIGNIN_RESULT [a-z:A-Z0-9]*' | tail -1)"
+    [ -n "$verdict" ] && break
+    sleep 2
+  done
+  kill $pid 2>/dev/null
+  tail -5 "$log"
+  if [ "$verdict" = "SIGNIN_RESULT ok" ]; then
     echo "sign-in listener answered from the background: ok"
   else
-    echo "::error::sign-in listener failed in the background (runner exit $rc)"; FAILED=1
+    echo "::error::sign-in listener failed in the background ([$verdict])"; FAILED=1
   fi
 }
 [ "$MODE" = signin ] && signin_background

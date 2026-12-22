@@ -20,6 +20,10 @@ void main() {
     }
     final got = l.secret;
     await l.close();
+    // The script reads this from the device log: the runner can hang on the way
+    // out after the app was sent away, so its own exit is no verdict.
+    // ignore: avoid_print
+    print('SIGNIN_RESULT ${got == 'abc123' ? 'ok' : 'wrong:$got'}');
     expect(got, 'abc123');
     expect(Platform.isAndroid, isTrue);
   }, timeout: const Timeout(Duration(minutes: 10)));

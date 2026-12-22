@@ -18,7 +18,7 @@ name: Android
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/project-thread-2rjion']
+    branches: ['claude/project-thread-2rjion', 'claude/android-signin-check']
     paths:
       - '.github/workflows/android.yml'
       - 'app/android/**'
