@@ -186,7 +186,15 @@ not hold a separate copy.
   set `OPENOTE_DURABILITY=normal`, which risks the last moments before a power cut. Uploaded files
   were already synced to disk before their answer. Cloudflare's storage is already durable.
 
-Not built yet: restoring from the Organisation window itself (one button).
+**Restore from the Organisation window (built).** Backups ▸ **Restore** lists the backups, asks for the
+backup key of a locked one and the server's name typed, and says what is replaced. `POST
+/api/v1/org/backups/restore` opens the backup into a side folder and runs SQLite's check on every
+database first (a wrong key or a damaged file refuses with nothing touched), writes
+`backups/restore-pending.json`, and a supervised server restarts; the swap is done at start-up, before
+anything opens the data, and the data it replaces is kept in `backups/replaced-<time>`. An unsupervised
+server says to restart it by hand. **Check.** Each finished backup is opened straight away (every database
+passes SQLite's check, the secrets read, every new file's locks verify) and the window says so; the
+person's own backup key is the one thing it cannot test.
 
 **Restoring is safe because every device has its own copy.** A restored server is behind the devices.
 Each restore (and each fresh import, §8) gives the server a new **epoch** id; an app that meets a new

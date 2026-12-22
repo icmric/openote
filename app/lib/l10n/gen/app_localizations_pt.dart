@@ -7855,6 +7855,41 @@ class LPt extends L {
   String get serverArchiveErrShort => 'Este arquivo termina cedo demais. Escolha o ficheiro completo.';
 
   @override
+  String get serverBackupRestoreTitle => 'Restaurar uma cópia';
+
+  @override
+  String get serverBackupRestoreBody => 'Isto substitui tudo neste servidor pela cópia escolhida: pessoas, cadernos e ficheiros. O que mudou desde então desaparece do servidor, e os dispositivos enviam de novo as suas cópias. O que existe agora fica guardado à parte no disco do servidor, não é apagado.';
+
+  @override
+  String get serverBackupRestoreKey => 'Chave das cópias';
+
+  @override
+  String serverBackupRestoreType(String name) {
+    return 'Escreva $name para confirmar';
+  }
+
+  @override
+  String get serverBackupRestoreStarted => 'A restaurar. O servidor reinicia dentro de momentos; inicie sessão de novo se for pedido.';
+
+  @override
+  String get serverBackupRestoreManual => 'A cópia está pronta. Reinicie o servidor para concluir a restauração.';
+
+  @override
+  String get serverBackupRestoreErrName => 'Essa cópia não pode ser usada. Escolha outra.';
+
+  @override
+  String get serverBackupRestoreErrKey => 'Essa chave não abre esta cópia.';
+
+  @override
+  String get serverBackupLocked => 'bloqueada';
+
+  @override
+  String get serverBackupChecked => 'Aberta e verificada depois de feita. A sua chave das cópias não é testada aqui.';
+
+  @override
+  String get serverBackupCheckFailed => 'Aberta depois de feita, e foi encontrado um problema. Faça outra cópia agora.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'A instalar a versão $version. Os blocos de notas voltam a ligar-se sozinhos quando terminar.';
   }

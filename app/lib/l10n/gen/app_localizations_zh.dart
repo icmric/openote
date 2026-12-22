@@ -7463,6 +7463,41 @@ class LZh extends L {
   String get serverArchiveErrShort => '此存档不完整。请选择完整的文件。';
 
   @override
+  String get serverBackupRestoreTitle => '恢复备份';
+
+  @override
+  String get serverBackupRestoreBody => '这会用你选择的备份替换此服务器上的一切：成员、笔记本和文件。之后的更改会从服务器上消失，设备会重新发送各自的副本。现有内容会单独保留在服务器磁盘上，不会被删除。';
+
+  @override
+  String get serverBackupRestoreKey => '备份密钥';
+
+  @override
+  String serverBackupRestoreType(String name) {
+    return '输入 $name 以确认';
+  }
+
+  @override
+  String get serverBackupRestoreStarted => '正在恢复。服务器稍后会重启，如有需要请重新登录。';
+
+  @override
+  String get serverBackupRestoreManual => '备份已准备好。请重启服务器以完成恢复。';
+
+  @override
+  String get serverBackupRestoreErrName => '无法使用该备份。请选择另一个。';
+
+  @override
+  String get serverBackupRestoreErrKey => '此备份密钥无法打开该备份。';
+
+  @override
+  String get serverBackupLocked => '已加密';
+
+  @override
+  String get serverBackupChecked => '备份完成后已打开并检查。此处不会测试你的备份密钥。';
+
+  @override
+  String get serverBackupCheckFailed => '备份完成后已打开，发现了问题。请立即重新备份。';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return '正在安装 $version 版。完成后笔记本会自动重新连接。';
   }

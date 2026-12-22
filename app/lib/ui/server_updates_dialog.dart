@@ -26,6 +26,7 @@ import '../sync/server_setup.dart' show newRecoveryCode;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import 'choice_card.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 
@@ -153,6 +154,17 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
             ? body.copyWith(color: OnoteColors.danger)
             : body,
       ),
+      if (worked && last?['check'] is Map) ...[
+        const SizedBox(height: 2),
+        Text(
+          (last!['check'] as Map)['ok'] == true
+              ? l.serverBackupChecked
+              : l.serverBackupCheckFailed,
+          style: (last['check'] as Map)['ok'] == true
+              ? body
+              : body.copyWith(color: OnoteColors.danger),
+        ),
+      ],
       const SizedBox(height: 10),
       Text(l.serverBackupKeyRow,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
@@ -181,8 +193,30 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                     if (mounted) setState(() => _busy = false);
                   },
             child: Text(l.serverBackupNow)),
+        if (((b['list'] as List?) ?? const []).isNotEmpty)
+          OutlinedButton(
+              onPressed: _busy ? null : _restoreBackup,
+              child: Text(l.serverRestoreButton)),
       ]),
     ];
+  }
+
+  /// Restore a backup (docs/server/05 §5): says what is replaced, asks for the
+  /// key of a locked backup and for the server's name, then the server opens
+  /// and checks the backup before anything is touched.
+  Future<void> _restoreBackup() async {
+    final list = [
+      for (final e in (_b?['list'] as List?) ?? const [])
+        (e as Map).cast<String, dynamic>()
+    ];
+    await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _RestoreBackupDialog(
+            orgName: widget.orgName,
+            backups: list,
+            call: widget.call,
+            when: _when));
   }
 
   /// The Archive part (docs/server/05 §8): one locked file with everything
@@ -571,6 +605,166 @@ class _BackupKeyDialogState extends State<_BackupKeyDialog> {
             onPressed: _saved ? () => Navigator.pop(context) : null,
             child: Text(l.commonDone)),
       ],
+    );
+  }
+}
+
+/// The window that restores one of the server's own backups.
+class _RestoreBackupDialog extends StatefulWidget {
+  const _RestoreBackupDialog(
+      {required this.orgName,
+      required this.backups,
+      required this.call,
+      required this.when});
+  final String orgName;
+  final List<Map<String, dynamic>> backups;
+  final ManageCall call;
+  final String Function(int) when;
+
+  @override
+  State<_RestoreBackupDialog> createState() => _RestoreBackupDialogState();
+}
+
+class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
+  late String _pick = widget.backups.first['name'] as String;
+  final _key = TextEditingController();
+  final _typed = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  bool? _restarting;
+
+  @override
+  void dispose() {
+    _key.dispose();
+    _typed.dispose();
+    super.dispose();
+  }
+
+  bool get _locked =>
+      widget.backups.firstWhere((b) => b['name'] == _pick)['encrypted'] == true;
+
+  Future<void> _run() async {
+    final l = L.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await widget.call('POST', '/api/v1/org/backups/restore', body: {
+        'name': _pick,
+        if (_locked) 'key': _key.text.trim(),
+        'confirm': _typed.text.trim(),
+      });
+      if (mounted) setState(() => _restarting = r['restarting'] == true);
+    } on ServerProblem catch (e) {
+      if (mounted) {
+        setState(() => _error = e.code == 'bad_request'
+            ? (e.extra['field'] == 'key'
+                ? l.serverBackupRestoreErrKey
+                : l.serverBackupRestoreErrName)
+            : serverProblemText(l, e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final started = _restarting;
+    final ready = !_busy &&
+        _typed.text.trim() == widget.orgName &&
+        (!_locked || _key.text.trim().isNotEmpty);
+    return AlertDialog(
+      title: Text(l.serverBackupRestoreTitle),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: started != null
+                ? [
+                    Text(
+                        started
+                            ? l.serverBackupRestoreStarted
+                            : l.serverBackupRestoreManual,
+                        style: prose),
+                  ]
+                : [
+                    Text(l.serverBackupRestoreBody, style: prose),
+                    const SizedBox(height: 12),
+                    RadioGroup<String>(
+                      groupValue: _pick,
+                      onChanged: (v) {
+                        if (v != null && !_busy) setState(() => _pick = v);
+                      },
+                      child: Column(children: [
+                        for (final b in widget.backups)
+                          ChoiceCard<String>(
+                              value: b['name'] as String,
+                              selected: _pick == b['name'],
+                              title: widget.when(b['at'] as int),
+                              line: b['encrypted'] == true
+                                  ? l.serverBackupLocked
+                                  : ''),
+                      ]),
+                    ),
+                    if (_locked) ...[
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _key,
+                        enabled: !_busy,
+                        enableSuggestions: false,
+                        autocorrect: false,
+                        style: OnoteType.mono.copyWith(fontSize: 13),
+                        decoration: InputDecoration(
+                            isDense: true,
+                            labelText: l.serverBackupRestoreKey),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _typed,
+                      enabled: !_busy,
+                      decoration: InputDecoration(
+                          isDense: true,
+                          labelText:
+                              l.serverBackupRestoreType(widget.orgName)),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_error!,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: OnoteColors.danger)),
+                    ],
+                  ],
+          ),
+        ),
+      ),
+      actions: started != null
+          ? [
+              FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l.commonDone)),
+            ]
+          : [
+              TextButton(
+                  onPressed: _busy ? null : () => Navigator.pop(context),
+                  child: Text(l.commonCancel)),
+              FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: OnoteColors.danger),
+                  onPressed: ready ? _run : null,
+                  child: Text(l.serverRestoreButton)),
+            ],
     );
   }
 }

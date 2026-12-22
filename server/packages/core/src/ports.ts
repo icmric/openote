@@ -131,6 +131,8 @@ export interface BackupStatus {
   at: number;
   bytes?: number;
   error?: string;
+  /** What opening the backup straight after it was made found (the person's own backup key is not tested). */
+  check?: { ok: boolean; databases: number; files: number; error?: string };
 }
 
 /** The host's nightly backups, as the Organisation window sees them. */
@@ -143,6 +145,14 @@ export interface Backups {
   key(): Promise<{ set: boolean; at?: number }>;
   /** Makes a new backup key, locks backups made from now on with it, and returns it to be shown once. */
   makeKey(): Promise<string>;
+  /** The backups there are, newest first. */
+  list(): Promise<{ name: string; at: number; encrypted: boolean }[]>;
+  /**
+   * Opens a backup and checks it, then arranges for it to replace everything when the server restarts
+   * (the data it replaces is kept aside, not deleted). `restarting` says whether the host restarts by
+   * itself; if not, the admin restarts it.
+   */
+  restore(name: string, key?: string): Promise<{ ok: true; restarting: boolean } | { ok: false; problem: 'key' | 'backup'; message: string }>;
 }
 
 /** What the front (the stateless request handler) is given. */

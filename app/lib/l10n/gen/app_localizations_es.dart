@@ -7861,6 +7861,41 @@ class LEs extends L {
   String get serverArchiveErrShort => 'Este archivo termina demasiado pronto. Elige el archivo completo.';
 
   @override
+  String get serverBackupRestoreTitle => 'Restaurar una copia';
+
+  @override
+  String get serverBackupRestoreBody => 'Esto reemplaza todo en este servidor con la copia que elijas: personas, cuadernos y archivos. Lo que haya cambiado desde entonces desaparece del servidor, y los dispositivos envían de nuevo sus propias copias. Lo que hay ahora se conserva aparte en el disco del servidor, no se borra.';
+
+  @override
+  String get serverBackupRestoreKey => 'Clave de copias';
+
+  @override
+  String serverBackupRestoreType(String name) {
+    return 'Escribe $name para confirmar';
+  }
+
+  @override
+  String get serverBackupRestoreStarted => 'Restaurando. El servidor se reinicia en un momento; inicia sesión de nuevo si se pide.';
+
+  @override
+  String get serverBackupRestoreManual => 'La copia está lista. Reinicia el servidor para terminar de restaurar.';
+
+  @override
+  String get serverBackupRestoreErrName => 'Esa copia no se puede usar. Elige otra.';
+
+  @override
+  String get serverBackupRestoreErrKey => 'Esa clave no abre esta copia.';
+
+  @override
+  String get serverBackupLocked => 'bloqueada';
+
+  @override
+  String get serverBackupChecked => 'Abierta y comprobada tras hacerla. Tu clave de copias no se prueba aquí.';
+
+  @override
+  String get serverBackupCheckFailed => 'Abierta tras hacerla, y se encontró un problema. Haz otra copia ahora.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Instalando la versión $version. Los blocs se vuelven a conectar solos cuando termina.';
   }

@@ -7895,6 +7895,41 @@ class LFr extends L {
   String get serverArchiveErrShort => 'Cette archive s’arrête trop tôt. Choisis le fichier complet.';
 
   @override
+  String get serverBackupRestoreTitle => 'Restaurer une sauvegarde';
+
+  @override
+  String get serverBackupRestoreBody => 'Cela remplace tout sur ce serveur par la sauvegarde choisie : personnes, carnets et fichiers. Ce qui a changé depuis disparaît du serveur, et les appareils renvoient leurs propres copies. Ce qui s’y trouve maintenant est conservé à part sur le disque du serveur, pas supprimé.';
+
+  @override
+  String get serverBackupRestoreKey => 'Clé de sauvegarde';
+
+  @override
+  String serverBackupRestoreType(String name) {
+    return 'Saisis $name pour confirmer';
+  }
+
+  @override
+  String get serverBackupRestoreStarted => 'Restauration en cours. Le serveur redémarre dans un instant, puis reconnecte-toi si besoin.';
+
+  @override
+  String get serverBackupRestoreManual => 'La sauvegarde est prête. Redémarre le serveur pour terminer la restauration.';
+
+  @override
+  String get serverBackupRestoreErrName => 'Cette sauvegarde est inutilisable. Choisis-en une autre.';
+
+  @override
+  String get serverBackupRestoreErrKey => 'Cette clé n’ouvre pas cette sauvegarde.';
+
+  @override
+  String get serverBackupLocked => 'verrouillée';
+
+  @override
+  String get serverBackupChecked => 'Ouverte et vérifiée après sa création. Ta clé de sauvegarde n’est pas testée ici.';
+
+  @override
+  String get serverBackupCheckFailed => 'Ouverte après sa création, un problème a été trouvé. Refais une sauvegarde maintenant.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installation de la version $version. Les blocs-notes se reconnectent seuls ensuite.';
   }

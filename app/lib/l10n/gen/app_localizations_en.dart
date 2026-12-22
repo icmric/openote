@@ -7794,6 +7794,41 @@ class LEn extends L {
   String get serverArchiveErrShort => 'This archive ends too soon. Choose the whole file.';
 
   @override
+  String get serverBackupRestoreTitle => 'Restore a backup';
+
+  @override
+  String get serverBackupRestoreBody => 'This replaces everything on this server with the backup you choose: people, notebooks and files. Anything changed since then is gone from the server, and devices send their own copies again. What is here now is kept aside on the server’s disk, not deleted.';
+
+  @override
+  String get serverBackupRestoreKey => 'Backup key';
+
+  @override
+  String serverBackupRestoreType(String name) {
+    return 'Type $name to confirm';
+  }
+
+  @override
+  String get serverBackupRestoreStarted => 'Restoring. The server restarts in a moment, then sign in again if asked.';
+
+  @override
+  String get serverBackupRestoreManual => 'The backup is ready. Restart the server to finish restoring.';
+
+  @override
+  String get serverBackupRestoreErrName => 'That backup can’t be used. Choose another.';
+
+  @override
+  String get serverBackupRestoreErrKey => 'That backup key does not open this backup.';
+
+  @override
+  String get serverBackupLocked => 'locked';
+
+  @override
+  String get serverBackupChecked => 'Opened and checked after it was made. Your backup key isn’t tested here.';
+
+  @override
+  String get serverBackupCheckFailed => 'Opened after it was made, and found a problem. Back up again now.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
   }

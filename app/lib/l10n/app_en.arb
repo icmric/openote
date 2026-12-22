@@ -10177,6 +10177,53 @@
   "@serverArchiveErrShort": {
     "description": "Archive: the file ends before the last page."
   },
+  "serverBackupRestoreTitle": "Restore a backup",
+  "@serverBackupRestoreTitle": {
+    "description": "Restore a backup window: title."
+  },
+  "serverBackupRestoreBody": "This replaces everything on this server with the backup you choose: people, notebooks and files. Anything changed since then is gone from the server, and devices send their own copies again. What is here now is kept aside on the server’s disk, not deleted.",
+  "@serverBackupRestoreBody": {
+    "description": "Restore a backup window: what will be replaced, said before anything happens."
+  },
+  "serverBackupRestoreKey": "Backup key",
+  "@serverBackupRestoreKey": {
+    "description": "Restore a backup window: label of the backup key field, shown for a locked backup."
+  },
+  "serverBackupRestoreType": "Type {name} to confirm",
+  "@serverBackupRestoreType": {
+    "description": "Restore a backup window: asks for the server name to be typed.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Riverside High School"}
+    }
+  },
+  "serverBackupRestoreStarted": "Restoring. The server restarts in a moment, then sign in again if asked.",
+  "@serverBackupRestoreStarted": {
+    "description": "Restore a backup window: the server is restarting to finish."
+  },
+  "serverBackupRestoreManual": "The backup is ready. Restart the server to finish restoring.",
+  "@serverBackupRestoreManual": {
+    "description": "Restore a backup window: the backup is ready; the server must be restarted by hand."
+  },
+  "serverBackupRestoreErrName": "That backup can’t be used. Choose another.",
+  "@serverBackupRestoreErrName": {
+    "description": "Restore a backup window: that backup cannot be used."
+  },
+  "serverBackupRestoreErrKey": "That backup key does not open this backup.",
+  "@serverBackupRestoreErrKey": {
+    "description": "Restore a backup window: the backup key does not open the backup."
+  },
+  "serverBackupLocked": "locked",
+  "@serverBackupLocked": {
+    "description": "Restore a backup window: a backup row that is locked with a key."
+  },
+  "serverBackupChecked": "Opened and checked after it was made. Your backup key isn’t tested here.",
+  "@serverBackupChecked": {
+    "description": "Server window: the backup was opened and checked after it was made; the key is not tested here."
+  },
+  "serverBackupCheckFailed": "Opened after it was made, and found a problem. Back up again now.",
+  "@serverBackupCheckFailed": {
+    "description": "Server window: opening the backup after it was made found a problem."
+  },
   "serverUpdatesInstalling": "Installing version {version}. Notebooks reconnect by themselves when it’s done.",
   "@serverUpdatesInstalling": {
     "description": "Server updates: the server is installing a version now.",

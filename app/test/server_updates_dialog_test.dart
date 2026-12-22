@@ -177,12 +177,13 @@ void main() {
       'supported': true,
       'time': '02:00',
       'keep': 14,
-      'last': {'ok': true, 'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch, 'bytes': 5 * 1024 * 1024},
+      'last': {'ok': true, 'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch, 'bytes': 5 * 1024 * 1024, 'check': {'ok': true, 'databases': 3, 'files': 2}},
     };
     await open(tester);
     l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
     expect(find.text(l.serverBackupsHeading), findsOneWidget);
     expect(find.textContaining(l.serverBackupKept(14)), findsOneWidget);
+    expect(find.text(l.serverBackupChecked), findsOneWidget);
     backups = {
       'supported': true,
       'time': '02:00',
@@ -227,6 +228,35 @@ void main() {
     expect(find.text(l.serverArchiveHeading), findsOneWidget);
     expect(find.text(l.serverArchiveBody), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, l.serverArchiveSave), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('restoring a backup says what is replaced and waits for the typed name and the key', (tester) async {
+    backups = {
+      'supported': true,
+      'time': '02:00',
+      'keep': 14,
+      'last': null,
+      'key': {'set': true},
+      'list': [
+        {'name': 'nightly-20261222-020000', 'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch, 'encrypted': true}
+      ],
+    };
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverRestoreButton));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverBackupRestoreBody), findsOneWidget);
+    final go = find.widgetWithText(FilledButton, l.serverRestoreButton);
+    expect(tester.widget<FilledButton>(go).onPressed, isNull);
+    await tester.enterText(find.widgetWithText(TextField, l.serverBackupRestoreKey), 'K7QM-2XHP-RT9D-WNB4-C6VY-3JFA');
+    await tester.enterText(find.widgetWithText(TextField, l.serverBackupRestoreType('Riverside High School')), 'Riverside High School');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(go).onPressed, isNotNull);
+    await tester.tap(go);
+    await tester.pumpAndSettle();
+    expect(backupCalls.last, 'POST /api/v1/org/backups/restore');
+    expect(find.text(l.serverBackupRestoreManual), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

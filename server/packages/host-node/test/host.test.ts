@@ -12,7 +12,7 @@ import { NodeSql } from '../src/sql.js';
 import { BadId, actorFile, alarmsFile, blobFile, secretsFile } from '../src/paths.js';
 import { IDLE_MS } from '../src/actors.js';
 import { loadSecrets, setupLine } from '../src/server.js';
-import { backupsFor, listBackups, restore } from '../src/backup.js';
+import { applyPendingRestore, backupsFor, listBackups, restore } from '../src/backup.js';
 import { fetcher, freePort, socketOf, startHost, tempData, TEST_ENV, type NodeHost } from './support.js';
 
 const body = async (r: Response) => (await r.json()) as Record<string, any>;
@@ -250,5 +250,43 @@ describe('Node host: HTTP', () => {
     expect(all.batches.map((b) => new TextDecoder().decode(b.body))).toEqual(['{"op":"kept-in-backup"}\n']);
     expect(all.welcome.epoch).toBeTruthy();
     expect(second.origin).toBe(first.origin);
+  });
+
+  it('restores a backup from the Organisation window: checked first, swapped in at the next start, the old data kept aside', async () => {
+    const port = await freePort();
+    const opts = { listen: { port, host: '127.0.0.1' }, address: `http://127.0.0.1:${port}` };
+    const data = tempData();
+    const first = await startHost({ ...opts, backups: backupsFor(data) }, data);
+    const a = await setUp(first);
+    const mine = a.mine;
+    await a.push(mine, new TextEncoder().encode('{"op":"before"}\n'), { firstSeq: 1 });
+    const key = (await body(await a.req('POST', '/api/v1/org/backups/key', {}))).key as string;
+    await a.req('POST', '/api/v1/org/backups/now', {});
+    await a.push(mine, new TextEncoder().encode('{"op":"after"}\n'), { firstSeq: 2 });
+    const listed = await body(await a.req('GET', '/api/v1/org/backups'));
+    expect(listed.list).toHaveLength(1);
+    const name = listed.list[0].name as string;
+    expect(listed.list[0].encrypted).toBe(true);
+
+    // Nothing happens without the typed name, or with the wrong key.
+    expect((await a.req('POST', '/api/v1/org/backups/restore', { name, key, confirm: 'Someone else' })).status).toBe(403);
+    const wrong = await a.req('POST', '/api/v1/org/backups/restore', { name, key: 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA', confirm: 'Eric notebooks' });
+    expect(wrong.status).toBe(400);
+    expect((await wrong.json()).field).toBe('key');
+    expect((await a.req('POST', '/api/v1/org/backups/restore', { name: '../../etc', key, confirm: 'Eric notebooks' })).status).toBe(400);
+    expect(fs.existsSync(path.join(data, 'backups', 'restore-pending.json'))).toBe(false);
+
+    const ok = await a.req('POST', '/api/v1/org/backups/restore', { name, key, confirm: 'Eric notebooks' });
+    expect(ok.status).toBe(202);
+    expect((await ok.json()).restarting).toBe(false);
+    await first.stop();
+
+    applyPendingRestore(data, { event() {} });
+    expect(fs.existsSync(path.join(data, 'backups', 'restore-pending.json'))).toBe(false);
+    expect(fs.readdirSync(path.join(data, 'backups')).some((n) => n.startsWith('replaced-'))).toBe(true);
+    const second = track(await startHost(opts, data));
+    (a as unknown as { fetchFn: unknown }).fetchFn = second.fetch;
+    expect((await a.signIn().catch(() => a.signIn())).status).toBe(200);
+    expect((await a.readAll(mine)).batches.map((b) => new TextDecoder().decode(b.body))).toEqual(['{"op":"before"}\n']);
   });
 });

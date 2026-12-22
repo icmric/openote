@@ -12017,6 +12017,72 @@ abstract class L {
   /// **'This archive ends too soon. Choose the whole file.'**
   String get serverArchiveErrShort;
 
+  /// Restore a backup window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get serverBackupRestoreTitle;
+
+  /// Restore a backup window: what will be replaced, said before anything happens.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces everything on this server with the backup you choose: people, notebooks and files. Anything changed since then is gone from the server, and devices send their own copies again. What is here now is kept aside on the server’s disk, not deleted.'**
+  String get serverBackupRestoreBody;
+
+  /// Restore a backup window: label of the backup key field, shown for a locked backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup key'**
+  String get serverBackupRestoreKey;
+
+  /// Restore a backup window: asks for the server name to be typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {name} to confirm'**
+  String serverBackupRestoreType(String name);
+
+  /// Restore a backup window: the server is restarting to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring. The server restarts in a moment, then sign in again if asked.'**
+  String get serverBackupRestoreStarted;
+
+  /// Restore a backup window: the backup is ready; the server must be restarted by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is ready. Restart the server to finish restoring.'**
+  String get serverBackupRestoreManual;
+
+  /// Restore a backup window: that backup cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'That backup can’t be used. Choose another.'**
+  String get serverBackupRestoreErrName;
+
+  /// Restore a backup window: the backup key does not open the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'That backup key does not open this backup.'**
+  String get serverBackupRestoreErrKey;
+
+  /// Restore a backup window: a backup row that is locked with a key.
+  ///
+  /// In en, this message translates to:
+  /// **'locked'**
+  String get serverBackupLocked;
+
+  /// Server window: the backup was opened and checked after it was made; the key is not tested here.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened and checked after it was made. Your backup key isn’t tested here.'**
+  String get serverBackupChecked;
+
+  /// Server window: opening the backup after it was made found a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened after it was made, and found a problem. Back up again now.'**
+  String get serverBackupCheckFailed;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

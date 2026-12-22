@@ -7874,6 +7874,41 @@ class LIt extends L {
   String get serverArchiveErrShort => 'Questo archivio finisce troppo presto. Scegli il file completo.';
 
   @override
+  String get serverBackupRestoreTitle => 'Ripristina un backup';
+
+  @override
+  String get serverBackupRestoreBody => 'Questo sostituisce tutto su questo server con il backup scelto: persone, quaderni e file. Ciò che è cambiato da allora sparisce dal server, e i dispositivi inviano di nuovo le proprie copie. Quello che c’è ora viene messo da parte sul disco del server, non eliminato.';
+
+  @override
+  String get serverBackupRestoreKey => 'Chiave dei backup';
+
+  @override
+  String serverBackupRestoreType(String name) {
+    return 'Digita $name per confermare';
+  }
+
+  @override
+  String get serverBackupRestoreStarted => 'Ripristino in corso. Il server si riavvia tra un momento, poi accedi di nuovo se richiesto.';
+
+  @override
+  String get serverBackupRestoreManual => 'Il backup è pronto. Riavvia il server per completare il ripristino.';
+
+  @override
+  String get serverBackupRestoreErrName => 'Questo backup non è utilizzabile. Scegline un altro.';
+
+  @override
+  String get serverBackupRestoreErrKey => 'Questa chiave non apre questo backup.';
+
+  @override
+  String get serverBackupLocked => 'bloccato';
+
+  @override
+  String get serverBackupChecked => 'Aperto e controllato dopo la creazione. La tua chiave dei backup non viene provata qui.';
+
+  @override
+  String get serverBackupCheckFailed => 'Aperto dopo la creazione, con un problema. Esegui di nuovo il backup ora.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installazione della versione $version. I blocchi appunti si riconnettono da soli al termine.';
   }

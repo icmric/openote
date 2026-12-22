@@ -309,8 +309,27 @@ export function backupSettings(data: string, env: Record<string, string | undefi
 }
 
 /** The host's backups, as the core's Organisation window asks for them. */
-export function backupsFor(data: string, env: Record<string, string | undefined> = {}): Backups {
+export function backupsFor(data: string, env: Record<string, string | undefined> = {}, restartToRestore: () => boolean = () => false): Backups {
   return {
+    list: async () =>
+      listBackups(data).map((name) => {
+        let at = 0;
+        try {
+          at = (JSON.parse(fs.readFileSync(path.join(backupDir(data, name), 'backup.json'), 'utf8')) as { at: number }).at;
+        } catch {
+          // A backup folder without its note is not offered.
+        }
+        return { name, at, encrypted: isEncrypted(backupDir(data, name)) };
+      }).filter((b) => b.at > 0),
+    restore: async (name, key) => {
+      if (!NAME.test(name)) return { ok: false, problem: 'backup', message: 'There is no such backup.' };
+      try {
+        requestRestore(data, name, key);
+      } catch (e) {
+        return { ok: false, problem: e instanceof WrongKey ? 'key' : 'backup', message: e instanceof Error ? e.message : String(e) };
+      }
+      return { ok: true, restarting: restartToRestore() };
+    },
     last: async () => lastBackup(data),
     now: async () => backUpNow(data, Date.now(), backupSettings(data, env).keep),
     key: async () => keyState(data),
@@ -362,6 +381,17 @@ function backupDir(data: string, name: string): string {
  * before anything is touched.
  */
 export function restore(data: string, name: string, key?: string, now = Date.now()): { replaced: string } {
+  return swapIn(data, stageRestore(data, name, key, now), now);
+}
+
+interface Staged {
+  dir: string;
+  /** The data key of a locked backup, kept so the restored server locks its backups for the same key. */
+  lock: { dk: string; pub: string; wrapped: BackupKeyFile['wrapped'] } | null;
+}
+
+/** Opens a backup into a side folder and checks it, touching nothing that is running. */
+function stageRestore(data: string, name: string, key: string | undefined, now: number): Staged {
   const from = backupDir(data, name);
   if (!fs.existsSync(path.join(from, 'backup.json'))) throw new Error(`There is no complete backup at ${from}.`);
   let dk: Buffer | null = null;
@@ -399,6 +429,12 @@ export function restore(data: string, name: string, key?: string, now = Date.now
     fs.rmSync(staged, { recursive: true, force: true });
     throw e;
   }
+  return { dir: staged, lock: dk && lock ? { dk: dk.toString('base64'), pub: lock.pub, wrapped: lock.wrapped } : null };
+}
+
+/** Puts a staged restore in place of what is there, which is moved aside, never deleted. */
+function swapIn(data: string, st: Staged, now: number): { replaced: string } {
+  const staged = st.dir;
   const aside = path.join(backupsDir(data), `replaced-${stamp(now)}`);
   fs.mkdirSync(aside, { recursive: true, mode: 0o700 });
   for (const item of ['org', 'notebooks', 'files', 'alarms.sqlite', 'alarms.sqlite-wal', 'alarms.sqlite-shm']) {
@@ -416,7 +452,37 @@ export function restore(data: string, name: string, key?: string, now = Date.now
     fs.renameSync(path.join(staged, 'secrets.json'), secretsFile(data));
   }
   // A locked backup carries its data key: the restored server keeps locking its backups for the same key.
-  if (dk && lock) writeKeyFile(data, { format: 1, dk: dk.toString('base64'), pub: lock.pub, wrapped: lock.wrapped, createdAt: now });
+  if (st.lock) writeKeyFile(data, { format: 1, dk: st.lock.dk, pub: st.lock.pub, wrapped: st.lock.wrapped, createdAt: now });
   fs.rmSync(staged, { recursive: true, force: true });
   return { replaced: aside };
+}
+
+const pendingFile = (data: string) => path.join(backupsDir(data), 'restore-pending.json');
+
+/**
+ * Restoring from the Organisation window: the backup is opened and checked into a side folder while
+ * the server runs, and a note says to swap it in. The swap itself happens when the server next starts
+ * (`applyPendingRestore`), before anything is opened, because a running server holds its databases.
+ */
+export function requestRestore(data: string, name: string, key: string | undefined, now = Date.now()): void {
+  const st = stageRestore(data, name, key, now);
+  fs.writeFileSync(pendingFile(data), JSON.stringify({ format: 1, name, staged: path.basename(st.dir), lock: st.lock, at: now }), { mode: 0o600 });
+}
+
+/** At start-up, before anything is opened: swaps in a restore the Organisation window asked for. */
+export function applyPendingRestore(data: string, log: Log, now = Date.now()): void {
+  const f = pendingFile(data);
+  if (!fs.existsSync(f)) return;
+  try {
+    const p = JSON.parse(fs.readFileSync(f, 'utf8')) as { name: string; staged: string; lock: Staged['lock'] };
+    const dir = path.join(backupsDir(data), path.basename(p.staged));
+    if (!fs.existsSync(dir)) throw new Error('the opened backup is gone');
+    const r = swapIn(data, { dir, lock: p.lock }, now);
+    log.event('backup.restored', { name: p.name, replaced: r.replaced });
+  } catch (e) {
+    log.event('backup.restore-failed', { error: String(e) });
+  } finally {
+    // Never twice: a restore that failed is tried again by asking again.
+    fs.rmSync(f, { force: true });
+  }
 }

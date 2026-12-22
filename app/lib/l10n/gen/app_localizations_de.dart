@@ -7886,6 +7886,41 @@ class LDe extends L {
   String get serverArchiveErrShort => 'Dieses Archiv endet zu früh. Wähle die ganze Datei.';
 
   @override
+  String get serverBackupRestoreTitle => 'Sicherung wiederherstellen';
+
+  @override
+  String get serverBackupRestoreBody => 'Damit wird alles auf diesem Server durch die gewählte Sicherung ersetzt: Personen, Notizbücher und Dateien. Was sich seitdem geändert hat, fehlt auf dem Server, und die Geräte senden ihre eigenen Kopien erneut. Der jetzige Stand bleibt auf dem Datenträger des Servers erhalten und wird nicht gelöscht.';
+
+  @override
+  String get serverBackupRestoreKey => 'Sicherungsschlüssel';
+
+  @override
+  String serverBackupRestoreType(String name) {
+    return 'Gib zur Bestätigung $name ein';
+  }
+
+  @override
+  String get serverBackupRestoreStarted => 'Wird wiederhergestellt. Der Server startet gleich neu, melde dich dann bei Bedarf wieder an.';
+
+  @override
+  String get serverBackupRestoreManual => 'Die Sicherung ist bereit. Starte den Server neu, um die Wiederherstellung abzuschließen.';
+
+  @override
+  String get serverBackupRestoreErrName => 'Diese Sicherung kann nicht verwendet werden. Wähle eine andere.';
+
+  @override
+  String get serverBackupRestoreErrKey => 'Dieser Sicherungsschlüssel öffnet die Sicherung nicht.';
+
+  @override
+  String get serverBackupLocked => 'gesperrt';
+
+  @override
+  String get serverBackupChecked => 'Nach dem Erstellen geöffnet und geprüft. Dein Sicherungsschlüssel wird hier nicht getestet.';
+
+  @override
+  String get serverBackupCheckFailed => 'Nach dem Erstellen geöffnet, dabei wurde ein Problem gefunden. Sichere jetzt erneut.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
   }
