@@ -71,6 +71,9 @@ class OnoteText {
   /// A path for tests to force (a library built outside the usual places).
   static String? overridePath;
 
+  /// True in a shipped (release) build, false when running from a checkout or under test.
+  static const bool _isRelease = bool.fromEnvironment('dart.vm.product');
+
   static String get _libName {
     if (Platform.isWindows) return 'onote_text.dll';
     if (Platform.isMacOS) return 'libonote_text.dylib';
@@ -83,9 +86,13 @@ class OnoteText {
       if (forced != null) forced,
       // Where a packaged build bundles it.
       p.join(p.dirname(Platform.resolvedExecutable), _libName),
-      // A developer build, run from `app/` or from the repository root.
-      p.join('..', 'rust', 'onote_text', 'target', 'release', _libName),
-      p.join('rust', 'onote_text', 'target', 'release', _libName),
+      // A developer build, run from `app/` or from the repository root. Never in a
+      // shipped build: those paths start from the current folder, which may be
+      // one somebody else made (a notebook opened from a download).
+      if (!_isRelease) ...[
+        p.join('..', 'rust', 'onote_text', 'target', 'release', _libName),
+        p.join('rust', 'onote_text', 'target', 'release', _libName),
+      ],
     ];
     // The newest wins, so a rebuild is picked up without a copy (the same
     // stale-library trap onote_core's loader documents).
