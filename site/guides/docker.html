@@ -62,9 +62,9 @@ docker compose up -d --build</code></pre>
 <p>To back up right now, and to see the copies there are:</p>
 <pre><code>docker compose exec openote node /app/openote-server.mjs backup
 docker compose run --rm openote node /app/openote-server.mjs restore</code></pre>
-<p>To put one back, stop the server, name the copy and give the backup key, and start it again. You can also restore from the same window in Openote.</p>
+<p>To put one back, stop the server, name the copy, and start it again. Set the backup key first with <code>read -rs OPENOTE_BACKUP_KEY; export OPENOTE_BACKUP_KEY</code> and add <code>-e OPENOTE_BACKUP_KEY</code> after <code>run --rm</code>, so it isn’t saved in your shell’s history. You can also restore from the same window in Openote.</p>
 <pre><code>docker compose stop openote
-docker compose run --rm openote node /app/openote-server.mjs restore nightly-20261222-020000 YOUR-BACKUP-KEY
+docker compose run --rm openote node /app/openote-server.mjs restore nightly-20261222-020000
 docker compose start openote</code></pre>
 <p>What was there before is kept in <code>backups/replaced-…</code>. A wrong key or damaged file stops it before anything is changed. Devices send again anything the restored copy was missing, so their notes aren’t lost.</p>
 <h2>If something goes wrong</h2>
