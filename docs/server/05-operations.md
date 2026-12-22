@@ -157,13 +157,37 @@ not hold a separate copy.
 - The school's own backup copies `/data/backups/` off the machine. The guide says this is the step
   that matters.
 
-**Built so far (22 Dec 2026):** the nightly copy of every database, the files, the secrets and the
-alarms index into `/data/backups/nightly-<date>-<time>/`, kept `OPENOTE_BACKUP_KEEP` (14) nights,
-at `OPENOTE_BACKUP_TIME` (02:00, `off` to stop); `last.json` says how the last try went; and
-`openote-server restore <name>` (server stopped) puts one back, moves what was there to
-`backups/replaced-<time>`, and gives every notebook a new epoch. `openote-server backup` makes one now.
-Not built yet: encrypting the backups with a key shown once, the Organisation window's backup line,
-and reading the time and number kept from the organisation's settings.
+**Built (22 Dec 2026):**
+
+- **Nightly copy** of every database, the files, the secrets and the alarms index into
+  `/data/backups/nightly-<date>-<time>/`, at the time and for the number of nights the organisation's
+  settings give (`backup.time`, `backup.keep`, changed through `PATCH /api/v1/org/settings`; the
+  environment variables `OPENOTE_BACKUP_TIME` and `OPENOTE_BACKUP_KEEP` are only the first values,
+  and `OPENOTE_BACKUP_TIME=off` turns backups off). Files already held by last night's backup are
+  hard-linked, not copied again. A failed night is written to `backups/last.json` and shown.
+- **Locked with a key.** An admin makes a backup key (`POST /api/v1/org/backups/key`, board B8): 24
+  letters and numbers, shown once. Only its public half is kept, so the server locks every backup
+  without being able to open one. Each backup folder holds `key.json` (a random data key, wrapped
+  to the key) and every file is encrypted with its own sub-key in 64 KiB authenticated chunks, so a
+  changed, reordered or cut-short file is refused. The data key itself stays in `/data/backup-key.json`,
+  never in the backups folder. Until a key is made, backups are written unlocked and the window says so.
+- **Admin routes:** `GET /api/v1/org/backups` (time, nights kept, last try, whether a key is set),
+  `POST /api/v1/org/backups/now`, `POST /api/v1/org/backups/key`.
+- **Restoring, on the same server or a new one.** Stop the server, then
+  `openote-server restore <name> [backup key]` (the key can also be in `OPENOTE_BACKUP_KEY`). With no
+  name it lists the backups. For a server that is gone, copy one `nightly-…` folder to the new
+  machine, anywhere, and give its path instead of a name. The backup is opened into a side folder
+  first and every database is checked, so a wrong key or a damaged file stops it before anything is
+  touched; then what was there moves to `backups/replaced-<time>`, the backup goes into place, every
+  notebook gets a new epoch, and the data key comes with it so the new server keeps locking its
+  backups for the same key. Apps send again whatever the backup was missing.
+- **Power cuts.** SQLite now commits with `synchronous=FULL` (a commit is a batch of one device's
+  edits, a few a second at most), so what a device was told is safe is on the disk. A slow disk can
+  set `OPENOTE_DURABILITY=normal`, which risks the last moments before a power cut. Uploaded files
+  were already synced to disk before their answer. Cloudflare's storage is already durable.
+
+Not built yet: restoring from the Organisation window itself (one button), and a check that opens
+last night's backup to prove it can be restored.
 
 **Restoring is safe because every device has its own copy.** A restored server is behind the devices.
 Each restore (and each fresh import, §8) gives the server a new **epoch** id; an app that meets a new

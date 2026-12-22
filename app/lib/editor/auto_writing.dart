@@ -57,6 +57,12 @@ class AutoFix {
   /// Where the word starts.
   final int start;
 
+  /// Only a capital letter was added (a sentence start, or a lone `i`), and
+  /// nothing else: the fix the "Capitalise sentences" switch controls.
+  bool get isCapital =>
+      replacement != original &&
+      replacement.toLowerCase() == original.toLowerCase();
+
   /// The value as it was before the fix: the typed word and its boundary
   /// character, caret after it. Backspace restores this.
   final TextEditingValue before;

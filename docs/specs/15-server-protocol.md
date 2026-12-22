@@ -244,6 +244,29 @@ Errors: `code_closed`, `member_id_invalid`, `member_id_taken`, `already_member`,
 - `DELETE /api/v1/join/<id>` (signed) withdraws.
 - On `approved` the client signs in (§4.2, §4.3). Pending requests expire after 14 days.
 
+### 5.4 Sign in with Google or Microsoft
+
+An organisation may connect Google or Microsoft (OpenID Connect, authorisation code with PKCE and a
+nonce, RS256 id_tokens). The server is the relying party; its redirect address is `/auth/callback`.
+Details and what is stored: `docs/server/22-sign-in-with-google-and-microsoft.md`.
+
+| Route | Auth | Answer |
+|---|---|---|
+| `GET /api/v1/signin/options` | open | `{provider: "google"\|"microsoft"\|null, required}` |
+| `POST /api/v1/signin/start` | signed, by the new device's key (in the body, as for join, plus the app's loopback `port`) | `signinStart`: `{id, url, expires}`; open `url` in a browser |
+| `GET /api/v1/signin/:id[?secret=]` | signed, by the same device; `done` is only answered when `secret` is the one the device's own browser was sent (loopback), else `waiting` | `signinPoll`: `waiting`, `done` (with a one-use device `code` once, and `as`), or `failed` with `reason` |
+| `GET /auth/callback` | open | the browser's return from the provider; shows which device and account, with *Let it in* / *Cancel* |
+| `POST /auth/confirm` | open (form) | the person's answer; only `allow` lets the device in, and the browser is sent to `http://127.0.0.1:<port>/signin?secret=…` |
+| `GET /auth/done` | open | the "signed in" page the app passes the browser on to |
+
+Management (session and signed): `GET/PUT/DELETE /api/v1/org/sign-in` (PUT and DELETE admin only; the
+client secret is never returned), `POST /api/v1/me/sign-in/link` (starts linking the caller's own
+account; asked about with `GET /api/v1/signin/:id`), `DELETE /api/v1/me/sign-in/:provider`.
+
+`failed` reasons: `no_account`, `wrong_domain`, `not_verified`, `taken`, `expired`, `provider`,
+`cancelled`. When sign-in is required, joining as a new person with a plain code answers `403
+forbidden` with `reason: "sign_in_required"`.
+
 ## 6. The live connection
 
 ### 6.1 Frames

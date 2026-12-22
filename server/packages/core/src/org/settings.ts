@@ -29,7 +29,8 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   'personal.membersMayShare': { school: false, business: true, personal: true },
   'links.allowed': { school: false, business: true, personal: true },
   'ai.allowedByDefault': { school: true, business: true, personal: true },
-  'storage.limit.member': { school: 1 * GB, business: 5 * GB, personal: null },
+  // Just me: 5 GB for each person the owner shares with (owner, 22 Dec 2026). The owner is a lead, so unlimited.
+  'storage.limit.member': { school: 1 * GB, business: 5 * GB, personal: 5 * GB },
   'storage.limit.lead': { school: 10 * GB, business: 10 * GB, personal: null },
   'storage.maxFile': { school: 200_000_000, business: 200_000_000, personal: 200_000_000 },
   'retention.deletedDays': { school: 7, business: 7, personal: 7 },
@@ -57,7 +58,12 @@ export function putSetting(sql: Sql, key: string, value: Value, by: string | nul
  * Others have their own routes and rules (updates: `/api/v1/org/updates`, which confirms turning
  * them off), or are not offered yet. */
 export const EDITABLE: Record<string, (v: unknown) => boolean> = {
+  // Bytes, at least 1 MB. A person already over a lower limit loses nothing: only new writing is refused.
+  'storage.limit.member': (v) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1_000_000,
   'personal.othersMayAdd': (v) => typeof v === 'boolean',
   // Lowering it signs nobody out: it applies from the next device that joins.
   'devices.max': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 20,
+  // Docker's nightly backup (05 §5): when, and how many nights are kept.
+  'backup.time': (v) => typeof v === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
+  'backup.keep': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 365,
 };

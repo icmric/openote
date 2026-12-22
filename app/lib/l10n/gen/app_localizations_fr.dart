@@ -5590,6 +5590,9 @@ class LFr extends L {
   String get kmCase => 'Sélection en MAJUSCULES. Encore pour minuscules';
 
   @override
+  String get menuChangeCase => 'Majuscules/minuscules';
+
+  @override
   String kmTagLine(String tags) {
     return 'Étiqueter la ligne : $tags';
   }
@@ -7769,6 +7772,73 @@ class LFr extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Sauvegardes';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Chaque nuit à $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Conserve les $keep dernières nuits',
+      one: 'Conserve la dernière nuit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Dernière sauvegarde réussie : $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'La dernière sauvegarde ne s’est pas terminée ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'Aucune sauvegarde n’a encore été faite';
+
+  @override
+  String get serverBackupNow => 'Sauvegarder maintenant';
+
+  @override
+  String get serverBackupKeyTitle => 'Enregistre ta clé de sauvegarde';
+
+  @override
+  String get serverBackupKeyBody =>
+      'Les sauvegardes sont verrouillées par cette clé : un dossier de sauvegarde copié est donc illisible seul. Tu en auras besoin pour restaurer. Openote ne peut pas l’afficher de nouveau.';
+
+  @override
+  String get serverBackupKeyWarn =>
+      'Garde-la ailleurs que sur ce serveur. Sans elle, les sauvegardes ne peuvent pas être restaurées.';
+
+  @override
+  String get serverBackupKeySaved => 'J’ai enregistré la clé';
+
+  @override
+  String get serverBackupKeyRow => 'Clé de sauvegarde';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Créée le $date. Nécessaire pour restaurer';
+  }
+
+  @override
+  String get serverBackupKeyNone =>
+      'Les sauvegardes ne sont pas encore verrouillées';
+
+  @override
+  String get serverBackupKeyMake => 'Créer une clé';
+
+  @override
+  String get serverBackupKeyNew => 'Créer une nouvelle clé';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installation de la version $version. Les blocs-notes se reconnectent seuls ensuite.';
   }
@@ -8041,4 +8111,156 @@ class LFr extends L {
   @override
   String get cfErrNewer =>
       'Ce serveur a déjà une version plus récente que celle de cette app, donc rien n’a changé. Mets à jour Openote, puis réessaie.';
+
+  @override
+  String get serverSignInGoogle => 'Se connecter avec Google';
+
+  @override
+  String get serverSignInMicrosoft => 'Se connecter avec Microsoft';
+
+  @override
+  String get serverSignInTitle => 'Connexion';
+
+  @override
+  String get serverSignInBody =>
+      'Terminez la connexion dans votre navigateur. Revenez ensuite dans Openote.';
+
+  @override
+  String get serverSignInAgain => 'Rouvrir le navigateur';
+
+  @override
+  String get serverSignInOffered =>
+      'Ce serveur permet aussi de se connecter avec un compte.';
+
+  @override
+  String get serverErrSignInRequired =>
+      'Ce serveur demande de se connecter d’abord avec Google ou Microsoft.';
+
+  @override
+  String get serverSignInWrongDomain => 'Ce serveur n’accepte pas ce compte.';
+
+  @override
+  String get serverSignInNoAccount =>
+      'Ce serveur ne connaît pas ce compte. Demandez à un administrateur de vous laisser entrer.';
+
+  @override
+  String get serverSignInNotVerified =>
+      'L’adresse e-mail de ce compte n’est pas vérifiée.';
+
+  @override
+  String get serverSignInTaken =>
+      'Ce compte est déjà lié à quelqu’un d’autre ici.';
+
+  @override
+  String get serverSignInCancelled => 'La connexion a été annulée.';
+
+  @override
+  String get serverSignInExpired =>
+      'La connexion a pris trop de temps. Réessayez.';
+
+  @override
+  String get serverSignInProviderError =>
+      'Google ou Microsoft n’a pas répondu correctement. Réessayez.';
+
+  @override
+  String get serverSignInButton => 'Connexion par compte';
+
+  @override
+  String get serverSignInButtonTip =>
+      'Se connecter sur de nouveaux appareils avec Google ou Microsoft';
+
+  @override
+  String get serverSignInSettingsTitle =>
+      'Se connecter avec Google ou Microsoft';
+
+  @override
+  String get serverSignInSettingsBody =>
+      'Sur un nouvel appareil, on se connecte avec son compte au lieu de saisir un code. Chaque appareil garde sa propre clé.';
+
+  @override
+  String get serverSignInNotSetUp =>
+      'Non configuré. Un administrateur peut l’activer.';
+
+  @override
+  String get serverSignInMine => 'Votre compte';
+
+  @override
+  String serverSignInLinked(String email) {
+    return 'Liée : $email';
+  }
+
+  @override
+  String get serverSignInNotLinked =>
+      'Pas encore liée. Liez-la pour vous connecter avec sur d’autres appareils.';
+
+  @override
+  String get serverSignInLink => 'Lier mon compte';
+
+  @override
+  String get serverSignInUnlink => 'Délier';
+
+  @override
+  String get serverSignInTenant => 'Annuaire Microsoft';
+
+  @override
+  String get serverSignInTenantHelp =>
+      'L’ID d’annuaire ou le domaine de votre école ou entreprise';
+
+  @override
+  String get serverSignInClientId => 'ID client';
+
+  @override
+  String get serverSignInSecret => 'Secret client';
+
+  @override
+  String get serverSignInSecretSaved =>
+      'Enregistré. Laissez vide pour le garder.';
+
+  @override
+  String get serverSignInDomains => 'Domaines e-mail autorisés';
+
+  @override
+  String get serverSignInDomainsHelp =>
+      'Séparez par des virgules, par exemple ecole.example. Toute personne avec l’un d’eux peut se connecter et obtient un compte.';
+
+  @override
+  String get serverSignInRequire =>
+      'Les nouvelles personnes doivent se connecter ainsi';
+
+  @override
+  String get serverSignInRequireHint =>
+      'Un code seul ne suffit plus pour qu’une nouvelle personne entre.';
+
+  @override
+  String get serverSignInRedirect =>
+      'Enregistrez cette adresse chez Google ou Microsoft';
+
+  @override
+  String get serverSignInSave => 'Enregistrer';
+
+  @override
+  String get serverSignInTurnOff => 'Désactiver';
+
+  @override
+  String get serverSignInTurnOffBody =>
+      'Les personnes ne pourront plus se connecter sur de nouveaux appareils avec Google ou Microsoft. Les comptes déjà liés restent liés.';
+
+  @override
+  String get hintCapitalsText =>
+      'Openote met une majuscule en début de phrase.';
+
+  @override
+  String get hintTurnOff => 'Désactiver';
+
+  @override
+  String get serverShareSpace => 'Espace par personne';
+
+  @override
+  String get serverShareSpaceTip =>
+      'L’espace que peut utiliser chaque personne avec qui tu partages. Le baisser ne supprime rien.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb Go';
+  }
 }

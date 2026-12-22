@@ -13,6 +13,7 @@ export const Q = {
   proposalGet: 'SELECT * FROM admin_proposal WHERE id = ?',
   proposalOpen: "SELECT * FROM admin_proposal WHERE state = 'open' AND created_at > ? ORDER BY created_at",
   proposalSetState: 'UPDATE admin_proposal SET state = ?, decided_by = ?, decided_at = ? WHERE id = ?',
+  proposalAgreedSignIn: "SELECT * FROM admin_proposal WHERE target = ? AND proposed_by = ? AND new_role = 'sign-in' AND state = 'agreed' AND decided_at > ? ORDER BY decided_at DESC LIMIT 1",
   proposalCloseFor: "UPDATE admin_proposal SET state = 'withdrawn', decided_by = ?, decided_at = ? WHERE target = ? AND state = 'open'",
 
   // People
@@ -37,6 +38,7 @@ export const Q = {
   // Sign-in records
   challengeInsert: 'INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?)',
   challengeTake: 'DELETE FROM challenge WHERE nonce = ? AND device_id = ? AND expires_at > ? RETURNING nonce',
+  challengeCount: 'SELECT COUNT(*) AS n FROM challenge',
   challengePrune: 'DELETE FROM challenge WHERE expires_at <= ?',
   signatureSeen: 'INSERT INTO seen_signature (signature, at) VALUES (?, ?) ON CONFLICT (signature) DO NOTHING',
   signaturePrune: 'DELETE FROM seen_signature WHERE at < ?',
@@ -62,6 +64,7 @@ export const Q = {
   codeByTokenHash: 'SELECT * FROM code WHERE token_hash = ?',
   codeGet: 'SELECT * FROM code WHERE id = ?',
   codeSetState: 'UPDATE code SET state = ? WHERE id = ?',
+  codesEndByPerson: "UPDATE code SET state = 'replaced' WHERE created_by = ? AND discover = 0 AND state IN ('active','paused')",
   codeActiveStaff: "SELECT * FROM code WHERE scope = 'staff' AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codeActiveForSpace: "SELECT * FROM code WHERE scope = 'space' AND space_id = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesVisible: "SELECT * FROM code WHERE scope IN ('staff','space') AND state IN ('active','paused') ORDER BY created_at",
@@ -142,4 +145,22 @@ export const Q = {
   updateChecked: 'UPDATE server_update SET available = ?, checked_at = ? WHERE id = 1',
   updateNext: 'UPDATE server_update SET next_check = ? WHERE id = 1',
   updateHistory: "SELECT at, action, detail FROM audit WHERE action LIKE 'server.update.%' ORDER BY id DESC LIMIT 20",
+  // Sign in with Google or Microsoft (docs/server/21-setup-joining-admin-plan.md).
+  signinConfigGet: 'SELECT * FROM signin_config WHERE id = 1',
+  signinConfigPut: 'INSERT INTO signin_config (id, provider, tenant, client_id, client_secret, domains, required, updated_by, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET provider = excluded.provider, tenant = excluded.tenant, client_id = excluded.client_id, client_secret = excluded.client_secret, domains = excluded.domains, required = excluded.required, updated_by = excluded.updated_by, updated_at = excluded.updated_at',
+  signinConfigDelete: 'DELETE FROM signin_config WHERE id = 1',
+  identityGet: 'SELECT * FROM identity WHERE provider = ? AND subject = ?',
+  identityOfPerson: 'SELECT * FROM identity WHERE person_id = ? ORDER BY created_at',
+  identityInsert: 'INSERT INTO identity (provider, subject, person_id, email, created_at) VALUES (?, ?, ?, ?, ?)',
+  identityDeleteOfPerson: 'DELETE FROM identity WHERE person_id = ? AND provider = ?',
+  attemptInsert: 'INSERT INTO signin_attempt (id, state, purpose, device_id, public_key, platform, label, person_id, nonce, verifier, port, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  attemptKeyForDevice: 'SELECT public_key FROM signin_attempt WHERE device_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1',
+  attemptGet: 'SELECT * FROM signin_attempt WHERE id = ?',
+  attemptByState: 'SELECT * FROM signin_attempt WHERE state = ?',
+  attemptSecret: 'UPDATE signin_attempt SET secret_hash = ? WHERE id = ?',
+  attemptDone: "UPDATE signin_attempt SET status = 'done', code = ?, as_name = ? WHERE id = ?",
+  attemptVerified: "UPDATE signin_attempt SET status = 'verified', claims = ? WHERE id = ? AND status = 'waiting'",
+  attemptFail: "UPDATE signin_attempt SET status = 'failed', reason = ? WHERE id = ? AND status IN ('waiting', 'verified')",
+  attemptUsed: "UPDATE signin_attempt SET status = 'used', code = NULL WHERE id = ?",
+  attemptPrune: 'DELETE FROM signin_attempt WHERE expires_at < ?',
 } as const;

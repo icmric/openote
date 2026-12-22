@@ -1,0 +1,318 @@
+// Sign in with Google or Microsoft (docs/server/21-setup-joining-admin-plan.md, S-S1 to S-S3).
+//
+// The device key stays the way every request is proved. This adds a second way to *get* a device in:
+// a person who has linked their Google or Microsoft account signs in on a new device with it, and the
+// server answers with a one-use device code for that person, which the app uses the way it uses any
+// "Add one of my devices" code. So nothing about sessions, signing or admin rights changes: an admin
+// who signs in this way is an admin on that device, because they are the same person.
+//
+// The browser round trip is the server's own (its address is the redirect), so the app needs no
+// redirect address of its own and the same flow works on every platform:
+//   1. the app asks to start (signed by the device key) and opens the address it is given;
+//   2. the provider sends the person's browser to `/auth/callback`;
+//   3. the server checks the id_token, decides who signed in, and keeps the answer for the app;
+//   4. the app, asking again with the same device key, gets the code.
+import { fail } from '../http/errors.js';
+import { json } from '../http/respond.js';
+import { validate } from '@openote/protocol';
+import { b64url, fromB64url, randomBytes, sameBytes, sha256 } from '../auth/bytes.js';
+import { authorizeUrl, discover, emailInDomains, exchange, ISSUERS, newPkce, OidcError, verifyIdToken, type Claims, type Discovery, type OidcFetch, type Provider } from '../auth/oidc.js';
+import type { OrgActor } from './actor.js';
+import type { Call } from './gate.js';
+import { DEVICE_CODE_MS, makeCode } from './identity.js';
+import { requireAdmin } from './manage.js';
+import * as pages from './pages.js';
+import { Q } from './queries.js';
+import type { DeviceRow, PersonRow } from './rows.js';
+
+const ATTEMPT_MS = 10 * 60_000;
+const SHARED_TENANTS = new Set(['common', 'organizations', 'consumers']);
+
+interface ConfigRow {
+  [k: string]: string | number | null;
+  provider: Provider;
+  tenant: string;
+  client_id: string;
+  client_secret: string;
+  domains: string;
+  required: number;
+}
+interface AttemptRow {
+  [k: string]: string | number | null;
+  id: string;
+  state: string;
+  purpose: 'in' | 'link';
+  device_id: string;
+  person_id: string | null;
+  nonce: string;
+  verifier: string;
+  port: number | null;
+  secret_hash: string | null;
+  status: 'waiting' | 'verified' | 'done' | 'failed' | 'used';
+  platform: string;
+  label: string | null;
+  claims: string | null;
+  reason: string | null;
+  code: string | null;
+  as_name: string | null;
+  expires_at: number;
+}
+interface IdentityRow {
+  [k: string]: string | number | null;
+  provider: Provider;
+  subject: string;
+  person_id: string;
+  email: string;
+}
+
+const config = (a: OrgActor): ConfigRow | undefined => a.env.sql.one<ConfigRow>(Q.signinConfigGet);
+const domainsOf = (c: ConfigRow): string[] => JSON.parse(c.domains) as string[];
+const redirectOf = (origin: string) => `${origin}/auth/callback`;
+
+/** Whether joining as a new person needs Google or Microsoft sign-in first (identity.ts asks). */
+export const signinRequired = (a: OrgActor): boolean => config(a)?.required === 1;
+
+function body<T>(call: Call, schema: 'http' | 'management', def: string): T {
+  const value = call.json();
+  const errors = validate(schema, def, value);
+  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
+  return value as T;
+}
+
+const http = (a: OrgActor): { fetch: OidcFetch; issuers: typeof ISSUERS; allowHttp: boolean } => a.env.oidc ?? { fetch: (u, i) => fetch(u, i), issuers: ISSUERS, allowHttp: false };
+
+const issuerOf = (a: OrgActor, c: Pick<ConfigRow, 'provider' | 'tenant'>): string => {
+  const i = http(a).issuers;
+  return c.provider === 'google' ? i.google : i.microsoft(c.tenant);
+};
+
+// ---------------------------------------------------------------- what an admin sets
+
+function configOut(a: OrgActor, call: Call, who: PersonRow | null) {
+  const c = config(a);
+  return {
+    provider: c?.provider ?? null,
+    tenant: c?.tenant ?? '',
+    clientId: c?.client_id ?? '',
+    hasSecret: !!c,
+    domains: c ? domainsOf(c) : [],
+    required: c?.required === 1,
+    redirect: redirectOf(call.origin),
+    linked: who ? a.env.sql.all<IdentityRow>(Q.identityOfPerson, who.id).map((i) => ({ provider: i.provider, email: i.email })) : [],
+  };
+}
+
+/** What anyone may ask before they have an account: whether sign-in is offered, and whether it is the only way in. */
+export function options(a: OrgActor): Response {
+  const c = config(a);
+  return json({ provider: c?.provider ?? null, required: c?.required === 1 });
+}
+
+export function configGet(a: OrgActor, call: Call): Response {
+  return json(configOut(a, call, call.who!.person));
+}
+
+export function configPut(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  requireAdmin(w);
+  const b = body<{ provider: Provider; tenant?: string; clientId: string; clientSecret?: string; domains: string[]; required: boolean }>(call, 'management', 'signinConfigPut');
+  const old = config(a);
+  const secret = b.clientSecret ?? (old && old.provider === b.provider ? old.client_secret : undefined);
+  if (!secret) fail('bad_request', 'client secret needed', { field: 'clientSecret' });
+  const tenant = (b.tenant ?? '').trim();
+  if (b.provider === 'microsoft' && !/^[A-Za-z0-9.-]{1,120}$/.test(tenant)) fail('bad_request', 'tenant needed', { field: 'tenant' });
+  // Not Microsoft's shared sign-in addresses: they let in people from every directory, whose address
+  // claims are their own to set.
+  if (b.provider === 'microsoft' && SHARED_TENANTS.has(tenant.toLowerCase())) fail('bad_request', 'name your own directory', { field: 'tenant' });
+  const domains = [...new Set(b.domains.map((d) => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean))];
+  if (domains.some((d) => !/^[a-z0-9.-]{1,253}$/.test(d))) fail('bad_request', 'not a domain', { field: 'domains' });
+  if (b.required && domains.length === 0) fail('bad_request', 'sign-in that is required needs the domains that may sign in', { field: 'domains' });
+  a.env.sql.run(Q.signinConfigPut, b.provider, b.provider === 'microsoft' ? tenant : '', b.clientId.trim(), secret!, JSON.stringify(domains), b.required ? 1 : 0, w.person.id, a.env.clock.now());
+  a.audit(w.person, w.device.id, 'signin.config', 'org', { provider: b.provider, required: b.required });
+  return json(configOut(a, call, w.person));
+}
+
+export function configDelete(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  requireAdmin(w);
+  a.env.sql.run(Q.signinConfigDelete);
+  a.audit(w.person, w.device.id, 'signin.off', 'org');
+  return json(configOut(a, call, w.person));
+}
+
+export function unlink(a: OrgActor, call: Call, provider: string): Response {
+  const w = call.who!;
+  if (provider !== 'google' && provider !== 'microsoft') fail('not_found');
+  a.env.sql.run(Q.identityDeleteOfPerson, w.person.id, provider);
+  a.audit(w.person, w.device.id, 'signin.unlink', `person:${w.person.id}`, { provider });
+  return json(configOut(a, call, w.person));
+}
+
+// ---------------------------------------------------------------- starting
+
+async function begin(a: OrgActor, call: Call, purpose: 'in' | 'link', person: PersonRow | null, device: { platform: string; label: string | null }, port: number | null = null): Promise<Response> {
+  a.requireActive();
+  const c = config(a);
+  if (!c) fail('not_found', 'sign-in is not set up');
+  a.rate('signin', call.ip, 'hit', 300);
+  const now = a.env.clock.now();
+  a.env.sql.run(Q.attemptPrune, now - 60 * 60_000);
+  let d: Discovery;
+  try {
+    d = await discover(http(a).fetch, issuerOf(a, c!), http(a).allowHttp);
+  } catch {
+    fail('busy', 'the provider could not be reached', { retryAfter: 30 });
+  }
+  const id = crypto.randomUUID();
+  const state = b64url(randomBytes(32));
+  const nonce = b64url(randomBytes(32));
+  const pkce = await newPkce();
+  a.env.sql.run(Q.attemptInsert, id, state, purpose, call.signer!.device, call.signer!.publicKey, device.platform, device.label, person?.id ?? null, nonce, pkce.verifier, port, now, now + ATTEMPT_MS);
+  const url = authorizeUrl(d!, { clientId: c!.client_id, redirect: redirectOf(call.origin), state, nonce, challenge: pkce.challenge });
+  return json({ id, url, expires: now + ATTEMPT_MS });
+}
+
+/** A device that is not signed in on this server asks to sign in with the account the server offers. */
+export async function start(a: OrgActor, call: Call): Promise<Response> {
+  const b = body<{ device: string; publicKey: string; platform: string; label?: string; port: number }>(call, 'http', 'signinStartRequest');
+  const key = fromB64url(b.publicKey)!;
+  if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, key)) fail('bad_signature', 'signed with another key');
+  const known = a.env.sql.one<DeviceRow>(Q.deviceGet, b.device);
+  if (known && known.revoked_at === null) fail('forbidden', 'device already signed in; sign in first');
+  return begin(a, call, 'in', null, { platform: b.platform, label: b.label?.trim() || null }, b.port);
+}
+
+/** A signed-in person links their own Google or Microsoft account, so a new device can sign in with it. */
+export async function startLink(a: OrgActor, call: Call): Promise<Response> {
+  const d = call.who!.device;
+  return begin(a, call, 'link', call.who!.person, { platform: d.platform, label: d.label });
+}
+
+// ---------------------------------------------------------------- the way back
+
+/** The provider sends the person's browser here. Nothing in the address is trusted but `state`, which was made here. */
+export async function callback(a: OrgActor, req: Request, call: Call): Promise<Response> {
+  a.rate('signin-callback', call.ip, 'hit', 600);
+  const state = call.url.searchParams.get('state') ?? '';
+  const attempt = state ? a.env.sql.one<AttemptRow>(Q.attemptByState, state) : undefined;
+  if (!attempt || attempt.status !== 'waiting' || attempt.expires_at <= a.env.clock.now()) return pages.signinResult(a, req, false);
+
+  const fail_ = (reason: string): Response => {
+    a.env.sql.run(Q.attemptFail, reason, attempt.id);
+    return pages.signinResult(a, req, false);
+  };
+  const c = config(a);
+  if (!c) return fail_('provider');
+  const code = call.url.searchParams.get('code');
+  if (call.url.searchParams.get('error') || !code || code.length > 2048) return fail_('cancelled');
+
+  const net = http(a);
+  let claims;
+  try {
+    const d = await discover(net.fetch, issuerOf(a, c), net.allowHttp);
+    const token = await exchange(net.fetch, d, { clientId: c.client_id, clientSecret: c.client_secret, redirect: redirectOf(call.origin), code, verifier: attempt.verifier });
+    claims = await verifyIdToken(net.fetch, d, token, { provider: c.provider, tenant: c.tenant, clientId: c.client_id, nonce: attempt.nonce, now: a.env.clock.now() }, net.allowHttp);
+  } catch (e) {
+    return fail_(e instanceof OidcError ? e.reason : 'provider');
+  }
+
+  // The provider vouches for who this is. Before anything is decided, the person is shown which device
+  // is asking and chooses (confirm below), so a link someone else sent cannot let in a device quietly.
+  a.env.sql.run(Q.attemptVerified, JSON.stringify(claims), attempt.id);
+  return pages.signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one<PersonRow>(Q.personGet, attempt.person_id)?.name ?? '' : '' });
+}
+
+const deviceName = (at: AttemptRow): string => (at.label as string | null) || ({ windows: 'A Windows device', macos: 'A Mac', linux: 'A Linux device', android: 'An Android device', ios: 'An iPhone or iPad', web: 'A browser' } as Record<string, string>)[at.platform as string] || 'A device';
+
+/** The person's answer on the page: let the device in, or cancel. */
+export async function confirm(a: OrgActor, req: Request, call: Call): Promise<Response> {
+  a.rate('signin-callback', call.ip, 'hit', 600);
+  const f = await pages.formOrJson(req, call);
+  const attempt = f.state ? a.env.sql.one<AttemptRow>(Q.attemptByState, f.state) : undefined;
+  if (!attempt || attempt.status !== 'verified' || attempt.expires_at <= a.env.clock.now() || !attempt.claims) return pages.signinResult(a, req, false);
+  if (f.choice !== 'allow') {
+    a.env.sql.run(Q.attemptFail, 'cancelled', attempt.id);
+    return pages.signinResult(a, req, false);
+  }
+  const c = config(a);
+  if (!c) {
+    a.env.sql.run(Q.attemptFail, 'provider', attempt.id);
+    return pages.signinResult(a, req, false);
+  }
+  const reason = await finish(a, call, c, attempt, JSON.parse(attempt.claims) as Claims);
+  if (reason) a.env.sql.run(Q.attemptFail, reason, attempt.id);
+  if (reason !== null || attempt.purpose !== 'in' || !attempt.port) return pages.signinResult(a, req, reason === null);
+  // The device's answer is released only to a browser on that same device: this browser is sent to the
+  // app's own loopback address, carrying a secret the app then shows when it asks. A link forwarded to
+  // someone else ends up on their device, where nothing is listening, so the sender never gets it.
+  const secret = b64url(randomBytes(32));
+  a.env.sql.run(Q.attemptSecret, b64url(await sha256(secret)), attempt.id);
+  return pages.signinResult(a, req, true, `http://127.0.0.1:${attempt.port}/signin?secret=${secret}`);
+}
+
+/** Decides who the verified account is. Returns why not, or null when the app can now be given its answer. */
+async function finish(a: OrgActor, call: Call, c: ConfigRow, attempt: AttemptRow, claims: Claims): Promise<string | null> {
+  const domains = domainsOf(c);
+  const allowed = emailInDomains(claims.email, domains);
+  // Link: the account belongs to the person who is signed in. With domains named, only those accounts.
+  if (attempt.purpose === 'link') {
+    if (domains.length > 0 && !allowed) return 'wrong_domain';
+    const held = a.env.sql.one<IdentityRow>(Q.identityGet, c.provider, claims.sub);
+    if (held && held.person_id !== attempt.person_id) return 'taken';
+    const who = a.env.sql.one<PersonRow>(Q.personGet, attempt.person_id!);
+    if (!who || who.status !== 'active') return 'no_account';
+    if (!held) {
+      a.env.sql.run(Q.identityDeleteOfPerson, who.id, c.provider);
+      a.env.sql.run(Q.identityInsert, c.provider, claims.sub, who.id, claims.email, a.env.clock.now());
+      a.audit(who, attempt.device_id, 'signin.link', `person:${who.id}`, { provider: c.provider });
+    }
+    a.env.sql.run(Q.attemptDone, null, who.name, attempt.id);
+    return null;
+  }
+
+  // Sign in: the account is already linked, or its domain is one the organisation lets in.
+  const held = a.env.sql.one<IdentityRow>(Q.identityGet, c.provider, claims.sub);
+  let person: PersonRow | undefined = held ? a.env.sql.one<PersonRow>(Q.personGet, held.person_id) : undefined;
+  if (held && (!person || person.status !== 'active')) return 'no_account';
+  if (!person) {
+    if (!allowed) return domains.length > 0 ? 'wrong_domain' : 'no_account';
+    const now = a.env.clock.now();
+    const id = crypto.randomUUID();
+    a.env.sql.run(Q.personInsert, id, claims.name, 'member', 'active', null, claims.email, now, null, now, now);
+    a.env.sql.run(Q.identityInsert, c.provider, claims.sub, id, claims.email, now);
+    person = a.env.sql.one<PersonRow>(Q.personGet, id)!;
+    a.audit(person, attempt.device_id, 'signin.create', `person:${id}`, { provider: c.provider });
+  }
+  const made = await makeCode(a, call.origin, { scope: 'device', personId: person.id, ttl: DEVICE_CODE_MS, by: 'sso' });
+  a.env.sql.run(Q.attemptDone, made.row.short, person.name, attempt.id);
+  a.audit(person, attempt.device_id, 'signin', `person:${person.id}`, { provider: c.provider });
+  return null;
+}
+
+/** The app asks again, with the key that started it, until the browser has finished. */
+export async function poll(a: OrgActor, call: Call, id: string): Promise<Response> {
+  const at = a.env.sql.one<AttemptRow>(Q.attemptGet, id);
+  // The same answer for another device's attempt as for none, so nothing is revealed.
+  if (!at || at.device_id !== call.signer!.device) fail('not_found');
+  if (at!.status === 'waiting' || at!.status === 'verified') {
+    if (at!.expires_at <= a.env.clock.now()) {
+      a.env.sql.run(Q.attemptFail, 'expired', at!.id);
+      return json({ state: 'failed', reason: 'expired' });
+    }
+    return json({ state: 'waiting' });
+  }
+  if (at!.status === 'failed') return json({ state: 'failed', reason: at!.reason ?? 'provider' });
+  if (at!.status === 'used') return json({ state: 'failed', reason: 'expired' });
+  // Done. A sign-in's code is handed over once, to the device that asked, and only when it shows the secret
+  // its own browser was given (see confirm). Without it the answer is the same as not finished yet.
+  if (at!.purpose === 'in' && at!.secret_hash) {
+    const shown = call.url.searchParams.get('secret') ?? '';
+    if (shown.length > 100 || b64url(await sha256(shown)) !== at!.secret_hash) return json({ state: 'waiting' });
+  }
+  const out: Record<string, unknown> = { state: 'done', as: at!.as_name };
+  if (at!.code) {
+    out.code = at!.code;
+    a.env.sql.run(Q.attemptUsed, at!.id);
+  }
+  return json(out);
+}

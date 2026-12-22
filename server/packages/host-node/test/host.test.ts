@@ -12,6 +12,7 @@ import { NodeSql } from '../src/sql.js';
 import { BadId, actorFile, alarmsFile, blobFile, secretsFile } from '../src/paths.js';
 import { IDLE_MS } from '../src/actors.js';
 import { loadSecrets, setupLine } from '../src/server.js';
+import { backupsFor, listBackups, restore } from '../src/backup.js';
 import { fetcher, freePort, socketOf, startHost, tempData, TEST_ENV, type NodeHost } from './support.js';
 
 const body = async (r: Response) => (await r.json()) as Record<string, any>;
@@ -41,6 +42,13 @@ async function setUp(h: NodeHost) {
 }
 
 describe('Node host: its data folder', () => {
+  it.skipIf(process.platform === 'win32')('is closed to other accounts, also when it was made open', async () => {
+    const data = tempData();
+    fs.chmodSync(data, 0o755);
+    const h = track(await startHost({}, data));
+    expect(fs.statSync(h.data).mode & 0o077).toBe(0);
+  });
+
   it('keeps everything across a restart: the organisation, the device, a notebook and its batches', async () => {
     const data = tempData();
     const port = await freePort();
@@ -199,5 +207,55 @@ describe('Node host: HTTP', () => {
       });
     expect(await status('TRACE')).toBe(405);
     expect((await fetcher(h.origin)('/.well-known/openote')).status).toBe(200);
+  });
+
+  it('a locked backup brings a whole server back on an empty machine, from the folder and the key alone', async () => {
+    const port = await freePort();
+    const opts = { listen: { port, host: '127.0.0.1' }, address: `http://127.0.0.1:${port}` };
+    const dataA = tempData();
+    const first = await startHost({ ...opts, backups: backupsFor(dataA) }, dataA);
+    const a = await setUp(first);
+    const mine = a.mine;
+    expect((await body(await a.push(mine, new TextEncoder().encode('{"op":"kept-in-backup"}\n'), { firstSeq: 1 }))).pos).toBe(1);
+    const made = await body(await a.req('POST', '/api/v1/org/backups/key', {}));
+    expect(made.key).toMatch(/^([A-Z2-9]{4}-){5}[A-Z2-9]{4}$/);
+    const done = await body(await a.req('POST', '/api/v1/org/backups/now', {}));
+    expect(done.last.ok).toBe(true);
+    expect(done.key.set).toBe(true);
+    await first.stop();
+
+    // What a thief copying the folder gets: nothing readable.
+    const folder = path.join(dataA, 'backups', listBackups(dataA)[0]!);
+    const everything = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? everything(path.join(d, e.name)) : [path.join(d, e.name)]));
+    for (const f of everything(folder)) {
+      const raw = fs.readFileSync(f);
+      expect(raw.includes('kept-in-backup') || raw.includes('SQLite format')).toBe(false);
+    }
+
+    // An empty machine: only the copied folder and the key.
+    const dataB = tempData();
+    const moved = path.join(tempData(), path.basename(folder));
+    fs.cpSync(folder, moved, { recursive: true });
+    expect(() => restore(dataB, moved)).toThrow(/locked/);
+    expect(() => restore(dataB, moved, 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA')).toThrow(/does not open/);
+    expect(fs.existsSync(path.join(dataB, 'org'))).toBe(false);
+    const damaged = path.join(tempData(), path.basename(folder));
+    fs.cpSync(folder, damaged, { recursive: true });
+    const victim = everything(damaged).find((f) => f.endsWith('.sqlite'))!;
+    fs.writeFileSync(victim, fs.readFileSync(victim).subarray(0, -10));
+    expect(() => restore(dataB, damaged, made.key)).toThrow(/changed or cut short/);
+    expect(fs.existsSync(path.join(dataB, 'org'))).toBe(false);
+
+    restore(dataB, moved, made.key);
+    const second = track(await startHost(opts, dataB));
+    // The same device, on the restored server.
+    (a as unknown as { fetchFn: unknown }).fetchFn = second.fetch;
+    // (A pooled connection to the stopped server may be reused once and fail.)
+    const signedIn = await a.signIn().catch(() => a.signIn());
+    expect(signedIn.status).toBe(200);
+    const all = await a.readAll(mine);
+    expect(all.batches.map((b) => new TextDecoder().decode(b.body))).toEqual(['{"op":"kept-in-backup"}\n']);
+    expect(all.welcome.epoch).toBeTruthy();
+    expect(second.origin).toBe(first.origin);
   });
 });

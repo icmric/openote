@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'case_toggle.dart' show changeCase;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 
@@ -21,6 +22,7 @@ import '../spell/writing_review.dart' show ReviewCategory;
 import '../spell/writing_checker.dart';
 import '../sync/op.dart' show mapThroughSplice, spliceBetween;
 import '../state/app_state.dart';
+import '../state/hint_ledger.dart';
 import '../theme/tokens.dart';
 import '../math/equation_editor.dart';
 import '../math/evaluate.dart';
@@ -39,6 +41,7 @@ import 'live_markdown_controller.dart';
 import 'onote_text_editor.dart';
 import 'unicode_input.dart';
 import '../ui/context_menus.dart';
+import '../ui/hint_toast.dart';
 import '../ui/link_dialog.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import '../ui/save_picture.dart';
@@ -1338,12 +1341,27 @@ class _LiveMarkdownSession extends OnoteEditSession {
     }
     _keepAsTyped.add(fix.original.toLowerCase());
     _dismissNotice();
+    _hintAfterUndo(fix.isCapital);
     controller.value = fix.before.copyWith(composing: TextRange.empty);
     onChanged(controller.text);
     _scheduleSpellCheck(delay: const Duration(milliseconds: 10));
     _armRedo(
         undone: fix.value, current: controller.value, key: fix.original.toLowerCase());
     return true;
+  }
+
+  /// Taking back an automatic capital is the one moment a hint is offered: a
+  /// tip with a button to turn capitals off. Rare by rule (`HintLedger`).
+  void _hintAfterUndo(bool capital) {
+    if (!capital || !app.autoCapitalizeEnabled) return;
+    if (!app.hints.taken(kHintCapitals)) return;
+    final ctx = _lastContext;
+    if (ctx == null || !ctx.mounted) return;
+    final l = L.of(ctx);
+    showHint(ctx, text: l.hintCapitalsText, action: l.hintTurnOff, onAction: () {
+      app.setAutoCapitalize(false);
+      app.hints.answered(kHintCapitals);
+    });
   }
 
   /// After an automatic fix is taken back, Redo puts it back. The fix's undo is
@@ -1485,6 +1503,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     final before = controller.value;
     _keepAsTyped.add(n.keepKey);
     _lastFix = null;
+    _hintAfterUndo(n.put != n.typed && n.put.toLowerCase() == n.typed.toLowerCase());
     _dismissNotice();
     controller.value = TextEditingValue(
       text: text.replaceRange(n.start, n.end, n.typed),
@@ -2064,6 +2083,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
           keep: _keepAsTyped,
           onFix: (f) {
             _lastFix = f;
+            if (f.isCapital) app.hints.chance(kHintCapitals);
             // Ctrl+Z straight after this takes back just this fix.
             app.autoFixUndo = _undoAutoFix;
             // And a marker under the word says it was changed, with a way back
@@ -2110,7 +2130,13 @@ class _LiveMarkdownSession extends OnoteEditSession {
         // produce are one object with two contents — see
         // [onoteTextContextMenu].
         return onoteTextContextMenu(
-            context, editable, [...picture, ...link, ...extra, ...items],
+            context, editable, [
+          ...picture,
+          ...link,
+          ...extra,
+          ...items,
+          ..._caseMenuItems(context, editable),
+        ],
             suggestions: _suggestionItems);
       },
       onChanged: (v) {
@@ -2389,6 +2415,28 @@ class _LiveMarkdownSession extends OnoteEditSession {
       }
     }
     return const [];
+  }
+
+  /// **"Change case"** for selected text: the same change as Ctrl+Shift+U
+  /// (see `changeCase`), for anyone who looks in the menu first. Only with
+  /// a selection; the shortcut also takes the word at the caret.
+  List<ContextMenuButtonItem> _caseMenuItems(
+      BuildContext context, EditableTextState editable) {
+    final sel = controller.selection;
+    if (!sel.isValid || sel.isCollapsed) return const [];
+    final edit = changeCase(controller.text, sel.start, sel.end);
+    if (edit == null) return const [];
+    return [
+      ContextMenuButtonItem(
+        label: L.of(context).menuChangeCase,
+        onPressed: () {
+          controller.value = controller.value
+              .copyWith(text: edit.text, composing: TextRange.empty);
+          onChanged(edit.text);
+          editable.hideToolbar();
+        },
+      ),
+    ];
   }
 
   /// Convert the code point at the caret (or the selection) in place. Returns

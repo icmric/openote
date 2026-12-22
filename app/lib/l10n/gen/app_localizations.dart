@@ -8531,6 +8531,12 @@ abstract class L {
   /// **'Selection to UPPERCASE. Again for lowercase'**
   String get kmCase;
 
+  /// Text right-click menu, with text selected: uppercase it, or lowercase it when it is already uppercase.
+  ///
+  /// In en, this message translates to:
+  /// **'Change case'**
+  String get menuChangeCase;
+
   /// Keyboard shortcuts list: what the keys do. {tags} is the five tag names, in order.
   ///
   /// In en, this message translates to:
@@ -11801,6 +11807,102 @@ abstract class L {
   /// **'Released {date} ({days, plural, =0{today} =1{yesterday} other{{days} days ago}})'**
   String serverUpdatesReleased(String date, int days);
 
+  /// Server updates window: heading of the backups part.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get serverBackupsHeading;
+
+  /// Server updates window: when the nightly backup runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Every night at {time}'**
+  String serverBackupNightly(String time);
+
+  /// Server updates window: how many nights of backups are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{keep, plural, =1{Keeps the last night} other{Keeps the last {keep} nights}}'**
+  String serverBackupKept(int keep);
+
+  /// Server updates window: the last backup worked, with when and how big.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup worked: {when}, {size}'**
+  String serverBackupWorked(String when, String size);
+
+  /// Server updates window: the last backup did not finish, with when.
+  ///
+  /// In en, this message translates to:
+  /// **'The last backup didn’t finish ({when})'**
+  String serverBackupFailed(String when);
+
+  /// Server updates window: no backup has run yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup has run yet'**
+  String get serverBackupNone;
+
+  /// Server updates window: button that makes a backup now.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get serverBackupNow;
+
+  /// Backup key window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your backup key'**
+  String get serverBackupKeyTitle;
+
+  /// Backup key window: what the key is for, shown with the key once.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups are locked with this key, so a copied backup folder is unreadable on its own. You will need it to restore. Openote can’t show it again.'**
+  String get serverBackupKeyBody;
+
+  /// Backup key window: where to keep the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it somewhere other than this server. Without it, backups can’t be restored.'**
+  String get serverBackupKeyWarn;
+
+  /// Backup key window: tick that the key is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'I have saved the key'**
+  String get serverBackupKeySaved;
+
+  /// Server updates window: label of the backup key line.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup key'**
+  String get serverBackupKeyRow;
+
+  /// Server updates window: the backup key exists, with when it was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Made on {date}. Needed to restore'**
+  String serverBackupKeySet(String date);
+
+  /// Server updates window: no backup key yet, so backups are not locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups aren’t locked yet'**
+  String get serverBackupKeyNone;
+
+  /// Server updates window: button that makes the first backup key.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a key'**
+  String get serverBackupKeyMake;
+
+  /// Server updates window: button that makes a replacement backup key.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new key'**
+  String get serverBackupKeyNew;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:
@@ -12244,6 +12346,258 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.'**
   String get cfErrNewer;
+
+  /// Join: button that signs in with a Google account.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google'**
+  String get serverSignInGoogle;
+
+  /// Join: button that signs in with a Microsoft account.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Microsoft'**
+  String get serverSignInMicrosoft;
+
+  /// Join: title while the person finishes signing in in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in'**
+  String get serverSignInTitle;
+
+  /// Join and link: what to do while the browser is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in in your browser. Then come back to Openote.'**
+  String get serverSignInBody;
+
+  /// Join and link: opens the sign-in page in the browser again.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the browser again'**
+  String get serverSignInAgain;
+
+  /// Join: line above the sign-in button, for a server that offers it.
+  ///
+  /// In en, this message translates to:
+  /// **'This server also lets you sign in with an account.'**
+  String get serverSignInOffered;
+
+  /// Join: the server asks new people to sign in with Google or Microsoft first.
+  ///
+  /// In en, this message translates to:
+  /// **'This server asks you to sign in with Google or Microsoft first.'**
+  String get serverErrSignInRequired;
+
+  /// Sign-in failed: the account is not from an email domain the server accepts.
+  ///
+  /// In en, this message translates to:
+  /// **'That account is not one this server accepts.'**
+  String get serverSignInWrongDomain;
+
+  /// Sign-in failed: the server does not know the account.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not know that account. Ask an admin to let you in.'**
+  String get serverSignInNoAccount;
+
+  /// Sign-in failed: the provider has not verified the email address.
+  ///
+  /// In en, this message translates to:
+  /// **'That account’s email address has not been verified.'**
+  String get serverSignInNotVerified;
+
+  /// Link failed: the account already belongs to someone else on this server.
+  ///
+  /// In en, this message translates to:
+  /// **'That account is already linked to someone else here.'**
+  String get serverSignInTaken;
+
+  /// Sign-in ended: it was cancelled in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in was cancelled.'**
+  String get serverSignInCancelled;
+
+  /// Sign-in ended: it took too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in took too long. Try again.'**
+  String get serverSignInExpired;
+
+  /// Sign-in failed: Google or Microsoft did not answer as expected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google or Microsoft did not answer properly. Try again.'**
+  String get serverSignInProviderError;
+
+  /// Server window: opens the sign-in settings and the person’s own linked account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account sign-in'**
+  String get serverSignInButton;
+
+  /// Tooltip for the Account sign-in button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in on new devices with Google or Microsoft'**
+  String get serverSignInButtonTip;
+
+  /// Account sign-in window title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google or Microsoft'**
+  String get serverSignInSettingsTitle;
+
+  /// Account sign-in window: what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'On a new device, people sign in with their account instead of typing a code. Each device still has its own key.'**
+  String get serverSignInSettingsBody;
+
+  /// Account sign-in window: not turned on, for someone who is not an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up. An admin can turn it on.'**
+  String get serverSignInNotSetUp;
+
+  /// Account sign-in window: heading for the person’s own linked account.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account'**
+  String get serverSignInMine;
+
+  /// Account sign-in window: the account linked to this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked: {email}'**
+  String serverSignInLinked(String email);
+
+  /// Account sign-in window: nothing linked yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked yet. Link it to sign in on other devices with it.'**
+  String get serverSignInNotLinked;
+
+  /// Account sign-in window: button that links the person’s Google or Microsoft account.
+  ///
+  /// In en, this message translates to:
+  /// **'Link my account'**
+  String get serverSignInLink;
+
+  /// Account sign-in window: button that removes the linked account.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get serverSignInUnlink;
+
+  /// Account sign-in window: the Microsoft tenant field.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft directory'**
+  String get serverSignInTenant;
+
+  /// Account sign-in window: help for the Microsoft directory field.
+  ///
+  /// In en, this message translates to:
+  /// **'The directory ID or domain of your school or business'**
+  String get serverSignInTenantHelp;
+
+  /// Account sign-in window: the client ID field.
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID'**
+  String get serverSignInClientId;
+
+  /// Account sign-in window: the client secret field.
+  ///
+  /// In en, this message translates to:
+  /// **'Client secret'**
+  String get serverSignInSecret;
+
+  /// Account sign-in window: help under the client secret when one is already saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Leave empty to keep it.'**
+  String get serverSignInSecretSaved;
+
+  /// Account sign-in window: the allowed email domains field.
+  ///
+  /// In en, this message translates to:
+  /// **'Email domains that may sign in'**
+  String get serverSignInDomains;
+
+  /// Account sign-in window: help for the domains field.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate with commas, for example school.example. Anyone with one of these can sign in and gets an account.'**
+  String get serverSignInDomainsHelp;
+
+  /// Account sign-in window: switch that makes sign-in the only way in for new people.
+  ///
+  /// In en, this message translates to:
+  /// **'New people must sign in this way'**
+  String get serverSignInRequire;
+
+  /// Account sign-in window: help under the require switch.
+  ///
+  /// In en, this message translates to:
+  /// **'A code alone no longer lets a new person in.'**
+  String get serverSignInRequireHint;
+
+  /// Account sign-in window: the address to register with Google or Microsoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Register this address with Google or Microsoft'**
+  String get serverSignInRedirect;
+
+  /// Account sign-in window: saves the settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get serverSignInSave;
+
+  /// Account sign-in window: turns sign-in off for the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get serverSignInTurnOff;
+
+  /// Account sign-in window: confirms turning sign-in off.
+  ///
+  /// In en, this message translates to:
+  /// **'People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.'**
+  String get serverSignInTurnOffBody;
+
+  /// A one-line hint shown after the person takes back an automatic capital letter. Says what Openote just did; the button turns it off.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote adds capitals at the start of sentences.'**
+  String get hintCapitalsText;
+
+  /// The button on a hint: turns off the thing the hint is about.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get hintTurnOff;
+
+  /// Server window, admin of a Just me server: label of the choice for how much space each person shared with may use.
+  ///
+  /// In en, this message translates to:
+  /// **'Space for each person'**
+  String get serverShareSpace;
+
+  /// Tooltip on the space-per-person choice.
+  ///
+  /// In en, this message translates to:
+  /// **'How much space each person you share with can use. Lowering it deletes nothing.'**
+  String get serverShareSpaceTip;
+
+  /// One option of the space-per-person choice, in gigabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{gb} GB'**
+  String serverSpaceEach(int gb);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

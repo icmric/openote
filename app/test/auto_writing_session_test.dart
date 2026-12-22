@@ -426,4 +426,46 @@ void main() {
     expect(c.text, "we don't ");
     await settle(t);
   });
+
+  // ── The hint after an undone capital ──────────────────────────────────────
+
+  final hint = find.byKey(const ValueKey('hint-toast'));
+
+  testWidgets('taking back a capital offers to turn capitals off, once',
+      (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final app = await newApp(t, const Locale('en', 'AU'));
+    final c = await edit(t, app, 'hello');
+    await type(t, c, ' ');
+    expect(c.text, 'Hello ');
+    expect(hint, findsNothing, reason: 'a fix alone shows nothing');
+
+    await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(c.text, 'hello ');
+    expect(hint, findsOneWidget);
+    expect(find.text('Openote adds capitals at the start of sentences.'),
+        findsOneWidget);
+
+    await t.tap(find.text('Turn off'));
+    await t.pump();
+    expect(app.autoCapitalizeEnabled, isFalse);
+    expect(app.hints.shown('autoCapitalize'), 2, reason: 'never again');
+    await settle(t);
+  });
+
+  testWidgets('taking back a typo shows no hint', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final app = await newApp(t, const Locale('en', 'AU'));
+    final c = await edit(t, app, 'say teh');
+    await type(t, c, ' ');
+    await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(c.text, 'say teh ');
+    expect(hint, findsNothing);
+    expect(app.hints.shown('autoCapitalize'), 0);
+    await settle(t);
+  });
 }
