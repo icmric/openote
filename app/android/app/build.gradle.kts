@@ -25,11 +25,27 @@ android {
         versionName = flutter.versionName
     }
 
+    // A fixed key, from the environment (the Android workflow sets it), so each
+    // build installs over the last. With none set, the debug key is used, as before.
+    val keystorePath = System.getenv("ONOTE_KEYSTORE")
+    if (keystorePath != null) {
+        signingConfigs {
+            create("shared") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ONOTE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ONOTE_KEY_ALIAS")
+                keyPassword = System.getenv("ONOTE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keystorePath != null) {
+                signingConfigs.getByName("shared")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

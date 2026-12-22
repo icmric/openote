@@ -1,0 +1,121 @@
+name: Android
+
+# A test build of the Android app (an installable .apk), not a release.
+# It runs only when started by hand, or when a push to the branch named below
+# changes this file or the Android project, so ordinary pushes do not pay for it.
+#
+# Signing: the same key every time, so each new build installs OVER the last
+# one and notebooks on the phone are kept. The key is the repository secret
+# ANDROID_KEYSTORE_B64 (a base64 .jks) with ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Without it, a throwaway test key
+# is made once and kept in the Actions cache; that is stable only while the
+# cache lives (GitHub drops it after 7 days unused), so it is a stop-gap.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-2rjion']
+    paths:
+      - '.github/workflows/android.yml'
+      - 'app/android/**'
+      - 'app/tool/build_android_libs.sh'
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust/onote_core -> target-android
+            rust/onote_text -> target-android
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+
+      - name: Install the NDK the Flutter build wants
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" >/dev/null
+
+      - name: Build the Rust libraries for Android
+        run: bash tool/build_android_libs.sh arm64-v8a
+
+      # Signing key: the secret if there is one, else a cached throwaway key.
+      - name: Restore the cached test key
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/test-key
+          key: android-test-key-v1
+
+      - name: Prepare the signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          DIR="$RUNNER_TEMP/test-key"
+          mkdir -p "$DIR"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$DIR/release.jks"
+            echo "ONOTE_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "ONOTE_KEY_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+            echo "ONOTE_KEY_PASSWORD=${KS_KEYPASS:-$KS_PASS}" >> "$GITHUB_ENV"
+            echo "Signing with the repository key."
+          else
+            if [ ! -f "$DIR/test.jks" ]; then
+              P="$(openssl rand -hex 16)"
+              keytool -genkeypair -keystore "$DIR/test.jks" -storepass "$P" -keypass "$P" \
+                -alias openote-test -keyalg RSA -keysize 3072 -validity 10000 \
+                -dname "CN=Openote test build"
+              echo "$P" > "$DIR/pass"
+              echo "Made a new throwaway test key."
+            else
+              echo "Using the cached throwaway test key."
+            fi
+            cp "$DIR/release.jks" "$DIR/test.jks"
+            P="$(cat "$DIR/pass")"
+            echo "ONOTE_KEYSTORE_PASSWORD=$P" >> "$GITHUB_ENV"
+            echo "ONOTE_KEY_ALIAS=openote-test" >> "$GITHUB_ENV"
+            echo "ONOTE_KEY_PASSWORD=$P" >> "$GITHUB_ENV"
+          fi
+          echo "ONOTE_KEYSTORE=$DIR/release.jks" >> "$GITHUB_ENV"
+
+      - run: flutter pub get
+
+      - name: Build the APK
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Name the file and print its signing fingerprint
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/openote-android-test.apk"
+          keytool -printcert -jarfile "$RUNNER_TEMP/out/openote-android-test.apk" | grep -i "SHA256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openote-android-test
+          path: ${{ runner.temp }}/out/openote-android-test.apk
+          retention-days: 14
