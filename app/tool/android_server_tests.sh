@@ -81,14 +81,13 @@ signin_background() {
   # on the way out once the app has been sent away, so it is not waited for.
   local verdict=""
   for _ in $(seq 1 30); do
-    verdict="$(timeout 30 adb logcat -d 2>/dev/null | grep -o 'SIGNIN_RESULT [a-z:A-Z0-9]*' | tail -1)"
+    verdict="$(timeout 30 adb shell 'run-as com.example.openote.test cat code_cache/signin_result' 2>/dev/null | tr -d '\r')"
     [ -n "$verdict" ] && break
     sleep 2
   done
   kill $pid 2>/dev/null
-  echo '--- device log (flutter lines) ---'; timeout 30 adb logcat -d 2>/dev/null | grep -i 'flutter\|SIGNIN' | tail -15
-  tail -5 "$log"
-  if [ "$verdict" = "SIGNIN_RESULT ok" ]; then
+    tail -5 "$log"
+  if [ "$verdict" = "ok" ]; then
     echo "sign-in listener answered from the background: ok"
   else
     echo "::error::sign-in listener failed in the background ([$verdict])"; FAILED=1
