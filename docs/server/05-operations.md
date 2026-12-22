@@ -186,8 +186,15 @@ not hold a separate copy.
   set `OPENOTE_DURABILITY=normal`, which risks the last moments before a power cut. Uploaded files
   were already synced to disk before their answer. Cloudflare's storage is already durable.
 
-Not built yet: restoring from the Organisation window itself (one button), and a check that opens
-last night's backup to prove it can be restored.
+**Restore from the Organisation window (built).** Backups ▸ **Restore** lists the backups, asks for the
+backup key of a locked one and the server's name typed, and says what is replaced. `POST
+/api/v1/org/backups/restore` opens the backup into a side folder and runs SQLite's check on every
+database first (a wrong key or a damaged file refuses with nothing touched), writes
+`backups/restore-pending.json`, and a supervised server restarts; the swap is done at start-up, before
+anything opens the data, and the data it replaces is kept in `backups/replaced-<time>`. An unsupervised
+server says to restart it by hand. **Check.** Each finished backup is opened straight away (every database
+passes SQLite's check, the secrets read, every new file's locks verify) and the window says so; the
+person's own backup key is the one thing it cannot test.
 
 **Restoring is safe because every device has its own copy.** A restored server is behind the devices.
 Each restore (and each fresh import, §8) gives the server a new **epoch** id; an app that meets a new
@@ -287,6 +294,52 @@ the last moment:
 The move is the same code whatever the two hosts are (Cloudflare to Docker, Docker to Cloudflare,
 Docker to Docker), because both speak the same archive format. Moving to an older server version than
 the old one is refused; the new one is updated first.
+
+### 8.2a The organisation archive (built 22 Dec 2026)
+
+The part of Move server that works today, on both hosts, by hand: an admin saves an **archive** from
+the server's updates window and a new server that has not been set up takes it back (at its setup
+step, **Restore**).
+
+- **What is in it.** Every table of the Org actor and of each Notebook actor (rows as JSON, bytes as
+  base64url), and every file and sealed segment, in pages of about half a megabyte. Left out: the
+  server's own secrets, sessions, replay memory, rate counters and update history; the new server makes
+  its own. Devices keep their keys, so people sign in again as they were (same address), or an admin
+  signs in with their **recovery code** (its hash is in the archive) and everyone joins again with a
+  new code (new address; request signatures name the address).
+- **Locked.** The app makes a 24-character archive key, shows it once (tick to carry on) and sends it
+  with each page request; the server never keeps it. Each page is AES-256-GCM under a key from the key
+  and the archive's id (HKDF), and the page's place and "last" flag are covered, so a page cannot be
+  moved, taken from another archive or cut off. Web Crypto only: the same code runs on Workers and Node.
+- **Routes.** `POST /api/v1/org/archive` (admin, signed) `{key, cursor}` gives `{line, next}`; the app
+  writes `line` as one line of the file. `POST /api/v1/org/archive/import` (setup code only, and only
+  while the server is not set up) takes `{code, key, line}`; pages go in order (a repeated page is
+  harmless), the server becomes the organisation only when the last is in, and every notebook gets a
+  new epoch. An archive from a newer format or a newer database is refused with the version to update to.
+- **What it is not.** It is a copy at one moment, taken while people work, so edits during it may
+  or may not be in it; devices fill the rest back in from their own copies (§5). It only helps if it
+  was made before the server was lost: the app says so beside the button. Cloudflare also keeps
+  durable-object data for 30 days, but Openote has no button for that.
+
+**Carrying on at a new address (built).** The organisation's id is public (anyone can read it at
+`/.well-known/openote`), so a fake server could repeat it. The proof is therefore a **signing key**: the
+organisation makes an Ed25519 key the first time it is asked, keeps it in its own database (so every
+backup and every archive carries it, and a moved or restored server can still prove itself), publishes
+the public half as `key` in `/.well-known/openote` and in the session answer, and signs
+`openote-org-v1\n<address that is answering>\n<nonce>` for `POST /api/v1/org/prove`. Nothing else is ever
+signed with it. A device remembers the key at its first sign-in (never replaced: a different key later
+is `wrong_server`). **Settings ▸ Connections ▸ the server ▸ Change address** then: (1) reads
+`/.well-known/openote` at the typed address and refuses unless `org`, `key` and `state: active` match;
+(2) asks for a signature over a fresh nonce and checks it against the remembered key for *that* address,
+so an answer a fake server got from the real one (which names the real address) fails; (3) signs in
+there with the device's own key, which fails if the server does not know the device; (4) only then
+switches the account's address and closes the notebooks' connections so they open again at the new
+address. Up to step (3) nothing is sent and nothing changes. Unsent edits are in each notebook's own log
+on the device, which the switch never touches; they are sent after the switch like any others (the
+restored server's new epoch makes devices send what it lacks). A device that never signed in since this
+was built has not learned the key and cannot tell: it must sign in once at the old address first, or join
+again with a new code. Trust is first-use: a device that first met a fake server at that address would
+remember the fake key.
 
 ### 8.3 When the old server is gone
 

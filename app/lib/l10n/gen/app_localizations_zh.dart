@@ -7405,6 +7405,129 @@ class LZh extends L {
   String get serverBackupKeyNew => '生成新密钥';
 
   @override
+  String get serverArchiveHeading => '存档';
+
+  @override
+  String get serverArchiveBody =>
+      '一个加密文件，包含所有人的笔记本、文件和成员。可用它设置新服务器，可在本机或 Cloudflare 上。只有在服务器丢失之前保存才有用，所以请时常保存新的存档。';
+
+  @override
+  String get serverArchiveSave => '保存存档';
+
+  @override
+  String get serverArchiveSaving => '正在保存存档。请保持此窗口打开。';
+
+  @override
+  String get serverArchiveSaved => '存档已保存';
+
+  @override
+  String get serverArchiveKeyTitle => '保存你的存档密钥';
+
+  @override
+  String get serverArchiveKeyBody =>
+      '存档用此密钥加密。拥有文件和此密钥的人可以读取其中的一切，没有密钥则无人能读。Openote 无法再次显示。';
+
+  @override
+  String get serverArchiveKeyWarn => '请与存档文件分开保存。没有它就无法打开存档。';
+
+  @override
+  String get serverRestoreRow => '有来自其他服务器的存档吗？';
+
+  @override
+  String get serverRestoreRowBody => '把所有人和所有内容带到此服务器，而不是从空白开始。';
+
+  @override
+  String get serverRestoreButton => '恢复';
+
+  @override
+  String get serverRestoreTitle => '从存档恢复';
+
+  @override
+  String get serverRestoreBody => '此服务器是全新的空服务器，不会替换任何内容。请选择存档文件，并输入保存时显示的密钥。';
+
+  @override
+  String get serverRestoreChoose => '选择存档';
+
+  @override
+  String get serverRestoreKey => '存档密钥';
+
+  @override
+  String get serverRestoreWorking => '正在恢复。请保持此窗口打开。';
+
+  @override
+  String serverRestoreDone(String name) {
+    return '$name 已恢复。大家在已在使用的设备上重新登录。如果此服务器地址已改变，先由管理员用恢复码登录，然后所有人用新代码重新加入。';
+  }
+
+  @override
+  String get serverArchiveErrKey => '此密钥无法打开该存档。';
+
+  @override
+  String get serverArchiveErrDamaged => '此存档已损坏，或来自更新版本的 Openote。请更新此服务器后重试。';
+
+  @override
+  String get serverArchiveErrShort => '此存档不完整。请选择完整的文件。';
+
+  @override
+  String get serverBackupRestoreTitle => '恢复备份';
+
+  @override
+  String get serverBackupRestoreBody =>
+      '这会用你选择的备份替换此服务器上的一切：成员、笔记本和文件。之后的更改会从服务器上消失，设备会重新发送各自的副本。现有内容会单独保留在服务器磁盘上，不会被删除。';
+
+  @override
+  String get serverBackupRestoreKey => '备份密钥';
+
+  @override
+  String serverBackupRestoreType(String name) {
+    return '输入 $name 以确认';
+  }
+
+  @override
+  String get serverBackupRestoreStarted => '正在恢复。服务器稍后会重启，如有需要请重新登录。';
+
+  @override
+  String get serverBackupRestoreManual => '备份已准备好。请重启服务器以完成恢复。';
+
+  @override
+  String get serverBackupRestoreErrName => '无法使用该备份。请选择另一个。';
+
+  @override
+  String get serverBackupRestoreErrKey => '此备份密钥无法打开该备份。';
+
+  @override
+  String get serverBackupLocked => '已加密';
+
+  @override
+  String get serverBackupChecked => '备份完成后已打开并检查。此处不会测试你的备份密钥。';
+
+  @override
+  String get serverBackupCheckFailed => '备份完成后已打开，发现了问题。请立即重新备份。';
+
+  @override
+  String get serversChangeAddress => '更改地址';
+
+  @override
+  String get serverAddressBody =>
+      '服务器迁移后使用。在向新地址发送任何内容之前，Openote 会先检查该地址上是否是同一个组织。尚未发送的内容会留在此设备上，连接后再发送。';
+
+  @override
+  String get serverAddressField => '新地址';
+
+  @override
+  String get serverAddressRun => '更改';
+
+  @override
+  String get serverAddressDone => '已改用新地址';
+
+  @override
+  String get serverErrNoServerKey =>
+      '此设备尚未获知该服务器的密钥，因此无法确认新地址是同一台服务器。请改用新代码重新加入。';
+
+  @override
+  String get serverErrUnknownDevice => '该地址上的服务器不认识此设备。请用新代码重新加入。';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return '正在安装 $version 版。完成后笔记本会自动重新连接。';
   }

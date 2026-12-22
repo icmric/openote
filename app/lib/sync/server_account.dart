@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
 
@@ -143,6 +144,7 @@ class ServerLookup {
 class ServerAccount {
   ServerAccount._(this.dir, Map<String, dynamic> j, {ServerClient? client})
       : origin = j['origin'] as String,
+        orgKey = j['orgKey'] as String?,
         org = j['org'] as String,
         orgName = j['orgName'] as String? ?? '',
         kind = j['kind'] as String? ?? 'school',
@@ -169,8 +171,16 @@ class ServerAccount {
 
   /// `<workspace>/servers/<org id>`.
   final Directory dir;
-  final String origin;
+
+  /// Where the server is now. It changes only through [changeAddress].
+  String origin;
   final String org;
+
+  /// The organisation's public signing key, as the server first showed it.
+  /// A server at a new address must prove it holds this key before this
+  /// device sends it anything (docs/server/05 §8.2a): the organisation's id
+  /// is public, so it alone shows nothing. Null until the first sign-in.
+  String? orgKey;
   String orgName;
   final String kind;
 
@@ -221,7 +231,7 @@ class ServerAccount {
 
   /// Something asked here is not answered yet.
   bool get waiting => state == JoinState.pending || moreRequest != null;
-  final ServerClient client;
+  ServerClient client;
 
   /// The last session answer: the person's notebooks and spaces.
   ServerSession? session;
@@ -235,6 +245,7 @@ class ServerAccount {
   Map<String, dynamic> toJson() => {
         'origin': origin,
         'org': org,
+        if (orgKey != null) 'orgKey': orgKey,
         'orgName': orgName,
         'kind': kind,
         'device': device,
@@ -543,6 +554,15 @@ class ServerAccount {
     // The organisation must still be the one this device joined.
     final org = fresh.org['id'];
     if (org is String && org != this.org) throw ServerProblem('wrong_server');
+    // The key is remembered the first time and must be the same ever after.
+    final key = fresh.org['key'];
+    if (key is String) {
+      if (orgKey == null) {
+        orgKey = key;
+      } else if (orgKey != key) {
+        throw ServerProblem('wrong_server');
+      }
+    }
     session = fresh;
     person = fresh.person['id'] as String? ?? person;
     role = fresh.person['role'] as String? ?? role;
@@ -552,6 +572,48 @@ class ServerAccount {
     if (state != JoinState.approved) state = JoinState.approved;
     _save();
     return fresh;
+  }
+
+  /// **Carry on at a new address** (docs/server/05 §8.2a): the server was
+  /// moved or restored somewhere else. Nothing is sent and nothing changes
+  /// until the server there has shown it is this organisation's: the same
+  /// id, the same signing key as first remembered, a signature over this
+  /// very address and a fresh nonce (so an answer a fake server got from
+  /// the real one is for another address and fails), and then it must
+  /// know this device's own key. Throws [ServerProblem]: `bad_address`,
+  /// `no_server_key` (this device never saw the key, so it cannot tell),
+  /// `wrong_server`, or the server's own (`unknown_device` when it has
+  /// never heard of this device).
+  Future<void> changeAddress(String address,
+      {ServerClient Function(String origin)? clientFor,
+      String Function()? nonce}) async {
+    final o = serverOrigin(address);
+    if (o == null) throw ServerProblem('bad_address');
+    if (o == origin) return;
+    final known = orgKey;
+    if (known == null) throw ServerProblem('no_server_key');
+    final id = _identity;
+    if (id == null) throw ServerProblem('no_key');
+    final c = (clientFor ?? ServerClient.new)(o);
+    final about = await c.discover();
+    if (about['org'] != org ||
+        about['key'] != known ||
+        about['state'] != 'active') {
+      throw ServerProblem('wrong_server');
+    }
+    final n = nonce?.call() ?? b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
+    final sig = await c.prove(n);
+    final proved = DeviceKey.verify(unb64url(known),
+        utf8.encode('openote-org-v1\n$o\n$n'), unb64url(sig));
+    if (!proved) throw ServerProblem('wrong_server');
+    final fresh = await c.signIn(id);
+    if (fresh.org['id'] != org || fresh.org['key'] != known) {
+      throw ServerProblem('wrong_server');
+    }
+    origin = o;
+    client = c;
+    session = fresh;
+    _save();
   }
 
   /// A management call as this device (spec 15 §11, §12), signed in first.

@@ -11903,6 +11903,234 @@ abstract class L {
   /// **'Make a new key'**
   String get serverBackupKeyNew;
 
+  /// Server window: heading of the archive part.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get serverArchiveHeading;
+
+  /// Server window: what an archive is, and that it only helps if made before the server is lost.
+  ///
+  /// In en, this message translates to:
+  /// **'One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.'**
+  String get serverArchiveBody;
+
+  /// Server window: button that saves an archive to a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save an archive'**
+  String get serverArchiveSave;
+
+  /// Server window: shown while the archive is being saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the archive. Keep this window open.'**
+  String get serverArchiveSaving;
+
+  /// Server window: the archive was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive saved'**
+  String get serverArchiveSaved;
+
+  /// Archive key window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your archive key'**
+  String get serverArchiveKeyTitle;
+
+  /// Archive key window: what the key is for, shown with the key once.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive is locked with this key. Anyone with the file and this key can read everything in it, and without the key nobody can. Openote can’t show it again.'**
+  String get serverArchiveKeyBody;
+
+  /// Archive key window: where to keep the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it apart from the archive file. Without it the archive can’t be opened.'**
+  String get serverArchiveKeyWarn;
+
+  /// Server setup: title of the line that offers restoring from an archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Have an archive from another server?'**
+  String get serverRestoreRow;
+
+  /// Server setup: what restoring from an archive does.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring everyone and everything onto this server instead of starting empty.'**
+  String get serverRestoreRowBody;
+
+  /// Server setup: button that opens the restore from an archive window.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get serverRestoreButton;
+
+  /// Restore window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from an archive'**
+  String get serverRestoreTitle;
+
+  /// Restore window: what will happen.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.'**
+  String get serverRestoreBody;
+
+  /// Restore window: button that chooses the archive file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose archive'**
+  String get serverRestoreChoose;
+
+  /// Restore window: label of the archive key field.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive key'**
+  String get serverRestoreKey;
+
+  /// Restore window: shown while restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring. Keep this window open.'**
+  String get serverRestoreWorking;
+
+  /// Restore window: finished, and what people do next.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is back. People sign in again on the devices they already use. If this server has a new address, an admin signs in first with their recovery code, then everyone joins again with a new code.'**
+  String serverRestoreDone(String name);
+
+  /// Archive: the key does not open the archive.
+  ///
+  /// In en, this message translates to:
+  /// **'That key does not open this archive.'**
+  String get serverArchiveErrKey;
+
+  /// Archive: the file is damaged, in the wrong order, or from a newer Openote.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive is damaged, or from a newer Openote. Update this server and try again.'**
+  String get serverArchiveErrDamaged;
+
+  /// Archive: the file ends before the last page.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive ends too soon. Choose the whole file.'**
+  String get serverArchiveErrShort;
+
+  /// Restore a backup window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get serverBackupRestoreTitle;
+
+  /// Restore a backup window: what will be replaced, said before anything happens.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces everything on this server with the backup you choose: people, notebooks and files. Anything changed since then is gone from the server, and devices send their own copies again. What is here now is kept aside on the server’s disk, not deleted.'**
+  String get serverBackupRestoreBody;
+
+  /// Restore a backup window: label of the backup key field, shown for a locked backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup key'**
+  String get serverBackupRestoreKey;
+
+  /// Restore a backup window: asks for the server name to be typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {name} to confirm'**
+  String serverBackupRestoreType(String name);
+
+  /// Restore a backup window: the server is restarting to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring. The server restarts in a moment, then sign in again if asked.'**
+  String get serverBackupRestoreStarted;
+
+  /// Restore a backup window: the backup is ready; the server must be restarted by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is ready. Restart the server to finish restoring.'**
+  String get serverBackupRestoreManual;
+
+  /// Restore a backup window: that backup cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'That backup can’t be used. Choose another.'**
+  String get serverBackupRestoreErrName;
+
+  /// Restore a backup window: the backup key does not open the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'That backup key does not open this backup.'**
+  String get serverBackupRestoreErrKey;
+
+  /// Restore a backup window: a backup row that is locked with a key.
+  ///
+  /// In en, this message translates to:
+  /// **'locked'**
+  String get serverBackupLocked;
+
+  /// Server window: the backup was opened and checked after it was made; the key is not tested here.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened and checked after it was made. Your backup key isn’t tested here.'**
+  String get serverBackupChecked;
+
+  /// Server window: opening the backup after it was made found a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened after it was made, and found a problem. Back up again now.'**
+  String get serverBackupCheckFailed;
+
+  /// Servers: button that changes the address of a server that has moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Change address'**
+  String get serversChangeAddress;
+
+  /// Change address window: what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this when the server has moved. Openote checks that the new address holds this same organisation before it sends anything there. Anything not yet sent stays on this device and is sent once it’s connected.'**
+  String get serverAddressBody;
+
+  /// Change address window: label of the new address field.
+  ///
+  /// In en, this message translates to:
+  /// **'New address'**
+  String get serverAddressField;
+
+  /// Change address window: button that changes the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get serverAddressRun;
+
+  /// Change address window: connected at the new address.
+  ///
+  /// In en, this message translates to:
+  /// **'Now using the new address'**
+  String get serverAddressDone;
+
+  /// Error: this device never learned the server key, so cannot check a new address.
+  ///
+  /// In en, this message translates to:
+  /// **'This device hasn’t yet learned this server’s key, so it can’t tell that the new address is the same server. Join again with a new code instead.'**
+  String get serverErrNoServerKey;
+
+  /// Error: the server at the new address does not know this device.
+  ///
+  /// In en, this message translates to:
+  /// **'The server at that address doesn’t know this device. Join again with a new code.'**
+  String get serverErrUnknownDevice;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

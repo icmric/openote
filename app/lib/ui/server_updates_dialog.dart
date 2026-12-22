@@ -9,7 +9,9 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -18,11 +20,15 @@ import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
 import '../core/platform_open.dart';
 import '../sync/server_account.dart';
+import '../sync/server_archive.dart';
 import '../sync/server_client.dart' show ServerProblem;
+import '../sync/server_setup.dart' show newRecoveryCode;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import 'choice_card.dart';
 import 'onote_dialog.dart';
+import 'toast.dart';
 
 /// [onSetUpAgain] runs Set up a server again (for a server on Cloudflare);
 /// this dialog closes first.
@@ -82,6 +88,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   Map<String, dynamic>? _b;
   String? _error;
   bool _busy = false;
+  bool _archiving = false;
   Timer? _poll;
 
   @override
@@ -112,9 +119,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   }
 
   /// "22 Dec, 2:00 am" in the person's own language.
-  String _when(int ms) => DateFormat.MMMd(Localizations.localeOf(context).toString())
-      .add_jm()
-      .format(DateTime.fromMillisecondsSinceEpoch(ms));
+  String _when(int ms) =>
+      DateFormat.MMMd(Localizations.localeOf(context).toString())
+          .add_jm()
+          .format(DateTime.fromMillisecondsSinceEpoch(ms));
 
   /// The Backups part (docs/server/05 §5, board B9): only where the host keeps
   /// backups. Every line is what the server said; nothing is guessed.
@@ -122,18 +130,21 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     final b = _b;
     if (b == null || b['supported'] != true) return const [];
     final last = b['last'] as Map?;
-    final time = RegExp(r'^(\d\d):(\d\d)$').firstMatch(b['time'] as String? ?? '');
+    final time =
+        RegExp(r'^(\d\d):(\d\d)$').firstMatch(b['time'] as String? ?? '');
     final at = time == null
         ? (b['time'] as String? ?? '')
         : MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(
-            hour: int.parse(time.group(1)!), minute: int.parse(time.group(2)!)));
+            hour: int.parse(time.group(1)!),
+            minute: int.parse(time.group(2)!)));
     final worked = last?['ok'] == true;
     return [
       const SizedBox(height: 16),
       Text(l.serverBackupsHeading,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
-      Text('${l.serverBackupNightly(at)}. ${l.serverBackupKept(b['keep'] as int? ?? 14)}',
+      Text(
+          '${l.serverBackupNightly(at)}. ${l.serverBackupKept(b['keep'] as int? ?? 14)}',
           style: body),
       const SizedBox(height: 2),
       Text(
@@ -147,16 +158,27 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
             ? body.copyWith(color: OnoteColors.danger)
             : body,
       ),
+      if (worked && last?['check'] is Map) ...[
+        const SizedBox(height: 2),
+        Text(
+          (last!['check'] as Map)['ok'] == true
+              ? l.serverBackupChecked
+              : l.serverBackupCheckFailed,
+          style: (last['check'] as Map)['ok'] == true
+              ? body
+              : body.copyWith(color: OnoteColors.danger),
+        ),
+      ],
       const SizedBox(height: 10),
       Text(l.serverBackupKeyRow,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 2),
       Text(
           (b['key'] as Map?)?['set'] == true
-              ? l.serverBackupKeySet(DateFormat.yMMMd(
-                      Localizations.localeOf(context).toString())
-                  .format(DateTime.fromMillisecondsSinceEpoch(
-                      (b['key'] as Map)['at'] as int? ?? 0)))
+              ? l.serverBackupKeySet(
+                  DateFormat.yMMMd(Localizations.localeOf(context).toString())
+                      .format(DateTime.fromMillisecondsSinceEpoch(
+                          (b['key'] as Map)['at'] as int? ?? 0)))
               : l.serverBackupKeyNone,
           style: body),
       const SizedBox(height: 8),
@@ -171,12 +193,97 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                 ? null
                 : () async {
                     setState(() => _busy = true);
-                    await _askBackups(() => widget.call('POST', '/api/v1/org/backups/now'));
+                    await _askBackups(
+                        () => widget.call('POST', '/api/v1/org/backups/now'));
                     if (mounted) setState(() => _busy = false);
                   },
             child: Text(l.serverBackupNow)),
+        if (((b['list'] as List?) ?? const []).isNotEmpty)
+          OutlinedButton(
+              onPressed: _busy ? null : _restoreBackup,
+              child: Text(l.serverRestoreButton)),
       ]),
     ];
+  }
+
+  /// Restore a backup (docs/server/05 §5): says what is replaced, asks for the
+  /// key of a locked backup and for the server's name, then the server opens
+  /// and checks the backup before anything is touched.
+  Future<void> _restoreBackup() async {
+    final list = [
+      for (final e in (_b?['list'] as List?) ?? const [])
+        (e as Map).cast<String, dynamic>()
+    ];
+    await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _RestoreBackupDialog(
+            orgName: widget.orgName,
+            backups: list,
+            call: widget.call,
+            when: _when));
+  }
+
+  /// The Archive part (docs/server/05 §8): one locked file with everything
+  /// on the server, for setting up a new one. Offered on every host.
+  List<Widget> _archive(L l, TextStyle body) => [
+        const SizedBox(height: 16),
+        Text(l.serverArchiveHeading,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(l.serverArchiveBody, style: body),
+        const SizedBox(height: 8),
+        if (_archiving)
+          Text(l.serverArchiveSaving, style: body)
+        else
+          Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                  onPressed: _busy ? null : _saveArchive,
+                  child: Text(l.serverArchiveSave))),
+      ];
+
+  /// Makes an archive key and shows it once, then asks where to save the
+  /// file and writes it page by page. The key is made here and never kept.
+  Future<void> _saveArchive() async {
+    final key = newRecoveryCode();
+    await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _BackupKeyDialog(
+            backupKey: key,
+            title: L.of(context).serverArchiveKeyTitle,
+            body: L.of(context).serverArchiveKeyBody,
+            warn: L.of(context).serverArchiveKeyWarn));
+    if (!mounted) return;
+    // stays-english: a file name
+    final loc = await getSaveLocation(suggestedName: 'openote-archive.jsonl');
+    if (loc == null || !mounted) return;
+    setState(() {
+      _archiving = true;
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await saveArchive(call: widget.call, key: key, out: File(loc.path));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showToast(
+            SnackBar(content: Text(L.of(context).serverArchiveSaved)));
+      }
+    } on ServerProblem catch (e) {
+      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+    } on FileSystemException {
+      if (mounted) {
+        setState(() => _error = L.of(context).serverErrGeneric);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _archiving = false;
+          _busy = false;
+        });
+      }
+    }
   }
 
   /// Makes a backup key and shows it once (board B8). Done waits for the tick.
@@ -184,7 +291,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     setState(() => _busy = true);
     String? key;
     try {
-      key = (await widget.call('POST', '/api/v1/org/backups/key'))['key'] as String?;
+      key = (await widget.call('POST', '/api/v1/org/backups/key'))['key']
+          as String?;
     } on ServerProblem catch (e) {
       if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
     }
@@ -193,7 +301,11 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => _BackupKeyDialog(backupKey: key!));
+        builder: (_) => _BackupKeyDialog(
+            backupKey: key!,
+            title: L.of(context).serverBackupKeyTitle,
+            body: L.of(context).serverBackupKeyBody,
+            warn: L.of(context).serverBackupKeyWarn));
     if (mounted) {
       await _askBackups(() => widget.call('GET', '/api/v1/org/backups'));
     }
@@ -318,7 +430,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       title: Text(l.serverUpdatesTitle),
       content: SizedBox(
         width: 440,
-        child: Column(
+        child: SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -365,6 +478,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                 onChanged: _busy || _blocked != null ? null : _setAuto,
               ),
               ..._backups(l, body),
+              ..._archive(l, body),
             ],
             Tooltip(
               message: l.serverPageTip,
@@ -395,7 +509,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                       fontSize: 12, height: 1.4, color: OnoteColors.danger)),
             ],
           ],
-        ),
+        )),
       ),
       actions: [
         if (canInstall) ...[
@@ -424,8 +538,15 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
 
 /// The backup key, shown once (docs/server/05 §5, board B8).
 class _BackupKeyDialog extends StatefulWidget {
-  const _BackupKeyDialog({required this.backupKey});
+  const _BackupKeyDialog(
+      {required this.backupKey,
+      required this.title,
+      required this.body,
+      required this.warn});
   final String backupKey;
+  final String title;
+  final String body;
+  final String warn;
 
   @override
   State<_BackupKeyDialog> createState() => _BackupKeyDialogState();
@@ -440,14 +561,14 @@ class _BackupKeyDialogState extends State<_BackupKeyDialog> {
     final s = context.surfaces;
     final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
     return AlertDialog(
-      title: Text(l.serverBackupKeyTitle),
+      title: Text(widget.title),
       content: SizedBox(
         width: 440,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.serverBackupKeyBody, style: prose),
+            Text(widget.body, style: prose),
             const SizedBox(height: 16),
             Container(
               width: double.infinity,
@@ -466,13 +587,13 @@ class _BackupKeyDialogState extends State<_BackupKeyDialog> {
             const SizedBox(height: 10),
             Center(
               child: OutlinedButton.icon(
-                  onPressed: () => Clipboard.setData(
-                      ClipboardData(text: widget.backupKey)),
+                  onPressed: () =>
+                      Clipboard.setData(ClipboardData(text: widget.backupKey)),
                   icon: const Icon(Icons.copy, size: OnoteIcon.sm),
                   label: Text(l.commonCopy)),
             ),
             const SizedBox(height: 8),
-            Text(l.serverBackupKeyWarn, style: prose),
+            Text(widget.warn, style: prose),
             const SizedBox(height: 8),
             CheckboxListTile(
               value: _saved,
@@ -491,6 +612,164 @@ class _BackupKeyDialogState extends State<_BackupKeyDialog> {
             onPressed: _saved ? () => Navigator.pop(context) : null,
             child: Text(l.commonDone)),
       ],
+    );
+  }
+}
+
+/// The window that restores one of the server's own backups.
+class _RestoreBackupDialog extends StatefulWidget {
+  const _RestoreBackupDialog(
+      {required this.orgName,
+      required this.backups,
+      required this.call,
+      required this.when});
+  final String orgName;
+  final List<Map<String, dynamic>> backups;
+  final ManageCall call;
+  final String Function(int) when;
+
+  @override
+  State<_RestoreBackupDialog> createState() => _RestoreBackupDialogState();
+}
+
+class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
+  late String _pick = widget.backups.first['name'] as String;
+  final _key = TextEditingController();
+  final _typed = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  bool? _restarting;
+
+  @override
+  void dispose() {
+    _key.dispose();
+    _typed.dispose();
+    super.dispose();
+  }
+
+  bool get _locked =>
+      widget.backups.firstWhere((b) => b['name'] == _pick)['encrypted'] == true;
+
+  Future<void> _run() async {
+    final l = L.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await widget.call('POST', '/api/v1/org/backups/restore', body: {
+        'name': _pick,
+        if (_locked) 'key': _key.text.trim(),
+        'confirm': _typed.text.trim(),
+      });
+      if (mounted) setState(() => _restarting = r['restarting'] == true);
+    } on ServerProblem catch (e) {
+      if (mounted) {
+        setState(() => _error = e.code == 'bad_request'
+            ? (e.extra['field'] == 'key'
+                ? l.serverBackupRestoreErrKey
+                : l.serverBackupRestoreErrName)
+            : serverProblemText(l, e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final started = _restarting;
+    final ready = !_busy &&
+        _typed.text.trim() == widget.orgName &&
+        (!_locked || _key.text.trim().isNotEmpty);
+    return AlertDialog(
+      title: Text(l.serverBackupRestoreTitle),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: started != null
+                ? [
+                    Text(
+                        started
+                            ? l.serverBackupRestoreStarted
+                            : l.serverBackupRestoreManual,
+                        style: prose),
+                  ]
+                : [
+                    Text(l.serverBackupRestoreBody, style: prose),
+                    const SizedBox(height: 12),
+                    RadioGroup<String>(
+                      groupValue: _pick,
+                      onChanged: (v) {
+                        if (v != null && !_busy) setState(() => _pick = v);
+                      },
+                      child: Column(children: [
+                        for (final b in widget.backups)
+                          ChoiceCard<String>(
+                              value: b['name'] as String,
+                              selected: _pick == b['name'],
+                              title: widget.when(b['at'] as int),
+                              line: b['encrypted'] == true
+                                  ? l.serverBackupLocked
+                                  : ''),
+                      ]),
+                    ),
+                    if (_locked) ...[
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _key,
+                        enabled: !_busy,
+                        enableSuggestions: false,
+                        autocorrect: false,
+                        style: OnoteType.mono.copyWith(fontSize: 13),
+                        decoration: InputDecoration(
+                            isDense: true, labelText: l.serverBackupRestoreKey),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _typed,
+                      enabled: !_busy,
+                      decoration: InputDecoration(
+                          isDense: true,
+                          labelText: l.serverBackupRestoreType(widget.orgName)),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_error!,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: OnoteColors.danger)),
+                    ],
+                  ],
+          ),
+        ),
+      ),
+      actions: started != null
+          ? [
+              FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l.commonDone)),
+            ]
+          : [
+              TextButton(
+                  onPressed: _busy ? null : () => Navigator.pop(context),
+                  child: Text(l.commonCancel)),
+              FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: OnoteColors.danger),
+                  onPressed: ready ? _run : null,
+                  child: Text(l.serverRestoreButton)),
+            ],
     );
   }
 }

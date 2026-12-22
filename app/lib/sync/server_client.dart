@@ -395,6 +395,17 @@ class ServerClient {
           signAs: as,
           session: false);
 
+  /// One page of an archive into this new server (docs/server/05 §8). The
+  /// server opens it with [key] and holds neither.
+  Future<Map<String, dynamic>> archiveImport(
+          {required String code,
+          required String key,
+          required Map<String, dynamic> line}) =>
+      _json('POST', '/api/v1/org/archive/import',
+          body: {'code': code.trim(), 'key': key, 'line': line},
+          session: false,
+          timeout: const Duration(minutes: 5));
+
   Future<Map<String, dynamic>> lookup(String code) =>
       _json('POST', '/api/v1/join/lookup',
           body: {'code': code}, session: false);
@@ -456,6 +467,16 @@ class ServerClient {
     final session = ServerSession(s);
     token = session.token;
     return session;
+  }
+
+  /// The organisation's signature over this address and [nonce] (docs/server/05
+  /// §8.2a), to check against the key remembered at the first sign-in.
+  Future<String> prove(String nonce) async {
+    final r = await _json('POST', '/api/v1/org/prove',
+        body: {'nonce': nonce}, session: false);
+    final s = r['signature'];
+    if (s is! String) throw ServerProblem('bad_answer');
+    return s;
   }
 
   /// A management call (spec 15 §11, §12): session and signed.

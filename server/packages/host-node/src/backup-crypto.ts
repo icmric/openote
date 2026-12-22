@@ -158,3 +158,31 @@ export function decryptFile(src: string, dst: string, dk: Buffer): void {
     fs.closeSync(outFd);
   }
 }
+
+/** Reads a locked file through, checking every chunk, without writing it anywhere. Throws {@link WrongKey} when it does not open. */
+export function verifyFile(src: string, dk: Buffer): void {
+  const inFd = fs.openSync(src, 'r');
+  try {
+    const size = fs.fstatSync(inFd).size;
+    const head = Buffer.alloc(MAGIC.length + 16);
+    if (size < head.length + TAG || fs.readSync(inFd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey('A backup file is not one of ours, or was cut short.');
+    const key = subKey(dk, head.subarray(4));
+    const buf = Buffer.alloc(CHUNK + TAG);
+    let at = head.length;
+    let index = 0;
+    while (at < size) {
+      const n = fs.readSync(inFd, buf, 0, Math.min(buf.length, size - at), at);
+      at += n;
+      const d = crypto.createDecipheriv('aes-256-gcm', key, ivFor(index++, at >= size));
+      d.setAuthTag(buf.subarray(n - TAG, n));
+      try {
+        d.update(buf.subarray(0, n - TAG));
+        d.final();
+      } catch {
+        throw new WrongKey('A backup file was changed or cut short.');
+      }
+    }
+  } finally {
+    fs.closeSync(inFd);
+  }
+}
