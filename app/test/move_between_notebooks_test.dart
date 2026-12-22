@@ -2,9 +2,11 @@
 // owner 25 Nov): copied across first, checked, and only then sent to the
 // recycle bin of the notebook it came from. A picture that cannot be read stops
 // it before anything is written.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -23,6 +25,7 @@ import 'support/sqlite.dart';
 void main() {
   var haveSqlite = false;
   setUpAll(() => haveSqlite = initSqliteForTests());
+  tearDown(() => moveRetryDelay = const Duration(milliseconds: 600));
 
   late Repository repo;
   late AppState app;
@@ -155,12 +158,49 @@ void main() {
     expect(app.treeOf(beta).firstWhere((n) => n.id == section).parentId, g);
   });
 
+  test('a picture a cloud drive has not finished fetching is waited for, not '
+      'refused', () async {
+    // Owner, 6 Dec: a drag "errors on the first try and works on a retry".
+    // The file is there but not yet readable; a moment later it is.
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await build();
+    moveRetryDelay = const Duration(milliseconds: 150);
+    final bytes = Uint8List.fromList(List.generate(40, (i) => i * 3));
+    final late = sha256.convert(bytes).toString();
+    final ref = repo.notebooks.firstWhere((n) => n.id == alpha);
+    final f = File(p.join(ref.logDirPath, 'blobs', '$late.blob'));
+    f.parent.createSync(recursive: true);
+    f.writeAsBytesSync([9, 9, 9]);
+    repo.holdBlobUntilVerified(alpha, late);
+    app.importPage(
+        alpha,
+        page,
+        [
+          Block(
+              id: 'pic-late',
+              type: BlockType.image,
+              x: 44,
+              y: 100,
+              content: {'blob': 'sha256:$late'}),
+        ],
+        PageProps());
+    // The file arrives while the move waits for its second try.
+    final arrives = Timer(
+        const Duration(milliseconds: 100), () => f.writeAsBytesSync(bytes));
+    addTearDown(arrives.cancel);
+    final r = await moveNodeToNotebook(app, section, beta);
+    expect(r.refusal, isNull, reason: 'the second try found the file');
+    expect(app.treeOf(beta).any((n) => n.id == section), isTrue);
+    expect(app.nodes.any((n) => n.id == section), isFalse);
+  });
+
   test('a picture that cannot be read stops the move before anything is '
       'written', () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await build();
     // The page names a picture whose file is there but cannot be read. One
     // that was already gone is the next test.
+    moveRetryDelay = Duration.zero;
     final other = unreadableIn(alpha);
     app.importPage(
         alpha,

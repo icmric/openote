@@ -12082,13 +12082,16 @@ class AppState extends ChangeNotifier
   /// file will not open shows as empty rather than taking the navigator down.
   List<TreeNode> treeOf(String nb) {
     if (nb == notebookId) return nodes;
-    return _trees[nb] ??= () {
-      try {
-        return _repo.loadNodes(nb);
-      } catch (_) {
-        return const <TreeNode>[];
-      }
-    }();
+    final kept = _trees[nb];
+    if (kept != null) return kept;
+    try {
+      return _trees[nb] = _repo.loadNodes(nb);
+    } catch (_) {
+      // Not kept: a file that would not open this time (held for a moment by
+      // a cloud drive) must not leave the notebook empty until something
+      // else clears the cache.
+      return const <TreeNode>[];
+    }
   }
 
   /// Forget the kept trees, so the next draw reads them afresh (after a
