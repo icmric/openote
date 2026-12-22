@@ -38,8 +38,14 @@ Map<String, dynamic> answer(
 void main() {
   late List<(String, String, Object?)> calls;
   late List<Map<String, dynamic>> answers;
+  late List<String> backupCalls;
 
+  Map<String, dynamic> backups = {'supported': false};
   Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
+    if (p.startsWith('/api/v1/org/backups')) {
+      backupCalls.add('$m $p');
+      return backups;
+    }
     calls.add((m, p, body));
     return answers.isEmpty ? answer() : answers.removeAt(0);
   }
@@ -57,6 +63,8 @@ void main() {
   setUp(() {
     calls = [];
     answers = [];
+    backupCalls = [];
+    backups = {'supported': false};
   });
 
   testWidgets('a newer version installs only after confirming', (tester) async {
@@ -156,5 +164,34 @@ void main() {
     final l = await open(tester);
     expect(find.text(l.serverUpdatesCannot), findsOneWidget);
     expect(find.widgetWithText(FilledButton, l.updateNow), findsNothing);
+  });
+
+  testWidgets('shows the backups only where the host keeps them, and backs up on request', (tester) async {
+    await open(tester);
+    var l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverBackupsHeading), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    backups = {
+      'supported': true,
+      'time': '02:00',
+      'keep': 14,
+      'last': {'ok': true, 'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch, 'bytes': 5 * 1024 * 1024},
+    };
+    await open(tester);
+    l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverBackupsHeading), findsOneWidget);
+    expect(find.textContaining(l.serverBackupKept(14)), findsOneWidget);
+    backups = {
+      'supported': true,
+      'time': '02:00',
+      'keep': 14,
+      'last': {'ok': false, 'at': DateTime(2026, 12, 23, 2).millisecondsSinceEpoch},
+    };
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverBackupNow));
+    await tester.pumpAndSettle();
+    expect(backupCalls.last, 'POST /api/v1/org/backups/now');
+    expect(find.textContaining(l.serverBackupFailed('').split('(').first), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }

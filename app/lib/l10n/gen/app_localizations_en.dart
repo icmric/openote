@@ -7668,6 +7668,41 @@ class LEn extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Backups';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Every night at $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Keeps the last $keep nights',
+      one: 'Keeps the last night',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Last backup worked: $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'The last backup didn’t finish ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'No backup has run yet';
+
+  @override
+  String get serverBackupNow => 'Back up now';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
   }

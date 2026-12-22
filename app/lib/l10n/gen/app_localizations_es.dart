@@ -7735,6 +7735,41 @@ class LEs extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Copias de seguridad';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Cada noche a las $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Conserva las últimas $keep noches',
+      one: 'Conserva la última noche',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Última copia correcta: $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'La última copia no terminó ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'Aún no se ha hecho ninguna copia';
+
+  @override
+  String get serverBackupNow => 'Copiar ahora';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Instalando la versión $version. Los blocs se vuelven a conectar solos cuando termina.';
   }

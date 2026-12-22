@@ -7769,6 +7769,41 @@ class LFr extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Sauvegardes';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Chaque nuit à $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Conserve les $keep dernières nuits',
+      one: 'Conserve la dernière nuit',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Dernière sauvegarde réussie : $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'La dernière sauvegarde ne s’est pas terminée ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'Aucune sauvegarde n’a encore été faite';
+
+  @override
+  String get serverBackupNow => 'Sauvegarder maintenant';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installation de la version $version. Les blocs-notes se reconnectent seuls ensuite.';
   }

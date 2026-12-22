@@ -7748,6 +7748,41 @@ class LIt extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Backup';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Ogni notte alle $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Conserva le ultime $keep notti',
+      one: 'Conserva l’ultima notte',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Ultimo backup riuscito: $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'L’ultimo backup non è terminato ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'Non è ancora stato eseguito alcun backup';
+
+  @override
+  String get serverBackupNow => 'Esegui backup ora';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installazione della versione $version. I blocchi appunti si riconnettono da soli al termine.';
   }

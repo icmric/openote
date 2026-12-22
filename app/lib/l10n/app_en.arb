@@ -10014,6 +10014,47 @@
       "days": {"type": "int", "example": "3"}
     }
   },
+  "serverBackupsHeading": "Backups",
+  "@serverBackupsHeading": {
+    "description": "Server updates window: heading of the backups part."
+  },
+  "serverBackupNightly": "Every night at {time}",
+  "@serverBackupNightly": {
+    "description": "Server updates window: when the nightly backup runs.",
+    "placeholders": {
+      "time": {"type": "String", "example": "2:00 am"}
+    }
+  },
+  "serverBackupKept": "{keep, plural, =1{Keeps the last night} other{Keeps the last {keep} nights}}",
+  "@serverBackupKept": {
+    "description": "Server updates window: how many nights of backups are kept.",
+    "placeholders": {
+      "keep": {"type": "int", "example": "14"}
+    }
+  },
+  "serverBackupWorked": "Last backup worked: {when}, {size}",
+  "@serverBackupWorked": {
+    "description": "Server updates window: the last backup worked, with when and how big.",
+    "placeholders": {
+      "when": {"type": "String", "example": "22 Dec, 2:00 am"},
+      "size": {"type": "String", "example": "41 GB"}
+    }
+  },
+  "serverBackupFailed": "The last backup didn’t finish ({when})",
+  "@serverBackupFailed": {
+    "description": "Server updates window: the last backup did not finish, with when.",
+    "placeholders": {
+      "when": {"type": "String", "example": "22 Dec, 2:00 am"}
+    }
+  },
+  "serverBackupNone": "No backup has run yet",
+  "@serverBackupNone": {
+    "description": "Server updates window: no backup has run yet."
+  },
+  "serverBackupNow": "Back up now",
+  "@serverBackupNow": {
+    "description": "Server updates window: button that makes a backup now."
+  },
   "serverUpdatesInstalling": "Installing version {version}. Notebooks reconnect by themselves when it’s done.",
   "@serverUpdatesInstalling": {
     "description": "Server updates: the server is installing a version now.",

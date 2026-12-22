@@ -7338,6 +7338,40 @@ class LZh extends L {
   }
 
   @override
+  String get serverBackupsHeading => '备份';
+
+  @override
+  String serverBackupNightly(String time) {
+    return '每晚 $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: '保留最近 $keep 晚',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return '上次备份成功：$when，$size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return '上次备份未完成（$when）';
+  }
+
+  @override
+  String get serverBackupNone => '还没有进行过备份';
+
+  @override
+  String get serverBackupNow => '立即备份';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return '正在安装 $version 版。完成后笔记本会自动重新连接。';
   }

@@ -11801,6 +11801,48 @@ abstract class L {
   /// **'Released {date} ({days, plural, =0{today} =1{yesterday} other{{days} days ago}})'**
   String serverUpdatesReleased(String date, int days);
 
+  /// Server updates window: heading of the backups part.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get serverBackupsHeading;
+
+  /// Server updates window: when the nightly backup runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Every night at {time}'**
+  String serverBackupNightly(String time);
+
+  /// Server updates window: how many nights of backups are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{keep, plural, =1{Keeps the last night} other{Keeps the last {keep} nights}}'**
+  String serverBackupKept(int keep);
+
+  /// Server updates window: the last backup worked, with when and how big.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup worked: {when}, {size}'**
+  String serverBackupWorked(String when, String size);
+
+  /// Server updates window: the last backup did not finish, with when.
+  ///
+  /// In en, this message translates to:
+  /// **'The last backup didn’t finish ({when})'**
+  String serverBackupFailed(String when);
+
+  /// Server updates window: no backup has run yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup has run yet'**
+  String get serverBackupNone;
+
+  /// Server updates window: button that makes a backup now.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get serverBackupNow;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

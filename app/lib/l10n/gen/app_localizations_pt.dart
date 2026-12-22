@@ -7729,6 +7729,41 @@ class LPt extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Cópias de segurança';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Todas as noites às $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Guarda as últimas $keep noites',
+      one: 'Guarda a última noite',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Última cópia concluída: $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'A última cópia não terminou ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'Ainda não foi feita nenhuma cópia';
+
+  @override
+  String get serverBackupNow => 'Copiar agora';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'A instalar a versão $version. Os blocos de notas voltam a ligar-se sozinhos quando terminar.';
   }

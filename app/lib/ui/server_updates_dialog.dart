@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
 import '../core/platform_open.dart';
 import '../sync/server_account.dart';
@@ -74,6 +75,10 @@ const _running = {'queued', 'downloading', 'installing'};
 
 class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   Map<String, dynamic>? _a;
+
+  /// What `GET /api/v1/org/backups` said; null until asked, and `supported`
+  /// is false on a host that keeps none (Cloudflare).
+  Map<String, dynamic>? _b;
   String? _error;
   bool _busy = false;
   Timer? _poll;
@@ -89,10 +94,72 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   /// button to press at most: *Update* (owner, 20 Dec 2026: "very obtuse").
   Future<void> _open() async {
     await _ask(() => widget.call('GET', _path));
+    unawaited(_askBackups(() => widget.call('GET', '/api/v1/org/backups')));
     if (!mounted || _installing || _blocked != null || _a == null) return;
     if (_available == null) {
       await _ask(() => widget.call('POST', '$_path/check'));
     }
+  }
+
+  Future<void> _askBackups(Future<Map<String, dynamic>> Function() go) async {
+    try {
+      final b = await go();
+      if (mounted) setState(() => _b = b);
+    } on ServerProblem catch (e) {
+      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+    }
+  }
+
+  /// "22 Dec, 2:00 am" in the person's own language.
+  String _when(int ms) => DateFormat.MMMd(Localizations.localeOf(context).toString())
+      .add_jm()
+      .format(DateTime.fromMillisecondsSinceEpoch(ms));
+
+  /// The Backups part (docs/server/05 §5, board B9): only where the host keeps
+  /// backups. Every line is what the server said; nothing is guessed.
+  List<Widget> _backups(L l, TextStyle body) {
+    final b = _b;
+    if (b == null || b['supported'] != true) return const [];
+    final last = b['last'] as Map?;
+    final time = RegExp(r'^(\d\d):(\d\d)$').firstMatch(b['time'] as String? ?? '');
+    final at = time == null
+        ? (b['time'] as String? ?? '')
+        : MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(
+            hour: int.parse(time.group(1)!), minute: int.parse(time.group(2)!)));
+    final worked = last?['ok'] == true;
+    return [
+      const SizedBox(height: 16),
+      Text(l.serverBackupsHeading,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Text('${l.serverBackupNightly(at)}. ${l.serverBackupKept(b['keep'] as int? ?? 14)}',
+          style: body),
+      const SizedBox(height: 2),
+      Text(
+        last == null
+            ? l.serverBackupNone
+            : worked
+                ? l.serverBackupWorked(_when(last['at'] as int),
+                    formatBytes(l, (last['bytes'] as num?)?.toInt() ?? 0))
+                : l.serverBackupFailed(_when(last['at'] as int)),
+        style: last != null && !worked
+            ? body.copyWith(color: OnoteColors.danger)
+            : body,
+      ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton(
+            onPressed: _busy
+                ? null
+                : () async {
+                    setState(() => _busy = true);
+                    await _askBackups(() => widget.call('POST', '/api/v1/org/backups/now'));
+                    if (mounted) setState(() => _busy = false);
+                  },
+            child: Text(l.serverBackupNow)),
+      ),
+    ];
   }
 
   @override
@@ -260,6 +327,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                     style: const TextStyle(fontSize: 13)),
                 onChanged: _busy || _blocked != null ? null : _setAuto,
               ),
+              ..._backups(l, body),
             ],
             Tooltip(
               message: l.serverPageTip,
