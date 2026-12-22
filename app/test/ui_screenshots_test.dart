@@ -67,6 +67,7 @@ import 'package:openote/ui/move_to_server_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
 import 'package:openote/ui/server_people_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
+import 'package:openote/ui/change_address_dialog.dart';
 import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
@@ -1313,6 +1314,20 @@ void main() {
                     'state': {'phase': 'idle'},
                     'canInstall': null,
                   }))),
+    'server-address': (t, app, c) async {
+      final ws = Directory.systemTemp.createTempSync('onote_shot_address_');
+      Directory('${ws.path}/servers/org1').createSync(recursive: true);
+      File('${ws.path}/servers/org1/account.json').writeAsStringSync(jsonEncode({
+        'origin': 'https://old.example',
+        'org': 'org1',
+        'device': 'dev1',
+        'state': 'approved',
+      }));
+      final account = ServerAccount.all(ws.path).single;
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => ChangeAddressDialog(app: app, account: account)));
+    },
     'move-to-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => MoveToServerDialog(
