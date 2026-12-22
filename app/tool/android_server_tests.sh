@@ -76,7 +76,11 @@ signin_background() {
   adb shell input keyevent KEYCODE_HOME
   sleep 90
   echo "app process after 90 s in the background:"; timeout 30 adb shell 'ps -A | grep openote' || echo '(none)'
-  timeout 30 adb shell "printf 'GET /signin?secret=abc123 HTTP/1.0\\r\\n\\r\\n' | nc -w 5 127.0.0.1 $port" 2>&1 | head -5 | sed 's/^/browser got: /'
+  for _ in 1 2 3; do
+    timeout 30 adb shell "(printf 'GET /signin?secret=abc123 HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n'; sleep 2) | nc -w 5 127.0.0.1 $port" 2>&1 | head -3 | sed 's/^/browser got: /'
+    sleep 3
+  done
+  echo "files on the phone:"; timeout 30 adb shell 'run-as com.example.openote.test ls code_cache' 2>&1 | head
   # The test prints its verdict to the device log; the runner itself may hang
   # on the way out once the app has been sent away, so it is not waited for.
   local verdict=""
