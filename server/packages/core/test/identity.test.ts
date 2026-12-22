@@ -456,6 +456,16 @@ describe('devices (05 §6, 04 §5)', () => {
     expect((await j(await other.join(mine.body.short, 'X'))).body).toMatchObject({ error: 'code_closed' });
   });
 
+  it('an admin reads the backup state, and sets its time and number kept', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    expect((await j(await admin.req('GET', '/api/v1/org/backups'))).body).toEqual({ supported: false });
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'backup.time': '03:30', 'backup.keep': 7 })).status).toBe(200);
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'backup.keep': 0 })).status).toBe(400);
+    const t = await joinAsTeacher(s, admin);
+    expect((await t.req('GET', '/api/v1/org/backups')).status).toBe(403);
+  });
+
   it('a device that signed itself out (Forget) joins again as if never seen, with a new key', async () => {
     const s = new TestServer();
     const { admin } = await s.setUp();

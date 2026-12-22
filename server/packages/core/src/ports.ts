@@ -121,6 +121,24 @@ export interface ActorEnv {
   live: Live | null;
   /** The Org actor only, on a host that can update itself. */
   updater?: Updater;
+  /** The Org actor only, on a host that makes its own backups (Docker). */
+  backups?: Backups;
+}
+
+/** What a backup try came to; kept by the host (05 §5). */
+export interface BackupStatus {
+  ok: boolean;
+  at: number;
+  bytes?: number;
+  error?: string;
+}
+
+/** The host's nightly backups, as the Organisation window sees them. */
+export interface Backups {
+  /** How the last try went, or null before any. */
+  last(): Promise<BackupStatus | null>;
+  /** Makes one now. */
+  now(): Promise<BackupStatus>;
 }
 
 /** What the front (the stateless request handler) is given. */

@@ -18,6 +18,7 @@ import {
   type Log,
   type Scheduler,
   type Secrets,
+  type Backups,
   type Updater,
 } from '@openote/core';
 import { NodeSql } from './sql.js';
@@ -53,6 +54,7 @@ export interface LocalActorsOptions {
   maxOpenNotebooks: number;
   /** How the server installs its own update; only the org actor uses it. */
   updater?: Updater;
+  backups?: Backups;
 }
 
 const keyOf = (kind: ActorKind, id: string) => `${kind}:${id}`;
@@ -102,6 +104,7 @@ export class LocalActors implements ActorHost {
       actors: this.o.route(),
       live,
       ...(kind === 'org' && this.o.updater ? { updater: this.o.updater } : {}),
+      ...(kind === 'org' && this.o.backups ? { backups: this.o.backups } : {}),
     };
     const s: Slot = { kind, id, sql, live, busy: 0, used: this.o.clock.now(), actor: null as unknown as OrgActor };
     s.actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);

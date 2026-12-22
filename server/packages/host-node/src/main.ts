@@ -19,7 +19,7 @@ import os from 'node:os';
 import { SERVER_VERSION } from '@openote/core';
 import { roleOf } from './cluster.js';
 import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
-import { backUpNow, listBackups, restore, scheduleBackups } from './backup.js';
+import { backUpNow, backupsFor, listBackups, restore, scheduleBackups } from './backup.js';
 import { supervise } from './supervisor.js';
 import { markHealthy, NodeUpdater, RESTART } from './update.js';
 
@@ -120,7 +120,7 @@ async function runRouter(s: Settings): Promise<void> {
   const updater = new NodeUpdater({ data: s.base.data, supervised, restart: () => stopWith(RESTART) });
   let node: RunningNode;
   try {
-    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater });
+    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}) }) });
   } catch (e) {
     stopping = true;
     for (const w of workers.values()) w.kill('SIGTERM');
@@ -148,10 +148,8 @@ async function runRouter(s: Settings): Promise<void> {
     void Promise.all([node.stop(), ...gone]).finally(() => process.exit(code));
   };
   // Nightly backups (05 §5); `OPENOTE_BACKUP_TIME=off` turns them off.
-  const at = s.base.env?.OPENOTE_BACKUP_TIME ?? '02:00';
-  if (at !== 'off') {
-    const keep = whole('OPENOTE_BACKUP_KEEP', s.base.env?.OPENOTE_BACKUP_KEEP, 14, 1, 3650);
-    scheduleBackups(s.base.data, at, keep, stdoutLog);
+  if (s.base.env?.OPENOTE_BACKUP_TIME !== 'off') {
+    scheduleBackups(s.base.data, s.base.env ?? {}, stdoutLog);
   }
   const stop = () => stopWith(0);
   process.on('SIGTERM', stop);

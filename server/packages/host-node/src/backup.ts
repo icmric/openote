@@ -12,7 +12,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Log } from '@openote/core';
+import type { Backups, Log } from '@openote/core';
 import { alarmsFile, filesDir, secretsFile } from './paths.js';
 import { backupsDir } from './update.js';
 
@@ -151,15 +151,48 @@ export function untilNext(time: string, now = new Date()): number {
   return at.getTime() - now.getTime();
 }
 
-/** Backs up every night at `time`; returns the stop. Runs in one process only (the router). */
-export function scheduleBackups(data: string, time: string, keep: number, log: Log): () => void {
+/** What the organisation's settings say about backups (05 §5): read from its database, so a change applies the next night. */
+export function backupSettings(data: string, env: Record<string, string | undefined> = {}): { time: string; keep: number } {
+  let time = env.OPENOTE_BACKUP_TIME || '02:00';
+  let keep = Number(env.OPENOTE_BACKUP_KEEP) || 14;
+  const file = path.join(data, 'org', 'org.sqlite');
+  if (fs.existsSync(file)) {
+    let db: DatabaseSync | null = null;
+    try {
+      db = new DatabaseSync(file, { readOnly: true });
+      db.exec('PRAGMA busy_timeout = 2000');
+      const get = (k: string) => (db!.prepare('SELECT value FROM setting WHERE key = ?').get(k) as { value: string } | undefined)?.value;
+      const t = get('backup.time');
+      const k = get('backup.keep');
+      if (t) time = JSON.parse(t) as string;
+      if (k) keep = JSON.parse(k) as number;
+    } catch {
+      /* no settings yet: the defaults */
+    } finally {
+      db?.close();
+    }
+  }
+  return { time, keep };
+}
+
+/** The host's backups, as the core's Organisation window asks for them. */
+export function backupsFor(data: string, env: Record<string, string | undefined> = {}): Backups {
+  return {
+    last: async () => lastBackup(data),
+    now: async () => backUpNow(data, Date.now(), backupSettings(data, env).keep),
+  };
+}
+
+/** Backs up every night at the time the settings give; returns the stop. Runs in one process only (the router). */
+export function scheduleBackups(data: string, env: Record<string, string | undefined>, log: Log): () => void {
   let timer: NodeJS.Timeout;
   const arm = () => {
     timer = setTimeout(() => {
+      const { keep } = backupSettings(data, env);
       const r = backUpNow(data, Date.now(), keep);
       log.event(r.ok ? 'backup.done' : 'backup.failed', { name: r.name, bytes: r.bytes, error: r.error });
       arm();
-    }, untilNext(time));
+    }, untilNext(backupSettings(data, env).time));
     timer.unref();
   };
   arm();

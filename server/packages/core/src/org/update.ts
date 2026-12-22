@@ -274,3 +274,22 @@ export async function updatesPatch(a: OrgActor, call: Call): Promise<Response> {
   await ensureUpdateAlarm(a);
   return updatesGet(a, call);
 }
+
+/** `GET /api/v1/org/backups`: when the last backup was and how it went; null on a host that keeps none. */
+export async function backupsGet(a: OrgActor, call: Call): Promise<Response> {
+  requireAdmin(call.who!);
+  const b = a.env.backups;
+  if (!b) return json({ supported: false });
+  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: await b.last() });
+}
+
+/** `POST /api/v1/org/backups/now`: one backup now. */
+export async function backupsNow(a: OrgActor, call: Call): Promise<Response> {
+  const w = call.who!;
+  requireAdmin(w);
+  const b = a.env.backups;
+  if (!b) fail('maintenance', 'this host keeps no backups', { retryAfter: 0 });
+  const r = await b!.now();
+  a.audit(w.person, w.device.id, 'server.backup', `server:${SERVER_VERSION}`, { ok: r.ok });
+  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: r });
+}

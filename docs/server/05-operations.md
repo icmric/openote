@@ -162,8 +162,11 @@ alarms index into `/data/backups/nightly-<date>-<time>/`, kept `OPENOTE_BACKUP_K
 at `OPENOTE_BACKUP_TIME` (02:00, `off` to stop); `last.json` says how the last try went; and
 `openote-server restore <name>` (server stopped) puts one back, moves what was there to
 `backups/replaced-<time>`, and gives every notebook a new epoch. `openote-server backup` makes one now.
-Not built yet: encrypting the backups with a key shown once, the Organisation window's backup line,
-and reading the time and number kept from the organisation's settings.
+The time and number kept now come from the organisation's settings (`backup.time`, `backup.keep`, set
+through `PATCH /api/v1/org/settings`; the environment variables are only the first values), and an
+admin reads the last try with `GET /api/v1/org/backups` and makes one with `POST /api/v1/org/backups/now`.
+Not built yet: encrypting the backups with a key shown once (boards B8 and B9), and the app's own
+Backups section, which shows these.
 
 **Restoring is safe because every device has its own copy.** A restored server is behind the devices.
 Each restore (and each fresh import, §8) gives the server a new **epoch** id; an app that meets a new
