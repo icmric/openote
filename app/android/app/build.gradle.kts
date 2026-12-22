@@ -16,7 +16,11 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.openote"
+        // A TEST build (the Android workflow sets ONOTE_TEST_BUILD) has its own id
+        // and name, so it installs NEXT TO the real app and never touches its notes.
+        val testBuild = System.getenv("ONOTE_TEST_BUILD") == "1"
+        applicationId = if (testBuild) "com.example.openote.test" else "com.example.openote"
+        manifestPlaceholders["appLabel"] = if (testBuild) "Openote Test" else "Openote"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

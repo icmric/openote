@@ -1,15 +1,20 @@
 name: Android
 
-# A test build of the Android app (an installable .apk), not a release.
-# It runs only when started by hand, or when a push to the branch named below
-# changes this file or the Android project, so ordinary pushes do not pay for it.
+# A TEST build of the Android app, not a release.
 #
-# Signing: the same key every time, so each new build installs OVER the last
-# one and notebooks on the phone are kept. The key is the repository secret
-# ANDROID_KEYSTORE_B64 (a base64 .jks) with ANDROID_KEYSTORE_PASSWORD,
-# ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Without it, a throwaway test key
-# is made once and kept in the Actions cache; that is stable only while the
-# cache lives (GitHub drops it after 7 days unused), so it is a stop-gap.
+# It is "Openote Test" with its own app id (com.example.openote.test), so it
+# installs NEXT TO the real Openote and never touches its notes. It starts
+# only by hand, or when a push to the branch named below changes this file or
+# the Android project.
+#
+# Signing: a fresh throwaway key is made for every run and lives only on that
+# run's machine; nothing is stored in the cache or the repository. A build from
+# a later run therefore cannot update an earlier one: remove "Openote Test"
+# (its data is test data) and install the new one. To make test builds update
+# over each other, add the repository secrets ANDROID_KEYSTORE_B64 (a base64
+# .jks), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD;
+# they are used when present. A real release (the real app id) needs the
+# owner's own release key; see docs/planning/android.md.
 on:
   workflow_dispatch:
   push:
@@ -18,10 +23,14 @@ on:
       - '.github/workflows/android.yml'
       - 'app/android/**'
       - 'app/tool/build_android_libs.sh'
+      - 'app/integration_test/**'
 
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  ONOTE_TEST_BUILD: '1'
 
 jobs:
   apk:
@@ -61,13 +70,6 @@ jobs:
       - name: Build the Rust libraries for Android
         run: bash tool/build_android_libs.sh arm64-v8a
 
-      # Signing key: the secret if there is one, else a cached throwaway key.
-      - name: Restore the cached test key
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/test-key
-          key: android-test-key-v1
-
       - name: Prepare the signing key
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -76,32 +78,26 @@ jobs:
           KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          DIR="$RUNNER_TEMP/test-key"
+          DIR="$RUNNER_TEMP/key"
           mkdir -p "$DIR"
           if [ -n "$KS_B64" ]; then
             echo "$KS_B64" | base64 -d > "$DIR/release.jks"
-            echo "ONOTE_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
-            echo "ONOTE_KEY_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
-            echo "ONOTE_KEY_PASSWORD=${KS_KEYPASS:-$KS_PASS}" >> "$GITHUB_ENV"
+            P="$KS_PASS"; A="$KS_ALIAS"; KP="${KS_KEYPASS:-$KS_PASS}"
             echo "Signing with the repository key."
           else
-            if [ ! -f "$DIR/test.jks" ]; then
-              P="$(openssl rand -hex 16)"
-              keytool -genkeypair -keystore "$DIR/test.jks" -storepass "$P" -keypass "$P" \
-                -alias openote-test -keyalg RSA -keysize 3072 -validity 10000 \
-                -dname "CN=Openote test build"
-              echo "$P" > "$DIR/pass"
-              echo "Made a new throwaway test key."
-            else
-              echo "Using the cached throwaway test key."
-            fi
-            cp "$DIR/test.jks" "$DIR/release.jks"
-            P="$(cat "$DIR/pass")"
-            echo "ONOTE_KEYSTORE_PASSWORD=$P" >> "$GITHUB_ENV"
-            echo "ONOTE_KEY_ALIAS=openote-test" >> "$GITHUB_ENV"
-            echo "ONOTE_KEY_PASSWORD=$P" >> "$GITHUB_ENV"
+            P="$(openssl rand -hex 16)"; A=openote-test; KP="$P"
+            keytool -genkeypair -keystore "$DIR/release.jks" -storepass "$P" -keypass "$P" \
+              -alias "$A" -keyalg RSA -keysize 3072 -validity 365 -dname "CN=Openote test build"
+            echo "Signing with a key made for this run only."
           fi
-          echo "ONOTE_KEYSTORE=$DIR/release.jks" >> "$GITHUB_ENV"
+          # Hidden from the log, and passed on by file rather than echoed.
+          echo "::add-mask::$P"; echo "::add-mask::$KP"
+          {
+            echo "ONOTE_KEYSTORE=$DIR/release.jks"
+            echo "ONOTE_KEYSTORE_PASSWORD=$P"
+            echo "ONOTE_KEY_ALIAS=$A"
+            echo "ONOTE_KEY_PASSWORD=$KP"
+          } >> "$GITHUB_ENV"
 
       - run: flutter pub get
 
@@ -112,7 +108,6 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/openote-android-test.apk"
-          # Same fingerprint on every build means each installs over the last.
           AS="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
           "$AS" verify --print-certs "$RUNNER_TEMP/out/openote-android-test.apk" | grep -i "SHA-256" || true
 
@@ -121,3 +116,74 @@ jobs:
           name: openote-android-test
           path: ${{ runner.temp }}/out/openote-android-test.apk
           retention-days: 14
+
+  # The server tests (join by code, "Add one of my devices", a notebook moved
+  # to a server, a notebook found and added, two people typing in one box),
+  # with the APP running on an Android emulator and the server running on this
+  # machine, started fresh for each one. The phone reaches the server through
+  # `adb reverse`, so both sides say 127.0.0.1.
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust/onote_core -> target-android
+            rust/onote_text -> target-android
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+
+      - name: Install the NDK the Flutter build wants
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" >/dev/null
+
+      - name: Build the Rust libraries for the emulator (x86_64)
+        run: bash app/tool/build_android_libs.sh x86_64
+
+      - name: Build the server (Docker's program, run directly)
+        working-directory: server
+        run: |
+          npm ci
+          npm run build
+          npm run bundle:node
+          ls packages/host-node/dist
+
+      - run: flutter pub get
+        working-directory: app
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash ${{ github.workspace }}/app/tool/android_server_tests.sh

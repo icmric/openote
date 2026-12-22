@@ -164,7 +164,6 @@ class _ServersDialogState extends State<ServersDialog> {
                 style:
                     const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             Text(line,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11, color: s.textSecondary)),
             const SizedBox(height: 4),
             Row(children: [
@@ -172,7 +171,6 @@ class _ServersDialogState extends State<ServersDialog> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(status,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11, color: s.textSecondary)),
               ),
             ]),

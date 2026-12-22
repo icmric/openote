@@ -48,8 +48,14 @@ import 'package:openote/sync/server_setup.dart';
 
 import 'support/sqlite.dart';
 
-final _server = Platform.environment['ONOTE_TEST_SERVER'];
-final _setup = Platform.environment['ONOTE_TEST_SETUP'];
+// From the environment, or --dart-define on an Android device (which has no
+// environment to give: `integration_test/server_android_test.dart`).
+const _defServer = String.fromEnvironment('ONOTE_TEST_SERVER');
+const _defSetup = String.fromEnvironment('ONOTE_TEST_SETUP');
+final _server = Platform.environment['ONOTE_TEST_SERVER'] ??
+    (_defServer.isEmpty ? null : _defServer);
+final _setup = Platform.environment['ONOTE_TEST_SETUP'] ??
+    (_defSetup.isEmpty ? null : _defSetup);
 
 Future<Map<String, dynamic>> _post(String path, Object body) async {
   final c = HttpClient();

@@ -26,6 +26,9 @@ import 'package:sqlite3/open.dart';
 String? sqliteLibraryPathForTests;
 
 bool initSqliteForTests() {
+  // On an Android device (the emulator run of the server tests) the app's own
+  // sqlite3_flutter_libs is what loads; there is nothing to find or point at.
+  if (Platform.isAndroid) return true;
   final found = _findSqlite();
   if (!found && Platform.environment['CI'] == 'true') {
     throw StateError(
