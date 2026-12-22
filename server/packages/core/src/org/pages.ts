@@ -106,7 +106,7 @@ export function status(a: OrgActor, req: Request): Response {
 }
 
 /** Setup is possible only in `setup` state and only with the setup token; no token set means never (12 §9). */
-async function setupAllowed(a: OrgActor, code: string | null): Promise<void> {
+export async function setupAllowed(a: OrgActor, code: string | null): Promise<void> {
   const refused = await setupRefusal(a, code);
   if (refused === 'done') fail('not_found');
   if (refused === 'code') fail('forbidden', 'setup code');

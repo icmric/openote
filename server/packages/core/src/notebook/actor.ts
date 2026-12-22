@@ -15,6 +15,7 @@ import { validate } from '@openote/protocol';
 import { NOTEBOOK_MIGRATIONS } from './schema.js';
 import * as live from './live.js';
 import * as seal from './seal.js';
+import { exportNotebook, finishNotebook, importNotebook, type NbCursor } from '../archive/pages.js';
 import * as files from './files.js';
 import * as quota from './quota.js';
 import type { LiveSocket } from '../ports.js';
@@ -87,6 +88,13 @@ const DEVICE_DOC_LIMIT = 64 * 1024;
 type R = Route<NotebookActor, Caller | null>;
 const routes: R[] = [
   { method: 'PUT', path: '/api/v1/n/:id/_access', auth: 'internal', handle: (a, req) => a.putAccess(req) },
+  { method: 'POST', path: '/api/v1/n/:id/_export', auth: 'internal', handle: async (a, req) => json(await exportNotebook(a.env, ((await req.json()) as { cursor: NbCursor | null }).cursor)) },
+  { method: 'POST', path: '/api/v1/n/:id/_import', auth: 'internal', handle: async (a, req) => {
+      const b = (await req.json()) as { records?: unknown; finish?: boolean };
+      if (b.finish) finishNotebook(a.env);
+      else await importNotebook(a.env, b.records);
+      return json({ ok: true });
+    } },
   { method: 'GET', path: '/api/v1/n/:id/since', auth: 'session', handle: (a, req, _p, c) => a.since(req, c!) },
   { method: 'GET', path: '/api/v1/n/:id/wait', auth: 'session', handle: (a, req, _p, c) => a.waitFor(req, c!) },
   { method: 'POST', path: '/api/v1/n/:id/push', auth: 'session', handle: (a, req, _p, c) => a.pushHttp(req, c!) },

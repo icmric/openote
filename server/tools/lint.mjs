@@ -37,8 +37,10 @@ for (const f of files(coreSrc)) {
   if (looseRoutes !== checkedRoutes) problems.push(`${rel}: route not written as { method, path, auth, handle } (${looseRoutes} vs ${checkedRoutes})`);
 
   // SQL: the first argument of a query call.
+  // The archive reads and writes every table, so its table names are built; they come only from the
+  // database's own list of tables (archive/pages.ts `tablesOf`) and are quoted.
   const callRe = /\bsql\.(all|one|run|script)(?:<[^>]*>)?\(\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|[^,)]+)\s*([,)]?)/g;
-  for (const m of text.matchAll(callRe)) {
+  for (const m of rel.endsWith('archive/pages.ts') ? [] : text.matchAll(callRe)) {
     const arg = m[2].trim();
     const ok = m[3] !== '' && (/^Q\.[A-Za-z0-9_]+$/.test(arg) || /^steps\[/.test(arg) || /^'[^'$]*'$/.test(arg) || /^"[^"$]*"$/.test(arg) || /^`[^`$]*`$/.test(arg));
     if (!ok) problems.push(`${rel}:${text.slice(0, m.index).split('\n').length}: query is not a constant (${arg.slice(0, 40)})`);

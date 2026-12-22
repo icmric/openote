@@ -31,9 +31,13 @@ export interface Call {
   signer: { device: string; publicKey: Uint8Array } | null;
 }
 
+/** An archive page is bigger than any other request, and is read only by a server that is not yet set up. */
+const ARCHIVE_IMPORT = '/api/v1/org/archive/import';
+const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
+
 export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<Call> {
   const url = new URL(req.url);
-  const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, JSON_LIMIT);
+  const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === 'setup' ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
   let parsed: unknown;
   const call: Call = {
     url,
