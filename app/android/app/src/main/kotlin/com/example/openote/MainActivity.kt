@@ -29,8 +29,37 @@ class MainActivity : FlutterActivity() {
     private var pendingSave: MethodChannel.Result? = null
     private var pendingSaveBytes: ByteArray? = null
 
+    // A tapped openote://join link: held until Dart asks for it at start, and
+    // sent straight over once the app is already open.
+    private var linkChannel: MethodChannel? = null
+    private var firstLink: String? = null
+
+    private fun linkOf(intent: Intent?): String? =
+        if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme == "openote")
+            intent.data.toString() else null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        firstLink = linkOf(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = linkOf(intent) ?: return
+        val ch = linkChannel
+        if (ch != null) ch.invokeMethod("link", link) else firstLink = link
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        linkChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "org.openote/links").also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                if (call.method == "initialLink") {
+                    result.success(firstLink)
+                    firstLink = null
+                } else result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
