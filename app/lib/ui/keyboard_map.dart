@@ -150,6 +150,7 @@ List<KeySection> keyboardMapIn(L l) {
       k('Ctrl+` / Ctrl+~ / Ctrl+^ / Ctrl+_ / Ctrl+\$', l.kmMarkdownLadders),
       k('Ctrl+= / Ctrl+Shift+=', l.kmSubSuper),
       k('Ctrl+Shift+C', l.kmColour),
+      k('Ctrl+Shift+U', l.kmCase),
       k('Ctrl+1 … Ctrl+5', l.kmTagLine(tags)),
       k('Ctrl+V', l.kmPaste),
       k('$altChordModifiers+X', l.kmUnicode),

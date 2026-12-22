@@ -5567,6 +5567,9 @@ class LEs extends L {
   String get kmColour => 'Colorear la selección. Otra vez para quitar';
 
   @override
+  String get kmCase => 'Selección a MAYÚSCULAS. Otra vez para minúsculas';
+
+  @override
   String kmTagLine(String tags) {
     return 'Etiquetar la línea: $tags';
   }

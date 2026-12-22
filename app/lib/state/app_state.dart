@@ -61,6 +61,7 @@ import '../sync/materializer.dart';
 import '../sync/earlier_versions.dart';
 import '../sync/git_sync.dart';
 import '../editor/inline_table.dart' show tableColumnWidths;
+import '../editor/case_toggle.dart' show changeCase, wordAt;
 import '../editor/list_editing.dart';
 import '../core/pen_buttons.dart';
 import '../markdown/md_syntax.dart';
@@ -9384,6 +9385,35 @@ class AppState extends ChangeNotifier
     final current = _selectionColor ?? 'auto';
     applyTextColor(_sameColour(current, lastColor) ? prevColor : lastColor,
         remember: false);
+  }
+
+  /// **Ctrl+Shift+U — the selection to UPPERCASE, and back to lowercase.**
+  ///
+  /// Uppercase when any letter is lowercase, lowercase when all of it already
+  /// is uppercase, so one chord walks the text round (see [changeCase]). With
+  /// nothing selected it acts on the word the caret is in or against, and
+  /// the caret stays where it was. Link addresses, equations, code and
+  /// colour codes are not words and are left as they are.
+  void toggleCase() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block)) return;
+    final c = ae.controller;
+    final sel = c.selection;
+    if (!sel.isValid) return;
+    final t = c.text;
+    var s = math.min(sel.baseOffset, sel.extentOffset);
+    var e = math.max(sel.baseOffset, sel.extentOffset);
+    if (s == e) {
+      final w = wordAt(t, s);
+      if (w == null) return;
+      (s, e) = w;
+    }
+    final r = changeCase(t, s, e);
+    if (r == null) return;
+    pushUndo();
+    c.value = c.value.copyWith(text: r.text, selection: sel);
+    _commitActiveEditor();
+    notifyListeners();
   }
 
   // ── Text-box font family (box-level) ───────────────────────────────────

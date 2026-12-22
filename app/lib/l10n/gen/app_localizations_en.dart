@@ -5524,6 +5524,9 @@ class LEn extends L {
   String get kmColour => 'Colour the selection. Again to remove';
 
   @override
+  String get kmCase => 'Selection to UPPERCASE. Again for lowercase';
+
+  @override
   String kmTagLine(String tags) {
     return 'Tag the line: $tags';
   }

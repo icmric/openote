@@ -1403,6 +1403,7 @@
   "kmMarkdownLadders": "Code / tiefgestellt, dann durchgestrichen / hochgestellt / kursiv, dann fett / Formel",
   "kmSubSuper": "Tiefgestellt / hochgestellt (H₂O, x²)",
   "kmColour": "Auswahl einfärben. Nochmal zum Entfernen",
+  "kmCase": "Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben",
   "kmTagLine": "Zeile markieren: {tags}",
   "kmPaste": "Einfügen",
   "kmUnicode": "Zeichen und seinen U+-Code tauschen",
