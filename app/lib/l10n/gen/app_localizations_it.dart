@@ -5580,6 +5580,9 @@ class LIt extends L {
   String get kmColour => 'Colora la selezione. Di nuovo per rimuovere';
 
   @override
+  String get kmCase => 'Selezione in MAIUSCOLO. Di nuovo per minuscolo';
+
+  @override
   String kmTagLine(String tags) {
     return 'Etichetta la riga: $tags';
   }

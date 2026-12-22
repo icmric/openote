@@ -1403,6 +1403,7 @@
   "kmMarkdownLadders": "代码 / 下标，然后删除线 / 上标 / 斜体，然后加粗 / 公式",
   "kmSubSuper": "下标 / 上标（H₂O、x²）",
   "kmColour": "为选中内容着色。再按一次移除",
+  "kmCase": "选中内容转为大写。再按一次转为小写",
   "kmTagLine": "标记这一行：{tags}",
   "kmPaste": "粘贴",
   "kmUnicode": "在字符与其 U+ 代码之间切换",

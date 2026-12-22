@@ -1403,6 +1403,7 @@
   "kmMarkdownLadders": "Codice / pedice, poi barrato / apice / corsivo, poi grassetto / equazione",
   "kmSubSuper": "Pedice / apice (H₂O, x²)",
   "kmColour": "Colora la selezione. Di nuovo per rimuovere",
+  "kmCase": "Selezione in MAIUSCOLO. Di nuovo per minuscolo",
   "kmTagLine": "Etichetta la riga: {tags}",
   "kmPaste": "Incolla",
   "kmUnicode": "Scambia un carattere e il suo codice U+",

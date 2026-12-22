@@ -5587,6 +5587,9 @@ class LFr extends L {
   String get kmColour => 'Colorer la sélection. Encore pour retirer';
 
   @override
+  String get kmCase => 'Sélection en MAJUSCULES. Encore pour minuscules';
+
+  @override
   String kmTagLine(String tags) {
     return 'Étiqueter la ligne : $tags';
   }

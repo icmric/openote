@@ -700,6 +700,12 @@ class _AppShellState extends State<AppShell> {
           app.wrapSelection('*');
           return true;
         }
+        // Ctrl+Shift+U — UPPERCASE, and back to lowercase. Before plain
+        // Ctrl+U (underline), which does not look at Shift.
+        if (shift && k == LogicalKeyboardKey.keyU) {
+          app.toggleCase();
+          return true;
+        }
         if (k == LogicalKeyboardKey.keyU) {
           app.wrapSelection('++'); // underline (TEXT-1)
           return true;

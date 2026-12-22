@@ -5590,6 +5590,9 @@ class LDe extends L {
   String get kmColour => 'Auswahl einfärben. Nochmal zum Entfernen';
 
   @override
+  String get kmCase => 'Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben';
+
+  @override
   String kmTagLine(String tags) {
     return 'Zeile markieren: $tags';
   }
