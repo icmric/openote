@@ -445,6 +445,17 @@ describe('devices (05 §6, 04 §5)', () => {
     expect((await j(await t.signIn())).body.error).toBe('device_revoked');
   });
 
+  it('removing a device closes the codes its person made and nobody used', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const mine = await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
+    const other = await s.device();
+    s.clock.advance(1);
+    expect((await admin.req('DELETE', `/api/v1/me/devices/${admin.id}`, {})).status).toBe(200);
+    s.clock.advance(1);
+    expect((await j(await other.join(mine.body.short, 'X'))).body).toMatchObject({ error: 'code_closed' });
+  });
+
   it('a device that signed itself out (Forget) joins again as if never seen, with a new key', async () => {
     const s = new TestServer();
     const { admin } = await s.setUp();

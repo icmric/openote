@@ -191,6 +191,18 @@ describe('sharing a notebook with a code (14 §3.2, §3.3)', () => {
     expect(s.accessCopy(nb).people[teacher.person!.id]).toBe('write');
   });
 
+  it('a manager cannot change who manages through the grants route either', async () => {
+    const { s, admin, nb, code, ask } = await eric();
+    const m = await code('manage', 'open');
+    const { d: teacher } = await ask(m.short, 'Ms Patel');
+    await teacher.signIn();
+    s.clock.advance(1);
+    const grants = (await j(await teacher.req('GET', `/api/v1/notebooks/${nb}/grants`))).body.grants as { subject: string; level: string }[];
+    const without = grants.filter((g) => g.subject !== `person:${admin.person!.id}`);
+    expect((await j(await teacher.req('PUT', `/api/v1/notebooks/${nb}/grants`, { grants: without }))).status).toBe(403);
+    expect(s.accessCopy(nb).people[admin.person!.id]).toBe('manage');
+  });
+
   it('someone who already has the notebook is told so, not added twice', async () => {
     const { nb, code, ask, s } = await eric();
     const c = await code('write', 'open');

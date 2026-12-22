@@ -328,6 +328,9 @@ export function revoke(a: OrgActor, call: Call, personId: string, deviceId: stri
   }
   sql.tx(() => {
     sql.run(Q.deviceRevoke, now(a), w.person.id, now(a), deviceId);
+    // A lost or stolen device must not leave working codes behind: what the person made and nobody
+    // has used yet is closed (they make new ones from a device they trust).
+    sql.run(Q.codesEndByPerson, personId);
     touch(a, notebooksOfPerson(a, personId));
   });
   a.audit(w.person, w.device.id, 'device.revoke', `device:${deviceId}`, { person: personId });

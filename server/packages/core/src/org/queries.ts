@@ -62,6 +62,7 @@ export const Q = {
   codeByTokenHash: 'SELECT * FROM code WHERE token_hash = ?',
   codeGet: 'SELECT * FROM code WHERE id = ?',
   codeSetState: 'UPDATE code SET state = ? WHERE id = ?',
+  codesEndByPerson: "UPDATE code SET state = 'replaced' WHERE created_by = ? AND discover = 0 AND state IN ('active','paused')",
   codeActiveStaff: "SELECT * FROM code WHERE scope = 'staff' AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codeActiveForSpace: "SELECT * FROM code WHERE scope = 'space' AND space_id = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesVisible: "SELECT * FROM code WHERE scope IN ('staff','space') AND state IN ('active','paused') ORDER BY created_at",
