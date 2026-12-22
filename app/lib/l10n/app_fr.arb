@@ -2021,5 +2021,7 @@
   "shareOpenTip": "L’activer ou le désactiver change aussi les codes",
   "serverSetUpAgain": "Configurer à nouveau",
   "serverSetUpAgainTip": "Installe le serveur de cette app avec le même compte Cloudflare. Les blocs-notes et les personnes restent.",
-  "cfErrNewer": "Ce serveur a déjà une version plus récente que celle de cette app, donc rien n’a changé. Mets à jour Openote, puis réessaie."
+  "cfErrNewer": "Ce serveur a déjà une version plus récente que celle de cette app, donc rien n’a changé. Mets à jour Openote, puis réessaie.",
+  "hintCapitalsText": "Openote met une majuscule en début de phrase.",
+  "hintTurnOff": "Désactiver"
 }

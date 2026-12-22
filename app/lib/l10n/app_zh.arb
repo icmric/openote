@@ -2021,5 +2021,7 @@
   "shareOpenTip": "打开或关闭也会更换代码",
   "serverSetUpAgain": "重新设置",
   "serverSetUpAgainTip": "用同一个 Cloudflare 帐户装上此应用自带的服务器。笔记本和人员都会保留。",
-  "cfErrNewer": "此服务器已运行比此应用自带的更新的版本，因此没有做任何更改。请先更新 Openote，再试一次。"
+  "cfErrNewer": "此服务器已运行比此应用自带的更新的版本，因此没有做任何更改。请先更新 Openote，再试一次。",
+  "hintCapitalsText": "Openote 会在句首自动大写。",
+  "hintTurnOff": "关闭"
 }

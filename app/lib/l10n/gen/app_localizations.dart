@@ -12238,6 +12238,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.'**
   String get cfErrNewer;
+
+  /// A one-line hint shown after the person takes back an automatic capital letter. Says what Openote just did; the button turns it off.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote adds capitals at the start of sentences.'**
+  String get hintCapitalsText;
+
+  /// The button on a hint: turns off the thing the hint is about.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get hintTurnOff;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

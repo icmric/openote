@@ -10400,5 +10400,13 @@
   "cfErrNewer": "This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.",
   "@cfErrNewer": {
     "description": "Set up a server on Cloudflare, run again: the server there is newer than the one this app carries, so nothing was changed."
+  },
+  "hintCapitalsText": "Openote adds capitals at the start of sentences.",
+  "hintTurnOff": "Turn off",
+  "@hintCapitalsText": {
+    "description": "A one-line hint shown after the person takes back an automatic capital letter. Says what Openote just did; the button turns it off."
+  },
+  "@hintTurnOff": {
+    "description": "The button on a hint: turns off the thing the hint is about."
   }
 }

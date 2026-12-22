@@ -2021,5 +2021,7 @@
   "shareOpenTip": "Ligar ou desligar também muda os códigos",
   "serverSetUpAgain": "Configurar novamente",
   "serverSetUpAgainTip": "Instala o servidor desta app com a mesma conta Cloudflare. Os blocos de notas e as pessoas ficam.",
-  "cfErrNewer": "Este servidor já tem uma versão mais recente do que a desta app, por isso nada foi alterado. Atualize o Openote e tente novamente."
+  "cfErrNewer": "Este servidor já tem uma versão mais recente do que a desta app, por isso nada foi alterado. Atualize o Openote e tente novamente.",
+  "hintCapitalsText": "O Openote põe maiúscula no início das frases.",
+  "hintTurnOff": "Desativar"
 }

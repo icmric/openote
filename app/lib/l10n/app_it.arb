@@ -2021,5 +2021,7 @@
   "shareOpenTip": "Attivarlo o disattivarlo cambia anche i codici",
   "serverSetUpAgain": "Configura di nuovo",
   "serverSetUpAgainTip": "Installa il server di questa app con lo stesso account Cloudflare. Blocchi appunti e persone restano.",
-  "cfErrNewer": "Questo server ha già una versione più recente di quella di questa app, quindi non è cambiato nulla. Aggiorna Openote e riprova."
+  "cfErrNewer": "Questo server ha già una versione più recente di quella di questa app, quindi non è cambiato nulla. Aggiorna Openote e riprova.",
+  "hintCapitalsText": "Openote mette la maiuscola a inizio frase.",
+  "hintTurnOff": "Disattiva"
 }

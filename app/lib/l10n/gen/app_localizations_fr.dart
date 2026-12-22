@@ -8038,4 +8038,11 @@ class LFr extends L {
   @override
   String get cfErrNewer =>
       'Ce serveur a déjà une version plus récente que celle de cette app, donc rien n’a changé. Mets à jour Openote, puis réessaie.';
+
+  @override
+  String get hintCapitalsText =>
+      'Openote met une majuscule en début de phrase.';
+
+  @override
+  String get hintTurnOff => 'Désactiver';
 }

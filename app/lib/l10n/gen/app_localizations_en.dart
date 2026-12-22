@@ -7929,4 +7929,11 @@ class LEn extends L {
   @override
   String get cfErrNewer =>
       'This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.';
+
+  @override
+  String get hintCapitalsText =>
+      'Openote adds capitals at the start of sentences.';
+
+  @override
+  String get hintTurnOff => 'Turn off';
 }

@@ -8025,4 +8025,10 @@ class LDe extends L {
   @override
   String get cfErrNewer =>
       'Dieser Server hat bereits eine neuere Version als die in dieser App, daher wurde nichts geändert. Aktualisiere Openote und versuche es erneut.';
+
+  @override
+  String get hintCapitalsText => 'Openote schreibt Satzanfänge groß.';
+
+  @override
+  String get hintTurnOff => 'Ausschalten';
 }

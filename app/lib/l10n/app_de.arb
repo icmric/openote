@@ -2021,5 +2021,7 @@
   "shareOpenTip": "Ein- oder Ausschalten ändert auch die Codes",
   "serverSetUpAgain": "Erneut einrichten",
   "serverSetUpAgainTip": "Setzt den Server dieser App mit demselben Cloudflare-Konto ein. Notizbücher und Personen bleiben.",
-  "cfErrNewer": "Dieser Server hat bereits eine neuere Version als die in dieser App, daher wurde nichts geändert. Aktualisiere Openote und versuche es erneut."
+  "cfErrNewer": "Dieser Server hat bereits eine neuere Version als die in dieser App, daher wurde nichts geändert. Aktualisiere Openote und versuche es erneut.",
+  "hintCapitalsText": "Openote schreibt Satzanfänge groß.",
+  "hintTurnOff": "Ausschalten"
 }

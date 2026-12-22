@@ -8013,4 +8013,10 @@ class LIt extends L {
   @override
   String get cfErrNewer =>
       'Questo server ha già una versione più recente di quella di questa app, quindi non è cambiato nulla. Aggiorna Openote e riprova.';
+
+  @override
+  String get hintCapitalsText => 'Openote mette la maiuscola a inizio frase.';
+
+  @override
+  String get hintTurnOff => 'Disattiva';
 }

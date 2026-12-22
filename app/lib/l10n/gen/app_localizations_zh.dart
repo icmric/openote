@@ -7587,4 +7587,10 @@ class LZh extends L {
 
   @override
   String get cfErrNewer => '此服务器已运行比此应用自带的更新的版本，因此没有做任何更改。请先更新 Openote，再试一次。';
+
+  @override
+  String get hintCapitalsText => 'Openote 会在句首自动大写。';
+
+  @override
+  String get hintTurnOff => '关闭';
 }

@@ -7993,4 +7993,11 @@ class LPt extends L {
   @override
   String get cfErrNewer =>
       'Este servidor já tem uma versão mais recente do que a desta app, por isso nada foi alterado. Atualize o Openote e tente novamente.';
+
+  @override
+  String get hintCapitalsText =>
+      'O Openote põe maiúscula no início das frases.';
+
+  @override
+  String get hintTurnOff => 'Desativar';
 }

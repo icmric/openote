@@ -8001,4 +8001,11 @@ class LEs extends L {
   @override
   String get cfErrNewer =>
       'Este servidor ya tiene una versión más nueva que la de esta app, así que no se cambió nada. Actualiza Openote y vuelve a intentarlo.';
+
+  @override
+  String get hintCapitalsText =>
+      'Openote pone mayúscula al empezar las frases.';
+
+  @override
+  String get hintTurnOff => 'Desactivar';
 }
