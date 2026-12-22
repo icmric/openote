@@ -106,6 +106,15 @@ class _Stand {
 }
 
 void main() {
+  test('plain http is for private addresses only, by the whole address', () {
+    for (final h in ['localhost', '127.0.0.1', '10.1.2.3', '192.168.0.9', '172.16.0.1', '172.31.9.9', 'nas.local']) {
+      expect(plainHttpAllowed(h), isTrue, reason: h);
+    }
+    for (final h in ['10.example.com', '192.168.evil.org', '172.32.0.1', '11.0.0.1', '10.0.0.256', 'example.com']) {
+      expect(plainHttpAllowed(h), isFalse, reason: h);
+    }
+  });
+
   late _Stand stand;
   late Directory ws;
 

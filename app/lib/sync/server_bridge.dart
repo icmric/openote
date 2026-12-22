@@ -274,12 +274,32 @@ class ServerBridge implements NotebookBridge {
   void start() {
     if (_running || _link == ServerLinkState.stopped) return;
     _running = true;
+    unsentAtStop = false;
     unawaited(_run(++_gen));
   }
+
+  /// True when the connection was closed with changes the server does not
+  /// hold yet. The sync dot must not say synced for it (it is sent next time
+  /// the notebook is opened).
+  bool unsentAtStop = false;
 
   /// Close the connection. What was received is on disk; what was not sent
   /// is in this device's log, sent next time.
   Future<void> stop() async {
+    // Send what is left first, so closing a notebook straight after typing
+    // does not leave the last edits on this device only. Bounded: a dead
+    // connection must not hold the switch up.
+    if (_running && _welcomed && canWrite) {
+      try {
+        await push().timeout(const Duration(seconds: 5));
+      } catch (_) {/* what is left is sent next time; the dot says so */}
+    }
+    try {
+      unsentAtStop = (await _ownAfter(_welcomed ? _sent : state.sent))
+          .isNotEmpty;
+    } catch (_) {
+      unsentAtStop = true; // unsure is not "synced"
+    }
     _running = false;
     _gen++;
     _adoptCutShort();
@@ -289,6 +309,7 @@ class ServerBridge implements NotebookBridge {
     _offlineTimer?.cancel();
     _wakeTimer?.cancel();
     _retryTimer?.cancel();
+    _limitTimer?.cancel();
     await _ch?.close();
     _ch = null;
     _here.away();
@@ -764,7 +785,20 @@ class ServerBridge implements NotebookBridge {
   void _stopSending(ServerProblemKind why) {
     _problem = why;
     onChanged?.call();
+    // A full server may have room later (space freed, a limit raised): try
+    // again every half hour instead of waiting for the app to restart.
+    if (why == ServerProblemKind.overLimit) {
+      _limitTimer?.cancel();
+      _limitTimer = Timer(const Duration(minutes: 30), () {
+        if (_problem != ServerProblemKind.overLimit) return;
+        _problem = null;
+        onChanged?.call();
+        unawaited(push());
+      });
+    }
   }
+
+  Timer? _limitTimer;
 
   /// One batch, and its answer. Returns whether it was stored.
   Future<bool> _send(LiveChannel ch, List<Op> ops) async {

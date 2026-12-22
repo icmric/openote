@@ -67,7 +67,7 @@ describe('setup (05 §3.1)', () => {
     expect(no.status).toBe(400);
     const yes = await s.fetch('/setup', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ ...base, saved: 'true' }).toString() });
     expect(yes.status).toBe(201);
-    expect(await yes.text()).toMatch(/\d{3} \d{3}/);
+    expect(await yes.text()).toMatch(/[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}/);
   });
 
   it('is impossible when no setup token is configured', async () => {
@@ -272,17 +272,31 @@ describe('joining (spec §5)', () => {
     expect((await j(await t.join(made.body.short, 'X'))).body).toMatchObject({ error: 'code_closed', reason: 'replaced' });
   });
 
-  it('wrong code guesses are limited per address: 20 an hour (10 §3.4)', async () => {
+  it('wrong code guesses are limited per address: 10 an hour (10 §3.4)', async () => {
     const s = new TestServer();
     await s.setUp();
     const look = (ip: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: 'AAAA-AAAA' }), ip });
-    for (let i = 0; i < 20; i++) expect((await look('198.51.100.1')).status).toBe(404);
+    for (let i = 0; i < 10; i++) expect((await look('198.51.100.1')).status).toBe(404);
     const blocked = await j(await look('198.51.100.1'));
     expect(blocked.body.error).toBe('rate_limited');
     expect(blocked.body.retryAfter).toBeGreaterThan(3000);
     expect((await look('198.51.100.2')).status).toBe(404);
     s.clock.advance(3_600_000);
     expect((await look('198.51.100.1')).status).toBe(404);
+  });
+
+  it('counts an IPv6 address as its /64 network, and caps wrong guesses for the whole server', async () => {
+    const s = new TestServer();
+    await s.setUp();
+    const look = (ip: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: '000000' }), ip });
+    for (let i = 0; i < 10; i++) expect((await look(`2001:db8:1:2:${i}::${i + 1}`)).status).toBe(404);
+    expect((await j(await look('2001:db8:1:2:ffff::1'))).body.error).toBe('rate_limited');
+    expect((await look('2001:db8:1:3::1')).status).toBe(404);
+    // Many networks, one server: the whole-server cap stops a guesser who has plenty of addresses.
+    for (let i = 0; i < 200; i++) await look(`203.0.${Math.floor(i / 10)}.${i % 10 + 1}`);
+    expect((await j(await look('192.0.2.77'))).body.error).toBe('rate_limited');
+    s.clock.advance(3_600_000);
+    expect((await look('192.0.2.77')).status).toBe(404);
   });
 
   it('requests expire after 14 days', async () => {

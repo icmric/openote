@@ -17,6 +17,11 @@ function randomFrom(alphabet: string, n: number): string {
 
 /** Six digits, shown `482 916` (Eric, 20 Dec). Codes made before this were 8 characters and still work. */
 export const newShortCode = (): string => randomFrom('0123456789', 6);
+/**
+ * Eight characters from the alphabet, shown `ABCD-EFGH` (about 40 bits), for the codes that sign a
+ * device or an administrator in with no one to approve it. Owner, 22 Dec: more for higher risk.
+ */
+export const newLongCode = (): string => randomFrom(CODE_ALPHABET, 8);
 /** 24 characters from the alphabet, shown as six groups of four. */
 export const newRecoveryCode = (): string => randomFrom(CODE_ALPHABET, 24);
 export const newLinkToken = (): string => b64url(randomBytes(32));

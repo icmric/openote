@@ -99,8 +99,10 @@ export async function putFile(a: NotebookActor, req: Request, c: Caller, id: str
   requireWrite(a, c);
   checkId(id);
   const sha = req.headers.get('Openote-Sha256')?.toLowerCase() ?? null;
-  const blob = sha !== null;
-  if (blob && (!BLOB_ID.test(sha!) || sha !== id)) fail('digest_mismatch');
+  // An id that looks like a hash is always checked against its bytes, header or not; otherwise any
+  // bytes could be stored under a picture's id and the real upload skipped as already there.
+  const blob = sha !== null || BLOB_ID.test(id);
+  if (sha !== null && (!BLOB_ID.test(sha) || sha !== id)) fail('digest_mismatch');
   if (ready(a, id)?.state === 'ready') return json({ id, stored: false });
   const size = Number(req.headers.get('Content-Length'));
   if (!req.headers.has('Content-Length') || !Number.isSafeInteger(size) || size < 0) fail('bad_request', 'Content-Length', { field: 'Content-Length' });

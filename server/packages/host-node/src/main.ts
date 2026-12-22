@@ -19,6 +19,7 @@ import os from 'node:os';
 import { SERVER_VERSION } from '@openote/core';
 import { roleOf } from './cluster.js';
 import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
+import { backUpNow, listBackups, restore, scheduleBackups } from './backup.js';
 import { supervise } from './supervisor.js';
 import { markHealthy, NodeUpdater, RESTART } from './update.js';
 
@@ -146,12 +147,47 @@ async function runRouter(s: Settings): Promise<void> {
     );
     void Promise.all([node.stop(), ...gone]).finally(() => process.exit(code));
   };
+  // Nightly backups (05 §5); `OPENOTE_BACKUP_TIME=off` turns them off.
+  const at = s.base.env?.OPENOTE_BACKUP_TIME ?? '02:00';
+  if (at !== 'off') {
+    const keep = whole('OPENOTE_BACKUP_KEEP', s.base.env?.OPENOTE_BACKUP_KEEP, 14, 1, 3650);
+    scheduleBackups(s.base.data, at, keep, stdoutLog);
+  }
   const stop = () => stopWith(0);
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
 }
 
+/** `restore [name]` and `backup`: run with the server stopped (restore) or beside it (backup). */
+function backupCommand(args: string[], env: Record<string, string | undefined>): boolean {
+  const data = env.OPENOTE_DATA || '/data';
+  const say = (t: string) => process.stdout.write(t + '\n');
+  if (args[0] === 'backup') {
+    const r = backUpNow(data);
+    say(r.ok ? `Backed up to ${r.name}.` : `The backup failed: ${r.error}`);
+    process.exit(r.ok ? 0 : 1);
+  }
+  if (args[0] === 'restore') {
+    const name = args[1];
+    if (!name) {
+      const all = listBackups(data);
+      say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name>' : 'There are no backups yet.');
+      process.exit(0);
+    }
+    try {
+      const r = restore(data, name);
+      say(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
+      process.exit(0);
+    } catch (e) {
+      process.stderr.write((e instanceof Error ? e.message : String(e)) + '\n');
+      process.exit(1);
+    }
+  }
+  return false;
+}
+
 export async function main(env = process.env): Promise<void> {
+  if (!env.OPENOTE_PROCESS && ['backup', 'restore'].includes(process.argv[2] ?? '')) backupCommand(process.argv.slice(2), env);
   let s: Settings;
   try {
     s = settingsFrom(env);

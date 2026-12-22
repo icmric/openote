@@ -30,21 +30,29 @@ export function clientAddress(req: IncomingMessage, rule: PeerRule): string | un
 export function toRequest(req: IncomingMessage, origin: string, drop: string[] = []): Request | null {
   const target = req.url ?? '';
   if (!target.startsWith('/') || target.startsWith('//')) return null;
-  const headers = new Headers();
-  for (let i = 0; i < req.rawHeaders.length; i += 2) {
-    const k = req.rawHeaders[i]!;
-    const lk = k.toLowerCase();
-    if (lk === 'host' || drop.includes(lk)) continue;
-    headers.append(k, req.rawHeaders[i + 1]!);
-  }
   const method = req.method ?? 'GET';
-  const hasBody = method !== 'GET' && method !== 'HEAD';
-  return new Request(origin + target, {
-    method,
-    headers,
-    ...(hasBody ? { body: Readable.toWeb(req) as unknown as ReadableStream<Uint8Array>, duplex: 'half' } : {}),
-  } as RequestInit);
+  // The web Request refuses some methods (TRACE, CONNECT) and some header bytes; none of that may escape as a crash.
+  try {
+    const headers = new Headers();
+    for (let i = 0; i < req.rawHeaders.length; i += 2) {
+      const k = req.rawHeaders[i]!;
+      const lk = k.toLowerCase();
+      if (lk === 'host' || drop.includes(lk)) continue;
+      headers.append(k, req.rawHeaders[i + 1]!);
+    }
+    const hasBody = method !== 'GET' && method !== 'HEAD';
+    return new Request(origin + target, {
+      method,
+      headers,
+      ...(hasBody ? { body: Readable.toWeb(req) as unknown as ReadableStream<Uint8Array>, duplex: 'half' } : {}),
+    } as RequestInit);
+  } catch {
+    return null;
+  }
 }
+
+/** The methods the server answers; anything else gets 405. */
+export const SERVED_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 
 /** Sends a web Response, streaming its body. */
 export async function sendResponse(res: ServerResponse, r: Response, head: boolean): Promise<void> {

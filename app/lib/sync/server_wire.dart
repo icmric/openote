@@ -340,13 +340,19 @@ String? serverOrigin(String typed) {
   return '${u.scheme}://$host${u.hasPort && !standard ? ':${u.port}' : ''}';
 }
 
-bool plainHttpAllowed(String host) =>
-    host == 'localhost' ||
-    host == '127.0.0.1' ||
-    RegExp(r'^10\.').hasMatch(host) ||
-    RegExp(r'^192\.168\.').hasMatch(host) ||
-    RegExp(r'^172\.(1[6-9]|2[0-9]|3[01])\.').hasMatch(host) ||
-    host.endsWith('.local');
+bool plainHttpAllowed(String host) {
+  if (host == 'localhost' || host.endsWith('.local')) return true;
+  // A whole dotted-quad address, so `10.example.com` is not taken for one.
+  final m = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$')
+      .firstMatch(host);
+  if (m == null) return false;
+  final p = [for (var i = 1; i <= 4; i++) int.parse(m.group(i)!)];
+  if (p.any((n) => n > 255)) return false;
+  return p[0] == 127 ||
+      p[0] == 10 ||
+      (p[0] == 192 && p[1] == 168) ||
+      (p[0] == 172 && p[1] >= 16 && p[1] <= 31);
+}
 
 /// Short codes: six digits (`482 916`), or the older eight characters; any
 /// case, one `-` or space ignored (spec 15 §2.1).

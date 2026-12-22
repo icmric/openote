@@ -5,7 +5,7 @@ import { validate } from '@openote/protocol';
 import { b64url, fromB64url, randomBytes, sameBytes, sha256, utf8 } from '../auth/bytes.js';
 import { sessionText, verifyEd25519 } from '../auth/sign.js';
 import { makeToken, parseSessionKeys, TOKEN_LIFETIME_MS } from '../auth/token.js';
-import { newLinkToken, newShortCode, normaliseShortCode, showShortCode } from '../auth/codes.js';
+import { newLinkToken, newLongCode, newShortCode, normaliseShortCode, showShortCode } from '../auth/codes.js';
 import { PROTOCOL_MAX } from '../version.js';
 import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { memberAdded } from './spaces.js';
@@ -49,7 +49,8 @@ export async function makeCode(
   const token = newLinkToken();
   const tokenHash = await sha256(token);
   for (let tries = 0; ; tries++) {
-    const short = newShortCode();
+    // Device and admin codes sign in with no approval, so they are the long kind (22 Dec).
+    const short = opts.scope === 'device' || opts.scope === 'admin' ? newLongCode() : newShortCode();
     if (sql.one(Q.codeByShort, short)) {
       if (tries > 10) throw new Error('could not make a unique code');
       continue;
@@ -88,7 +89,7 @@ export function closedReason(a: OrgActor, code: CodeRow): 'paused' | 'replaced' 
 }
 
 async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: string }): Promise<CodeRow> {
-  a.rate('lookup', call.ip, 'check');
+  a.lookupRate(call.ip, 'check');
   let code: CodeRow | undefined;
   if (req.code !== undefined) {
     const short = normaliseShortCode(req.code);
@@ -100,7 +101,7 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
   // A discover code is used only by people already on the server (POST /notebooks/:id/join), so
   // typed or linked it does not exist.
   if (!code || code.discover === 1) {
-    a.rate('lookup', call.ip, 'hit');
+    a.lookupRate(call.ip, 'hit');
     fail('not_found', 'no such code');
   }
   return code!;
