@@ -8,6 +8,7 @@ import { handleFront, type ActorHost, type Log, type Secrets, type Updater, type
 import { LocalActors } from './actors.js';
 import { PEER_HEADER, listenLocal, passUpgrade, serveActors, type Role } from './cluster.js';
 import { FolderBlobs } from './blobs.js';
+import { setDurability } from './sql.js';
 import { clientAddress, plainRefusal, refuseUpgrade, SERVED_METHODS, sendResponse, toRequest, type PeerRule } from './http.js';
 import { UPGRADED, Upgrades } from './live.js';
 import { secretsFile } from './paths.js';
@@ -83,6 +84,7 @@ export function defaultMaxOpen(memory = os.totalmem()): number {
 }
 
 export async function startNode(o: NodeOptions): Promise<RunningNode> {
+  setDurability(o.env?.OPENOTE_DURABILITY);
   const log = o.log ?? stdoutLog;
   fs.mkdirSync(o.data, { recursive: true, mode: 0o700 });
   const keys = loadSecrets(o.data, o.env ?? {});

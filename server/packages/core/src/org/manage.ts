@@ -249,6 +249,22 @@ export function patchPerson(a: OrgActor, call: Call, id: string): Response {
   return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
 }
 
+/** What an admin proposal asks for besides a role: these are kept in `new_role`. */
+const SUSPEND = 'suspend';
+const SIGN_IN = 'sign-in';
+
+/** Another admin must agree to a hard change to an admin when there are two or more (owner, 22 Dec 2026). */
+function proposeFor(a: OrgActor, w: NonNullable<Call['who']>, p: PersonRow, what: string, action: string): Response {
+  const sql = a.env.sql;
+  const proposal = crypto.randomUUID();
+  sql.tx(() => {
+    sql.run(Q.proposalCloseFor, w.person.id, now(a), p.id);
+    sql.run(Q.proposalInsert, proposal, p.id, what, w.person.id, now(a));
+  });
+  a.audit(w.person, w.device.id, 'admin.propose', `person:${p.id}`, { action, proposal });
+  return json({ proposal, state: 'open', person: personOut(p, true) }, 202);
+}
+
 const proposalOut = (a: OrgActor, r: ProposalRow, me: string) => {
   const target = a.env.sql.one<PersonRow>(Q.personGet, r.target);
   const by = a.env.sql.one<PersonRow>(Q.personGet, r.proposed_by);
@@ -282,7 +298,12 @@ export function agreeProposal(a: OrgActor, call: Call, id: string): Response {
   const p = personOr404(a, r.target);
   const sql = a.env.sql;
   sql.tx(() => {
-    if (p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role, r.id);
+    if (r.new_role === SUSPEND) {
+      lastAdminGuard(a, p);
+      sql.run(Q.personSetStatus, 'suspended', now(a), p.id);
+      touch(a, notebooksOfPerson(a, p.id));
+      a.audit(w.person, w.device.id, 'person.suspend', `person:${p.id}`, { agreedProposal: r.id });
+    } else if (r.new_role !== SIGN_IN && p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role as PersonRow['role'], r.id);
     sql.run(Q.proposalSetState, 'agreed', w.person.id, now(a), r.id);
   });
   return json(personOut(sql.one<PersonRow>(Q.personGet, p.id)!, true));
@@ -305,6 +326,7 @@ export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspende
   if (p.id === w.person.id) fail('forbidden', 'not yourself');
   if (status === 'suspended') lastAdminGuard(a, p);
   if (p.status === 'pending') fail('forbidden', 'pending');
+  if (status === 'suspended' && p.role === 'admin' && activeAdmins(a) >= 2) return proposeFor(a, w, p, SUSPEND, 'suspend');
   a.env.sql.tx(() => {
     a.env.sql.run(Q.personSetStatus, status, now(a), id);
     touch(a, notebooksOfPerson(a, id));
@@ -360,6 +382,13 @@ export async function signInCode(a: OrgActor, call: Call, id: string): Promise<R
     if (!(w.person.role === 'lead' && p.role === 'member' && leadsMember(a, w, id))) fail('forbidden');
   }
   if (p.role === 'admin') confirmed(call, p.name);
+  // A code that signs in as another admin needs a second admin to have agreed to it first; the
+  // agreement is used up by making the code.
+  if (p.role === 'admin' && p.id !== w.person.id && activeAdmins(a) >= 2) {
+    const agreed = a.env.sql.one<ProposalRow>(Q.proposalAgreedSignIn, p.id, w.person.id, now(a) - SIGN_IN_CODE_MS);
+    if (!agreed) return proposeFor(a, w, p, SIGN_IN, 'sign-in-code');
+    a.env.sql.run(Q.proposalSetState, 'expired', agreed.decided_by, now(a), agreed.id);
+  }
   return json(await deviceCode(a, call, p, SIGN_IN_CODE_MS), 201);
 }
 

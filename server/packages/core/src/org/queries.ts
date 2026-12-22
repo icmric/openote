@@ -13,6 +13,7 @@ export const Q = {
   proposalGet: 'SELECT * FROM admin_proposal WHERE id = ?',
   proposalOpen: "SELECT * FROM admin_proposal WHERE state = 'open' AND created_at > ? ORDER BY created_at",
   proposalSetState: 'UPDATE admin_proposal SET state = ?, decided_by = ?, decided_at = ? WHERE id = ?',
+  proposalAgreedSignIn: "SELECT * FROM admin_proposal WHERE target = ? AND proposed_by = ? AND new_role = 'sign-in' AND state = 'agreed' AND decided_at > ? ORDER BY decided_at DESC LIMIT 1",
   proposalCloseFor: "UPDATE admin_proposal SET state = 'withdrawn', decided_by = ?, decided_at = ? WHERE target = ? AND state = 'open'",
 
   // People
