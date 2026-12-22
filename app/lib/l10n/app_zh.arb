@@ -2077,5 +2077,8 @@
   "serverSignInTurnOff": "关闭",
   "serverSignInTurnOffBody": "人们将无法再在新设备上用 Google 或 Microsoft 登录。已关联的账户保持关联。",
   "hintCapitalsText": "Openote 会在句首自动大写。",
-  "hintTurnOff": "关闭"
+  "hintTurnOff": "关闭",
+  "serverShareSpace": "每人空间",
+  "serverShareSpaceTip": "与你共享的每个人可使用的空间。调低不会删除任何内容。",
+  "serverSpaceEach": "{gb} GB"
 }

@@ -20,11 +20,13 @@ interface Memory {
   quotas: Map<string, { at: number; q: Quota }>;
   /** Use changed since the last report. Lost if the actor sleeps; the next change reports again. */
   dirty: boolean;
+  /** Bytes stored since the Org actor last heard, per person: its answer is up to a minute behind. */
+  added: Map<string, number>;
 }
 const memory = new WeakMap<NotebookActor, Memory>();
 const mem = (a: NotebookActor): Memory => {
   let m = memory.get(a);
-  if (!m) memory.set(a, (m = { quotas: new Map(), dirty: false }));
+  if (!m) memory.set(a, (m = { quotas: new Map(), dirty: false, added: new Map() }));
   return m;
 };
 
@@ -36,12 +38,13 @@ async function quotaOf(a: NotebookActor, person: string): Promise<Quota> {
   const m = mem(a);
   const now = a.env.clock.now();
   const kept = m.quotas.get(person);
-  if (kept && now - kept.at < KEEP) return kept.q;
+  const extra = () => m.added.get(person) ?? 0;
+  if (kept && now - kept.at < KEEP) return { ...kept.q, used: kept.q.used + extra(), personalUsed: kept.q.personalUsed + extra() };
   const res = await a.env.actors.call('org', 'org', internal(`https://internal/api/v1/org/_quota?person=${encodeURIComponent(person)}`));
   if (!res.ok) throw new Error(`quota: ${res.status}`);
   const q = (await res.json()) as Quota;
   m.quotas.set(person, { at: now, q });
-  return q;
+  return { ...q, used: q.used + extra(), personalUsed: q.personalUsed + extra() };
 }
 
 function overBy(a: NotebookActor, q: Quota, size: number): ApiError | null {
@@ -79,9 +82,10 @@ export async function pushRefusal(a: NotebookActor, c: Caller, size: number): Pr
   }
 }
 
-/** Something was stored: report use within a minute. */
-export async function changed(a: NotebookActor): Promise<void> {
+/** Something was stored: report use within a minute. `person` and `bytes` count it at once, so a burst cannot pass the limit before the report. */
+export async function changed(a: NotebookActor, person?: string, bytes = 0): Promise<void> {
   const m = mem(a);
+  if (person && bytes > 0) m.added.set(person, (m.added.get(person) ?? 0) + bytes);
   if (m.dirty) return;
   m.dirty = true;
   await wantAlarm(a, a.env.clock.now() + REPORT_AFTER);
@@ -98,6 +102,7 @@ export async function reportDue(a: NotebookActor): Promise<void> {
   for (const r of logs) people.set(r.person_id, { person: r.person_id, log: r.n, file: 0 });
   for (const r of files) people.set(r.uploaded_by, { ...(people.get(r.uploaded_by) ?? { person: r.uploaded_by, log: 0 }), file: r.n });
   m.dirty = false;
+  const reported = new Map(m.added);
   try {
     const res = await a.env.actors.call(
       'org',
@@ -106,6 +111,11 @@ export async function reportDue(a: NotebookActor): Promise<void> {
     );
     if (!res.ok) throw new Error(`usage: ${res.status}`);
     m.quotas.clear();
+    for (const [p, n] of reported) {
+      const left = (m.added.get(p) ?? 0) - n;
+      if (left > 0) m.added.set(p, left);
+      else m.added.delete(p);
+    }
   } catch (e) {
     m.dirty = true;
     a.env.log.event('notebook.usage-report-failed', { notebook: a.env.id, error: String(e) });

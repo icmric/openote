@@ -8201,4 +8201,16 @@ class LPt extends L {
 
   @override
   String get hintTurnOff => 'Desativar';
+
+  @override
+  String get serverShareSpace => 'Espaço por pessoa';
+
+  @override
+  String get serverShareSpaceTip =>
+      'Quanto espaço cada pessoa com quem partilha pode usar. Baixar o valor não apaga nada.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

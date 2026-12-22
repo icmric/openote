@@ -8248,4 +8248,16 @@ class LFr extends L {
 
   @override
   String get hintTurnOff => 'Désactiver';
+
+  @override
+  String get serverShareSpace => 'Espace par personne';
+
+  @override
+  String get serverShareSpaceTip =>
+      'L’espace que peut utiliser chaque personne avec qui tu partages. Le baisser ne supprime rien.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb Go';
+  }
 }

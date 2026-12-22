@@ -8219,4 +8219,16 @@ class LIt extends L {
 
   @override
   String get hintTurnOff => 'Disattiva';
+
+  @override
+  String get serverShareSpace => 'Spazio a persona';
+
+  @override
+  String get serverShareSpaceTip =>
+      'Quanto spazio può usare ogni persona con cui condividi. Abbassarlo non elimina nulla.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

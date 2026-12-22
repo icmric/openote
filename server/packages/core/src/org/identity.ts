@@ -110,10 +110,18 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
 
 // ---------------------------------------------------------------- sessions
 
+const CHALLENGES_PER_NETWORK_HOUR = 6000;
+const CHALLENGES_OPEN_MAX = 20_000;
+
 export function challenge(a: OrgActor, call: Call): Response {
   a.requireActive();
   const { device } = body<{ device: string }>(call, 'http', 'challengeRequest');
   const now = a.env.clock.now();
+  // Anyone may ask, so each network and the whole server have a ceiling: a flood must not fill the
+  // database (a challenge lasts a minute; the daily clean-up alone is far too slow for that).
+  a.rate('challenge', call.ip, 'hit', CHALLENGES_PER_NETWORK_HOUR);
+  a.env.sql.run(Q.challengePrune, now);
+  if (a.env.sql.one<{ n: number }>(Q.challengeCount)!.n >= CHALLENGES_OPEN_MAX) fail('rate_limited', 'busy', { retryAfter: 60 });
   const nonce = b64url(randomBytes(32));
   // The same answer for an unknown device, so it does not reveal which devices exist (spec §4.2).
   a.env.sql.run(Q.challengeInsert, nonce, device, now + 60_000);

@@ -7775,4 +7775,15 @@ class LZh extends L {
 
   @override
   String get hintTurnOff => '关闭';
+
+  @override
+  String get serverShareSpace => '每人空间';
+
+  @override
+  String get serverShareSpaceTip => '与你共享的每个人可使用的空间。调低不会删除任何内容。';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

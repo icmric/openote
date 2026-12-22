@@ -8211,4 +8211,16 @@ class LEs extends L {
 
   @override
   String get hintTurnOff => 'Desactivar';
+
+  @override
+  String get serverShareSpace => 'Espacio por persona';
+
+  @override
+  String get serverShareSpaceTip =>
+      'Cuánto espacio puede usar cada persona con la que compartes. Bajarlo no borra nada.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

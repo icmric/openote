@@ -38,6 +38,7 @@ export const Q = {
   // Sign-in records
   challengeInsert: 'INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?)',
   challengeTake: 'DELETE FROM challenge WHERE nonce = ? AND device_id = ? AND expires_at > ? RETURNING nonce',
+  challengeCount: 'SELECT COUNT(*) AS n FROM challenge',
   challengePrune: 'DELETE FROM challenge WHERE expires_at <= ?',
   signatureSeen: 'INSERT INTO seen_signature (signature, at) VALUES (?, ?) ON CONFLICT (signature) DO NOTHING',
   signaturePrune: 'DELETE FROM seen_signature WHERE at < ?',

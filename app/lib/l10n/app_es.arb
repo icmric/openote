@@ -2077,5 +2077,8 @@
   "serverSignInTurnOff": "Desactivar",
   "serverSignInTurnOffBody": "Las personas ya no podrán iniciar sesión en dispositivos nuevos con Google o Microsoft. Las cuentas ya vinculadas siguen vinculadas.",
   "hintCapitalsText": "Openote pone mayúscula al empezar las frases.",
-  "hintTurnOff": "Desactivar"
+  "hintTurnOff": "Desactivar",
+  "serverShareSpace": "Espacio por persona",
+  "serverShareSpaceTip": "Cuánto espacio puede usar cada persona con la que compartes. Bajarlo no borra nada.",
+  "serverSpaceEach": "{gb} GB"
 }

@@ -2077,5 +2077,8 @@
   "serverSignInTurnOff": "Ausschalten",
   "serverSignInTurnOffBody": "Personen können sich auf neuen Geräten nicht mehr mit Google oder Microsoft anmelden. Bereits verknüpfte Konten bleiben verknüpft.",
   "hintCapitalsText": "Openote schreibt Satzanfänge groß.",
-  "hintTurnOff": "Ausschalten"
+  "hintTurnOff": "Ausschalten",
+  "serverShareSpace": "Platz pro Person",
+  "serverShareSpaceTip": "Wie viel Platz jede Person nutzen kann, mit der du teilst. Ein niedrigerer Wert löscht nichts.",
+  "serverSpaceEach": "{gb} GB"
 }

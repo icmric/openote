@@ -8233,4 +8233,16 @@ class LDe extends L {
 
   @override
   String get hintTurnOff => 'Ausschalten';
+
+  @override
+  String get serverShareSpace => 'Platz pro Person';
+
+  @override
+  String get serverShareSpaceTip =>
+      'Wie viel Platz jede Person nutzen kann, mit der du teilst. Ein niedrigerer Wert löscht nichts.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

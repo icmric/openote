@@ -8134,4 +8134,16 @@ class LEn extends L {
 
   @override
   String get hintTurnOff => 'Turn off';
+
+  @override
+  String get serverShareSpace => 'Space for each person';
+
+  @override
+  String get serverShareSpaceTip =>
+      'How much space each person you share with can use. Lowering it deletes nothing.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

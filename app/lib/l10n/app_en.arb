@@ -10748,5 +10748,22 @@
   },
   "@hintTurnOff": {
     "description": "The button on a hint: turns off the thing the hint is about."
+  },
+  "serverShareSpace": "Space for each person",
+  "@serverShareSpace": {
+    "description": "Server window, admin of a Just me server: label of the choice for how much space each person shared with may use."
+  },
+  "serverShareSpaceTip": "How much space each person you share with can use. Lowering it deletes nothing.",
+  "@serverShareSpaceTip": {
+    "description": "Tooltip on the space-per-person choice."
+  },
+  "serverSpaceEach": "{gb} GB",
+  "@serverSpaceEach": {
+    "description": "One option of the space-per-person choice, in gigabytes.",
+    "placeholders": {
+      "gb": {
+        "type": "int"
+      }
+    }
   }
 }

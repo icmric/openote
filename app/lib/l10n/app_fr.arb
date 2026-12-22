@@ -2077,5 +2077,8 @@
   "serverSignInTurnOff": "Désactiver",
   "serverSignInTurnOffBody": "Les personnes ne pourront plus se connecter sur de nouveaux appareils avec Google ou Microsoft. Les comptes déjà liés restent liés.",
   "hintCapitalsText": "Openote met une majuscule en début de phrase.",
-  "hintTurnOff": "Désactiver"
+  "hintTurnOff": "Désactiver",
+  "serverShareSpace": "Espace par personne",
+  "serverShareSpaceTip": "L’espace que peut utiliser chaque personne avec qui tu partages. Le baisser ne supprime rien.",
+  "serverSpaceEach": "{gb} Go"
 }
