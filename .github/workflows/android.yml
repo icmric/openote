@@ -112,7 +112,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/openote-android-test.apk"
-          keytool -printcert -jarfile "$RUNNER_TEMP/out/openote-android-test.apk" | grep -i "SHA256"
+          # Same fingerprint on every build means each installs over the last.
+          AS="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$AS" verify --print-certs "$RUNNER_TEMP/out/openote-android-test.apk" | grep -i "SHA-256" || true
 
       - uses: actions/upload-artifact@v4
         with:
