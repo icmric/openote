@@ -361,6 +361,8 @@ export class NotebookActor {
 
   /** `POST …/push` (spec §6.6): one push frame; answers ack or nack. */
   async pushHttp(req: Request, c: Caller): Promise<Response> {
+    // The live connection paces pushes (5 in 2 s); plain HTTP gets a wider, steady allowance.
+    if (!live.recent(live.httpPushTimes, this, c.device, 5000, 30)) fail('rate_limited', 'too many pushes', { retryAfter: 5 });
     const bytes = await readBytes(req, 4 + FRAME_HEADER_LIMIT + FRAME_BODY_LIMIT);
     const frames = decodeFrames(bytes, 1);
     if (frames.length !== 1 || frames[0]!.header.t !== 'push') fail('bad_request', 'one push frame');
@@ -427,7 +429,7 @@ export class NotebookActor {
     if (stored) {
       this.wakeWaiters();
       await seal.afterPush(this);
-      await this.usageChanged();
+      await this.usageChanged(c.person, body.length);
       const b = sql.all<BatchRow>(Q.batchesAfter, stored - 1, 1)[0]!;
       live.relay(this, { pos: stored, header: batchHeader(b), body: b.bytes! }, c.device);
     }
@@ -460,8 +462,8 @@ export class NotebookActor {
   }
 
   /** Use changed: reported to the Org actor within a minute. */
-  usageChanged(): Promise<void> {
-    return quota.changed(this);
+  usageChanged(person?: string, bytes?: number): Promise<void> {
+    return quota.changed(this, person, bytes);
   }
 
   // ------------------------------------------------------------ live connections (step 5)
@@ -478,6 +480,7 @@ export class NotebookActor {
     await live.presenceSweep(this);
     await seal.sealDue(this);
     await quota.reportDue(this);
+    await files.pruneUploads(this);
   }
 
   /** `GET …/seg/<id>` (spec §8): a sealed segment, immutable. */
@@ -518,6 +521,12 @@ export class NotebookActor {
     if (new TextEncoder().encode(text).length > DEVICE_DOC_LIMIT) throw new ApiError('too_large', 'doc', { limit: DEVICE_DOC_LIMIT });
     // Any level may write its own device document: a reader's format gate must count too (ADR-0009 §5).
     const sql = this.env.sql;
+    // The same document again changes nothing, so it takes no position and wakes nobody.
+    const same = sql.one<{ doc: string; pos: number }>(Q.deviceDocGet, c.device);
+    if (same && same.doc === text) return { t: 'ack', ref, pos: same.pos };
+    // Any level may write this, so it is paced: a person who can only read must not be able to make
+    // every connected device receive a document for ever.
+    if (!live.recent(live.deviceDocTimes, this, c.device, 10_000, 6)) throw new ApiError('rate_limited', 'too many device documents', { retryAfter: 10 });
     const pos = sql.tx(() => {
       const p = sql.one<{ last_pos: number }>(Q.metaNextPos)!.last_pos;
       sql.run(Q.deviceDocPut, c.device, text, p, this.env.clock.now());

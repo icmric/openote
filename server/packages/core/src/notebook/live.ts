@@ -39,8 +39,11 @@ const GONE_AFTER = 30_000;
 /** In memory only; losing them when the actor sleeps just resets the counts. */
 const pushTimes = new WeakMap<NotebookActor, Map<string, number[]>>();
 const hereTimes = new WeakMap<NotebookActor, Map<string, number[]>>();
+/** Pushes over plain HTTP, and device documents: a read-only person may write the second, so both are paced. */
+export const httpPushTimes = new WeakMap<NotebookActor, Map<string, number[]>>();
+export const deviceDocTimes = new WeakMap<NotebookActor, Map<string, number[]>>();
 
-function recent(store: WeakMap<NotebookActor, Map<string, number[]>>, a: NotebookActor, key: string, windowMs: number, max: number): boolean {
+export function recent(store: WeakMap<NotebookActor, Map<string, number[]>>, a: NotebookActor, key: string, windowMs: number, max: number): boolean {
   let m = store.get(a);
   if (!m) store.set(a, (m = new Map()));
   const now = a.env.clock.now();

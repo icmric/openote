@@ -49,9 +49,13 @@ export class Router<C, W = unknown> {
       pathMatched = true;
       if (route.method !== method) continue;
       const params: Record<string, string> = {};
-      route.names.forEach((n, i) => {
-        params[n] = decodeURIComponent(m[i + 1]!);
-      });
+      try {
+        route.names.forEach((n, i) => {
+          params[n] = decodeURIComponent(m[i + 1]!);
+        });
+      } catch {
+        return null; // a path with a broken %-escape names nothing
+      }
       return { route, params };
     }
     return pathMatched ? 'method' : null;
