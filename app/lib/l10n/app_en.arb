@@ -7368,6 +7368,10 @@
   "@kmColour": {
     "description": "Keyboard shortcuts list: what the keys do."
   },
+  "kmCase": "Selection to UPPERCASE. Again for lowercase",
+  "@kmCase": {
+    "description": "Keyboard shortcuts list: what the keys do."
+  },
   "kmTagLine": "Tag the line: {tags}",
   "@kmTagLine": {
     "description": "Keyboard shortcuts list: what the keys do. {tags} is the five tag names, in order.",

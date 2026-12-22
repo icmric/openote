@@ -75,6 +75,7 @@ the sidebar
 | 11 | Ctrl+\` / ~ / ^ / _ / $ | The same with the other Markdown characters: code / small below the line, then crossed out / small above it / italic then bold / maths | **Code / subscript, then strikethrough / superscript / italic, then bold / equation** |
 | 12 | Ctrl+= / Ctrl+Shift+= | Small text below the line / above it — H₂O, x² | **Subscript / superscript (H₂O, x²)** |
 | 13 | Ctrl+Shift+C | Colour the selection (last used colour; again to remove) | **Colour the selection. Again to remove** |
+| 13b | Ctrl+Shift+U | Selected text (or the word at the caret) to UPPERCASE; again, when it is all uppercase, to lowercase. Links, equations, code and colour codes are left alone | **Selection to UPPERCASE. Again for lowercase** |
 | 14 | Ctrl+1 … Ctrl+5 | Tag the line: to-do, important, question, remember, definition | **Tag the line: To-do, Important, Question, Remember, Definition** |
 | 15 | Ctrl+V | Paste — a copied image lands on the page as a picture | **Paste** |
 | 16 | Alt+X | Character ↔ its U+ code, either direction | **Swap a character and its U+ code** |

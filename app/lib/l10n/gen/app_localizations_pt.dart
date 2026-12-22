@@ -5565,6 +5565,9 @@ class LPt extends L {
   String get kmColour => 'Colorir a seleção. De novo para remover';
 
   @override
+  String get kmCase => 'Seleção em MAIÚSCULAS. De novo para minúsculas';
+
+  @override
   String kmTagLine(String tags) {
     return 'Marcar a linha: $tags';
   }
