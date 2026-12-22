@@ -24,6 +24,9 @@ on:
       - 'app/android/**'
       - 'app/tool/build_android_libs.sh'
       - 'app/integration_test/**'
+      - 'app/tool/android_server_tests.sh'
+      - 'app/test/server_e2e_test.dart'
+      - 'app/lib/**'
 
 concurrency:
   group: android-${{ github.ref }}
