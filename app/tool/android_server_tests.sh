@@ -46,10 +46,9 @@ run_one "set up, join"
 run_one "discoverable:"
 run_one "two people type"
 run_one "forgotten while"
-# NOT run: "my other device" and "moves to" fail the same way on a Linux
-# desktop against this server (a picture does not reach the second device
-# after a notebook is moved), so they say nothing about Android. Put them back
-# when that is fixed.
+run_one "moves to"
+run_one "a cloud folder"
+run_one "my other device"
 
 # The sign-in's way home: a loopback listener inside the app, reached while the
 # app is in the background (the browser is in front during a real sign-in).
@@ -61,8 +60,11 @@ signin_background() {
   local port=38911 up=""
   # The app is ready when something answers on the port (a bare knock does not
   # carry a secret, so it changes nothing).
-  for _ in $(seq 1 300); do
-    adb shell "printf 'GET / HTTP/1.0\\r\\n\\r\\n' | nc -w 2 127.0.0.1 $port" 2>/dev/null | grep -q "HTTP/" && up=1 && break
+  for i in $(seq 1 120); do
+    kill -0 $pid 2>/dev/null || break
+    out="$(adb shell "printf 'GET / HTTP/1.0\\r\\n\\r\\n' | nc -w 2 127.0.0.1 $port" 2>&1)"
+    [ $((i % 10)) -eq 1 ] && echo "probe $i: [$out]"
+    echo "$out" | grep -q "HTTP/" && up=1 && break
     sleep 2
   done
   if [ -z "$up" ]; then echo "::error::sign-in listener never started"; cat "$log"; kill $pid 2>/dev/null; FAILED=1; return; fi
