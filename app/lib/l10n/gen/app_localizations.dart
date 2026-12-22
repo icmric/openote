@@ -12083,6 +12083,48 @@ abstract class L {
   /// **'Opened after it was made, and found a problem. Back up again now.'**
   String get serverBackupCheckFailed;
 
+  /// Servers: button that changes the address of a server that has moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Change address'**
+  String get serversChangeAddress;
+
+  /// Change address window: what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this when the server has moved. Openote checks that the new address holds this same organisation before it sends anything there. Anything not yet sent stays on this device and is sent once it’s connected.'**
+  String get serverAddressBody;
+
+  /// Change address window: label of the new address field.
+  ///
+  /// In en, this message translates to:
+  /// **'New address'**
+  String get serverAddressField;
+
+  /// Change address window: button that changes the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get serverAddressRun;
+
+  /// Change address window: connected at the new address.
+  ///
+  /// In en, this message translates to:
+  /// **'Now using the new address'**
+  String get serverAddressDone;
+
+  /// Error: this device never learned the server key, so cannot check a new address.
+  ///
+  /// In en, this message translates to:
+  /// **'This device hasn’t yet learned this server’s key, so it can’t tell that the new address is the same server. Join again with a new code instead.'**
+  String get serverErrNoServerKey;
+
+  /// Error: the server at the new address does not know this device.
+  ///
+  /// In en, this message translates to:
+  /// **'The server at that address doesn’t know this device. Join again with a new code.'**
+  String get serverErrUnknownDevice;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

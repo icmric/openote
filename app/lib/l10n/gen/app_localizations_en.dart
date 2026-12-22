@@ -7846,6 +7846,27 @@ class LEn extends L {
       'Opened after it was made, and found a problem. Back up again now.';
 
   @override
+  String get serversChangeAddress => 'Change address';
+
+  @override
+  String get serverAddressBody => 'Use this when the server has moved. Openote checks that the new address holds this same organisation before it sends anything there. Anything not yet sent stays on this device and is sent once it’s connected.';
+
+  @override
+  String get serverAddressField => 'New address';
+
+  @override
+  String get serverAddressRun => 'Change';
+
+  @override
+  String get serverAddressDone => 'Now using the new address';
+
+  @override
+  String get serverErrNoServerKey => 'This device hasn’t yet learned this server’s key, so it can’t tell that the new address is the same server. Join again with a new code instead.';
+
+  @override
+  String get serverErrUnknownDevice => 'The server at that address doesn’t know this device. Join again with a new code.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
   }

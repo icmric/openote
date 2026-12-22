@@ -7913,6 +7913,27 @@ class LEs extends L {
       'Abierta tras hacerla, y se encontró un problema. Haz otra copia ahora.';
 
   @override
+  String get serversChangeAddress => 'Cambiar dirección';
+
+  @override
+  String get serverAddressBody => 'Úsalo cuando el servidor se haya mudado. Openote comprueba que la nueva dirección contiene esta misma organización antes de enviar nada allí. Lo que aún no se ha enviado se queda en este dispositivo y se envía cuando haya conexión.';
+
+  @override
+  String get serverAddressField => 'Dirección nueva';
+
+  @override
+  String get serverAddressRun => 'Cambiar';
+
+  @override
+  String get serverAddressDone => 'Ahora se usa la dirección nueva';
+
+  @override
+  String get serverErrNoServerKey => 'Este dispositivo aún no conoce la clave de este servidor, así que no puede saber si la dirección nueva es el mismo servidor. Únete de nuevo con un código nuevo.';
+
+  @override
+  String get serverErrUnknownDevice => 'El servidor en esa dirección no conoce este dispositivo. Únete de nuevo con un código nuevo.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Instalando la versión $version. Los blocs se vuelven a conectar solos cuando termina.';
   }

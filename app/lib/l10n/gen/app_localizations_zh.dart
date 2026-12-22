@@ -7502,6 +7502,27 @@ class LZh extends L {
   String get serverBackupCheckFailed => '备份完成后已打开，发现了问题。请立即重新备份。';
 
   @override
+  String get serversChangeAddress => '更改地址';
+
+  @override
+  String get serverAddressBody => '服务器迁移后使用。在向新地址发送任何内容之前，Openote 会先检查该地址上是否是同一个组织。尚未发送的内容会留在此设备上，连接后再发送。';
+
+  @override
+  String get serverAddressField => '新地址';
+
+  @override
+  String get serverAddressRun => '更改';
+
+  @override
+  String get serverAddressDone => '已改用新地址';
+
+  @override
+  String get serverErrNoServerKey => '此设备尚未获知该服务器的密钥，因此无法确认新地址是同一台服务器。请改用新代码重新加入。';
+
+  @override
+  String get serverErrUnknownDevice => '该地址上的服务器不认识此设备。请用新代码重新加入。';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return '正在安装 $version 版。完成后笔记本会自动重新连接。';
   }

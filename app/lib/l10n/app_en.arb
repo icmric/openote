@@ -10224,6 +10224,34 @@
   "@serverBackupCheckFailed": {
     "description": "Server window: opening the backup after it was made found a problem."
   },
+  "serversChangeAddress": "Change address",
+  "@serversChangeAddress": {
+    "description": "Servers: button that changes the address of a server that has moved."
+  },
+  "serverAddressBody": "Use this when the server has moved. Openote checks that the new address holds this same organisation before it sends anything there. Anything not yet sent stays on this device and is sent once it’s connected.",
+  "@serverAddressBody": {
+    "description": "Change address window: what it does."
+  },
+  "serverAddressField": "New address",
+  "@serverAddressField": {
+    "description": "Change address window: label of the new address field."
+  },
+  "serverAddressRun": "Change",
+  "@serverAddressRun": {
+    "description": "Change address window: button that changes the address."
+  },
+  "serverAddressDone": "Now using the new address",
+  "@serverAddressDone": {
+    "description": "Change address window: connected at the new address."
+  },
+  "serverErrNoServerKey": "This device hasn’t yet learned this server’s key, so it can’t tell that the new address is the same server. Join again with a new code instead.",
+  "@serverErrNoServerKey": {
+    "description": "Error: this device never learned the server key, so cannot check a new address."
+  },
+  "serverErrUnknownDevice": "The server at that address doesn’t know this device. Join again with a new code.",
+  "@serverErrUnknownDevice": {
+    "description": "Error: the server at the new address does not know this device."
+  },
   "serverUpdatesInstalling": "Installing version {version}. Notebooks reconnect by themselves when it’s done.",
   "@serverUpdatesInstalling": {
     "description": "Server updates: the server is installing a version now.",

@@ -321,19 +321,25 @@ step, **Restore**).
   was made before the server was lost: the app says so beside the button. Cloudflare also keeps
   durable-object data for 30 days, but Openote has no button for that.
 
-**Carrying on at a new address (not built; what it takes).** The server side is already enough: the
-archive keeps the organisation id and every device's public key, and `/.well-known/openote` at the new
-address gives that id, so a device can sign in there as the same person with the key it has (spec 15
-§16). What is missing is the app: **Settings ▸ Connections ▸ the server ▸ Change address** (and a link
-`openote://moved?to=<address>`, which only pre-fills the same screen). It would (1) fetch
-`/.well-known/openote` at the typed address, (2) refuse unless `org.id` equals the id remembered at first
-join, so a stranger's server cannot pose as the old one, (3) sign in there with the device's own key (a
-server that does not know the device says so and nothing changes), (4) only then switch the account's
-`origin`, which today is fixed when the account is made and is referenced by the account record, the
-sync bridge and each server notebook's link to its account, so it needs a careful one-step rewrite with
-the old address kept until the sign-in worked, and (5) because request signatures name the address, ask
-the new server for a session before anything is sent. Tests: wrong organisation id refused, unknown
-device refused with nothing changed, right server switches and carries on from the same positions.
+**Carrying on at a new address (built).** The organisation's id is public (anyone can read it at
+`/.well-known/openote`), so a fake server could repeat it. The proof is therefore a **signing key**: the
+organisation makes an Ed25519 key the first time it is asked, keeps it in its own database (so every
+backup and every archive carries it, and a moved or restored server can still prove itself), publishes
+the public half as `key` in `/.well-known/openote` and in the session answer, and signs
+`openote-org-v1\n<address that is answering>\n<nonce>` for `POST /api/v1/org/prove`. Nothing else is ever
+signed with it. A device remembers the key at its first sign-in (never replaced: a different key later
+is `wrong_server`). **Settings ▸ Connections ▸ the server ▸ Change address** then: (1) reads
+`/.well-known/openote` at the typed address and refuses unless `org`, `key` and `state: active` match;
+(2) asks for a signature over a fresh nonce and checks it against the remembered key for *that* address,
+so an answer a fake server got from the real one (which names the real address) fails; (3) signs in
+there with the device's own key, which fails if the server does not know the device; (4) only then
+switches the account's address and closes the notebooks' connections so they open again at the new
+address. Up to step (3) nothing is sent and nothing changes. Unsent edits are in each notebook's own log
+on the device, which the switch never touches; they are sent after the switch like any others (the
+restored server's new epoch makes devices send what it lacks). A device that never signed in since this
+was built has not learned the key and cannot tell: it must sign in once at the old address first, or join
+again with a new code. Trust is first-use: a device that first met a fake server at that address would
+remember the fake key.
 
 ### 8.3 When the old server is gone
 

@@ -430,6 +430,16 @@ class ServerClient {
     return session;
   }
 
+  /// The organisation's signature over this address and [nonce] (docs/server/05
+  /// §8.2a), to check against the key remembered at the first sign-in.
+  Future<String> prove(String nonce) async {
+    final r = await _json('POST', '/api/v1/org/prove',
+        body: {'nonce': nonce}, session: false);
+    final s = r['signature'];
+    if (s is! String) throw ServerProblem('bad_answer');
+    return s;
+  }
+
   /// A management call (spec 15 §11, §12): session and signed.
   Future<Map<String, dynamic>> manage(
           String method, String path, ServerIdentity as,

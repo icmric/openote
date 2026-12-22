@@ -7949,6 +7949,27 @@ class LFr extends L {
       'Ouverte après sa création, un problème a été trouvé. Refais une sauvegarde maintenant.';
 
   @override
+  String get serversChangeAddress => 'Changer l’adresse';
+
+  @override
+  String get serverAddressBody => 'Utilise ceci quand le serveur a déménagé. Openote vérifie que la nouvelle adresse contient bien cette même organisation avant d’y envoyer quoi que ce soit. Ce qui n’est pas encore envoyé reste sur cet appareil et part une fois connecté.';
+
+  @override
+  String get serverAddressField => 'Nouvelle adresse';
+
+  @override
+  String get serverAddressRun => 'Changer';
+
+  @override
+  String get serverAddressDone => 'La nouvelle adresse est utilisée';
+
+  @override
+  String get serverErrNoServerKey => 'Cet appareil ne connaît pas encore la clé de ce serveur et ne peut donc pas savoir si la nouvelle adresse est le même serveur. Rejoins plutôt avec un nouveau code.';
+
+  @override
+  String get serverErrUnknownDevice => 'Le serveur à cette adresse ne connaît pas cet appareil. Rejoins avec un nouveau code.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installation de la version $version. Les blocs-notes se reconnectent seuls ensuite.';
   }

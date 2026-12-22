@@ -7907,6 +7907,27 @@ class LPt extends L {
       'Aberta depois de feita, e foi encontrado um problema. Faça outra cópia agora.';
 
   @override
+  String get serversChangeAddress => 'Alterar endereço';
+
+  @override
+  String get serverAddressBody => 'Use isto quando o servidor mudou. O Openote verifica se o novo endereço contém esta mesma organização antes de enviar o que quer que seja. O que ainda não foi enviado fica neste dispositivo e é enviado quando houver ligação.';
+
+  @override
+  String get serverAddressField => 'Novo endereço';
+
+  @override
+  String get serverAddressRun => 'Alterar';
+
+  @override
+  String get serverAddressDone => 'A usar o novo endereço';
+
+  @override
+  String get serverErrNoServerKey => 'Este dispositivo ainda não conhece a chave deste servidor, por isso não consegue saber se o novo endereço é o mesmo servidor. Junte-se de novo com um novo código.';
+
+  @override
+  String get serverErrUnknownDevice => 'O servidor nesse endereço não conhece este dispositivo. Junte-se de novo com um novo código.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'A instalar a versão $version. Os blocos de notas voltam a ligar-se sozinhos quando terminar.';
   }

@@ -1729,6 +1729,26 @@ class AppState extends ChangeNotifier
     return _serverAccounts[org];
   }
 
+  /// The server [account] moved: carry on at [address] once it has proved it
+  /// is the same organisation (see [ServerAccount.changeAddress]). Every
+  /// connection of this server's notebooks is closed first (each sends what
+  /// it still holds unsent, which stays in the notebook's own log whatever
+  /// happens) and made again, at the new address, the next time it is
+  /// needed. Throws [ServerProblem]; nothing changes then.
+  Future<void> changeServerAddress(
+      ServerAccount account, String address) async {
+    final mine = [
+      for (final nb in _serverBridges.keys.toList())
+        if ((_repo.getSetting(_serverKey(nb)) as Map?)?['org'] == account.org)
+          nb
+    ];
+    for (final nb in mine) {
+      await _dropServerBridge(nb);
+    }
+    await account.changeAddress(address);
+    notifyListeners();
+  }
+
   /// The bridge of server notebook [nb], made the first time it is asked for.
   ServerBridge? _serverBridgeFor(String nb) {
     final have = _serverBridges[nb];

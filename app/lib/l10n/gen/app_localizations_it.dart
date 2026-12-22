@@ -7927,6 +7927,27 @@ class LIt extends L {
       'Aperto dopo la creazione, con un problema. Esegui di nuovo il backup ora.';
 
   @override
+  String get serversChangeAddress => 'Cambia indirizzo';
+
+  @override
+  String get serverAddressBody => 'Usalo quando il server è stato spostato. Openote controlla che il nuovo indirizzo contenga questa stessa organizzazione prima di inviare qualsiasi cosa. Ciò che non è ancora stato inviato resta su questo dispositivo e viene inviato appena connesso.';
+
+  @override
+  String get serverAddressField => 'Nuovo indirizzo';
+
+  @override
+  String get serverAddressRun => 'Cambia';
+
+  @override
+  String get serverAddressDone => 'Ora si usa il nuovo indirizzo';
+
+  @override
+  String get serverErrNoServerKey => 'Questo dispositivo non conosce ancora la chiave di questo server, quindi non può sapere se il nuovo indirizzo è lo stesso server. Unisciti di nuovo con un nuovo codice.';
+
+  @override
+  String get serverErrUnknownDevice => 'Il server a quell’indirizzo non conosce questo dispositivo. Unisciti di nuovo con un nuovo codice.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installazione della versione $version. I blocchi appunti si riconnettono da soli al termine.';
   }

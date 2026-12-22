@@ -7940,6 +7940,27 @@ class LDe extends L {
       'Nach dem Erstellen geöffnet, dabei wurde ein Problem gefunden. Sichere jetzt erneut.';
 
   @override
+  String get serversChangeAddress => 'Adresse ändern';
+
+  @override
+  String get serverAddressBody => 'Nutze dies, wenn der Server umgezogen ist. Openote prüft, ob die neue Adresse dieselbe Organisation enthält, bevor etwas dorthin gesendet wird. Was noch nicht gesendet ist, bleibt auf diesem Gerät und wird gesendet, sobald die Verbindung steht.';
+
+  @override
+  String get serverAddressField => 'Neue Adresse';
+
+  @override
+  String get serverAddressRun => 'Ändern';
+
+  @override
+  String get serverAddressDone => 'Die neue Adresse wird jetzt verwendet';
+
+  @override
+  String get serverErrNoServerKey => 'Dieses Gerät kennt den Schlüssel dieses Servers noch nicht und kann daher nicht erkennen, ob die neue Adresse derselbe Server ist. Tritt stattdessen mit einem neuen Code erneut bei.';
+
+  @override
+  String get serverErrUnknownDevice => 'Der Server unter dieser Adresse kennt dieses Gerät nicht. Tritt mit einem neuen Code erneut bei.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
   }
