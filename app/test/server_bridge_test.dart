@@ -315,6 +315,21 @@ void main() {
     await _until(() => ServerNotebookState.load(dir.path).sent == 4);
   });
 
+  test('a start asked for while a stop is still sending is not lost: the notebook '
+      'is connected afterwards, not closed for good', () async {
+    final b = make();
+    await b.pull();
+    await _until(() => b.linkState == ServerLinkState.connected);
+    store().appendLines(_me, [_line(_me, 1)]);
+    // Closed by switching away, then straight back (the stop sends first).
+    final stopping = b.stop();
+    b.start();
+    await stopping;
+    await _until(() => b.linkState == ServerLinkState.connected);
+    expect(server.hellos, hasLength(2));
+    await _until(() => server.lastSeq == 1);
+  });
+
   test('typing while a push is going out: what was asked for meanwhile '
       'still goes up', () async {
     server.sendEvery = 500;

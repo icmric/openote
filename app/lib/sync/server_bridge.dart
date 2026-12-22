@@ -272,7 +272,15 @@ class ServerBridge implements NotebookBridge {
   /// Open the live connection and keep it open (reconnecting with waits)
   /// until [stop]. Safe to call again.
   void start() {
-    if (_running || _link == ServerLinkState.stopped) return;
+    if (_link == ServerLinkState.stopped) return;
+    // A stop is still sending what is left: carry on once it is done. Starting
+    // now would be ignored (it is still "running") and the stop would then
+    // leave the notebook closed for good.
+    if (_stopping != null) {
+      _startAfterStop = true;
+      return;
+    }
+    if (_running) return;
     _running = true;
     unsentAtStop = false;
     unawaited(_run(++_gen));
@@ -285,7 +293,21 @@ class ServerBridge implements NotebookBridge {
 
   /// Close the connection. What was received is on disk; what was not sent
   /// is in this device's log, sent next time.
-  Future<void> stop() async {
+  Future<void> stop() {
+    _startAfterStop = false;
+    return _stopping ??= _stop().whenComplete(() {
+      _stopping = null;
+      if (_startAfterStop) {
+        _startAfterStop = false;
+        start();
+      }
+    });
+  }
+
+  Future<void>? _stopping;
+  bool _startAfterStop = false;
+
+  Future<void> _stop() async {
     // Send what is left first, so closing a notebook straight after typing
     // does not leave the last edits on this device only. Bounded: a dead
     // connection must not hold the switch up.
@@ -302,6 +324,10 @@ class ServerBridge implements NotebookBridge {
     }
     _running = false;
     _gen++;
+    // Closed: what the server held and "caught up" are not known again until
+    // the next welcome, so a later wait for them waits for a real answer.
+    _welcomed = false;
+    _caughtUp ??= Completer<void>();
     _adoptCutShort();
     unawaited(_release(store.lastSeq(serverDevice)));
     final w = _stopWait;
@@ -879,9 +905,19 @@ class ServerBridge implements NotebookBridge {
   Future<bool> everythingSent() async {
     start();
     await caughtUp(timeout: const Duration(seconds: 10));
-    if (_welcomed && canWrite) await push();
-    final held = _welcomed ? _sent : state.sent;
-    return (await _ownAfter(held)).isEmpty;
+    // A send already going out answers a new push at once without waiting
+    // for it, so wait for it to finish and look again (bounded).
+    final until = DateTime.now().add(const Duration(seconds: 10));
+    while (true) {
+      while (_pushing && DateTime.now().isBefore(until)) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+      if (_welcomed && canWrite) await push();
+      final held = _welcomed ? _sent : state.sent;
+      final left = await _ownAfter(held);
+      if (left.isEmpty) return true;
+      if (!_pushing || !DateTime.now().isBefore(until)) return false;
+    }
   }
 
   // ── Receiving, for the app ────────────────────────────────────────────────
