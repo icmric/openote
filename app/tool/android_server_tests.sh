@@ -49,4 +49,29 @@ run_one "two people type"
 run_one "forgotten while"
 run_one "moves to"
 
+# The sign-in's way home: a loopback listener inside the app, reached while the
+# app is in the background (the browser is in front during a real sign-in).
+signin_background() {
+  local log; log="$(mktemp)"
+  (cd "$ROOT/app" && flutter test integration_test/signin_background_test.dart \
+    -d emulator-5554 > "$log" 2>&1) &
+  local pid=$!
+  local port=""
+  for _ in $(seq 1 240); do
+    port="$(grep -o 'SIGNIN_PORT=[0-9]*' "$log" | head -1 | cut -d= -f2)"
+    [ -n "$port" ] && break
+    sleep 2
+  done
+  if [ -z "$port" ]; then echo "::error::sign-in listener never started"; cat "$log"; kill $pid 2>/dev/null; FAILED=1; return; fi
+  echo "listener on $port; sending the app to the background"
+  adb shell input keyevent KEYCODE_HOME
+  sleep 90
+  adb shell "printf 'GET /signin?secret=abc123 HTTP/1.0\r\n\r\n' | nc -w 5 127.0.0.1 $port" | head -5
+  wait $pid
+  local rc=$?
+  tail -15 "$log"
+  if [ $rc -ne 0 ]; then echo "::error::sign-in listener failed in the background"; FAILED=1; fi
+}
+signin_background
+
 exit $FAILED
