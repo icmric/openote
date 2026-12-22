@@ -5568,6 +5568,9 @@ class LPt extends L {
   String get kmCase => 'Seleção em MAIÚSCULAS. De novo para minúsculas';
 
   @override
+  String get menuChangeCase => 'Maiúsculas/minúsculas';
+
+  @override
   String kmTagLine(String tags) {
     return 'Marcar a linha: $tags';
   }
@@ -7729,6 +7732,72 @@ class LPt extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Cópias de segurança';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Todas as noites às $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Guarda as últimas $keep noites',
+      one: 'Guarda a última noite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Última cópia concluída: $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'A última cópia não terminou ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'Ainda não foi feita nenhuma cópia';
+
+  @override
+  String get serverBackupNow => 'Copiar agora';
+
+  @override
+  String get serverBackupKeyTitle => 'Guarde a chave das cópias';
+
+  @override
+  String get serverBackupKeyBody =>
+      'As cópias ficam bloqueadas com esta chave, por isso uma pasta de cópias copiada não é legível sozinha. Vai precisar dela para restaurar. O Openote não a pode mostrar outra vez.';
+
+  @override
+  String get serverBackupKeyWarn =>
+      'Guarde-a num local que não seja este servidor. Sem ela, as cópias não podem ser restauradas.';
+
+  @override
+  String get serverBackupKeySaved => 'Guardei a chave';
+
+  @override
+  String get serverBackupKeyRow => 'Chave das cópias';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Criada em $date. Necessária para restaurar';
+  }
+
+  @override
+  String get serverBackupKeyNone => 'As cópias ainda não estão bloqueadas';
+
+  @override
+  String get serverBackupKeyMake => 'Criar uma chave';
+
+  @override
+  String get serverBackupKeyNew => 'Criar uma nova chave';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'A instalar a versão $version. Os blocos de notas voltam a ligar-se sozinhos quando terminar.';
   }
@@ -7996,4 +8065,155 @@ class LPt extends L {
   @override
   String get cfErrNewer =>
       'Este servidor já tem uma versão mais recente do que a desta app, por isso nada foi alterado. Atualize o Openote e tente novamente.';
+
+  @override
+  String get serverSignInGoogle => 'Iniciar sessão com Google';
+
+  @override
+  String get serverSignInMicrosoft => 'Iniciar sessão com Microsoft';
+
+  @override
+  String get serverSignInTitle => 'A iniciar sessão';
+
+  @override
+  String get serverSignInBody =>
+      'Conclua o início de sessão no navegador. Depois volte ao Openote.';
+
+  @override
+  String get serverSignInAgain => 'Abrir o navegador de novo';
+
+  @override
+  String get serverSignInOffered =>
+      'Este servidor também permite iniciar sessão com uma conta.';
+
+  @override
+  String get serverErrSignInRequired =>
+      'Este servidor pede primeiro o início de sessão com Google ou Microsoft.';
+
+  @override
+  String get serverSignInWrongDomain => 'Este servidor não aceita essa conta.';
+
+  @override
+  String get serverSignInNoAccount =>
+      'Este servidor não conhece essa conta. Peça a um administrador que o deixe entrar.';
+
+  @override
+  String get serverSignInNotVerified =>
+      'O endereço de email dessa conta não foi verificado.';
+
+  @override
+  String get serverSignInTaken =>
+      'Essa conta já está ligada a outra pessoa aqui.';
+
+  @override
+  String get serverSignInCancelled => 'O início de sessão foi cancelado.';
+
+  @override
+  String get serverSignInExpired =>
+      'O início de sessão demorou demasiado. Tente de novo.';
+
+  @override
+  String get serverSignInProviderError =>
+      'O Google ou a Microsoft não respondeu bem. Tente de novo.';
+
+  @override
+  String get serverSignInButton => 'Início de sessão com conta';
+
+  @override
+  String get serverSignInButtonTip =>
+      'Iniciar sessão em novos dispositivos com Google ou Microsoft';
+
+  @override
+  String get serverSignInSettingsTitle =>
+      'Iniciar sessão com Google ou Microsoft';
+
+  @override
+  String get serverSignInSettingsBody =>
+      'Num dispositivo novo, as pessoas iniciam sessão com a conta em vez de escrever um código. Cada dispositivo continua com a sua própria chave.';
+
+  @override
+  String get serverSignInNotSetUp =>
+      'Não configurado. Um administrador pode ativá-lo.';
+
+  @override
+  String get serverSignInMine => 'A sua conta';
+
+  @override
+  String serverSignInLinked(String email) {
+    return 'Ligada: $email';
+  }
+
+  @override
+  String get serverSignInNotLinked =>
+      'Ainda não ligada. Ligue-a para iniciar sessão com ela noutros dispositivos.';
+
+  @override
+  String get serverSignInLink => 'Ligar a minha conta';
+
+  @override
+  String get serverSignInUnlink => 'Desligar';
+
+  @override
+  String get serverSignInTenant => 'Diretório Microsoft';
+
+  @override
+  String get serverSignInTenantHelp =>
+      'O ID do diretório ou o domínio da sua escola ou empresa';
+
+  @override
+  String get serverSignInClientId => 'ID de cliente';
+
+  @override
+  String get serverSignInSecret => 'Segredo do cliente';
+
+  @override
+  String get serverSignInSecretSaved => 'Guardado. Deixe vazio para o manter.';
+
+  @override
+  String get serverSignInDomains => 'Domínios de email autorizados';
+
+  @override
+  String get serverSignInDomainsHelp =>
+      'Separe com vírgulas, por exemplo escola.example. Quem tiver um pode iniciar sessão e recebe uma conta.';
+
+  @override
+  String get serverSignInRequire =>
+      'As pessoas novas têm de iniciar sessão assim';
+
+  @override
+  String get serverSignInRequireHint =>
+      'Um código sozinho já não deixa entrar uma pessoa nova.';
+
+  @override
+  String get serverSignInRedirect =>
+      'Registe este endereço no Google ou na Microsoft';
+
+  @override
+  String get serverSignInSave => 'Guardar';
+
+  @override
+  String get serverSignInTurnOff => 'Desativar';
+
+  @override
+  String get serverSignInTurnOffBody =>
+      'As pessoas deixam de poder iniciar sessão em novos dispositivos com Google ou Microsoft. As contas já ligadas continuam ligadas.';
+
+  @override
+  String get hintCapitalsText =>
+      'O Openote põe maiúscula no início das frases.';
+
+  @override
+  String get hintTurnOff => 'Desativar';
+
+  @override
+  String get serverShareSpace => 'Espaço por pessoa';
+
+  @override
+  String get serverShareSpaceTip =>
+      'Quanto espaço cada pessoa com quem partilha pode usar. Baixar o valor não apaga nada.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

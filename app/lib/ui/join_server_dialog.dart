@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
@@ -161,10 +162,28 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'not_whole' => l.serverErrNotWhole,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
+      'forbidden' when e.extra['reason'] == 'sign_in_required' =>
+        l.serverErrSignInRequired,
       _ => l.serverErrGeneric,
     };
 
-enum _Step { code, details, waiting }
+/// Why a sign-in with Google or Microsoft ended, in words ([reason] is the
+/// server's).
+String signInFailedText(L l, String? reason) => switch (reason) {
+      'wrong_domain' => l.serverSignInWrongDomain,
+      'no_account' => l.serverSignInNoAccount,
+      'not_verified' => l.serverSignInNotVerified,
+      'taken' => l.serverSignInTaken,
+      'cancelled' => l.serverSignInCancelled,
+      'expired' => l.serverSignInExpired,
+      _ => l.serverSignInProviderError,
+    };
+
+/// The button's words for the provider the server offers.
+String signInButtonText(L l, String provider) =>
+    provider == 'microsoft' ? l.serverSignInMicrosoft : l.serverSignInGoogle;
+
+enum _Step { code, details, waiting, signin }
 
 @visibleForTesting
 class JoinServerDialog extends StatefulWidget {
@@ -173,6 +192,8 @@ class JoinServerDialog extends StatefulWidget {
       required this.app,
       this.debugFound,
       this.debugWaiting = false,
+      this.debugProvider,
+      this.debugSigningIn = false,
       this.startAddress,
       this.startCode});
   final AppState app;
@@ -185,6 +206,11 @@ class JoinServerDialog extends StatefulWidget {
   /// the third when [debugWaiting].
   final ServerLookup? debugFound;
   final bool debugWaiting;
+
+  /// For the screenshots and tests: the sign-in the server offers, and the
+  /// step while the browser is open, without asking any server.
+  final String? debugProvider;
+  final bool debugSigningIn;
 
   @override
   State<JoinServerDialog> createState() => _JoinServerDialogState();
@@ -204,6 +230,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   ServerAccount? _account;
   DateTime? _askedAt;
   bool _closed = false;
+
+  /// The sign-in the server at the address offers (`google` or `microsoft`),
+  /// asked once the address is known; null when it offers none.
+  String? _provider;
+  Timer? _optionsTimer;
+  ServerSignIn? _signIn;
 
   /// The address box. Hidden once a server is known: the code is tried on each
   /// server this device has joined, so only the first join asks for it
@@ -230,6 +262,11 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     }
     // And the name given there, so it is typed once too.
     _name.text = widget.app.serverPersonName;
+    _provider = widget.debugProvider;
+    if (widget.debugSigningIn) _step = _Step.signin;
+    if (widget.debugProvider == null && _address.text.isNotEmpty) {
+      unawaited(_askOptions(_address.text));
+    }
     final found = widget.debugFound;
     if (found != null) {
       _found = found;
@@ -249,9 +286,17 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     }
     // The Next button follows the code as it is typed.
     setState(() {});
+    _optionsTimer?.cancel();
+    _optionsTimer = Timer(const Duration(milliseconds: 600), () {
+      if (mounted && widget.debugProvider == null) {
+        unawaited(_askOptions(_address.text));
+      }
+    });
     // The sixth digit asks straight away: what the code joins appears without
     // a button press.
-    if (!_busy && _step == _Step.code && joinCodeReady(_code.text) &&
+    if (!_busy &&
+        _step == _Step.code &&
+        joinCodeReady(_code.text) &&
         RegExp(r'^\d{3} \d{3}$').hasMatch(_code.text.trim())) {
       unawaited(_next());
     }
@@ -260,10 +305,89 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   @override
   void dispose() {
     _closed = true;
+    _optionsTimer?.cancel();
+    unawaited(_signIn?.close());
     for (final c in [_address, _code, _name, _member, _email]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _askOptions(String address) async {
+    final p = await ServerAccount.signInProvider(address);
+    if (mounted && address == _address.text) setState(() => _provider = p);
+  }
+
+  /// **Sign in with Google or Microsoft**: opens the browser at the server's
+  /// own page, then asks the server until the person has finished there. What
+  /// comes back is a one-use code for this device, joined with as any other
+  /// (owner, 22 Dec 2026).
+  Future<void> _signInStart() => _run(() async {
+        final s = await widget.app.beginServerSignIn(_address.text);
+        if (!mounted) return;
+        setState(() {
+          _signIn = s;
+          _step = _Step.signin;
+        });
+        unawaited(PlatformOpen.url(s.url));
+        unawaited(_signInWait(s).whenComplete(s.close));
+      });
+
+  Future<void> _signInWait(ServerSignIn s) async {
+    final until = DateTime.now().add(const Duration(minutes: 10));
+    while (mounted && _signIn == s && DateTime.now().isBefore(until)) {
+      await Future<void>.delayed(const Duration(
+          seconds: 2)); // sleep-ok: the person is in their browser
+      if (!mounted || _signIn != s) return;
+      ({String state, String? code, String? as, String? reason}) r;
+      try {
+        r = await s.poll();
+      } on ServerProblem catch (e) {
+        if (mounted) {
+          setState(() {
+            _signIn = null;
+            _step = _Step.code;
+            _error = serverProblemText(L.of(context), e);
+          });
+        }
+        return;
+      }
+      if (!mounted || _signIn != s) return;
+      if (r.state == 'failed') {
+        setState(() {
+          _signIn = null;
+          _step = _Step.code;
+          _error = signInFailedText(L.of(context), r.reason);
+          _errorCode = null;
+        });
+        return;
+      }
+      if (r.state == 'done' && r.code != null) {
+        _signIn = null;
+        // The code is this device's own and works once: join with it as with
+        // any Add one of my devices code.
+        await _run(() async {
+          final found =
+              await ServerAccount.lookup(address: s.origin, code: r.code!);
+          _code.text = r.code!;
+          if (!mounted) return;
+          setState(() {
+            _found = found;
+            _step = _Step.details;
+          });
+        });
+        if (mounted && _error == null) await _ask();
+        if (mounted && _error != null) setState(() => _step = _Step.code);
+        return;
+      }
+    }
+    if (mounted && _signIn == s) {
+      setState(() {
+        _signIn = null;
+        _step = _Step.code;
+        _error = L.of(context).serverSignInExpired;
+      });
+    }
   }
 
   Future<void> _run(Future<void> Function() work) async {
@@ -298,7 +422,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         ServerProblem? last;
         for (final origin in _knownOrigins) {
           try {
-            found = await ServerAccount.lookup(address: origin, code: _code.text);
+            found =
+                await ServerAccount.lookup(address: origin, code: _code.text);
             break;
           } on ServerProblem catch (e) {
             last = e;
@@ -439,7 +564,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
-                  onPressed: _busy ? null : () => setState(() => _showAddress = true),
+                  onPressed:
+                      _busy ? null : () => setState(() => _showAddress = true),
                   child: Text(l.serverOtherServer)),
             ),
             const SizedBox(height: 8),
@@ -467,6 +593,14 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             onSubmitted: (_) =>
                 _busy || !joinCodeReady(_code.text) ? null : _next(),
           ),
+          if (_provider != null) ...[
+            const SizedBox(height: 20),
+            Text(l.serverSignInOffered, style: help),
+            const SizedBox(height: 8),
+            OutlinedButton(
+                onPressed: _busy ? null : _signInStart,
+                child: Text(signInButtonText(l, _provider!))),
+          ],
           error(),
         ];
         actions = [
@@ -595,6 +729,35 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               child:
                   Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
         ];
+      case _Step.signin:
+        title = l.serverSignInTitle;
+        body = [
+          Row(children: [
+            SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, value: widget.debugSigningIn ? 0.7 : null)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(l.serverSignInBody,
+                    style: const TextStyle(fontSize: 13, height: 1.4))),
+          ]),
+          error(),
+        ];
+        actions = [
+          TextButton(
+              onPressed:
+                  _signIn == null ? null : () => PlatformOpen.url(_signIn!.url),
+              child: Text(l.serverSignInAgain)),
+          const Spacer(),
+          TextButton(
+              onPressed: () => setState(() {
+                    _signIn = null;
+                    _step = _Step.code;
+                  }),
+              child: Text(l.commonCancel)),
+        ];
       case _Step.waiting:
         final who = found!.approver;
         title = who != null ? l.serverWaitingFor(who) : l.serverWaiting;
@@ -642,7 +805,10 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         ),
       ),
       actions: [
-        if (_step == _Step.waiting) Row(children: actions) else ...actions,
+        if (_step == _Step.waiting || _step == _Step.signin)
+          Row(children: actions)
+        else
+          ...actions,
       ],
     );
   }

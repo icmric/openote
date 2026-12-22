@@ -7,6 +7,7 @@
 //   OPENOTE_DATA                the data folder, default /data
 //   OPENOTE_PROCESSES           how many processes, default one per core
 //   OPENOTE_MAX_OPEN_NOTEBOOKS  notebooks held open at once, default from memory
+//   OPENOTE_DURABILITY          "full" (default) waits for the disk on every commit; "normal" is faster on a slow disk
 //   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default true
 //   OPENOTE_TIME_ZONE (or TZ)   the server's time zone, offered at setup
 //   OPENOTE_SELF_UPDATE         "off" runs without the supervisor, so the server never updates itself
@@ -19,7 +20,7 @@ import os from 'node:os';
 import { SERVER_VERSION } from '@openote/core';
 import { roleOf } from './cluster.js';
 import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
-import { backUpNow, listBackups, restore, scheduleBackups } from './backup.js';
+import { backUpNow, backupsFor, listBackups, restore, scheduleBackups } from './backup.js';
 import { supervise } from './supervisor.js';
 import { markHealthy, NodeUpdater, RESTART } from './update.js';
 
@@ -58,6 +59,7 @@ export function settingsFrom(env: Record<string, string | undefined>): Settings 
   }
   if (address.protocol !== 'https:' && address.protocol !== 'http:') throw new SettingError('OPENOTE_ADDRESS must start with https://.');
   if (address.pathname !== '/' || address.search || address.hash) throw new SettingError('OPENOTE_ADDRESS must be only the address, with nothing after the name.');
+  if (env.OPENOTE_DURABILITY && !['full', 'normal'].includes(env.OPENOTE_DURABILITY.toLowerCase())) throw new SettingError('OPENOTE_DURABILITY must be full or normal.');
   const trust = (env.OPENOTE_TRUST_PROXY ?? 'true').toLowerCase();
   if (!['true', 'false', '1', '0', 'yes', 'no'].includes(trust)) throw new SettingError('OPENOTE_TRUST_PROXY must be true or false.');
   const timeZone = env.OPENOTE_TIME_ZONE || env.TZ || undefined;
@@ -120,7 +122,7 @@ async function runRouter(s: Settings): Promise<void> {
   const updater = new NodeUpdater({ data: s.base.data, supervised, restart: () => stopWith(RESTART) });
   let node: RunningNode;
   try {
-    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater });
+    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}) }) });
   } catch (e) {
     stopping = true;
     for (const w of workers.values()) w.kill('SIGTERM');
@@ -148,10 +150,8 @@ async function runRouter(s: Settings): Promise<void> {
     void Promise.all([node.stop(), ...gone]).finally(() => process.exit(code));
   };
   // Nightly backups (05 §5); `OPENOTE_BACKUP_TIME=off` turns them off.
-  const at = s.base.env?.OPENOTE_BACKUP_TIME ?? '02:00';
-  if (at !== 'off') {
-    const keep = whole('OPENOTE_BACKUP_KEEP', s.base.env?.OPENOTE_BACKUP_KEEP, 14, 1, 3650);
-    scheduleBackups(s.base.data, at, keep, stdoutLog);
+  if (s.base.env?.OPENOTE_BACKUP_TIME !== 'off') {
+    scheduleBackups(s.base.data, s.base.env ?? {}, stdoutLog);
   }
   const stop = () => stopWith(0);
   process.on('SIGTERM', stop);
@@ -171,11 +171,11 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
     const name = args[1];
     if (!name) {
       const all = listBackups(data);
-      say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name>' : 'There are no backups yet.');
+      say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name> [backup key]. For a backup copied from another machine, give the path of its folder.' : 'There are no backups yet.');
       process.exit(0);
     }
     try {
-      const r = restore(data, name);
+      const r = restore(data, name, args[2] ?? env.OPENOTE_BACKUP_KEY);
       say(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
       process.exit(0);
     } catch (e) {

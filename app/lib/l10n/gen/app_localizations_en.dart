@@ -5527,6 +5527,9 @@ class LEn extends L {
   String get kmCase => 'Selection to UPPERCASE. Again for lowercase';
 
   @override
+  String get menuChangeCase => 'Change case';
+
+  @override
   String kmTagLine(String tags) {
     return 'Tag the line: $tags';
   }
@@ -7668,6 +7671,72 @@ class LEn extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Backups';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Every night at $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Keeps the last $keep nights',
+      one: 'Keeps the last night',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Last backup worked: $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'The last backup didn’t finish ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'No backup has run yet';
+
+  @override
+  String get serverBackupNow => 'Back up now';
+
+  @override
+  String get serverBackupKeyTitle => 'Save your backup key';
+
+  @override
+  String get serverBackupKeyBody =>
+      'Backups are locked with this key, so a copied backup folder is unreadable on its own. You will need it to restore. Openote can’t show it again.';
+
+  @override
+  String get serverBackupKeyWarn =>
+      'Keep it somewhere other than this server. Without it, backups can’t be restored.';
+
+  @override
+  String get serverBackupKeySaved => 'I have saved the key';
+
+  @override
+  String get serverBackupKeyRow => 'Backup key';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Made on $date. Needed to restore';
+  }
+
+  @override
+  String get serverBackupKeyNone => 'Backups aren’t locked yet';
+
+  @override
+  String get serverBackupKeyMake => 'Make a key';
+
+  @override
+  String get serverBackupKeyNew => 'Make a new key';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
   }
@@ -7932,4 +8001,152 @@ class LEn extends L {
   @override
   String get cfErrNewer =>
       'This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.';
+
+  @override
+  String get serverSignInGoogle => 'Sign in with Google';
+
+  @override
+  String get serverSignInMicrosoft => 'Sign in with Microsoft';
+
+  @override
+  String get serverSignInTitle => 'Signing in';
+
+  @override
+  String get serverSignInBody =>
+      'Finish signing in in your browser. Then come back to Openote.';
+
+  @override
+  String get serverSignInAgain => 'Open the browser again';
+
+  @override
+  String get serverSignInOffered =>
+      'This server also lets you sign in with an account.';
+
+  @override
+  String get serverErrSignInRequired =>
+      'This server asks you to sign in with Google or Microsoft first.';
+
+  @override
+  String get serverSignInWrongDomain =>
+      'That account is not one this server accepts.';
+
+  @override
+  String get serverSignInNoAccount =>
+      'This server does not know that account. Ask an admin to let you in.';
+
+  @override
+  String get serverSignInNotVerified =>
+      'That account’s email address has not been verified.';
+
+  @override
+  String get serverSignInTaken =>
+      'That account is already linked to someone else here.';
+
+  @override
+  String get serverSignInCancelled => 'Signing in was cancelled.';
+
+  @override
+  String get serverSignInExpired => 'Signing in took too long. Try again.';
+
+  @override
+  String get serverSignInProviderError =>
+      'Google or Microsoft did not answer properly. Try again.';
+
+  @override
+  String get serverSignInButton => 'Account sign-in';
+
+  @override
+  String get serverSignInButtonTip =>
+      'Sign in on new devices with Google or Microsoft';
+
+  @override
+  String get serverSignInSettingsTitle => 'Sign in with Google or Microsoft';
+
+  @override
+  String get serverSignInSettingsBody =>
+      'On a new device, people sign in with their account instead of typing a code. Each device still has its own key.';
+
+  @override
+  String get serverSignInNotSetUp => 'Not set up. An admin can turn it on.';
+
+  @override
+  String get serverSignInMine => 'Your account';
+
+  @override
+  String serverSignInLinked(String email) {
+    return 'Linked: $email';
+  }
+
+  @override
+  String get serverSignInNotLinked =>
+      'Not linked yet. Link it to sign in on other devices with it.';
+
+  @override
+  String get serverSignInLink => 'Link my account';
+
+  @override
+  String get serverSignInUnlink => 'Unlink';
+
+  @override
+  String get serverSignInTenant => 'Microsoft directory';
+
+  @override
+  String get serverSignInTenantHelp =>
+      'The directory ID or domain of your school or business';
+
+  @override
+  String get serverSignInClientId => 'Client ID';
+
+  @override
+  String get serverSignInSecret => 'Client secret';
+
+  @override
+  String get serverSignInSecretSaved => 'Saved. Leave empty to keep it.';
+
+  @override
+  String get serverSignInDomains => 'Email domains that may sign in';
+
+  @override
+  String get serverSignInDomainsHelp =>
+      'Separate with commas, for example school.example. Anyone with one of these can sign in and gets an account.';
+
+  @override
+  String get serverSignInRequire => 'New people must sign in this way';
+
+  @override
+  String get serverSignInRequireHint =>
+      'A code alone no longer lets a new person in.';
+
+  @override
+  String get serverSignInRedirect =>
+      'Register this address with Google or Microsoft';
+
+  @override
+  String get serverSignInSave => 'Save';
+
+  @override
+  String get serverSignInTurnOff => 'Turn off';
+
+  @override
+  String get serverSignInTurnOffBody =>
+      'People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.';
+
+  @override
+  String get hintCapitalsText =>
+      'Openote adds capitals at the start of sentences.';
+
+  @override
+  String get hintTurnOff => 'Turn off';
+
+  @override
+  String get serverShareSpace => 'Space for each person';
+
+  @override
+  String get serverShareSpaceTip =>
+      'How much space each person you share with can use. Lowering it deletes nothing.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

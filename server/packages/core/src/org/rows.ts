@@ -80,7 +80,7 @@ export interface SpaceRow extends R {
 export type ProposalRow = {
   id: string;
   target: string;
-  new_role: PersonRow['role'];
+  new_role: string;
   proposed_by: string;
   created_at: number;
   state: 'open' | 'agreed' | 'declined' | 'withdrawn' | 'expired';

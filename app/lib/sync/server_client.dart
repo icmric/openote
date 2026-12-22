@@ -356,6 +356,45 @@ class ServerClient {
     return _answer(r.status, r.body);
   }
 
+  /// Whether the server offers sign-in with Google or Microsoft (`provider`
+  /// is null when it does not), and whether new people must use it.
+  Future<Map<String, dynamic>> signinOptions() =>
+      _json('GET', '/api/v1/signin/options', session: false);
+
+  /// Starts a sign-in with Google or Microsoft for this device. The answer
+  /// has the address to open in the person's browser.
+  Future<Map<String, dynamic>> signinStart(ServerIdentity as,
+          {String? label, required int port}) =>
+      _json('POST', '/api/v1/signin/start',
+          body: {
+            'device': as.device,
+            'publicKey': b64url(as.key.publicKey),
+            'platform': platform,
+            'appVersion': appVersion,
+            'port': port,
+            if (label != null && label.trim().isNotEmpty)
+              'label': label.trim().length > 120
+                  ? label.trim().substring(0, 120)
+                  : label.trim(),
+          },
+          signAs: as,
+          session: false);
+
+  /// Asks how a sign-in is going (`waiting`, `done` with a one-use `code`, or
+  /// `failed` with a `reason`).
+  ///
+  /// [secret] is what this device's own browser was handed at the end (see
+  /// [ServerSignIn]); without it the server says `waiting`.
+  Future<Map<String, dynamic>> signinPoll(String id, ServerIdentity as,
+          {String? secret}) =>
+      _json(
+          'GET',
+          secret == null || secret.isEmpty
+              ? '/api/v1/signin/$id'
+              : '/api/v1/signin/$id?secret=${Uri.encodeQueryComponent(secret)}',
+          signAs: as,
+          session: false);
+
   Future<Map<String, dynamic>> lookup(String code) =>
       _json('POST', '/api/v1/join/lookup',
           body: {'code': code}, session: false);

@@ -4,10 +4,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
-import { handleFront, type ActorHost, type Log, type Secrets, type Updater } from '@openote/core';
+import { handleFront, type ActorHost, type Log, type Secrets, type Updater, type Backups } from '@openote/core';
 import { LocalActors } from './actors.js';
 import { PEER_HEADER, listenLocal, passUpgrade, serveActors, type Role } from './cluster.js';
 import { FolderBlobs } from './blobs.js';
+import { setDurability } from './sql.js';
 import { clientAddress, plainRefusal, refuseUpgrade, SERVED_METHODS, sendResponse, toRequest, type PeerRule } from './http.js';
 import { UPGRADED, Upgrades } from './live.js';
 import { secretsFile } from './paths.js';
@@ -30,6 +31,7 @@ export interface NodeOptions {
   env?: Record<string, string | undefined>;
   /** How the server installs its own update (the process that holds the organisation). */
   updater?: Updater;
+  backups?: Backups;
 }
 
 export interface RunningNode {
@@ -81,9 +83,24 @@ export function defaultMaxOpen(memory = os.totalmem()): number {
   return Math.max(50, Math.floor((memory * 0.5) / (2 * 1024 * 1024)));
 }
 
+/**
+ * The data folder holds every notebook, so only this account may enter it. A folder that already
+ * existed (a Docker volume, or one made by hand) keeps the mode it had unless it is closed here.
+ */
+export function keepPrivate(data: string, log: { event(name: string, d?: Record<string, unknown>): void } = { event() {} }): void {
+  if (process.platform === 'win32') return;
+  try {
+    if ((fs.statSync(data).mode & 0o077) !== 0) fs.chmodSync(data, 0o700);
+  } catch (e) {
+    log.event('host.data-folder-open', { error: String(e) });
+  }
+}
+
 export async function startNode(o: NodeOptions): Promise<RunningNode> {
+  setDurability(o.env?.OPENOTE_DURABILITY);
   const log = o.log ?? stdoutLog;
   fs.mkdirSync(o.data, { recursive: true, mode: 0o700 });
+  keepPrivate(o.data, log);
   const keys = loadSecrets(o.data, o.env ?? {});
   const secrets: Secrets = { get: async (n) => keys[n] };
   const clock = { now: () => Date.now() };
@@ -103,6 +120,7 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
     route: () => routed,
     maxOpenNotebooks: o.maxOpenNotebooks ?? defaultMaxOpen(),
     ...(o.updater ? { updater: o.updater } : {}),
+    ...(o.backups ? { backups: o.backups } : {}),
   });
   routed = {
     call: (kind, id, request) => (owns(kind, id) || !role ? actors.call(kind, id, request) : role.remote(kind, id, request)),

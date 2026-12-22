@@ -1,0 +1,331 @@
+import 'dart:convert';
+import 'dart:io';
+// Sign in with Google or Microsoft, on the app's side (docs/server/21, S-S1 to
+// S-S3): what the app asks the server, what each answer means to the person,
+// and the two windows. The browser round trip itself is the server's, tested
+// there against a stand-in provider. No network here.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/core/secret_store.dart';
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/sync/server_account.dart';
+import 'package:openote/sync/server_client.dart';
+import 'package:openote/ui/join_server_dialog.dart';
+import 'package:openote/ui/server_signin_dialog.dart';
+
+import 'support/app.dart';
+
+const _org = '11111111-2222-3333-4444-555555555555';
+
+/// A server that offers Google, starts a sign-in, and answers the app's asking in turn.
+class _Offers extends ServerClient {
+  _Offers(super.origin, this.polls, {this.provider = 'google'});
+  final List<Object> polls;
+  final String? provider;
+  final starts = <ServerIdentity>[];
+  final ports = <int>[];
+  final secrets = <String?>[];
+  @override
+  Future<Map<String, dynamic>> discover() async =>
+      {'org': _org, 'name': 'Riverside'};
+  @override
+  Future<Map<String, dynamic>> signinOptions() async =>
+      {'provider': provider, 'required': false};
+  @override
+  Future<Map<String, dynamic>> signinStart(ServerIdentity as,
+      {String? label, required int port}) async {
+    starts.add(as);
+    ports.add(port);
+    return {
+      'id': 'a1',
+      'url': 'https://idp.example/authorize?x=1',
+      'expires': 1
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> signinPoll(String id, ServerIdentity as,
+      {String? secret}) async {
+    secrets.add(secret);
+    final next = polls.removeAt(0);
+    if (next is ServerProblem) throw next;
+    return next as Map<String, dynamic>;
+  }
+}
+
+void main() {
+  setUp(() => SecretStore.debugBackend = {});
+  tearDown(() => SecretStore.debugBackend = null);
+
+  test(
+      'the server says which sign-in it offers, and a server that cannot be asked offers none',
+      () async {
+    expect(
+        await ServerAccount.signInProvider('notes.example',
+            clientFor: (o) => _Offers(o, [])),
+        'google');
+    expect(
+        await ServerAccount.signInProvider('notes.example',
+            clientFor: (o) => _Offers(o, [], provider: 'microsoft')),
+        'microsoft');
+    expect(
+        await ServerAccount.signInProvider('notes.example',
+            clientFor: (o) => _Offers(o, [], provider: null)),
+        isNull);
+    expect(await ServerAccount.signInProvider('not an address'), isNull);
+  });
+
+  test(
+      'starting makes this device its key for the server, once, and asking follows what the server says',
+      () async {
+    late _Offers c;
+    final s = await ServerAccount.beginSignIn(
+        address: 'https://notes.example',
+        device: 'dev-1',
+        label: 'Room 4',
+        clientFor: (o) => c = _Offers(o, [
+              {'state': 'waiting'},
+              ServerProblem('offline'),
+              {'state': 'done', 'code': 'K7MPQ2XH', 'as': 'Amy'},
+              {'state': 'failed', 'reason': 'wrong_domain'},
+              {'state': 'surprise'},
+            ]));
+    expect(s.url, startsWith('https://idp.example/'));
+    expect(s.origin, 'https://notes.example');
+    expect(SecretStore.read(ServerAccount.keyName(_org)), isNotNull);
+    expect(c.starts.single.device, 'dev-1');
+
+    expect((await s.poll()).state, 'waiting');
+    expect((await s.poll()).state, 'waiting',
+        reason: 'a server that cannot be reached for a moment is only waiting');
+    final done = await s.poll();
+    expect((done.state, done.code, done.as), ('done', 'K7MPQ2XH', 'Amy'));
+    final failed = await s.poll();
+    expect((failed.state, failed.reason), ('failed', 'wrong_domain'));
+    expect((await s.poll()).state, 'waiting',
+        reason: 'an answer it does not know is never taken as a yes');
+
+    // A second sign-in uses the same key.
+    final seed = SecretStore.read(ServerAccount.keyName(_org));
+    await ServerAccount.beginSignIn(
+        address: 'https://notes.example',
+        device: 'dev-1',
+        clientFor: (o) => _Offers(o, []));
+    expect(SecretStore.read(ServerAccount.keyName(_org)), seed);
+  });
+
+  test(
+      'the end of a sign-in comes back to this device only: the browser brings a secret to a loopback address, and asking shows it',
+      () async {
+    late _Offers c;
+    final s = await ServerAccount.beginSignIn(
+        address: 'https://notes.example',
+        device: 'dev-2',
+        clientFor: (o) => c = _Offers(o, [
+              {'state': 'waiting'},
+              {'state': 'done', 'code': 'K7MPQ2XH', 'as': 'Amy'},
+            ]));
+    expect(c.ports.single, greaterThan(1023));
+    await s.poll();
+    expect(c.secrets.last, isNull, reason: 'nothing has come back yet');
+
+    // The person's browser, sent here by the server after they pressed Let it in.
+    final sock = await Socket.connect('127.0.0.1', c.ports.single);
+    sock.write('GET /signin?secret=abc123 HTTP/1.0\r\nHost: x\r\n\r\n');
+    final reply =
+        utf8.decode(await sock.fold<List<int>>([], (a, b) => a..addAll(b)));
+    await sock.close();
+    expect(reply, contains(' 303 '));
+    expect(reply.toLowerCase(),
+        contains('location: https://notes.example/auth/done'));
+
+    final done = await s.poll();
+    expect(c.secrets.last, 'abc123');
+    expect(done.state, 'done');
+    // Once it is over the listener is closed.
+    await s.close();
+    await expectLater(Socket.connect('127.0.0.1', c.ports.single),
+        throwsA(isA<SocketException>()));
+  });
+
+  test('every way a sign-in can end has its own words in every language',
+      () async {
+    const reasons = [
+      'wrong_domain',
+      'no_account',
+      'not_verified',
+      'taken',
+      'cancelled',
+      'expired',
+      'provider'
+    ];
+    for (final locale in kOnoteLocales) {
+      final l = await L.delegate.load(locale);
+      final seen = <String>{};
+      for (final r in reasons) {
+        final t = signInFailedText(l, r);
+        expect(t, isNotEmpty, reason: '$locale $r');
+        expect(t.contains('_'), isFalse, reason: '$locale $r');
+        seen.add(t);
+      }
+      expect(seen.length, reasons.length,
+          reason: '$locale: each reason says its own thing');
+      expect(
+          serverProblemText(
+              l,
+              ServerProblem('forbidden',
+                  extra: {'reason': 'sign_in_required'})),
+          l.serverErrSignInRequired);
+      expect(serverProblemText(l, ServerProblem('forbidden')),
+          isNot(l.serverErrSignInRequired));
+    }
+  });
+
+  group('the settings window', () {
+    late List<(String, String, Object?)> calls;
+    late Map<String, dynamic> answer;
+    Future<Map<String, dynamic>> call(String m, String p,
+        {Object? body}) async {
+      calls.add((m, p, body));
+      return answer;
+    }
+
+    Map<String, dynamic> cfg(
+            {String? provider,
+            List<Map<String, String>> linked = const [],
+            bool required = false}) =>
+        {
+          'provider': provider,
+          'tenant': '',
+          'clientId': provider == null ? '' : 'client-1',
+          'hasSecret': provider != null,
+          'domains': provider == null ? <String>[] : ['school.example'],
+          'required': required,
+          'redirect': 'https://notes.example/auth/callback',
+          'linked': linked,
+        };
+
+    Future<L> open(WidgetTester t, {required bool admin}) async {
+      t.view.physicalSize = const Size(1200, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(testApp(Scaffold(
+          body: ServerSignInDialog(
+              origin: 'https://notes.example', isAdmin: admin, call: call))));
+      await t.pumpAndSettle();
+      return L.of(t.element(find.byType(ServerSignInDialog)));
+    }
+
+    setUp(() => calls = []);
+
+    testWidgets(
+        'someone who is not an admin sees that it is not set up, and has nothing to change',
+        (t) async {
+      answer = cfg();
+      final l = await open(t, admin: false);
+      expect(find.text(l.serverSignInNotSetUp), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text(l.serverSignInSave), findsNothing);
+    });
+
+    testWidgets(
+        'an admin saves what was typed, and the saved secret is kept by leaving it empty',
+        (t) async {
+      answer = cfg();
+      final l = await open(t, admin: true);
+      expect(find.text(l.serverSignInRedirect), findsOneWidget);
+      expect(find.text('https://notes.example/auth/callback'), findsOneWidget);
+      // Nothing can be saved without a client ID and a secret.
+      expect(
+          t
+              .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, l.serverSignInSave))
+              .onPressed,
+          isNull);
+      await t.enterText(
+          find.widgetWithText(TextField, l.serverSignInClientId), ' client-1 ');
+      await t.enterText(
+          find.widgetWithText(TextField, l.serverSignInSecret), 's3cret');
+      await t.enterText(find.widgetWithText(TextField, l.serverSignInDomains),
+          'School.example, @other.example');
+      answer = cfg(provider: 'google');
+      await t.tap(find.widgetWithText(FilledButton, l.serverSignInSave));
+      await t.pumpAndSettle();
+      expect(calls.last.$1, 'PUT');
+      expect(calls.last.$3, {
+        'provider': 'google',
+        'clientId': 'client-1',
+        'clientSecret': 's3cret',
+        'domains': ['School.example', '@other.example'],
+        'required': false,
+      });
+
+      // Saved: the secret is not shown, and leaving it out keeps it.
+      expect(find.text(l.serverSignInSecretSaved), findsOneWidget);
+      await t.tap(find.byType(Switch));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, l.serverSignInSave));
+      await t.pumpAndSettle();
+      expect((calls.last.$3 as Map).containsKey('clientSecret'), isFalse);
+      expect((calls.last.$3 as Map)['required'], true);
+    });
+
+    testWidgets('Microsoft needs its directory, and turning it off asks first',
+        (t) async {
+      answer = cfg();
+      final l = await open(t, admin: true);
+      await t.tap(find.text('Microsoft'));
+      await t.pumpAndSettle();
+      await t.enterText(
+          find.widgetWithText(TextField, l.serverSignInClientId), 'c');
+      await t.enterText(
+          find.widgetWithText(TextField, l.serverSignInSecret), 's');
+      expect(
+          t
+              .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, l.serverSignInSave))
+              .onPressed,
+          isNull);
+      await t.enterText(find.widgetWithText(TextField, l.serverSignInTenant),
+          'school.example');
+      await t.pumpAndSettle();
+      expect(
+          t
+              .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, l.serverSignInSave))
+              .onPressed,
+          isNotNull);
+
+      answer = cfg(provider: 'google');
+      await t.pumpWidget(const SizedBox());
+      await open(t, admin: true);
+      calls.clear();
+      await t.tap(find.widgetWithText(TextButton, l.serverSignInTurnOff));
+      await t.pumpAndSettle();
+      expect(calls, isEmpty,
+          reason: 'nothing is sent before the person confirms');
+      expect(find.text(l.serverSignInTurnOffBody), findsOneWidget);
+      answer = cfg();
+      await t.tap(find.widgetWithText(FilledButton, l.serverSignInTurnOff));
+      await t.pumpAndSettle();
+      expect(calls.single.$1, 'DELETE');
+    });
+
+    testWidgets('anyone can see their linked account, and unlink it',
+        (t) async {
+      answer = cfg(provider: 'google', linked: [
+        {'provider': 'google', 'email': 'amy@school.example'}
+      ]);
+      final l = await open(t, admin: false);
+      expect(find.text(l.serverSignInLinked('amy@school.example')),
+          findsOneWidget);
+      answer = cfg(provider: 'google');
+      await t.tap(find.widgetWithText(TextButton, l.serverSignInUnlink));
+      await t.pumpAndSettle();
+      expect(calls.last.$1, 'DELETE');
+      expect(calls.last.$2, '/api/v1/me/sign-in/google');
+      expect(find.text(l.serverSignInNotLinked), findsOneWidget);
+    });
+  });
+}

@@ -2,6 +2,18 @@
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { Row, Sql, SqlValue } from '@openote/core';
 
+/**
+ * How hard a commit is pushed to the disk before the server tells a device its edit is safe.
+ * FULL (the default) waits for the disk on every commit, so a power cut loses nothing that was
+ * confirmed; NORMAL leaves the last moments to the operating system, which is faster on a slow
+ * disk and loses only what was confirmed in the last moments before a power cut (the files stay
+ * whole either way). One commit is one batch of a device's edits, a few a second at most.
+ */
+let synchronous: 'FULL' | 'NORMAL' = 'FULL';
+export const setDurability = (v: string | undefined): void => {
+  synchronous = v?.toLowerCase() === 'normal' ? 'NORMAL' : 'FULL';
+};
+
 export class NodeSql implements Sql {
   private readonly db: DatabaseSync;
   private readonly cache = new Map<string, StatementSync>();
@@ -9,9 +21,9 @@ export class NodeSql implements Sql {
 
   constructor(path = ':memory:') {
     this.db = new DatabaseSync(path);
-    // WAL with synchronous=NORMAL (09 §2.3); a short wait rather than an error if another process
+    // WAL with synchronous=FULL, or NORMAL when asked for (09 §2.3, owner 22 Dec 2026); a short wait rather than an error if another process
     // holds the shared alarms index for a moment.
-    this.db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
+    this.db.exec(`PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = ${synchronous}; PRAGMA busy_timeout = 5000;`);
   }
   private stmt(q: string): StatementSync {
     let s = this.cache.get(q);

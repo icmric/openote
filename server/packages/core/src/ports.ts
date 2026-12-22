@@ -1,5 +1,6 @@
 // The eight ports (server design 09 §1.2). Everything host-specific is behind these; the core uses
 // only web-standard APIs besides them. A host implements these and nothing else.
+import type { Issuers, OidcFetch } from './auth/oidc.js';
 import type { ReleaseManifest } from './update/release.js';
 
 /** A value SQLite and the hosts store as-is. Times are integers (spec 15 §2.5). */
@@ -121,6 +122,30 @@ export interface ActorEnv {
   live: Live | null;
   /** The Org actor only, on a host that can update itself. */
   updater?: Updater;
+  /** Tests only: where Google and Microsoft sign-in calls go. Hosts leave it out and the standard `fetch` and the real providers are used. */
+  oidc?: { fetch: OidcFetch; issuers: Issuers; allowHttp: boolean };
+  /** The Org actor only, on a host that makes its own backups (Docker). */
+  backups?: Backups;
+}
+
+/** What a backup try came to; kept by the host (05 §5). */
+export interface BackupStatus {
+  ok: boolean;
+  at: number;
+  bytes?: number;
+  error?: string;
+}
+
+/** The host's nightly backups, as the Organisation window sees them. */
+export interface Backups {
+  /** How the last try went, or null before any. */
+  last(): Promise<BackupStatus | null>;
+  /** Makes one now. */
+  now(): Promise<BackupStatus>;
+  /** Whether backups are locked with a key, and since when. */
+  key(): Promise<{ set: boolean; at?: number }>;
+  /** Makes a new backup key, locks backups made from now on with it, and returns it to be shown once. */
+  makeKey(): Promise<string>;
 }
 
 /** What the front (the stateless request handler) is given. */

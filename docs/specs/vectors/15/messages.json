@@ -76,6 +76,79 @@
     },
     {
       "schema": "http",
+      "def": "signinStartRequest",
+      "valid": true,
+      "value": {
+        "device": "0198f3c2-0000-7000-8000-00000000d001",
+        "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+        "platform": "windows",
+        "appVersion": "1.1.0",
+        "label": "Room 4 laptop",
+        "port": 49152
+      }
+    },
+    {
+      "schema": "http",
+      "def": "signinStartRequest",
+      "valid": false,
+      "value": {
+        "device": "0198f3c2-0000-7000-8000-00000000d001",
+        "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+      }
+    },
+    {
+      "schema": "http",
+      "def": "signinPoll",
+      "valid": true,
+      "value": {
+        "state": "done",
+        "code": "K7MPQ2XH4NTR",
+        "as": "Amy Wong"
+      }
+    },
+    {
+      "schema": "http",
+      "def": "signinPoll",
+      "valid": true,
+      "value": {
+        "state": "failed",
+        "reason": "wrong_domain"
+      }
+    },
+    {
+      "schema": "http",
+      "def": "signinPoll",
+      "valid": false,
+      "value": {
+        "state": "maybe"
+      }
+    },
+    {
+      "schema": "management",
+      "def": "signinConfigPut",
+      "valid": true,
+      "value": {
+        "provider": "google",
+        "clientId": "client-123.apps.example",
+        "domains": [
+          "school.example"
+        ],
+        "required": false
+      }
+    },
+    {
+      "schema": "management",
+      "def": "signinConfigPut",
+      "valid": false,
+      "value": {
+        "provider": "github",
+        "clientId": "x",
+        "domains": [],
+        "required": false
+      }
+    },
+    {
+      "schema": "http",
       "def": "join",
       "valid": true,
       "value": {

@@ -132,6 +132,7 @@ describe('1,000 random interleavings never lose or reorder a batch (build plan 1
       return ((t ^ (t >>> 14)) >>> 0) % n;
     };
     for (let op = 0; op < 1000; op++) {
+      c.s.clock.advance(500); // a device sends at a human pace; plain HTTP is paced
       const d = devices[rand(3)]!;
       const kind = rand(10);
       if (kind < 7) {

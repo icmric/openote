@@ -38,8 +38,15 @@ Map<String, dynamic> answer(
 void main() {
   late List<(String, String, Object?)> calls;
   late List<Map<String, dynamic>> answers;
+  late List<String> backupCalls;
 
+  Map<String, dynamic> backups = {'supported': false};
   Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
+    if (p.startsWith('/api/v1/org/backups')) {
+      backupCalls.add('$m $p');
+      if (p.endsWith('/key')) return {'key': 'K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'};
+      return backups;
+    }
     calls.add((m, p, body));
     return answers.isEmpty ? answer() : answers.removeAt(0);
   }
@@ -57,6 +64,8 @@ void main() {
   setUp(() {
     calls = [];
     answers = [];
+    backupCalls = [];
+    backups = {'supported': false};
   });
 
   testWidgets('a newer version installs only after confirming', (tester) async {
@@ -156,5 +165,60 @@ void main() {
     final l = await open(tester);
     expect(find.text(l.serverUpdatesCannot), findsOneWidget);
     expect(find.widgetWithText(FilledButton, l.updateNow), findsNothing);
+  });
+
+  testWidgets('shows the backups only where the host keeps them, and backs up on request', (tester) async {
+    await open(tester);
+    var l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverBackupsHeading), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    backups = {
+      'supported': true,
+      'time': '02:00',
+      'keep': 14,
+      'last': {'ok': true, 'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch, 'bytes': 5 * 1024 * 1024},
+    };
+    await open(tester);
+    l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverBackupsHeading), findsOneWidget);
+    expect(find.textContaining(l.serverBackupKept(14)), findsOneWidget);
+    backups = {
+      'supported': true,
+      'time': '02:00',
+      'keep': 14,
+      'last': {'ok': false, 'at': DateTime(2026, 12, 23, 2).millisecondsSinceEpoch},
+    };
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverBackupNow));
+    await tester.pumpAndSettle();
+    expect(backupCalls.last, 'POST /api/v1/org/backups/now');
+    expect(find.textContaining(l.serverBackupFailed('').split('(').first), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a backup key is shown once, and Done waits for the tick', (tester) async {
+    backups = {
+      'supported': true,
+      'time': '02:00',
+      'keep': 14,
+      'last': null,
+      'key': {'set': false},
+    };
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverBackupKeyNone), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverBackupKeyMake));
+    await tester.pumpAndSettle();
+    expect(backupCalls, contains('POST /api/v1/org/backups/key'));
+    expect(find.text('K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'), findsOneWidget);
+    final done = find.widgetWithText(FilledButton, l.commonDone).last;
+    expect(tester.widget<FilledButton>(done).onPressed, isNull);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(done).onPressed, isNotNull);
+    await tester.tap(done);
+    await tester.pumpAndSettle();
+    expect(find.text('K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 }
