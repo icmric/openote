@@ -7590,4 +7590,119 @@ class LZh extends L {
 
   @override
   String get cfErrNewer => '此服务器已运行比此应用自带的更新的版本，因此没有做任何更改。请先更新 Openote，再试一次。';
+
+  @override
+  String get serverSignInGoogle => '用 Google 登录';
+
+  @override
+  String get serverSignInMicrosoft => '用 Microsoft 登录';
+
+  @override
+  String get serverSignInTitle => '正在登录';
+
+  @override
+  String get serverSignInBody => '请在浏览器中完成登录，然后回到 Openote。';
+
+  @override
+  String get serverSignInAgain => '重新打开浏览器';
+
+  @override
+  String get serverSignInOffered => '此服务器也允许用账户登录。';
+
+  @override
+  String get serverErrSignInRequired => '此服务器要求先用 Google 或 Microsoft 登录。';
+
+  @override
+  String get serverSignInWrongDomain => '此服务器不接受该账户。';
+
+  @override
+  String get serverSignInNoAccount => '此服务器不认识该账户。请让管理员放你进来。';
+
+  @override
+  String get serverSignInNotVerified => '该账户的电子邮件地址尚未验证。';
+
+  @override
+  String get serverSignInTaken => '该账户已关联到这里的其他人。';
+
+  @override
+  String get serverSignInCancelled => '登录已取消。';
+
+  @override
+  String get serverSignInExpired => '登录用时过长。请重试。';
+
+  @override
+  String get serverSignInProviderError => 'Google 或 Microsoft 的响应不正确。请重试。';
+
+  @override
+  String get serverSignInButton => '账户登录';
+
+  @override
+  String get serverSignInButtonTip => '在新设备上用 Google 或 Microsoft 登录';
+
+  @override
+  String get serverSignInSettingsTitle => '用 Google 或 Microsoft 登录';
+
+  @override
+  String get serverSignInSettingsBody => '在新设备上，人们用账户登录，而不是输入代码。每台设备仍有自己的密钥。';
+
+  @override
+  String get serverSignInNotSetUp => '尚未设置。管理员可以将其打开。';
+
+  @override
+  String get serverSignInMine => '你的账户';
+
+  @override
+  String serverSignInLinked(String email) {
+    return '已关联：$email';
+  }
+
+  @override
+  String get serverSignInNotLinked => '尚未关联。关联后可在其他设备上用它登录。';
+
+  @override
+  String get serverSignInLink => '关联我的账户';
+
+  @override
+  String get serverSignInUnlink => '取消关联';
+
+  @override
+  String get serverSignInTenant => 'Microsoft 目录';
+
+  @override
+  String get serverSignInTenantHelp => '你的学校或企业的目录 ID 或域名';
+
+  @override
+  String get serverSignInClientId => '客户端 ID';
+
+  @override
+  String get serverSignInSecret => '客户端密钥';
+
+  @override
+  String get serverSignInSecretSaved => '已保存。留空则保持不变。';
+
+  @override
+  String get serverSignInDomains => '允许登录的电子邮件域名';
+
+  @override
+  String get serverSignInDomainsHelp =>
+      '用逗号分隔，例如 school.example。拥有其中之一的人可以登录并获得账户。';
+
+  @override
+  String get serverSignInRequire => '新成员必须用此方式登录';
+
+  @override
+  String get serverSignInRequireHint => '仅凭代码不再能让新成员加入。';
+
+  @override
+  String get serverSignInRedirect => '请在 Google 或 Microsoft 注册此地址';
+
+  @override
+  String get serverSignInSave => '保存';
+
+  @override
+  String get serverSignInTurnOff => '关闭';
+
+  @override
+  String get serverSignInTurnOffBody =>
+      '人们将无法再在新设备上用 Google 或 Microsoft 登录。已关联的账户保持关联。';
 }

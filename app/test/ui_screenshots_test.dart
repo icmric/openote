@@ -64,6 +64,7 @@ import 'package:openote/ui/onboarding.dart';
 import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
+import 'package:openote/ui/server_signin_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
 import 'package:openote/ui/server_people_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
@@ -1081,6 +1082,33 @@ void main() {
         context: c,
         builder: (_) => JoinServerDialog(
             app: app, debugFound: _physicsLookup(), debugWaiting: true))),
+    // Join, on a server that also lets people sign in with Google or Microsoft.
+    'server-join-signin': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => JoinServerDialog(app: app, debugProvider: 'google'))),
+    'server-join-signing-in': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => JoinServerDialog(
+            app: app, debugProvider: 'google', debugSigningIn: true))),
+    // Account sign-in: an admin has connected Google; the person's own account is linked.
+    'server-signin-settings': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerSignInDialog(
+            origin: 'https://notes.school.example',
+            isAdmin: true,
+            call: (m, p, {body}) async => {},
+            debugAnswer: {
+              'provider': 'google',
+              'tenant': '',
+              'clientId': '1234567890-abc.apps.googleusercontent.com',
+              'hasSecret': true,
+              'domains': ['school.example'],
+              'required': true,
+              'redirect': 'https://notes.school.example/auth/callback',
+              'linked': [
+                {'provider': 'google', 'email': 'ms.patel@school.example'}
+              ],
+            }))),
     'server-join-notebook': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) =>

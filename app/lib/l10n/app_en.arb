@@ -10404,5 +10404,159 @@
   "cfErrNewer": "This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.",
   "@cfErrNewer": {
     "description": "Set up a server on Cloudflare, run again: the server there is newer than the one this app carries, so nothing was changed."
+  },
+  "serverSignInGoogle": "Sign in with Google",
+  "@serverSignInGoogle": {
+    "description": "Join: button that signs in with a Google account."
+  },
+  "serverSignInMicrosoft": "Sign in with Microsoft",
+  "@serverSignInMicrosoft": {
+    "description": "Join: button that signs in with a Microsoft account."
+  },
+  "serverSignInTitle": "Signing in",
+  "@serverSignInTitle": {
+    "description": "Join: title while the person finishes signing in in the browser."
+  },
+  "serverSignInBody": "Finish signing in in your browser. Then come back to Openote.",
+  "@serverSignInBody": {
+    "description": "Join and link: what to do while the browser is open."
+  },
+  "serverSignInAgain": "Open the browser again",
+  "@serverSignInAgain": {
+    "description": "Join and link: opens the sign-in page in the browser again."
+  },
+  "serverSignInOffered": "This server also lets you sign in with an account.",
+  "@serverSignInOffered": {
+    "description": "Join: line above the sign-in button, for a server that offers it."
+  },
+  "serverErrSignInRequired": "This server asks you to sign in with Google or Microsoft first.",
+  "@serverErrSignInRequired": {
+    "description": "Join: the server asks new people to sign in with Google or Microsoft first."
+  },
+  "serverSignInWrongDomain": "That account is not one this server accepts.",
+  "@serverSignInWrongDomain": {
+    "description": "Sign-in failed: the account is not from an email domain the server accepts."
+  },
+  "serverSignInNoAccount": "This server does not know that account. Ask an admin to let you in.",
+  "@serverSignInNoAccount": {
+    "description": "Sign-in failed: the server does not know the account."
+  },
+  "serverSignInNotVerified": "That account’s email address has not been verified.",
+  "@serverSignInNotVerified": {
+    "description": "Sign-in failed: the provider has not verified the email address."
+  },
+  "serverSignInTaken": "That account is already linked to someone else here.",
+  "@serverSignInTaken": {
+    "description": "Link failed: the account already belongs to someone else on this server."
+  },
+  "serverSignInCancelled": "Signing in was cancelled.",
+  "@serverSignInCancelled": {
+    "description": "Sign-in ended: it was cancelled in the browser."
+  },
+  "serverSignInExpired": "Signing in took too long. Try again.",
+  "@serverSignInExpired": {
+    "description": "Sign-in ended: it took too long."
+  },
+  "serverSignInProviderError": "Google or Microsoft did not answer properly. Try again.",
+  "@serverSignInProviderError": {
+    "description": "Sign-in failed: Google or Microsoft did not answer as expected."
+  },
+  "serverSignInButton": "Account sign-in",
+  "@serverSignInButton": {
+    "description": "Server window: opens the sign-in settings and the person’s own linked account."
+  },
+  "serverSignInButtonTip": "Sign in on new devices with Google or Microsoft",
+  "@serverSignInButtonTip": {
+    "description": "Tooltip for the Account sign-in button."
+  },
+  "serverSignInSettingsTitle": "Sign in with Google or Microsoft",
+  "@serverSignInSettingsTitle": {
+    "description": "Account sign-in window title."
+  },
+  "serverSignInSettingsBody": "On a new device, people sign in with their account instead of typing a code. Each device still has its own key.",
+  "@serverSignInSettingsBody": {
+    "description": "Account sign-in window: what it does."
+  },
+  "serverSignInNotSetUp": "Not set up. An admin can turn it on.",
+  "@serverSignInNotSetUp": {
+    "description": "Account sign-in window: not turned on, for someone who is not an admin."
+  },
+  "serverSignInMine": "Your account",
+  "@serverSignInMine": {
+    "description": "Account sign-in window: heading for the person’s own linked account."
+  },
+  "serverSignInLinked": "Linked: {email}",
+  "@serverSignInLinked": {
+    "description": "Account sign-in window: the account linked to this person.",
+    "placeholders": {
+      "email": {
+        "type": "String",
+        "example": "amy@school.example"
+      }
+    }
+  },
+  "serverSignInNotLinked": "Not linked yet. Link it to sign in on other devices with it.",
+  "@serverSignInNotLinked": {
+    "description": "Account sign-in window: nothing linked yet."
+  },
+  "serverSignInLink": "Link my account",
+  "@serverSignInLink": {
+    "description": "Account sign-in window: button that links the person’s Google or Microsoft account."
+  },
+  "serverSignInUnlink": "Unlink",
+  "@serverSignInUnlink": {
+    "description": "Account sign-in window: button that removes the linked account."
+  },
+  "serverSignInTenant": "Microsoft directory",
+  "@serverSignInTenant": {
+    "description": "Account sign-in window: the Microsoft tenant field."
+  },
+  "serverSignInTenantHelp": "The directory ID or domain of your school or business",
+  "@serverSignInTenantHelp": {
+    "description": "Account sign-in window: help for the Microsoft directory field."
+  },
+  "serverSignInClientId": "Client ID",
+  "@serverSignInClientId": {
+    "description": "Account sign-in window: the client ID field."
+  },
+  "serverSignInSecret": "Client secret",
+  "@serverSignInSecret": {
+    "description": "Account sign-in window: the client secret field."
+  },
+  "serverSignInSecretSaved": "Saved. Leave empty to keep it.",
+  "@serverSignInSecretSaved": {
+    "description": "Account sign-in window: help under the client secret when one is already saved."
+  },
+  "serverSignInDomains": "Email domains that may sign in",
+  "@serverSignInDomains": {
+    "description": "Account sign-in window: the allowed email domains field."
+  },
+  "serverSignInDomainsHelp": "Separate with commas, for example school.example. Anyone with one of these can sign in and gets an account.",
+  "@serverSignInDomainsHelp": {
+    "description": "Account sign-in window: help for the domains field."
+  },
+  "serverSignInRequire": "New people must sign in this way",
+  "@serverSignInRequire": {
+    "description": "Account sign-in window: switch that makes sign-in the only way in for new people."
+  },
+  "serverSignInRequireHint": "A code alone no longer lets a new person in.",
+  "@serverSignInRequireHint": {
+    "description": "Account sign-in window: help under the require switch."
+  },
+  "serverSignInRedirect": "Register this address with Google or Microsoft",
+  "@serverSignInRedirect": {
+    "description": "Account sign-in window: the address to register with Google or Microsoft."
+  },
+  "serverSignInSave": "Save",
+  "@serverSignInSave": {
+    "description": "Account sign-in window: saves the settings."
+  },
+  "serverSignInTurnOff": "Turn off",
+  "@serverSignInTurnOff": {
+    "description": "Account sign-in window: turns sign-in off for the server."
+  },
+  "serverSignInTurnOffBody": "People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.",
+  "@serverSignInTurnOffBody": {
+    "description": "Account sign-in window: confirms turning sign-in off."
   }
 }

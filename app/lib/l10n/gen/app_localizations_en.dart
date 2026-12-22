@@ -7932,4 +7932,133 @@ class LEn extends L {
   @override
   String get cfErrNewer =>
       'This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.';
+
+  @override
+  String get serverSignInGoogle => 'Sign in with Google';
+
+  @override
+  String get serverSignInMicrosoft => 'Sign in with Microsoft';
+
+  @override
+  String get serverSignInTitle => 'Signing in';
+
+  @override
+  String get serverSignInBody =>
+      'Finish signing in in your browser. Then come back to Openote.';
+
+  @override
+  String get serverSignInAgain => 'Open the browser again';
+
+  @override
+  String get serverSignInOffered =>
+      'This server also lets you sign in with an account.';
+
+  @override
+  String get serverErrSignInRequired =>
+      'This server asks you to sign in with Google or Microsoft first.';
+
+  @override
+  String get serverSignInWrongDomain =>
+      'That account is not one this server accepts.';
+
+  @override
+  String get serverSignInNoAccount =>
+      'This server does not know that account. Ask an admin to let you in.';
+
+  @override
+  String get serverSignInNotVerified =>
+      'That account’s email address has not been verified.';
+
+  @override
+  String get serverSignInTaken =>
+      'That account is already linked to someone else here.';
+
+  @override
+  String get serverSignInCancelled => 'Signing in was cancelled.';
+
+  @override
+  String get serverSignInExpired => 'Signing in took too long. Try again.';
+
+  @override
+  String get serverSignInProviderError =>
+      'Google or Microsoft did not answer properly. Try again.';
+
+  @override
+  String get serverSignInButton => 'Account sign-in';
+
+  @override
+  String get serverSignInButtonTip =>
+      'Sign in on new devices with Google or Microsoft';
+
+  @override
+  String get serverSignInSettingsTitle => 'Sign in with Google or Microsoft';
+
+  @override
+  String get serverSignInSettingsBody =>
+      'On a new device, people sign in with their account instead of typing a code. Each device still has its own key.';
+
+  @override
+  String get serverSignInNotSetUp => 'Not set up. An admin can turn it on.';
+
+  @override
+  String get serverSignInMine => 'Your account';
+
+  @override
+  String serverSignInLinked(String email) {
+    return 'Linked: $email';
+  }
+
+  @override
+  String get serverSignInNotLinked =>
+      'Not linked yet. Link it to sign in on other devices with it.';
+
+  @override
+  String get serverSignInLink => 'Link my account';
+
+  @override
+  String get serverSignInUnlink => 'Unlink';
+
+  @override
+  String get serverSignInTenant => 'Microsoft directory';
+
+  @override
+  String get serverSignInTenantHelp =>
+      'The directory ID or domain of your school or business';
+
+  @override
+  String get serverSignInClientId => 'Client ID';
+
+  @override
+  String get serverSignInSecret => 'Client secret';
+
+  @override
+  String get serverSignInSecretSaved => 'Saved. Leave empty to keep it.';
+
+  @override
+  String get serverSignInDomains => 'Email domains that may sign in';
+
+  @override
+  String get serverSignInDomainsHelp =>
+      'Separate with commas, for example school.example. Anyone with one of these can sign in and gets an account.';
+
+  @override
+  String get serverSignInRequire => 'New people must sign in this way';
+
+  @override
+  String get serverSignInRequireHint =>
+      'A code alone no longer lets a new person in.';
+
+  @override
+  String get serverSignInRedirect =>
+      'Register this address with Google or Microsoft';
+
+  @override
+  String get serverSignInSave => 'Save';
+
+  @override
+  String get serverSignInTurnOff => 'Turn off';
+
+  @override
+  String get serverSignInTurnOffBody =>
+      'People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.';
 }

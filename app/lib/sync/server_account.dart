@@ -56,7 +56,8 @@ JoinState _joinState(String s) => switch (s) {
       .toList();
   final inLink = RegExp(r'/j/(\d{3})(\d{3})/?$').firstMatch(address);
   if (inLink != null) address = _originOf(address);
-  if (codes.length == 1) return (address: address, code: codes.single.group(0)!);
+  if (codes.length == 1)
+    return (address: address, code: codes.single.group(0)!);
   if (codes.isEmpty && inLink != null) {
     return (address: address, code: '${inLink.group(1)} ${inLink.group(2)}');
   }
@@ -87,7 +88,8 @@ class ServerLookup {
                 as String? ??
             j['org'] as String? ??
             '',
-        color = j['space'] is Map ? (j['space'] as Map)['color'] as String? : null,
+        color =
+            j['space'] is Map ? (j['space'] as Map)['color'] as String? : null,
         approver = j['space'] is Map &&
                 ((j['space'] as Map)['leads'] as List?)?.isNotEmpty == true
             ? ((j['space'] as Map)['leads'] as List).first as String?
@@ -97,8 +99,7 @@ class ServerLookup {
         memberId = j['needs'] is Map && (j['needs'] as Map)['memberId'] is Map
             ? (j['needs'] as Map)['memberId'] as Map
             : null,
-        needsEmail =
-            j['needs'] is Map && (j['needs'] as Map)['email'] == true;
+        needsEmail = j['needs'] is Map && (j['needs'] as Map)['email'] == true;
 
   final String origin;
   final String orgName;
@@ -308,6 +309,64 @@ class ServerAccount {
     return ServerLookup.fromAnswer(origin, answer);
   }
 
+  /// One key per server, made the first time and kept in the credential
+  /// store. Throws `no_key_store` when it cannot be kept.
+  static Future<void> _ensureKey(String org) async {
+    var seed = SecretStore.read(keyName(org));
+    if (seed == null) {
+      final made = DeviceKey.generate();
+      if (!await SecretStore.write(keyName(org), b64url(made.seed))) {
+        throw ServerProblem('no_key_store');
+      }
+      seed = SecretStore.read(keyName(org));
+      if (seed == null) throw ServerProblem('no_key_store');
+    }
+  }
+
+  /// Which sign-in the server at [address] offers (`google` or `microsoft`),
+  /// or null when it offers none or cannot be asked. Never throws: a server
+  /// that does not answer simply offers nothing here.
+  static Future<String?> signInProvider(String address,
+      {ServerClient Function(String origin)? clientFor}) async {
+    final origin = serverOrigin(address);
+    if (origin == null) return null;
+    try {
+      final o = await (clientFor ?? ServerClient.new)(origin).signinOptions();
+      final p = o['provider'];
+      return p == 'google' || p == 'microsoft' ? p as String : null;
+    } on ServerProblem {
+      return null;
+    }
+  }
+
+  /// **Start signing in with Google or Microsoft** on the server at
+  /// [address]: makes this device's key if it has none for that server, and
+  /// asks the server for the address to open in the browser. Finish with
+  /// [ServerSignIn.poll], then join with the code it hands back.
+  static Future<ServerSignIn> beginSignIn({
+    required String address,
+    required String device,
+    String? label,
+    ServerClient Function(String origin)? clientFor,
+  }) async {
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final client = (clientFor ?? ServerClient.new)(origin);
+    final about = await client.discover();
+    final org = about['org'];
+    if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
+      throw ServerProblem('bad_answer');
+    }
+    await _ensureKey(org);
+    final seed = SecretStore.read(keyName(org))!;
+    final id = ServerIdentity(device, DeviceKey.fromSeed(unb64url(seed)));
+    final started = await client.signinStart(id, label: label);
+    final url = started['url'];
+    final attempt = started['id'];
+    if (url is! String || attempt is! String) throw ServerProblem('bad_answer');
+    return ServerSignIn._(origin, client, id, attempt, url);
+  }
+
   /// **Ask to join** the server at [address] with [code].
   ///
   /// Finds the server, makes this device's key (once per server) and keeps it
@@ -353,16 +412,7 @@ class ServerAccount {
       }
     }
 
-    // One key per server, made the first time and kept.
-    var seed = SecretStore.read(keyName(org));
-    if (seed == null) {
-      final made = DeviceKey.generate();
-      if (!await SecretStore.write(keyName(org), b64url(made.seed))) {
-        throw ServerProblem('no_key_store');
-      }
-      seed = SecretStore.read(keyName(org));
-      if (seed == null) throw ServerProblem('no_key_store');
-    }
+    await _ensureKey(org);
     final account = known ??
         ServerAccount._(
             dir,
@@ -380,7 +430,9 @@ class ServerAccount {
     final again = account.state == JoinState.approved;
     if (again) await account.ensureSession();
     Future<Map<String, dynamic>> ask() => account.client.join(
-        code: c, as: id, name: name,
+        code: c,
+        as: id,
+        name: name,
         memberId: memberId,
         email: email,
         label: label,
@@ -527,9 +579,8 @@ class ServerAccount {
     return (
       code: code,
       expires: exp is int ? DateTime.fromMillisecondsSinceEpoch(exp) : null,
-      replaces: rep is Map && rep['label'] is String
-          ? rep['label'] as String
-          : null,
+      replaces:
+          rep is Map && rep['label'] is String ? rep['label'] as String : null,
     );
   }
 
@@ -572,5 +623,45 @@ class ServerAccount {
       throw ServerProblem('bad_answer');
     }
     return p.join(dir.path, '$notebook.onotebook');
+  }
+}
+
+/// A sign-in with Google or Microsoft in progress on this device (started by
+/// [ServerAccount.beginSignIn]). The person finishes it in their browser at
+/// [url]; the app asks [poll] until the server has the answer.
+class ServerSignIn {
+  ServerSignIn._(this.origin, this._client, this._identity, this.id, this.url);
+
+  /// The server's address.
+  final String origin;
+  final ServerClient _client;
+  final ServerIdentity _identity;
+  final String id;
+
+  /// What to open in the browser.
+  final String url;
+
+  /// One look at how it is going: `waiting`, `done` (with the one-use [code]
+  /// to join with, and who it is for in [as]), or `failed` with a [reason]
+  /// from the server (`wrong_domain`, `no_account`, `cancelled`, `expired`,
+  /// ...). A server that cannot be reached for a moment is `waiting`.
+  Future<({String state, String? code, String? as, String? reason})>
+      poll() async {
+    try {
+      final a = await _client.signinPoll(id, _identity);
+      final state = a['state'];
+      return (
+        state:
+            state == 'done' || state == 'failed' ? state as String : 'waiting',
+        code: a['code'] as String?,
+        as: a['as'] as String?,
+        reason: a['reason'] as String?,
+      );
+    } on ServerProblem catch (e) {
+      if (e.offline || e.code == 'busy') {
+        return (state: 'waiting', code: null, as: null, reason: null);
+      }
+      rethrow;
+    }
   }
 }

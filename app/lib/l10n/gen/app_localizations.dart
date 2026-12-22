@@ -12244,6 +12244,228 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.'**
   String get cfErrNewer;
+
+  /// Join: button that signs in with a Google account.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google'**
+  String get serverSignInGoogle;
+
+  /// Join: button that signs in with a Microsoft account.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Microsoft'**
+  String get serverSignInMicrosoft;
+
+  /// Join: title while the person finishes signing in in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in'**
+  String get serverSignInTitle;
+
+  /// Join and link: what to do while the browser is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in in your browser. Then come back to Openote.'**
+  String get serverSignInBody;
+
+  /// Join and link: opens the sign-in page in the browser again.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the browser again'**
+  String get serverSignInAgain;
+
+  /// Join: line above the sign-in button, for a server that offers it.
+  ///
+  /// In en, this message translates to:
+  /// **'This server also lets you sign in with an account.'**
+  String get serverSignInOffered;
+
+  /// Join: the server asks new people to sign in with Google or Microsoft first.
+  ///
+  /// In en, this message translates to:
+  /// **'This server asks you to sign in with Google or Microsoft first.'**
+  String get serverErrSignInRequired;
+
+  /// Sign-in failed: the account is not from an email domain the server accepts.
+  ///
+  /// In en, this message translates to:
+  /// **'That account is not one this server accepts.'**
+  String get serverSignInWrongDomain;
+
+  /// Sign-in failed: the server does not know the account.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not know that account. Ask an admin to let you in.'**
+  String get serverSignInNoAccount;
+
+  /// Sign-in failed: the provider has not verified the email address.
+  ///
+  /// In en, this message translates to:
+  /// **'That account’s email address has not been verified.'**
+  String get serverSignInNotVerified;
+
+  /// Link failed: the account already belongs to someone else on this server.
+  ///
+  /// In en, this message translates to:
+  /// **'That account is already linked to someone else here.'**
+  String get serverSignInTaken;
+
+  /// Sign-in ended: it was cancelled in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in was cancelled.'**
+  String get serverSignInCancelled;
+
+  /// Sign-in ended: it took too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in took too long. Try again.'**
+  String get serverSignInExpired;
+
+  /// Sign-in failed: Google or Microsoft did not answer as expected.
+  ///
+  /// In en, this message translates to:
+  /// **'Google or Microsoft did not answer properly. Try again.'**
+  String get serverSignInProviderError;
+
+  /// Server window: opens the sign-in settings and the person’s own linked account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account sign-in'**
+  String get serverSignInButton;
+
+  /// Tooltip for the Account sign-in button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in on new devices with Google or Microsoft'**
+  String get serverSignInButtonTip;
+
+  /// Account sign-in window title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google or Microsoft'**
+  String get serverSignInSettingsTitle;
+
+  /// Account sign-in window: what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'On a new device, people sign in with their account instead of typing a code. Each device still has its own key.'**
+  String get serverSignInSettingsBody;
+
+  /// Account sign-in window: not turned on, for someone who is not an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up. An admin can turn it on.'**
+  String get serverSignInNotSetUp;
+
+  /// Account sign-in window: heading for the person’s own linked account.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account'**
+  String get serverSignInMine;
+
+  /// Account sign-in window: the account linked to this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked: {email}'**
+  String serverSignInLinked(String email);
+
+  /// Account sign-in window: nothing linked yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked yet. Link it to sign in on other devices with it.'**
+  String get serverSignInNotLinked;
+
+  /// Account sign-in window: button that links the person’s Google or Microsoft account.
+  ///
+  /// In en, this message translates to:
+  /// **'Link my account'**
+  String get serverSignInLink;
+
+  /// Account sign-in window: button that removes the linked account.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get serverSignInUnlink;
+
+  /// Account sign-in window: the Microsoft tenant field.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft directory'**
+  String get serverSignInTenant;
+
+  /// Account sign-in window: help for the Microsoft directory field.
+  ///
+  /// In en, this message translates to:
+  /// **'The directory ID or domain of your school or business'**
+  String get serverSignInTenantHelp;
+
+  /// Account sign-in window: the client ID field.
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID'**
+  String get serverSignInClientId;
+
+  /// Account sign-in window: the client secret field.
+  ///
+  /// In en, this message translates to:
+  /// **'Client secret'**
+  String get serverSignInSecret;
+
+  /// Account sign-in window: help under the client secret when one is already saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Leave empty to keep it.'**
+  String get serverSignInSecretSaved;
+
+  /// Account sign-in window: the allowed email domains field.
+  ///
+  /// In en, this message translates to:
+  /// **'Email domains that may sign in'**
+  String get serverSignInDomains;
+
+  /// Account sign-in window: help for the domains field.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate with commas, for example school.example. Anyone with one of these can sign in and gets an account.'**
+  String get serverSignInDomainsHelp;
+
+  /// Account sign-in window: switch that makes sign-in the only way in for new people.
+  ///
+  /// In en, this message translates to:
+  /// **'New people must sign in this way'**
+  String get serverSignInRequire;
+
+  /// Account sign-in window: help under the require switch.
+  ///
+  /// In en, this message translates to:
+  /// **'A code alone no longer lets a new person in.'**
+  String get serverSignInRequireHint;
+
+  /// Account sign-in window: the address to register with Google or Microsoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Register this address with Google or Microsoft'**
+  String get serverSignInRedirect;
+
+  /// Account sign-in window: saves the settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get serverSignInSave;
+
+  /// Account sign-in window: turns sign-in off for the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get serverSignInTurnOff;
+
+  /// Account sign-in window: confirms turning sign-in off.
+  ///
+  /// In en, this message translates to:
+  /// **'People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.'**
+  String get serverSignInTurnOffBody;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

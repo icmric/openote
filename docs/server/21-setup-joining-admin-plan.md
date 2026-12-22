@@ -140,3 +140,11 @@ functions before starting each step. Never `dart format` `app_state.dart`.
 - **Can manage is gone from the screen.** People get **Can view** or **Can edit**; under Can edit the owner can tick **Can also share, rename and delete** (the server level is still `manage`, so nothing changes on the wire). There is no longer a code for it: someone joins as Can edit and the owner ticks the box. A person who has it is shown as **Can edit and share**. Only the owner sees the tick.
 - **Updates show when the newer version came out.** The release manifest carries `released` (a day, `YYYY-MM-DD`); the server passes it on in `available.released` and the app says "Released 20 Dec 2026 (3 days ago)". A release without it says nothing.
 - **Setup wording is for personal use first**: a server keeps your notebooks up to date on all your devices as you write, and lets you share them. Free for personal use on Cloudflare.
+
+## 2c Sign in with Google or Microsoft (22 Dec 2026)
+
+Built as step 8: server (`org/signin.ts`, `auth/oidc.ts`, migration 10), app (Join with a code shows
+*Sign in with Google/Microsoft* when the server offers it; *Account sign-in* in the server window for
+admins to connect it and for everyone to link their own account). How it works, what is stored and
+what Eric registers with Google and Microsoft: [22-sign-in-with-google-and-microsoft.md](22-sign-in-with-google-and-microsoft.md).
+Tested against a stand-in provider run in the tests; never against the real Google or Microsoft yet.

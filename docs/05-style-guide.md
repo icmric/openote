@@ -1188,6 +1188,28 @@ shared file, `site/guides/guides.css`, and load nothing from another site.
 
 Writing follows §11.3, and a guide reads in under two minutes.
 
+### 7j-2. Signing in with Google or Microsoft *(added 22 December)*
+
+Where a server offers it (docs/server/22), the first step of **Join with a
+code** gains, below the code field: a `caption` line (*This server also lets
+you sign in with an account.*) and one **Standard** button, *Sign in with
+Google* or *Sign in with Microsoft* (never filled: the primary stays *Next*,
+and brand colours are never used). Pressing it opens the browser and the dialog
+becomes a small waiting step (*Signing in*, a spinner, *Finish signing in in
+your browser. Then come back to Openote.*) with *Open the browser again*
+(Quiet, left) and *Cancel* (Quiet, right). When the server has the answer the
+dialog carries on as for an *Add one of my devices* code. Every way it can
+fail has its own sentence in the dialog's red error line.
+
+The server window has **Account sign-in** (Quiet, with a tooltip) for admins,
+and for anyone on a server that offers it. Its dialog is 460 px: the prose,
+*Your account* with *Linked: address* and **Link my account** (Standard) or
+*Unlink* (Quiet); for admins also a Google | Microsoft segmented control, the
+client ID in `mono`, the client secret (hidden, *Saved. Leave empty to keep
+it.*), the allowed email domains, a switch *New people must sign in this way*,
+and the address to register with the provider, in `mono`, with *Copy*.
+Actions: *Turn off* (Quiet, asks first), *Cancel* (Quiet), **Save** (Primary).
+
 ## 7m. Other people on the page *(added 19 December — normative)*
 
 On a server notebook, everyone else on the same page shows where they are,

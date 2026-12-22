@@ -24,6 +24,7 @@ import 'join_server_dialog.dart' show serverProblemText;
 import 'compact_choice.dart';
 import 'onote_dialog.dart';
 import 'server_people_dialog.dart' show showServerPeopleDialog;
+import 'server_signin_dialog.dart' show showServerSignInDialog;
 import 'server_updates_dialog.dart' show showServerUpdatesDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'servers_dialog.dart' show AddDeviceDialog, serverRoleName, shownAddress;
@@ -123,13 +124,22 @@ class _ServerWindowState extends State<ServerWindow> {
   String? _error;
   final _busy = <String>{};
 
+  /// The sign-in the server offers (`google` or `microsoft`), when it does:
+  /// anyone then gets the Account sign-in button to link their own account.
+  String? _signIn;
+
   ServerAccount get _a => widget.account;
 
   @override
   void initState() {
     super.initState();
     _list = widget.debugListing;
-    if (_list == null) _load();
+    if (_list == null) {
+      _load();
+      ServerAccount.signInProvider(_a.origin).then((p) {
+        if (mounted) setState(() => _signIn = p);
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -481,6 +491,13 @@ class _ServerWindowState extends State<ServerWindow> {
                     onSetUpAgain: () =>
                         showSetupServerDialog(context, widget.app)),
                 child: Text(l.serverUpdatesButton)),
+          ),
+        if (_a.isAdmin || _signIn != null)
+          Tooltip(
+            message: l.serverSignInButtonTip,
+            child: TextButton(
+                onPressed: () => showServerSignInDialog(context, _a),
+                child: Text(l.serverSignInButton)),
           ),
         TextButton(
             onPressed: () => showOnoteDialog<void>(

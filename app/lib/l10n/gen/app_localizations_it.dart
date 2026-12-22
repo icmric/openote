@@ -8016,4 +8016,135 @@ class LIt extends L {
   @override
   String get cfErrNewer =>
       'Questo server ha già una versione più recente di quella di questa app, quindi non è cambiato nulla. Aggiorna Openote e riprova.';
+
+  @override
+  String get serverSignInGoogle => 'Accedi con Google';
+
+  @override
+  String get serverSignInMicrosoft => 'Accedi con Microsoft';
+
+  @override
+  String get serverSignInTitle => 'Accesso in corso';
+
+  @override
+  String get serverSignInBody =>
+      'Completa l’accesso nel browser. Poi torna a Openote.';
+
+  @override
+  String get serverSignInAgain => 'Riapri il browser';
+
+  @override
+  String get serverSignInOffered =>
+      'Questo server permette anche di accedere con un account.';
+
+  @override
+  String get serverErrSignInRequired =>
+      'Questo server chiede prima di accedere con Google o Microsoft.';
+
+  @override
+  String get serverSignInWrongDomain =>
+      'Questo server non accetta quell’account.';
+
+  @override
+  String get serverSignInNoAccount =>
+      'Questo server non conosce quell’account. Chiedi a un amministratore di farti entrare.';
+
+  @override
+  String get serverSignInNotVerified =>
+      'L’indirizzo email di quell’account non è verificato.';
+
+  @override
+  String get serverSignInTaken =>
+      'Quell’account è già collegato a un’altra persona qui.';
+
+  @override
+  String get serverSignInCancelled => 'L’accesso è stato annullato.';
+
+  @override
+  String get serverSignInExpired =>
+      'L’accesso ha richiesto troppo tempo. Riprova.';
+
+  @override
+  String get serverSignInProviderError =>
+      'Google o Microsoft non ha risposto correttamente. Riprova.';
+
+  @override
+  String get serverSignInButton => 'Accesso con account';
+
+  @override
+  String get serverSignInButtonTip =>
+      'Accedere sui nuovi dispositivi con Google o Microsoft';
+
+  @override
+  String get serverSignInSettingsTitle => 'Accedi con Google o Microsoft';
+
+  @override
+  String get serverSignInSettingsBody =>
+      'Su un nuovo dispositivo si accede con il proprio account invece di digitare un codice. Ogni dispositivo mantiene la propria chiave.';
+
+  @override
+  String get serverSignInNotSetUp =>
+      'Non configurato. Un amministratore può attivarlo.';
+
+  @override
+  String get serverSignInMine => 'Il tuo account';
+
+  @override
+  String serverSignInLinked(String email) {
+    return 'Collegato: $email';
+  }
+
+  @override
+  String get serverSignInNotLinked =>
+      'Non ancora collegato. Collegalo per accedere con esso su altri dispositivi.';
+
+  @override
+  String get serverSignInLink => 'Collega il mio account';
+
+  @override
+  String get serverSignInUnlink => 'Scollega';
+
+  @override
+  String get serverSignInTenant => 'Directory Microsoft';
+
+  @override
+  String get serverSignInTenantHelp =>
+      'L’ID della directory o il dominio della tua scuola o azienda';
+
+  @override
+  String get serverSignInClientId => 'ID client';
+
+  @override
+  String get serverSignInSecret => 'Segreto client';
+
+  @override
+  String get serverSignInSecretSaved => 'Salvato. Lascia vuoto per mantenerlo.';
+
+  @override
+  String get serverSignInDomains => 'Domini email autorizzati';
+
+  @override
+  String get serverSignInDomainsHelp =>
+      'Separali con virgole, ad esempio scuola.example. Chi ne ha uno può accedere e ottiene un account.';
+
+  @override
+  String get serverSignInRequire => 'Le nuove persone devono accedere così';
+
+  @override
+  String get serverSignInRequireHint =>
+      'Un codice da solo non fa più entrare una persona nuova.';
+
+  @override
+  String get serverSignInRedirect =>
+      'Registra questo indirizzo presso Google o Microsoft';
+
+  @override
+  String get serverSignInSave => 'Salva';
+
+  @override
+  String get serverSignInTurnOff => 'Disattiva';
+
+  @override
+  String get serverSignInTurnOffBody =>
+      'Le persone non potranno più accedere sui nuovi dispositivi con Google o Microsoft. Gli account già collegati restano collegati.';
 }

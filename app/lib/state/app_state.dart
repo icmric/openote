@@ -1869,6 +1869,13 @@ class AppState extends ChangeNotifier
     return a;
   }
 
+  /// **Sign in with Google or Microsoft** on the server at [address]: starts
+  /// it for this device. The caller opens [ServerSignIn.url], asks
+  /// [ServerSignIn.poll], and joins with the code it gets.
+  Future<ServerSignIn> beginServerSignIn(String address) =>
+      ServerAccount.beginSignIn(
+          address: address, device: localDeviceId(), label: thisComputerName);
+
   final _serverJoinWatches = <String, Future<JoinState>>{};
 
   /// **Wait for a join request to be answered**, then bring the notebooks in.

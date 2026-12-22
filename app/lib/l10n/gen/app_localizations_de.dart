@@ -5590,7 +5590,8 @@ class LDe extends L {
   String get kmColour => 'Auswahl einfärben. Nochmal zum Entfernen';
 
   @override
-  String get kmCase => 'Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben';
+  String get kmCase =>
+      'Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben';
 
   @override
   String kmTagLine(String tags) {
@@ -8028,4 +8029,136 @@ class LDe extends L {
   @override
   String get cfErrNewer =>
       'Dieser Server hat bereits eine neuere Version als die in dieser App, daher wurde nichts geändert. Aktualisiere Openote und versuche es erneut.';
+
+  @override
+  String get serverSignInGoogle => 'Mit Google anmelden';
+
+  @override
+  String get serverSignInMicrosoft => 'Mit Microsoft anmelden';
+
+  @override
+  String get serverSignInTitle => 'Anmelden';
+
+  @override
+  String get serverSignInBody =>
+      'Schließe die Anmeldung in deinem Browser ab. Komm dann zurück zu Openote.';
+
+  @override
+  String get serverSignInAgain => 'Browser erneut öffnen';
+
+  @override
+  String get serverSignInOffered =>
+      'Dieser Server lässt dich sich auch mit einem Konto anmelden.';
+
+  @override
+  String get serverErrSignInRequired =>
+      'Dieser Server verlangt zuerst eine Anmeldung mit Google oder Microsoft.';
+
+  @override
+  String get serverSignInWrongDomain =>
+      'Dieses Konto wird von diesem Server nicht akzeptiert.';
+
+  @override
+  String get serverSignInNoAccount =>
+      'Dieser Server kennt dieses Konto nicht. Bitte einen Admin, dich hineinzulassen.';
+
+  @override
+  String get serverSignInNotVerified =>
+      'Die E-Mail-Adresse dieses Kontos ist nicht bestätigt.';
+
+  @override
+  String get serverSignInTaken =>
+      'Dieses Konto ist hier schon mit einer anderen Person verknüpft.';
+
+  @override
+  String get serverSignInCancelled => 'Die Anmeldung wurde abgebrochen.';
+
+  @override
+  String get serverSignInExpired =>
+      'Die Anmeldung hat zu lange gedauert. Versuche es noch einmal.';
+
+  @override
+  String get serverSignInProviderError =>
+      'Google oder Microsoft hat nicht richtig geantwortet. Versuche es noch einmal.';
+
+  @override
+  String get serverSignInButton => 'Konto-Anmeldung';
+
+  @override
+  String get serverSignInButtonTip =>
+      'Auf neuen Geräten mit Google oder Microsoft anmelden';
+
+  @override
+  String get serverSignInSettingsTitle => 'Mit Google oder Microsoft anmelden';
+
+  @override
+  String get serverSignInSettingsBody =>
+      'Auf einem neuen Gerät melden sich Personen mit ihrem Konto an, statt einen Code einzugeben. Jedes Gerät behält seinen eigenen Schlüssel.';
+
+  @override
+  String get serverSignInNotSetUp =>
+      'Nicht eingerichtet. Ein Admin kann es einschalten.';
+
+  @override
+  String get serverSignInMine => 'Dein Konto';
+
+  @override
+  String serverSignInLinked(String email) {
+    return 'Verknüpft: $email';
+  }
+
+  @override
+  String get serverSignInNotLinked =>
+      'Noch nicht verknüpft. Verknüpfe es, um dich damit auf anderen Geräten anzumelden.';
+
+  @override
+  String get serverSignInLink => 'Mein Konto verknüpfen';
+
+  @override
+  String get serverSignInUnlink => 'Verknüpfung aufheben';
+
+  @override
+  String get serverSignInTenant => 'Microsoft-Verzeichnis';
+
+  @override
+  String get serverSignInTenantHelp =>
+      'Die Verzeichnis-ID oder Domain deiner Schule oder deines Unternehmens';
+
+  @override
+  String get serverSignInClientId => 'Client-ID';
+
+  @override
+  String get serverSignInSecret => 'Client-Geheimnis';
+
+  @override
+  String get serverSignInSecretSaved =>
+      'Gespeichert. Leer lassen, um es zu behalten.';
+
+  @override
+  String get serverSignInDomains => 'E-Mail-Domains, die sich anmelden dürfen';
+
+  @override
+  String get serverSignInDomainsHelp =>
+      'Mit Kommas trennen, zum Beispiel schule.example. Wer eine davon hat, kann sich anmelden und bekommt ein Konto.';
+
+  @override
+  String get serverSignInRequire => 'Neue Personen müssen sich so anmelden';
+
+  @override
+  String get serverSignInRequireHint =>
+      'Ein Code allein lässt keine neue Person mehr hinein.';
+
+  @override
+  String get serverSignInRedirect =>
+      'Trage diese Adresse bei Google oder Microsoft ein';
+
+  @override
+  String get serverSignInSave => 'Speichern';
+
+  @override
+  String get serverSignInTurnOff => 'Ausschalten';
+
+  @override
+  String get serverSignInTurnOffBody =>
+      'Personen können sich auf neuen Geräten nicht mehr mit Google oder Microsoft anmelden. Bereits verknüpfte Konten bleiben verknüpft.';
 }
