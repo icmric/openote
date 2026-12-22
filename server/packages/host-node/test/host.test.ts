@@ -3,7 +3,7 @@
 // address, idle notebooks.
 import fs from 'node:fs';
 import path from 'node:path';
-import type { IncomingMessage } from 'node:http';
+import http, { type IncomingMessage } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TestDevice } from '../../testkit/src/client.js';
 import { FolderBlobs } from '../src/blobs.js';
@@ -183,6 +183,21 @@ describe('Node host: HTTP', () => {
     await live.until('never').catch(() => undefined);
     expect(live.closed?.code).toBe(4401);
     // The server is still fine.
+    expect((await fetcher(h.origin)('/.well-known/openote')).status).toBe(200);
+  });
+
+  it('answers an odd method with 405 and keeps running', async () => {
+    const h = track(await startHost());
+    const status = (method: string) =>
+      new Promise<number>((resolve, reject) => {
+        const r = http.request({ host: '127.0.0.1', port: Number(new URL(h.origin).port), method, path: '/' }, (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        });
+        r.on('error', reject);
+        r.end();
+      });
+    expect(await status('TRACE')).toBe(405);
     expect((await fetcher(h.origin)('/.well-known/openote')).status).toBe(200);
   });
 });

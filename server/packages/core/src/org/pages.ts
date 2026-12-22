@@ -264,11 +264,11 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
   // The link is the server's own address with the token, or with the 6-digit code (what Share copies:
   // the same secret as typing the code, so the same rate limit).
   const short = normaliseShortCode(token);
-  if (short) a.rate('lookup', call.ip, 'check');
+  if (short) a.lookupRate(call.ip, 'check');
   let row: CodeRow | undefined;
   if (short) row = a.env.sql.one<CodeRow>(Q.codeByShort, short);
   else if (/^[A-Za-z0-9_-]{43}$/.test(token)) row = a.env.sql.one<CodeRow>(Q.codeByTokenHash, await sha256(token));
-  if (short && (!row || row.discover === 1)) a.rate('lookup', call.ip, 'hit');
+  if (short && (!row || row.discover === 1)) a.lookupRate(call.ip, 'hit');
   if (row?.discover === 1) row = undefined;
   const org = a.org().name;
   if (!row || row.state !== 'active' || (row.expires_at !== null && row.expires_at <= a.env.clock.now())) {

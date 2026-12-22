@@ -1042,7 +1042,9 @@ class _NotebookDetailsState extends State<NotebookDetails> {
     if (done) {
       widget.onGone?.call();
     } else {
-      _toast(l.nbdOnlyNotebook);
+      _toast(app.deleteWasUnsent
+          ? l.nbdRefuseUnsentServer(app.serverOrgName(nb) ?? l.serverHeading)
+          : l.nbdOnlyNotebook);
     }
   }
 
