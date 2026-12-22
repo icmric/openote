@@ -7104,7 +7104,10 @@ class LEn extends L {
   String get serverCanView => 'Can view';
 
   @override
-  String get serverCanManage => 'Can manage';
+  String get serverCanManage => 'Can edit and share';
+
+  @override
+  String get shareAlsoManage => 'Can also share, rename and delete';
 
   @override
   String get serverCanEdit => 'Can edit';
@@ -7329,7 +7332,7 @@ class LEn extends L {
 
   @override
   String get serverKindJustMeHint =>
-      'Your own notebooks, and the people you share them with';
+      'Your own notebooks on all your devices, and the people you share them with';
 
   @override
   String get serverKindSchool => 'School';
@@ -7443,11 +7446,11 @@ class LEn extends L {
 
   @override
   String get serverWhereBody =>
-      'Where should your server run? You set it up once, and people join it with a code.';
+      'A server keeps your notebooks up to date on all your devices as you write, and lets you share them with other people. You set it up once.';
 
   @override
   String get serverWhereCloudflareHint =>
-      'Easiest. Free for one person or a small school. You need a Cloudflare account';
+      'Easiest. Free for personal use. You need a Cloudflare account';
 
   @override
   String get serverWhereOwn => 'A server I already have';
@@ -7602,7 +7605,7 @@ class LEn extends L {
 
   @override
   String get serversEmptyBody =>
-      'Join one with a code from whoever runs it, or set up your own.';
+      'A server keeps your notebooks in sync on all your devices and lets you share them. Set up your own, or join one with a code.';
 
   @override
   String get serversConnected => 'Connected';
@@ -7647,6 +7650,18 @@ class LEn extends L {
   @override
   String serverUpdatesReady(String version) {
     return 'Version $version is ready to install.';
+  }
+
+  @override
+  String serverUpdatesReleased(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days ago',
+      one: 'yesterday',
+      zero: 'today',
+    );
+    return 'Released $date ($_temp0)';
   }
 
   @override

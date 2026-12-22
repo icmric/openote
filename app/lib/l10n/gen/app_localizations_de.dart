@@ -7188,7 +7188,10 @@ class LDe extends L {
   String get serverCanView => 'Kann ansehen';
 
   @override
-  String get serverCanManage => 'Kann verwalten';
+  String get serverCanManage => 'Kann bearbeiten und teilen';
+
+  @override
+  String get shareAlsoManage => 'Darf auch teilen, umbenennen und löschen';
 
   @override
   String get serverCanEdit => 'Kann bearbeiten';
@@ -7418,7 +7421,7 @@ class LDe extends L {
 
   @override
   String get serverKindJustMeHint =>
-      'Deine eigenen Notizbücher und die Personen, mit denen du sie teilst';
+      'Deine eigenen Notizbücher auf allen Geräten und die Menschen, mit denen du sie teilst';
 
   @override
   String get serverKindSchool => 'Schule';
@@ -7533,11 +7536,11 @@ class LDe extends L {
 
   @override
   String get serverWhereBody =>
-      'Wo soll dein Server laufen? Du richtest ihn einmal ein, und andere treten mit einem Code bei.';
+      'Ein Server hält deine Notizbücher beim Schreiben auf allen deinen Geräten aktuell und lässt dich sie mit anderen teilen. Du richtest ihn einmal ein.';
 
   @override
   String get serverWhereCloudflareHint =>
-      'Am einfachsten. Kostenlos für eine Person oder eine kleine Schule. Du brauchst ein Cloudflare-Konto';
+      'Am einfachsten. Kostenlos für den privaten Gebrauch. Du brauchst ein Cloudflare-Konto';
 
   @override
   String get serverWhereOwn => 'Ein Server, den ich schon habe';
@@ -7693,7 +7696,7 @@ class LDe extends L {
 
   @override
   String get serversEmptyBody =>
-      'Tritt mit einem Code von der Person bei, die ihn betreibt, oder richte deinen eigenen ein.';
+      'Ein Server hält deine Notizbücher auf allen Geräten synchron und lässt dich sie teilen. Richte einen eigenen ein oder tritt mit einem Code einem bei.';
 
   @override
   String get serversConnected => 'Verbunden';
@@ -7739,6 +7742,18 @@ class LDe extends L {
   @override
   String serverUpdatesReady(String version) {
     return 'Version $version kann installiert werden.';
+  }
+
+  @override
+  String serverUpdatesReleased(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'vor $days Tagen',
+      one: 'gestern',
+      zero: 'heute',
+    );
+    return 'Veröffentlicht am $date ($_temp0)';
   }
 
   @override

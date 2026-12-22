@@ -16,14 +16,20 @@ Map<String, dynamic> answer(
         {String? ready,
         String phase = 'idle',
         String? blocked,
-        bool auto = true}) =>
+        bool auto = true,
+        String? released}) =>
     {
       'auto': auto,
       'time': '03:00',
       'version': '0.2.0',
       'available': ready == null
           ? null
-          : {'version': ready, 'urgent': false, 'notes': ''},
+          : {
+              'version': ready,
+              'urgent': false,
+              'notes': '',
+              if (released != null) 'released': released,
+            },
       'history': [],
       'state': {'phase': phase, 'to': phase == 'idle' ? null : ready},
       'canInstall': blocked,
@@ -79,14 +85,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('opening looks for an update by itself: one Update button at most',
+  testWidgets(
+      'opening looks for an update by itself: one Update button at most',
       (tester) async {
     answers = [answer(), answer(ready: '0.3.0')];
     final l = await open(tester);
     expect(calls.map((c) => '${c.$1} ${c.$2}'),
         ['GET /api/v1/org/updates', 'POST /api/v1/org/updates/check']);
     expect(find.widgetWithText(FilledButton, l.updateNow), findsOneWidget);
-    expect(find.widgetWithText(TextButton, l.settingsCheckUpdates), findsNothing);
+    expect(
+        find.widgetWithText(TextButton, l.settingsCheckUpdates), findsNothing);
+  });
+
+  testWidgets('says when the ready version came out, only when it is known',
+      (tester) async {
+    final day = DateTime.now().subtract(const Duration(days: 3));
+    final iso = '${day.year}-${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
+    answers = [answer(ready: '0.3.0', released: iso)];
+    final l = await open(tester);
+    expect(find.textContaining(l.serverUpdatesReleased('', 3).split('(').last),
+        findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    answers = [answer(ready: '0.3.0')];
+    await open(tester);
+    expect(find.textContaining(l.serverUpdatesReleased('', 3).split('(').last),
+        findsNothing,
+        reason: 'an old release says nothing, and nothing is guessed');
   });
 
   testWidgets('turning automatic updates off is confirmed and sends the name',

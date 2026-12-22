@@ -1105,6 +1105,27 @@ void main() {
               ],
               'discover': {'level': 'read', 'mode': 'approve'},
             })))),
+    // Share, the menu behind a person: View, Edit, and the tick under Edit.
+    'share-person-menu': (t, app, c) async {
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => ShareDialog(
+              sharing: _NoServer(),
+              title: 'Recipes',
+              debugState: ShareState.fromJson({
+                'codes': [
+                  {'id': 'c1', 'short': 'K7QM-2XPA', 'level': 'read', 'mode': 'approve'},
+                ],
+                'people': [
+                  {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+                  {'person': 'p1', 'name': 'Kim Nguyen', 'level': 'manage', 'owner': false},
+                  {'person': 'p2', 'name': 'Sam', 'level': 'read', 'owner': false},
+                ],
+                'requests': [],
+              }))));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.serverCanManage));
+    },
     'server-setup': (t, app, c) async =>
         unawaited(showSetupServerDialog(c, app)),
     'server-setup-where': (t, app, c) async => unawaited(showOnoteDialog<void>(
@@ -1525,6 +1546,8 @@ ServerLookup _recipesLookup() =>
 class _NoServer implements ShareActions {
   @override
   String get address => 'https://notes.example';
+  @override
+  String? get me => 'p0';
   @override
   dynamic noSuchMethod(Invocation i) => throw UnsupportedError('no server');
 }

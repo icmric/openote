@@ -123,14 +123,14 @@ describe('server updates', () => {
   it('an admin checks, sees the newer version, presses install, and the signed file is installed', async () => {
     const { pub, priv } = await keyPair();
     const u = new FakeUpdater([pub]);
-    u.files = await release(priv, { ...manifest('9.0.0'), notes: 'Faster sync' });
+    u.files = await release(priv, { ...manifest('9.0.0'), notes: 'Faster sync', released: '2026-12-20' });
     const { s, admin } = await server(u);
     const before = await j(await admin.req('GET', '/api/v1/org/updates'));
     expect(before.body).toMatchObject({ auto: true, time: '00:00', version: SERVER_VERSION, available: null, canInstall: null });
 
     const checked = await j(await admin.req('POST', '/api/v1/org/updates/check', {}));
     expect(checked.status).toBe(200);
-    expect(checked.body.available).toEqual({ version: '9.0.0', urgent: false, notes: 'Faster sync' });
+    expect(checked.body.available).toEqual({ version: '9.0.0', urgent: false, notes: 'Faster sync', released: '2026-12-20' });
     expect(validate('management', 'updates', checked.body)).toEqual([]);
 
     const started = await j(await admin.req('POST', '/api/v1/org/updates/install', {}));

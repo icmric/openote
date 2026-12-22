@@ -41,6 +41,8 @@ export function manifest() {
   return {
     server: serverVersion(),
     minServer: MIN_SERVER,
+    // The day of this release (UTC), so admins can see how long ago an update came out.
+    released: new Date().toISOString().slice(0, 10),
     cloudflare: {
       file: FILES.cloudflare,
       compatibilityDate: w.compatibility_date,

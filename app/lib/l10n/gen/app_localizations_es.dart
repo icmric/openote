@@ -7163,7 +7163,11 @@ class LEs extends L {
   String get serverCanView => 'Puede ver';
 
   @override
-  String get serverCanManage => 'Puede administrar';
+  String get serverCanManage => 'Puede editar y compartir';
+
+  @override
+  String get shareAlsoManage =>
+      'También puede compartir, cambiar el nombre y eliminar';
 
   @override
   String get serverCanEdit => 'Puede editar';
@@ -7391,7 +7395,7 @@ class LEs extends L {
 
   @override
   String get serverKindJustMeHint =>
-      'Tus propios cuadernos y las personas con quienes los compartes';
+      'Tus propios cuadernos en todos tus dispositivos y las personas con quienes los compartes';
 
   @override
   String get serverKindSchool => 'Escuela';
@@ -7506,11 +7510,11 @@ class LEs extends L {
 
   @override
   String get serverWhereBody =>
-      '¿Dónde debe funcionar tu servidor? Lo configuras una vez y la gente se une con un código.';
+      'Un servidor mantiene tus cuadernos al día en todos tus dispositivos mientras escribes y te permite compartirlos con otras personas. Lo configuras una sola vez.';
 
   @override
   String get serverWhereCloudflareHint =>
-      'Lo más fácil. Gratis para una persona o una escuela pequeña. Necesitas una cuenta de Cloudflare';
+      'Lo más fácil. Gratis para uso personal. Necesitas una cuenta de Cloudflare';
 
   @override
   String get serverWhereOwn => 'Un servidor que ya tengo';
@@ -7666,7 +7670,7 @@ class LEs extends L {
 
   @override
   String get serversEmptyBody =>
-      'Únete a uno con un código de quien lo gestiona, o configura el tuyo.';
+      'Un servidor mantiene tus cuadernos sincronizados en todos tus dispositivos y te permite compartirlos. Configura uno propio o únete a uno con un código.';
 
   @override
   String get serversConnected => 'Conectado';
@@ -7713,6 +7717,18 @@ class LEs extends L {
   @override
   String serverUpdatesReady(String version) {
     return 'La versión $version está lista para instalarse.';
+  }
+
+  @override
+  String serverUpdatesReleased(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'hace $days días',
+      one: 'ayer',
+      zero: 'hoy',
+    );
+    return 'Publicada el $date ($_temp0)';
   }
 
   @override

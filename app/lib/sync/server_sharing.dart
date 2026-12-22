@@ -88,6 +88,11 @@ class ShareState {
 abstract interface class ShareActions {
   /// The server's address, which goes with a code when it is copied.
   String get address;
+
+  /// This person's id on the server, to tell whether they own the notebook
+  /// (only the owner gives or takes away *Can edit and share*). Null when not
+  /// known, which is treated as not the owner.
+  String? get me;
   Future<ShareState> load();
   Future<ShareState> makeCode(String level, {bool open = false});
   Future<ShareState> setLevel(String person, String level);
@@ -112,6 +117,8 @@ class NotebookSharing implements ShareActions {
 
   @override
   String get address => account.origin;
+  @override
+  String? get me => account.person;
   String get _n => '/api/v1/notebooks/$notebook';
 
   @override

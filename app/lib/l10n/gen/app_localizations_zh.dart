@@ -6803,7 +6803,10 @@ class LZh extends L {
   String get serverCanView => '可查看';
 
   @override
-  String get serverCanManage => '可管理';
+  String get serverCanManage => '可编辑和共享';
+
+  @override
+  String get shareAlsoManage => '还可以共享、重命名和删除';
 
   @override
   String get serverCanEdit => '可编辑';
@@ -7015,7 +7018,7 @@ class LZh extends L {
   String get serverKindJustMe => '仅我自己';
 
   @override
-  String get serverKindJustMeHint => '你自己的笔记本，以及你与之共享的人';
+  String get serverKindJustMeHint => '你自己的笔记本（在所有设备上），以及你与之共享的人';
 
   @override
   String get serverKindSchool => '学校';
@@ -7125,10 +7128,10 @@ class LZh extends L {
   String get serverReadyOpen => '打开笔记本';
 
   @override
-  String get serverWhereBody => '你的服务器要在哪里运行？只需设置一次，其他人用代码加入。';
+  String get serverWhereBody => '服务器会在你书写时让所有设备上的笔记本保持同步，还能让你与他人共享笔记本。只需设置一次。';
 
   @override
-  String get serverWhereCloudflareHint => '最简单。个人或小型学校免费使用。需要一个 Cloudflare 账户';
+  String get serverWhereCloudflareHint => '最简单。个人使用免费。需要一个 Cloudflare 账户';
 
   @override
   String get serverWhereOwn => '我已有的服务器';
@@ -7273,7 +7276,8 @@ class LZh extends L {
   String get serversEmptyTitle => '还没有服务器';
 
   @override
-  String get serversEmptyBody => '用管理员给你的代码加入一个，或设置你自己的服务器。';
+  String get serversEmptyBody =>
+      '服务器让你的笔记本在所有设备上保持同步，并可共享。你可以设置自己的服务器，或用代码加入一个。';
 
   @override
   String get serversConnected => '已连接';
@@ -7316,6 +7320,18 @@ class LZh extends L {
   @override
   String serverUpdatesReady(String version) {
     return '$version 版可以安装了。';
+  }
+
+  @override
+  String serverUpdatesReleased(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days 天前',
+      one: '昨天',
+      zero: '今天',
+    );
+    return '发布于 $date（$_temp0）';
   }
 
   @override

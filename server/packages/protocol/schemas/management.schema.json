@@ -923,6 +923,10 @@
                 },
                 "notes": {
                   "$ref": "common.schema.json#/$defs/text"
+                },
+                "released": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
                 }
               },
               "required": [

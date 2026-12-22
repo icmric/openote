@@ -7174,7 +7174,11 @@ class LIt extends L {
   String get serverCanView => 'Può vedere';
 
   @override
-  String get serverCanManage => 'Può gestire';
+  String get serverCanManage => 'Può modificare e condividere';
+
+  @override
+  String get shareAlsoManage =>
+      'Può anche condividere, rinominare ed eliminare';
 
   @override
   String get serverCanEdit => 'Può modificare';
@@ -7403,7 +7407,7 @@ class LIt extends L {
 
   @override
   String get serverKindJustMeHint =>
-      'I tuoi blocchi note e le persone con cui li condividi';
+      'I tuoi quaderni su tutti i tuoi dispositivi e le persone con cui li condividi';
 
   @override
   String get serverKindSchool => 'Scuola';
@@ -7519,11 +7523,11 @@ class LIt extends L {
 
   @override
   String get serverWhereBody =>
-      'Dove deve funzionare il tuo server? Lo configuri una volta e le persone si uniscono con un codice.';
+      'Un server mantiene aggiornati i tuoi quaderni su tutti i tuoi dispositivi mentre scrivi e ti permette di condividerli con altre persone. Lo configuri una sola volta.';
 
   @override
   String get serverWhereCloudflareHint =>
-      'Il più semplice. Gratis per una persona o una piccola scuola. Serve un account Cloudflare';
+      'Il più semplice. Gratuito per uso personale. Serve un account Cloudflare';
 
   @override
   String get serverWhereOwn => 'Un server che ho già';
@@ -7680,7 +7684,7 @@ class LIt extends L {
 
   @override
   String get serversEmptyBody =>
-      'Unisciti a uno con un codice di chi lo gestisce, oppure configura il tuo.';
+      'Un server mantiene sincronizzati i tuoi quaderni su tutti i dispositivi e ti permette di condividerli. Configura il tuo o unisciti a uno con un codice.';
 
   @override
   String get serversConnected => 'Connesso';
@@ -7726,6 +7730,18 @@ class LIt extends L {
   @override
   String serverUpdatesReady(String version) {
     return 'La versione $version è pronta per l’installazione.';
+  }
+
+  @override
+  String serverUpdatesReleased(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni fa',
+      one: 'ieri',
+      zero: 'oggi',
+    );
+    return 'Pubblicata il $date ($_temp0)';
   }
 
   @override

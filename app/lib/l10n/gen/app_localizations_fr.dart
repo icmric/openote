@@ -7193,7 +7193,10 @@ class LFr extends L {
   String get serverCanView => 'Peut consulter';
 
   @override
-  String get serverCanManage => 'Peut gérer';
+  String get serverCanManage => 'Peut modifier et partager';
+
+  @override
+  String get shareAlsoManage => 'Peut aussi partager, renommer et supprimer';
 
   @override
   String get serverCanEdit => 'Peut modifier';
@@ -7424,7 +7427,7 @@ class LFr extends L {
 
   @override
   String get serverKindJustMeHint =>
-      'Vos propres blocs-notes, et les personnes avec qui vous les partagez';
+      'Vos propres carnets sur tous vos appareils, et les personnes avec qui vous les partagez';
 
   @override
   String get serverKindSchool => 'École';
@@ -7541,11 +7544,11 @@ class LFr extends L {
 
   @override
   String get serverWhereBody =>
-      'Où votre serveur doit-il fonctionner ? Vous le configurez une fois, et les autres le rejoignent avec un code.';
+      'Un serveur garde vos carnets à jour sur tous vos appareils pendant que vous écrivez, et vous permet de les partager avec d’autres personnes. Vous le configurez une seule fois.';
 
   @override
   String get serverWhereCloudflareHint =>
-      'Le plus simple. Gratuit pour une personne ou une petite école. Il faut un compte Cloudflare';
+      'Le plus simple. Gratuit pour un usage personnel. Vous avez besoin d’un compte Cloudflare';
 
   @override
   String get serverWhereOwn => 'Un serveur que j’ai déjà';
@@ -7701,7 +7704,7 @@ class LFr extends L {
 
   @override
   String get serversEmptyBody =>
-      'Rejoignez-en un avec un code de la personne qui le gère, ou configurez le vôtre.';
+      'Un serveur garde vos carnets synchronisés sur tous vos appareils et vous permet de les partager. Configurez le vôtre ou rejoignez-en un avec un code.';
 
   @override
   String get serversConnected => 'Connecté';
@@ -7748,6 +7751,18 @@ class LFr extends L {
   @override
   String serverUpdatesReady(String version) {
     return 'La version $version est prête à être installée.';
+  }
+
+  @override
+  String serverUpdatesReleased(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'il y a $days jours',
+      one: 'hier',
+      zero: 'aujourd’hui',
+    );
+    return 'Publiée le $date ($_temp0)';
   }
 
   @override

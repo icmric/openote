@@ -135,10 +135,12 @@ export async function rollBackAfterBadStart(a: { env: OrgActor['env'] }, previou
   return true;
 }
 
-function available(r: UpdateRow): { version: string; urgent: boolean; notes: string } | null {
+function available(r: UpdateRow): { version: string; urgent: boolean; notes: string; released?: string } | null {
   if (!r.available) return null;
-  const v = JSON.parse(r.available) as { version: string; urgent: boolean; notes: string };
-  return compareVersions(v.version, SERVER_VERSION) > 0 ? { version: v.version, urgent: v.urgent, notes: v.notes } : null;
+  const v = JSON.parse(r.available) as { version: string; urgent: boolean; notes: string; released?: string };
+  return compareVersions(v.version, SERVER_VERSION) > 0
+    ? { version: v.version, urgent: v.urgent, notes: v.notes, ...(v.released ? { released: v.released } : {}) }
+    : null;
 }
 
 /** Checks the newest release and remembers what it offers. */
@@ -146,7 +148,7 @@ async function check(a: OrgActor): Promise<CheckedRelease> {
   const u = a.env.updater!;
   const rel = await newestRelease((url) => u.fetch(url), u.releases ?? RELEASES, u.keys ?? RELEASE_KEYS);
   const m = rel.manifest;
-  a.env.sql.run(Q.updateChecked, JSON.stringify({ version: m.server, urgent: m.urgent === true, notes: m.notes ?? '', minServer: m.minServer }), a.env.clock.now());
+  a.env.sql.run(Q.updateChecked, JSON.stringify({ version: m.server, urgent: m.urgent === true, notes: m.notes ?? '', ...(m.released ? { released: m.released } : {}), minServer: m.minServer }), a.env.clock.now());
   return rel;
 }
 

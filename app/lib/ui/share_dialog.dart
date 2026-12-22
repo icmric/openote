@@ -67,8 +67,7 @@ class _ShareDialogState extends State<ShareDialog> {
     }
   }
 
-  String _levelName(L l, String level) =>
-      switch (level) {
+  String _levelName(L l, String level) => switch (level) {
         'manage' => l.serverCanManage,
         'write' => l.serverCanEdit,
         _ => l.serverCanView,
@@ -85,7 +84,8 @@ class _ShareDialogState extends State<ShareDialog> {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
     await Clipboard.setData(ClipboardData(
-        text: l.shareCopyLinkText(widget.title,
+        text: l.shareCopyLinkText(
+            widget.title,
             '${widget.sharing.address.replaceFirst(RegExp(r'/+$'), '')}/j/${c.short.replaceAll(RegExp(r'[^0-9A-Z]'), '')}',
             c.short)));
     m?.showToast(SnackBar(content: Text(l.shareLinkCopied)));
@@ -273,6 +273,14 @@ class _ShareDialogState extends State<ShareDialog> {
   /// One person: their name, and what they can do as a quiet button whose
   /// menu changes it or removes them. One control per row, not a dropdown
   /// beside a button.
+  /// Whether this person owns the notebook, as the server lists it. Not
+  /// known counts as not the owner.
+  bool get _iAmOwner {
+    final me = widget.sharing.me;
+    return me != null &&
+        (_state?.people.any((x) => x.owner && x.id == me) ?? false);
+  }
+
   Widget _personRow(SharePerson p) {
     final l = L.of(context);
     return _row([
@@ -293,20 +301,37 @@ class _ShareDialogState extends State<ShareDialog> {
           builder: (context, controller, _) => TextButton.icon(
             onPressed: _busy
                 ? null
-                : () => controller.isOpen ? controller.close() : controller.open(),
+                : () =>
+                    controller.isOpen ? controller.close() : controller.open(),
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.arrow_drop_down, size: OnoteIcon.sm),
             label: Text(_levelName(l, p.level)),
           ),
           menuChildren: [
-            for (final v in const ['read', 'write', 'manage'])
+            for (final v in const ['read', 'write'])
               MenuItemButton(
-                leadingIcon: Icon(v == p.level ? Icons.check : null,
+                leadingIcon: Icon(
+                    // Can edit and share is also Can edit.
+                    v == p.level || (v == 'write' && p.level == 'manage')
+                        ? Icons.check
+                        : null,
                     size: OnoteIcon.sm),
-                onPressed: v == p.level
+                onPressed: v == p.level || (v == 'write' && p.level == 'manage')
                     ? null
                     : () => _run(() => widget.sharing.setLevel(p.id, v)),
                 child: Text(_levelName(l, v)),
+              ),
+            // Only someone who can edit can also share, and only the owner
+            // gives that (owner, 22 Dec 2026: "manage" read as a button to
+            // manage the person, so it is a tick under Can edit).
+            if (_iAmOwner)
+              CheckboxMenuButton(
+                value: p.level == 'manage',
+                onChanged: p.level == 'read'
+                    ? null
+                    : (on) => _run(() => widget.sharing
+                        .setLevel(p.id, on == true ? 'manage' : 'write')),
+                child: Text(l.shareAlsoManage),
               ),
             const Divider(height: 8),
             MenuItemButton(
@@ -389,7 +414,6 @@ class _ShareDialogState extends State<ShareDialog> {
                 _heading(l.shareWithCode),
                 _codeRow('read'),
                 _codeRow('write'),
-                _codeRow('manage'),
                 _openRow(),
                 if (st.requests.isNotEmpty) ...[
                   _heading(l.shareWaiting),

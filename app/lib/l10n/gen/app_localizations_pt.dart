@@ -7159,7 +7159,11 @@ class LPt extends L {
   String get serverCanView => 'Pode ver';
 
   @override
-  String get serverCanManage => 'Pode gerir';
+  String get serverCanManage => 'Pode editar e partilhar';
+
+  @override
+  String get shareAlsoManage =>
+      'Também pode partilhar, mudar o nome e eliminar';
 
   @override
   String get serverCanEdit => 'Pode editar';
@@ -7387,7 +7391,7 @@ class LPt extends L {
 
   @override
   String get serverKindJustMeHint =>
-      'Os seus blocos de notas e as pessoas com quem os partilha';
+      'Os seus cadernos em todos os seus dispositivos e as pessoas com quem os partilha';
 
   @override
   String get serverKindSchool => 'Escola';
@@ -7502,11 +7506,11 @@ class LPt extends L {
 
   @override
   String get serverWhereBody =>
-      'Onde deve funcionar o seu servidor? Configura-o uma vez e as pessoas entram com um código.';
+      'Um servidor mantém os seus cadernos atualizados em todos os seus dispositivos enquanto escreve e permite partilhá-los com outras pessoas. Configura-o uma só vez.';
 
   @override
   String get serverWhereCloudflareHint =>
-      'O mais fácil. Grátis para uma pessoa ou uma escola pequena. Precisa de uma conta Cloudflare';
+      'O mais fácil. Gratuito para uso pessoal. Precisa de uma conta Cloudflare';
 
   @override
   String get serverWhereOwn => 'Um servidor que já tenho';
@@ -7661,7 +7665,7 @@ class LPt extends L {
 
   @override
   String get serversEmptyBody =>
-      'Entre num com um código de quem o gere, ou configure o seu.';
+      'Um servidor mantém os seus cadernos sincronizados em todos os dispositivos e permite partilhá-los. Configure o seu ou entre num com um código.';
 
   @override
   String get serversConnected => 'Ligado';
@@ -7707,6 +7711,18 @@ class LPt extends L {
   @override
   String serverUpdatesReady(String version) {
     return 'A versão $version está pronta para instalar.';
+  }
+
+  @override
+  String serverUpdatesReleased(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'há $days dias',
+      one: 'ontem',
+      zero: 'hoje',
+    );
+    return 'Publicada em $date ($_temp0)';
   }
 
   @override

@@ -9289,9 +9289,13 @@
   "@serverCanView": {
     "description": "Notebook details: the person may only read this notebook."
   },
-  "serverCanManage": "Can manage",
+  "serverCanManage": "Can edit and share",
   "@serverCanManage": {
     "description": "What a person can do in a shared notebook: edit it, let people in, make notebooks, but nothing on the server itself."
+  },
+  "shareAlsoManage": "Can also share, rename and delete",
+  "@shareAlsoManage": {
+    "description": "Share: a tick in a person's menu under Can edit. Lets them also invite and remove people, rename the notebook and move it to the bin."
   },
   "serverCanEdit": "Can edit",
   "@serverCanEdit": {
@@ -9582,7 +9586,7 @@
   "@serverKindJustMe": {
     "description": "A kind of server: one person's own."
   },
-  "serverKindJustMeHint": "Your own notebooks, and the people you share them with",
+  "serverKindJustMeHint": "Your own notebooks on all your devices, and the people you share them with",
   "@serverKindJustMeHint": {
     "description": "Caption under the Just me choice."
   },
@@ -9727,11 +9731,11 @@
   "@serverReadyOpen": {
     "description": "Button on the last step of setting up a server: open the notebook list."
   },
-  "serverWhereBody": "Where should your server run? You set it up once, and people join it with a code.",
+  "serverWhereBody": "A server keeps your notebooks up to date on all your devices as you write, and lets you share them with other people. You set it up once.",
   "@serverWhereBody": {
     "description": "First step of Set up a server: choosing where the server runs."
   },
-  "serverWhereCloudflareHint": "Easiest. Free for one person or a small school. You need a Cloudflare account",
+  "serverWhereCloudflareHint": "Easiest. Free for personal use. You need a Cloudflare account",
   "@serverWhereCloudflareHint": {
     "description": "Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is."
   },
@@ -9930,7 +9934,7 @@
   "@serversEmptyTitle": {
     "description": "The Servers list when this device has joined none: its heading."
   },
-  "serversEmptyBody": "Join one with a code from whoever runs it, or set up your own.",
+  "serversEmptyBody": "A server keeps your notebooks in sync on all your devices and lets you share them. Set up your own, or join one with a code.",
   "@serversEmptyBody": {
     "description": "Under serversEmptyTitle, above the Join with a code and Set up a server buttons."
   },
@@ -9996,6 +10000,14 @@
         "type": "String",
         "example": "0.3.0"
       }
+    }
+  },
+  "serverUpdatesReleased": "Released {date} ({days, plural, =0{today} =1{yesterday} other{{days} days ago}})",
+  "@serverUpdatesReleased": {
+    "description": "Server updates: when the newer version came out, under the line that says it is ready.",
+    "placeholders": {
+      "date": {"type": "String", "example": "20 Dec 2026"},
+      "days": {"type": "int", "example": "3"}
     }
   },
   "serverUpdatesInstalling": "Installing version {version}. Notebooks reconnect by themselves when it’s done.",

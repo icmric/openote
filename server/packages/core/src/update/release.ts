@@ -30,6 +30,8 @@ export interface ReleaseManifest {
   urgent?: boolean;
   /** What it fixes, in a line, for the admin. */
   notes?: string;
+  /** The day this release was made, as `YYYY-MM-DD`: shown to admins so they know how old an update is. */
+  released?: string;
   cloudflare: {
     file: string;
     compatibilityDate: string;
@@ -109,6 +111,7 @@ export function parseManifest(text: string): ReleaseManifest | null {
     !Array.isArray(cf.bindings) ||
     !cf.bindings.every((x) => typeof x?.type === 'string' && typeof x?.name === 'string') ||
     (o.urgent !== undefined && typeof o.urgent !== 'boolean') ||
+    (o.released !== undefined && (typeof o.released !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.released))) ||
     (o.notes !== undefined && (typeof o.notes !== 'string' || o.notes.length > 2000)) ||
     typeof o.docker?.file !== 'string' ||
     !FILE.test(o.docker.file)

@@ -10874,8 +10874,14 @@ abstract class L {
   /// What a person can do in a shared notebook: edit it, let people in, make notebooks, but nothing on the server itself.
   ///
   /// In en, this message translates to:
-  /// **'Can manage'**
+  /// **'Can edit and share'**
   String get serverCanManage;
+
+  /// Share: a tick in a person's menu under Can edit. Lets them also invite and remove people, rename the notebook and move it to the bin.
+  ///
+  /// In en, this message translates to:
+  /// **'Can also share, rename and delete'**
+  String get shareAlsoManage;
 
   /// Notebook details: the person may change this notebook.
   ///
@@ -11240,7 +11246,7 @@ abstract class L {
   /// Caption under the Just me choice.
   ///
   /// In en, this message translates to:
-  /// **'Your own notebooks, and the people you share them with'**
+  /// **'Your own notebooks on all your devices, and the people you share them with'**
   String get serverKindJustMeHint;
 
   /// A kind of server: a school.
@@ -11426,13 +11432,13 @@ abstract class L {
   /// First step of Set up a server: choosing where the server runs.
   ///
   /// In en, this message translates to:
-  /// **'Where should your server run? You set it up once, and people join it with a code.'**
+  /// **'A server keeps your notebooks up to date on all your devices as you write, and lets you share them with other people. You set it up once.'**
   String get serverWhereBody;
 
   /// Caption under the Cloudflare choice. Cloudflare is a company name and stays as it is.
   ///
   /// In en, this message translates to:
-  /// **'Easiest. Free for one person or a small school. You need a Cloudflare account'**
+  /// **'Easiest. Free for personal use. You need a Cloudflare account'**
   String get serverWhereCloudflareHint;
 
   /// A choice in Set up a server: a server that is already running and waiting to be set up.
@@ -11702,7 +11708,7 @@ abstract class L {
   /// Under serversEmptyTitle, above the Join with a code and Set up a server buttons.
   ///
   /// In en, this message translates to:
-  /// **'Join one with a code from whoever runs it, or set up your own.'**
+  /// **'A server keeps your notebooks in sync on all your devices and lets you share them. Set up your own, or join one with a code.'**
   String get serversEmptyBody;
 
   /// A server in the Servers list whose open notebook is connected now.
@@ -11782,6 +11788,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Version {version} is ready to install.'**
   String serverUpdatesReady(String version);
+
+  /// Server updates: when the newer version came out, under the line that says it is ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Released {date} ({days, plural, =0{today} =1{yesterday} other{{days} days ago}})'**
+  String serverUpdatesReleased(String date, int days);
 
   /// Server updates: the server is installing a version now.
   ///

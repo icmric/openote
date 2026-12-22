@@ -46,6 +46,8 @@ class _Fake implements ShareActions {
   @override
   String get address => 'https://notes.example';
   @override
+  String? get me => 'p0';
+  @override
   Future<ShareState> load() => _say('load');
   @override
   Future<ShareState> makeCode(String level, {bool open = false}) =>
@@ -92,8 +94,10 @@ void main() {
     expect(f.calls, ['load']);
     expect(find.text('Share “Recipes”'), findsOneWidget);
     expect(find.text('ABCD-EFGH'), findsOneWidget);
-    // No Can edit or Can manage code yet: a button to make each.
-    expect(find.text('Make code'), findsNWidgets(2));
+    // No Can edit code yet: a button to make it. There is no code that makes
+    // someone a manager: that is a tick on the person.
+    expect(find.text('Make code'), findsOneWidget);
+    expect(find.text('Can edit and share'), findsNothing);
     expect(find.text('Lou'), findsOneWidget);
     expect(find.text('Owner'), findsOneWidget);
     expect(find.text('Kim'), findsOneWidget);
@@ -104,6 +108,32 @@ void main() {
     await t.pumpAndSettle();
     await removeKim(t);
     expect(f.calls, ['load', 'let in r1', 'code write', 'remove p1']);
+  });
+
+  testWidgets('the owner ticks Can also share under Can edit, and unticks it',
+      (t) async {
+    tall(t);
+    final f = _Fake();
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(TextButton, 'Can edit'));
+    await t.pumpAndSettle();
+    expect(find.text('Can manage'), findsNothing);
+    // The server answers with Kim now sharing too.
+    f.next['people'] = [
+      {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+      {'person': 'p1', 'name': 'Kim', 'level': 'manage', 'owner': false},
+    ];
+    await t.tap(find.text('Can also share, rename and delete'));
+    await t.pumpAndSettle();
+    expect(f.calls.last, 'level p1 manage');
+
+    await t.tap(find.widgetWithText(TextButton, 'Can edit and share'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Can also share, rename and delete'));
+    await t.pumpAndSettle();
+    expect(f.calls.last, 'level p1 write');
   });
 
   testWidgets(

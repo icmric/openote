@@ -11,6 +11,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
 import '../core/platform_open.dart';
@@ -182,6 +183,23 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     };
   }
 
+  /// When the version that is ready came out, only when the server said so
+  /// (a release made before the date was added says nothing, and nothing is
+  /// guessed).
+  String? _releasedText(L l) {
+    final day = DateTime.tryParse(_available?['released'] as String? ?? '');
+    if (day == null || _available?['version'] == null || _installing) {
+      return null;
+    }
+    final now = DateTime.now();
+    final days = DateTime(now.year, now.month, now.day)
+        .difference(DateTime(day.year, day.month, day.day))
+        .inDays;
+    final date = DateFormat.yMMMd(Localizations.localeOf(context).toString())
+        .format(day);
+    return l.serverUpdatesReleased(date, days < 0 ? 0 : days);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -225,6 +243,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                 ],
                 Expanded(child: Text(_statusText(l), style: body)),
               ]),
+              if (_releasedText(l) case final released?) ...[
+                const SizedBox(height: 2),
+                Text(released, style: body),
+              ],
               if (blocked != null) ...[
                 const SizedBox(height: 8),
                 Text(blocked, style: body),
