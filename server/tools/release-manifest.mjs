@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { currentVersion, fingerprint, recorded } from './fingerprint.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -55,6 +56,10 @@ export function manifest() {
 
 export function write(out) {
   const m = manifest();
+  // The same number must never mean different code: record this version (npm run fingerprint -- --record) when it goes out.
+  const kept = recorded()[currentVersion()];
+  if (kept === undefined) throw new Error(`Server ${m.server} is not recorded: run node tools/fingerprint.mjs --record and commit release-fingerprints.json`);
+  if (kept !== fingerprint()) throw new Error(`The server code differs from what was released as ${m.server}: give it a new version in packages/core/src/version.ts`);
   const cf = fs.readFileSync(path.join(ROOT, '../app/assets/server/openote-server.js'));
   const about = JSON.parse(fs.readFileSync(path.join(ROOT, '../app/assets/server/openote-server.json'), 'utf8'));
   if (createHash('sha256').update(cf).digest('hex') !== about.sha256) throw new Error('app/assets/server/openote-server.js does not match its .json: run npm run bundle');

@@ -5,7 +5,7 @@
 #   server/tools/live-server-tests.sh            # every test
 #   server/tools/live-server-tests.sh "moves to" # one, by the start of its name
 #
-# Temp folders only; the server's data is thrown away each time.
+# LIVE_APP_DIR runs another checkout's app (an older app against this server). Temp folders only; the server's data is thrown away each time.
 set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 server="$root/server/packages/host-node/dist/openote-server.mjs"
@@ -22,7 +22,7 @@ for name in "${names[@]}"; do
   pid=$!
   for _ in $(seq 1 50); do curl -fs "http://127.0.0.1:$port/.well-known/openote" > /dev/null && break; sleep 0.2; done
   echo "== $name"
-  (cd "$root/app" && ONOTE_TEST_SERVER="http://127.0.0.1:$port" ONOTE_TEST_SETUP=e2e-setup-token-not-secret \
+  (cd "${LIVE_APP_DIR:-$root/app}" && ONOTE_TEST_SERVER="http://127.0.0.1:$port" ONOTE_TEST_SETUP=e2e-setup-token-not-secret \
     flutter test test/server_e2e_test.dart --plain-name "$name" --reporter expanded) || { failed=1; tail -20 "$data/server.log"; }
   kill "$pid" 2> /dev/null
   wait "$pid" 2> /dev/null

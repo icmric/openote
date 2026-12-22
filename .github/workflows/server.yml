@@ -80,6 +80,28 @@ jobs:
         working-directory: app
       - run: server/tools/live-server-tests.sh
 
+  upgrade:
+    # An update keeps everything: the 1.0.0 launch build is filled in, then this source starts on the
+    # same stored data (Docker's folder, and Cloudflare's runtime on this machine) and every person,
+    # device, notebook and picture must still be there (server/tools/upgrade-check.sh).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm run build
+        working-directory: server
+      - run: server/tools/upgrade-check.sh node
+      - run: server/tools/upgrade-check.sh cloudflare
+
   docker:
     # The Docker image builds, starts with a read-only file system as a user that is not root, says
     # how to finish setting up, and reports healthy (docs/server/18 §3). Nothing is pushed anywhere.

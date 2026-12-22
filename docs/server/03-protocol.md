@@ -30,7 +30,7 @@ leads it to.
 {
   "name": "Riverside High School",
   "kind": "school",
-  "server": "1.0.0",
+  "server": "1.1.0",
   "protocol": {"min": 1, "max": 1},
   "minApp": "1.1.0",
   "state": "active",
