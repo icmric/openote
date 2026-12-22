@@ -18,6 +18,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../ink/ink_codec.dart' show inkMimeType;
 import '../ink/ink_storage.dart';
 import '../model/models.dart';
@@ -54,7 +56,11 @@ enum NodeMoveRefusal {
 }
 
 class NodeMoveOutcome {
-  const NodeMoveOutcome({this.title, this.refusal, this.missing = 0});
+  const NodeMoveOutcome(
+      {this.title, this.refusal, this.missing = 0, this.detail});
+
+  /// What went wrong, for the debug log only (never shown as a message).
+  final String? detail;
 
   /// The moved section's or group's name.
   final String? title;
@@ -227,8 +233,61 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
   String? titleAs,
   bool recordUndo = true,
 }) async {
-  NodeMoveOutcome refuse(NodeMoveRefusal r, [String? title]) =>
-      NodeMoveOutcome(title: title, refusal: r);
+  // **A second go before giving up** (owner, 6 Dec: dragging a section to
+  // another notebook "errors on the first try and works on a retry"). What
+  // stops a first try is something that is gone a moment later: a file a
+  // cloud drive is still fetching, a notebook file another process held for a
+  // moment. Both refusals below leave everything exactly where it was (the
+  // copy is taken back out, the original is never touched until the copy has
+  // been checked), so trying again is as safe as the person trying again, and
+  // it saves them the drag. Only these two are tried again; the rest are
+  // answers, not hiccups.
+  late NodeMoveOutcome r;
+  for (var attempt = 0; attempt < _moveAttempts; attempt++) {
+    if (attempt > 0) {
+      await Future<void>.delayed(moveRetryDelay * attempt);
+    }
+    try {
+      r = await _moveNodeOnce(app, nodeId, toNb,
+          intoGroupId: intoGroupId,
+          besideId: besideId,
+          after: after,
+          titleAs: titleAs,
+          recordUndo: recordUndo);
+    } catch (e, st) {
+      // Anything unforeseen is a move that did not happen, said in words,
+      // never an exception thrown at the drag.
+      debugPrint('[openote/move] $nodeId -> $toNb: $e\n$st');
+      r = NodeMoveOutcome(
+          refusal: NodeMoveRefusal.failed, detail: e.toString());
+    }
+    final again = r.refusal == NodeMoveRefusal.unreadable ||
+        r.refusal == NodeMoveRefusal.failed;
+    if (!again) break;
+    debugPrint('[openote/move] attempt ${attempt + 1} of $_moveAttempts '
+        'stopped (${r.refusal}): ${r.detail ?? ''}');
+  }
+  return r;
+}
+
+const _moveAttempts = 3;
+
+/// How long a move waits before its second try (and twice that before the
+/// third). Tests set it to zero.
+Duration moveRetryDelay = const Duration(milliseconds: 600);
+
+Future<NodeMoveOutcome> _moveNodeOnce(
+  AppState app,
+  String nodeId,
+  String toNb, {
+  String? intoGroupId,
+  String? besideId,
+  bool after = true,
+  String? titleAs,
+  bool recordUndo = true,
+}) async {
+  NodeMoveOutcome refuse(NodeMoveRefusal r, [String? title, String? why]) =>
+      NodeMoveOutcome(title: title, refusal: r, detail: why);
 
   final fromNb = app.notebookOfNode(nodeId);
   if (fromNb == null) return refuse(NodeMoveRefusal.notFound);
@@ -448,7 +507,7 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
           carried(data[pg.id]!.blocks), app.readPageOf(toNb, pg.id).blocks);
     }
     if (!ok) throw StateError('the copy does not match');
-  } catch (_) {
+  } catch (e) {
     // Take the copy back out; the original has not been touched.
     for (final n in subtree.reversed) {
       try {
@@ -456,14 +515,27 @@ Future<NodeMoveOutcome> moveNodeToNotebook(
       } catch (_) {}
     }
     app.forgetTrees();
-    return refuse(NodeMoveRefusal.failed, title);
+    return refuse(NodeMoveRefusal.failed, title, '$e');
   }
 
   // ── Only now does the original go, to its own recycle bin. ────────────
-  if (fromNb == app.notebookId) {
-    await app.deleteNode(top.id, record: false);
-  } else {
-    await app.deleteNodeIn(fromNb, top.id);
+  try {
+    if (fromNb == app.notebookId) {
+      await app.deleteNode(top.id, record: false);
+    } else {
+      await app.deleteNodeIn(fromNb, top.id);
+    }
+  } catch (e) {
+    // The original could not be sent away, so the copy must not stay: two
+    // live sections with one id, one in each notebook, is the one outcome
+    // worse than nothing moving.
+    for (final n in subtree.reversed) {
+      try {
+        app.importPurgeNode(toNb, n.id);
+      } catch (_) {}
+    }
+    app.forgetTrees();
+    return refuse(NodeMoveRefusal.failed, title, '$e');
   }
   app.forgetTrees();
   if (toNb == app.notebookId) app.reloadNodes();
