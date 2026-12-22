@@ -1404,6 +1404,7 @@
   "kmSubSuper": "Tiefgestellt / hochgestellt (H₂O, x²)",
   "kmColour": "Auswahl einfärben. Nochmal zum Entfernen",
   "kmCase": "Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben",
+  "menuChangeCase": "Groß-/Kleinschreibung",
   "kmTagLine": "Zeile markieren: {tags}",
   "kmPaste": "Einfügen",
   "kmUnicode": "Zeichen und seinen U+-Code tauschen",

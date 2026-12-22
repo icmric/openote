@@ -1404,6 +1404,7 @@
   "kmSubSuper": "Subscrito / sobrescrito (H₂O, x²)",
   "kmColour": "Colorir a seleção. De novo para remover",
   "kmCase": "Seleção em MAIÚSCULAS. De novo para minúsculas",
+  "menuChangeCase": "Maiúsculas/minúsculas",
   "kmTagLine": "Marcar a linha: {tags}",
   "kmPaste": "Colar",
   "kmUnicode": "Trocar um caractere pelo código U+",

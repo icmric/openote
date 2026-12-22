@@ -5593,6 +5593,9 @@ class LDe extends L {
   String get kmCase => 'Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben';
 
   @override
+  String get menuChangeCase => 'Groß-/Kleinschreibung';
+
+  @override
   String kmTagLine(String tags) {
     return 'Zeile markieren: $tags';
   }

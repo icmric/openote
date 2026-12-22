@@ -5568,6 +5568,9 @@ class LPt extends L {
   String get kmCase => 'Seleção em MAIÚSCULAS. De novo para minúsculas';
 
   @override
+  String get menuChangeCase => 'Maiúsculas/minúsculas';
+
+  @override
   String kmTagLine(String tags) {
     return 'Marcar a linha: $tags';
   }
