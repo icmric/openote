@@ -27,6 +27,7 @@ on:
       - 'app/tool/android_server_tests.sh'
       - 'app/test/server_e2e_test.dart'
       - 'app/lib/**'
+      - 'app/assets/**'
 
 concurrency:
   group: android-${{ github.ref }}
