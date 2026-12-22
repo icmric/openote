@@ -116,4 +116,37 @@ describe('organisation archive', () => {
     expect((await j(await sam.req('POST', '/api/v1/org/archive', { key: showRecoveryCode(newRecoveryCode()) }))).status).toBe(403);
     expect((await j(await admin.req('POST', '/api/v1/org/archive', { key: 'short' }))).status).toBe(400);
   });
+
+  it('a moved server proves it holds the organisation: the same key, a proof tied to the address that answers', async () => {
+    const { s, admin } = await make();
+    const about = await j(await s.fetch('/.well-known/openote'));
+    const key = about.body.key as string;
+    expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect((await j(await admin.signIn())).body.org.key).toBe(key);
+    const verify = async (publicKey: string, origin: string, nonce: string, signature: string) => {
+      const raw = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+      const sig = Uint8Array.from(atob(signature.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+      const k = await crypto.subtle.importKey('raw', raw, { name: 'Ed25519' }, false, ['verify']);
+      return crypto.subtle.verify({ name: 'Ed25519' }, k, sig, new TextEncoder().encode(`openote-org-v1\n${origin}\n${nonce}`));
+    };
+    const ask = (srv: TestServer, nonce: string) => srv.fetch('/api/v1/org/prove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nonce }) }).then(j);
+    const nonce = 'abcdefghijklmnop0123';
+    const proof = await ask(s, nonce);
+    expect(await verify(key, s.origin, nonce, proof.body.signature)).toBe(true);
+    // The answer is for this address only: it does not pass as an answer for another.
+    expect(await verify(key, 'https://fake.example', nonce, proof.body.signature)).toBe(false);
+    expect((await ask(s, 'short')).status).toBe(400);
+
+    const fresh = new TestServer();
+    expect((await j(await fresh.fetch('/.well-known/openote'))).body.key).toBeUndefined();
+    expect((await ask(fresh, nonce)).status).toBe(404);
+    const k = showRecoveryCode(newRecoveryCode());
+    for (const l of await takeArchive(admin, k)) expect((await put(fresh, k, l)).status).toBe(200);
+    expect((await j(await fresh.fetch('/.well-known/openote'))).body.key).toBe(key);
+    expect(await verify(key, fresh.origin, nonce, (await ask(fresh, nonce)).body.signature)).toBe(true);
+    // Another organisation's server cannot show the same key.
+    const other = new TestServer();
+    await other.setUp();
+    expect((await j(await other.fetch('/.well-known/openote'))).body.key).not.toBe(key);
+  });
 });

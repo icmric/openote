@@ -1,4 +1,5 @@
 // Sessions and joining (spec 15 §4.2, §4.3, §5; 02 §3.4, §3.5; 05 §6).
+import { orgPublicKey } from './orgkey.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { validate } from '@openote/protocol';
@@ -156,6 +157,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
       name: org.name,
       kind: org.kind,
       timeZone: org.time_zone,
+      key: await orgPublicKey(a),
       // Whether "Move to my server" may be offered to this person (14 §3.4; owner, 19 Dec 2026).
       addNotebooks:
         a.setting<boolean>('personal.allowed') &&

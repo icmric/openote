@@ -20,6 +20,7 @@ import * as sharing from './sharing.js';
 import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
 import * as update from './update.js';
+import { orgPublicKey, prove } from './orgkey.js';
 import * as archive from '../archive/org.js';
 
 export interface OrgRow {
@@ -36,7 +37,7 @@ export interface OrgRow {
 
 type R = Route<OrgActor, Call>;
 const routes: R[] = [
-  { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: (a) => json(a.wellKnown()) },
+  { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: async (a) => json(await a.wellKnown()) },
   { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
   // The bare address, typed into a browser, shows the status page rather than the API's "no route".
   { method: 'GET', path: '/', auth: 'open', handle: () => new Response(null, { status: 302, headers: { Location: '/status' } }) },
@@ -46,6 +47,7 @@ const routes: R[] = [
   { method: 'POST', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverFinish(a, r, c) },
   { method: 'GET', path: '/j/:token', auth: 'open', handle: (a, r, p, c) => pages.joinLink(a, r, c, p.token!) },
 
+  { method: 'POST', path: '/api/v1/org/prove', auth: 'open', handle: (a, _r, _p, c) => prove(a, c) },
   { method: 'POST', path: '/api/v1/session/challenge', auth: 'open', handle: (a, _r, _p, c) => identity.challenge(a, c) },
   { method: 'POST', path: '/api/v1/session', auth: 'open', handle: (a, _r, _p, c) => identity.session(a, c) },
 
@@ -275,9 +277,11 @@ export class OrgActor {
     for (const f of set) f();
   }
 
-  wellKnown() {
+  async wellKnown() {
     const o = this.org();
+    const key = await orgPublicKey(this);
     return {
+      ...(key ? { key } : {}),
       org: o.id,
       name: o.name,
       kind: o.kind,

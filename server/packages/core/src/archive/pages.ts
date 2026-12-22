@@ -17,8 +17,8 @@ export type Rec = Record<string, unknown>;
 
 const ORG_SKIP = new Set(['schema_version', 'schema_step', 'challenge', 'seen_signature', 'rate_limit', 'server_update', 'release_event', 'backup_event']);
 const NB_SKIP = new Set(['schema_version', 'schema_step', 'seen_signature', 'upload', 'upload_part']);
-/** Rows left out of a table: unfinished uploads, and every secret hash but the recovery one. */
-const WHERE: Record<string, string> = { file: "state = 'ready'", secret_hash: "name = 'recovery'" };
+/** Rows left out of a table: unfinished uploads, and every secret hash but the recovery one and the organisation's signing key. */
+const WHERE: Record<string, string> = { file: "state = 'ready'", secret_hash: "name IN ('recovery', 'org-key')" };
 
 export function tablesOf(sql: Sql, who: 'org' | 'notebook'): string[] {
   const skip = who === 'org' ? ORG_SKIP : NB_SKIP;
