@@ -81,9 +81,23 @@ export function defaultMaxOpen(memory = os.totalmem()): number {
   return Math.max(50, Math.floor((memory * 0.5) / (2 * 1024 * 1024)));
 }
 
+/**
+ * The data folder holds every notebook, so only this account may enter it. A folder that already
+ * existed (a Docker volume, or one made by hand) keeps the mode it had unless it is closed here.
+ */
+export function keepPrivate(data: string, log: { event(name: string, d?: Record<string, unknown>): void } = { event() {} }): void {
+  if (process.platform === 'win32') return;
+  try {
+    if ((fs.statSync(data).mode & 0o077) !== 0) fs.chmodSync(data, 0o700);
+  } catch (e) {
+    log.event('host.data-folder-open', { error: String(e) });
+  }
+}
+
 export async function startNode(o: NodeOptions): Promise<RunningNode> {
   const log = o.log ?? stdoutLog;
   fs.mkdirSync(o.data, { recursive: true, mode: 0o700 });
+  keepPrivate(o.data, log);
   const keys = loadSecrets(o.data, o.env ?? {});
   const secrets: Secrets = { get: async (n) => keys[n] };
   const clock = { now: () => Date.now() };

@@ -41,6 +41,13 @@ async function setUp(h: NodeHost) {
 }
 
 describe('Node host: its data folder', () => {
+  it.skipIf(process.platform === 'win32')('is closed to other accounts, also when it was made open', async () => {
+    const data = tempData();
+    fs.chmodSync(data, 0o755);
+    const h = track(await startHost({}, data));
+    expect(fs.statSync(h.data).mode & 0o077).toBe(0);
+  });
+
   it('keeps everything across a restart: the organisation, the device, a notebook and its batches', async () => {
     const data = tempData();
     const port = await freePort();
