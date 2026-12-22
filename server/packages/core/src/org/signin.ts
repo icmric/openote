@@ -26,6 +26,7 @@ import { Q } from './queries.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 
 const ATTEMPT_MS = 10 * 60_000;
+const SHARED_TENANTS = new Set(['common', 'organizations', 'consumers']);
 
 interface ConfigRow {
   [k: string]: string | number | null;
@@ -118,6 +119,9 @@ export function configPut(a: OrgActor, call: Call): Response {
   if (!secret) fail('bad_request', 'client secret needed', { field: 'clientSecret' });
   const tenant = (b.tenant ?? '').trim();
   if (b.provider === 'microsoft' && !/^[A-Za-z0-9.-]{1,120}$/.test(tenant)) fail('bad_request', 'tenant needed', { field: 'tenant' });
+  // Not Microsoft's shared sign-in addresses: they let in people from every directory, whose address
+  // claims are their own to set.
+  if (b.provider === 'microsoft' && SHARED_TENANTS.has(tenant.toLowerCase())) fail('bad_request', 'name your own directory', { field: 'tenant' });
   const domains = [...new Set(b.domains.map((d) => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean))];
   if (domains.some((d) => !/^[a-z0-9.-]{1,253}$/.test(d))) fail('bad_request', 'not a domain', { field: 'domains' });
   if (b.required && domains.length === 0) fail('bad_request', 'sign-in that is required needs the domains that may sign in', { field: 'domains' });

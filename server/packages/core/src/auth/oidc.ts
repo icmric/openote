@@ -148,6 +148,9 @@ export async function verifyIdToken(
   expect: { provider: Provider; tenant: string; clientId: string; nonce: string; now: number },
   allowHttp = false,
 ): Promise<Claims> {
+  // A provider whose issuer is a template (Microsoft's shared addresses) signs people in from any
+  // directory; only one directory's own issuer is accepted.
+  if (d.issuer.includes('{')) throw new OidcError('provider', 'wrong issuer');
   const segs = token.split('.');
   if (segs.length !== 3) throw new OidcError('provider', 'not a JWT');
   const header = part(segs[0]!);
@@ -173,8 +176,7 @@ export async function verifyIdToken(
 
   // The claims.
   const tid = typeof claims.tid === 'string' ? claims.tid : undefined;
-  const wantIssuer = d.issuer.replace('{tenantid}', tid ?? '');
-  if (claims.iss !== wantIssuer) throw new OidcError('provider', 'wrong issuer');
+  if (claims.iss !== d.issuer) throw new OidcError('provider', 'wrong issuer');
   // Microsoft: the tenant asked for is the one that signed the person in, when it was named by id.
   if (expect.provider === 'microsoft' && GUID.test(expect.tenant) && tid?.toLowerCase() !== expect.tenant.toLowerCase()) throw new OidcError('wrong_domain', 'another tenant');
   const aud = claims.aud;
