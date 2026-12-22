@@ -7683,7 +7683,7 @@ class LEn extends L {
       other: 'Keeps the last $keep nights',
       one: 'Keeps the last night',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7706,10 +7706,12 @@ class LEn extends L {
   String get serverBackupKeyTitle => 'Save your backup key';
 
   @override
-  String get serverBackupKeyBody => 'Backups are locked with this key, so a copied backup folder is unreadable on its own. You will need it to restore. Openote can’t show it again.';
+  String get serverBackupKeyBody =>
+      'Backups are locked with this key, so a copied backup folder is unreadable on its own. You will need it to restore. Openote can’t show it again.';
 
   @override
-  String get serverBackupKeyWarn => 'Keep it somewhere other than this server. Without it, backups can’t be restored.';
+  String get serverBackupKeyWarn =>
+      'Keep it somewhere other than this server. Without it, backups can’t be restored.';
 
   @override
   String get serverBackupKeySaved => 'I have saved the key';
@@ -7735,13 +7737,15 @@ class LEn extends L {
   String get serverArchiveHeading => 'Archive';
 
   @override
-  String get serverArchiveBody => 'One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.';
+  String get serverArchiveBody =>
+      'One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.';
 
   @override
   String get serverArchiveSave => 'Save an archive';
 
   @override
-  String get serverArchiveSaving => 'Saving the archive. Keep this window open.';
+  String get serverArchiveSaving =>
+      'Saving the archive. Keep this window open.';
 
   @override
   String get serverArchiveSaved => 'Archive saved';
@@ -7750,16 +7754,19 @@ class LEn extends L {
   String get serverArchiveKeyTitle => 'Save your archive key';
 
   @override
-  String get serverArchiveKeyBody => 'The archive is locked with this key. Anyone with the file and this key can read everything in it, and without the key nobody can. Openote can’t show it again.';
+  String get serverArchiveKeyBody =>
+      'The archive is locked with this key. Anyone with the file and this key can read everything in it, and without the key nobody can. Openote can’t show it again.';
 
   @override
-  String get serverArchiveKeyWarn => 'Keep it apart from the archive file. Without it the archive can’t be opened.';
+  String get serverArchiveKeyWarn =>
+      'Keep it apart from the archive file. Without it the archive can’t be opened.';
 
   @override
   String get serverRestoreRow => 'Have an archive from another server?';
 
   @override
-  String get serverRestoreRowBody => 'Bring everyone and everything onto this server instead of starting empty.';
+  String get serverRestoreRowBody =>
+      'Bring everyone and everything onto this server instead of starting empty.';
 
   @override
   String get serverRestoreButton => 'Restore';
@@ -7768,7 +7775,8 @@ class LEn extends L {
   String get serverRestoreTitle => 'Restore from an archive';
 
   @override
-  String get serverRestoreBody => 'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.';
+  String get serverRestoreBody =>
+      'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.';
 
   @override
   String get serverRestoreChoose => 'Choose archive';
@@ -7788,16 +7796,19 @@ class LEn extends L {
   String get serverArchiveErrKey => 'That key does not open this archive.';
 
   @override
-  String get serverArchiveErrDamaged => 'This archive is damaged, or from a newer Openote. Update this server and try again.';
+  String get serverArchiveErrDamaged =>
+      'This archive is damaged, or from a newer Openote. Update this server and try again.';
 
   @override
-  String get serverArchiveErrShort => 'This archive ends too soon. Choose the whole file.';
+  String get serverArchiveErrShort =>
+      'This archive ends too soon. Choose the whole file.';
 
   @override
   String get serverBackupRestoreTitle => 'Restore a backup';
 
   @override
-  String get serverBackupRestoreBody => 'This replaces everything on this server with the backup you choose: people, notebooks and files. Anything changed since then is gone from the server, and devices send their own copies again. What is here now is kept aside on the server’s disk, not deleted.';
+  String get serverBackupRestoreBody =>
+      'This replaces everything on this server with the backup you choose: people, notebooks and files. Anything changed since then is gone from the server, and devices send their own copies again. What is here now is kept aside on the server’s disk, not deleted.';
 
   @override
   String get serverBackupRestoreKey => 'Backup key';
@@ -7808,25 +7819,31 @@ class LEn extends L {
   }
 
   @override
-  String get serverBackupRestoreStarted => 'Restoring. The server restarts in a moment, then sign in again if asked.';
+  String get serverBackupRestoreStarted =>
+      'Restoring. The server restarts in a moment, then sign in again if asked.';
 
   @override
-  String get serverBackupRestoreManual => 'The backup is ready. Restart the server to finish restoring.';
+  String get serverBackupRestoreManual =>
+      'The backup is ready. Restart the server to finish restoring.';
 
   @override
-  String get serverBackupRestoreErrName => 'That backup can’t be used. Choose another.';
+  String get serverBackupRestoreErrName =>
+      'That backup can’t be used. Choose another.';
 
   @override
-  String get serverBackupRestoreErrKey => 'That backup key does not open this backup.';
+  String get serverBackupRestoreErrKey =>
+      'That backup key does not open this backup.';
 
   @override
   String get serverBackupLocked => 'locked';
 
   @override
-  String get serverBackupChecked => 'Opened and checked after it was made. Your backup key isn’t tested here.';
+  String get serverBackupChecked =>
+      'Opened and checked after it was made. Your backup key isn’t tested here.';
 
   @override
-  String get serverBackupCheckFailed => 'Opened after it was made, and found a problem. Back up again now.';
+  String get serverBackupCheckFailed =>
+      'Opened after it was made, and found a problem. Back up again now.';
 
   @override
   String serverUpdatesInstalling(String version) {

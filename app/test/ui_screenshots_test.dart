@@ -1276,6 +1276,43 @@ void main() {
               'state': {'phase': 'idle'},
               'canInstall': null,
             }))),
+    'server-backups': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerUpdatesDialog(
+            orgName: "Eric's notebooks",
+            origin: 'https://notes.example.workers.dev',
+            call: (m, p, {body}) async => p.startsWith('/api/v1/org/backups')
+                ? {
+                    'supported': true,
+                    'time': '02:00',
+                    'keep': 14,
+                    'last': {
+                      'ok': true,
+                      'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch,
+                      'bytes': 41 * 1024 * 1024,
+                      'check': {'ok': true, 'databases': 3, 'files': 2},
+                    },
+                    'key': {
+                      'set': true,
+                      'at': DateTime(2026, 12, 22).millisecondsSinceEpoch
+                    },
+                    'list': [
+                      {
+                        'name': 'nightly-20261222-020000',
+                        'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch,
+                        'encrypted': true
+                      }
+                    ],
+                  }
+                : {
+                    'auto': true,
+                    'time': '03:00',
+                    'version': '1.0.0',
+                    'available': null,
+                    'history': [],
+                    'state': {'phase': 'idle'},
+                    'canInstall': null,
+                  }))),
     'move-to-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => MoveToServerDialog(

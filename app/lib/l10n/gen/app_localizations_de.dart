@@ -5590,7 +5590,8 @@ class LDe extends L {
   String get kmColour => 'Auswahl einfärben. Nochmal zum Entfernen';
 
   @override
-  String get kmCase => 'Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben';
+  String get kmCase =>
+      'Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben';
 
   @override
   String kmTagLine(String tags) {
@@ -7775,7 +7776,7 @@ class LDe extends L {
       other: 'Behält die letzten $keep Nächte',
       one: 'Behält die letzte Nacht',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7798,10 +7799,12 @@ class LDe extends L {
   String get serverBackupKeyTitle => 'Sicherungsschlüssel speichern';
 
   @override
-  String get serverBackupKeyBody => 'Sicherungen sind mit diesem Schlüssel gesperrt, ein kopierter Sicherungsordner ist daher allein nicht lesbar. Du brauchst ihn zum Wiederherstellen. Openote kann ihn nicht erneut anzeigen.';
+  String get serverBackupKeyBody =>
+      'Sicherungen sind mit diesem Schlüssel gesperrt, ein kopierter Sicherungsordner ist daher allein nicht lesbar. Du brauchst ihn zum Wiederherstellen. Openote kann ihn nicht erneut anzeigen.';
 
   @override
-  String get serverBackupKeyWarn => 'Bewahre ihn nicht nur auf diesem Server auf. Ohne ihn lassen sich Sicherungen nicht wiederherstellen.';
+  String get serverBackupKeyWarn =>
+      'Bewahre ihn nicht nur auf diesem Server auf. Ohne ihn lassen sich Sicherungen nicht wiederherstellen.';
 
   @override
   String get serverBackupKeySaved => 'Ich habe den Schlüssel gespeichert';
@@ -7827,13 +7830,15 @@ class LDe extends L {
   String get serverArchiveHeading => 'Archiv';
 
   @override
-  String get serverArchiveBody => 'Eine gesperrte Datei mit allen Notizbüchern, Dateien und Personen. Damit lässt sich ein neuer Server einrichten, hier oder bei Cloudflare. Sie hilft nur, wenn du sie speicherst, bevor dieser Server verloren geht. Speichere also ab und zu ein neues Archiv.';
+  String get serverArchiveBody =>
+      'Eine gesperrte Datei mit allen Notizbüchern, Dateien und Personen. Damit lässt sich ein neuer Server einrichten, hier oder bei Cloudflare. Sie hilft nur, wenn du sie speicherst, bevor dieser Server verloren geht. Speichere also ab und zu ein neues Archiv.';
 
   @override
   String get serverArchiveSave => 'Archiv speichern';
 
   @override
-  String get serverArchiveSaving => 'Das Archiv wird gespeichert. Lass dieses Fenster geöffnet.';
+  String get serverArchiveSaving =>
+      'Das Archiv wird gespeichert. Lass dieses Fenster geöffnet.';
 
   @override
   String get serverArchiveSaved => 'Archiv gespeichert';
@@ -7842,16 +7847,19 @@ class LDe extends L {
   String get serverArchiveKeyTitle => 'Archivschlüssel speichern';
 
   @override
-  String get serverArchiveKeyBody => 'Das Archiv ist mit diesem Schlüssel gesperrt. Wer die Datei und diesen Schlüssel hat, kann alles darin lesen, ohne den Schlüssel niemand. Openote kann ihn nicht erneut anzeigen.';
+  String get serverArchiveKeyBody =>
+      'Das Archiv ist mit diesem Schlüssel gesperrt. Wer die Datei und diesen Schlüssel hat, kann alles darin lesen, ohne den Schlüssel niemand. Openote kann ihn nicht erneut anzeigen.';
 
   @override
-  String get serverArchiveKeyWarn => 'Bewahre ihn getrennt von der Archivdatei auf. Ohne ihn lässt sich das Archiv nicht öffnen.';
+  String get serverArchiveKeyWarn =>
+      'Bewahre ihn getrennt von der Archivdatei auf. Ohne ihn lässt sich das Archiv nicht öffnen.';
 
   @override
   String get serverRestoreRow => 'Hast du ein Archiv von einem anderen Server?';
 
   @override
-  String get serverRestoreRowBody => 'Bringe alle und alles auf diesen Server, statt leer zu beginnen.';
+  String get serverRestoreRowBody =>
+      'Bringe alle und alles auf diesen Server, statt leer zu beginnen.';
 
   @override
   String get serverRestoreButton => 'Wiederherstellen';
@@ -7860,7 +7868,8 @@ class LDe extends L {
   String get serverRestoreTitle => 'Aus einem Archiv wiederherstellen';
 
   @override
-  String get serverRestoreBody => 'Dieser Server ist neu und leer, es wird also nichts ersetzt. Wähle die Archivdatei und gib den Schlüssel ein, der beim Speichern angezeigt wurde.';
+  String get serverRestoreBody =>
+      'Dieser Server ist neu und leer, es wird also nichts ersetzt. Wähle die Archivdatei und gib den Schlüssel ein, der beim Speichern angezeigt wurde.';
 
   @override
   String get serverRestoreChoose => 'Archiv wählen';
@@ -7869,7 +7878,8 @@ class LDe extends L {
   String get serverRestoreKey => 'Archivschlüssel';
 
   @override
-  String get serverRestoreWorking => 'Wird wiederhergestellt. Lass dieses Fenster geöffnet.';
+  String get serverRestoreWorking =>
+      'Wird wiederhergestellt. Lass dieses Fenster geöffnet.';
 
   @override
   String serverRestoreDone(String name) {
@@ -7880,16 +7890,19 @@ class LDe extends L {
   String get serverArchiveErrKey => 'Dieser Schlüssel öffnet das Archiv nicht.';
 
   @override
-  String get serverArchiveErrDamaged => 'Dieses Archiv ist beschädigt oder stammt von einem neueren Openote. Aktualisiere diesen Server und versuche es erneut.';
+  String get serverArchiveErrDamaged =>
+      'Dieses Archiv ist beschädigt oder stammt von einem neueren Openote. Aktualisiere diesen Server und versuche es erneut.';
 
   @override
-  String get serverArchiveErrShort => 'Dieses Archiv endet zu früh. Wähle die ganze Datei.';
+  String get serverArchiveErrShort =>
+      'Dieses Archiv endet zu früh. Wähle die ganze Datei.';
 
   @override
   String get serverBackupRestoreTitle => 'Sicherung wiederherstellen';
 
   @override
-  String get serverBackupRestoreBody => 'Damit wird alles auf diesem Server durch die gewählte Sicherung ersetzt: Personen, Notizbücher und Dateien. Was sich seitdem geändert hat, fehlt auf dem Server, und die Geräte senden ihre eigenen Kopien erneut. Der jetzige Stand bleibt auf dem Datenträger des Servers erhalten und wird nicht gelöscht.';
+  String get serverBackupRestoreBody =>
+      'Damit wird alles auf diesem Server durch die gewählte Sicherung ersetzt: Personen, Notizbücher und Dateien. Was sich seitdem geändert hat, fehlt auf dem Server, und die Geräte senden ihre eigenen Kopien erneut. Der jetzige Stand bleibt auf dem Datenträger des Servers erhalten und wird nicht gelöscht.';
 
   @override
   String get serverBackupRestoreKey => 'Sicherungsschlüssel';
@@ -7900,25 +7913,31 @@ class LDe extends L {
   }
 
   @override
-  String get serverBackupRestoreStarted => 'Wird wiederhergestellt. Der Server startet gleich neu, melde dich dann bei Bedarf wieder an.';
+  String get serverBackupRestoreStarted =>
+      'Wird wiederhergestellt. Der Server startet gleich neu, melde dich dann bei Bedarf wieder an.';
 
   @override
-  String get serverBackupRestoreManual => 'Die Sicherung ist bereit. Starte den Server neu, um die Wiederherstellung abzuschließen.';
+  String get serverBackupRestoreManual =>
+      'Die Sicherung ist bereit. Starte den Server neu, um die Wiederherstellung abzuschließen.';
 
   @override
-  String get serverBackupRestoreErrName => 'Diese Sicherung kann nicht verwendet werden. Wähle eine andere.';
+  String get serverBackupRestoreErrName =>
+      'Diese Sicherung kann nicht verwendet werden. Wähle eine andere.';
 
   @override
-  String get serverBackupRestoreErrKey => 'Dieser Sicherungsschlüssel öffnet die Sicherung nicht.';
+  String get serverBackupRestoreErrKey =>
+      'Dieser Sicherungsschlüssel öffnet die Sicherung nicht.';
 
   @override
   String get serverBackupLocked => 'gesperrt';
 
   @override
-  String get serverBackupChecked => 'Nach dem Erstellen geöffnet und geprüft. Dein Sicherungsschlüssel wird hier nicht getestet.';
+  String get serverBackupChecked =>
+      'Nach dem Erstellen geöffnet und geprüft. Dein Sicherungsschlüssel wird hier nicht getestet.';
 
   @override
-  String get serverBackupCheckFailed => 'Nach dem Erstellen geöffnet, dabei wurde ein Problem gefunden. Sichere jetzt erneut.';
+  String get serverBackupCheckFailed =>
+      'Nach dem Erstellen geöffnet, dabei wurde ein Problem gefunden. Sichere jetzt erneut.';
 
   @override
   String serverUpdatesInstalling(String version) {

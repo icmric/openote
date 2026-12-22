@@ -7352,7 +7352,7 @@ class LZh extends L {
       locale: localeName,
       other: '保留最近 $keep 晚',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7375,7 +7375,8 @@ class LZh extends L {
   String get serverBackupKeyTitle => '保存你的备份密钥';
 
   @override
-  String get serverBackupKeyBody => '备份用此密钥加密，因此复制出去的备份文件夹无法单独读取。恢复时需要它。Openote 无法再次显示。';
+  String get serverBackupKeyBody =>
+      '备份用此密钥加密，因此复制出去的备份文件夹无法单独读取。恢复时需要它。Openote 无法再次显示。';
 
   @override
   String get serverBackupKeyWarn => '请保存在此服务器以外的地方。没有它就无法恢复备份。';
@@ -7404,7 +7405,8 @@ class LZh extends L {
   String get serverArchiveHeading => '存档';
 
   @override
-  String get serverArchiveBody => '一个加密文件，包含所有人的笔记本、文件和成员。可用它设置新服务器，可在本机或 Cloudflare 上。只有在服务器丢失之前保存才有用，所以请时常保存新的存档。';
+  String get serverArchiveBody =>
+      '一个加密文件，包含所有人的笔记本、文件和成员。可用它设置新服务器，可在本机或 Cloudflare 上。只有在服务器丢失之前保存才有用，所以请时常保存新的存档。';
 
   @override
   String get serverArchiveSave => '保存存档';
@@ -7419,7 +7421,8 @@ class LZh extends L {
   String get serverArchiveKeyTitle => '保存你的存档密钥';
 
   @override
-  String get serverArchiveKeyBody => '存档用此密钥加密。拥有文件和此密钥的人可以读取其中的一切，没有密钥则无人能读。Openote 无法再次显示。';
+  String get serverArchiveKeyBody =>
+      '存档用此密钥加密。拥有文件和此密钥的人可以读取其中的一切，没有密钥则无人能读。Openote 无法再次显示。';
 
   @override
   String get serverArchiveKeyWarn => '请与存档文件分开保存。没有它就无法打开存档。';
@@ -7466,7 +7469,8 @@ class LZh extends L {
   String get serverBackupRestoreTitle => '恢复备份';
 
   @override
-  String get serverBackupRestoreBody => '这会用你选择的备份替换此服务器上的一切：成员、笔记本和文件。之后的更改会从服务器上消失，设备会重新发送各自的副本。现有内容会单独保留在服务器磁盘上，不会被删除。';
+  String get serverBackupRestoreBody =>
+      '这会用你选择的备份替换此服务器上的一切：成员、笔记本和文件。之后的更改会从服务器上消失，设备会重新发送各自的副本。现有内容会单独保留在服务器磁盘上，不会被删除。';
 
   @override
   String get serverBackupRestoreKey => '备份密钥';

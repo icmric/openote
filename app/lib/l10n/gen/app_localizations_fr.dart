@@ -7784,7 +7784,7 @@ class LFr extends L {
       other: 'Conserve les $keep dernières nuits',
       one: 'Conserve la dernière nuit',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7807,10 +7807,12 @@ class LFr extends L {
   String get serverBackupKeyTitle => 'Enregistre ta clé de sauvegarde';
 
   @override
-  String get serverBackupKeyBody => 'Les sauvegardes sont verrouillées par cette clé : un dossier de sauvegarde copié est donc illisible seul. Tu en auras besoin pour restaurer. Openote ne peut pas l’afficher de nouveau.';
+  String get serverBackupKeyBody =>
+      'Les sauvegardes sont verrouillées par cette clé : un dossier de sauvegarde copié est donc illisible seul. Tu en auras besoin pour restaurer. Openote ne peut pas l’afficher de nouveau.';
 
   @override
-  String get serverBackupKeyWarn => 'Garde-la ailleurs que sur ce serveur. Sans elle, les sauvegardes ne peuvent pas être restaurées.';
+  String get serverBackupKeyWarn =>
+      'Garde-la ailleurs que sur ce serveur. Sans elle, les sauvegardes ne peuvent pas être restaurées.';
 
   @override
   String get serverBackupKeySaved => 'J’ai enregistré la clé';
@@ -7824,7 +7826,8 @@ class LFr extends L {
   }
 
   @override
-  String get serverBackupKeyNone => 'Les sauvegardes ne sont pas encore verrouillées';
+  String get serverBackupKeyNone =>
+      'Les sauvegardes ne sont pas encore verrouillées';
 
   @override
   String get serverBackupKeyMake => 'Créer une clé';
@@ -7836,13 +7839,15 @@ class LFr extends L {
   String get serverArchiveHeading => 'Archive';
 
   @override
-  String get serverArchiveBody => 'Un fichier verrouillé avec les carnets, fichiers et personnes de tous. Il permet de configurer un nouveau serveur, ici ou sur Cloudflare. Il n’aide que si tu l’enregistres avant la perte de ce serveur : enregistres-en un nouveau de temps en temps.';
+  String get serverArchiveBody =>
+      'Un fichier verrouillé avec les carnets, fichiers et personnes de tous. Il permet de configurer un nouveau serveur, ici ou sur Cloudflare. Il n’aide que si tu l’enregistres avant la perte de ce serveur : enregistres-en un nouveau de temps en temps.';
 
   @override
   String get serverArchiveSave => 'Enregistrer une archive';
 
   @override
-  String get serverArchiveSaving => 'Enregistrement de l’archive. Garde cette fenêtre ouverte.';
+  String get serverArchiveSaving =>
+      'Enregistrement de l’archive. Garde cette fenêtre ouverte.';
 
   @override
   String get serverArchiveSaved => 'Archive enregistrée';
@@ -7851,16 +7856,19 @@ class LFr extends L {
   String get serverArchiveKeyTitle => 'Enregistre ta clé d’archive';
 
   @override
-  String get serverArchiveKeyBody => 'L’archive est verrouillée par cette clé. Quiconque a le fichier et cette clé peut tout lire, et sans la clé personne ne le peut. Openote ne peut pas l’afficher de nouveau.';
+  String get serverArchiveKeyBody =>
+      'L’archive est verrouillée par cette clé. Quiconque a le fichier et cette clé peut tout lire, et sans la clé personne ne le peut. Openote ne peut pas l’afficher de nouveau.';
 
   @override
-  String get serverArchiveKeyWarn => 'Garde-la à part du fichier d’archive. Sans elle, l’archive ne peut pas être ouverte.';
+  String get serverArchiveKeyWarn =>
+      'Garde-la à part du fichier d’archive. Sans elle, l’archive ne peut pas être ouverte.';
 
   @override
   String get serverRestoreRow => 'Tu as une archive d’un autre serveur ?';
 
   @override
-  String get serverRestoreRowBody => 'Amène tout le monde et tout sur ce serveur au lieu de repartir de zéro.';
+  String get serverRestoreRowBody =>
+      'Amène tout le monde et tout sur ce serveur au lieu de repartir de zéro.';
 
   @override
   String get serverRestoreButton => 'Restaurer';
@@ -7869,7 +7877,8 @@ class LFr extends L {
   String get serverRestoreTitle => 'Restaurer depuis une archive';
 
   @override
-  String get serverRestoreBody => 'Ce serveur est neuf et vide : rien n’est remplacé. Choisis le fichier d’archive et saisis la clé affichée lors de l’enregistrement.';
+  String get serverRestoreBody =>
+      'Ce serveur est neuf et vide : rien n’est remplacé. Choisis le fichier d’archive et saisis la clé affichée lors de l’enregistrement.';
 
   @override
   String get serverRestoreChoose => 'Choisir l’archive';
@@ -7878,7 +7887,8 @@ class LFr extends L {
   String get serverRestoreKey => 'Clé d’archive';
 
   @override
-  String get serverRestoreWorking => 'Restauration en cours. Garde cette fenêtre ouverte.';
+  String get serverRestoreWorking =>
+      'Restauration en cours. Garde cette fenêtre ouverte.';
 
   @override
   String serverRestoreDone(String name) {
@@ -7889,16 +7899,19 @@ class LFr extends L {
   String get serverArchiveErrKey => 'Cette clé n’ouvre pas cette archive.';
 
   @override
-  String get serverArchiveErrDamaged => 'Cette archive est endommagée ou vient d’une version plus récente d’Openote. Mets ce serveur à jour et réessaie.';
+  String get serverArchiveErrDamaged =>
+      'Cette archive est endommagée ou vient d’une version plus récente d’Openote. Mets ce serveur à jour et réessaie.';
 
   @override
-  String get serverArchiveErrShort => 'Cette archive s’arrête trop tôt. Choisis le fichier complet.';
+  String get serverArchiveErrShort =>
+      'Cette archive s’arrête trop tôt. Choisis le fichier complet.';
 
   @override
   String get serverBackupRestoreTitle => 'Restaurer une sauvegarde';
 
   @override
-  String get serverBackupRestoreBody => 'Cela remplace tout sur ce serveur par la sauvegarde choisie : personnes, carnets et fichiers. Ce qui a changé depuis disparaît du serveur, et les appareils renvoient leurs propres copies. Ce qui s’y trouve maintenant est conservé à part sur le disque du serveur, pas supprimé.';
+  String get serverBackupRestoreBody =>
+      'Cela remplace tout sur ce serveur par la sauvegarde choisie : personnes, carnets et fichiers. Ce qui a changé depuis disparaît du serveur, et les appareils renvoient leurs propres copies. Ce qui s’y trouve maintenant est conservé à part sur le disque du serveur, pas supprimé.';
 
   @override
   String get serverBackupRestoreKey => 'Clé de sauvegarde';
@@ -7909,25 +7922,31 @@ class LFr extends L {
   }
 
   @override
-  String get serverBackupRestoreStarted => 'Restauration en cours. Le serveur redémarre dans un instant, puis reconnecte-toi si besoin.';
+  String get serverBackupRestoreStarted =>
+      'Restauration en cours. Le serveur redémarre dans un instant, puis reconnecte-toi si besoin.';
 
   @override
-  String get serverBackupRestoreManual => 'La sauvegarde est prête. Redémarre le serveur pour terminer la restauration.';
+  String get serverBackupRestoreManual =>
+      'La sauvegarde est prête. Redémarre le serveur pour terminer la restauration.';
 
   @override
-  String get serverBackupRestoreErrName => 'Cette sauvegarde est inutilisable. Choisis-en une autre.';
+  String get serverBackupRestoreErrName =>
+      'Cette sauvegarde est inutilisable. Choisis-en une autre.';
 
   @override
-  String get serverBackupRestoreErrKey => 'Cette clé n’ouvre pas cette sauvegarde.';
+  String get serverBackupRestoreErrKey =>
+      'Cette clé n’ouvre pas cette sauvegarde.';
 
   @override
   String get serverBackupLocked => 'verrouillée';
 
   @override
-  String get serverBackupChecked => 'Ouverte et vérifiée après sa création. Ta clé de sauvegarde n’est pas testée ici.';
+  String get serverBackupChecked =>
+      'Ouverte et vérifiée après sa création. Ta clé de sauvegarde n’est pas testée ici.';
 
   @override
-  String get serverBackupCheckFailed => 'Ouverte après sa création, un problème a été trouvé. Refais une sauvegarde maintenant.';
+  String get serverBackupCheckFailed =>
+      'Ouverte après sa création, un problème a été trouvé. Refais une sauvegarde maintenant.';
 
   @override
   String serverUpdatesInstalling(String version) {

@@ -7744,7 +7744,7 @@ class LPt extends L {
       other: 'Guarda as últimas $keep noites',
       one: 'Guarda a última noite',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7767,10 +7767,12 @@ class LPt extends L {
   String get serverBackupKeyTitle => 'Guarde a chave das cópias';
 
   @override
-  String get serverBackupKeyBody => 'As cópias ficam bloqueadas com esta chave, por isso uma pasta de cópias copiada não é legível sozinha. Vai precisar dela para restaurar. O Openote não a pode mostrar outra vez.';
+  String get serverBackupKeyBody =>
+      'As cópias ficam bloqueadas com esta chave, por isso uma pasta de cópias copiada não é legível sozinha. Vai precisar dela para restaurar. O Openote não a pode mostrar outra vez.';
 
   @override
-  String get serverBackupKeyWarn => 'Guarde-a num local que não seja este servidor. Sem ela, as cópias não podem ser restauradas.';
+  String get serverBackupKeyWarn =>
+      'Guarde-a num local que não seja este servidor. Sem ela, as cópias não podem ser restauradas.';
 
   @override
   String get serverBackupKeySaved => 'Guardei a chave';
@@ -7796,13 +7798,15 @@ class LPt extends L {
   String get serverArchiveHeading => 'Arquivo';
 
   @override
-  String get serverArchiveBody => 'Um ficheiro bloqueado com os cadernos, ficheiros e pessoas de todos. Permite configurar um novo servidor, aqui ou na Cloudflare. Só ajuda se o guardar antes de perder este servidor, por isso guarde um novo de vez em quando.';
+  String get serverArchiveBody =>
+      'Um ficheiro bloqueado com os cadernos, ficheiros e pessoas de todos. Permite configurar um novo servidor, aqui ou na Cloudflare. Só ajuda se o guardar antes de perder este servidor, por isso guarde um novo de vez em quando.';
 
   @override
   String get serverArchiveSave => 'Guardar um arquivo';
 
   @override
-  String get serverArchiveSaving => 'A guardar o arquivo. Mantenha esta janela aberta.';
+  String get serverArchiveSaving =>
+      'A guardar o arquivo. Mantenha esta janela aberta.';
 
   @override
   String get serverArchiveSaved => 'Arquivo guardado';
@@ -7811,16 +7815,19 @@ class LPt extends L {
   String get serverArchiveKeyTitle => 'Guarde a chave do arquivo';
 
   @override
-  String get serverArchiveKeyBody => 'O arquivo fica bloqueado com esta chave. Quem tiver o ficheiro e esta chave pode ler tudo, e sem a chave ninguém pode. O Openote não a pode mostrar outra vez.';
+  String get serverArchiveKeyBody =>
+      'O arquivo fica bloqueado com esta chave. Quem tiver o ficheiro e esta chave pode ler tudo, e sem a chave ninguém pode. O Openote não a pode mostrar outra vez.';
 
   @override
-  String get serverArchiveKeyWarn => 'Guarde-a separada do ficheiro de arquivo. Sem ela o arquivo não pode ser aberto.';
+  String get serverArchiveKeyWarn =>
+      'Guarde-a separada do ficheiro de arquivo. Sem ela o arquivo não pode ser aberto.';
 
   @override
   String get serverRestoreRow => 'Tem um arquivo de outro servidor?';
 
   @override
-  String get serverRestoreRowBody => 'Traga todos e tudo para este servidor em vez de começar vazio.';
+  String get serverRestoreRowBody =>
+      'Traga todos e tudo para este servidor em vez de começar vazio.';
 
   @override
   String get serverRestoreButton => 'Restaurar';
@@ -7829,7 +7836,8 @@ class LPt extends L {
   String get serverRestoreTitle => 'Restaurar a partir de um arquivo';
 
   @override
-  String get serverRestoreBody => 'Este servidor é novo e está vazio, por isso nada é substituído. Escolha o ficheiro de arquivo e escreva a chave mostrada ao guardar.';
+  String get serverRestoreBody =>
+      'Este servidor é novo e está vazio, por isso nada é substituído. Escolha o ficheiro de arquivo e escreva a chave mostrada ao guardar.';
 
   @override
   String get serverRestoreChoose => 'Escolher arquivo';
@@ -7838,7 +7846,8 @@ class LPt extends L {
   String get serverRestoreKey => 'Chave do arquivo';
 
   @override
-  String get serverRestoreWorking => 'A restaurar. Mantenha esta janela aberta.';
+  String get serverRestoreWorking =>
+      'A restaurar. Mantenha esta janela aberta.';
 
   @override
   String serverRestoreDone(String name) {
@@ -7849,16 +7858,19 @@ class LPt extends L {
   String get serverArchiveErrKey => 'Essa chave não abre este arquivo.';
 
   @override
-  String get serverArchiveErrDamaged => 'Este arquivo está danificado ou é de um Openote mais recente. Atualize este servidor e tente de novo.';
+  String get serverArchiveErrDamaged =>
+      'Este arquivo está danificado ou é de um Openote mais recente. Atualize este servidor e tente de novo.';
 
   @override
-  String get serverArchiveErrShort => 'Este arquivo termina cedo demais. Escolha o ficheiro completo.';
+  String get serverArchiveErrShort =>
+      'Este arquivo termina cedo demais. Escolha o ficheiro completo.';
 
   @override
   String get serverBackupRestoreTitle => 'Restaurar uma cópia';
 
   @override
-  String get serverBackupRestoreBody => 'Isto substitui tudo neste servidor pela cópia escolhida: pessoas, cadernos e ficheiros. O que mudou desde então desaparece do servidor, e os dispositivos enviam de novo as suas cópias. O que existe agora fica guardado à parte no disco do servidor, não é apagado.';
+  String get serverBackupRestoreBody =>
+      'Isto substitui tudo neste servidor pela cópia escolhida: pessoas, cadernos e ficheiros. O que mudou desde então desaparece do servidor, e os dispositivos enviam de novo as suas cópias. O que existe agora fica guardado à parte no disco do servidor, não é apagado.';
 
   @override
   String get serverBackupRestoreKey => 'Chave das cópias';
@@ -7869,13 +7881,16 @@ class LPt extends L {
   }
 
   @override
-  String get serverBackupRestoreStarted => 'A restaurar. O servidor reinicia dentro de momentos; inicie sessão de novo se for pedido.';
+  String get serverBackupRestoreStarted =>
+      'A restaurar. O servidor reinicia dentro de momentos; inicie sessão de novo se for pedido.';
 
   @override
-  String get serverBackupRestoreManual => 'A cópia está pronta. Reinicie o servidor para concluir a restauração.';
+  String get serverBackupRestoreManual =>
+      'A cópia está pronta. Reinicie o servidor para concluir a restauração.';
 
   @override
-  String get serverBackupRestoreErrName => 'Essa cópia não pode ser usada. Escolha outra.';
+  String get serverBackupRestoreErrName =>
+      'Essa cópia não pode ser usada. Escolha outra.';
 
   @override
   String get serverBackupRestoreErrKey => 'Essa chave não abre esta cópia.';
@@ -7884,10 +7899,12 @@ class LPt extends L {
   String get serverBackupLocked => 'bloqueada';
 
   @override
-  String get serverBackupChecked => 'Aberta e verificada depois de feita. A sua chave das cópias não é testada aqui.';
+  String get serverBackupChecked =>
+      'Aberta e verificada depois de feita. A sua chave das cópias não é testada aqui.';
 
   @override
-  String get serverBackupCheckFailed => 'Aberta depois de feita, e foi encontrado um problema. Faça outra cópia agora.';
+  String get serverBackupCheckFailed =>
+      'Aberta depois de feita, e foi encontrado um problema. Faça outra cópia agora.';
 
   @override
   String serverUpdatesInstalling(String version) {

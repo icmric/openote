@@ -119,9 +119,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   }
 
   /// "22 Dec, 2:00 am" in the person's own language.
-  String _when(int ms) => DateFormat.MMMd(Localizations.localeOf(context).toString())
-      .add_jm()
-      .format(DateTime.fromMillisecondsSinceEpoch(ms));
+  String _when(int ms) =>
+      DateFormat.MMMd(Localizations.localeOf(context).toString())
+          .add_jm()
+          .format(DateTime.fromMillisecondsSinceEpoch(ms));
 
   /// The Backups part (docs/server/05 §5, board B9): only where the host keeps
   /// backups. Every line is what the server said; nothing is guessed.
@@ -129,18 +130,21 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     final b = _b;
     if (b == null || b['supported'] != true) return const [];
     final last = b['last'] as Map?;
-    final time = RegExp(r'^(\d\d):(\d\d)$').firstMatch(b['time'] as String? ?? '');
+    final time =
+        RegExp(r'^(\d\d):(\d\d)$').firstMatch(b['time'] as String? ?? '');
     final at = time == null
         ? (b['time'] as String? ?? '')
         : MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(
-            hour: int.parse(time.group(1)!), minute: int.parse(time.group(2)!)));
+            hour: int.parse(time.group(1)!),
+            minute: int.parse(time.group(2)!)));
     final worked = last?['ok'] == true;
     return [
       const SizedBox(height: 16),
       Text(l.serverBackupsHeading,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
-      Text('${l.serverBackupNightly(at)}. ${l.serverBackupKept(b['keep'] as int? ?? 14)}',
+      Text(
+          '${l.serverBackupNightly(at)}. ${l.serverBackupKept(b['keep'] as int? ?? 14)}',
           style: body),
       const SizedBox(height: 2),
       Text(
@@ -171,10 +175,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       const SizedBox(height: 2),
       Text(
           (b['key'] as Map?)?['set'] == true
-              ? l.serverBackupKeySet(DateFormat.yMMMd(
-                      Localizations.localeOf(context).toString())
-                  .format(DateTime.fromMillisecondsSinceEpoch(
-                      (b['key'] as Map)['at'] as int? ?? 0)))
+              ? l.serverBackupKeySet(
+                  DateFormat.yMMMd(Localizations.localeOf(context).toString())
+                      .format(DateTime.fromMillisecondsSinceEpoch(
+                          (b['key'] as Map)['at'] as int? ?? 0)))
               : l.serverBackupKeyNone,
           style: body),
       const SizedBox(height: 8),
@@ -189,7 +193,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                 ? null
                 : () async {
                     setState(() => _busy = true);
-                    await _askBackups(() => widget.call('POST', '/api/v1/org/backups/now'));
+                    await _askBackups(
+                        () => widget.call('POST', '/api/v1/org/backups/now'));
                     if (mounted) setState(() => _busy = false);
                   },
             child: Text(l.serverBackupNow)),
@@ -262,8 +267,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     try {
       await saveArchive(call: widget.call, key: key, out: File(loc.path));
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showToast(SnackBar(content: Text(L.of(context).serverArchiveSaved)));
+        ScaffoldMessenger.of(context).showToast(
+            SnackBar(content: Text(L.of(context).serverArchiveSaved)));
       }
     } on ServerProblem catch (e) {
       if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
@@ -286,7 +291,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     setState(() => _busy = true);
     String? key;
     try {
-      key = (await widget.call('POST', '/api/v1/org/backups/key'))['key'] as String?;
+      key = (await widget.call('POST', '/api/v1/org/backups/key'))['key']
+          as String?;
     } on ServerProblem catch (e) {
       if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
     }
@@ -424,7 +430,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       title: Text(l.serverUpdatesTitle),
       content: SizedBox(
         width: 440,
-        child: Column(
+        child: SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -502,7 +509,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                       fontSize: 12, height: 1.4, color: OnoteColors.danger)),
             ],
           ],
-        ),
+        )),
       ),
       actions: [
         if (canInstall) ...[
@@ -580,8 +587,8 @@ class _BackupKeyDialogState extends State<_BackupKeyDialog> {
             const SizedBox(height: 10),
             Center(
               child: OutlinedButton.icon(
-                  onPressed: () => Clipboard.setData(
-                      ClipboardData(text: widget.backupKey)),
+                  onPressed: () =>
+                      Clipboard.setData(ClipboardData(text: widget.backupKey)),
                   icon: const Icon(Icons.copy, size: OnoteIcon.sm),
                   label: Text(l.commonCopy)),
             ),
@@ -722,8 +729,7 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
                         autocorrect: false,
                         style: OnoteType.mono.copyWith(fontSize: 13),
                         decoration: InputDecoration(
-                            isDense: true,
-                            labelText: l.serverBackupRestoreKey),
+                            isDense: true, labelText: l.serverBackupRestoreKey),
                         onChanged: (_) => setState(() {}),
                       ),
                     ],
@@ -733,8 +739,7 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
                       enabled: !_busy,
                       decoration: InputDecoration(
                           isDense: true,
-                          labelText:
-                              l.serverBackupRestoreType(widget.orgName)),
+                          labelText: l.serverBackupRestoreType(widget.orgName)),
                       onChanged: (_) => setState(() {}),
                     ),
                     if (_error != null) ...[
