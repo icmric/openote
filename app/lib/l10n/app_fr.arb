@@ -1403,6 +1403,7 @@
   "kmMarkdownLadders": "Code / indice, puis barré / exposant / italique, puis gras / équation",
   "kmSubSuper": "Indice / exposant (H₂O, x²)",
   "kmColour": "Colorer la sélection. Encore pour retirer",
+  "kmCase": "Sélection en MAJUSCULES. Encore pour minuscules",
   "kmTagLine": "Étiqueter la ligne : {tags}",
   "kmPaste": "Coller",
   "kmUnicode": "Basculer entre un caractère et son code U+",

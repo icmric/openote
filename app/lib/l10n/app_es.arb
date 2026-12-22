@@ -1403,6 +1403,7 @@
   "kmMarkdownLadders": "Código / subíndice, luego tachado / superíndice / cursiva, luego negrita / ecuación",
   "kmSubSuper": "Subíndice / superíndice (H₂O, x²)",
   "kmColour": "Colorear la selección. Otra vez para quitar",
+  "kmCase": "Selección a MAYÚSCULAS. Otra vez para minúsculas",
   "kmTagLine": "Etiquetar la línea: {tags}",
   "kmPaste": "Pegar",
   "kmUnicode": "Cambiar entre un carácter y su código U+",

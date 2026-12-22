@@ -79,7 +79,16 @@ export async function supervise(data: string, image: string): Promise<void> {
     try {
       c = choose(data, image);
       const s = readState(data);
-      if (c.trial && s.tries === 1 && s.trial) stdoutLog.event('update.backup', { to: backUp(data, s.trial) });
+      if (c.trial && s.tries === 1 && s.trial) {
+        try {
+          stdoutLog.event('update.backup', { to: backUp(data, s.trial) });
+        } catch (e) {
+          // No copy, no update: the new build must never open the databases without one to go back to.
+          stdoutLog.event('update.backup-failed', { error: String(e) });
+          writeState(data, { current: s.current, trial: null, tries: 0 });
+          throw e;
+        }
+      }
     } catch (e) {
       // Nothing about a kept build may stop the image's own from running.
       stdoutLog.event('update.supervisor-error', { error: String(e) });

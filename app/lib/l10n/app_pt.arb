@@ -1403,6 +1403,7 @@
   "kmMarkdownLadders": "Código / subscrito, depois tachado / sobrescrito / itálico, depois negrito / equação",
   "kmSubSuper": "Subscrito / sobrescrito (H₂O, x²)",
   "kmColour": "Colorir a seleção. De novo para remover",
+  "kmCase": "Seleção em MAIÚSCULAS. De novo para minúsculas",
   "kmTagLine": "Marcar a linha: {tags}",
   "kmPaste": "Colar",
   "kmUnicode": "Trocar um caractere pelo código U+",

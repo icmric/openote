@@ -8525,6 +8525,12 @@ abstract class L {
   /// **'Colour the selection. Again to remove'**
   String get kmColour;
 
+  /// Keyboard shortcuts list: what the keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Selection to UPPERCASE. Again for lowercase'**
+  String get kmCase;
+
   /// Keyboard shortcuts list: what the keys do. {tags} is the five tag names, in order.
   ///
   /// In en, this message translates to:

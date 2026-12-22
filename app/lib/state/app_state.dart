@@ -61,6 +61,7 @@ import '../sync/materializer.dart';
 import '../sync/earlier_versions.dart';
 import '../sync/git_sync.dart';
 import '../editor/inline_table.dart' show tableColumnWidths;
+import '../editor/case_toggle.dart' show changeCase, wordAt;
 import '../editor/list_editing.dart';
 import '../core/pen_buttons.dart';
 import '../markdown/md_syntax.dart';
@@ -1836,6 +1837,11 @@ class AppState extends ChangeNotifier
   /// that is not on a server.
   ServerLinkState? serverLinkState(String nb) =>
       isServerNotebook(nb) ? _serverBridgeFor(nb)?.linkState : null;
+
+  /// Whether server notebook [nb] was closed with changes the server does
+  /// not hold yet (so its dot must not say synced).
+  bool serverUnsent(String nb) =>
+      isServerNotebook(nb) && (_serverBridgeFor(nb)?.unsentAtStop ?? false);
 
   /// Why sending (or the connection) stopped for server notebook [nb].
   ServerProblemKind? serverProblem(String nb) =>
@@ -9392,6 +9398,35 @@ class AppState extends ChangeNotifier
         remember: false);
   }
 
+  /// **Ctrl+Shift+U — the selection to UPPERCASE, and back to lowercase.**
+  ///
+  /// Uppercase when any letter is lowercase, lowercase when all of it already
+  /// is uppercase, so one chord walks the text round (see [changeCase]). With
+  /// nothing selected it acts on the word the caret is in or against, and
+  /// the caret stays where it was. Link addresses, equations, code and
+  /// colour codes are not words and are left as they are.
+  void toggleCase() {
+    final ae = activeEditor;
+    if (ae == null || !_writesMarkdown(ae.block)) return;
+    final c = ae.controller;
+    final sel = c.selection;
+    if (!sel.isValid) return;
+    final t = c.text;
+    var s = math.min(sel.baseOffset, sel.extentOffset);
+    var e = math.max(sel.baseOffset, sel.extentOffset);
+    if (s == e) {
+      final w = wordAt(t, s);
+      if (w == null) return;
+      (s, e) = w;
+    }
+    final r = changeCase(t, s, e);
+    if (r == null) return;
+    pushUndo();
+    c.value = c.value.copyWith(text: r.text, selection: sel);
+    _commitActiveEditor();
+    notifyListeners();
+  }
+
   // ── Text-box font family (box-level) ───────────────────────────────────
 
   void setActiveBlockFont(String font) {
@@ -11910,10 +11945,32 @@ class AppState extends ChangeNotifier
   ({int sections, int pages}) notebookCounts(String id) =>
       _repo.notebookCounts(id);
 
+  /// Set by [deleteNotebook] when it said no because a server notebook has
+  /// changes the server does not hold yet (not because it is the last one).
+  bool deleteWasUnsent = false;
+
   /// Soft-delete a notebook to the recycle bin. Refuses the last one (there's
   /// always somewhere to be). Returns false if it couldn't (only notebook).
   Future<bool> deleteNotebook(String id) async {
+    deleteWasUnsent = false;
     if (_repo.notebooks.length <= 1) return false;
+    // A server notebook goes to the bin only once the server holds every
+    // change made here: the bin empties after 30 days, and then this device's
+    // copy is the only one of anything unsent. Same check as Remove from this
+    // device.
+    if (isServerNotebook(id)) {
+      await warmRecorder(id);
+      await settleBackgroundWork();
+      if (id == notebookId) {
+        await flushSave();
+        await settleBackgroundWork();
+      }
+      final bridge = _serverBridgeFor(id);
+      if (bridge == null || !await bridge.everythingSent()) {
+        deleteWasUnsent = true;
+        return false;
+      }
+    }
     await _leaveOpenPage();
     // **Away from it first, then into the bin.** The other way round left a
     // moment, while the bin was being written, in which the open notebook was

@@ -3065,7 +3065,11 @@ Future<void> moveNotebookToBin(
   }
   final wasOpen = nb.id == app.notebookId;
   if (!await app.deleteNotebook(nb.id)) {
-    messenger.showToast(SnackBar(content: Text(l.nbdOnlyNotebook)));
+    messenger.showToast(SnackBar(
+        content: Text(app.deleteWasUnsent
+            ? l.nbdRefuseUnsentServer(
+                app.serverOrgName(nb.id) ?? l.serverHeading)
+            : l.nbdOnlyNotebook)));
     return;
   }
   // After the switch, which would otherwise clear it: Ctrl+Z brings it back.

@@ -157,6 +157,14 @@ not hold a separate copy.
 - The school's own backup copies `/data/backups/` off the machine. The guide says this is the step
   that matters.
 
+**Built so far (22 Dec 2026):** the nightly copy of every database, the files, the secrets and the
+alarms index into `/data/backups/nightly-<date>-<time>/`, kept `OPENOTE_BACKUP_KEEP` (14) nights,
+at `OPENOTE_BACKUP_TIME` (02:00, `off` to stop); `last.json` says how the last try went; and
+`openote-server restore <name>` (server stopped) puts one back, moves what was there to
+`backups/replaced-<time>`, and gives every notebook a new epoch. `openote-server backup` makes one now.
+Not built yet: encrypting the backups with a key shown once, the Organisation window's backup line,
+and reading the time and number kept from the organisation's settings.
+
 **Restoring is safe because every device has its own copy.** A restored server is behind the devices.
 Each restore (and each fresh import, §8) gives the server a new **epoch** id; an app that meets a new
 epoch (03 §5.1 `welcome.epoch`) whose `lastPos` is below its own `have`:

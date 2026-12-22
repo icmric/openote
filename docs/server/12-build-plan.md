@@ -195,7 +195,7 @@ Written before step 2's code, from spec 15 §3 to §5, 03 §13, 04 §1 and §5, 
     and a new recovery code, shown once; rate-limited like code lookups; audited.
 
 **Rate limits** (10 §3.4): a `rate_limit` table in the Org actor keyed by purpose and client address:
-code lookups and recovery tries, 20 wrong a hour per address, then refused for the hour. The host
+code lookups and recovery tries, 10 wrong an hour per address, and 200 across the server, then refused for the hour. The host
 gives the client address (Cloudflare: `CF-Connecting-IP`; Docker: the proxy header when
 `OPENOTE_TRUST_PROXY`).
 

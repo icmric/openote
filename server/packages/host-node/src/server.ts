@@ -8,7 +8,7 @@ import { handleFront, type ActorHost, type Log, type Secrets, type Updater } fro
 import { LocalActors } from './actors.js';
 import { PEER_HEADER, listenLocal, passUpgrade, serveActors, type Role } from './cluster.js';
 import { FolderBlobs } from './blobs.js';
-import { clientAddress, plainRefusal, refuseUpgrade, sendResponse, toRequest, type PeerRule } from './http.js';
+import { clientAddress, plainRefusal, refuseUpgrade, SERVED_METHODS, sendResponse, toRequest, type PeerRule } from './http.js';
 import { UPGRADED, Upgrades } from './live.js';
 import { secretsFile } from './paths.js';
 
@@ -116,6 +116,10 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
 
   const server = http.createServer({ requestTimeout: 15 * 60_000, headersTimeout: 30_000, keepAliveTimeout: 65_000 }, (req, res) => {
     void (async () => {
+      if (!SERVED_METHODS.has(req.method ?? 'GET')) {
+        res.writeHead(405, { Allow: [...SERVED_METHODS].join(', ') }).end();
+        return;
+      }
       const r = toRequest(req, origin, drop);
       if (!r) {
         res.writeHead(400).end();

@@ -5280,6 +5280,9 @@ class LZh extends L {
   String get kmColour => '为选中内容着色。再按一次移除';
 
   @override
+  String get kmCase => '选中内容转为大写。再按一次转为小写';
+
+  @override
   String kmTagLine(String tags) {
     return '标记这一行：$tags';
   }
