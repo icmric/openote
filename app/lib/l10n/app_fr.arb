@@ -1404,6 +1404,7 @@
   "kmSubSuper": "Indice / exposant (H₂O, x²)",
   "kmColour": "Colorer la sélection. Encore pour retirer",
   "kmCase": "Sélection en MAJUSCULES. Encore pour minuscules",
+  "menuChangeCase": "Majuscules/minuscules",
   "kmTagLine": "Étiqueter la ligne : {tags}",
   "kmPaste": "Coller",
   "kmUnicode": "Basculer entre un caractère et son code U+",

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'case_toggle.dart' show changeCase;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 
@@ -2129,7 +2130,13 @@ class _LiveMarkdownSession extends OnoteEditSession {
         // produce are one object with two contents — see
         // [onoteTextContextMenu].
         return onoteTextContextMenu(
-            context, editable, [...picture, ...link, ...extra, ...items],
+            context, editable, [
+          ...picture,
+          ...link,
+          ...extra,
+          ...items,
+          ..._caseMenuItems(context, editable),
+        ],
             suggestions: _suggestionItems);
       },
       onChanged: (v) {
@@ -2408,6 +2415,28 @@ class _LiveMarkdownSession extends OnoteEditSession {
       }
     }
     return const [];
+  }
+
+  /// **"Change case"** for selected text: the same change as Ctrl+Shift+U
+  /// (see `changeCase`), for anyone who looks in the menu first. Only with
+  /// a selection; the shortcut also takes the word at the caret.
+  List<ContextMenuButtonItem> _caseMenuItems(
+      BuildContext context, EditableTextState editable) {
+    final sel = controller.selection;
+    if (!sel.isValid || sel.isCollapsed) return const [];
+    final edit = changeCase(controller.text, sel.start, sel.end);
+    if (edit == null) return const [];
+    return [
+      ContextMenuButtonItem(
+        label: L.of(context).menuChangeCase,
+        onPressed: () {
+          controller.value = controller.value
+              .copyWith(text: edit.text, composing: TextRange.empty);
+          onChanged(edit.text);
+          editable.hideToolbar();
+        },
+      ),
+    ];
   }
 
   /// Convert the code point at the caret (or the selection) in place. Returns

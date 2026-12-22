@@ -5590,6 +5590,9 @@ class LFr extends L {
   String get kmCase => 'Sélection en MAJUSCULES. Encore pour minuscules';
 
   @override
+  String get menuChangeCase => 'Majuscules/minuscules';
+
+  @override
   String kmTagLine(String tags) {
     return 'Étiqueter la ligne : $tags';
   }

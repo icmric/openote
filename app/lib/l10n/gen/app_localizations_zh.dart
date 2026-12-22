@@ -5283,6 +5283,9 @@ class LZh extends L {
   String get kmCase => '选中内容转为大写。再按一次转为小写';
 
   @override
+  String get menuChangeCase => '切换大小写';
+
+  @override
   String kmTagLine(String tags) {
     return '标记这一行：$tags';
   }

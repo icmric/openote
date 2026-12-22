@@ -7372,6 +7372,10 @@
   "@kmCase": {
     "description": "Keyboard shortcuts list: what the keys do."
   },
+  "menuChangeCase": "Change case",
+  "@menuChangeCase": {
+    "description": "Text right-click menu, with text selected: uppercase it, or lowercase it when it is already uppercase."
+  },
   "kmTagLine": "Tag the line: {tags}",
   "@kmTagLine": {
     "description": "Keyboard shortcuts list: what the keys do. {tags} is the five tag names, in order.",

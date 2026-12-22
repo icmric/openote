@@ -5527,6 +5527,9 @@ class LEn extends L {
   String get kmCase => 'Selection to UPPERCASE. Again for lowercase';
 
   @override
+  String get menuChangeCase => 'Change case';
+
+  @override
   String kmTagLine(String tags) {
     return 'Tag the line: $tags';
   }

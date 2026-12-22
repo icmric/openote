@@ -5583,6 +5583,9 @@ class LIt extends L {
   String get kmCase => 'Selezione in MAIUSCOLO. Di nuovo per minuscolo';
 
   @override
+  String get menuChangeCase => 'Maiuscole/minuscole';
+
+  @override
   String kmTagLine(String tags) {
     return 'Etichetta la riga: $tags';
   }

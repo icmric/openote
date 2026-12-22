@@ -5570,6 +5570,9 @@ class LEs extends L {
   String get kmCase => 'Selección a MAYÚSCULAS. Otra vez para minúsculas';
 
   @override
+  String get menuChangeCase => 'Mayúsculas/minúsculas';
+
+  @override
   String kmTagLine(String tags) {
     return 'Etiquetar la línea: $tags';
   }

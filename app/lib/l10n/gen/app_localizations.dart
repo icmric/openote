@@ -8531,6 +8531,12 @@ abstract class L {
   /// **'Selection to UPPERCASE. Again for lowercase'**
   String get kmCase;
 
+  /// Text right-click menu, with text selected: uppercase it, or lowercase it when it is already uppercase.
+  ///
+  /// In en, this message translates to:
+  /// **'Change case'**
+  String get menuChangeCase;
+
   /// Keyboard shortcuts list: what the keys do. {tags} is the five tag names, in order.
   ///
   /// In en, this message translates to:
