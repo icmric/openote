@@ -7748,6 +7748,70 @@ class LIt extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Backup';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Ogni notte alle $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Conserva le ultime $keep notti',
+      one: 'Conserva l’ultima notte',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Ultimo backup riuscito: $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'L’ultimo backup non è terminato ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'Non è ancora stato eseguito alcun backup';
+
+  @override
+  String get serverBackupNow => 'Esegui backup ora';
+
+  @override
+  String get serverBackupKeyTitle => 'Salva la chiave dei backup';
+
+  @override
+  String get serverBackupKeyBody => 'I backup sono bloccati con questa chiave, quindi una cartella di backup copiata non è leggibile da sola. Ti servirà per ripristinare. Openote non può mostrarla di nuovo.';
+
+  @override
+  String get serverBackupKeyWarn => 'Conservala in un posto diverso da questo server. Senza, i backup non si possono ripristinare.';
+
+  @override
+  String get serverBackupKeySaved => 'Ho salvato la chiave';
+
+  @override
+  String get serverBackupKeyRow => 'Chiave dei backup';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Creata il $date. Necessaria per ripristinare';
+  }
+
+  @override
+  String get serverBackupKeyNone => 'I backup non sono ancora bloccati';
+
+  @override
+  String get serverBackupKeyMake => 'Crea una chiave';
+
+  @override
+  String get serverBackupKeyNew => 'Crea una nuova chiave';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installazione della versione $version. I blocchi appunti si riconnettono da soli al termine.';
   }

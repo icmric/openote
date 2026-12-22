@@ -7761,6 +7761,70 @@ class LDe extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Sicherungen';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Jede Nacht um $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Behält die letzten $keep Nächte',
+      one: 'Behält die letzte Nacht',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Letzte Sicherung erfolgreich: $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'Die letzte Sicherung wurde nicht abgeschlossen ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'Es wurde noch keine Sicherung erstellt';
+
+  @override
+  String get serverBackupNow => 'Jetzt sichern';
+
+  @override
+  String get serverBackupKeyTitle => 'Sicherungsschlüssel speichern';
+
+  @override
+  String get serverBackupKeyBody => 'Sicherungen sind mit diesem Schlüssel gesperrt, ein kopierter Sicherungsordner ist daher allein nicht lesbar. Du brauchst ihn zum Wiederherstellen. Openote kann ihn nicht erneut anzeigen.';
+
+  @override
+  String get serverBackupKeyWarn => 'Bewahre ihn nicht nur auf diesem Server auf. Ohne ihn lassen sich Sicherungen nicht wiederherstellen.';
+
+  @override
+  String get serverBackupKeySaved => 'Ich habe den Schlüssel gespeichert';
+
+  @override
+  String get serverBackupKeyRow => 'Sicherungsschlüssel';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Erstellt am $date. Zum Wiederherstellen nötig';
+  }
+
+  @override
+  String get serverBackupKeyNone => 'Sicherungen sind noch nicht gesperrt';
+
+  @override
+  String get serverBackupKeyMake => 'Schlüssel erstellen';
+
+  @override
+  String get serverBackupKeyNew => 'Neuen Schlüssel erstellen';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
   }

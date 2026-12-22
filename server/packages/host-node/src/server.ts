@@ -4,10 +4,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
-import { handleFront, type ActorHost, type Log, type Secrets, type Updater } from '@openote/core';
+import { handleFront, type ActorHost, type Log, type Secrets, type Updater, type Backups } from '@openote/core';
 import { LocalActors } from './actors.js';
 import { PEER_HEADER, listenLocal, passUpgrade, serveActors, type Role } from './cluster.js';
 import { FolderBlobs } from './blobs.js';
+import { setDurability } from './sql.js';
 import { clientAddress, plainRefusal, refuseUpgrade, SERVED_METHODS, sendResponse, toRequest, type PeerRule } from './http.js';
 import { UPGRADED, Upgrades } from './live.js';
 import { secretsFile } from './paths.js';
@@ -30,6 +31,7 @@ export interface NodeOptions {
   env?: Record<string, string | undefined>;
   /** How the server installs its own update (the process that holds the organisation). */
   updater?: Updater;
+  backups?: Backups;
 }
 
 export interface RunningNode {
@@ -82,6 +84,7 @@ export function defaultMaxOpen(memory = os.totalmem()): number {
 }
 
 export async function startNode(o: NodeOptions): Promise<RunningNode> {
+  setDurability(o.env?.OPENOTE_DURABILITY);
   const log = o.log ?? stdoutLog;
   fs.mkdirSync(o.data, { recursive: true, mode: 0o700 });
   const keys = loadSecrets(o.data, o.env ?? {});
@@ -103,6 +106,7 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
     route: () => routed,
     maxOpenNotebooks: o.maxOpenNotebooks ?? defaultMaxOpen(),
     ...(o.updater ? { updater: o.updater } : {}),
+    ...(o.backups ? { backups: o.backups } : {}),
   });
   routed = {
     call: (kind, id, request) => (owns(kind, id) || !role ? actors.call(kind, id, request) : role.remote(kind, id, request)),

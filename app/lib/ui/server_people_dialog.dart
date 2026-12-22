@@ -202,9 +202,11 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     final mine = x['mine'] == true;
     return _row(
         // The confirm window's question, as a statement.
-        (x['role'] == 'admin'
-                ? l.serverMakeAdminTitle(name)
-                : l.serverUnmakeAdminTitle(name))
+        (x['role'] == 'suspend'
+                ? l.serverSuspendTitle(name)
+                : x['role'] == 'admin'
+                    ? l.serverMakeAdminTitle(name)
+                    : l.serverUnmakeAdminTitle(name))
             .replaceAll(RegExp(r'[?？]$'), ''),
         l.serverProposalBy(x['by'] as String? ?? ''),
         [
@@ -253,11 +255,18 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
           danger: true);
       if (!ok || !mounted) return;
     }
-    await _act(
-        p['id'] as String,
-        () => widget.call('POST',
-            '/api/v1/org/people/${p['id']}/${suspended ? 'resume' : 'suspend'}',
-            body: const {}));
+    var waiting = false;
+    await _act(p['id'] as String, () async {
+      final got = await widget.call('POST',
+          '/api/v1/org/people/${p['id']}/${suspended ? 'resume' : 'suspend'}',
+          body: const {});
+      // Suspending an admin waits for another admin when there are two or more.
+      waiting = got['proposal'] != null;
+    });
+    if (waiting && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showToast(SnackBar(content: Text(l.serverProposalSent)));
+    }
   }
 
   Future<void> _newStaffCode() => _act(

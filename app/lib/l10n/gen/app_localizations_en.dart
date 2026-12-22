@@ -7668,6 +7668,70 @@ class LEn extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Backups';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Every night at $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Keeps the last $keep nights',
+      one: 'Keeps the last night',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Last backup worked: $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'The last backup didn’t finish ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'No backup has run yet';
+
+  @override
+  String get serverBackupNow => 'Back up now';
+
+  @override
+  String get serverBackupKeyTitle => 'Save your backup key';
+
+  @override
+  String get serverBackupKeyBody => 'Backups are locked with this key, so a copied backup folder is unreadable on its own. You will need it to restore. Openote can’t show it again.';
+
+  @override
+  String get serverBackupKeyWarn => 'Keep it somewhere other than this server. Without it, backups can’t be restored.';
+
+  @override
+  String get serverBackupKeySaved => 'I have saved the key';
+
+  @override
+  String get serverBackupKeyRow => 'Backup key';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Made on $date. Needed to restore';
+  }
+
+  @override
+  String get serverBackupKeyNone => 'Backups aren’t locked yet';
+
+  @override
+  String get serverBackupKeyMake => 'Make a key';
+
+  @override
+  String get serverBackupKeyNew => 'Make a new key';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
   }

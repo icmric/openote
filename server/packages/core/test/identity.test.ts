@@ -445,6 +445,28 @@ describe('devices (05 §6, 04 §5)', () => {
     expect((await j(await t.signIn())).body.error).toBe('device_revoked');
   });
 
+  it('removing a device closes the codes its person made and nobody used', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const mine = await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
+    const other = await s.device();
+    s.clock.advance(1);
+    expect((await admin.req('DELETE', `/api/v1/me/devices/${admin.id}`, {})).status).toBe(200);
+    s.clock.advance(1);
+    expect((await j(await other.join(mine.body.short, 'X'))).body).toMatchObject({ error: 'code_closed' });
+  });
+
+  it('an admin reads the backup state, and sets its time and number kept', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    expect((await j(await admin.req('GET', '/api/v1/org/backups'))).body).toEqual({ supported: false });
+    expect((await admin.req('POST', '/api/v1/org/backups/key', {})).status).toBe(503);
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'backup.time': '03:30', 'backup.keep': 7 })).status).toBe(200);
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'backup.keep': 0 })).status).toBe(400);
+    const t = await joinAsTeacher(s, admin);
+    expect((await t.req('GET', '/api/v1/org/backups')).status).toBe(403);
+  });
+
   it('a device that signed itself out (Forget) joins again as if never seen, with a new key', async () => {
     const s = new TestServer();
     const { admin } = await s.setUp();
@@ -491,6 +513,31 @@ describe('devices (05 §6, 04 §5)', () => {
 });
 
 describe('a second admin agrees (10 §3.3, S-R2, S-R3, S-R4)', () => {
+  it('suspending an admin, or making a sign-in code for one, needs another admin to agree first (22 Dec)', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const t = await joinAsTeacher(s, admin, 'Second Admin');
+    // One admin: nothing to agree.
+    expect((await admin.req('PATCH', `/api/v1/org/people/${t.person!.id}`, { role: 'admin', confirm: 'Second Admin' })).status).toBe(200);
+    // Two admins: suspending waits, and nothing changes until the other agrees.
+    const asked = await j(await admin.req('POST', `/api/v1/org/people/${t.person!.id}/suspend`, {}));
+    expect(asked.status).toBe(202);
+    expect((await j(await t.req('GET', '/api/v1/me/devices'))).body.error).toBeUndefined();
+    expect((await j(await admin.req('POST', `/api/v1/org/proposals/${asked.body.proposal}/agree`, {}))).body.error).toBe('forbidden');
+    expect((await t.req('POST', `/api/v1/org/proposals/${asked.body.proposal}/agree`, {})).status).toBe(200);
+    expect((await j(await t.req('GET', '/api/v1/me/devices'))).body.error).toBe('person_suspended');
+    expect((await admin.req('POST', `/api/v1/org/people/${t.person!.id}/resume`, {})).status).toBe(200);
+    // A sign-in code for the other admin: the first ask waits; once agreed, asking again makes it, once.
+    s.clock.advance(1000);
+    const code = await j(await admin.req('POST', `/api/v1/org/people/${t.person!.id}/sign-in-code`, { confirm: 'Second Admin' }));
+    expect(code.status).toBe(202);
+    expect((await t.req('POST', `/api/v1/org/proposals/${code.body.proposal}/agree`, {})).status).toBe(200);
+    s.clock.advance(1000);
+    expect((await admin.req('POST', `/api/v1/org/people/${t.person!.id}/sign-in-code`, { confirm: 'Second Admin' })).status).toBe(201);
+    s.clock.advance(1000);
+    expect((await admin.req('POST', `/api/v1/org/people/${t.person!.id}/sign-in-code`, { confirm: 'Second Admin' })).status).toBe(202);
+  });
+
   it('a lone admin only confirms; with two admins another must agree to make or remove an admin', async () => {
     const s = new TestServer();
     const { admin } = await s.setUp();

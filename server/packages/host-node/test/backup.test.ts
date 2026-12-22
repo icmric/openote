@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { backUpNow, lastBackup, listBackups, restore, untilNext } from '../src/backup.js';
+import { backUpNow, backupSettings, backupsFor, lastBackup, listBackups, restore, untilNext } from '../src/backup.js';
 import { tempData } from './support.js';
 
 const dirs: string[] = [];
@@ -61,7 +61,7 @@ describe('backups', () => {
     const r = backUpNow(data, Date.UTC(2026, 11, 22, 2));
     db.exec("UPDATE t SET v = 'changed'");
     db.close();
-    const out = restore(data, r.name!, Date.UTC(2026, 11, 22, 9));
+    const out = restore(data, r.name!, undefined, Date.UTC(2026, 11, 22, 9));
     const back = new DatabaseSync(file);
     expect(back.prepare('SELECT v FROM t').get()).toEqual({ v: 'hello' });
     expect((back.prepare('SELECT epoch FROM meta').get() as { epoch: string }).epoch).not.toBe('old');
@@ -74,5 +74,21 @@ describe('backups', () => {
     const now = new Date(2026, 11, 22, 1, 0, 0);
     expect(untilNext('02:00', now)).toBe(3_600_000);
     expect(untilNext('00:30', now)).toBe(23.5 * 3_600_000);
+  });
+
+  it('reads the time and number kept from the organisation settings, and reports the last try', async () => {
+    const { data, db } = seed();
+    expect(backupSettings(data)).toEqual({ time: '02:00', keep: 14 });
+    const org = path.join(data, 'org', 'org.sqlite');
+    fs.mkdirSync(path.dirname(org), { recursive: true });
+    const o = new DatabaseSync(org);
+    o.exec("CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER NOT NULL); INSERT INTO setting VALUES ('backup.time', '\"03:30\"', NULL, 0), ('backup.keep', '5', NULL, 0)");
+    o.close();
+    expect(backupSettings(data)).toEqual({ time: '03:30', keep: 5 });
+    const b = backupsFor(data);
+    expect(await b.last()).toBeNull();
+    expect((await b.now()).ok).toBe(true);
+    expect((await b.last())?.ok).toBe(true);
+    db.close();
   });
 });

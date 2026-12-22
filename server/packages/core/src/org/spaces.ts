@@ -137,6 +137,13 @@ export function grantsPut(a: OrgActor, call: Call, id: string): Response {
   const owner = nb.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
   const broken = kindRuleBroken(nb, b.grants, a.setting<boolean>('personal.membersMayShare'), owner?.role ?? null);
   if (broken) fail('forbidden', broken);
+  // Who may share, rename and delete is the owner's to say: another manager can use the notebook
+  // but cannot add or remove a manager (the app shows the same).
+  if (nb.owner_id && w.person.id !== nb.owner_id) {
+    const manages = (gs: { subject: string; level: string }[]) => gs.filter((g) => g.level === 'manage').map((g) => g.subject).sort().join(',');
+    const before = manages(a.env.sql.all<{ subject: string; level: string }>(Q.grantsOf, id));
+    if (manages(b.grants) !== before) fail('forbidden', 'only the owner changes who can manage', { reason: 'owner_only' });
+  }
   // A manager may not take their own manage away by accident: at least one manage must remain.
   if (!b.grants.some((g) => g.level === 'manage')) fail('forbidden', 'someone must keep manage');
   const sql = a.env.sql;

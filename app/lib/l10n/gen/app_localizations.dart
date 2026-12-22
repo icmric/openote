@@ -11801,6 +11801,102 @@ abstract class L {
   /// **'Released {date} ({days, plural, =0{today} =1{yesterday} other{{days} days ago}})'**
   String serverUpdatesReleased(String date, int days);
 
+  /// Server updates window: heading of the backups part.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get serverBackupsHeading;
+
+  /// Server updates window: when the nightly backup runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Every night at {time}'**
+  String serverBackupNightly(String time);
+
+  /// Server updates window: how many nights of backups are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{keep, plural, =1{Keeps the last night} other{Keeps the last {keep} nights}}'**
+  String serverBackupKept(int keep);
+
+  /// Server updates window: the last backup worked, with when and how big.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup worked: {when}, {size}'**
+  String serverBackupWorked(String when, String size);
+
+  /// Server updates window: the last backup did not finish, with when.
+  ///
+  /// In en, this message translates to:
+  /// **'The last backup didn’t finish ({when})'**
+  String serverBackupFailed(String when);
+
+  /// Server updates window: no backup has run yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup has run yet'**
+  String get serverBackupNone;
+
+  /// Server updates window: button that makes a backup now.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get serverBackupNow;
+
+  /// Backup key window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your backup key'**
+  String get serverBackupKeyTitle;
+
+  /// Backup key window: what the key is for, shown with the key once.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups are locked with this key, so a copied backup folder is unreadable on its own. You will need it to restore. Openote can’t show it again.'**
+  String get serverBackupKeyBody;
+
+  /// Backup key window: where to keep the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it somewhere other than this server. Without it, backups can’t be restored.'**
+  String get serverBackupKeyWarn;
+
+  /// Backup key window: tick that the key is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'I have saved the key'**
+  String get serverBackupKeySaved;
+
+  /// Server updates window: label of the backup key line.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup key'**
+  String get serverBackupKeyRow;
+
+  /// Server updates window: the backup key exists, with when it was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Made on {date}. Needed to restore'**
+  String serverBackupKeySet(String date);
+
+  /// Server updates window: no backup key yet, so backups are not locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups aren’t locked yet'**
+  String get serverBackupKeyNone;
+
+  /// Server updates window: button that makes the first backup key.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a key'**
+  String get serverBackupKeyMake;
+
+  /// Server updates window: button that makes a replacement backup key.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new key'**
+  String get serverBackupKeyNew;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

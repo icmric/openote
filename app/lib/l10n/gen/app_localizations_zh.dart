@@ -7338,6 +7338,69 @@ class LZh extends L {
   }
 
   @override
+  String get serverBackupsHeading => '备份';
+
+  @override
+  String serverBackupNightly(String time) {
+    return '每晚 $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: '保留最近 $keep 晚',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return '上次备份成功：$when，$size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return '上次备份未完成（$when）';
+  }
+
+  @override
+  String get serverBackupNone => '还没有进行过备份';
+
+  @override
+  String get serverBackupNow => '立即备份';
+
+  @override
+  String get serverBackupKeyTitle => '保存你的备份密钥';
+
+  @override
+  String get serverBackupKeyBody => '备份用此密钥加密，因此复制出去的备份文件夹无法单独读取。恢复时需要它。Openote 无法再次显示。';
+
+  @override
+  String get serverBackupKeyWarn => '请保存在此服务器以外的地方。没有它就无法恢复备份。';
+
+  @override
+  String get serverBackupKeySaved => '我已保存密钥';
+
+  @override
+  String get serverBackupKeyRow => '备份密钥';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return '创建于 $date。恢复时需要';
+  }
+
+  @override
+  String get serverBackupKeyNone => '备份尚未加密';
+
+  @override
+  String get serverBackupKeyMake => '生成密钥';
+
+  @override
+  String get serverBackupKeyNew => '生成新密钥';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return '正在安装 $version 版。完成后笔记本会自动重新连接。';
   }

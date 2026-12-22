@@ -60,4 +60,7 @@ export const EDITABLE: Record<string, (v: unknown) => boolean> = {
   'personal.othersMayAdd': (v) => typeof v === 'boolean',
   // Lowering it signs nobody out: it applies from the next device that joins.
   'devices.max': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 20,
+  // Docker's nightly backup (05 §5): when, and how many nights are kept.
+  'backup.time': (v) => typeof v === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
+  'backup.keep': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 365,
 };

@@ -13,6 +13,7 @@ export const Q = {
   proposalGet: 'SELECT * FROM admin_proposal WHERE id = ?',
   proposalOpen: "SELECT * FROM admin_proposal WHERE state = 'open' AND created_at > ? ORDER BY created_at",
   proposalSetState: 'UPDATE admin_proposal SET state = ?, decided_by = ?, decided_at = ? WHERE id = ?',
+  proposalAgreedSignIn: "SELECT * FROM admin_proposal WHERE target = ? AND proposed_by = ? AND new_role = 'sign-in' AND state = 'agreed' AND decided_at > ? ORDER BY decided_at DESC LIMIT 1",
   proposalCloseFor: "UPDATE admin_proposal SET state = 'withdrawn', decided_by = ?, decided_at = ? WHERE target = ? AND state = 'open'",
 
   // People
@@ -62,6 +63,7 @@ export const Q = {
   codeByTokenHash: 'SELECT * FROM code WHERE token_hash = ?',
   codeGet: 'SELECT * FROM code WHERE id = ?',
   codeSetState: 'UPDATE code SET state = ? WHERE id = ?',
+  codesEndByPerson: "UPDATE code SET state = 'replaced' WHERE created_by = ? AND discover = 0 AND state IN ('active','paused')",
   codeActiveStaff: "SELECT * FROM code WHERE scope = 'staff' AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codeActiveForSpace: "SELECT * FROM code WHERE scope = 'space' AND space_id = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesVisible: "SELECT * FROM code WHERE scope IN ('staff','space') AND state IN ('active','paused') ORDER BY created_at",

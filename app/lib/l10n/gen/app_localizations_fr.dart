@@ -7769,6 +7769,70 @@ class LFr extends L {
   }
 
   @override
+  String get serverBackupsHeading => 'Sauvegardes';
+
+  @override
+  String serverBackupNightly(String time) {
+    return 'Chaque nuit à $time';
+  }
+
+  @override
+  String serverBackupKept(int keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      keep,
+      locale: localeName,
+      other: 'Conserve les $keep dernières nuits',
+      one: 'Conserve la dernière nuit',
+    );
+    return _temp0;
+  }
+
+  @override
+  String serverBackupWorked(String when, String size) {
+    return 'Dernière sauvegarde réussie : $when, $size';
+  }
+
+  @override
+  String serverBackupFailed(String when) {
+    return 'La dernière sauvegarde ne s’est pas terminée ($when)';
+  }
+
+  @override
+  String get serverBackupNone => 'Aucune sauvegarde n’a encore été faite';
+
+  @override
+  String get serverBackupNow => 'Sauvegarder maintenant';
+
+  @override
+  String get serverBackupKeyTitle => 'Enregistre ta clé de sauvegarde';
+
+  @override
+  String get serverBackupKeyBody => 'Les sauvegardes sont verrouillées par cette clé : un dossier de sauvegarde copié est donc illisible seul. Tu en auras besoin pour restaurer. Openote ne peut pas l’afficher de nouveau.';
+
+  @override
+  String get serverBackupKeyWarn => 'Garde-la ailleurs que sur ce serveur. Sans elle, les sauvegardes ne peuvent pas être restaurées.';
+
+  @override
+  String get serverBackupKeySaved => 'J’ai enregistré la clé';
+
+  @override
+  String get serverBackupKeyRow => 'Clé de sauvegarde';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Créée le $date. Nécessaire pour restaurer';
+  }
+
+  @override
+  String get serverBackupKeyNone => 'Les sauvegardes ne sont pas encore verrouillées';
+
+  @override
+  String get serverBackupKeyMake => 'Créer une clé';
+
+  @override
+  String get serverBackupKeyNew => 'Créer une nouvelle clé';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installation de la version $version. Les blocs-notes se reconnectent seuls ensuite.';
   }
