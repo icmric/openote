@@ -20,15 +20,14 @@ class _Fake extends ServerClient {
       {required this.org,
       required this.orgKey,
       this.signWith,
-      this.knowsDevice = true,
-      this.state = 'active'});
+      this.knowsDevice = true});
   final String org;
   final DeviceKey orgKey;
 
   /// The key it signs the proof with (a fake server has not got the real one).
   final DeviceKey? signWith;
   final bool knowsDevice;
-  final String state;
+  final String state = 'active';
   final calls = <String>[];
 
   String get _pub => b64url(orgKey.publicKey);
