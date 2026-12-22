@@ -95,7 +95,7 @@ jobs:
             else
               echo "Using the cached throwaway test key."
             fi
-            cp "$DIR/release.jks" "$DIR/test.jks"
+            cp "$DIR/test.jks" "$DIR/release.jks"
             P="$(cat "$DIR/pass")"
             echo "ONOTE_KEYSTORE_PASSWORD=$P" >> "$GITHUB_ENV"
             echo "ONOTE_KEY_ALIAS=openote-test" >> "$GITHUB_ENV"
