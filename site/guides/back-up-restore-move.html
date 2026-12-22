@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Back up, restore or move your Openote server · Openote</title>
+<meta name="description" content="Back up your Openote server, restore it, or move it to a new machine or host without losing anyone’s notebooks. Docker and Cloudflare.">
+<link rel="canonical" href="https://openote.org/guides/back-up-restore-move">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Back up, restore or move your Openote server">
+<meta property="og:description" content="Back up your Openote server, restore it, or move it to a new machine or host without losing anyone’s notebooks. Docker and Cloudflare.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://openote.org/guides/back-up-restore-move">
+<meta property="og:image" content="https://openote.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Back up, restore or move your Openote server", "item": "https://openote.org/guides/back-up-restore-move"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Back up, restore or move your Openote server", "description": "Back up your Openote server, restore it, or move it to a new machine or host without losing anyone’s notebooks. Docker and Cloudflare.", "inLanguage": "en-AU", "url": "https://openote.org/guides/back-up-restore-move", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
+  <nav><a href="/guides/">Guides</a></nav>
+  <a class="btn" href="/#download">Download</a>
+</div></div>
+<main><div class="wrap">
+<p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
+<h1>Back up, restore or move your Openote server</h1>
+<p class="answer">Your devices each keep their own copy of your notebooks. A backup or an archive covers the server itself.</p>
+<p>You need to be an admin of the server. On a <span class="ui">Just me</span> server, that’s you. Every step below is in <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">Updates</span>.</p>
+
+<h2>Back up</h2>
+<p><b>Docker.</b> The server copies everything into <code>/data/backups/</code> every night and keeps the last 14. The <span class="ui">Backups</span> part of the window shows when the last one worked and how big it is. Choose <span class="ui">Back up now</span> for one straight away.</p>
+<ol class="steps">
+<li><b>Make a backup key</b><p>Choose <span class="ui">Make a key</span>. Backups are locked with it, so a copied backup folder is unreadable on its own. Openote shows the key once. Keep it somewhere other than the server, and tick <span class="ui">I have saved the key</span>. Without it, a backup can’t be restored.</p></li>
+<li><b>Copy the folder somewhere else</b><p>A backup on the same machine doesn’t help if the machine fails. Copy <code>/data/backups/</code> to another place on a schedule.</p></li>
+</ol>
+<p><b>Cloudflare.</b> Cloudflare keeps your server’s data and can bring it back to any point in the last 30 days. Openote does not hold a separate copy. To keep your own, save an archive (below).</p>
+
+<h2>Restore a backup (Docker)</h2>
+<ol class="steps">
+<li><b>Choose Restore</b><p>In the <span class="ui">Backups</span> part, choose <span class="ui">Restore</span> and pick the backup.</p></li>
+<li><b>Type its key and the server’s name</b><p>The window asks for the <span class="ui">Backup key</span> and for the server’s name, so nothing is replaced by accident. It checks the whole backup before it touches anything. A wrong key or a damaged backup is refused and nothing changes.</p></li>
+<li><b>Wait for the restart</b><p>The server restarts in a moment, and you may need to sign in again. What was there before is kept in <code>backups/replaced-…</code> inside the data folder.</p></li>
+</ol>
+<p>The restored server is a little behind your devices. They send it again whatever it was missing, so nothing a device still holds is lost.</p>
+<p><b>If the server is gone.</b> Set up a new Docker server, copy one <code>nightly-…</code> folder onto it, stop the server, and run this with the folder’s path and the key:</p>
+<pre><code>docker compose run --rm openote node /app/openote-server.mjs restore /path/to/nightly-20261222-020000 YOUR-BACKUP-KEY</code></pre>
+<p>Then start the server again.</p>
+
+<h2>Move to a new machine or host</h2>
+<p>An archive is one locked file with everyone’s notebooks, files and people. It can set up a new server, on Docker or on Cloudflare, so it works for moving from one to the other.</p>
+<ol class="steps">
+<li><b>Save an archive</b><p>On the old server, choose <span class="ui">Save an archive</span>. Keep the window open while it saves. Openote shows the archive key once. Keep it apart from the file. Anyone with the file and the key can read everything in it, and without the key nobody can.</p></li>
+<li><b>Set up the new server, empty</b><p>Follow <a href="/guides/cloudflare">Cloudflare</a> or <a href="/guides/docker">Docker</a> as usual, until the server is ready to be set up.</p></li>
+<li><b>Restore the archive</b><p>When Openote asks <span class="ui">Have an archive from another server?</span>, choose <span class="ui">Restore</span>, then <span class="ui">Choose archive</span>, and type the <span class="ui">Archive key</span>. Keep the window open.</p></li>
+</ol>
+<p>Save a new archive now and then. It only helps if you made it before the old server was lost.</p>
+
+<h3>Same address</h3>
+<p>If the new server uses the same address, people sign in again on the devices they already use. Nobody joins again.</p>
+<h3>A new address</h3>
+<p>An admin signs in first with the recovery code. Then everyone joins again with a new code. If the old server is still answering, each person can instead choose <span class="ui">Change address</span> for the server and type the new one. Openote first checks that the new address holds the same server, and anything not yet sent stays on the device until it’s connected.</p>
+
+<h2>If something goes wrong</h2>
+<dl class="fixes">
+<dt>That key does not open this archive.</dt><dd>Check you typed the key shown when the archive was saved, with no spaces at the end.</dd>
+<dt>This archive is damaged, or from a newer Openote.</dt><dd>Update the new server, then try again. If the file is damaged, use a different one.</dd>
+<dt>This archive ends too soon.</dt><dd>Choose the whole file. A copy that was cut short can’t be used.</dd>
+<dt>That backup key does not open this backup.</dt><dd>Use the key made when backups were first locked. Openote can’t show it again.</dd>
+<dt>The server at that address doesn’t know this device.</dt><dd>Join again with a new code.</dd>
+</dl>
+<div class="next"><h2>Next</h2><ul><li><a href="/guides/update">Update your Openote server</a></li><li><a href="/guides/docker">Run your own Openote server with Docker</a></li></ul></div>
+</main>
+<footer><div class="wrap">
+  <a href="/">Openote</a>
+  <a href="/guides/">Guides</a>
+  <a href="https://github.com/icmric/openote">Source on GitHub</a>
+  <a href="https://github.com/icmric/openote/issues">Report a problem</a>
+  <a href="/privacy">Privacy</a>
+</div></footer>
+</body>
+</html>

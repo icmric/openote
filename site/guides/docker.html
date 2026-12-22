@@ -57,15 +57,16 @@ cd openote/server/packages/host-node</code></pre></li>
 <pre><code>git pull
 docker compose up -d --build</code></pre>
 <h2>Backups and restoring</h2>
-<p>The server copies everything it holds into <code>/data/backups/</code> every night at 02:00 and keeps the last 14. Add <code>OPENOTE_BACKUP_TIME=off</code> to <code>.env</code> to stop, or <code>OPENOTE_BACKUP_KEEP=30</code> to keep more. A copy that stays on the same machine doesn’t protect you if the machine fails, so copy that folder somewhere else too.</p>
+<p>The short version is below. For the whole story, including moving to a new machine, see <a href="/guides/back-up-restore-move">Back up, restore or move your server</a>.</p>
+<p>The server copies everything it holds into <code>/data/backups/</code> every night at 02:00 and keeps the last 14. Choose the time and how many to keep in the server’s window in Openote, under Updates. Make a backup key there too: backups are locked with it, and you need it to restore. A copy that stays on the same machine doesn’t protect you if the machine fails, so copy that folder somewhere else too.</p>
 <p>To back up right now, and to see the copies there are:</p>
 <pre><code>docker compose exec openote node /app/openote-server.mjs backup
 docker compose run --rm openote node /app/openote-server.mjs restore</code></pre>
-<p>To put one back, stop the server, name the copy, and start it again:</p>
+<p>To put one back, stop the server, name the copy and give the backup key, and start it again. You can also restore from the same window in Openote.</p>
 <pre><code>docker compose stop openote
-docker compose run --rm openote node /app/openote-server.mjs restore nightly-20261222-020000
+docker compose run --rm openote node /app/openote-server.mjs restore nightly-20261222-020000 YOUR-BACKUP-KEY
 docker compose start openote</code></pre>
-<p>What was there before is kept in <code>backups/replaced-…</code>. Devices send again anything the restored copy was missing, so their notes aren’t lost.</p>
+<p>What was there before is kept in <code>backups/replaced-…</code>. A wrong key or damaged file stops it before anything is changed. Devices send again anything the restored copy was missing, so their notes aren’t lost.</p>
 <h2>If something goes wrong</h2>
 <dl class="fixes">
 <dt>Put OPENOTE_ADDRESS in .env</dt><dd>The <code>.env</code> file is missing or in another folder. Make it in the same folder as <code>compose.yaml</code>.</dd>
