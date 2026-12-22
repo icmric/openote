@@ -90,7 +90,13 @@ class OnoteCore {
       ..sort((a, b) =>
           b.statSync().modified.compareTo(a.statSync().modified));
     // Fall back to the bare name last (lets the OS loader search its paths).
-    final ordered = [...existing.map((f) => f.path), _libName];
+    // A release build on Windows loads only the library beside the program: the
+    // bare name would also be looked for in the current folder, which can be a
+    // folder somebody else made (a notebook opened from a download).
+    final ordered = [
+      ...existing.map((f) => f.path),
+      if (!(_isRelease && Platform.isWindows)) _libName,
+    ];
     for (final candidate in ordered) {
       try {
         final lib = DynamicLibrary.open(candidate);
@@ -106,6 +112,9 @@ class OnoteCore {
     }
     return null;
   }
+
+  /// True in a shipped (release) build, false when running from a checkout or under test.
+  static const bool _isRelease = bool.fromEnvironment('dart.vm.product');
 
   static String get _libName {
     if (Platform.isWindows) return 'onote_core.dll';
@@ -124,9 +133,14 @@ class OnoteCore {
       final exeDir = p.dirname(Platform.resolvedExecutable);
       paths.add(p.join(exeDir, name));
     } catch (_) {}
-    paths
-      ..add(p.join('..', 'rust', 'onote_core', 'target', 'release', name))
-      ..add(p.join('rust', 'onote_core', 'target', 'release', name));
+    // The developer's build output is found by a path from the current folder.
+    // That is only for running from a checkout: a shipped build never looks in
+    // the current folder, which may belong to someone else.
+    if (!_isRelease) {
+      paths
+        ..add(p.join('..', 'rust', 'onote_core', 'target', 'release', name))
+        ..add(p.join('rust', 'onote_core', 'target', 'release', name));
+    }
     return paths;
   }
 

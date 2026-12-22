@@ -117,6 +117,8 @@ export class TestServer implements ActorHost {
   readonly origin = 'https://notes.test.example';
   /** The Org actor's Updater, for update tests; set before the first request. */
   updater: Updater | undefined;
+  /** Tests only: the stand-in Google or Microsoft the Org actor calls; set before the first request. */
+  oidc: ActorEnv['oidc'];
 
   private slot(kind: ActorKind, id: string): Slot {
     const key = `${kind}:${id}`;
@@ -127,6 +129,7 @@ export class TestServer implements ActorHost {
       const live = kind === 'notebook' ? new MemoryLive(() => this.slots.get(key)!.actor as NotebookActor, (c) => this.handOver(c)) : null;
       const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live };
       if (kind === 'org' && this.updater) env.updater = this.updater;
+      if (kind === 'org' && this.oidc) env.oidc = this.oidc;
       const actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);
       s = { actor, sql, scheduler, env };
       this.slots.set(key, s);

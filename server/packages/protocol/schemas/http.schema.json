@@ -3,6 +3,38 @@
   "$id": "https://openote.dev/schemas/15/http.schema.json",
   "title": "HTTP requests and answers (spec 15 \u00a74, \u00a75, \u00a76.6, \u00a79, \u00a711)",
   "$defs": {
+    "signinStartRequest": {
+      "description": "Signed by the device's own key. Asks to sign in with the server's Google or Microsoft account; the answer says where to send the person's browser",
+      "type": "object",
+      "properties": {
+        "device": { "$ref": "common.schema.json#/$defs/deviceId" },
+        "publicKey": { "$ref": "common.schema.json#/$defs/key32" },
+        "platform": { "$ref": "common.schema.json#/$defs/platform" },
+        "appVersion": { "$ref": "common.schema.json#/$defs/version" },
+        "label": { "$ref": "common.schema.json#/$defs/name" }
+      },
+      "required": ["device", "publicKey", "platform", "appVersion"]
+    },
+    "signinStart": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "url": { "type": "string", "maxLength": 2048 },
+        "expires": { "$ref": "common.schema.json#/$defs/time" }
+      },
+      "required": ["id", "url", "expires"]
+    },
+    "signinPoll": {
+      "description": "Asked again until it is done or failed. `code` is a device code for this device only, shown once; the app joins with it as usual",
+      "type": "object",
+      "properties": {
+        "state": { "enum": ["waiting", "done", "failed"] },
+        "code": { "type": "string", "maxLength": 64 },
+        "as": { "$ref": "common.schema.json#/$defs/name" },
+        "reason": { "enum": ["no_account", "wrong_domain", "not_verified", "taken", "expired", "provider", "cancelled"] }
+      },
+      "required": ["state"]
+    },
     "wellKnown": {
       "type": "object",
       "properties": {

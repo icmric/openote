@@ -64,6 +64,7 @@ import 'package:openote/ui/onboarding.dart';
 import 'package:openote/ui/join_git_dialog.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
+import 'package:openote/ui/server_signin_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
 import 'package:openote/ui/server_people_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
@@ -1082,6 +1083,33 @@ void main() {
         context: c,
         builder: (_) => JoinServerDialog(
             app: app, debugFound: _physicsLookup(), debugWaiting: true))),
+    // Join, on a server that also lets people sign in with Google or Microsoft.
+    'server-join-signin': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => JoinServerDialog(app: app, debugProvider: 'google'))),
+    'server-join-signing-in': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => JoinServerDialog(
+            app: app, debugProvider: 'google', debugSigningIn: true))),
+    // Account sign-in: an admin has connected Google; the person's own account is linked.
+    'server-signin-settings': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerSignInDialog(
+            origin: 'https://notes.school.example',
+            isAdmin: true,
+            call: (m, p, {body}) async => {},
+            debugAnswer: {
+              'provider': 'google',
+              'tenant': '',
+              'clientId': '1234567890-abc.apps.googleusercontent.com',
+              'hasSecret': true,
+              'domains': ['school.example'],
+              'required': true,
+              'redirect': 'https://notes.school.example/auth/callback',
+              'linked': [
+                {'provider': 'google', 'email': 'ms.patel@school.example'}
+              ],
+            }))),
     'server-join-notebook': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) =>
@@ -1235,6 +1263,7 @@ void main() {
                     waiting: true),
               ],
                   othersMayAdd: false,
+                  shareGb: 5,
                   devices: [
                     ServerDevice(
                         id: 'd1', label: 'Windows device', here: true),
@@ -1528,6 +1557,60 @@ void main() {
       await t.pump();
       await expectLater(
           find.byKey(key), matchesGoldenFile('goldens/autocorrect_marker_${b.name}.png'));
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+      app.cancelPendingSave();
+    });
+  }
+
+  // ── The hint after an automatic capital is taken back ─────────────────────
+  for (final b in [Brightness.light, Brightness.dark]) {
+    testWidgets('capital hint ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.systemLocale = () => const Locale('en', 'AU');
+      final blk = Block(
+          id: 'fx',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          w: 380,
+          content: {'text': 'We went to the lab', 'autoWidth': false});
+      app.editingBlockId = 'fx';
+      t.view.physicalSize = const Size(560, 200);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final key = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        theme: onoteTheme(b),
+        debugShowCheckedModeBanner: false,
+        builder: (c, child) => RepaintBoundary(key: key, child: child),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(24),
+            child: SizedBox(
+                width: 380, child: TextBlockView(block: blk, app: app)),
+          ),
+        ),
+      ));
+      await t.showKeyboard(find.byType(TextField));
+      const before = 'We went to the lab. then';
+      t.testTextInput.updateEditingValue(const TextEditingValue(
+          text: before, selection: TextSelection.collapsed(offset: before.length)));
+      await t.pump();
+      t.testTextInput.updateEditingValue(const TextEditingValue(
+          text: '$before ',
+          selection: TextSelection.collapsed(offset: before.length + 1)));
+      await t.pump();
+      await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const ValueKey('hint-toast')), findsOneWidget);
+      await expectLater(
+          find.byKey(key), matchesGoldenFile('goldens/capital_hint_${b.name}.png'));
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 2));
       app.cancelPendingSave();

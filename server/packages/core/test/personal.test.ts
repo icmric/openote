@@ -22,10 +22,11 @@ describe('a "Just me" server (14 §3.1)', () => {
     expect(made.status).toBe(201);
   });
 
-  it('has its own defaults: no classes, sharing on, no per-person limit', () => {
+  it('has its own defaults: no classes, sharing on, 5 GB for each person shared with', () => {
     expect(SETTINGS['spaces.whoCreates']!.personal).toBe('admins');
     expect(SETTINGS['personal.membersMayShare']!.personal).toBe(true);
-    expect(SETTINGS['storage.limit.member']!.personal).toBe(null);
+    expect(SETTINGS['storage.limit.member']!.personal).toBe(5_000_000_000);
+    expect(SETTINGS['storage.limit.lead']!.personal).toBe(null);
     // Every setting has a value for every kind.
     for (const [key, v] of Object.entries(SETTINGS)) expect(Object.keys(v).sort(), key).toEqual(['business', 'personal', 'school']);
   });
@@ -387,5 +388,43 @@ describe('a device names itself when it joins (owner, 19 Dec 2026)', () => {
     const labels = mine.body.items.map((d: { label: string; this: boolean }) => [d.label, d.this]);
     expect(labels).toContainEqual(['Uni laptop', true]);
     expect(labels.filter((x: [string, boolean]) => !x[1]).length).toBe(1);
+  });
+});
+
+describe('the limit for people a Just me server is shared with (owner, 22 Dec 2026)', () => {
+  const put = (s: TestServer, who: string, bytes: number) => s.sqlOf('org', 'org').run('UPDATE person SET storage_limit = ? WHERE id = ?', bytes, who);
+
+  it('applies to a shared person at 5 GB, never to the owner, and an admin can change it', async () => {
+    const { s, admin, nb, code, ask } = await eric();
+    const c = await code('write', 'open');
+    const { d: sam } = await ask(c.short, 'Sam');
+    await sam.signIn();
+    const q = async (who: string) => (await j(await s.call('org', 'org', new Request(`https://internal/api/v1/org/_quota?person=${who}`, { headers: { 'Openote-Internal-caller': 'notebook' } })))).body;
+    expect((await q(sam.person!.id)).limit).toBe(5_000_000_000);
+    expect((await q(admin.person!.id)).limit).toBe(null);
+    const set = await admin.req('PATCH', '/api/v1/org/settings', { 'storage.limit.member': 2_000_000 });
+    expect(set.status).toBe(200);
+    expect((await q(sam.person!.id)).limit).toBe(2_000_000);
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'storage.limit.member': 10 })).status).toBe(400);
+    void nb;
+  });
+
+  it('someone already over it keeps everything they have: only new writing is refused, and a resend is still answered', async () => {
+    const { s, admin, nb, code, ask } = await eric();
+    const c = await code('write', 'open');
+    const { d: sam } = await ask(c.short, 'Sam');
+    await sam.signIn();
+    const body = new TextEncoder().encode('{"a":1}\n');
+    expect((await j(await sam.push(nb, body, { firstSeq: 1 }))).body.t).toBe('ack');
+    put(s, sam.person!.id, 1_000_000);
+    s.sqlOf('org', 'org').run('INSERT INTO usage (person_id, notebook_id, log_bytes, file_bytes) VALUES (?, ?, ?, 0) ON CONFLICT DO NOTHING', sam.person!.id, nb, 9_000_000);
+    s.clock.advance(120_000);
+    const more = new TextEncoder().encode('{"a":2}\n');
+    expect((await j(await sam.push(nb, more, { firstSeq: 2 }))).body).toMatchObject({ t: 'nack', error: 'over_limit' });
+    expect((await j(await sam.push(nb, body, { firstSeq: 1 }))).body.t).toBe('ack');
+    const seen = await sam.since(nb);
+    expect(seen.frames.some((f) => f.header.t === 'batch')).toBe(true);
+    // The owner can still write.
+    expect((await j(await admin.push(nb, body, { firstSeq: 1 }))).body.t).toBe('ack');
   });
 });

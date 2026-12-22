@@ -1,5 +1,6 @@
 // The eight ports (server design 09 §1.2). Everything host-specific is behind these; the core uses
 // only web-standard APIs besides them. A host implements these and nothing else.
+import type { Issuers, OidcFetch } from './auth/oidc.js';
 import type { ReleaseManifest } from './update/release.js';
 
 /** A value SQLite and the hosts store as-is. Times are integers (spec 15 §2.5). */
@@ -121,6 +122,8 @@ export interface ActorEnv {
   live: Live | null;
   /** The Org actor only, on a host that can update itself. */
   updater?: Updater;
+  /** Tests only: where Google and Microsoft sign-in calls go. Hosts leave it out and the standard `fetch` and the real providers are used. */
+  oidc?: { fetch: OidcFetch; issuers: Issuers; allowHttp: boolean };
   /** The Org actor only, on a host that makes its own backups (Docker). */
   backups?: Backups;
 }

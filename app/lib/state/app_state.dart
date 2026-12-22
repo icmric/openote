@@ -85,6 +85,7 @@ import '../model/tags.dart';
 import '../spell/spell_checker.dart';
 import '../spell/review_marks.dart' show reviewColor;
 import '../spell/writing_review.dart';
+import 'hint_ledger.dart';
 import 'planner_state.dart';
 import 'study_state.dart';
 import '../sync/device_identity.dart';
@@ -1888,6 +1889,13 @@ class AppState extends ChangeNotifier
     _serverAccounts[a.org] = a;
     return a;
   }
+
+  /// **Sign in with Google or Microsoft** on the server at [address]: starts
+  /// it for this device. The caller opens [ServerSignIn.url], asks
+  /// [ServerSignIn.poll], and joins with the code it gets.
+  Future<ServerSignIn> beginServerSignIn(String address) =>
+      ServerAccount.beginSignIn(
+          address: address, device: localDeviceId(), label: thisComputerName);
 
   final _serverJoinWatches = <String, Future<JoinState>>{};
 
@@ -7956,6 +7964,11 @@ class AppState extends ChangeNotifier
 
   /// Capitalise the first word of a sentence and a lone `i`. On by default.
   bool autoCapitalizeEnabled = true;
+
+  /// Which one-line hints have been shown, and when the next may be (see
+  /// `hint_ledger.dart`).
+  late final HintLedger hints =
+      HintLedger(read: _repo.getSetting, write: _repo.setSetting);
 
   /// One of [kSpellLanguages]. `system` follows the computer, which is how
   /// Australian English is found without asking.

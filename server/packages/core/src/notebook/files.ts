@@ -8,8 +8,12 @@ import { passThrough } from '../util/sha256.js';
 import { validate } from '@openote/protocol';
 import type { Caller, NotebookActor } from './actor.js';
 import { Q } from './queries.js';
+import { wantAlarm } from './seal.js';
 
 export const SINGLE_LIMIT = 50 * 1024 * 1024;
+const MAX_OPEN_UPLOADS = 8;
+/** A resumable upload nobody has touched for this long is dropped, with its parts. */
+export const UPLOAD_KEEP_MS = 3 * 86_400_000;
 export const PART_SIZE = 8 * 1024 * 1024;
 const BLOB_ID = /^[0-9a-f]{64}$/;
 const MEDIA_ID = /^[A-Za-z0-9._-]{1,128}$/;
@@ -91,7 +95,7 @@ async function store(a: NotebookActor, id: string, body: ReadableStream<Uint8Arr
 /** Records a stored file, unless another upload of the same id finished first. */
 async function record(a: NotebookActor, c: Caller, id: string, kind: 'blob' | 'media', mime: string, size: number): Promise<void> {
   a.env.sql.run(Q.fileReady, id, kind, mime, size, c.person, a.env.clock.now());
-  await a.usageChanged();
+  await a.usageChanged(c.person, size);
 }
 
 /** `PUT …/files/<id>`: one upload up to 50 MiB. */
@@ -124,9 +128,14 @@ export async function startUpload(a: NotebookActor, req: Request, c: Caller, id:
   const { size, mime } = body as { size: number; mime: string };
   if (!MIME.test(mime)) fail('bad_request', 'mime', { field: 'mime' });
   if (ready(a, id)?.state === 'ready') return json({ id, stored: false, upload: null, partSize: PART_SIZE });
-  await a.checkUpload(c, size);
+  // What a person has promised to upload and not yet finished counts against their limit, and only a
+  // few uploads may be open at once, so abandoned ones cannot pile up unseen.
+  const open = a.env.sql.one<{ n: number; bytes: number }>(Q.uploadsOfPerson, c.person)!;
+  if (open.n >= MAX_OPEN_UPLOADS) fail('busy', 'too many uploads open', { retryAfter: 60 });
+  await a.checkUpload(c, size + open.bytes);
   const upload = crypto.randomUUID();
   a.env.sql.run(Q.uploadInsert, upload, id, size, mime, c.person, a.env.clock.now());
+  await wantAlarm(a, a.env.clock.now() + UPLOAD_KEEP_MS);
   return json({ upload, partSize: PART_SIZE }, 201);
 }
 
@@ -263,4 +272,28 @@ export async function download(a: NotebookActor, req: Request, id: string): Prom
   }
   headers['Content-Length'] = String(range ? range.length : size);
   return new Response(got!.body, { status: range ? 206 : 200, headers });
+}
+
+/** The alarm's part: removes uploads begun long ago and never finished, and their stored parts. */
+export async function pruneUploads(a: NotebookActor): Promise<void> {
+  if (!a.meta()) return;
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  for (;;) {
+    const old = sql.all<{ id: string; size: number }>(Q.uploadsOlder, now - UPLOAD_KEEP_MS);
+    if (!old.length) break;
+    for (const u of old) {
+      try {
+        await a.env.blobs.delete([...Array(partCount(u.size)).keys()].map((i) => partKey(a.env.id, u.id, i + 1)));
+      } catch (e) {
+        a.env.log.event('notebook.upload-prune-failed', { notebook: a.env.id, error: String(e) });
+        await wantAlarm(a, now + 10 * 60_000);
+        return;
+      }
+      sql.run(Q.uploadDelete, u.id);
+      sql.run(Q.uploadPartsDelete, u.id);
+    }
+  }
+  const next = sql.one<{ at: number | null }>(Q.uploadOldest);
+  if (next?.at != null) await wantAlarm(a, next.at + UPLOAD_KEEP_MS);
 }

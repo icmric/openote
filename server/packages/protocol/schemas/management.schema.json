@@ -3,6 +3,33 @@
   "$id": "https://openote.dev/schemas/15/management.schema.json",
   "title": "Management API bodies (spec 15 \u00a712)",
   "$defs": {
+    "signinConfigPut": {
+      "description": "An admin connects Google or Microsoft. The secret is written, never read back; leaving it out keeps the one saved",
+      "type": "object",
+      "properties": {
+        "provider": { "enum": ["google", "microsoft"] },
+        "tenant": { "type": "string", "maxLength": 120 },
+        "clientId": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "clientSecret": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "domains": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 260 } },
+        "required": { "type": "boolean" }
+      },
+      "required": ["provider", "clientId", "domains", "required"]
+    },
+    "signinConfig": {
+      "type": "object",
+      "properties": {
+        "provider": { "anyOf": [{ "enum": ["google", "microsoft"] }, { "type": "null" }] },
+        "tenant": { "type": "string" },
+        "clientId": { "type": "string" },
+        "hasSecret": { "type": "boolean" },
+        "domains": { "type": "array", "items": { "type": "string" } },
+        "required": { "type": "boolean" },
+        "redirect": { "type": "string", "description": "The address the person registers with Google or Microsoft" },
+        "linked": { "type": "array", "description": "This person's own linked accounts", "items": { "type": "object", "properties": { "provider": { "enum": ["google", "microsoft"] }, "email": { "type": "string" } }, "required": ["provider", "email"] } }
+      },
+      "required": ["provider", "tenant", "clientId", "hasSecret", "domains", "required", "redirect", "linked"]
+    },
     "org": {
       "type": "object",
       "properties": {

@@ -12,6 +12,7 @@ import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } fro
 import { memberAdded } from './spaces.js';
 import type { OrgActor } from './actor.js';
 import { gate, type Call, type Who } from './gate.js';
+import { signinRequired } from './signin.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
 
@@ -110,10 +111,18 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
 
 // ---------------------------------------------------------------- sessions
 
+const CHALLENGES_PER_NETWORK_HOUR = 6000;
+const CHALLENGES_OPEN_MAX = 20_000;
+
 export function challenge(a: OrgActor, call: Call): Response {
   a.requireActive();
   const { device } = body<{ device: string }>(call, 'http', 'challengeRequest');
   const now = a.env.clock.now();
+  // Anyone may ask, so each network and the whole server have a ceiling: a flood must not fill the
+  // database (a challenge lasts a minute; the daily clean-up alone is far too slow for that).
+  a.rate('challenge', call.ip, 'hit', CHALLENGES_PER_NETWORK_HOUR);
+  a.env.sql.run(Q.challengePrune, now);
+  if (a.env.sql.one<{ n: number }>(Q.challengeCount)!.n >= CHALLENGES_OPEN_MAX) fail('rate_limited', 'busy', { retryAfter: 60 });
   const nonce = b64url(randomBytes(32));
   // The same answer for an unknown device, so it does not reveal which devices exist (spec §4.2).
   a.env.sql.run(Q.challengeInsert, nonce, device, now + 60_000);
@@ -242,6 +251,8 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const code = await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail('code_closed', reason, { reason });
+  // Where the organisation asks for Google or Microsoft sign-in, a new person comes in that way first.
+  if (!who && code.scope !== 'admin' && code.scope !== 'device' && signinRequired(a)) fail('forbidden', 'sign in with the organisation account first', { reason: 'sign_in_required' });
 
   const sql = a.env.sql;
   const now = a.env.clock.now();
@@ -322,6 +333,8 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
 
   const autoApprove =
     code.scope === 'admin' ||
+    // A device code made after a verified Google or Microsoft sign-in: that is the approval, even if it replaces the oldest device.
+    (code.scope === 'device' && code.created_by === 'sso') ||
     (code.scope === 'device' && !replaces) ||
     // The recovery code on a "Just me" server: its owner lost every device, so nobody is left to
     // approve the one this replaces (pages.ts recoverFinish).

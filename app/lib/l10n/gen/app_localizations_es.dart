@@ -5570,6 +5570,9 @@ class LEs extends L {
   String get kmCase => 'Selección a MAYÚSCULAS. Otra vez para minúsculas';
 
   @override
+  String get menuChangeCase => 'Mayúsculas/minúsculas';
+
+  @override
   String kmTagLine(String tags) {
     return 'Etiquetar la línea: $tags';
   }
@@ -8203,4 +8206,157 @@ class LEs extends L {
   @override
   String get cfErrNewer =>
       'Este servidor ya tiene una versión más nueva que la de esta app, así que no se cambió nada. Actualiza Openote y vuelve a intentarlo.';
+
+  @override
+  String get serverSignInGoogle => 'Iniciar sesión con Google';
+
+  @override
+  String get serverSignInMicrosoft => 'Iniciar sesión con Microsoft';
+
+  @override
+  String get serverSignInTitle => 'Iniciando sesión';
+
+  @override
+  String get serverSignInBody =>
+      'Termina de iniciar sesión en tu navegador. Después vuelve a Openote.';
+
+  @override
+  String get serverSignInAgain => 'Abrir el navegador de nuevo';
+
+  @override
+  String get serverSignInOffered =>
+      'Este servidor también te deja iniciar sesión con una cuenta.';
+
+  @override
+  String get serverErrSignInRequired =>
+      'Este servidor pide iniciar sesión primero con Google o Microsoft.';
+
+  @override
+  String get serverSignInWrongDomain => 'Este servidor no acepta esa cuenta.';
+
+  @override
+  String get serverSignInNoAccount =>
+      'Este servidor no conoce esa cuenta. Pide a un administrador que te deje entrar.';
+
+  @override
+  String get serverSignInNotVerified =>
+      'La dirección de correo de esa cuenta no está verificada.';
+
+  @override
+  String get serverSignInTaken =>
+      'Esa cuenta ya está vinculada a otra persona aquí.';
+
+  @override
+  String get serverSignInCancelled => 'Se canceló el inicio de sesión.';
+
+  @override
+  String get serverSignInExpired =>
+      'El inicio de sesión tardó demasiado. Inténtalo de nuevo.';
+
+  @override
+  String get serverSignInProviderError =>
+      'Google o Microsoft no respondió bien. Inténtalo de nuevo.';
+
+  @override
+  String get serverSignInButton => 'Inicio de sesión con cuenta';
+
+  @override
+  String get serverSignInButtonTip =>
+      'Iniciar sesión en dispositivos nuevos con Google o Microsoft';
+
+  @override
+  String get serverSignInSettingsTitle =>
+      'Iniciar sesión con Google o Microsoft';
+
+  @override
+  String get serverSignInSettingsBody =>
+      'En un dispositivo nuevo, las personas inician sesión con su cuenta en lugar de escribir un código. Cada dispositivo sigue teniendo su propia clave.';
+
+  @override
+  String get serverSignInNotSetUp =>
+      'No está configurado. Un administrador puede activarlo.';
+
+  @override
+  String get serverSignInMine => 'Tu cuenta';
+
+  @override
+  String serverSignInLinked(String email) {
+    return 'Vinculada: $email';
+  }
+
+  @override
+  String get serverSignInNotLinked =>
+      'Aún sin vincular. Vincúlala para iniciar sesión con ella en otros dispositivos.';
+
+  @override
+  String get serverSignInLink => 'Vincular mi cuenta';
+
+  @override
+  String get serverSignInUnlink => 'Desvincular';
+
+  @override
+  String get serverSignInTenant => 'Directorio de Microsoft';
+
+  @override
+  String get serverSignInTenantHelp =>
+      'El ID de directorio o el dominio de tu escuela o empresa';
+
+  @override
+  String get serverSignInClientId => 'ID de cliente';
+
+  @override
+  String get serverSignInSecret => 'Secreto de cliente';
+
+  @override
+  String get serverSignInSecretSaved =>
+      'Guardado. Déjalo vacío para conservarlo.';
+
+  @override
+  String get serverSignInDomains =>
+      'Dominios de correo que pueden iniciar sesión';
+
+  @override
+  String get serverSignInDomainsHelp =>
+      'Sepáralos con comas, por ejemplo escuela.example. Quien tenga uno puede iniciar sesión y recibe una cuenta.';
+
+  @override
+  String get serverSignInRequire =>
+      'Las personas nuevas deben iniciar sesión así';
+
+  @override
+  String get serverSignInRequireHint =>
+      'Un código por sí solo ya no deja entrar a una persona nueva.';
+
+  @override
+  String get serverSignInRedirect =>
+      'Registra esta dirección en Google o Microsoft';
+
+  @override
+  String get serverSignInSave => 'Guardar';
+
+  @override
+  String get serverSignInTurnOff => 'Desactivar';
+
+  @override
+  String get serverSignInTurnOffBody =>
+      'Las personas ya no podrán iniciar sesión en dispositivos nuevos con Google o Microsoft. Las cuentas ya vinculadas siguen vinculadas.';
+
+  @override
+  String get hintCapitalsText =>
+      'Openote pone mayúscula al empezar las frases.';
+
+  @override
+  String get hintTurnOff => 'Desactivar';
+
+  @override
+  String get serverShareSpace => 'Espacio por persona';
+
+  @override
+  String get serverShareSpaceTip =>
+      'Cuánto espacio puede usar cada persona con la que compartes. Bajarlo no borra nada.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

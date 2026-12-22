@@ -353,4 +353,46 @@ CREATE TABLE admin_proposal (
   decided_at INTEGER
 );
 `,
+  /* 10: sign in with Google or Microsoft (docs/server/21-setup-joining-admin-plan.md, S-S1 to S-S3). One row of
+        settings, the accounts people have linked, and the sign-ins in progress. */ `-- additive
+CREATE TABLE signin_config (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  provider TEXT NOT NULL CHECK (provider IN ('google','microsoft')),
+  tenant TEXT NOT NULL DEFAULT '',
+  client_id TEXT NOT NULL,
+  client_secret TEXT NOT NULL,
+  domains TEXT NOT NULL DEFAULT '[]',
+  required INTEGER NOT NULL DEFAULT 0,
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE identity (
+  provider TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  person_id TEXT NOT NULL REFERENCES person(id),
+  email TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (provider, subject)
+);
+CREATE INDEX identity_person ON identity(person_id);
+CREATE TABLE signin_attempt (
+  id TEXT PRIMARY KEY,
+  state TEXT NOT NULL UNIQUE,
+  purpose TEXT NOT NULL CHECK (purpose IN ('in','link')),
+  device_id TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  platform TEXT NOT NULL DEFAULT '',
+  label TEXT,
+  person_id TEXT,
+  nonce TEXT NOT NULL,
+  verifier TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting','verified','done','failed','used')),
+  claims TEXT,
+  reason TEXT,
+  code TEXT,
+  as_name TEXT,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+`,
 ];

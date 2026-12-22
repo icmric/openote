@@ -127,7 +127,9 @@ async function signed(actor: OrgActor, req: Request, call: Call, mustBe: DeviceR
       const k = call.json<{ publicKey?: unknown }>().publicKey;
       return typeof k === 'string' ? fromB64url(k) : null;
     })();
-    publicKey = bodyKey ?? pending?.public_key ?? null;
+    // A sign-in with Google or Microsoft in progress keeps the key it started with, for the app's polling.
+    const attempt = sql.one<{ public_key: Uint8Array }>(Q.attemptKeyForDevice, header!.device, actor.env.clock.now() - 60 * 60_000);
+    publicKey = bodyKey ?? pending?.public_key ?? attempt?.public_key ?? null;
   }
   if (!publicKey) fail('bad_signature', 'no key');
   const now = actor.env.clock.now();

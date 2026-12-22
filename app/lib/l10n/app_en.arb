@@ -7372,6 +7372,10 @@
   "@kmCase": {
     "description": "Keyboard shortcuts list: what the keys do."
   },
+  "menuChangeCase": "Change case",
+  "@menuChangeCase": {
+    "description": "Text right-click menu, with text selected: uppercase it, or lowercase it when it is already uppercase."
+  },
   "kmTagLine": "Tag the line: {tags}",
   "@kmTagLine": {
     "description": "Keyboard shortcuts list: what the keys do. {tags} is the five tag names, in order.",
@@ -9061,7 +9065,9 @@
   "@navBinItemKept": {
     "description": "Second line of a recycle bin row for something another device deleted for good while it was still being changed elsewhere: it was kept, in the bin, instead of being lost. {kind} is Page, Section or Group.",
     "placeholders": {
-      "kind": {"type": "String"}
+      "kind": {
+        "type": "String"
+      }
     }
   },
   "serverSettingsTip": "Server settings",
@@ -9082,7 +9088,11 @@
   },
   "@serverProposalBy": {
     "description": "People: under a change of admin waiting for agreement, who asked for it.",
-    "placeholders": {"name": {"type": "String"}}
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "@serverProposalAgree": {
     "description": "People: button for an admin to agree to another admin's change of admin."
@@ -9133,17 +9143,19 @@
   "@serverJoinNamed": {
     "description": "Title of the second step: join the class or organisation named.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serverYourName": "Your name",
   "@serverYourName": {
     "description": "Field label: the person’s name as others will see it."
-  },  "serverOwnNotebookHint": "Your own notebook? On a device that already has it, choose Add one of my devices instead.",
+  },
+  "serverOwnNotebookHint": "Your own notebook? On a device that already has it, choose Add one of my devices instead.",
   "@serverOwnNotebookHint": {
     "description": "Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code."
   },
-
   "serverStudentId": "Student ID",
   "@serverStudentId": {
     "description": "Field label: the student ID the school asks for."
@@ -9156,22 +9168,30 @@
   "@serverAskNote": {
     "description": "Note before asking to join: who is asked and where notes are kept.",
     "placeholders": {
-      "who": {"type": "String"},
-      "org": {"type": "String"}
+      "who": {
+        "type": "String"
+      },
+      "org": {
+        "type": "String"
+      }
     }
   },
   "serverAskNoteAdmin": "Someone at {org} will be asked to let you in. Notes here are kept on their server.",
   "@serverAskNoteAdmin": {
     "description": "Note before asking to join when no teacher is named.",
     "placeholders": {
-      "org": {"type": "String"}
+      "org": {
+        "type": "String"
+      }
     }
   },
   "serverKeptOn": "Notes here are kept on the {org} server.",
   "@serverKeptOn": {
     "description": "Note before joining when no one has to approve.",
     "placeholders": {
-      "org": {"type": "String"}
+      "org": {
+        "type": "String"
+      }
     }
   },
   "serverAsk": "Ask to join",
@@ -9186,7 +9206,9 @@
   "@serverWaitingFor": {
     "description": "Title while a join request waits for the named person.",
     "placeholders": {
-      "who": {"type": "String"}
+      "who": {
+        "type": "String"
+      }
     }
   },
   "serverWaiting": "Waiting for an answer",
@@ -9197,8 +9219,12 @@
   "@serverAskedAt": {
     "description": "Line beside the spinner: when the request was sent.",
     "placeholders": {
-      "what": {"type": "String"},
-      "time": {"type": "String"}
+      "what": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
     }
   },
   "serverWaitingBody": "You can close this and keep working. Openote will tell you when you’re in, and the notebooks will appear in the sidebar.",
@@ -9213,21 +9239,27 @@
   "@serverJoined": {
     "description": "Toast after joining.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serverDeclined": "Your request to join “{name}” was declined.",
   "@serverDeclined": {
     "description": "Toast when a join request was declined.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serverExpired": "Your request to join “{name}” ran out. Ask again with the code.",
   "@serverExpired": {
     "description": "Toast when a join request ran out unanswered.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serverErrAddress": "That isn’t a server address. Check it and try again.",
@@ -9286,7 +9318,9 @@
   "@serverOn": {
     "description": "Notebook details: where a server notebook lives.",
     "placeholders": {
-      "org": {"type": "String"}
+      "org": {
+        "type": "String"
+      }
     }
   },
   "serverCanView": "Can view",
@@ -9321,7 +9355,9 @@
   "@serverNotSending": {
     "description": "Sync dot tooltip: changes are not being sent; {why} says why.",
     "placeholders": {
-      "why": {"type": "String"}
+      "why": {
+        "type": "String"
+      }
     }
   },
   "serverWhyTakenOver": "Another copy of Openote is using this device’s place on the server.",
@@ -9368,14 +9404,18 @@
   "@serverMoveTitle": {
     "description": "Confirm title before moving a notebook to your server.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serverMoveBody": "It will sync through “{org}”. It stays on this device too, and nothing is deleted.",
   "@serverMoveBody": {
     "description": "Prose in the move confirm. org is the server's name.",
     "placeholders": {
-      "org": {"type": "String"}
+      "org": {
+        "type": "String"
+      }
     }
   },
   "serverMoveLeaves": "On this device it stops syncing through {folder}. Anyone else who uses it there, including your other devices, will need access shared again. The copy in {folder} is left as it is.",
@@ -9395,7 +9435,9 @@
   "@serverMoved": {
     "description": "Toast after a notebook moved to your server.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serverMoveFailed": "The notebook wasn’t moved, and nothing changed on this device.",
@@ -9414,7 +9456,9 @@
   "@shareTitle": {
     "description": "Title of the Share dialog.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "shareWithCode": "Share with a code",
@@ -9453,9 +9497,15 @@
   "@shareCopyLinkText": {
     "description": "What Copy puts on the clipboard for a share code: a link that works on any server, and the code as a fallback.",
     "placeholders": {
-      "name": {"type": "String"},
-      "link": {"type": "String"},
-      "code": {"type": "String"}
+      "name": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
     }
   },
   "shareCopied": "Copied the code and the server address",
@@ -9474,14 +9524,18 @@
   "@shareAskedView": {
     "description": "Caption under a request: asked to view, and when.",
     "placeholders": {
-      "time": {"type": "String"}
+      "time": {
+        "type": "String"
+      }
     }
   },
   "shareAskedEdit": "Asked to edit · {time}",
   "@shareAskedEdit": {
     "description": "Caption under a request: asked to edit, and when.",
     "placeholders": {
-      "time": {"type": "String"}
+      "time": {
+        "type": "String"
+      }
     }
   },
   "shareLetIn": "Let in",
@@ -9496,15 +9550,21 @@
   "@joinAskTitle": {
     "description": "Alert card title: someone asked to join a notebook this person shares (style guide 7k).",
     "placeholders": {
-      "name": {"type": "String"},
-      "notebook": {"type": "String"}
+      "name": {
+        "type": "String"
+      },
+      "notebook": {
+        "type": "String"
+      }
     }
   },
   "joinAskLetInDone": "Let {name} in",
   "@joinAskLetInDone": {
     "description": "Toast after letting a person into a shared notebook from the alert card.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "joinAskFailed": "Couldn’t reach the server. Try again, or answer in Share.",
@@ -9552,7 +9612,9 @@
   "@shareStopTitle": {
     "description": "Confirm title before stopping sharing.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "shareStopBody": "Everyone but you loses it now, and both codes stop working. What is on their devices stays there.",
@@ -9563,7 +9625,9 @@
   "@serverShareAskNote": {
     "description": "Note in the join dialog for a shared notebook: who is asked.",
     "placeholders": {
-      "who": {"type": "String"}
+      "who": {
+        "type": "String"
+      }
     }
   },
   "serverShareKeptOn": "The notebook is kept on its owner’s server.",
@@ -9642,7 +9706,9 @@
   "@serverSetupDone": {
     "description": "Toast after a server was set up and this device joined it.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serverErrSetupCode": "That setup code isn’t right. Check it and try again.",
@@ -9665,7 +9731,9 @@
   "@serversJoinedAs": {
     "description": "Under a server in the Servers list: the name this person joined with.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serversAddDevice": "Add one of my devices",
@@ -9680,7 +9748,9 @@
   "@serversForgetTitle": {
     "description": "Title of the question before forgetting a server.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serversForgetBody": "This device signs out of it. Its notebooks stay on this device as ordinary notebooks, and nothing is deleted. To sync them again, join with a new code.",
@@ -9691,7 +9761,9 @@
   "@serversForgotten": {
     "description": "Toast after a server was forgotten.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "serversForgetOld": "Forget the old server",
@@ -9710,21 +9782,27 @@
   "@addDeviceReplaces": {
     "description": "Add a device: this person is at their device limit.",
     "placeholders": {
-      "device": {"type": "String"}
+      "device": {
+        "type": "String"
+      }
     }
   },
   "serverConnectedTo": "Connected to “{org}”",
   "@serverConnectedTo": {
     "description": "The server notebook is connected to its server right now.",
     "placeholders": {
-      "org": {"type": "String"}
+      "org": {
+        "type": "String"
+      }
     }
   },
   "serverSyncsWhenOpen": "Syncs with “{org}” when open",
   "@serverSyncsWhenOpen": {
     "description": "A server notebook that is not open: it syncs with its server when opened.",
     "placeholders": {
-      "org": {"type": "String"}
+      "org": {
+        "type": "String"
+      }
     }
   },
   "serverReadyOrg": "This device has joined it as its first admin.",
@@ -9783,7 +9861,9 @@
   "@cfKeyWorks": {
     "description": "Under the token field once the token is checked.",
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "cfAccount": "Account",
@@ -9814,7 +9894,9 @@
   "@cfStepUpload": {
     "description": "A step of setting up on Cloudflare: the server program is uploaded.",
     "placeholders": {
-      "version": {"type": "String"}
+      "version": {
+        "type": "String"
+      }
     }
   },
   "cfStepAddress": "Turned on its web address",
@@ -10010,8 +10092,14 @@
   "@serverUpdatesReleased": {
     "description": "Server updates: when the newer version came out, under the line that says it is ready.",
     "placeholders": {
-      "date": {"type": "String", "example": "20 Dec 2026"},
-      "days": {"type": "int", "example": "3"}
+      "date": {
+        "type": "String",
+        "example": "20 Dec 2026"
+      },
+      "days": {
+        "type": "int",
+        "example": "3"
+      }
     }
   },
   "serverBackupsHeading": "Backups",
@@ -10022,29 +10110,44 @@
   "@serverBackupNightly": {
     "description": "Server updates window: when the nightly backup runs.",
     "placeholders": {
-      "time": {"type": "String", "example": "2:00 am"}
+      "time": {
+        "type": "String",
+        "example": "2:00 am"
+      }
     }
   },
   "serverBackupKept": "{keep, plural, =1{Keeps the last night} other{Keeps the last {keep} nights}}",
   "@serverBackupKept": {
     "description": "Server updates window: how many nights of backups are kept.",
     "placeholders": {
-      "keep": {"type": "int", "example": "14"}
+      "keep": {
+        "type": "int",
+        "example": "14"
+      }
     }
   },
   "serverBackupWorked": "Last backup worked: {when}, {size}",
   "@serverBackupWorked": {
     "description": "Server updates window: the last backup worked, with when and how big.",
     "placeholders": {
-      "when": {"type": "String", "example": "22 Dec, 2:00 am"},
-      "size": {"type": "String", "example": "41 GB"}
+      "when": {
+        "type": "String",
+        "example": "22 Dec, 2:00 am"
+      },
+      "size": {
+        "type": "String",
+        "example": "41 GB"
+      }
     }
   },
   "serverBackupFailed": "The last backup didn’t finish ({when})",
   "@serverBackupFailed": {
     "description": "Server updates window: the last backup did not finish, with when.",
     "placeholders": {
-      "when": {"type": "String", "example": "22 Dec, 2:00 am"}
+      "when": {
+        "type": "String",
+        "example": "22 Dec, 2:00 am"
+      }
     }
   },
   "serverBackupNone": "No backup has run yet",
@@ -10079,7 +10182,10 @@
   "@serverBackupKeySet": {
     "description": "Server updates window: the backup key exists, with when it was made.",
     "placeholders": {
-      "date": {"type": "String", "example": "22 Dec 2026"}
+      "date": {
+        "type": "String",
+        "example": "22 Dec 2026"
+      }
     }
   },
   "serverBackupKeyNone": "Backups aren’t locked yet",
@@ -10642,5 +10748,184 @@
   "cfErrNewer": "This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.",
   "@cfErrNewer": {
     "description": "Set up a server on Cloudflare, run again: the server there is newer than the one this app carries, so nothing was changed."
+  },
+  "serverSignInGoogle": "Sign in with Google",
+  "@serverSignInGoogle": {
+    "description": "Join: button that signs in with a Google account."
+  },
+  "serverSignInMicrosoft": "Sign in with Microsoft",
+  "@serverSignInMicrosoft": {
+    "description": "Join: button that signs in with a Microsoft account."
+  },
+  "serverSignInTitle": "Signing in",
+  "@serverSignInTitle": {
+    "description": "Join: title while the person finishes signing in in the browser."
+  },
+  "serverSignInBody": "Finish signing in in your browser. Then come back to Openote.",
+  "@serverSignInBody": {
+    "description": "Join and link: what to do while the browser is open."
+  },
+  "serverSignInAgain": "Open the browser again",
+  "@serverSignInAgain": {
+    "description": "Join and link: opens the sign-in page in the browser again."
+  },
+  "serverSignInOffered": "This server also lets you sign in with an account.",
+  "@serverSignInOffered": {
+    "description": "Join: line above the sign-in button, for a server that offers it."
+  },
+  "serverErrSignInRequired": "This server asks you to sign in with Google or Microsoft first.",
+  "@serverErrSignInRequired": {
+    "description": "Join: the server asks new people to sign in with Google or Microsoft first."
+  },
+  "serverSignInWrongDomain": "That account is not one this server accepts.",
+  "@serverSignInWrongDomain": {
+    "description": "Sign-in failed: the account is not from an email domain the server accepts."
+  },
+  "serverSignInNoAccount": "This server does not know that account. Ask an admin to let you in.",
+  "@serverSignInNoAccount": {
+    "description": "Sign-in failed: the server does not know the account."
+  },
+  "serverSignInNotVerified": "That account’s email address has not been verified.",
+  "@serverSignInNotVerified": {
+    "description": "Sign-in failed: the provider has not verified the email address."
+  },
+  "serverSignInTaken": "That account is already linked to someone else here.",
+  "@serverSignInTaken": {
+    "description": "Link failed: the account already belongs to someone else on this server."
+  },
+  "serverSignInCancelled": "Signing in was cancelled.",
+  "@serverSignInCancelled": {
+    "description": "Sign-in ended: it was cancelled in the browser."
+  },
+  "serverSignInExpired": "Signing in took too long. Try again.",
+  "@serverSignInExpired": {
+    "description": "Sign-in ended: it took too long."
+  },
+  "serverSignInProviderError": "Google or Microsoft did not answer properly. Try again.",
+  "@serverSignInProviderError": {
+    "description": "Sign-in failed: Google or Microsoft did not answer as expected."
+  },
+  "serverSignInButton": "Account sign-in",
+  "@serverSignInButton": {
+    "description": "Server window: opens the sign-in settings and the person’s own linked account."
+  },
+  "serverSignInButtonTip": "Sign in on new devices with Google or Microsoft",
+  "@serverSignInButtonTip": {
+    "description": "Tooltip for the Account sign-in button."
+  },
+  "serverSignInSettingsTitle": "Sign in with Google or Microsoft",
+  "@serverSignInSettingsTitle": {
+    "description": "Account sign-in window title."
+  },
+  "serverSignInSettingsBody": "On a new device, people sign in with their account instead of typing a code. Each device still has its own key.",
+  "@serverSignInSettingsBody": {
+    "description": "Account sign-in window: what it does."
+  },
+  "serverSignInNotSetUp": "Not set up. An admin can turn it on.",
+  "@serverSignInNotSetUp": {
+    "description": "Account sign-in window: not turned on, for someone who is not an admin."
+  },
+  "serverSignInMine": "Your account",
+  "@serverSignInMine": {
+    "description": "Account sign-in window: heading for the person’s own linked account."
+  },
+  "serverSignInLinked": "Linked: {email}",
+  "@serverSignInLinked": {
+    "description": "Account sign-in window: the account linked to this person.",
+    "placeholders": {
+      "email": {
+        "type": "String",
+        "example": "amy@school.example"
+      }
+    }
+  },
+  "serverSignInNotLinked": "Not linked yet. Link it to sign in on other devices with it.",
+  "@serverSignInNotLinked": {
+    "description": "Account sign-in window: nothing linked yet."
+  },
+  "serverSignInLink": "Link my account",
+  "@serverSignInLink": {
+    "description": "Account sign-in window: button that links the person’s Google or Microsoft account."
+  },
+  "serverSignInUnlink": "Unlink",
+  "@serverSignInUnlink": {
+    "description": "Account sign-in window: button that removes the linked account."
+  },
+  "serverSignInTenant": "Microsoft directory",
+  "@serverSignInTenant": {
+    "description": "Account sign-in window: the Microsoft tenant field."
+  },
+  "serverSignInTenantHelp": "The directory ID or domain of your school or business",
+  "@serverSignInTenantHelp": {
+    "description": "Account sign-in window: help for the Microsoft directory field."
+  },
+  "serverSignInClientId": "Client ID",
+  "@serverSignInClientId": {
+    "description": "Account sign-in window: the client ID field."
+  },
+  "serverSignInSecret": "Client secret",
+  "@serverSignInSecret": {
+    "description": "Account sign-in window: the client secret field."
+  },
+  "serverSignInSecretSaved": "Saved. Leave empty to keep it.",
+  "@serverSignInSecretSaved": {
+    "description": "Account sign-in window: help under the client secret when one is already saved."
+  },
+  "serverSignInDomains": "Email domains that may sign in",
+  "@serverSignInDomains": {
+    "description": "Account sign-in window: the allowed email domains field."
+  },
+  "serverSignInDomainsHelp": "Separate with commas, for example school.example. Anyone with one of these can sign in and gets an account.",
+  "@serverSignInDomainsHelp": {
+    "description": "Account sign-in window: help for the domains field."
+  },
+  "serverSignInRequire": "New people must sign in this way",
+  "@serverSignInRequire": {
+    "description": "Account sign-in window: switch that makes sign-in the only way in for new people."
+  },
+  "serverSignInRequireHint": "A code alone no longer lets a new person in.",
+  "@serverSignInRequireHint": {
+    "description": "Account sign-in window: help under the require switch."
+  },
+  "serverSignInRedirect": "Register this address with Google or Microsoft",
+  "@serverSignInRedirect": {
+    "description": "Account sign-in window: the address to register with Google or Microsoft."
+  },
+  "serverSignInSave": "Save",
+  "@serverSignInSave": {
+    "description": "Account sign-in window: saves the settings."
+  },
+  "serverSignInTurnOff": "Turn off",
+  "@serverSignInTurnOff": {
+    "description": "Account sign-in window: turns sign-in off for the server."
+  },
+  "serverSignInTurnOffBody": "People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.",
+  "@serverSignInTurnOffBody": {
+    "description": "Account sign-in window: confirms turning sign-in off."
+  },
+  "hintCapitalsText": "Openote adds capitals at the start of sentences.",
+  "hintTurnOff": "Turn off",
+  "@hintCapitalsText": {
+    "description": "A one-line hint shown after the person takes back an automatic capital letter. Says what Openote just did; the button turns it off."
+  },
+  "@hintTurnOff": {
+    "description": "The button on a hint: turns off the thing the hint is about."
+  },
+  "serverShareSpace": "Space for each person",
+  "@serverShareSpace": {
+    "description": "Server window, admin of a Just me server: label of the choice for how much space each person shared with may use."
+  },
+  "serverShareSpaceTip": "How much space each person you share with can use. Lowering it deletes nothing.",
+  "@serverShareSpaceTip": {
+    "description": "Tooltip on the space-per-person choice."
+  },
+  "serverSpaceEach": "{gb} GB",
+  "@serverSpaceEach": {
+    "description": "One option of the space-per-person choice, in gigabytes.",
+    "placeholders": {
+      "gb": {
+        "type": "int"
+      }
+    }
   }
 }

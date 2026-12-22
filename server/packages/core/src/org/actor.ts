@@ -11,6 +11,7 @@ import { gate, type Call } from './gate.js';
 import { setting } from './settings.js';
 import type { PersonRow } from './rows.js';
 import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '../version.js';
+import * as signin from './signin.js';
 import * as discover from './discover.js';
 import * as identity from './identity.js';
 import * as manage from './manage.js';
@@ -45,6 +46,16 @@ const routes: R[] = [
   { method: 'POST', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupFinish(a, r, c) },
   { method: 'GET', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverForm(a, r, c) },
   { method: 'POST', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverFinish(a, r, c) },
+  { method: 'GET', path: '/auth/callback', auth: 'open', handle: (a, r, _p, c) => signin.callback(a, r, c) },
+  { method: 'POST', path: '/auth/confirm', auth: 'open', handle: (a, r, _p, c) => signin.confirm(a, r, c) },
+  { method: 'GET', path: '/api/v1/signin/options', auth: 'open', handle: (a) => signin.options(a) },
+  { method: 'POST', path: '/api/v1/signin/start', auth: 'signed', handle: (a, _r, _p, c) => signin.start(a, c) },
+  { method: 'GET', path: '/api/v1/signin/:id', auth: 'signed', handle: (a, _r, p, c) => signin.poll(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/org/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => signin.configGet(a, c) },
+  { method: 'PUT', path: '/api/v1/org/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => signin.configPut(a, c) },
+  { method: 'DELETE', path: '/api/v1/org/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => signin.configDelete(a, c) },
+  { method: 'POST', path: '/api/v1/me/sign-in/link', auth: 'session+signed', handle: (a, _r, _p, c) => signin.startLink(a, c) },
+  { method: 'DELETE', path: '/api/v1/me/sign-in/:provider', auth: 'session+signed', handle: (a, _r, p, c) => signin.unlink(a, c, p.provider!) },
   { method: 'GET', path: '/j/:token', auth: 'open', handle: (a, r, p, c) => pages.joinLink(a, r, c, p.token!) },
 
   { method: 'POST', path: '/api/v1/org/prove', auth: 'open', handle: (a, _r, _p, c) => prove(a, c) },
