@@ -11,6 +11,7 @@ import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } fro
 import { memberAdded } from './spaces.js';
 import type { OrgActor } from './actor.js';
 import { gate, type Call, type Who } from './gate.js';
+import { signinRequired } from './signin.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
 
@@ -240,6 +241,8 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const code = await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail('code_closed', reason, { reason });
+  // Where the organisation asks for Google or Microsoft sign-in, a new person comes in that way first.
+  if (!who && code.scope !== 'admin' && code.scope !== 'device' && signinRequired(a)) fail('forbidden', 'sign in with the organisation account first', { reason: 'sign_in_required' });
 
   const sql = a.env.sql;
   const now = a.env.clock.now();
@@ -320,6 +323,8 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
 
   const autoApprove =
     code.scope === 'admin' ||
+    // A device code made after a verified Google or Microsoft sign-in: that is the approval, even if it replaces the oldest device.
+    (code.scope === 'device' && code.created_by === 'sso') ||
     (code.scope === 'device' && !replaces) ||
     // The recovery code on a "Just me" server: its owner lost every device, so nobody is left to
     // approve the one this replaces (pages.ts recoverFinish).

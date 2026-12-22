@@ -161,7 +161,7 @@ ${sec(5, w.recovery, `<p class="hint" style="margin:0 0 10px">${esc(w.recoveryHi
   );
 }
 
-async function formOrJson(req: Request, call: Call): Promise<Record<string, string>> {
+export async function formOrJson(req: Request, call: Call): Promise<Record<string, string>> {
   const type = req.headers.get('Content-Type') ?? '';
   if (type.startsWith('application/x-www-form-urlencoded')) {
     return Object.fromEntries(new URLSearchParams(fromUtf8(call.body)));
@@ -298,6 +298,33 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
 <div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+    200,
+    true,
+  );
+}
+
+/** What the person's browser shows when it comes back from Google or Microsoft: only that it worked, or that it did not. Why is told to the app, never here. */
+export function signinResult(a: OrgActor, req: Request, ok: boolean): Response {
+  const { w, lang } = wordsOf(a, req);
+  const org = a.org().name || 'Openote';
+  return page(lang, org, org, ok ? `<h1>${esc(w.signinDone)}</h1><p class="lead">${esc(w.signinDoneBody)}</p>` : `<p class="lead">${esc(w.signinFailed)}</p>`, ok ? 200 : 400, true);
+}
+
+/**
+ * Before a device is let in, the person sees which device is asking and which account is signing it in
+ * (or which account is being linked). A link sent to someone, that has them agree at Google or Microsoft
+ * for a device they do not know, is stopped here by the person reading it and choosing Cancel.
+ */
+export function signinConfirm(a: OrgActor, req: Request, p: { state: string; purpose: 'in' | 'link'; device: string; email: string; name: string }): Response {
+  const { w, lang } = wordsOf(a, req);
+  const org = a.org().name || 'Openote';
+  const ask = p.purpose === 'in' ? w.signinConfirmIn.replace('{device}', p.device).replace('{email}', p.email) : w.signinConfirmLink.replace('{email}', p.email).replace('{name}', p.name);
+  return page(
+    lang,
+    org,
+    org,
+    `<h1>${esc(p.purpose === 'in' ? w.signinConfirmTitle : w.signinConfirmLinkTitle)}</h1><p class="lead">${esc(ask)}</p><p class="hint">${esc(w.signinConfirmHint)}</p>
+<form method="post" action="/auth/confirm"><input type="hidden" name="state" value="${esc(p.state)}"><div class="stack"><button type="submit" name="choice" value="allow">${esc(w.signinAllow)}</button><button type="submit" name="choice" value="cancel" class="outlined">${esc(w.signinCancel)}</button></div></form>`,
     200,
     true,
   );
