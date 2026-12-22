@@ -11,6 +11,7 @@ SETUP=e2e-setup-token-not-secret
 SERVER_JS="$(ls "$ROOT"/server/packages/host-node/dist/*.mjs | head -1)"
 FAILED=0
 
+MODE="${1:-servers}"
 adb reverse tcp:$PORT tcp:$PORT
 
 run_one() {
@@ -42,6 +43,7 @@ run_one() {
   rm -rf "$data"
 }
 
+if [ "$MODE" = servers ]; then
 run_one "set up, join"
 run_one "discoverable:"
 run_one "two people type"
@@ -50,11 +52,13 @@ run_one "moves to"
 run_one "a cloud folder"
 run_one "my other device"
 
+fi
+
 # The sign-in's way home: a loopback listener inside the app, reached while the
 # app is in the background (the browser is in front during a real sign-in).
 signin_background() {
   local log; log="$(mktemp)"
-  (cd "$ROOT/app" && flutter test integration_test/signin_background_test.dart \
+  (cd "$ROOT/app" && timeout 900 flutter test integration_test/signin_background_test.dart \
     -d emulator-5554 > "$log" 2>&1) &
   local pid=$!
   local port=38911 up=""
@@ -62,7 +66,7 @@ signin_background() {
   # carry a secret, so it changes nothing).
   for i in $(seq 1 120); do
     kill -0 $pid 2>/dev/null || break
-    out="$(adb shell "printf 'GET / HTTP/1.0\\r\\n\\r\\n' | nc -w 2 127.0.0.1 $port" 2>&1)"
+    out="$(timeout 30 adb shell "printf 'GET / HTTP/1.0\\r\\n\\r\\n' | nc -w 2 127.0.0.1 $port" 2>&1)"
     [ $((i % 10)) -eq 1 ] && echo "probe $i: [$out]"
     echo "$out" | grep -q "HTTP/" && up=1 && break
     sleep 2
@@ -71,12 +75,13 @@ signin_background() {
   echo "listener is up; sending the app to the background"
   adb shell input keyevent KEYCODE_HOME
   sleep 90
-  adb shell "printf 'GET /signin?secret=abc123 HTTP/1.0\\r\\n\\r\\n' | nc -w 5 127.0.0.1 $port" | head -5
+  echo "app process after 90 s in the background:"; timeout 30 adb shell 'ps -A | grep openote' || echo '(none)'
+  timeout 30 adb shell "printf 'GET /signin?secret=abc123 HTTP/1.0\\r\\n\\r\\n' | nc -w 5 127.0.0.1 $port" | head -5
   wait $pid
   local rc=$?
   tail -15 "$log"
   if [ $rc -ne 0 ]; then echo "::error::sign-in listener failed in the background"; FAILED=1; fi
 }
-signin_background
+[ "$MODE" = signin ] && signin_background
 
 exit $FAILED

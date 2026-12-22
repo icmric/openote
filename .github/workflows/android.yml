@@ -127,7 +127,7 @@ jobs:
   # `adb reverse`, so both sides say 127.0.0.1.
   emulator:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -189,4 +189,72 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash ${{ github.workspace }}/app/tool/android_server_tests.sh
+          script: bash ${{ github.workspace }}/app/tool/android_server_tests.sh servers
+
+  # The sign-in's way home (a loopback listener) while the app is in the background,
+  # on its own so one hang costs minutes, not the whole run.
+  signin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust/onote_core -> target-android
+            rust/onote_text -> target-android
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+
+      - name: Install the NDK the Flutter build wants
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" >/dev/null
+
+      - name: Build the Rust libraries for the emulator (x86_64)
+        run: bash app/tool/build_android_libs.sh x86_64
+
+      - name: Build the server (Docker's program, run directly)
+        working-directory: server
+        run: |
+          npm ci
+          npm run build
+          npm run bundle:node
+          ls packages/host-node/dist
+
+      - run: flutter pub get
+        working-directory: app
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash ${{ github.workspace }}/app/tool/android_server_tests.sh signin
