@@ -309,6 +309,7 @@ class ServerBridge implements NotebookBridge {
     _offlineTimer?.cancel();
     _wakeTimer?.cancel();
     _retryTimer?.cancel();
+    _limitTimer?.cancel();
     await _ch?.close();
     _ch = null;
     _here.away();
@@ -784,7 +785,20 @@ class ServerBridge implements NotebookBridge {
   void _stopSending(ServerProblemKind why) {
     _problem = why;
     onChanged?.call();
+    // A full server may have room later (space freed, a limit raised): try
+    // again every half hour instead of waiting for the app to restart.
+    if (why == ServerProblemKind.overLimit) {
+      _limitTimer?.cancel();
+      _limitTimer = Timer(const Duration(minutes: 30), () {
+        if (_problem != ServerProblemKind.overLimit) return;
+        _problem = null;
+        onChanged?.call();
+        unawaited(push());
+      });
+    }
   }
+
+  Timer? _limitTimer;
 
   /// One batch, and its answer. Returns whether it was stored.
   Future<bool> _send(LiveChannel ch, List<Op> ops) async {
