@@ -14,7 +14,40 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Backups, Log } from '@openote/core';
 import { alarmsFile, filesDir, secretsFile } from './paths.js';
+import { backupKeyFile, decryptFile, encryptFile, makeKeyFile, newBackupKey, openDataKey, WrongKey, type BackupKeyFile, type KeyFile } from './backup-crypto.js';
 import { backupsDir } from './update.js';
+
+const keyPath = (data: string) => path.join(data, 'backup-key.json');
+
+/** The key file the server keeps (never in the backups folder), or null before a key is made. */
+export function readKeyFile(data: string): KeyFile | null {
+  try {
+    const k = JSON.parse(fs.readFileSync(keyPath(data), 'utf8')) as KeyFile;
+    return k.format === 1 && typeof k.dk === 'string' ? k : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeKeyFile(data: string, k: KeyFile): void {
+  fs.mkdirSync(data, { recursive: true, mode: 0o700 });
+  const tmp = keyPath(data) + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(k) + '\n', { mode: 0o600 });
+  fs.renameSync(tmp, keyPath(data));
+}
+
+/** Makes a new backup key and returns it, to be shown once. Only its public half is kept. Backups made from now on are locked with it. */
+export function makeBackupKey(data: string, now = Date.now()): string {
+  const code = newBackupKey();
+  writeKeyFile(data, makeKeyFile(code, readKeyFile(data), now));
+  return code;
+}
+
+/** Whether backups are locked, and since when. */
+export function keyState(data: string): { set: boolean; at?: number } {
+  const k = readKeyFile(data);
+  return k ? { set: true, at: k.createdAt } : { set: false };
+}
 
 const NAME = /^nightly-\d{8}-\d{6}$/;
 const lastFile = (data: string) => path.join(backupsDir(data), 'last.json');
@@ -42,6 +75,15 @@ export function listBackups(data: string): string[] {
   }
 }
 
+/** Whether a backup folder is locked (a backup made before keys existed is not). */
+export function isEncrypted(dir: string): boolean {
+  try {
+    return (JSON.parse(fs.readFileSync(path.join(dir, 'backup.json'), 'utf8')) as { encrypted?: boolean }).encrypted === true;
+  } catch {
+    return false;
+  }
+}
+
 function sqliteFiles(dir: string): string[] {
   const out: string[] = [];
   const walk = (d: string) => {
@@ -55,14 +97,23 @@ function sqliteFiles(dir: string): string[] {
   return out;
 }
 
-function copyDatabase(from: string, to: string): void {
+function copyDatabase(from: string, to: string, dk: Buffer | null): void {
   fs.mkdirSync(path.dirname(to), { recursive: true, mode: 0o700 });
+  // Locked backups never hold a readable copy on disk for longer than it takes to lock it.
+  const plain = dk ? `${to}.plain` : to;
   const db = new DatabaseSync(from);
   try {
     db.exec('PRAGMA busy_timeout = 10000');
-    db.exec(`VACUUM INTO '${to.replace(/'/g, "''")}'`);
+    db.exec(`VACUUM INTO '${plain.replace(/'/g, "''")}'`);
   } finally {
     db.close();
+  }
+  if (dk) {
+    try {
+      encryptFile(plain, to, dk);
+    } finally {
+      fs.rmSync(plain, { force: true });
+    }
   }
 }
 
@@ -85,12 +136,21 @@ export function backUpNow(data: string, now = Date.now(), keep = 14): BackupResu
     fs.mkdirSync(root, { recursive: true, mode: 0o700 });
     fs.rmSync(part, { recursive: true, force: true });
     fs.mkdirSync(part, { mode: 0o700 });
+    const keyFile = readKeyFile(data);
+    const dk = keyFile ? Buffer.from(keyFile.dk, 'base64') : null;
+    if (keyFile) fs.writeFileSync(path.join(part, 'key.json'), JSON.stringify(backupKeyFile(keyFile)) + '\n');
     for (const dir of ['org', 'notebooks']) {
-      for (const f of sqliteFiles(path.join(data, dir))) copyDatabase(f, path.join(part, path.relative(data, f)));
+      for (const f of sqliteFiles(path.join(data, dir))) copyDatabase(f, path.join(part, path.relative(data, f)), dk);
     }
-    if (fs.existsSync(alarmsFile(data))) copyDatabase(alarmsFile(data), path.join(part, path.basename(alarmsFile(data))));
-    if (fs.existsSync(secretsFile(data))) fs.copyFileSync(secretsFile(data), path.join(part, path.basename(secretsFile(data))));
-    const previous = listBackups(data)[0];
+    if (fs.existsSync(alarmsFile(data))) copyDatabase(alarmsFile(data), path.join(part, path.basename(alarmsFile(data))), dk);
+    if (fs.existsSync(secretsFile(data))) {
+      const to = path.join(part, path.basename(secretsFile(data)));
+      if (dk) encryptFile(secretsFile(data), to, dk);
+      else fs.copyFileSync(secretsFile(data), to);
+    }
+    // A night links files the night before already holds, but only when both are locked the same way.
+    const last = listBackups(data)[0];
+    const previous = last && isEncrypted(path.join(root, last)) === !!dk ? last : undefined;
     const copyFiles = (from: string, to: string, before: string | null) => {
       for (const e of fs.readdirSync(from, { withFileTypes: true })) {
         const src = path.join(from, e.name);
@@ -102,9 +162,11 @@ export function backUpNow(data: string, now = Date.now(), keep = 14): BackupResu
           const had = before && fs.existsSync(path.join(before, e.name)) ? path.join(before, e.name) : null;
           try {
             if (had) fs.linkSync(had, dst);
+            else if (dk) encryptFile(src, dst, dk);
             else fs.copyFileSync(src, dst);
           } catch {
-            fs.copyFileSync(src, dst);
+            if (dk) encryptFile(src, dst, dk);
+            else fs.copyFileSync(src, dst);
           }
         }
       }
@@ -113,7 +175,7 @@ export function backUpNow(data: string, now = Date.now(), keep = 14): BackupResu
       fs.mkdirSync(path.join(part, 'files'), { mode: 0o700 });
       copyFiles(filesDir(data), path.join(part, 'files'), previous ? path.join(root, previous, 'files') : null);
     }
-    fs.writeFileSync(path.join(part, 'backup.json'), JSON.stringify({ format: 1, at: now }) + '\n');
+    fs.writeFileSync(path.join(part, 'backup.json'), JSON.stringify({ format: 2, at: now, encrypted: !!dk }) + '\n');
     fs.renameSync(part, path.join(root, name));
     for (const old of listBackups(data).slice(Math.max(1, keep))) fs.rmSync(path.join(root, old), { recursive: true, force: true });
     result = { ok: true, at: now, name, bytes: sizeOf(path.join(root, name)) };
@@ -180,6 +242,8 @@ export function backupsFor(data: string, env: Record<string, string | undefined>
   return {
     last: async () => lastBackup(data),
     now: async () => backUpNow(data, Date.now(), backupSettings(data, env).keep),
+    key: async () => keyState(data),
+    makeKey: async () => makeBackupKey(data),
   };
 }
 
@@ -199,14 +263,71 @@ export function scheduleBackups(data: string, env: Record<string, string | undef
   return () => clearTimeout(timer);
 }
 
+/** Copies a folder tree, opening each file when the backup is locked. */
+function copyTree(from: string, to: string, dk: Buffer | null): void {
+  fs.mkdirSync(to, { recursive: true, mode: 0o700 });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    const src = path.join(from, e.name);
+    const dst = path.join(to, e.name);
+    if (e.isDirectory()) copyTree(src, dst, dk);
+    else if (dk) decryptFile(src, dst, dk);
+    else fs.copyFileSync(src, dst);
+  }
+}
+
+/** The backup folder for `name`: one of this server's own, or a folder copied from anywhere. */
+function backupDir(data: string, name: string): string {
+  if (NAME.test(name)) return path.join(backupsDir(data), name);
+  const dir = path.resolve(name);
+  if (NAME.test(path.basename(dir))) return dir;
+  throw new Error(`"${name}" is not a backup (they look like nightly-20261222-020000).`);
+}
+
 /**
- * Puts backup `name` back, while the server is stopped. What is there now is moved aside to
- * `backups/replaced-<time>` first, never deleted. Every notebook gets a new epoch.
+ * Puts a backup back, while the server is stopped: one of this server's own (by name), or a backup
+ * folder copied from another machine (by its path), with its backup key when it is locked. What is
+ * there now is moved aside to `backups/replaced-<time>`, never deleted. Every notebook gets a new
+ * epoch. Everything is opened into a side folder first, so a wrong key or a damaged file stops it
+ * before anything is touched.
  */
-export function restore(data: string, name: string, now = Date.now()): { replaced: string } {
-  if (!NAME.test(name)) throw new Error(`"${name}" is not a backup name (they look like nightly-20261222-020000).`);
-  const from = path.join(backupsDir(data), name);
-  if (!fs.existsSync(path.join(from, 'backup.json'))) throw new Error(`There is no complete backup called ${name}.`);
+export function restore(data: string, name: string, key?: string, now = Date.now()): { replaced: string } {
+  const from = backupDir(data, name);
+  if (!fs.existsSync(path.join(from, 'backup.json'))) throw new Error(`There is no complete backup at ${from}.`);
+  let dk: Buffer | null = null;
+  let lock: BackupKeyFile | null = null;
+  if (isEncrypted(from)) {
+    if (!key) throw new WrongKey('This backup is locked. Give its backup key.');
+    lock = JSON.parse(fs.readFileSync(path.join(from, 'key.json'), 'utf8')) as BackupKeyFile;
+    dk = openDataKey(key, lock);
+  }
+  const staged = path.join(backupsDir(data), `restoring-${stamp(now)}`);
+  fs.rmSync(staged, { recursive: true, force: true });
+  fs.mkdirSync(staged, { recursive: true, mode: 0o700 });
+  try {
+    for (const item of ['org', 'notebooks', 'files']) {
+      if (fs.existsSync(path.join(from, item))) copyTree(path.join(from, item), path.join(staged, item), dk);
+    }
+    for (const item of ['alarms.sqlite', 'secrets.json']) {
+      const p = path.join(from, item);
+      if (!fs.existsSync(p)) continue;
+      if (dk) decryptFile(p, path.join(staged, item), dk);
+      else fs.copyFileSync(p, path.join(staged, item));
+    }
+    // Every database must open before anything is replaced.
+    for (const f of [...sqliteFiles(path.join(staged, 'org')), ...sqliteFiles(path.join(staged, 'notebooks'))]) {
+      const db = new DatabaseSync(f);
+      try {
+        const ok = db.prepare('PRAGMA quick_check').get() as { quick_check: string };
+        if (ok.quick_check !== 'ok') throw new Error(`${path.relative(staged, f)} is damaged in the backup.`);
+        if (f.includes(`${path.sep}notebooks${path.sep}`)) db.prepare('UPDATE meta SET epoch = ?').run(crypto.randomUUID());
+      } finally {
+        db.close();
+      }
+    }
+  } catch (e) {
+    fs.rmSync(staged, { recursive: true, force: true });
+    throw e;
+  }
   const aside = path.join(backupsDir(data), `replaced-${stamp(now)}`);
   fs.mkdirSync(aside, { recursive: true, mode: 0o700 });
   for (const item of ['org', 'notebooks', 'files', 'alarms.sqlite', 'alarms.sqlite-wal', 'alarms.sqlite-shm']) {
@@ -214,17 +335,17 @@ export function restore(data: string, name: string, now = Date.now()): { replace
     if (fs.existsSync(p)) fs.renameSync(p, path.join(aside, item));
   }
   for (const item of ['org', 'notebooks', 'files', 'alarms.sqlite']) {
-    const p = path.join(from, item);
-    if (fs.existsSync(p)) fs.cpSync(p, path.join(data, item), { recursive: true });
+    const p = path.join(staged, item);
+    if (fs.existsSync(p)) fs.renameSync(p, path.join(data, item));
   }
-  if (!fs.existsSync(secretsFile(data)) && fs.existsSync(path.join(from, 'secrets.json'))) fs.copyFileSync(path.join(from, 'secrets.json'), secretsFile(data));
-  for (const f of sqliteFiles(path.join(data, 'notebooks'))) {
-    const db = new DatabaseSync(f);
-    try {
-      db.prepare('UPDATE meta SET epoch = ?').run(crypto.randomUUID());
-    } finally {
-      db.close();
-    }
+  // The secrets of the server that was backed up come with it, so people stay signed in; the
+  // server being replaced keeps its own when the backup holds none.
+  if (fs.existsSync(path.join(staged, 'secrets.json'))) {
+    if (fs.existsSync(secretsFile(data))) fs.renameSync(secretsFile(data), path.join(aside, 'secrets.json'));
+    fs.renameSync(path.join(staged, 'secrets.json'), secretsFile(data));
   }
+  // A locked backup carries its data key: the restored server keeps locking its backups for the same key.
+  if (dk && lock) writeKeyFile(data, { format: 1, dk: dk.toString('base64'), pub: lock.pub, wrapped: lock.wrapped, createdAt: now });
+  fs.rmSync(staged, { recursive: true, force: true });
   return { replaced: aside };
 }

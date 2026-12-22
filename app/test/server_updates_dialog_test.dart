@@ -44,6 +44,7 @@ void main() {
   Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
     if (p.startsWith('/api/v1/org/backups')) {
       backupCalls.add('$m $p');
+      if (p.endsWith('/key')) return {'key': 'K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'};
       return backups;
     }
     calls.add((m, p, body));
@@ -192,6 +193,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(backupCalls.last, 'POST /api/v1/org/backups/now');
     expect(find.textContaining(l.serverBackupFailed('').split('(').first), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a backup key is shown once, and Done waits for the tick', (tester) async {
+    backups = {
+      'supported': true,
+      'time': '02:00',
+      'keep': 14,
+      'last': null,
+      'key': {'set': false},
+    };
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverBackupKeyNone), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverBackupKeyMake));
+    await tester.pumpAndSettle();
+    expect(backupCalls, contains('POST /api/v1/org/backups/key'));
+    expect(find.text('K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'), findsOneWidget);
+    final done = find.widgetWithText(FilledButton, l.commonDone).last;
+    expect(tester.widget<FilledButton>(done).onPressed, isNull);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(done).onPressed, isNotNull);
+    await tester.tap(done);
+    await tester.pumpAndSettle();
+    expect(find.text('K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

@@ -7795,6 +7795,35 @@ class LDe extends L {
   String get serverBackupNow => 'Jetzt sichern';
 
   @override
+  String get serverBackupKeyTitle => 'Sicherungsschlüssel speichern';
+
+  @override
+  String get serverBackupKeyBody => 'Sicherungen sind mit diesem Schlüssel gesperrt, ein kopierter Sicherungsordner ist daher allein nicht lesbar. Du brauchst ihn zum Wiederherstellen. Openote kann ihn nicht erneut anzeigen.';
+
+  @override
+  String get serverBackupKeyWarn => 'Bewahre ihn nicht nur auf diesem Server auf. Ohne ihn lassen sich Sicherungen nicht wiederherstellen.';
+
+  @override
+  String get serverBackupKeySaved => 'Ich habe den Schlüssel gespeichert';
+
+  @override
+  String get serverBackupKeyRow => 'Sicherungsschlüssel';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Erstellt am $date. Zum Wiederherstellen nötig';
+  }
+
+  @override
+  String get serverBackupKeyNone => 'Sicherungen sind noch nicht gesperrt';
+
+  @override
+  String get serverBackupKeyMake => 'Schlüssel erstellen';
+
+  @override
+  String get serverBackupKeyNew => 'Neuen Schlüssel erstellen';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
   }

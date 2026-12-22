@@ -61,7 +61,7 @@ describe('backups', () => {
     const r = backUpNow(data, Date.UTC(2026, 11, 22, 2));
     db.exec("UPDATE t SET v = 'changed'");
     db.close();
-    const out = restore(data, r.name!, Date.UTC(2026, 11, 22, 9));
+    const out = restore(data, r.name!, undefined, Date.UTC(2026, 11, 22, 9));
     const back = new DatabaseSync(file);
     expect(back.prepare('SELECT v FROM t').get()).toEqual({ v: 'hello' });
     expect((back.prepare('SELECT epoch FROM meta').get() as { epoch: string }).epoch).not.toBe('old');

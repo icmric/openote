@@ -280,7 +280,7 @@ export async function backupsGet(a: OrgActor, call: Call): Promise<Response> {
   requireAdmin(call.who!);
   const b = a.env.backups;
   if (!b) return json({ supported: false });
-  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: await b.last() });
+  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: await b.last(), key: await b.key() });
 }
 
 /** `POST /api/v1/org/backups/now`: one backup now. */
@@ -291,5 +291,16 @@ export async function backupsNow(a: OrgActor, call: Call): Promise<Response> {
   if (!b) fail('maintenance', 'this host keeps no backups', { retryAfter: 0 });
   const r = await b!.now();
   a.audit(w.person, w.device.id, 'server.backup', `server:${SERVER_VERSION}`, { ok: r.ok });
-  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: r });
+  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: r, key: await b!.key() });
+}
+
+/** `POST /api/v1/org/backups/key`: a new backup key, shown once. Backups made from now on need it to be restored. */
+export async function backupsKey(a: OrgActor, call: Call): Promise<Response> {
+  const w = call.who!;
+  requireAdmin(w);
+  const b = a.env.backups;
+  if (!b) fail('maintenance', 'this host keeps no backups', { retryAfter: 0 });
+  const key = await b!.makeKey();
+  a.audit(w.person, w.device.id, 'server.backup-key', `server:${SERVER_VERSION}`);
+  return json({ key }, 201);
 }

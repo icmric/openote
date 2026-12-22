@@ -7770,6 +7770,35 @@ class LEs extends L {
   String get serverBackupNow => 'Copiar ahora';
 
   @override
+  String get serverBackupKeyTitle => 'Guarda tu clave de copias';
+
+  @override
+  String get serverBackupKeyBody => 'Las copias se bloquean con esta clave, así que una carpeta de copias copiada no se puede leer sola. La necesitarás para restaurar. Openote no puede mostrarla otra vez.';
+
+  @override
+  String get serverBackupKeyWarn => 'Guárdala en otro lugar que no sea este servidor. Sin ella, las copias no se pueden restaurar.';
+
+  @override
+  String get serverBackupKeySaved => 'He guardado la clave';
+
+  @override
+  String get serverBackupKeyRow => 'Clave de copias';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Creada el $date. Necesaria para restaurar';
+  }
+
+  @override
+  String get serverBackupKeyNone => 'Las copias aún no están bloqueadas';
+
+  @override
+  String get serverBackupKeyMake => 'Crear una clave';
+
+  @override
+  String get serverBackupKeyNew => 'Crear una clave nueva';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Instalando la versión $version. Los blocs se vuelven a conectar solos cuando termina.';
   }

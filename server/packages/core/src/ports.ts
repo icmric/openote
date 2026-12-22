@@ -139,6 +139,10 @@ export interface Backups {
   last(): Promise<BackupStatus | null>;
   /** Makes one now. */
   now(): Promise<BackupStatus>;
+  /** Whether backups are locked with a key, and since when. */
+  key(): Promise<{ set: boolean; at?: number }>;
+  /** Makes a new backup key, locks backups made from now on with it, and returns it to be shown once. */
+  makeKey(): Promise<string>;
 }
 
 /** What the front (the stateless request handler) is given. */

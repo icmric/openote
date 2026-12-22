@@ -460,6 +460,7 @@ describe('devices (05 §6, 04 §5)', () => {
     const s = new TestServer();
     const { admin } = await s.setUp();
     expect((await j(await admin.req('GET', '/api/v1/org/backups'))).body).toEqual({ supported: false });
+    expect((await admin.req('POST', '/api/v1/org/backups/key', {})).status).toBe(503);
     expect((await admin.req('PATCH', '/api/v1/org/settings', { 'backup.time': '03:30', 'backup.keep': 7 })).status).toBe(200);
     expect((await admin.req('PATCH', '/api/v1/org/settings', { 'backup.keep': 0 })).status).toBe(400);
     const t = await joinAsTeacher(s, admin);

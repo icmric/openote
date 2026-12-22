@@ -11,6 +11,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/formats.dart' show formatBytes;
@@ -146,10 +147,26 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
             ? body.copyWith(color: OnoteColors.danger)
             : body,
       ),
+      const SizedBox(height: 10),
+      Text(l.serverBackupKeyRow,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 2),
+      Text(
+          (b['key'] as Map?)?['set'] == true
+              ? l.serverBackupKeySet(DateFormat.yMMMd(
+                      Localizations.localeOf(context).toString())
+                  .format(DateTime.fromMillisecondsSinceEpoch(
+                      (b['key'] as Map)['at'] as int? ?? 0)))
+              : l.serverBackupKeyNone,
+          style: body),
       const SizedBox(height: 8),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton(
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        OutlinedButton(
+            onPressed: _busy ? null : _makeKey,
+            child: Text((b['key'] as Map?)?['set'] == true
+                ? l.serverBackupKeyNew
+                : l.serverBackupKeyMake)),
+        OutlinedButton(
             onPressed: _busy
                 ? null
                 : () async {
@@ -158,8 +175,28 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                     if (mounted) setState(() => _busy = false);
                   },
             child: Text(l.serverBackupNow)),
-      ),
+      ]),
     ];
+  }
+
+  /// Makes a backup key and shows it once (board B8). Done waits for the tick.
+  Future<void> _makeKey() async {
+    setState(() => _busy = true);
+    String? key;
+    try {
+      key = (await widget.call('POST', '/api/v1/org/backups/key'))['key'] as String?;
+    } on ServerProblem catch (e) {
+      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+    }
+    if (mounted) setState(() => _busy = false);
+    if (key == null || !mounted) return;
+    await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _BackupKeyDialog(backupKey: key!));
+    if (mounted) {
+      await _askBackups(() => widget.call('GET', '/api/v1/org/backups'));
+    }
   }
 
   @override
@@ -380,6 +417,79 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
               onPressed: () => Navigator.pop(context),
               child: Text(l.commonDone)),
         ],
+      ],
+    );
+  }
+}
+
+/// The backup key, shown once (docs/server/05 §5, board B8).
+class _BackupKeyDialog extends StatefulWidget {
+  const _BackupKeyDialog({required this.backupKey});
+  final String backupKey;
+
+  @override
+  State<_BackupKeyDialog> createState() => _BackupKeyDialogState();
+}
+
+class _BackupKeyDialogState extends State<_BackupKeyDialog> {
+  bool _saved = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    return AlertDialog(
+      title: Text(l.serverBackupKeyTitle),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.serverBackupKeyBody, style: prose),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              decoration: BoxDecoration(
+                  color: s.chrome2,
+                  border: Border.all(color: s.border),
+                  borderRadius: OnoteRadius.mdAll),
+              child: SelectableText(widget.backupKey,
+                  textAlign: TextAlign.center,
+                  style: OnoteType.mono.copyWith(
+                      fontSize: 15,
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(height: 10),
+            Center(
+              child: OutlinedButton.icon(
+                  onPressed: () => Clipboard.setData(
+                      ClipboardData(text: widget.backupKey)),
+                  icon: const Icon(Icons.copy, size: OnoteIcon.sm),
+                  label: Text(l.commonCopy)),
+            ),
+            const SizedBox(height: 8),
+            Text(l.serverBackupKeyWarn, style: prose),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              value: _saved,
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(l.serverBackupKeySaved,
+                  style: const TextStyle(fontSize: 13)),
+              onChanged: (v) => setState(() => _saved = v == true),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+            onPressed: _saved ? () => Navigator.pop(context) : null,
+            child: Text(l.commonDone)),
       ],
     );
   }

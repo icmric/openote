@@ -169,11 +169,11 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
     const name = args[1];
     if (!name) {
       const all = listBackups(data);
-      say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name>' : 'There are no backups yet.');
+      say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name> [backup key]. For a backup copied from another machine, give the path of its folder.' : 'There are no backups yet.');
       process.exit(0);
     }
     try {
-      const r = restore(data, name);
+      const r = restore(data, name, args[2] ?? env.OPENOTE_BACKUP_KEY);
       say(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
       process.exit(0);
     } catch (e) {

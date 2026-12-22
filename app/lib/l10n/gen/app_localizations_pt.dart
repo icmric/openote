@@ -7764,6 +7764,35 @@ class LPt extends L {
   String get serverBackupNow => 'Copiar agora';
 
   @override
+  String get serverBackupKeyTitle => 'Guarde a chave das cópias';
+
+  @override
+  String get serverBackupKeyBody => 'As cópias ficam bloqueadas com esta chave, por isso uma pasta de cópias copiada não é legível sozinha. Vai precisar dela para restaurar. O Openote não a pode mostrar outra vez.';
+
+  @override
+  String get serverBackupKeyWarn => 'Guarde-a num local que não seja este servidor. Sem ela, as cópias não podem ser restauradas.';
+
+  @override
+  String get serverBackupKeySaved => 'Guardei a chave';
+
+  @override
+  String get serverBackupKeyRow => 'Chave das cópias';
+
+  @override
+  String serverBackupKeySet(String date) {
+    return 'Criada em $date. Necessária para restaurar';
+  }
+
+  @override
+  String get serverBackupKeyNone => 'As cópias ainda não estão bloqueadas';
+
+  @override
+  String get serverBackupKeyMake => 'Criar uma chave';
+
+  @override
+  String get serverBackupKeyNew => 'Criar uma nova chave';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'A instalar a versão $version. Os blocos de notas voltam a ligar-se sozinhos quando terminar.';
   }
