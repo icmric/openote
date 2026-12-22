@@ -21,6 +21,8 @@ import * as sharing from './sharing.js';
 import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
 import * as update from './update.js';
+import { orgPublicKey, prove } from './orgkey.js';
+import * as archive from '../archive/org.js';
 
 export interface OrgRow {
   [k: string]: string | number | null;
@@ -36,7 +38,7 @@ export interface OrgRow {
 
 type R = Route<OrgActor, Call>;
 const routes: R[] = [
-  { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: (a) => json(a.wellKnown()) },
+  { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: async (a) => json(await a.wellKnown()) },
   { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
   // The bare address, typed into a browser, shows the status page rather than the API's "no route".
   { method: 'GET', path: '/', auth: 'open', handle: () => new Response(null, { status: 302, headers: { Location: '/status' } }) },
@@ -57,6 +59,7 @@ const routes: R[] = [
   { method: 'DELETE', path: '/api/v1/me/sign-in/:provider', auth: 'session+signed', handle: (a, _r, p, c) => signin.unlink(a, c, p.provider!) },
   { method: 'GET', path: '/j/:token', auth: 'open', handle: (a, r, p, c) => pages.joinLink(a, r, c, p.token!) },
 
+  { method: 'POST', path: '/api/v1/org/prove', auth: 'open', handle: (a, _r, _p, c) => prove(a, c) },
   { method: 'POST', path: '/api/v1/session/challenge', auth: 'open', handle: (a, _r, _p, c) => identity.challenge(a, c) },
   { method: 'POST', path: '/api/v1/session', auth: 'open', handle: (a, _r, _p, c) => identity.session(a, c) },
 
@@ -121,7 +124,10 @@ const routes: R[] = [
   { method: 'PATCH', path: '/api/v1/org/updates', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesPatch(a, c) },
   { method: 'GET', path: '/api/v1/org/backups', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsGet(a, c) },
   { method: 'POST', path: '/api/v1/org/backups/now', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsNow(a, c) },
+  { method: 'POST', path: '/api/v1/org/backups/restore', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsRestore(a, c) },
   { method: 'POST', path: '/api/v1/org/backups/key', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsKey(a, c) },
+  { method: 'POST', path: '/api/v1/org/archive', auth: 'session+signed', handle: (a, _r, _p, c) => archive.archiveExport(a, c) },
+  { method: 'POST', path: '/api/v1/org/archive/import', auth: 'setup', handle: (a, _r, _p, c) => archive.archiveImport(a, c) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
   { method: 'DELETE', path: '/api/v1/me/devices/:device', auth: 'session+signed', handle: (a, _r, p, c) => manage.revoke(a, c, c.who!.person.id, p.device!) },
@@ -283,9 +289,11 @@ export class OrgActor {
     for (const f of set) f();
   }
 
-  wellKnown() {
+  async wellKnown() {
     const o = this.org();
+    const key = await orgPublicKey(this);
     return {
+      ...(key ? { key } : {}),
       org: o.id,
       name: o.name,
       kind: o.kind,

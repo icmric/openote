@@ -8,6 +8,9 @@ on:
       - 'server/**'
       - 'app/assets/server/**'
       - 'docs/specs/vectors/**'
+      - 'app/lib/**'
+      - 'app/test/server_e2e_test.dart'
+      - 'app/pubspec.*'
       - '.github/workflows/server.yml'
   workflow_dispatch:
 
@@ -51,6 +54,31 @@ jobs:
         run: |
           npm run bundle
           git diff --exit-code ../app/assets/server || { echo "Run npm run bundle in server/ and commit app/assets/server."; exit 1; }
+
+  live:
+    # The app against a real running Node server, one fresh server per test (a server is set up
+    # once). The app's own tests use fakes, which is how a break between the two hid (server/tools/
+    # live-server-tests.sh). Runs on any server or app change.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm run build && npm run bundle:node
+        working-directory: server
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+      - run: flutter pub get
+        working-directory: app
+      - run: server/tools/live-server-tests.sh
 
   docker:
     # The Docker image builds, starts with a read-only file system as a user that is not root, says

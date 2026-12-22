@@ -1398,6 +1398,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Sync** | Keeping a notebook the same on every device, both ways | keep in step |
 | **Mirror** | One up-to-date copy somewhere else. Never read back | |
 | **Backup** | Dated copies, taken as often as chosen (once a day unless changed), as many kept as chosen (5 unless changed), closer together for recent ones, and none when nothing changed. **On this device** is one switch, off until turned on; turned off, its copies stay and so does **Restore**. Never read back into the notebook: **Restore** on the backup's row opens a dated copy as a new notebook | |
+| **Archive** | One locked file made from a server's updates window, with everyone's notebooks, files and people, for setting up a new server. Needs its own key, shown once. Only helps if made before the server is lost, and the text says so. Taken back with **Restore** at the new server's setup | backup (that is the nightly copies on the server's own disk), export |
 | **History** | The record of changes that sync relies on | change log |
 | **Earlier version** | A page, section or group as it was at an earlier time, from the history. Buttons: **Restore** (one thing), **Restore all**, **Restore as a copy** | page version, snapshot |
 | **Recycle bin** | Where deleted things wait before they are gone | bin, deleted items |

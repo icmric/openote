@@ -10200,6 +10200,164 @@
   "@serverBackupKeyNew": {
     "description": "Server updates window: button that makes a replacement backup key."
   },
+  "serverArchiveHeading": "Archive",
+  "@serverArchiveHeading": {
+    "description": "Server window: heading of the archive part."
+  },
+  "serverArchiveBody": "One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.",
+  "@serverArchiveBody": {
+    "description": "Server window: what an archive is, and that it only helps if made before the server is lost."
+  },
+  "serverArchiveSave": "Save an archive",
+  "@serverArchiveSave": {
+    "description": "Server window: button that saves an archive to a file."
+  },
+  "serverArchiveSaving": "Saving the archive. Keep this window open.",
+  "@serverArchiveSaving": {
+    "description": "Server window: shown while the archive is being saved."
+  },
+  "serverArchiveSaved": "Archive saved",
+  "@serverArchiveSaved": {
+    "description": "Server window: the archive was saved."
+  },
+  "serverArchiveKeyTitle": "Save your archive key",
+  "@serverArchiveKeyTitle": {
+    "description": "Archive key window: title."
+  },
+  "serverArchiveKeyBody": "The archive is locked with this key. Anyone with the file and this key can read everything in it, and without the key nobody can. Openote can’t show it again.",
+  "@serverArchiveKeyBody": {
+    "description": "Archive key window: what the key is for, shown with the key once."
+  },
+  "serverArchiveKeyWarn": "Keep it apart from the archive file. Without it the archive can’t be opened.",
+  "@serverArchiveKeyWarn": {
+    "description": "Archive key window: where to keep the key."
+  },
+  "serverRestoreRow": "Have an archive from another server?",
+  "@serverRestoreRow": {
+    "description": "Server setup: title of the line that offers restoring from an archive."
+  },
+  "serverRestoreRowBody": "Bring everyone and everything onto this server instead of starting empty.",
+  "@serverRestoreRowBody": {
+    "description": "Server setup: what restoring from an archive does."
+  },
+  "serverRestoreButton": "Restore",
+  "@serverRestoreButton": {
+    "description": "Server setup: button that opens the restore from an archive window."
+  },
+  "serverRestoreTitle": "Restore from an archive",
+  "@serverRestoreTitle": {
+    "description": "Restore window: title."
+  },
+  "serverRestoreBody": "This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.",
+  "@serverRestoreBody": {
+    "description": "Restore window: what will happen."
+  },
+  "serverRestoreChoose": "Choose archive",
+  "@serverRestoreChoose": {
+    "description": "Restore window: button that chooses the archive file."
+  },
+  "serverRestoreKey": "Archive key",
+  "@serverRestoreKey": {
+    "description": "Restore window: label of the archive key field."
+  },
+  "serverRestoreWorking": "Restoring. Keep this window open.",
+  "@serverRestoreWorking": {
+    "description": "Restore window: shown while restoring."
+  },
+  "serverRestoreDone": "{name} is back. People sign in again on the devices they already use. If this server has a new address, an admin signs in first with their recovery code, then everyone joins again with a new code.",
+  "@serverRestoreDone": {
+    "description": "Restore window: finished, and what people do next.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Riverside High School"}
+    }
+  },
+  "serverArchiveErrKey": "That key does not open this archive.",
+  "@serverArchiveErrKey": {
+    "description": "Archive: the key does not open the archive."
+  },
+  "serverArchiveErrDamaged": "This archive is damaged, or from a newer Openote. Update this server and try again.",
+  "@serverArchiveErrDamaged": {
+    "description": "Archive: the file is damaged, in the wrong order, or from a newer Openote."
+  },
+  "serverArchiveErrShort": "This archive ends too soon. Choose the whole file.",
+  "@serverArchiveErrShort": {
+    "description": "Archive: the file ends before the last page."
+  },
+  "serverBackupRestoreTitle": "Restore a backup",
+  "@serverBackupRestoreTitle": {
+    "description": "Restore a backup window: title."
+  },
+  "serverBackupRestoreBody": "This replaces everything on this server with the backup you choose: people, notebooks and files. Anything changed since then is gone from the server, and devices send their own copies again. What is here now is kept aside on the server’s disk, not deleted.",
+  "@serverBackupRestoreBody": {
+    "description": "Restore a backup window: what will be replaced, said before anything happens."
+  },
+  "serverBackupRestoreKey": "Backup key",
+  "@serverBackupRestoreKey": {
+    "description": "Restore a backup window: label of the backup key field, shown for a locked backup."
+  },
+  "serverBackupRestoreType": "Type {name} to confirm",
+  "@serverBackupRestoreType": {
+    "description": "Restore a backup window: asks for the server name to be typed.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Riverside High School"}
+    }
+  },
+  "serverBackupRestoreStarted": "Restoring. The server restarts in a moment, then sign in again if asked.",
+  "@serverBackupRestoreStarted": {
+    "description": "Restore a backup window: the server is restarting to finish."
+  },
+  "serverBackupRestoreManual": "The backup is ready. Restart the server to finish restoring.",
+  "@serverBackupRestoreManual": {
+    "description": "Restore a backup window: the backup is ready; the server must be restarted by hand."
+  },
+  "serverBackupRestoreErrName": "That backup can’t be used. Choose another.",
+  "@serverBackupRestoreErrName": {
+    "description": "Restore a backup window: that backup cannot be used."
+  },
+  "serverBackupRestoreErrKey": "That backup key does not open this backup.",
+  "@serverBackupRestoreErrKey": {
+    "description": "Restore a backup window: the backup key does not open the backup."
+  },
+  "serverBackupLocked": "locked",
+  "@serverBackupLocked": {
+    "description": "Restore a backup window: a backup row that is locked with a key."
+  },
+  "serverBackupChecked": "Opened and checked after it was made. Your backup key isn’t tested here.",
+  "@serverBackupChecked": {
+    "description": "Server window: the backup was opened and checked after it was made; the key is not tested here."
+  },
+  "serverBackupCheckFailed": "Opened after it was made, and found a problem. Back up again now.",
+  "@serverBackupCheckFailed": {
+    "description": "Server window: opening the backup after it was made found a problem."
+  },
+  "serversChangeAddress": "Change address",
+  "@serversChangeAddress": {
+    "description": "Servers: button that changes the address of a server that has moved."
+  },
+  "serverAddressBody": "Use this when the server has moved. Openote checks that the new address holds this same organisation before it sends anything there. Anything not yet sent stays on this device and is sent once it’s connected.",
+  "@serverAddressBody": {
+    "description": "Change address window: what it does."
+  },
+  "serverAddressField": "New address",
+  "@serverAddressField": {
+    "description": "Change address window: label of the new address field."
+  },
+  "serverAddressRun": "Change",
+  "@serverAddressRun": {
+    "description": "Change address window: button that changes the address."
+  },
+  "serverAddressDone": "Now using the new address",
+  "@serverAddressDone": {
+    "description": "Change address window: connected at the new address."
+  },
+  "serverErrNoServerKey": "This device hasn’t yet learned this server’s key, so it can’t tell that the new address is the same server. Join again with a new code instead.",
+  "@serverErrNoServerKey": {
+    "description": "Error: this device never learned the server key, so cannot check a new address."
+  },
+  "serverErrUnknownDevice": "The server at that address doesn’t know this device. Join again with a new code.",
+  "@serverErrUnknownDevice": {
+    "description": "Error: the server at the new address does not know this device."
+  },
   "serverUpdatesInstalling": "Installing version {version}. Notebooks reconnect by themselves when it’s done.",
   "@serverUpdatesInstalling": {
     "description": "Server updates: the server is installing a version now.",

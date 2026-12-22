@@ -20,7 +20,7 @@ import os from 'node:os';
 import { SERVER_VERSION } from '@openote/core';
 import { roleOf } from './cluster.js';
 import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
-import { backUpNow, backupsFor, listBackups, restore, scheduleBackups } from './backup.js';
+import { applyPendingRestore, backUpNow, backupsFor, listBackups, restore, scheduleBackups } from './backup.js';
 import { supervise } from './supervisor.js';
 import { markHealthy, NodeUpdater, RESTART } from './update.js';
 
@@ -97,6 +97,8 @@ async function runWorker(s: Settings, i: number): Promise<void> {
 }
 
 async function runRouter(s: Settings): Promise<void> {
+  // A restore asked for in the Organisation window is swapped in first, before anything opens the data.
+  applyPendingRestore(s.base.data, stdoutLog);
   loadSecrets(s.base.data, s.base.env); // made once, before the other processes read it
   let stopping = false;
   const workers = new Map<number, ChildProcess>();
@@ -122,7 +124,12 @@ async function runRouter(s: Settings): Promise<void> {
   const updater = new NodeUpdater({ data: s.base.data, supervised, restart: () => stopWith(RESTART) });
   let node: RunningNode;
   try {
-    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}) }) });
+    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
+      // The swap happens as the server starts again; only a supervised server does that by itself.
+      if (!supervised) return false;
+      setTimeout(() => stopWith(RESTART), 1000).unref();
+      return true;
+    }) }) });
   } catch (e) {
     stopping = true;
     for (const w of workers.values()) w.kill('SIGTERM');

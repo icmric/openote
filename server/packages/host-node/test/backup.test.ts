@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { backUpNow, backupSettings, backupsFor, lastBackup, listBackups, restore, untilNext } from '../src/backup.js';
+import { backUpNow, checkBackup, backupSettings, backupsFor, lastBackup, listBackups, restore, untilNext } from '../src/backup.js';
 import { tempData } from './support.js';
 
 const dirs: string[] = [];
@@ -34,6 +34,17 @@ describe('backups', () => {
     expect(copy.prepare('SELECT v FROM t').get()).toEqual({ v: 'hello' });
     expect(fs.readFileSync(path.join(data, 'backups', r.name!, 'files', 'ab', 'f1'), 'utf8')).toBe('file one');
     expect(lastBackup(data)?.ok).toBe(true);
+    expect(r.check).toMatchObject({ ok: true, databases: 1 });
+    db.close();
+  });
+
+  it('checks a finished backup and says when a database in it is damaged', () => {
+    const { data, db } = seed();
+    const r = backUpNow(data, Date.UTC(2026, 11, 22, 2, 0, 0));
+    expect(checkBackup(data, r.name!).ok).toBe(true);
+    const copy = path.join(data, 'backups', r.name!, 'notebooks', '01', '0123abcd-0000-4000-8000-000000000001.sqlite');
+    fs.writeFileSync(copy, Buffer.alloc(8192, 7));
+    expect(checkBackup(data, r.name!).ok).toBe(false);
     db.close();
   });
 

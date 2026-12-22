@@ -19,6 +19,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText, showJoinServerDialog;
 import 'onote_dialog.dart';
+import 'change_address_dialog.dart';
 import 'server_window.dart' show showServerWindow;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'sync_dot.dart';
@@ -174,6 +175,19 @@ class _ServersDialogState extends State<ServersDialog> {
                     style: TextStyle(fontSize: 11, color: s.textSecondary)),
               ),
             ]),
+            if (joined)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                    onPressed: () async {
+                      if (await showChangeAddressDialog(
+                              context, widget.app, a) &&
+                          mounted) {
+                        setState(() {});
+                      }
+                    },
+                    child: Text(l.serversChangeAddress)),
+              ),
           ]),
         );
         final icon =

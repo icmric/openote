@@ -288,6 +288,48 @@ void main() {
     expect(server.hellos, hasLength(2));
   });
 
+  test('a server moved and restored behind: every unsent edit, and what the new server '
+      'lacks, goes up in order after the connection is made again', () async {
+    // Working at the old address: lines 1-2 are sent, then it goes away and
+    // 3-4 are written (they are only in this device's own log).
+    store().appendLines(_me, [_line(_me, 1), _line(_me, 2)]);
+    final first = make();
+    await first.pull();
+    await _until(() => server.lastSeq == 2);
+    await _until(() => ServerNotebookState.load(dir.path).sent == 2);
+    store().appendLines(_me, [_line(_me, 3), _line(_me, 4)]);
+    // What the move does: the connection is closed (and pushes what it can).
+    await first.stop();
+
+    // The new server holds an older copy (a backup): only line 1, another epoch.
+    server = _FakeServer()
+      ..epoch = 'e2'
+      ..lastSeq = 1;
+    final again = make();
+    await again.pull();
+    await _until(() => server.lastSeq == 4);
+    expect(server.pushes.expand((p) => p.lines).toList(),
+        [_line(_me, 2), _line(_me, 3), _line(_me, 4)]);
+    // Nothing was dropped from the device's own log.
+    expect([for (final o in store().readDevice(_me)) o.seq], [1, 2, 3, 4]);
+    await _until(() => ServerNotebookState.load(dir.path).sent == 4);
+  });
+
+  test('a start asked for while a stop is still sending is not lost: the notebook '
+      'is connected afterwards, not closed for good', () async {
+    final b = make();
+    await b.pull();
+    await _until(() => b.linkState == ServerLinkState.connected);
+    store().appendLines(_me, [_line(_me, 1)]);
+    // Closed by switching away, then straight back (the stop sends first).
+    final stopping = b.stop();
+    b.start();
+    await stopping;
+    await _until(() => b.linkState == ServerLinkState.connected);
+    expect(server.hellos, hasLength(2));
+    await _until(() => server.lastSeq == 1);
+  });
+
   test('typing while a push is going out: what was asked for meanwhile '
       'still goes up', () async {
     server.sendEvery = 500;
