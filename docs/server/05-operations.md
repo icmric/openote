@@ -321,6 +321,20 @@ step, **Restore**).
   was made before the server was lost: the app says so beside the button. Cloudflare also keeps
   durable-object data for 30 days, but Openote has no button for that.
 
+**Carrying on at a new address (not built; what it takes).** The server side is already enough: the
+archive keeps the organisation id and every device's public key, and `/.well-known/openote` at the new
+address gives that id, so a device can sign in there as the same person with the key it has (spec 15
+§16). What is missing is the app: **Settings ▸ Connections ▸ the server ▸ Change address** (and a link
+`openote://moved?to=<address>`, which only pre-fills the same screen). It would (1) fetch
+`/.well-known/openote` at the typed address, (2) refuse unless `org.id` equals the id remembered at first
+join, so a stranger's server cannot pose as the old one, (3) sign in there with the device's own key (a
+server that does not know the device says so and nothing changes), (4) only then switch the account's
+`origin`, which today is fixed when the account is made and is referenced by the account record, the
+sync bridge and each server notebook's link to its account, so it needs a careful one-step rewrite with
+the old address kept until the sign-in worked, and (5) because request signatures name the address, ask
+the new server for a session before anything is sent. Tests: wrong organisation id refused, unknown
+device refused with nothing changed, right server switches and carries on from the same positions.
+
 ### 8.3 When the old server is gone
 
 A dead machine, a closed Cloudflare account, no move possible:
