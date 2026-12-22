@@ -1510,6 +1510,60 @@ void main() {
     });
   }
 
+  // ── The hint after an automatic capital is taken back ─────────────────────
+  for (final b in [Brightness.light, Brightness.dark]) {
+    testWidgets('capital hint ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.systemLocale = () => const Locale('en', 'AU');
+      final blk = Block(
+          id: 'fx',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          w: 380,
+          content: {'text': 'We went to the lab', 'autoWidth': false});
+      app.editingBlockId = 'fx';
+      t.view.physicalSize = const Size(560, 200);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final key = GlobalKey();
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        theme: onoteTheme(b),
+        debugShowCheckedModeBanner: false,
+        builder: (c, child) => RepaintBoundary(key: key, child: child),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(24),
+            child: SizedBox(
+                width: 380, child: TextBlockView(block: blk, app: app)),
+          ),
+        ),
+      ));
+      await t.showKeyboard(find.byType(TextField));
+      const before = 'We went to the lab. then';
+      t.testTextInput.updateEditingValue(const TextEditingValue(
+          text: before, selection: TextSelection.collapsed(offset: before.length)));
+      await t.pump();
+      t.testTextInput.updateEditingValue(const TextEditingValue(
+          text: '$before ',
+          selection: TextSelection.collapsed(offset: before.length + 1)));
+      await t.pump();
+      await t.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const ValueKey('hint-toast')), findsOneWidget);
+      await expectLater(
+          find.byKey(key), matchesGoldenFile('goldens/capital_hint_${b.name}.png'));
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+      app.cancelPendingSave();
+    });
+  }
+
   // ── Review writing: the panel on a wide window, the sheet on a tall one ──
   for (final narrow in [false, true]) {
     for (final b in [Brightness.light, Brightness.dark]) {

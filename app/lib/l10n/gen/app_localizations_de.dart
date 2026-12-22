@@ -7776,7 +7776,7 @@ class LDe extends L {
       other: 'Behält die letzten $keep Nächte',
       one: 'Behält die letzte Nacht',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7799,10 +7799,12 @@ class LDe extends L {
   String get serverBackupKeyTitle => 'Sicherungsschlüssel speichern';
 
   @override
-  String get serverBackupKeyBody => 'Sicherungen sind mit diesem Schlüssel gesperrt, ein kopierter Sicherungsordner ist daher allein nicht lesbar. Du brauchst ihn zum Wiederherstellen. Openote kann ihn nicht erneut anzeigen.';
+  String get serverBackupKeyBody =>
+      'Sicherungen sind mit diesem Schlüssel gesperrt, ein kopierter Sicherungsordner ist daher allein nicht lesbar. Du brauchst ihn zum Wiederherstellen. Openote kann ihn nicht erneut anzeigen.';
 
   @override
-  String get serverBackupKeyWarn => 'Bewahre ihn nicht nur auf diesem Server auf. Ohne ihn lassen sich Sicherungen nicht wiederherstellen.';
+  String get serverBackupKeyWarn =>
+      'Bewahre ihn nicht nur auf diesem Server auf. Ohne ihn lassen sich Sicherungen nicht wiederherstellen.';
 
   @override
   String get serverBackupKeySaved => 'Ich habe den Schlüssel gespeichert';
@@ -8225,4 +8227,10 @@ class LDe extends L {
   @override
   String get serverSignInTurnOffBody =>
       'Personen können sich auf neuen Geräten nicht mehr mit Google oder Microsoft anmelden. Bereits verknüpfte Konten bleiben verknüpft.';
+
+  @override
+  String get hintCapitalsText => 'Openote schreibt Satzanfänge groß.';
+
+  @override
+  String get hintTurnOff => 'Ausschalten';
 }

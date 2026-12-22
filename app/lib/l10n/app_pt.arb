@@ -2075,5 +2075,7 @@
   "serverSignInRedirect": "Registe este endereço no Google ou na Microsoft",
   "serverSignInSave": "Guardar",
   "serverSignInTurnOff": "Desativar",
-  "serverSignInTurnOffBody": "As pessoas deixam de poder iniciar sessão em novos dispositivos com Google ou Microsoft. As contas já ligadas continuam ligadas."
+  "serverSignInTurnOffBody": "As pessoas deixam de poder iniciar sessão em novos dispositivos com Google ou Microsoft. As contas já ligadas continuam ligadas.",
+  "hintCapitalsText": "O Openote põe maiúscula no início das frases.",
+  "hintTurnOff": "Desativar"
 }

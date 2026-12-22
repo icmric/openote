@@ -2075,5 +2075,7 @@
   "serverSignInRedirect": "Trage diese Adresse bei Google oder Microsoft ein",
   "serverSignInSave": "Speichern",
   "serverSignInTurnOff": "Ausschalten",
-  "serverSignInTurnOffBody": "Personen können sich auf neuen Geräten nicht mehr mit Google oder Microsoft anmelden. Bereits verknüpfte Konten bleiben verknüpft."
+  "serverSignInTurnOffBody": "Personen können sich auf neuen Geräten nicht mehr mit Google oder Microsoft anmelden. Bereits verknüpfte Konten bleiben verknüpft.",
+  "hintCapitalsText": "Openote schreibt Satzanfänge groß.",
+  "hintTurnOff": "Ausschalten"
 }

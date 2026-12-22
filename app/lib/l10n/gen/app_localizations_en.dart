@@ -7683,7 +7683,7 @@ class LEn extends L {
       other: 'Keeps the last $keep nights',
       one: 'Keeps the last night',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7706,10 +7706,12 @@ class LEn extends L {
   String get serverBackupKeyTitle => 'Save your backup key';
 
   @override
-  String get serverBackupKeyBody => 'Backups are locked with this key, so a copied backup folder is unreadable on its own. You will need it to restore. Openote can’t show it again.';
+  String get serverBackupKeyBody =>
+      'Backups are locked with this key, so a copied backup folder is unreadable on its own. You will need it to restore. Openote can’t show it again.';
 
   @override
-  String get serverBackupKeyWarn => 'Keep it somewhere other than this server. Without it, backups can’t be restored.';
+  String get serverBackupKeyWarn =>
+      'Keep it somewhere other than this server. Without it, backups can’t be restored.';
 
   @override
   String get serverBackupKeySaved => 'I have saved the key';
@@ -8125,4 +8127,11 @@ class LEn extends L {
   @override
   String get serverSignInTurnOffBody =>
       'People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.';
+
+  @override
+  String get hintCapitalsText =>
+      'Openote adds capitals at the start of sentences.';
+
+  @override
+  String get hintTurnOff => 'Turn off';
 }

@@ -12562,6 +12562,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'People will no longer be able to sign in on new devices with Google or Microsoft. Accounts already linked stay linked.'**
   String get serverSignInTurnOffBody;
+
+  /// A one-line hint shown after the person takes back an automatic capital letter. Says what Openote just did; the button turns it off.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote adds capitals at the start of sentences.'**
+  String get hintCapitalsText;
+
+  /// The button on a hint: turns off the thing the hint is about.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get hintTurnOff;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

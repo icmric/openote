@@ -433,6 +433,8 @@ in the toast rather than a confirm dialog where feasible. *(The app's 52
 one `SnackBarTheme` in v0.6 stage 2 converts all of them.)* Top on mobile,
 later.
 
+**Hints** *(added 22 December)* — a hint is a toast (above) with one button, tied to one action the person has just taken and never to time or to a screen. Rare by rule, kept in one place (`state/hint_ledger.dart`): shown the first time the action happens, once more only after ten of them in a row with none left alone between, then never; never again once its button is used. Text says what Openote just did, in one sentence; the button turns it off (*Turn off*). Drawn by `showHint` (`ui/hint_toast.dart`). First hint: taking back an automatic capital (Backspace, Ctrl+Z or the marker) offers to turn off *Capitalise sentences*. A new hint needs a key, a place that calls `chance` and `taken`, and its two strings; nothing else.
+
 **Empty states** — warm, brief, instructive; a light brand illustration (an open page / ink stroke) + one-line guidance + a primary action ("Create your first notebook").
 
 **Tags** — **shipped (TEXT-5, 2026-08)**, and the realised model is stronger

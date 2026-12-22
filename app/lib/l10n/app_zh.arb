@@ -2075,5 +2075,7 @@
   "serverSignInRedirect": "请在 Google 或 Microsoft 注册此地址",
   "serverSignInSave": "保存",
   "serverSignInTurnOff": "关闭",
-  "serverSignInTurnOffBody": "人们将无法再在新设备上用 Google 或 Microsoft 登录。已关联的账户保持关联。"
+  "serverSignInTurnOffBody": "人们将无法再在新设备上用 Google 或 Microsoft 登录。已关联的账户保持关联。",
+  "hintCapitalsText": "Openote 会在句首自动大写。",
+  "hintTurnOff": "关闭"
 }

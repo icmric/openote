@@ -7352,7 +7352,7 @@ class LZh extends L {
       locale: localeName,
       other: '保留最近 $keep 晚',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7375,7 +7375,8 @@ class LZh extends L {
   String get serverBackupKeyTitle => '保存你的备份密钥';
 
   @override
-  String get serverBackupKeyBody => '备份用此密钥加密，因此复制出去的备份文件夹无法单独读取。恢复时需要它。Openote 无法再次显示。';
+  String get serverBackupKeyBody =>
+      '备份用此密钥加密，因此复制出去的备份文件夹无法单独读取。恢复时需要它。Openote 无法再次显示。';
 
   @override
   String get serverBackupKeyWarn => '请保存在此服务器以外的地方。没有它就无法恢复备份。';
@@ -7768,4 +7769,10 @@ class LZh extends L {
   @override
   String get serverSignInTurnOffBody =>
       '人们将无法再在新设备上用 Google 或 Microsoft 登录。已关联的账户保持关联。';
+
+  @override
+  String get hintCapitalsText => 'Openote 会在句首自动大写。';
+
+  @override
+  String get hintTurnOff => '关闭';
 }

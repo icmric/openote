@@ -7763,7 +7763,7 @@ class LIt extends L {
       other: 'Conserva le ultime $keep notti',
       one: 'Conserva l’ultima notte',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7786,10 +7786,12 @@ class LIt extends L {
   String get serverBackupKeyTitle => 'Salva la chiave dei backup';
 
   @override
-  String get serverBackupKeyBody => 'I backup sono bloccati con questa chiave, quindi una cartella di backup copiata non è leggibile da sola. Ti servirà per ripristinare. Openote non può mostrarla di nuovo.';
+  String get serverBackupKeyBody =>
+      'I backup sono bloccati con questa chiave, quindi una cartella di backup copiata non è leggibile da sola. Ti servirà per ripristinare. Openote non può mostrarla di nuovo.';
 
   @override
-  String get serverBackupKeyWarn => 'Conservala in un posto diverso da questo server. Senza, i backup non si possono ripristinare.';
+  String get serverBackupKeyWarn =>
+      'Conservala in un posto diverso da questo server. Senza, i backup non si possono ripristinare.';
 
   @override
   String get serverBackupKeySaved => 'Ho salvato la chiave';
@@ -8211,4 +8213,10 @@ class LIt extends L {
   @override
   String get serverSignInTurnOffBody =>
       'Le persone non potranno più accedere sui nuovi dispositivi con Google o Microsoft. Gli account già collegati restano collegati.';
+
+  @override
+  String get hintCapitalsText => 'Openote mette la maiuscola a inizio frase.';
+
+  @override
+  String get hintTurnOff => 'Disattiva';
 }

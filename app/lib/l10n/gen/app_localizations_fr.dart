@@ -7784,7 +7784,7 @@ class LFr extends L {
       other: 'Conserve les $keep dernières nuits',
       one: 'Conserve la dernière nuit',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7807,10 +7807,12 @@ class LFr extends L {
   String get serverBackupKeyTitle => 'Enregistre ta clé de sauvegarde';
 
   @override
-  String get serverBackupKeyBody => 'Les sauvegardes sont verrouillées par cette clé : un dossier de sauvegarde copié est donc illisible seul. Tu en auras besoin pour restaurer. Openote ne peut pas l’afficher de nouveau.';
+  String get serverBackupKeyBody =>
+      'Les sauvegardes sont verrouillées par cette clé : un dossier de sauvegarde copié est donc illisible seul. Tu en auras besoin pour restaurer. Openote ne peut pas l’afficher de nouveau.';
 
   @override
-  String get serverBackupKeyWarn => 'Garde-la ailleurs que sur ce serveur. Sans elle, les sauvegardes ne peuvent pas être restaurées.';
+  String get serverBackupKeyWarn =>
+      'Garde-la ailleurs que sur ce serveur. Sans elle, les sauvegardes ne peuvent pas être restaurées.';
 
   @override
   String get serverBackupKeySaved => 'J’ai enregistré la clé';
@@ -7824,7 +7826,8 @@ class LFr extends L {
   }
 
   @override
-  String get serverBackupKeyNone => 'Les sauvegardes ne sont pas encore verrouillées';
+  String get serverBackupKeyNone =>
+      'Les sauvegardes ne sont pas encore verrouillées';
 
   @override
   String get serverBackupKeyMake => 'Créer une clé';
@@ -8238,4 +8241,11 @@ class LFr extends L {
   @override
   String get serverSignInTurnOffBody =>
       'Les personnes ne pourront plus se connecter sur de nouveaux appareils avec Google ou Microsoft. Les comptes déjà liés restent liés.';
+
+  @override
+  String get hintCapitalsText =>
+      'Openote met une majuscule en début de phrase.';
+
+  @override
+  String get hintTurnOff => 'Désactiver';
 }

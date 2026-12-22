@@ -7744,7 +7744,7 @@ class LPt extends L {
       other: 'Guarda as últimas $keep noites',
       one: 'Guarda a última noite',
     );
-    return _temp0;
+    return '$_temp0';
   }
 
   @override
@@ -7767,10 +7767,12 @@ class LPt extends L {
   String get serverBackupKeyTitle => 'Guarde a chave das cópias';
 
   @override
-  String get serverBackupKeyBody => 'As cópias ficam bloqueadas com esta chave, por isso uma pasta de cópias copiada não é legível sozinha. Vai precisar dela para restaurar. O Openote não a pode mostrar outra vez.';
+  String get serverBackupKeyBody =>
+      'As cópias ficam bloqueadas com esta chave, por isso uma pasta de cópias copiada não é legível sozinha. Vai precisar dela para restaurar. O Openote não a pode mostrar outra vez.';
 
   @override
-  String get serverBackupKeyWarn => 'Guarde-a num local que não seja este servidor. Sem ela, as cópias não podem ser restauradas.';
+  String get serverBackupKeyWarn =>
+      'Guarde-a num local que não seja este servidor. Sem ela, as cópias não podem ser restauradas.';
 
   @override
   String get serverBackupKeySaved => 'Guardei a chave';
@@ -8192,4 +8194,11 @@ class LPt extends L {
   @override
   String get serverSignInTurnOffBody =>
       'As pessoas deixam de poder iniciar sessão em novos dispositivos com Google ou Microsoft. As contas já ligadas continuam ligadas.';
+
+  @override
+  String get hintCapitalsText =>
+      'O Openote põe maiúscula no início das frases.';
+
+  @override
+  String get hintTurnOff => 'Desativar';
 }
