@@ -1427,6 +1427,20 @@ void main() {
     }
   }
 
+  // The server screens on a phone (390 x 844, touch): they must fit and not
+  // overflow. Pictures in goldens/dialog_<name>_phone.png.
+  for (final d in dialogs.entries.where((d) =>
+      d.key.startsWith('server') ||
+      d.key.startsWith('add-device') ||
+      d.key == 'share')) {
+    testWidgets('dialog ${d.key} phone', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await device(t, 'dialog_${d.key}_phone', const Size(390, 844),
+          touch: true, act: d.value, more: const []);
+    });
+  }
+
   // ── The marker under a word the app corrected ──────────────────────────────
   for (final b in [Brightness.light, Brightness.dark]) {
     testWidgets('autocorrect marker ${b.name}', (t) async {
