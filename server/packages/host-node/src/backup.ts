@@ -14,7 +14,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Backups, Log } from '@openote/core';
 import { alarmsFile, filesDir, secretsFile } from './paths.js';
-import { backupKeyFile, decryptFile, encryptFile, makeKeyFile, newBackupKey, openDataKey, WrongKey, type BackupKeyFile, type KeyFile } from './backup-crypto.js';
+import { backupKeyFile, decryptFile, encryptFile, verifyFile, makeKeyFile, newBackupKey, openDataKey, WrongKey, type BackupKeyFile, type KeyFile } from './backup-crypto.js';
 import { backupsDir } from './update.js';
 
 const keyPath = (data: string) => path.join(data, 'backup-key.json');
@@ -52,12 +52,22 @@ export function keyState(data: string): { set: boolean; at?: number } {
 const NAME = /^nightly-\d{8}-\d{6}$/;
 const lastFile = (data: string) => path.join(backupsDir(data), 'last.json');
 
+export interface BackupCheck {
+  /** Whether everything the check looked at opened and was whole. */
+  ok: boolean;
+  databases: number;
+  files: number;
+  error?: string;
+}
+
 export interface BackupResult {
   ok: boolean;
   at: number;
   name?: string;
   bytes?: number;
   error?: string;
+  /** What opening the backup straight after making it found. The backup key itself cannot be checked here. */
+  check?: BackupCheck;
 }
 
 const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
@@ -126,6 +136,66 @@ function sizeOf(dir: string): number {
   return n;
 }
 
+/**
+ * Opens a finished backup the way a restore would, and says what it found: every database opens and
+ * passes SQLite's own check, the secrets read, and every file written this night is whole (files
+ * linked from an earlier night were checked then). A locked backup is opened with the data key the
+ * server holds; that the person's own backup key unlocks `key.json` is the one thing it cannot test.
+ */
+export function checkBackup(data: string, name: string): BackupCheck {
+  const dir = path.join(backupsDir(data), name);
+  const out: BackupCheck = { ok: true, databases: 0, files: 0 };
+  const tmp = path.join(backupsDir(data), `${name}.check`);
+  try {
+    let dk: Buffer | null = null;
+    if (isEncrypted(dir)) {
+      const k = readKeyFile(data);
+      if (!k) throw new Error('This server no longer holds the data key for a locked backup.');
+      dk = Buffer.from(k.dk, 'base64');
+    }
+    fs.mkdirSync(tmp, { recursive: true, mode: 0o700 });
+    const databases = [...sqliteFiles(path.join(dir, 'org')), ...sqliteFiles(path.join(dir, 'notebooks')), ...(fs.existsSync(path.join(dir, 'alarms.sqlite')) ? [path.join(dir, 'alarms.sqlite')] : [])];
+    for (const f of databases) {
+      let plain = f;
+      if (dk) {
+        plain = path.join(tmp, 'db.sqlite');
+        decryptFile(f, plain, dk);
+      }
+      const db = new DatabaseSync(plain, { readOnly: true });
+      try {
+        const r = db.prepare('PRAGMA quick_check').get() as { quick_check: string };
+        if (r.quick_check !== 'ok') throw new Error(`${path.relative(dir, f)} is damaged.`);
+      } finally {
+        db.close();
+      }
+      out.databases++;
+    }
+    const secrets = path.join(dir, 'secrets.json');
+    if (fs.existsSync(secrets)) {
+      if (dk) verifyFile(secrets, dk);
+      else JSON.parse(fs.readFileSync(secrets, 'utf8'));
+    }
+    const walk = (d: string) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (fs.statSync(p).nlink === 1 || !dk) {
+          // New this night (not linked from an earlier backup).
+          if (dk) verifyFile(p, dk);
+          out.files++;
+        }
+      }
+    };
+    if (fs.existsSync(path.join(dir, 'files'))) walk(path.join(dir, 'files'));
+  } catch (e) {
+    out.ok = false;
+    out.error = e instanceof Error ? e.message : String(e);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  return out;
+}
+
 /** Makes one backup now. Never throws: the answer says whether it worked, and is kept in `last.json`. */
 export function backUpNow(data: string, now = Date.now(), keep = 14): BackupResult {
   const name = `nightly-${stamp(now)}`;
@@ -179,6 +249,7 @@ export function backUpNow(data: string, now = Date.now(), keep = 14): BackupResu
     fs.renameSync(part, path.join(root, name));
     for (const old of listBackups(data).slice(Math.max(1, keep))) fs.rmSync(path.join(root, old), { recursive: true, force: true });
     result = { ok: true, at: now, name, bytes: sizeOf(path.join(root, name)) };
+    result.check = checkBackup(data, name);
   } catch (e) {
     try {
       fs.rmSync(part, { recursive: true, force: true });
