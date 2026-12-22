@@ -2,6 +2,7 @@
 // owner 25 Nov): copied across first, checked, and only then sent to the
 // recycle bin of the notebook it came from. A picture that cannot be read stops
 // it before anything is written.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -183,8 +184,10 @@ void main() {
               content: {'blob': 'sha256:$late'}),
         ],
         PageProps());
-    Future<void>.delayed(
+    // The file arrives while the move waits for its second try.
+    final arrives = Timer(
         const Duration(milliseconds: 100), () => f.writeAsBytesSync(bytes));
+    addTearDown(arrives.cancel);
     final r = await moveNodeToNotebook(app, section, beta);
     expect(r.refusal, isNull, reason: 'the second try found the file');
     expect(app.treeOf(beta).any((n) => n.id == section), isTrue);
