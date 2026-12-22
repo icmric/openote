@@ -356,6 +356,17 @@ class ServerClient {
     return _answer(r.status, r.body);
   }
 
+  /// One page of an archive into this new server (docs/server/05 §8). The
+  /// server opens it with [key] and holds neither.
+  Future<Map<String, dynamic>> archiveImport(
+          {required String code,
+          required String key,
+          required Map<String, dynamic> line}) =>
+      _json('POST', '/api/v1/org/archive/import',
+          body: {'code': code.trim(), 'key': key, 'line': line},
+          session: false,
+          timeout: const Duration(minutes: 5));
+
   Future<Map<String, dynamic>> lookup(String code) =>
       _json('POST', '/api/v1/join/lookup',
           body: {'code': code}, session: false);

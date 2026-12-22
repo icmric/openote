@@ -11897,6 +11897,126 @@ abstract class L {
   /// **'Make a new key'**
   String get serverBackupKeyNew;
 
+  /// Server window: heading of the archive part.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get serverArchiveHeading;
+
+  /// Server window: what an archive is, and that it only helps if made before the server is lost.
+  ///
+  /// In en, this message translates to:
+  /// **'One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.'**
+  String get serverArchiveBody;
+
+  /// Server window: button that saves an archive to a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save an archive'**
+  String get serverArchiveSave;
+
+  /// Server window: shown while the archive is being saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the archive. Keep this window open.'**
+  String get serverArchiveSaving;
+
+  /// Server window: the archive was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive saved'**
+  String get serverArchiveSaved;
+
+  /// Archive key window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your archive key'**
+  String get serverArchiveKeyTitle;
+
+  /// Archive key window: what the key is for, shown with the key once.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive is locked with this key. Anyone with the file and this key can read everything in it, and without the key nobody can. Openote can’t show it again.'**
+  String get serverArchiveKeyBody;
+
+  /// Archive key window: where to keep the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it apart from the archive file. Without it the archive can’t be opened.'**
+  String get serverArchiveKeyWarn;
+
+  /// Server setup: title of the line that offers restoring from an archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Have an archive from another server?'**
+  String get serverRestoreRow;
+
+  /// Server setup: what restoring from an archive does.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring everyone and everything onto this server instead of starting empty.'**
+  String get serverRestoreRowBody;
+
+  /// Server setup: button that opens the restore from an archive window.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get serverRestoreButton;
+
+  /// Restore window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from an archive'**
+  String get serverRestoreTitle;
+
+  /// Restore window: what will happen.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.'**
+  String get serverRestoreBody;
+
+  /// Restore window: button that chooses the archive file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose archive'**
+  String get serverRestoreChoose;
+
+  /// Restore window: label of the archive key field.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive key'**
+  String get serverRestoreKey;
+
+  /// Restore window: shown while restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring. Keep this window open.'**
+  String get serverRestoreWorking;
+
+  /// Restore window: finished, and what people do next.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is back. People sign in again on the devices they already use. If this server has a new address, an admin signs in first with their recovery code, then everyone joins again with a new code.'**
+  String serverRestoreDone(String name);
+
+  /// Archive: the key does not open the archive.
+  ///
+  /// In en, this message translates to:
+  /// **'That key does not open this archive.'**
+  String get serverArchiveErrKey;
+
+  /// Archive: the file is damaged, in the wrong order, or from a newer Openote.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive is damaged, or from a newer Openote. Update this server and try again.'**
+  String get serverArchiveErrDamaged;
+
+  /// Archive: the file ends before the last page.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive ends too soon. Choose the whole file.'**
+  String get serverArchiveErrShort;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

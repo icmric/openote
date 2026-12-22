@@ -221,4 +221,12 @@ void main() {
     expect(find.text('K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('the archive part says what it is, and that it must be saved before the server is lost', (tester) async {
+    final l = await open(tester);
+    expect(find.text(l.serverArchiveHeading), findsOneWidget);
+    expect(find.text(l.serverArchiveBody), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, l.serverArchiveSave), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

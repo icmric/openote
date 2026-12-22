@@ -7799,6 +7799,68 @@ class LEs extends L {
   String get serverBackupKeyNew => 'Crear una clave nueva';
 
   @override
+  String get serverArchiveHeading => 'Archivo';
+
+  @override
+  String get serverArchiveBody => 'Un archivo bloqueado con los cuadernos, archivos y personas de todos. Sirve para configurar un servidor nuevo, aquí o en Cloudflare. Solo ayuda si lo guardas antes de perder este servidor, así que guarda uno nuevo de vez en cuando.';
+
+  @override
+  String get serverArchiveSave => 'Guardar un archivo';
+
+  @override
+  String get serverArchiveSaving => 'Guardando el archivo. Mantén esta ventana abierta.';
+
+  @override
+  String get serverArchiveSaved => 'Archivo guardado';
+
+  @override
+  String get serverArchiveKeyTitle => 'Guarda tu clave del archivo';
+
+  @override
+  String get serverArchiveKeyBody => 'El archivo está bloqueado con esta clave. Quien tenga el archivo y esta clave puede leerlo todo, y sin la clave nadie puede. Openote no puede mostrarla otra vez.';
+
+  @override
+  String get serverArchiveKeyWarn => 'Guárdala aparte del archivo. Sin ella el archivo no se puede abrir.';
+
+  @override
+  String get serverRestoreRow => '¿Tienes un archivo de otro servidor?';
+
+  @override
+  String get serverRestoreRowBody => 'Trae a todos y todo a este servidor en lugar de empezar vacío.';
+
+  @override
+  String get serverRestoreButton => 'Restaurar';
+
+  @override
+  String get serverRestoreTitle => 'Restaurar desde un archivo';
+
+  @override
+  String get serverRestoreBody => 'Este servidor es nuevo y está vacío, así que no se reemplaza nada. Elige el archivo y escribe la clave que se mostró al guardarlo.';
+
+  @override
+  String get serverRestoreChoose => 'Elegir archivo';
+
+  @override
+  String get serverRestoreKey => 'Clave del archivo';
+
+  @override
+  String get serverRestoreWorking => 'Restaurando. Mantén esta ventana abierta.';
+
+  @override
+  String serverRestoreDone(String name) {
+    return '$name ha vuelto. Todos inician sesión de nuevo en los dispositivos que ya usan. Si este servidor tiene otra dirección, primero entra un admin con su código de recuperación y luego todos se unen otra vez con un código nuevo.';
+  }
+
+  @override
+  String get serverArchiveErrKey => 'Esa clave no abre este archivo.';
+
+  @override
+  String get serverArchiveErrDamaged => 'Este archivo está dañado o es de un Openote más nuevo. Actualiza este servidor e inténtalo de nuevo.';
+
+  @override
+  String get serverArchiveErrShort => 'Este archivo termina demasiado pronto. Elige el archivo completo.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Instalando la versión $version. Los blocs se vuelven a conectar solos cuando termina.';
   }

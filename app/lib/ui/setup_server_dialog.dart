@@ -28,6 +28,7 @@ import 'choice_card.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
+import 'restore_archive_dialog.dart';
 import 'servers_dialog.dart'
     show AddDeviceDialog, DeviceCode, forgetServer, shownAddress;
 
@@ -316,6 +317,13 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         });
       }
     }
+  }
+
+  /// Brings an archive onto this new server instead of setting it up empty.
+  Future<void> _restore() async {
+    final ok = await showRestoreArchiveDialog(context,
+        setup: _setup!, code: _code.text);
+    if (ok && mounted) Navigator.pop(context);
   }
 
   /// One next step on the ready screen: what, why, and its button.
@@ -704,6 +712,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             onChanged:
                 _busy ? null : (v) => setState(() => _autoUpdate = v == true),
           ),
+          const SizedBox(height: 12),
+          _next(Icons.restore, l.serverRestoreRow, l.serverRestoreRowBody,
+              l.serverRestoreButton, _restore),
           error,
         ];
         actions = [

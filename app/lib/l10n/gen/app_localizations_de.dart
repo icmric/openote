@@ -7824,6 +7824,68 @@ class LDe extends L {
   String get serverBackupKeyNew => 'Neuen Schlüssel erstellen';
 
   @override
+  String get serverArchiveHeading => 'Archiv';
+
+  @override
+  String get serverArchiveBody => 'Eine gesperrte Datei mit allen Notizbüchern, Dateien und Personen. Damit lässt sich ein neuer Server einrichten, hier oder bei Cloudflare. Sie hilft nur, wenn du sie speicherst, bevor dieser Server verloren geht. Speichere also ab und zu ein neues Archiv.';
+
+  @override
+  String get serverArchiveSave => 'Archiv speichern';
+
+  @override
+  String get serverArchiveSaving => 'Das Archiv wird gespeichert. Lass dieses Fenster geöffnet.';
+
+  @override
+  String get serverArchiveSaved => 'Archiv gespeichert';
+
+  @override
+  String get serverArchiveKeyTitle => 'Archivschlüssel speichern';
+
+  @override
+  String get serverArchiveKeyBody => 'Das Archiv ist mit diesem Schlüssel gesperrt. Wer die Datei und diesen Schlüssel hat, kann alles darin lesen, ohne den Schlüssel niemand. Openote kann ihn nicht erneut anzeigen.';
+
+  @override
+  String get serverArchiveKeyWarn => 'Bewahre ihn getrennt von der Archivdatei auf. Ohne ihn lässt sich das Archiv nicht öffnen.';
+
+  @override
+  String get serverRestoreRow => 'Hast du ein Archiv von einem anderen Server?';
+
+  @override
+  String get serverRestoreRowBody => 'Bringe alle und alles auf diesen Server, statt leer zu beginnen.';
+
+  @override
+  String get serverRestoreButton => 'Wiederherstellen';
+
+  @override
+  String get serverRestoreTitle => 'Aus einem Archiv wiederherstellen';
+
+  @override
+  String get serverRestoreBody => 'Dieser Server ist neu und leer, es wird also nichts ersetzt. Wähle die Archivdatei und gib den Schlüssel ein, der beim Speichern angezeigt wurde.';
+
+  @override
+  String get serverRestoreChoose => 'Archiv wählen';
+
+  @override
+  String get serverRestoreKey => 'Archivschlüssel';
+
+  @override
+  String get serverRestoreWorking => 'Wird wiederhergestellt. Lass dieses Fenster geöffnet.';
+
+  @override
+  String serverRestoreDone(String name) {
+    return '$name ist zurück. Alle melden sich auf den Geräten an, die sie schon nutzen. Hat der Server eine neue Adresse, meldet sich zuerst ein Admin mit dem Wiederherstellungscode an, dann treten alle mit einem neuen Code wieder bei.';
+  }
+
+  @override
+  String get serverArchiveErrKey => 'Dieser Schlüssel öffnet das Archiv nicht.';
+
+  @override
+  String get serverArchiveErrDamaged => 'Dieses Archiv ist beschädigt oder stammt von einem neueren Openote. Aktualisiere diesen Server und versuche es erneut.';
+
+  @override
+  String get serverArchiveErrShort => 'Dieses Archiv endet zu früh. Wähle die ganze Datei.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
   }

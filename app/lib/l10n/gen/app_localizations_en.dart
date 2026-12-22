@@ -7732,6 +7732,68 @@ class LEn extends L {
   String get serverBackupKeyNew => 'Make a new key';
 
   @override
+  String get serverArchiveHeading => 'Archive';
+
+  @override
+  String get serverArchiveBody => 'One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.';
+
+  @override
+  String get serverArchiveSave => 'Save an archive';
+
+  @override
+  String get serverArchiveSaving => 'Saving the archive. Keep this window open.';
+
+  @override
+  String get serverArchiveSaved => 'Archive saved';
+
+  @override
+  String get serverArchiveKeyTitle => 'Save your archive key';
+
+  @override
+  String get serverArchiveKeyBody => 'The archive is locked with this key. Anyone with the file and this key can read everything in it, and without the key nobody can. Openote can’t show it again.';
+
+  @override
+  String get serverArchiveKeyWarn => 'Keep it apart from the archive file. Without it the archive can’t be opened.';
+
+  @override
+  String get serverRestoreRow => 'Have an archive from another server?';
+
+  @override
+  String get serverRestoreRowBody => 'Bring everyone and everything onto this server instead of starting empty.';
+
+  @override
+  String get serverRestoreButton => 'Restore';
+
+  @override
+  String get serverRestoreTitle => 'Restore from an archive';
+
+  @override
+  String get serverRestoreBody => 'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.';
+
+  @override
+  String get serverRestoreChoose => 'Choose archive';
+
+  @override
+  String get serverRestoreKey => 'Archive key';
+
+  @override
+  String get serverRestoreWorking => 'Restoring. Keep this window open.';
+
+  @override
+  String serverRestoreDone(String name) {
+    return '$name is back. People sign in again on the devices they already use. If this server has a new address, an admin signs in first with their recovery code, then everyone joins again with a new code.';
+  }
+
+  @override
+  String get serverArchiveErrKey => 'That key does not open this archive.';
+
+  @override
+  String get serverArchiveErrDamaged => 'This archive is damaged, or from a newer Openote. Update this server and try again.';
+
+  @override
+  String get serverArchiveErrShort => 'This archive ends too soon. Choose the whole file.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
   }

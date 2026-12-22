@@ -9,7 +9,9 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -18,11 +20,14 @@ import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
 import '../core/platform_open.dart';
 import '../sync/server_account.dart';
+import '../sync/server_archive.dart';
 import '../sync/server_client.dart' show ServerProblem;
+import '../sync/server_setup.dart' show newRecoveryCode;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
+import 'toast.dart';
 
 /// [onSetUpAgain] runs Set up a server again (for a server on Cloudflare);
 /// this dialog closes first.
@@ -82,6 +87,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   Map<String, dynamic>? _b;
   String? _error;
   bool _busy = false;
+  bool _archiving = false;
   Timer? _poll;
 
   @override
@@ -179,6 +185,68 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     ];
   }
 
+  /// The Archive part (docs/server/05 §8): one locked file with everything
+  /// on the server, for setting up a new one. Offered on every host.
+  List<Widget> _archive(L l, TextStyle body) => [
+        const SizedBox(height: 16),
+        Text(l.serverArchiveHeading,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(l.serverArchiveBody, style: body),
+        const SizedBox(height: 8),
+        if (_archiving)
+          Text(l.serverArchiveSaving, style: body)
+        else
+          Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                  onPressed: _busy ? null : _saveArchive,
+                  child: Text(l.serverArchiveSave))),
+      ];
+
+  /// Makes an archive key and shows it once, then asks where to save the
+  /// file and writes it page by page. The key is made here and never kept.
+  Future<void> _saveArchive() async {
+    final key = newRecoveryCode();
+    await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _BackupKeyDialog(
+            backupKey: key,
+            title: L.of(context).serverArchiveKeyTitle,
+            body: L.of(context).serverArchiveKeyBody,
+            warn: L.of(context).serverArchiveKeyWarn));
+    if (!mounted) return;
+    // stays-english: a file name
+    final loc = await getSaveLocation(suggestedName: 'openote-archive.jsonl');
+    if (loc == null || !mounted) return;
+    setState(() {
+      _archiving = true;
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await saveArchive(call: widget.call, key: key, out: File(loc.path));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showToast(SnackBar(content: Text(L.of(context).serverArchiveSaved)));
+      }
+    } on ServerProblem catch (e) {
+      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+    } on FileSystemException {
+      if (mounted) {
+        setState(() => _error = L.of(context).serverErrGeneric);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _archiving = false;
+          _busy = false;
+        });
+      }
+    }
+  }
+
   /// Makes a backup key and shows it once (board B8). Done waits for the tick.
   Future<void> _makeKey() async {
     setState(() => _busy = true);
@@ -193,7 +261,11 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => _BackupKeyDialog(backupKey: key!));
+        builder: (_) => _BackupKeyDialog(
+            backupKey: key!,
+            title: L.of(context).serverBackupKeyTitle,
+            body: L.of(context).serverBackupKeyBody,
+            warn: L.of(context).serverBackupKeyWarn));
     if (mounted) {
       await _askBackups(() => widget.call('GET', '/api/v1/org/backups'));
     }
@@ -365,6 +437,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                 onChanged: _busy || _blocked != null ? null : _setAuto,
               ),
               ..._backups(l, body),
+              ..._archive(l, body),
             ],
             Tooltip(
               message: l.serverPageTip,
@@ -424,8 +497,15 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
 
 /// The backup key, shown once (docs/server/05 §5, board B8).
 class _BackupKeyDialog extends StatefulWidget {
-  const _BackupKeyDialog({required this.backupKey});
+  const _BackupKeyDialog(
+      {required this.backupKey,
+      required this.title,
+      required this.body,
+      required this.warn});
   final String backupKey;
+  final String title;
+  final String body;
+  final String warn;
 
   @override
   State<_BackupKeyDialog> createState() => _BackupKeyDialogState();
@@ -440,14 +520,14 @@ class _BackupKeyDialogState extends State<_BackupKeyDialog> {
     final s = context.surfaces;
     final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
     return AlertDialog(
-      title: Text(l.serverBackupKeyTitle),
+      title: Text(widget.title),
       content: SizedBox(
         width: 440,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.serverBackupKeyBody, style: prose),
+            Text(widget.body, style: prose),
             const SizedBox(height: 16),
             Container(
               width: double.infinity,
@@ -472,7 +552,7 @@ class _BackupKeyDialogState extends State<_BackupKeyDialog> {
                   label: Text(l.commonCopy)),
             ),
             const SizedBox(height: 8),
-            Text(l.serverBackupKeyWarn, style: prose),
+            Text(widget.warn, style: prose),
             const SizedBox(height: 8),
             CheckboxListTile(
               value: _saved,
