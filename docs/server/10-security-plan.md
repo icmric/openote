@@ -68,9 +68,9 @@ A stolen token (from memory, a log, a proxy) must not be enough to run the schoo
 
 ### 3.4 Codes
 
-Join codes are 8 characters from 31 (about 8.5 × 10¹¹), link tokens 32 random bytes, recovery codes
+Codes that sign a device or an administrator in are 8 characters from 31 (about 8.5 × 10¹¹); codes for joining a class or notebook are 6 digits, kept safe by the limits below rather than by length, link tokens 32 random bytes, recovery codes
 24 characters; all stored only as hashes. Code lookups are rate-limited per address and per code, and
-after 20 wrong guesses from one address it waits an hour. A guessed class code still only asks to join
+after 10 wrong guesses from one network (an IPv6 /64 counts as one) it waits an hour, and the whole server stops answering wrong guesses after 200 an hour. A guessed class code still only asks to join
 a class that, by default, needs a teacher's approval. Device and sign-in codes expire (15 minutes, 24
 hours) and work once.
 

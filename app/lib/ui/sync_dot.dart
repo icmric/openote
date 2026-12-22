@@ -52,6 +52,9 @@ SyncState syncStateOf(AppState app, String notebookId) {
       ServerLinkState.offline ||
       ServerLinkState.stopped =>
         SyncState.serverTrouble,
+      // Closed with changes the server does not hold: not synced yet.
+      ServerLinkState.idle when app.serverUnsent(notebookId) =>
+        SyncState.connecting,
       // Connected, or closed (it catches up when opened): the notes are on
       // the server.
       _ => SyncState.synced,
@@ -98,6 +101,7 @@ String serverTooltip(AppState app, String nb, L l) {
   final org = app.serverOrgName(nb) ?? l.serverHeading;
   return switch (app.serverLinkState(nb)) {
     ServerLinkState.connecting => l.serverConnecting,
+    ServerLinkState.idle when app.serverUnsent(nb) => l.serverConnecting,
     ServerLinkState.offline || ServerLinkState.stopped => l.serverNotConnected,
     // Said plainly (mockup A7): connected now, or it catches up when opened.
     ServerLinkState.connected => l.serverConnectedTo(org),

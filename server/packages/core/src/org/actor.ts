@@ -241,8 +241,8 @@ export class OrgActor {
    * Counts a failure for a purpose and client address; refuses with `rate_limited` once there have
    * been `max` in the hour (10 §3.4). `check` only tests; `hit` also counts.
    */
-  rate(purpose: string, ip: string, mode: 'check' | 'hit', max = 20): void {
-    const key = `${purpose}:${ip}`;
+  rate(purpose: string, ip: string, mode: 'check' | 'hit', max = 10): void {
+    const key = `${purpose}:${networkOf(ip)}`;
     const now = this.env.clock.now();
     const row = this.env.sql.one<{ window_start: number; count: number }>(Q.rateGet, key);
     const fresh = !row || now - row.window_start >= 3_600_000;
@@ -250,6 +250,15 @@ export class OrgActor {
     const start = fresh ? now : row!.window_start;
     if (count >= max) fail('rate_limited', 'too many tries', { retryAfter: Math.ceil((start + 3_600_000 - now) / 1000) });
     if (mode === 'hit') this.env.sql.run(Q.ratePut, key, start, count + 1);
+  }
+
+  /**
+   * The limit on wrong code guesses: per client network, and for the whole server, so a guesser with
+   * many addresses still runs out (codes are six digits, so this is what keeps them safe).
+   */
+  lookupRate(ip: string, mode: 'check' | 'hit'): void {
+    this.rate('lookup', ip, mode);
+    this.rate('lookup-all', '*', mode, LOOKUP_ALL_PER_HOUR);
   }
 
   wake(requestId: string): void {
@@ -279,4 +288,26 @@ export class OrgActor {
     if (o.state === 'setup') fail('maintenance', 'not set up yet', { retryAfter: 60 });
     if (o.state === 'moved') fail('org_moved', 'moved', { to: o.moved_to });
   }
+}
+
+/** Wrong guesses an hour for the whole server, across every address. */
+export const LOOKUP_ALL_PER_HOUR = 200;
+
+/**
+ * What a limit counts a client as. One home connection owns a whole IPv6 /64 (billions of addresses),
+ * so an IPv6 address counts as its /64; an IPv4-mapped one counts as the IPv4 address.
+ */
+export function networkOf(ip: string): string {
+  const a = ip.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  if (!a.includes(':')) return a;
+  const mapped = /^(?:0*:)*:?ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(a);
+  if (mapped) return mapped[1]!;
+  const [head, tail, ...more] = a.split('::');
+  if (more.length) return a;
+  const first = head ? head.split(':') : [];
+  const last = tail ? tail.split(':') : [];
+  if (tail === undefined && first.length !== 8) return a;
+  const groups = tail === undefined ? first : [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+  if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return a;
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':') + '::/64';
 }

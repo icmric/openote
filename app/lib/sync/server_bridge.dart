@@ -274,12 +274,32 @@ class ServerBridge implements NotebookBridge {
   void start() {
     if (_running || _link == ServerLinkState.stopped) return;
     _running = true;
+    unsentAtStop = false;
     unawaited(_run(++_gen));
   }
+
+  /// True when the connection was closed with changes the server does not
+  /// hold yet. The sync dot must not say synced for it (it is sent next time
+  /// the notebook is opened).
+  bool unsentAtStop = false;
 
   /// Close the connection. What was received is on disk; what was not sent
   /// is in this device's log, sent next time.
   Future<void> stop() async {
+    // Send what is left first, so closing a notebook straight after typing
+    // does not leave the last edits on this device only. Bounded: a dead
+    // connection must not hold the switch up.
+    if (_running && _welcomed && canWrite) {
+      try {
+        await push().timeout(const Duration(seconds: 5));
+      } catch (_) {/* what is left is sent next time; the dot says so */}
+    }
+    try {
+      unsentAtStop = (await _ownAfter(_welcomed ? _sent : state.sent))
+          .isNotEmpty;
+    } catch (_) {
+      unsentAtStop = true; // unsure is not "synced"
+    }
     _running = false;
     _gen++;
     _adoptCutShort();

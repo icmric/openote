@@ -1836,6 +1836,11 @@ class AppState extends ChangeNotifier
   ServerLinkState? serverLinkState(String nb) =>
       isServerNotebook(nb) ? _serverBridgeFor(nb)?.linkState : null;
 
+  /// Whether server notebook [nb] was closed with changes the server does
+  /// not hold yet (so its dot must not say synced).
+  bool serverUnsent(String nb) =>
+      isServerNotebook(nb) && (_serverBridgeFor(nb)?.unsentAtStop ?? false);
+
   /// Why sending (or the connection) stopped for server notebook [nb].
   ServerProblemKind? serverProblem(String nb) =>
       isServerNotebook(nb) ? _serverBridgeFor(nb)?.problem : null;
@@ -11904,10 +11909,32 @@ class AppState extends ChangeNotifier
   ({int sections, int pages}) notebookCounts(String id) =>
       _repo.notebookCounts(id);
 
+  /// Set by [deleteNotebook] when it said no because a server notebook has
+  /// changes the server does not hold yet (not because it is the last one).
+  bool deleteWasUnsent = false;
+
   /// Soft-delete a notebook to the recycle bin. Refuses the last one (there's
   /// always somewhere to be). Returns false if it couldn't (only notebook).
   Future<bool> deleteNotebook(String id) async {
+    deleteWasUnsent = false;
     if (_repo.notebooks.length <= 1) return false;
+    // A server notebook goes to the bin only once the server holds every
+    // change made here: the bin empties after 30 days, and then this device's
+    // copy is the only one of anything unsent. Same check as Remove from this
+    // device.
+    if (isServerNotebook(id)) {
+      await warmRecorder(id);
+      await settleBackgroundWork();
+      if (id == notebookId) {
+        await flushSave();
+        await settleBackgroundWork();
+      }
+      final bridge = _serverBridgeFor(id);
+      if (bridge == null || !await bridge.everythingSent()) {
+        deleteWasUnsent = true;
+        return false;
+      }
+    }
     await _leaveOpenPage();
     // **Away from it first, then into the bin.** The other way round left a
     // moment, while the bin was being written, in which the open notebook was

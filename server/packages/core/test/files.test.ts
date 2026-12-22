@@ -63,6 +63,14 @@ describe('single uploads (spec §9.1)', () => {
     expect((await sam.getFile(part, id)).status).toBe(404);
   });
 
+  it('checks the bytes of a hash-shaped id even when the hash header is left off', async () => {
+    const { sam, part, s } = await setUp();
+    const id = sha(bytes(100));
+    expect((await j(await sam.putFile(part, id, bytes(100, 2), { blob: false }))).body.error).toBe('digest_mismatch');
+    expect([...s.blobs.items.keys()].filter((k) => k.startsWith('file/'))).toEqual([]);
+    expect((await sam.putFile(part, id, bytes(100), { blob: false })).status).toBe(201);
+  });
+
   it('a media file is kept under its name; size must match Content-Length', async () => {
     const { sam, part } = await setUp();
     expect((await sam.putFile(part, 'clip-1.mp4', bytes(300), { blob: false, mime: 'video/mp4' })).status).toBe(201);
