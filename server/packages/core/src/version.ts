@@ -1,7 +1,12 @@
 // What this server build is and speaks (spec 15 §2.3, §15).
 // 1.0.0 at launch (owner, 19 Dec 2026). It moves on its own, not with the app's version. The
 // servers before it (0.1.0, and 0.2.0 on v1.0.4) are older to every comparison here.
-export const SERVER_VERSION = '1.0.0';
+// 1.1.0: locked backups and restore from the app, the organisation archive, change of address,
+// sign-in with Google or Microsoft, the second-admin rule, fully saved writes.
+// ANY change to the server's code needs a new version before it is released: a server cannot tell
+// that code is newer when the number is the same. tools/fingerprint.mjs records each release, and
+// test/release-version.test.ts fails if a released version's code changed.
+export const SERVER_VERSION = '1.1.0';
 export const PROTOCOL_MIN = 1;
 export const PROTOCOL_MAX = 1;
 export const MIN_APP = '1.1.0';
