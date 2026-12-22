@@ -1234,6 +1234,7 @@ void main() {
                     waiting: true),
               ],
                   othersMayAdd: false,
+                  shareGb: 5,
                   devices: [
                     ServerDevice(
                         id: 'd1', label: 'Windows device', here: true),

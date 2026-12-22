@@ -1805,7 +1805,7 @@
   "serverWhyTakenOver": "Otra copia de Openote está usando el sitio de este dispositivo en el servidor.",
   "serverWhyMovedHere": "Este cuaderno se trasladó aquí desde una carpeta en la nube. Este dispositivo puede leerlo aquí, y sus cambios anteriores siguen en esa carpeta.",
   "serverWhyOtherId": "Este dispositivo ha cambiado desde que se unió.",
-  "serverWhyFull": "Se alcanzó el límite de almacenamiento del servidor. Los cambios se guardan aquí.",
+  "serverWhyFull": "No queda espacio en este servidor. Tus notas están a salvo en este dispositivo y se enviarán cuando haya espacio.",
   "serverWhyNoAccess": "Ya no tienes acceso a este cuaderno. Lo que hay en este dispositivo se queda aquí.",
   "serverWhyMoved": "El servidor se ha trasladado. Vuelve a unirte con un código nuevo.",
   "serverWhyNoKey": "Falta la clave de acceso en este dispositivo. Vuelve a unirte con un código.",
@@ -2022,5 +2022,8 @@
   "shareOpenTip": "Activarlo o desactivarlo también cambia los códigos",
   "serverSetUpAgain": "Configurar de nuevo",
   "serverSetUpAgainTip": "Instala el servidor de esta app con la misma cuenta de Cloudflare. Los blocs y las personas se quedan.",
-  "cfErrNewer": "Este servidor ya tiene una versión más nueva que la de esta app, así que no se cambió nada. Actualiza Openote y vuelve a intentarlo."
+  "cfErrNewer": "Este servidor ya tiene una versión más nueva que la de esta app, así que no se cambió nada. Actualiza Openote y vuelve a intentarlo.",
+  "serverShareSpace": "Espacio por persona",
+  "serverShareSpaceTip": "Cuánto espacio puede usar cada persona con la que compartes. Bajarlo no borra nada.",
+  "serverSpaceEach": "{gb} GB"
 }

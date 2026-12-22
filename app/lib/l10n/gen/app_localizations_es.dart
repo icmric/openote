@@ -7204,7 +7204,7 @@ class LEs extends L {
 
   @override
   String get serverWhyFull =>
-      'Se alcanzó el límite de almacenamiento del servidor. Los cambios se guardan aquí.';
+      'No queda espacio en este servidor. Tus notas están a salvo en este dispositivo y se enviarán cuando haya espacio.';
 
   @override
   String get serverWhyNoAccess =>
@@ -8004,4 +8004,16 @@ class LEs extends L {
   @override
   String get cfErrNewer =>
       'Este servidor ya tiene una versión más nueva que la de esta app, así que no se cambió nada. Actualiza Openote y vuelve a intentarlo.';
+
+  @override
+  String get serverShareSpace => 'Espacio por persona';
+
+  @override
+  String get serverShareSpaceTip =>
+      'Cuánto espacio puede usar cada persona con la que compartes. Bajarlo no borra nada.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

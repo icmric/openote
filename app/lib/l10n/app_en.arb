@@ -9336,7 +9336,7 @@
   "@serverWhyOtherId": {
     "description": "Reason: this device’s identity changed since it joined."
   },
-  "serverWhyFull": "The storage limit on the server is reached. Changes are kept here.",
+  "serverWhyFull": "You are out of space on this server. Your notes are safe on this device and will send when there is room.",
   "@serverWhyFull": {
     "description": "Reason: a storage limit on the server is reached."
   },
@@ -10404,5 +10404,22 @@
   "cfErrNewer": "This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.",
   "@cfErrNewer": {
     "description": "Set up a server on Cloudflare, run again: the server there is newer than the one this app carries, so nothing was changed."
+  },
+  "serverShareSpace": "Space for each person",
+  "@serverShareSpace": {
+    "description": "Server window, admin of a Just me server: label of the choice for how much space each person shared with may use."
+  },
+  "serverShareSpaceTip": "How much space each person you share with can use. Lowering it deletes nothing.",
+  "@serverShareSpaceTip": {
+    "description": "Tooltip on the space-per-person choice."
+  },
+  "serverSpaceEach": "{gb} GB",
+  "@serverSpaceEach": {
+    "description": "One option of the space-per-person choice, in gigabytes.",
+    "placeholders": {
+      "gb": {
+        "type": "int"
+      }
+    }
   }
 }

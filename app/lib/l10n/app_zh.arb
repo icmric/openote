@@ -1805,7 +1805,7 @@
   "serverWhyTakenOver": "另一份 Openote 正在服务器上使用此设备的位置。",
   "serverWhyMovedHere": "此笔记本已从云文件夹移到这里。此设备可以在这里阅读它，而它之前的修改仍留在那个文件夹中。",
   "serverWhyOtherId": "此设备自加入以来已发生变化。",
-  "serverWhyFull": "服务器存储空间已达上限。更改保存在本地。",
+  "serverWhyFull": "此服务器已没有空间。你的笔记在这台设备上是安全的，有空间后会自动发送。",
   "serverWhyNoAccess": "你已无法访问此笔记本。此设备上的内容会保留。",
   "serverWhyMoved": "服务器已迁移。请用新代码重新加入。",
   "serverWhyNoKey": "此设备上缺少登录密钥。请用代码重新加入。",
@@ -2022,5 +2022,8 @@
   "shareOpenTip": "打开或关闭也会更换代码",
   "serverSetUpAgain": "重新设置",
   "serverSetUpAgainTip": "用同一个 Cloudflare 帐户装上此应用自带的服务器。笔记本和人员都会保留。",
-  "cfErrNewer": "此服务器已运行比此应用自带的更新的版本，因此没有做任何更改。请先更新 Openote，再试一次。"
+  "cfErrNewer": "此服务器已运行比此应用自带的更新的版本，因此没有做任何更改。请先更新 Openote，再试一次。",
+  "serverShareSpace": "每人空间",
+  "serverShareSpaceTip": "与你共享的每个人可使用的空间。调低不会删除任何内容。",
+  "serverSpaceEach": "{gb} GB"
 }

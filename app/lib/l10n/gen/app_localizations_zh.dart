@@ -6839,7 +6839,7 @@ class LZh extends L {
   String get serverWhyOtherId => '此设备自加入以来已发生变化。';
 
   @override
-  String get serverWhyFull => '服务器存储空间已达上限。更改保存在本地。';
+  String get serverWhyFull => '此服务器已没有空间。你的笔记在这台设备上是安全的，有空间后会自动发送。';
 
   @override
   String get serverWhyNoAccess => '你已无法访问此笔记本。此设备上的内容会保留。';
@@ -7590,4 +7590,15 @@ class LZh extends L {
 
   @override
   String get cfErrNewer => '此服务器已运行比此应用自带的更新的版本，因此没有做任何更改。请先更新 Openote，再试一次。';
+
+  @override
+  String get serverShareSpace => '每人空间';
+
+  @override
+  String get serverShareSpaceTip => '与你共享的每个人可使用的空间。调低不会删除任何内容。';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

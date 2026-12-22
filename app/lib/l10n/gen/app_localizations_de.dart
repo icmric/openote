@@ -5590,7 +5590,8 @@ class LDe extends L {
   String get kmColour => 'Auswahl einfärben. Nochmal zum Entfernen';
 
   @override
-  String get kmCase => 'Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben';
+  String get kmCase =>
+      'Auswahl in GROSSBUCHSTABEN. Nochmal für Kleinbuchstaben';
 
   @override
   String kmTagLine(String tags) {
@@ -7229,7 +7230,7 @@ class LDe extends L {
 
   @override
   String get serverWhyFull =>
-      'Das Speicherlimit auf dem Server ist erreicht. Änderungen bleiben hier.';
+      'Auf diesem Server ist kein Platz mehr. Deine Notizen sind auf diesem Gerät sicher und werden gesendet, sobald wieder Platz ist.';
 
   @override
   String get serverWhyNoAccess =>
@@ -8028,4 +8029,16 @@ class LDe extends L {
   @override
   String get cfErrNewer =>
       'Dieser Server hat bereits eine neuere Version als die in dieser App, daher wurde nichts geändert. Aktualisiere Openote und versuche es erneut.';
+
+  @override
+  String get serverShareSpace => 'Platz pro Person';
+
+  @override
+  String get serverShareSpaceTip =>
+      'Wie viel Platz jede Person nutzen kann, mit der du teilst. Ein niedrigerer Wert löscht nichts.';
+
+  @override
+  String serverSpaceEach(int gb) {
+    return '$gb GB';
+  }
 }

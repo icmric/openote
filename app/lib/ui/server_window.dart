@@ -88,6 +88,7 @@ class ServerListing {
       {required this.mine,
       required this.toJoin,
       this.othersMayAdd,
+      this.shareGb,
       this.devices = const [],
       this.maxDevices,
       this.maxEditable = false});
@@ -103,6 +104,9 @@ class ServerListing {
   /// The owner's setting on a "Just me" server; null when this person does
   /// not manage it.
   final bool? othersMayAdd;
+
+  /// The space each person shared with may use, in gigabytes (admin of a Just me server), or null.
+  final int? shareGb;
 }
 
 class ServerWindow extends StatefulWidget {
@@ -173,10 +177,14 @@ class _ServerWindowState extends State<ServerWindow> {
               waiting: x['waiting'] == true)
     ];
     bool? othersMayAdd;
+    int? shareGb;
     if (_a.kind == 'personal' && _a.isAdmin) {
       final s = await _a.manage('GET', '/api/v1/org/settings');
       final v = (s['personal.othersMayAdd'] as Map?)?['value'];
       if (v is bool) othersMayAdd = v;
+      final m = (s['storage.limit.member'] as Map?)?['value'];
+      // Whole gigabytes, as the server counts them; a server that has no limit shows no choice.
+      if (m is int && m >= 1000000000) shareGb = (m / 1000000000).round();
     }
     final mineDevices = await _a.manage('GET', '/api/v1/me/devices');
     final devices = [
@@ -198,6 +206,7 @@ class _ServerWindowState extends State<ServerWindow> {
         mine: mine..sort(byTitle),
         toJoin: toJoin..sort(byTitle),
         othersMayAdd: othersMayAdd,
+        shareGb: shareGb,
         devices: devices,
         maxDevices: mineDevices['max'] as int?,
         maxEditable: _a.isAdmin);
@@ -451,6 +460,27 @@ class _ServerWindowState extends State<ServerWindow> {
                         : (v) => _setting('personal.othersMayAdd', v),
                   ),
                 ],
+                if (list.shareGb != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(children: [
+                      Expanded(
+                        child: Text(l.serverShareSpace,
+                            style: const TextStyle(fontSize: 13)),
+                      ),
+                      Tooltip(
+                        message: l.serverShareSpaceTip,
+                        child: compactChoice<int>(
+                            context,
+                            ({1, 2, 5, 10, 20, 50, 100, list.shareGb!}.toList()
+                              ..sort()),
+                            list.shareGb!,
+                            (v) => _setting(
+                                'storage.limit.member', v * 1000000000),
+                            (v) => l.serverSpaceEach(v)),
+                      ),
+                    ]),
+                  ),
               ],
               if (_error != null)
                 Padding(

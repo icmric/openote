@@ -10940,7 +10940,7 @@ abstract class L {
   /// Reason: a storage limit on the server is reached.
   ///
   /// In en, this message translates to:
-  /// **'The storage limit on the server is reached. Changes are kept here.'**
+  /// **'You are out of space on this server. Your notes are safe on this device and will send when there is room.'**
   String get serverWhyFull;
 
   /// Reason: access to the notebook was taken away.
@@ -12244,6 +12244,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This server already runs a newer version than this app carries, so nothing was changed. Update Openote, then try again.'**
   String get cfErrNewer;
+
+  /// Server window, admin of a Just me server: label of the choice for how much space each person shared with may use.
+  ///
+  /// In en, this message translates to:
+  /// **'Space for each person'**
+  String get serverShareSpace;
+
+  /// Tooltip on the space-per-person choice.
+  ///
+  /// In en, this message translates to:
+  /// **'How much space each person you share with can use. Lowering it deletes nothing.'**
+  String get serverShareSpaceTip;
+
+  /// One option of the space-per-person choice, in gigabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{gb} GB'**
+  String serverSpaceEach(int gb);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

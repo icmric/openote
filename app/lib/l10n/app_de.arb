@@ -1805,7 +1805,7 @@
   "serverWhyTakenOver": "Eine andere Openote-Installation nutzt den Platz dieses Geräts auf dem Server.",
   "serverWhyMovedHere": "Dieses Notizbuch wurde aus einem Cloud-Ordner hierher verschoben. Dieses Gerät kann es hier lesen, und seine früheren Änderungen bleiben in diesem Ordner.",
   "serverWhyOtherId": "Dieses Gerät hat sich seit dem Beitritt verändert.",
-  "serverWhyFull": "Das Speicherlimit auf dem Server ist erreicht. Änderungen bleiben hier.",
+  "serverWhyFull": "Auf diesem Server ist kein Platz mehr. Deine Notizen sind auf diesem Gerät sicher und werden gesendet, sobald wieder Platz ist.",
   "serverWhyNoAccess": "Du hast keinen Zugriff mehr auf dieses Notizbuch. Was auf diesem Gerät ist, bleibt hier.",
   "serverWhyMoved": "Der Server ist umgezogen. Tritt mit einem neuen Code erneut bei.",
   "serverWhyNoKey": "Der Anmeldeschlüssel fehlt auf diesem Gerät. Tritt mit einem Code erneut bei.",
@@ -2022,5 +2022,8 @@
   "shareOpenTip": "Ein- oder Ausschalten ändert auch die Codes",
   "serverSetUpAgain": "Erneut einrichten",
   "serverSetUpAgainTip": "Setzt den Server dieser App mit demselben Cloudflare-Konto ein. Notizbücher und Personen bleiben.",
-  "cfErrNewer": "Dieser Server hat bereits eine neuere Version als die in dieser App, daher wurde nichts geändert. Aktualisiere Openote und versuche es erneut."
+  "cfErrNewer": "Dieser Server hat bereits eine neuere Version als die in dieser App, daher wurde nichts geändert. Aktualisiere Openote und versuche es erneut.",
+  "serverShareSpace": "Platz pro Person",
+  "serverShareSpaceTip": "Wie viel Platz jede Person nutzen kann, mit der du teilst. Ein niedrigerer Wert löscht nichts.",
+  "serverSpaceEach": "{gb} GB"
 }
