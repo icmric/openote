@@ -260,9 +260,10 @@ class PageProps {
         // previous build wrote — which matters beyond tidiness: emitting three
         // new keys unconditionally would rewrite every page in every notebook
         // on the next save, and hand the sync log a diff for all of them.
-        if (isPaged) 'layout': layout,
-        if (isPaged) 'paperSize': paperSize,
-        if (isPaged && landscape) 'landscape': landscape,
+        // Any layout but canvas, so one from a newer version is kept, not erased.
+        if (layout != 'canvas') 'layout': layout,
+        if (layout != 'canvas') 'paperSize': paperSize,
+        if (layout != 'canvas' && landscape) 'landscape': landscape,
         ...unknownFields,
       };
   factory PageProps.fromJson(Map<String, dynamic>? j) => PageProps(
