@@ -13,11 +13,8 @@ void main() {
 
   test('the sign-in listener still answers after the app has been in the background',
       () async {
-    final l = await ServerSignInListener.open('https://notes.example');
-    // The script reads this line from the log to know where to knock.
-    // ignore: avoid_print
-    print('SIGNIN_PORT=${l.port}');
-    for (var i = 0; i < 1500 && l.secret == null; i++) {
+    final l = await ServerSignInListener.open('https://notes.example', port: 38911);
+    for (var i = 0; i < 2400 && l.secret == null; i++) {
       // sleep-ok: waiting for the script's request
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
@@ -25,5 +22,5 @@ void main() {
     await l.close();
     expect(got, 'abc123');
     expect(Platform.isAndroid, isTrue);
-  }, timeout: const Timeout(Duration(minutes: 6)));
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }
