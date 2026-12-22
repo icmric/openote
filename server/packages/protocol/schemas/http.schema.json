@@ -11,9 +11,10 @@
         "publicKey": { "$ref": "common.schema.json#/$defs/key32" },
         "platform": { "$ref": "common.schema.json#/$defs/platform" },
         "appVersion": { "$ref": "common.schema.json#/$defs/version" },
-        "label": { "$ref": "common.schema.json#/$defs/name" }
+        "label": { "$ref": "common.schema.json#/$defs/name" },
+        "port": { "description": "The loopback port the app listens on for the end of the sign-in; the answer is released only to a browser on this device", "type": "integer", "minimum": 1024, "maximum": 65535 }
       },
-      "required": ["device", "publicKey", "platform", "appVersion"]
+      "required": ["device", "publicKey", "platform", "appVersion", "port"]
     },
     "signinStart": {
       "type": "object",

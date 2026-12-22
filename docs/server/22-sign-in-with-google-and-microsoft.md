@@ -17,6 +17,18 @@ does the server make a one-use device code for that person and hand it to the de
 app then joins with it exactly as for *Add one of my devices*. An admin who signs in this way is an admin
 on that device, because they are the same person.
 
+## The sign-in ends on the device that began it
+
+Without this, anyone could start a sign-in on their own device, send the provider link to someone, and be
+signed in as them when that person pressed *Let it in*. So the app listens on its own loopback address
+(127.0.0.1, a port it picks, RFC 8252) and tells the server the port when it starts. After *Let it in*, the
+server sends **that browser** to the loopback address with a one-time secret, and releases the device code
+only to a poll that shows the secret. A link opened on any other device sends that device's browser to its
+own loopback, where nothing is listening, so the sender never gets the secret. The app passes the browser
+on to the server's `/auth/done` page. It needs no installed link handler, so it works the same on Windows,
+Mac, Linux and Android. Known limit: the browser and Openote must be on the same device, so signing in
+through a phone's browser for a desktop app is not possible (use *Add one of my devices* instead).
+
 ## Who gets in
 
 - An account **already linked** to a person signs in as that person. A person links their own account

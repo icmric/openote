@@ -306,6 +306,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   void dispose() {
     _closed = true;
     _optionsTimer?.cancel();
+    unawaited(_signIn?.close());
     for (final c in [_address, _code, _name, _member, _email]) {
       c.dispose();
     }
@@ -329,7 +330,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
           _step = _Step.signin;
         });
         unawaited(PlatformOpen.url(s.url));
-        unawaited(_signInWait(s));
+        unawaited(_signInWait(s).whenComplete(s.close));
       });
 
   Future<void> _signInWait(ServerSignIn s) async {

@@ -83,7 +83,8 @@
         "publicKey": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
         "platform": "windows",
         "appVersion": "1.1.0",
-        "label": "Room 4 laptop"
+        "label": "Room 4 laptop",
+        "port": 49152
       }
     },
     {

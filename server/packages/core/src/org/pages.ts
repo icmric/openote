@@ -304,10 +304,10 @@ ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
 }
 
 /** What the person's browser shows when it comes back from Google or Microsoft: only that it worked, or that it did not. Why is told to the app, never here. */
-export function signinResult(a: OrgActor, req: Request, ok: boolean): Response {
+export function signinResult(a: OrgActor, req: Request, ok: boolean, back?: string): Response {
   const { w, lang } = wordsOf(a, req);
   const org = a.org().name || 'Openote';
-  return page(lang, org, org, ok ? `<h1>${esc(w.signinDone)}</h1><p class="lead">${esc(w.signinDoneBody)}</p>` : `<p class="lead">${esc(w.signinFailed)}</p>`, ok ? 200 : 400, true);
+  return page(lang, org, org, ok ? `<h1>${esc(w.signinDone)}</h1><p class="lead">${esc(w.signinDoneBody)}</p>${back ? `<p><a class="button" href="${esc(back)}">${esc(w.signinBack)}</a></p><p class="hint">${esc(w.signinBackHint)}</p><meta http-equiv="refresh" content="1;url=${esc(back)}">` : ''}` : `<p class="lead">${esc(w.signinFailed)}</p>`, ok ? 200 : 400, true);
 }
 
 /**

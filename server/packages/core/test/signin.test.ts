@@ -24,17 +24,23 @@ const connect = (admin: TestDevice, idp: StandInProvider, extra: Record<string, 
 
 /** A new device asks to sign in; returns what the app would open and ask about. */
 async function begin(s: TestServer, d: TestDevice) {
-  const r = await j(await d.req('POST', '/api/v1/signin/start', { device: d.id, publicKey: d.publicKey, platform: 'linux', appVersion: '1.1.0' }, { session: false }));
+  const r = await j(await d.req('POST', '/api/v1/signin/start', { device: d.id, publicKey: d.publicKey, platform: 'linux', appVersion: '1.1.0', port: 49152 }, { session: false }));
   return r;
 }
-const poll = async (d: TestDevice, id: string) => j(await d.req('GET', `/api/v1/signin/${id}`, undefined, { session: false }));
+/** What the app's own browser was handed at the end (the secret in the loopback address); the app shows it when it asks. */
+let handed = '';
+const poll = async (d: TestDevice, id: string, secret: string = handed) => j(await d.req('GET', `/api/v1/signin/${id}${secret ? `?secret=${encodeURIComponent(secret)}` : ''}`, undefined, { session: false }));
 
 /** The person's browser on the page the server shows after the provider: reads it and presses a button. */
 async function answerPage(s: TestServer, shown: Response, choice: 'allow' | 'cancel' = 'allow'): Promise<Response> {
   if (shown.status !== 200) return shown;
   const html = await shown.text();
+  handed = '';
   const state = /name="state" value="([^"]+)"/.exec(html)![1]!;
-  return s.fetch('/auth/confirm', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ state, choice }).toString() });
+  const res = await s.fetch('/auth/confirm', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ state, choice }).toString() });
+  const m = /http:\/\/127\.0\.0\.1:(\d+)\/signin\?secret=([\w-]+)/.exec(await res.clone().text());
+  if (m) handed = m[2]!;
+  return res;
 }
 
 /** The whole round trip: start, the person agrees at the provider, the browser comes back and they press Let it in, the app asks. */
@@ -129,7 +135,7 @@ describe('signing in on a new device (S-S2)', () => {
     const { s, idp, admin } = await world();
     await connect(admin, idp);
     const d = await s.device();
-    const started = await j(await d.req('POST', '/api/v1/signin/start', { device: d.id, publicKey: d.publicKey, platform: 'windows', appVersion: '1.1.0', label: 'Room 4 laptop' }, { session: false }));
+    const started = await j(await d.req('POST', '/api/v1/signin/start', { device: d.id, publicKey: d.publicKey, platform: 'windows', appVersion: '1.1.0', label: 'Room 4 laptop', port: 49152 }, { session: false }));
     const back = await idp.consent(started.body.url, { sub: 'g-c', email: 'cam@school.test', name: 'Cam' });
     const shown = await s.fetch(pathOf(back));
     const html = await shown.text();
@@ -228,7 +234,7 @@ describe('signing in on a new device (S-S2)', () => {
   it('refuses to start on a device that is already signed in', async () => {
     const { s, idp, admin } = await world();
     await connect(admin, idp);
-    const r = await j(await admin.req('POST', '/api/v1/signin/start', { device: admin.id, publicKey: admin.publicKey, platform: 'linux', appVersion: '1.1.0' }, { session: false }));
+    const r = await j(await admin.req('POST', '/api/v1/signin/start', { device: admin.id, publicKey: admin.publicKey, platform: 'linux', appVersion: '1.1.0', port: 49152 }, { session: false }));
     expect(r.status).toBe(403);
     void s;
   });
@@ -309,5 +315,24 @@ describe('when sign-in is required', () => {
     const mine = await j(await admin.req('POST', '/api/v1/me/devices', {}));
     const d2 = await s.device();
     expect((await j(await d2.join(mine.body.short ?? mine.body.code, 'Alex'))).status).toBe(200);
+  });
+
+  it('hands the answer only to a browser on the device that asked (loopback secret)', async () => {
+    const { s, idp, admin } = await world();
+    await connect(admin, idp, { domains: ['school.test'] });
+    const attacker = await s.device();
+    const started = await begin(s, attacker);
+    const back = await idp.consent(started.body.url, { sub: 'g-victim', email: 'victim@school.test' });
+    // The victim opens the attacker's link on their own device and presses Let it in.
+    const done = await answerPage(s, await s.fetch(pathOf(back)));
+    const html = await done.text();
+    expect(html).toContain('http://127.0.0.1:49152/signin?secret=');
+    // The attacker's device only learns it is not finished: with no secret, a wrong one, or none given.
+    expect((await poll(attacker, started.body.id, '')).body).toEqual({ state: 'waiting' });
+    expect((await poll(attacker, started.body.id, 'guess')).body).toEqual({ state: 'waiting' });
+    // The device whose own browser was sent the secret gets its code, once.
+    const ok = await poll(attacker, started.body.id, handed);
+    expect(ok.body.state).toBe('done');
+    expect(typeof ok.body.code).toBe('string');
   });
 });

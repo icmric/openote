@@ -15,7 +15,7 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { validate } from '@openote/protocol';
-import { b64url, fromB64url, randomBytes, sameBytes } from '../auth/bytes.js';
+import { b64url, fromB64url, randomBytes, sameBytes, sha256 } from '../auth/bytes.js';
 import { authorizeUrl, discover, emailInDomains, exchange, ISSUERS, newPkce, OidcError, verifyIdToken, type Claims, type Discovery, type OidcFetch, type Provider } from '../auth/oidc.js';
 import type { OrgActor } from './actor.js';
 import type { Call } from './gate.js';
@@ -46,6 +46,8 @@ interface AttemptRow {
   person_id: string | null;
   nonce: string;
   verifier: string;
+  port: number | null;
+  secret_hash: string | null;
   status: 'waiting' | 'verified' | 'done' | 'failed' | 'used';
   platform: string;
   label: string | null;
@@ -148,7 +150,7 @@ export function unlink(a: OrgActor, call: Call, provider: string): Response {
 
 // ---------------------------------------------------------------- starting
 
-async function begin(a: OrgActor, call: Call, purpose: 'in' | 'link', person: PersonRow | null, device: { platform: string; label: string | null }): Promise<Response> {
+async function begin(a: OrgActor, call: Call, purpose: 'in' | 'link', person: PersonRow | null, device: { platform: string; label: string | null }, port: number | null = null): Promise<Response> {
   a.requireActive();
   const c = config(a);
   if (!c) fail('not_found', 'sign-in is not set up');
@@ -165,19 +167,19 @@ async function begin(a: OrgActor, call: Call, purpose: 'in' | 'link', person: Pe
   const state = b64url(randomBytes(32));
   const nonce = b64url(randomBytes(32));
   const pkce = await newPkce();
-  a.env.sql.run(Q.attemptInsert, id, state, purpose, call.signer!.device, call.signer!.publicKey, device.platform, device.label, person?.id ?? null, nonce, pkce.verifier, now, now + ATTEMPT_MS);
+  a.env.sql.run(Q.attemptInsert, id, state, purpose, call.signer!.device, call.signer!.publicKey, device.platform, device.label, person?.id ?? null, nonce, pkce.verifier, port, now, now + ATTEMPT_MS);
   const url = authorizeUrl(d!, { clientId: c!.client_id, redirect: redirectOf(call.origin), state, nonce, challenge: pkce.challenge });
   return json({ id, url, expires: now + ATTEMPT_MS });
 }
 
 /** A device that is not signed in on this server asks to sign in with the account the server offers. */
 export async function start(a: OrgActor, call: Call): Promise<Response> {
-  const b = body<{ device: string; publicKey: string; platform: string; label?: string }>(call, 'http', 'signinStartRequest');
+  const b = body<{ device: string; publicKey: string; platform: string; label?: string; port: number }>(call, 'http', 'signinStartRequest');
   const key = fromB64url(b.publicKey)!;
   if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, key)) fail('bad_signature', 'signed with another key');
   const known = a.env.sql.one<DeviceRow>(Q.deviceGet, b.device);
   if (known && known.revoked_at === null) fail('forbidden', 'device already signed in; sign in first');
-  return begin(a, call, 'in', null, { platform: b.platform, label: b.label?.trim() || null });
+  return begin(a, call, 'in', null, { platform: b.platform, label: b.label?.trim() || null }, b.port);
 }
 
 /** A signed-in person links their own Google or Microsoft account, so a new device can sign in with it. */
@@ -239,7 +241,13 @@ export async function confirm(a: OrgActor, req: Request, call: Call): Promise<Re
   }
   const reason = await finish(a, call, c, attempt, JSON.parse(attempt.claims) as Claims);
   if (reason) a.env.sql.run(Q.attemptFail, reason, attempt.id);
-  return pages.signinResult(a, req, reason === null);
+  if (reason !== null || attempt.purpose !== 'in' || !attempt.port) return pages.signinResult(a, req, reason === null);
+  // The device's answer is released only to a browser on that same device: this browser is sent to the
+  // app's own loopback address, carrying a secret the app then shows when it asks. A link forwarded to
+  // someone else ends up on their device, where nothing is listening, so the sender never gets it.
+  const secret = b64url(randomBytes(32));
+  a.env.sql.run(Q.attemptSecret, b64url(await sha256(secret)), attempt.id);
+  return pages.signinResult(a, req, true, `http://127.0.0.1:${attempt.port}/signin?secret=${secret}`);
 }
 
 /** Decides who the verified account is. Returns why not, or null when the app can now be given its answer. */
@@ -282,7 +290,7 @@ async function finish(a: OrgActor, call: Call, c: ConfigRow, attempt: AttemptRow
 }
 
 /** The app asks again, with the key that started it, until the browser has finished. */
-export function poll(a: OrgActor, call: Call, id: string): Response {
+export async function poll(a: OrgActor, call: Call, id: string): Promise<Response> {
   const at = a.env.sql.one<AttemptRow>(Q.attemptGet, id);
   // The same answer for another device's attempt as for none, so nothing is revealed.
   if (!at || at.device_id !== call.signer!.device) fail('not_found');
@@ -295,7 +303,12 @@ export function poll(a: OrgActor, call: Call, id: string): Response {
   }
   if (at!.status === 'failed') return json({ state: 'failed', reason: at!.reason ?? 'provider' });
   if (at!.status === 'used') return json({ state: 'failed', reason: 'expired' });
-  // Done. A sign-in's code is handed over once, to the device that asked.
+  // Done. A sign-in's code is handed over once, to the device that asked, and only when it shows the secret
+  // its own browser was given (see confirm). Without it the answer is the same as not finished yet.
+  if (at!.purpose === 'in' && at!.secret_hash) {
+    const shown = call.url.searchParams.get('secret') ?? '';
+    if (shown.length > 100 || b64url(await sha256(shown)) !== at!.secret_hash) return json({ state: 'waiting' });
+  }
   const out: Record<string, unknown> = { state: 'done', as: at!.as_name };
   if (at!.code) {
     out.code = at!.code;

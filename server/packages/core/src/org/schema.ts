@@ -386,6 +386,8 @@ CREATE TABLE signin_attempt (
   person_id TEXT,
   nonce TEXT NOT NULL,
   verifier TEXT NOT NULL,
+  port INTEGER,
+  secret_hash TEXT,
   status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting','verified','done','failed','used')),
   claims TEXT,
   reason TEXT,

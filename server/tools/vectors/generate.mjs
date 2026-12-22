@@ -196,7 +196,7 @@ write('messages.json', {
     M('http', 'lookupRequest', { code: 'K7MP-Q2XH' }),
     M('http', 'joinRequest', { code: 'K7MP-Q2XH', device, publicKey: b64u(key.publicKey), boxKey: null, name: 'Sam Lee', memberId: '204518', email: null, platform: 'windows', appVersion: '1.1.0' }),
     M('http', 'joinRequest', { device, publicKey: b64u(key.publicKey), name: 'Sam Lee', platform: 'windows', appVersion: '1.1.0' }, false),
-    M('http', 'signinStartRequest', { device, publicKey: b64u(key.publicKey), platform: 'windows', appVersion: '1.1.0', label: 'Room 4 laptop' }),
+    M('http', 'signinStartRequest', { device, publicKey: b64u(key.publicKey), platform: 'windows', appVersion: '1.1.0', label: 'Room 4 laptop', port: 49152 }),
     M('http', 'signinStartRequest', { device, publicKey: b64u(key.publicKey) }, false),
     M('http', 'signinPoll', { state: 'done', code: 'K7MPQ2XH4NTR', as: 'Amy Wong' }),
     M('http', 'signinPoll', { state: 'failed', reason: 'wrong_domain' }),

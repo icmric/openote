@@ -46,6 +46,7 @@ const routes: R[] = [
   { method: 'POST', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverFinish(a, r, c) },
   { method: 'GET', path: '/auth/callback', auth: 'open', handle: (a, r, _p, c) => signin.callback(a, r, c) },
   { method: 'POST', path: '/auth/confirm', auth: 'open', handle: (a, r, _p, c) => signin.confirm(a, r, c) },
+  { method: 'GET', path: '/auth/done', auth: 'open', handle: (a, r) => pages.signinResult(a, r, true) },
   { method: 'GET', path: '/api/v1/signin/options', auth: 'open', handle: (a) => signin.options(a) },
   { method: 'POST', path: '/api/v1/signin/start', auth: 'signed', handle: (a, _r, _p, c) => signin.start(a, c) },
   { method: 'GET', path: '/api/v1/signin/:id', auth: 'signed', handle: (a, _r, p, c) => signin.poll(a, c, p.id!) },

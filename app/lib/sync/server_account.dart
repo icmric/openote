@@ -6,6 +6,7 @@
 /// store ([SecretStore]) and the session token is only ever in memory.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -360,11 +361,23 @@ class ServerAccount {
     await _ensureKey(org);
     final seed = SecretStore.read(keyName(org))!;
     final id = ServerIdentity(device, DeviceKey.fromSeed(unb64url(seed)));
-    final started = await client.signinStart(id, label: label);
-    final url = started['url'];
-    final attempt = started['id'];
-    if (url is! String || attempt is! String) throw ServerProblem('bad_answer');
-    return ServerSignIn._(origin, client, id, attempt, url);
+    // The end of the sign-in comes back to this device's own browser: the
+    // server sends it to this loopback address with a secret, so a sign-in
+    // link sent to somebody else cannot finish on a device other than this one.
+    final listener = await ServerSignInListener.open(origin);
+    try {
+      final started =
+          await client.signinStart(id, label: label, port: listener.port);
+      final url = started['url'];
+      final attempt = started['id'];
+      if (url is! String || attempt is! String) {
+        throw ServerProblem('bad_answer');
+      }
+      return ServerSignIn._(origin, client, id, attempt, url, listener);
+    } catch (_) {
+      await listener.close();
+      rethrow;
+    }
   }
 
   /// **Ask to join** the server at [address] with [code].
@@ -630,7 +643,13 @@ class ServerAccount {
 /// [ServerAccount.beginSignIn]). The person finishes it in their browser at
 /// [url]; the app asks [poll] until the server has the answer.
 class ServerSignIn {
-  ServerSignIn._(this.origin, this._client, this._identity, this.id, this.url);
+  ServerSignIn._(this.origin, this._client, this._identity, this.id, this.url,
+      this._listener);
+
+  final ServerSignInListener _listener;
+
+  /// Stops listening. Safe to call more than once.
+  Future<void> close() => _listener.close();
 
   /// The server's address.
   final String origin;
@@ -648,8 +667,10 @@ class ServerSignIn {
   Future<({String state, String? code, String? as, String? reason})>
       poll() async {
     try {
-      final a = await _client.signinPoll(id, _identity);
+      final a =
+          await _client.signinPoll(id, _identity, secret: _listener.secret);
       final state = a['state'];
+      if (state == 'done' || state == 'failed') unawaited(_listener.close());
       return (
         state:
             state == 'done' || state == 'failed' ? state as String : 'waiting',
@@ -663,5 +684,42 @@ class ServerSignIn {
       }
       rethrow;
     }
+  }
+}
+
+/// Listens on this device's loopback address for the end of a sign-in (RFC
+/// 8252). The server sends the person's browser here with a secret; only a
+/// browser on this device can reach it. The browser is then passed on to the
+/// server's own "signed in" page.
+class ServerSignInListener {
+  ServerSignInListener._(this._server, this._origin) {
+    _server.listen(_handle, onError: (_) {});
+  }
+
+  final HttpServer _server;
+  final String _origin;
+
+  /// The secret the browser brought, once it has.
+  String? secret;
+
+  int get port => _server.port;
+
+  static Future<ServerSignInListener> open(String origin) async =>
+      ServerSignInListener._(
+          await HttpServer.bind(InternetAddress.loopbackIPv4, 0), origin);
+
+  void _handle(HttpRequest r) {
+    final s = r.uri.path == '/signin' ? r.uri.queryParameters['secret'] : null;
+    if (s != null && s.isNotEmpty && s.length <= 100) secret = s;
+    r.response
+      ..statusCode = HttpStatus.seeOther
+      ..headers.set(HttpHeaders.locationHeader, '$_origin/auth/done')
+      ..close();
+  }
+
+  Future<void> close() async {
+    try {
+      await _server.close(force: true);
+    } catch (_) {}
   }
 }

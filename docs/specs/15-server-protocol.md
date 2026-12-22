@@ -253,10 +253,11 @@ Details and what is stored: `docs/server/22-sign-in-with-google-and-microsoft.md
 | Route | Auth | Answer |
 |---|---|---|
 | `GET /api/v1/signin/options` | open | `{provider: "google"\|"microsoft"\|null, required}` |
-| `POST /api/v1/signin/start` | signed, by the new device's key (in the body, as for join) | `signinStart`: `{id, url, expires}`; open `url` in a browser |
-| `GET /api/v1/signin/:id` | signed, by the same device | `signinPoll`: `waiting`, `done` (with a one-use device `code` once, and `as`), or `failed` with `reason` |
+| `POST /api/v1/signin/start` | signed, by the new device's key (in the body, as for join, plus the app's loopback `port`) | `signinStart`: `{id, url, expires}`; open `url` in a browser |
+| `GET /api/v1/signin/:id[?secret=]` | signed, by the same device; `done` is only answered when `secret` is the one the device's own browser was sent (loopback), else `waiting` | `signinPoll`: `waiting`, `done` (with a one-use device `code` once, and `as`), or `failed` with `reason` |
 | `GET /auth/callback` | open | the browser's return from the provider; shows which device and account, with *Let it in* / *Cancel* |
-| `POST /auth/confirm` | open (form) | the person's answer; only `allow` lets the device in |
+| `POST /auth/confirm` | open (form) | the person's answer; only `allow` lets the device in, and the browser is sent to `http://127.0.0.1:<port>/signin?secret=…` |
+| `GET /auth/done` | open | the "signed in" page the app passes the browser on to |
 
 Management (session and signed): `GET/PUT/DELETE /api/v1/org/sign-in` (PUT and DELETE admin only; the
 client secret is never returned), `POST /api/v1/me/sign-in/link` (starts linking the caller's own

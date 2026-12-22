@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 // Sign in with Google or Microsoft, on the app's side (docs/server/21, S-S1 to
 // S-S3): what the app asks the server, what each answer means to the person,
 // and the two windows. The browser round trip itself is the server's, tested
@@ -22,6 +24,8 @@ class _Offers extends ServerClient {
   final List<Object> polls;
   final String? provider;
   final starts = <ServerIdentity>[];
+  final ports = <int>[];
+  final secrets = <String?>[];
   @override
   Future<Map<String, dynamic>> discover() async =>
       {'org': _org, 'name': 'Riverside'};
@@ -30,8 +34,9 @@ class _Offers extends ServerClient {
       {'provider': provider, 'required': false};
   @override
   Future<Map<String, dynamic>> signinStart(ServerIdentity as,
-      {String? label}) async {
+      {String? label, required int port}) async {
     starts.add(as);
+    ports.add(port);
     return {
       'id': 'a1',
       'url': 'https://idp.example/authorize?x=1',
@@ -40,7 +45,9 @@ class _Offers extends ServerClient {
   }
 
   @override
-  Future<Map<String, dynamic>> signinPoll(String id, ServerIdentity as) async {
+  Future<Map<String, dynamic>> signinPoll(String id, ServerIdentity as,
+      {String? secret}) async {
+    secrets.add(secret);
     final next = polls.removeAt(0);
     if (next is ServerProblem) throw next;
     return next as Map<String, dynamic>;
@@ -106,6 +113,40 @@ void main() {
         device: 'dev-1',
         clientFor: (o) => _Offers(o, []));
     expect(SecretStore.read(ServerAccount.keyName(_org)), seed);
+  });
+
+  test(
+      'the end of a sign-in comes back to this device only: the browser brings a secret to a loopback address, and asking shows it',
+      () async {
+    late _Offers c;
+    final s = await ServerAccount.beginSignIn(
+        address: 'https://notes.example',
+        device: 'dev-2',
+        clientFor: (o) => c = _Offers(o, [
+              {'state': 'waiting'},
+              {'state': 'done', 'code': 'K7MPQ2XH', 'as': 'Amy'},
+            ]));
+    expect(c.ports.single, greaterThan(1023));
+    await s.poll();
+    expect(c.secrets.last, isNull, reason: 'nothing has come back yet');
+
+    // The person's browser, sent here by the server after they pressed Let it in.
+    final sock = await Socket.connect('127.0.0.1', c.ports.single);
+    sock.write('GET /signin?secret=abc123 HTTP/1.0\r\nHost: x\r\n\r\n');
+    final reply =
+        utf8.decode(await sock.fold<List<int>>([], (a, b) => a..addAll(b)));
+    await sock.close();
+    expect(reply, contains(' 303 '));
+    expect(reply.toLowerCase(),
+        contains('location: https://notes.example/auth/done'));
+
+    final done = await s.poll();
+    expect(c.secrets.last, 'abc123');
+    expect(done.state, 'done');
+    // Once it is over the listener is closed.
+    await s.close();
+    await expectLater(Socket.connect('127.0.0.1', c.ports.single),
+        throwsA(isA<SocketException>()));
   });
 
   test('every way a sign-in can end has its own words in every language',
