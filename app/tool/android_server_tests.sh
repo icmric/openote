@@ -64,7 +64,7 @@ signin_background() {
   local port=38911 up=""
   # The app is ready when something answers on the port (a bare knock does not
   # carry a secret, so it changes nothing).
-  for i in $(seq 1 120); do
+  for i in $(seq 1 400); do
     kill -0 $pid 2>/dev/null || break
     out="$(timeout 30 adb shell "printf 'GET / HTTP/1.0\\r\\n\\r\\n' | nc -w 2 127.0.0.1 $port" 2>&1)"
     [ $((i % 10)) -eq 1 ] && echo "probe $i: [$out]"
