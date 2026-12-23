@@ -1303,6 +1303,18 @@ void main() {
     'server-setup-cf-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 7))),
+    'server-setup-docker-check': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 10))),
+    'server-setup-docker-missing': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 13))),
+    'server-setup-docker-key': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 11))),
+    'server-setup-docker-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 12))),
     'server-setup-about': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 2))),

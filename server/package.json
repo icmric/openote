@@ -20,7 +20,7 @@
     "try": "node tools/try/build.mjs && node tools/try/dist/openote-try.mjs",
     "local": "node packages/host-cloudflare/scripts/local.mjs",
     "deploy": "node packages/host-cloudflare/scripts/deploy.mjs",
-    "bundle": "node packages/host-cloudflare/scripts/bundle.mjs",
+    "bundle": "node packages/host-cloudflare/scripts/bundle.mjs && node packages/host-node/scripts/bundle.mjs --app",
     "test:node": "vitest run --root packages/host-node",
     "bundle:node": "node packages/host-node/scripts/bundle.mjs"
   },
