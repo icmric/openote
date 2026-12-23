@@ -8886,7 +8886,7 @@ class LEs extends L {
 
   @override
   String get dkNoZones =>
-      'Esta cuenta aún no tiene una dirección web. Añade una en Cloudflare (gratis) y pega el token de nuevo.';
+      'Esta cuenta aún no tiene una dirección web. Añade una en Cloudflare y pega el token de nuevo.';
 
   @override
   String get dkKeyNote => 'Se usa una vez. No se guarda en este dispositivo.';

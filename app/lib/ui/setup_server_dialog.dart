@@ -846,8 +846,21 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   ? null
                   : () {
                       if (_where == _Where.docker) {
+                        // The Docker token is its own: nothing carried over
+                        // from a Cloudflare token pasted earlier.
+                        _key.clear();
+                        _cf = null;
+                        _dkZones = const [];
+                        _dkZone = null;
                         _dockerCheck();
                       } else {
+                        final kept = CloudflareTokenStore.token;
+                        if (_where == _Where.cloudflare &&
+                            _key.text.isEmpty &&
+                            kept != null) {
+                          _key.text = kept;
+                          _checkKey(kept);
+                        }
                         setState(() => _step = _where == _Where.cloudflare
                             ? _Step.cfKey
                             : _Step.code);

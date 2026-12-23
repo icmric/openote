@@ -8911,7 +8911,7 @@ class LDe extends L {
 
   @override
   String get dkNoZones =>
-      'Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu (kostenlos) und füge das Token dann erneut ein.';
+      'Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu und füge das Token dann erneut ein.';
 
   @override
   String get dkKeyNote =>

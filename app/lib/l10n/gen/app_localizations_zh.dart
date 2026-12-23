@@ -8420,7 +8420,7 @@ class LZh extends L {
   String get dkAddressZone => '网址';
 
   @override
-  String get dkNoZones => '此账户还没有网址。请在 Cloudflare 添加一个（免费），然后重新粘贴令牌。';
+  String get dkNoZones => '此账户还没有网址。请在 Cloudflare 添加一个，然后重新粘贴令牌。';
 
   @override
   String get dkKeyNote => '只使用一次，不会保存在此设备上。';

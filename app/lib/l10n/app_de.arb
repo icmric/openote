@@ -2262,7 +2262,7 @@
   "dkPickAddress": "Adresse wählen",
   "dkAddressName": "Name",
   "dkAddressZone": "Webadresse",
-  "dkNoZones": "Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu (kostenlos) und füge das Token dann erneut ein.",
+  "dkNoZones": "Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu und füge das Token dann erneut ein.",
   "dkKeyNote": "Wird einmal verwendet. Nicht auf diesem Gerät gespeichert.",
   "dkStepDocker": "Docker läuft",
   "dkStepDownload": "Server heruntergeladen",
