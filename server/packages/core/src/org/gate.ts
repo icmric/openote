@@ -29,6 +29,8 @@ export interface Call {
   who: Who | null;
   /** Set for `signed` and `session+signed`: the device that signed, and the key that verified. */
   signer: { device: string; publicKey: Uint8Array } | null;
+  /** Set only when an established admin has approved this very request (org/approvals.ts); the handler then runs as asked. */
+  approved?: string;
 }
 
 /** An archive page is bigger than any other request, and is read only by a server that is not yet set up. */

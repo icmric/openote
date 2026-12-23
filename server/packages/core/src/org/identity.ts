@@ -390,6 +390,12 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
       const id = crypto.randomUUID();
       const role = code.scope === 'admin' ? 'admin' : code.scope === 'staff' ? 'lead' : 'member';
       sql.run(Q.personInsert, id, r!.name, role, 'active', r!.member_id, r!.email, now, by?.person.id ?? null, now, now);
+      // A new admin asks an established admin before the big actions (docs/server/23). One made by the
+      // recovery code is new for a day only, and may suspend the other admin when there are two.
+      if (role === 'admin') {
+        const viaRecovery = code.created_by === 'recovery';
+        sql.run(Q.personNewAdmin, viaRecovery ? now - 6 * 86_400_000 : now, viaRecovery ? 2 : 0, id);
+      }
       person = sql.one<PersonRow>(Q.personGet, id)!;
     }
     if (r!.replaces_device) sql.run(Q.deviceRevoke, now, person.id, now, r!.replaces_device);

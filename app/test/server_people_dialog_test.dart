@@ -13,6 +13,7 @@ import 'support/app.dart';
 
 void main() {
   late List<(String, String, Object?)> calls;
+  var withNewAdmin = false;
 
   Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
     calls.add((m, p, body));
@@ -22,6 +23,14 @@ void main() {
             {'id': 'me', 'name': 'Alex', 'role': 'admin', 'status': 'active'},
             {'id': 'p2', 'name': 'Sam', 'role': 'lead', 'status': 'active'},
             {'id': 'p3', 'name': 'Kim', 'role': 'member', 'status': 'active'},
+            if (withNewAdmin)
+              {
+                'id': 'p4',
+                'name': 'Noor',
+                'role': 'admin',
+                'status': 'active',
+                'askUntil': DateTime(2026, 12, 30).millisecondsSinceEpoch
+              },
           ]
         },
       '/api/v1/org/requests' => {
@@ -31,10 +40,35 @@ void main() {
           ]
         },
       '/api/v1/org/codes' => {'items': const []},
+      '/api/v1/org/approvals' => {
+          'canApprove': true,
+          'items': [
+            if (withNewAdmin)
+              {
+                'id': 'a1',
+                'by': 'Noor',
+                'label': 'notebook.delete',
+                'target': 'Maths',
+                'mine': false
+              },
+          ]
+        },
       '/api/v1/org/proposals' => {
           'items': [
-            {'id': 'x1', 'name': 'Kim', 'role': 'admin', 'by': 'Sam', 'mine': false},
-            {'id': 'x2', 'name': 'Sam', 'role': 'member', 'by': 'Alex', 'mine': true},
+            {
+              'id': 'x1',
+              'name': 'Kim',
+              'role': 'admin',
+              'by': 'Sam',
+              'mine': false
+            },
+            {
+              'id': 'x2',
+              'name': 'Sam',
+              'role': 'member',
+              'by': 'Alex',
+              'mine': true
+            },
           ]
         },
       _ => const {},
@@ -55,7 +89,10 @@ void main() {
     return L.of(t.element(find.byType(ServerPeopleDialog)));
   }
 
-  setUp(() => calls = []);
+  setUp(() {
+    calls = [];
+    withNewAdmin = false;
+  });
 
   testWidgets('lists who waits and who is here; a share request is not here',
       (t) async {
@@ -72,11 +109,13 @@ void main() {
         contains('POST /api/v1/org/requests/r1/approve'));
   });
 
-  testWidgets('a change of admin waits for another admin: agree to theirs, withdraw your own (S-R3)',
+  testWidgets(
+      'a change of admin waits for another admin: agree to theirs, withdraw your own (S-R3)',
       (t) async {
     final l = await open(t);
     expect(find.text(l.serverProposalsHeading), findsOneWidget);
-    expect(find.text(l.serverMakeAdminTitle('Kim').replaceAll('?', '')), findsOneWidget);
+    expect(find.text(l.serverMakeAdminTitle('Kim').replaceAll('?', '')),
+        findsOneWidget);
     expect(find.text(l.serverProposalBy('Sam')), findsOneWidget);
     await t.tap(find.text(l.serverProposalAgree));
     await t.pumpAndSettle();
@@ -121,5 +160,29 @@ void main() {
     await t.pumpAndSettle();
     expect(calls.map((c) => '${c.$1} ${c.$2}'),
         contains('POST /api/v1/org/people/p3/suspend'));
+  });
+
+  testWidgets(
+      'a new admin\'s big change waits: agree, agree and trust, trust (docs/server/23)',
+      (t) async {
+    withNewAdmin = true;
+    final l = await open(t);
+    expect(find.text(l.serverApprovalsHeading), findsOneWidget);
+    expect(
+        find.text('${l.serverApprovalNotebookDelete}: Maths'), findsOneWidget);
+    expect(find.textContaining('30'),
+        findsWidgets); // the date they stop being asked
+    await t.tap(find.text(l.serverApprovalAgreeTrust));
+    await t.pumpAndSettle();
+    expect(
+        calls
+            .where((c) => c.$2 == '/api/v1/org/approvals/a1/approve')
+            .single
+            .$3,
+        {'trust': true});
+    await t.tap(find.text(l.serverTrust));
+    await t.pumpAndSettle();
+    expect(calls.map((c) => '${c.$1} ${c.$2}'),
+        contains('POST /api/v1/org/people/p4/trust'));
   });
 }

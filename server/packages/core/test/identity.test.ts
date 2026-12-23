@@ -519,6 +519,7 @@ describe('a second admin agrees (10 §3.3, S-R2, S-R3, S-R4)', () => {
     const t = await joinAsTeacher(s, admin, 'Second Admin');
     // One admin: nothing to agree.
     expect((await admin.req('PATCH', `/api/v1/org/people/${t.person!.id}`, { role: 'admin', confirm: 'Second Admin' })).status).toBe(200);
+    expect((await admin.req('POST', `/api/v1/org/people/${t.person!.id}/trust`, {})).status).toBe(200); // no longer new (docs/server/23)
     // Two admins: suspending waits, and nothing changes until the other agrees.
     const asked = await j(await admin.req('POST', `/api/v1/org/people/${t.person!.id}/suspend`, {}));
     expect(asked.status).toBe(202);
@@ -547,6 +548,7 @@ describe('a second admin agrees (10 §3.3, S-R2, S-R3, S-R4)', () => {
     // One admin: the change is made at once, after the name is typed.
     const first = await admin.req('PATCH', `/api/v1/org/people/${t.person!.id}`, { role: 'admin', confirm: 'Second Admin' });
     expect(first.status).toBe(200);
+    expect((await admin.req('POST', `/api/v1/org/people/${t.person!.id}/trust`, {})).status).toBe(200); // no longer new (docs/server/23)
     // Two admins: making another admin waits for the other one.
     const asked = await j(await admin.req('PATCH', `/api/v1/org/people/${u.person!.id}`, { role: 'admin', confirm: 'Third Person' }));
     expect(asked.status).toBe(202);
@@ -560,6 +562,7 @@ describe('a second admin agrees (10 §3.3, S-R2, S-R3, S-R4)', () => {
     expect((await t.req('POST', `/api/v1/org/proposals/${asked.body.proposal}/agree`, {})).status).toBe(200);
     const got = await j(await admin.req('GET', `/api/v1/org/people/${u.person!.id}`));
     expect(got.body, JSON.stringify(got)).toMatchObject({ role: 'admin' });
+    expect((await admin.req('POST', `/api/v1/org/people/${u.person!.id}/trust`, {})).status).toBe(200);
     // Removing one waits too, and the other admin can decline.
     const removal = await j(await admin.req('PATCH', `/api/v1/org/people/${u.person!.id}`, { role: 'member', confirm: 'Third Person' }));
     expect(removal.status).toBe(202);

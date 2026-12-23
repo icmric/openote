@@ -11,6 +11,7 @@ import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from '.
 import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
+import { isNew, newUntil } from './approvals.js';
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
 export const requireAdmin = (w: Who) => {
@@ -178,7 +179,7 @@ export async function codeState(a: OrgActor, call: Call, id: string, action: 'pa
 
 // ---------------------------------------------------------------- people
 
-function personOut(p: PersonRow, full: boolean) {
+function personOut(p: PersonRow, full: boolean, at?: number) {
   return {
     id: p.id,
     name: p.name,
@@ -188,6 +189,8 @@ function personOut(p: PersonRow, full: boolean) {
     email: full ? p.email : null,
     storageLimit: p.storage_limit,
     lastSeen: p.last_seen_at,
+    // A new admin asks before the big actions until this time (docs/server/23); null for everyone else.
+    ...(at !== undefined ? { askUntil: newUntil(p, at) } : {}),
   };
 }
 
@@ -196,7 +199,7 @@ export function people(a: OrgActor, call: Call): Response {
   const after = call.url.searchParams.get('after') ?? '';
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get('limit') ?? '100') || 100));
   const rows = a.env.sql.all<PersonRow>(Q.personList, after, 'erased', limit + 1);
-  const items = rows.slice(0, limit).map((p) => personOut(p, true));
+  const items = rows.slice(0, limit).map((p) => personOut(p, true, now(a)));
   return json({ items, next: rows.length > limit ? rows[limit - 1]!.id : null });
 }
 
@@ -205,7 +208,7 @@ export function person(a: OrgActor, call: Call, id: string): Response {
   const p = personOr404(a, id);
   if (!isAdmin(w) && w.person.id !== id && !leadsMember(a, w, id)) fail('forbidden');
   const devices = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
-  return json({ ...personOut(p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id)), devices });
+  return json({ ...personOut(p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id), now(a)), devices });
 }
 
 function lastAdminGuard(a: OrgActor, p: PersonRow): void {
@@ -217,9 +220,18 @@ const PROPOSAL_MS = 7 * 86_400_000;
 
 const activeAdmins = (a: OrgActor): number => Number(a.env.sql.one<{ n: number }>(Q.countActiveAdmins)!.n);
 
+/**
+ * One admin may suspend or demote another without a second admin's agreement when it is the safe direction
+ * (docs/server/23 §5): an established admin acting on a new admin, or the admin the recovery code made, when
+ * there are exactly two (owner, 23 Dec 2026).
+ */
+const mayActAlone = (a: OrgActor, w: Who, p: PersonRow): boolean => p.role === 'admin' && ((isNew(a, p) && !isNew(a, w.person)) || (w.person.trusted === 2 && activeAdmins(a) === 2));
+
 function applyRole(a: OrgActor, by: { person: PersonRow; deviceId: string }, p: PersonRow, role: PersonRow['role'], via: string | null): void {
   if (p.role === 'admin') lastAdminGuard(a, p);
   a.env.sql.run(Q.personSetRole, role, now(a), p.id);
+  if (role === 'admin') a.env.sql.run(Q.personNewAdmin, now(a), 0, p.id);
+  else if (p.role === 'admin') a.env.sql.run(Q.personFormerAdmin, p.id);
   a.audit(by.person, by.deviceId, 'person.role', `person:${p.id}`, { from: p.role, to: role, ...(via ? { agreedProposal: via } : {}) });
 }
 
@@ -233,7 +245,7 @@ export function patchPerson(a: OrgActor, call: Call, id: string): Response {
     if (b.role === 'admin' || p.role === 'admin') confirmed(call, p.name);
     // With two or more admins, making or removing one needs another admin to agree (10 §3.3, owner 20 Dec);
     // a lone admin only confirms.
-    if ((b.role === 'admin' || p.role === 'admin') && activeAdmins(a) >= 2) {
+    if ((b.role === 'admin' || p.role === 'admin') && activeAdmins(a) >= 2 && !mayActAlone(a, w, p)) {
       if (p.role === 'admin') lastAdminGuard(a, p);
       const sql = a.env.sql;
       const proposal = crypto.randomUUID();
@@ -326,7 +338,7 @@ export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspende
   if (p.id === w.person.id) fail('forbidden', 'not yourself');
   if (status === 'suspended') lastAdminGuard(a, p);
   if (p.status === 'pending') fail('forbidden', 'pending');
-  if (status === 'suspended' && p.role === 'admin' && activeAdmins(a) >= 2) return proposeFor(a, w, p, SUSPEND, 'suspend');
+  if (status === 'suspended' && p.role === 'admin' && activeAdmins(a) >= 2 && !mayActAlone(a, w, p)) return proposeFor(a, w, p, SUSPEND, 'suspend');
   a.env.sql.tx(() => {
     a.env.sql.run(Q.personSetStatus, status, now(a), id);
     touch(a, notebooksOfPerson(a, id));
@@ -428,7 +440,7 @@ export function audit(a: OrgActor, call: Call): Response {
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get('limit') ?? '100') || 100));
   const rows = a.env.sql.all<{ id: number; at: number; actor: string | null; action: string; target: string; detail: string }>(Q.auditList, before, limit + 1);
   return json({
-    items: rows.slice(0, limit).map((r) => ({ at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail) })),
+    items: rows.slice(0, limit).map((r) => ({ id: r.id, at: r.at, actor: r.actor, action: r.action, target: r.target, detail: JSON.parse(r.detail) })),
     next: rows.length > limit ? String(rows[limit - 1]!.id) : null,
   });
 }

@@ -25,6 +25,10 @@ import * as offsite from '../offsite/run.js';
 import * as update from './update.js';
 import { orgPublicKey, prove } from './orgkey.js';
 import * as archive from '../archive/org.js';
+import * as auditLog from './audit.js';
+import * as approvals from './approvals.js';
+import { gated } from './approvals.js';
+import { append as appendAudit } from './audit.js';
 
 export interface OrgRow {
   [k: string]: string | number | null;
@@ -39,6 +43,18 @@ export interface OrgRow {
 }
 
 type R = Route<OrgActor, Call>;
+
+/** What a request to delete a notebook names, for the admins who are asked. */
+const notebookTarget = (a: OrgActor, id: string): string => a.env.sql.one<{ title: string }>('SELECT title FROM notebook WHERE id = ?', id)?.title ?? '';
+/** Only lowering a limit waits for approval; the other settings are everyday work. */
+const touchesLimits = (c: Call): boolean => {
+  try {
+    const keys = Object.keys(c.json<{ values?: Record<string, unknown> }>().values ?? c.json());
+    return keys.some((k) => k === 'storage.limit.member' || k === 'devices.max');
+  } catch {
+    return false;
+  }
+};
 const routes: R[] = [
   { method: 'GET', path: '/.well-known/openote', auth: 'open', handle: async (a) => json(await a.wellKnown()) },
   { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
@@ -55,8 +71,8 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/signin/start', auth: 'signed', handle: (a, _r, _p, c) => signin.start(a, c) },
   { method: 'GET', path: '/api/v1/signin/:id', auth: 'signed', handle: (a, _r, p, c) => signin.poll(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/org/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => signin.configGet(a, c) },
-  { method: 'PUT', path: '/api/v1/org/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => signin.configPut(a, c) },
-  { method: 'DELETE', path: '/api/v1/org/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => signin.configDelete(a, c) },
+  gated({ method: 'PUT', path: '/api/v1/org/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => signin.configPut(a, c) }, 'signin.config'),
+  gated({ method: 'DELETE', path: '/api/v1/org/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => signin.configDelete(a, c) }, 'signin.off'),
   { method: 'POST', path: '/api/v1/me/sign-in/link', auth: 'session+signed', handle: (a, _r, _p, c) => signin.startLink(a, c) },
   { method: 'DELETE', path: '/api/v1/me/sign-in/:provider', auth: 'session+signed', handle: (a, _r, p, c) => signin.unlink(a, c, p.provider!) },
   { method: 'GET', path: '/j/:token', auth: 'open', handle: (a, r, p, c) => pages.joinLink(a, r, c, p.token!) },
@@ -80,7 +96,7 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/org/codes/:id/resume', auth: 'session+signed', handle: (a, _r, p, c) => manage.codeState(a, c, p.id!, 'resume') },
   { method: 'POST', path: '/api/v1/org/codes/:id/replace', auth: 'session+signed', handle: (a, _r, p, c) => manage.codeState(a, c, p.id!, 'replace') },
   { method: 'GET', path: '/api/v1/org/settings', auth: 'session+signed', handle: (a, _r, _p, c) => manage.settingsGet(a, c) },
-  { method: 'PATCH', path: '/api/v1/org/settings', auth: 'session+signed', handle: (a, _r, _p, c) => manage.settingsPatch(a, c) },
+  gated({ method: 'PATCH', path: '/api/v1/org/settings', auth: 'session+signed', handle: (a, _r, _p, c) => manage.settingsPatch(a, c) }, 'limits', { when: (_a, c) => touchesLimits(c) }),
   { method: 'GET', path: '/api/v1/org/people', auth: 'session+signed', handle: (a, _r, _p, c) => manage.people(a, c) },
   { method: 'GET', path: '/api/v1/org/people/:id', auth: 'session+signed', handle: (a, _r, p, c) => manage.person(a, c, p.id!) },
   { method: 'PATCH', path: '/api/v1/org/people/:id', auth: 'session+signed', handle: (a, _r, p, c) => manage.patchPerson(a, c, p.id!) },
@@ -93,9 +109,14 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/org/people/:id/sign-in-code', auth: 'session+signed', handle: (a, _r, p, c) => manage.signInCode(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/org/sessions/end-all', auth: 'session+signed', handle: (a, _r, _p, c) => manage.endAll(a, c) },
   { method: 'GET', path: '/api/v1/org/audit', auth: 'session+signed', handle: (a, _r, _p, c) => manage.audit(a, c) },
+  { method: 'GET', path: '/api/v1/org/approvals', auth: 'session+signed', handle: (a, _r, _p, c) => approvals.list(a, c) },
+  { method: 'POST', path: '/api/v1/org/approvals/:id/approve', auth: 'session+signed', handle: (a, r, p, c) => approvals.approve(a, c, p.id!, r) },
+  { method: 'POST', path: '/api/v1/org/approvals/:id/decline', auth: 'session+signed', handle: (a, _r, p, c) => approvals.decline(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/org/people/:id/trust', auth: 'session+signed', handle: (a, _r, p, c) => approvals.trust(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/org/audit/chain', auth: 'session+signed', handle: (a, _r, _p, c) => auditLog.chain(a, c) },
   { method: 'POST', path: '/api/v1/notebooks', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.notebookCreate(a, c) },
   { method: 'PATCH', path: '/api/v1/notebooks/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.notebookPatch(a, c, p.id!) },
-  { method: 'DELETE', path: '/api/v1/notebooks/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.notebookDelete(a, c, p.id!) },
+  gated({ method: 'DELETE', path: '/api/v1/notebooks/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.notebookDelete(a, c, p.id!) }, 'notebook.delete', { when: (a, c, p) => a.env.sql.one<{ owner_id: string | null }>('SELECT owner_id FROM notebook WHERE id = ?', p.id!)?.owner_id !== c.who!.person.id, target: (a, _c, p) => notebookTarget(a, p.id!) }),
   { method: 'GET', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsGet(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsPut(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/notebooks/:id/sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.sharing(a, c, p.id!) },
@@ -111,7 +132,7 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceGet(a, c, p.id!) },
   { method: 'PATCH', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spacePatch(a, c, p.id!) },
   { method: 'DELETE', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'deleted') },
-  { method: 'POST', path: '/api/v1/spaces/:id/archive', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'archived') },
+  gated({ method: 'POST', path: '/api/v1/spaces/:id/archive', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'archived') }, 'space.archive'),
   { method: 'POST', path: '/api/v1/spaces/:id/restore', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceState(a, c, p.id!, 'active') },
   { method: 'POST', path: '/api/v1/spaces/:id/handover', auth: 'session+signed', handle: (a, _r, p, c) => spaces.handover(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/spaces/:id/members', auth: 'session+signed', handle: (a, _r, p, c) => spaces.members(a, c, p.id!) },
@@ -122,11 +143,11 @@ const routes: R[] = [
   { method: 'PUT', path: '/api/v1/org/_usage', auth: 'internal', handle: (a, _r, _p, c) => usage.report(a, c) },
   { method: 'GET', path: '/api/v1/org/updates', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesGet(a, c) },
   { method: 'POST', path: '/api/v1/org/updates/check', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesCheck(a, c) },
-  { method: 'POST', path: '/api/v1/org/updates/install', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesInstall(a, c) },
-  { method: 'PATCH', path: '/api/v1/org/updates', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesPatch(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/updates/install', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesInstall(a, c) }, 'server.update'),
+  gated({ method: 'PATCH', path: '/api/v1/org/updates', auth: 'session+signed', handle: (a, _r, _p, c) => update.updatesPatch(a, c) }, 'server.updates-settings'),
   { method: 'GET', path: '/api/v1/org/backups', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsGet(a, c) },
   { method: 'POST', path: '/api/v1/org/backups/now', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsNow(a, c) },
-  { method: 'POST', path: '/api/v1/org/backups/restore', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsRestore(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/backups/restore', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsRestore(a, c) }, 'backup.restore'),
   { method: 'GET', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteGet(a, c) },
   { method: 'PUT', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsitePut(a, c) },
   { method: 'DELETE', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteDelete(a, c) },
@@ -134,8 +155,8 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackGet(a, c) },
   { method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) },
   { method: 'POST', path: '/api/v1/org/rollback/undo', auth: 'open', handle: (a, _r, _p, c) => rollback.rollbackUndo(a, c) },
-  { method: 'POST', path: '/api/v1/org/backups/key', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsKey(a, c) },
-  { method: 'POST', path: '/api/v1/org/archive', auth: 'session+signed', handle: (a, _r, _p, c) => archive.archiveExport(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/backups/key', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsKey(a, c) }, 'backup.key'),
+  gated({ method: 'POST', path: '/api/v1/org/archive', auth: 'session+signed', handle: (a, _r, _p, c) => archive.archiveExport(a, c) }, 'server.export'),
   { method: 'POST', path: '/api/v1/org/archive/import', auth: 'setup', handle: (a, _r, _p, c) => archive.archiveImport(a, c) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
@@ -165,6 +186,9 @@ export class OrgActor {
       return;
     }
     this.ensureOrg();
+    // After a restore: the log the older copy lacks is put back (docs/server/23 §9).
+    const carried = this.env.backups?.takeAudit();
+    if (carried) auditLog.carryIn(this, carried);
   }
 
   /** The install under way that put this very build in place, read without the usual helpers. */
@@ -248,7 +272,6 @@ export class OrgActor {
       sql.run(Q.joinExpire, now, now - 14 * DAY);
       sql.run(Q.ratePrune, now - DAY);
       sql.run(Q.signaturePrune, now - 120_000);
-      sql.run(Q.auditPrune, now - 365 * DAY);
     });
     await this.env.scheduler.setAlarm(now + DAY);
   }
@@ -267,7 +290,7 @@ export class OrgActor {
   private updateArmed = false;
 
   audit(actor: PersonRow | null, device: string | null, action: string, target: string, detail: Record<string, unknown> = {}): void {
-    this.env.sql.run(Q.auditInsert, this.env.clock.now(), actor?.id ?? null, device, action, target, JSON.stringify(detail));
+    appendAudit(this, actor?.id ?? null, device, action, target, JSON.stringify(detail));
   }
 
   /**

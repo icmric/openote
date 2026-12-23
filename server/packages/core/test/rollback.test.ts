@@ -1,5 +1,6 @@
 // Going back to an earlier time (docs/server/05 §5a): who may, what is asked of every actor, what
 // is kept and from whom, and that the audit trail carries across.
+import { entryHash } from '../src/org/audit.js';
 import { describe, expect, it } from 'vitest';
 import { FakeHistory, TestServer, TEST_SECRETS } from '@openote/testkit';
 import { j } from './fixtures.js';
@@ -86,7 +87,15 @@ describe('going back to an earlier time', () => {
     const after = orgSql.all<{ action: string; detail: string }>('SELECT action, detail FROM audit WHERE at > ? ORDER BY id', to);
     expect(after.map((r) => r.action)).toContain('server.rollback');
     for (const b of before) expect(after.map((r) => r.action)).toContain(b);
-    expect(after.find((r) => r.action === 'org.created' || r.action === 'notebook.create')?.detail ?? '{"keptAcrossRollback":true}').toContain('keptAcrossRollback');
+    // The log is the same chain it was, with the rollback written at its end: every link still holds.
+    const rows = orgSql.all<{ id: number; at: number; actor: string | null; device: string | null; action: string; target: string; detail: string; prev: string | null; hash: string | null }>('SELECT * FROM audit WHERE hash IS NOT NULL ORDER BY id');
+    let prev = '0'.repeat(64);
+    for (const r of rows) {
+      expect(r.prev).toBe(prev);
+      expect(entryHash(prev, r)).toBe(r.hash);
+      prev = r.hash!;
+    }
+    expect(rows[rows.length - 1]!.action).toBe('server.rollback');
 
     const state = await j(await admin.req('GET', '/api/v1/org/rollback'));
     expect(state.body.last).toMatchObject({ to, by: 'Eric', kept: true });

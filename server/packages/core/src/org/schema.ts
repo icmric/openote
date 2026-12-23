@@ -423,4 +423,29 @@ CREATE TABLE offsite (
   updated_at INTEGER NOT NULL
 );
 `,
+  /* 12: a newly added admin asks an established admin before the big actions (docs/server/23), and the
+        audit log is chained so that a change or a cut shows (each entry holds the hash of the one before). */ `-- additive
+ALTER TABLE person ADD COLUMN admin_since INTEGER;
+ALTER TABLE person ADD COLUMN trusted INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE audit ADD COLUMN prev TEXT;
+ALTER TABLE audit ADD COLUMN hash TEXT;
+CREATE TABLE admin_request (
+  id TEXT PRIMARY KEY,
+  by_person TEXT NOT NULL,
+  by_device TEXT NOT NULL,
+  route TEXT NOT NULL,
+  method TEXT NOT NULL,
+  path TEXT NOT NULL,
+  query TEXT NOT NULL DEFAULT '',
+  body BLOB,
+  label TEXT NOT NULL,
+  target TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','done','failed','declined','withdrawn','expired')),
+  decided_by TEXT,
+  decided_at INTEGER,
+  result INTEGER
+);
+CREATE INDEX admin_request_state ON admin_request(state, created_at);
+`,
 ];

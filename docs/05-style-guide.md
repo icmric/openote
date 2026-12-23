@@ -1212,6 +1212,24 @@ it.*), the allowed email domains, a switch *New people must sign in this way*,
 and the address to register with the provider, in `mono`, with *Copy*.
 Actions: *Turn off* (Quiet, asks first), *Cancel* (Quiet), **Save** (Primary).
 
+### 7j-3. New admins and the activity log *(added 23 December)*
+
+**People** (admins only): a *Big changes waiting* section above the other
+waiting lists, one row per request: the action in words (*Delete a notebook:
+Year 9 maths*), *Asked by NAME*. An established admin sees **Agree** (Standard),
+*Agree and trust* and *Decline* (both Quiet); the asker sees only *Withdraw*
+(Quiet). A new admin's row in the list has a `caption` line, *New admin until
+DATE. Big changes wait for another admin.*, and an established admin also sees
+*Trust* (Quiet) beside the role. Nothing is greyed or locked: a new admin can
+press everything, and a big action answers that it waits.
+
+**Activity** (a Quiet button in the server window, admins only): a plain list
+of sentences newest first with the time under each (`caption`), a status line
+above (*The log is complete. Checked up to entry N.*, or in danger red when the
+log was cut, changed or not signed by the server's key), **Save a copy of the
+log** (Standard) and **Done** (Primary). Actions the app has no words for read
+*NAME changed something on this server*, never a guess.
+
 ## 7m. Other people on the page *(added 19 December — normative)*
 
 On a server notebook, everyone else on the same page shows where they are,

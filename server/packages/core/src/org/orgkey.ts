@@ -59,3 +59,9 @@ export async function prove(a: OrgActor, call: Call): Promise<Response> {
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, k.priv, utf8(proofText(call.origin, nonce as string)) as Uint8Array<ArrayBuffer>));
   return json({ signature: b64url(sig) });
 }
+
+/** A signature by the organisation key over `text` (the audit head, docs/server/23 §9). */
+export async function signText(a: OrgActor, text: string): Promise<string> {
+  const k = await load(a);
+  return b64url(new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, k.priv, utf8(text) as Uint8Array<ArrayBuffer>)));
+}

@@ -13072,6 +13072,312 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{gb} GB'**
   String serverSpaceEach(int gb);
+
+  /// Shown when a newly added admin presses a big action: it became a request.
+  ///
+  /// In en, this message translates to:
+  /// **'This waits for an established admin to agree. They have been asked.'**
+  String get serverErrNeedsApproval;
+
+  /// Heading of the list of big actions a new admin asked for.
+  ///
+  /// In en, this message translates to:
+  /// **'Big changes waiting'**
+  String get serverApprovalsHeading;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete a notebook'**
+  String get serverApprovalNotebookDelete;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive a class'**
+  String get serverApprovalSpaceArchive;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get serverApprovalBackupRestore;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the backup key'**
+  String get serverApprovalBackupKey;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy of the whole server'**
+  String get serverApprovalServerExport;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the server'**
+  String get serverApprovalServerUpdate;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Change automatic updates'**
+  String get serverApprovalUpdatesSettings;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Change who can sign in with Google or Microsoft'**
+  String get serverApprovalSigninConfig;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off Google or Microsoft sign-in'**
+  String get serverApprovalSigninOff;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower a limit'**
+  String get serverApprovalLimits;
+
+  /// A big action the app has no name for.
+  ///
+  /// In en, this message translates to:
+  /// **'A big change'**
+  String get serverApprovalOther;
+
+  /// Button: agrees, and ends the asking for that admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and trust'**
+  String get serverApprovalAgreeTrust;
+
+  /// Tooltip of Agree and trust.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree, and stop asking about {name} from now on'**
+  String serverApprovalAgreeTrustTip(String name);
+
+  /// Line under a new admin in People.
+  ///
+  /// In en, this message translates to:
+  /// **'New admin until {date}. Big changes wait for another admin.'**
+  String serverNewAdminUntil(String date);
+
+  /// Button in People: a new admin no longer needs to ask.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust'**
+  String get serverTrust;
+
+  /// Tooltip of Trust.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops the asking for this admin'**
+  String get serverTrustTip;
+
+  /// Button in the server window: opens the admin log.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get serverActivityButton;
+
+  /// Tooltip of Activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Who did what on this server'**
+  String get serverActivityTip;
+
+  /// Title of the admin log window.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get serverActivityTitle;
+
+  /// Shown when the audit log checks out.
+  ///
+  /// In en, this message translates to:
+  /// **'The log is complete. Checked up to entry {n}.'**
+  String serverActivityIntact(String n);
+
+  /// Shown when the audit log was cut or rolled back.
+  ///
+  /// In en, this message translates to:
+  /// **'The log is shorter or different from when this device last saw it. Tell the other admins.'**
+  String get serverActivityCut;
+
+  /// Shown when an audit log entry does not match its hash.
+  ///
+  /// In en, this message translates to:
+  /// **'An entry in the log was changed. Tell the other admins.'**
+  String get serverActivityChanged;
+
+  /// Shown when the audit log head signature is wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The log is not signed by this server’s own key. Tell the other admins.'**
+  String get serverActivitySignature;
+
+  /// Button: saves the whole audit log to a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy of the log'**
+  String get serverActivitySave;
+
+  /// Toast after saving the log.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get serverActivitySaved;
+
+  /// Empty activity list.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get serverActivityEmpty;
+
+  /// Shown while the audit log is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the log'**
+  String get serverActivityChecking;
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} created the notebook {name}'**
+  String serverActNotebookCreate(String who, String name);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} deleted the notebook {name}'**
+  String serverActNotebookDelete(String who, String name);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed someone’s role'**
+  String serverActRole(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} suspended someone'**
+  String serverActSuspend(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} let someone back in'**
+  String serverActResume(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} let someone in'**
+  String serverActJoin(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} made a code'**
+  String serverActCode(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} signed a device out'**
+  String serverActDevice(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} updated the server'**
+  String serverActUpdate(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} backed up the server'**
+  String serverActBackup(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} restored a backup'**
+  String serverActRestore(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed the backup key'**
+  String serverActBackupKey(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} saved a copy of the whole server'**
+  String serverActExport(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed Google or Microsoft sign-in'**
+  String serverActSignin(String who);
+
+  /// An activity line: a new admin asked for a big action.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} asked: {what}'**
+  String serverActRequest(String who, String what);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} agreed to a request'**
+  String serverActAgreed(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} declined a request'**
+  String serverActDeclined(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} trusted an admin'**
+  String serverActTrust(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed a setting'**
+  String serverActSettings(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} signed everyone out'**
+  String serverActSignedOutAll(String who);
+
+  /// An activity line for anything without its own words.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed something on this server'**
+  String serverActOther(String who);
+
+  /// Who, when nobody did it (the server itself).
+  ///
+  /// In en, this message translates to:
+  /// **'The server'**
+  String get serverActServer;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -11,6 +11,8 @@ export interface PersonRow extends R {
   storage_limit: number | null;
   created_at: number;
   last_seen_at: number | null;
+  admin_since: number | null;
+  trusted: number;
 }
 
 export interface DeviceRow extends R {

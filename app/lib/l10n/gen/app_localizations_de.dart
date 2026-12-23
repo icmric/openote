@@ -7991,7 +7991,8 @@ class LDe extends L {
   String get serverRollbackTitle => 'Auf einen früheren Zeitpunkt zurückgehen';
 
   @override
-  String get serverRollbackWarn => 'Alles auf diesem Server, Personen, Geräte, Notizbücher und Einstellungen, wird auf den gewählten Zeitpunkt zurückgesetzt. Was seitdem geschrieben wurde, wird vom Server genommen, und die Geräte senden ihre eigenen Kopien erneut. Der jetzige Stand wird 30 Tage lang beiseitegelegt, unerreichbar für alle Angemeldeten.';
+  String get serverRollbackWarn =>
+      'Alles auf diesem Server, Personen, Geräte, Notizbücher und Einstellungen, wird auf den gewählten Zeitpunkt zurückgesetzt. Was seitdem geschrieben wurde, wird vom Server genommen, und die Geräte senden ihre eigenen Kopien erneut. Der jetzige Stand wird 30 Tage lang beiseitegelegt, unerreichbar für alle Angemeldeten.';
 
   @override
   String get serverRollbackDay => 'Tag';
@@ -8005,13 +8006,16 @@ class LDe extends L {
   String get serverRollbackTime => 'Uhrzeit';
 
   @override
-  String get serverRollbackStarted => 'Wird zurückgesetzt. Der Server fängt sich gleich wieder, melde dich bei Bedarf neu an.';
+  String get serverRollbackStarted =>
+      'Wird zurückgesetzt. Der Server fängt sich gleich wieder, melde dich bei Bedarf neu an.';
 
   @override
-  String get serverRollbackErr => 'Dieser Zeitpunkt kann nicht verwendet werden. Wähle einen anderen.';
+  String get serverRollbackErr =>
+      'Dieser Zeitpunkt kann nicht verwendet werden. Wähle einen anderen.';
 
   @override
-  String get serverArchiveAutoBody => 'Oder lege etwa einmal am Tag, solange Openote geöffnet ist, eine Kopie in einem Ordner auf diesem Gerät ab. Wähle einen Ordner, den Google Drive, OneDrive oder SharePoint synchronisiert, dann liegen die Kopien auch außerhalb dieses Geräts. Jede Kopie ist verschlüsselt, der Anbieter des Ordners liest also nichts.';
+  String get serverArchiveAutoBody =>
+      'Oder lege etwa einmal am Tag, solange Openote geöffnet ist, eine Kopie in einem Ordner auf diesem Gerät ab. Wähle einen Ordner, den Google Drive, OneDrive oder SharePoint synchronisiert, dann liegen die Kopien auch außerhalb dieses Geräts. Jede Kopie ist verschlüsselt, der Anbieter des Ordners liest also nichts.';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -8027,7 +8031,8 @@ class LDe extends L {
   String get serverArchiveAutoNone => 'Noch keine Kopie gespeichert.';
 
   @override
-  String get serverArchiveAutoProblem => 'Der letzte Versuch hat nicht funktioniert. Prüfe, ob der Ordner noch da ist und der Server erreichbar ist.';
+  String get serverArchiveAutoProblem =>
+      'Der letzte Versuch hat nicht funktioniert. Prüfe, ob der Ordner noch da ist und der Server erreichbar ist.';
 
   @override
   String get serverArchiveAutoStart => 'Kopien in einem Ordner ablegen';
@@ -8036,10 +8041,12 @@ class LDe extends L {
   String get serverArchiveAutoStop => 'Beenden';
 
   @override
-  String get serverArchiveAutoKeyBody => 'Jede im Ordner gespeicherte Kopie ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieses Gerät ist: Ohne ihn lässt sich keine Kopie öffnen. Dieses Gerät behält ihn ebenfalls, nur damit jede neue Kopie erstellt werden kann.';
+  String get serverArchiveAutoKeyBody =>
+      'Jede im Ordner gespeicherte Kopie ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieses Gerät ist: Ohne ihn lässt sich keine Kopie öffnen. Dieses Gerät behält ihn ebenfalls, nur damit jede neue Kopie erstellt werden kann.';
 
   @override
-  String get serverOffsiteBody => 'Der Server kann auch täglich eine verschlüsselte Kopie von sich an einem anderen Ort ablegen: in einem S3-kompatiblen Speicher (Amazon S3, Cloudflare R2, Backblaze B2) oder einem WebDAV-Ordner (Nextcloud und andere). Der Ort liest nichts. Jede Kopie ist ein Ordner mit nummerierten Seiten; zum Wiederherstellen wählst du beim Einrichten eines neuen Servers alle Seiten aus.';
+  String get serverOffsiteBody =>
+      'Der Server kann auch täglich eine verschlüsselte Kopie von sich an einem anderen Ort ablegen: in einem S3-kompatiblen Speicher (Amazon S3, Cloudflare R2, Backblaze B2) oder einem WebDAV-Ordner (Nextcloud und andere). Der Ort liest nichts. Jede Kopie ist ein Ordner mit nummerierten Seiten; zum Wiederherstellen wählst du beim Einrichten eines neuen Servers alle Seiten aus.';
 
   @override
   String get serverOffsiteButton => 'An einen anderen Ort kopieren';
@@ -8091,19 +8098,23 @@ class LDe extends L {
   String get serverOffsiteNow => 'Jetzt kopieren';
 
   @override
-  String get serverOffsiteKeyBody => 'Jede Kopie, die der Server ablegt, ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieser Server ist: Ohne ihn lässt sich keine Kopie öffnen. Der Server behält ihn ebenfalls, nur um jede Kopie zu verschlüsseln.';
+  String get serverOffsiteKeyBody =>
+      'Jede Kopie, die der Server ablegt, ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieser Server ist: Ohne ihn lässt sich keine Kopie öffnen. Der Server behält ihn ebenfalls, nur um jede Kopie zu verschlüsseln.';
 
   @override
-  String get serverOffsiteErrUrl => 'Diese Adresse kann nicht verwendet werden. Sie muss mit https beginnen und darf nicht in einem privaten Netzwerk liegen.';
+  String get serverOffsiteErrUrl =>
+      'Diese Adresse kann nicht verwendet werden. Sie muss mit https beginnen und darf nicht in einem privaten Netzwerk liegen.';
 
   @override
-  String get serverOffsiteErrRefused => 'Der Ort hat diese Anmeldung abgelehnt.';
+  String get serverOffsiteErrRefused =>
+      'Der Ort hat diese Anmeldung abgelehnt.';
 
   @override
   String get serverOffsiteErrReach => 'Der Ort ist nicht erreichbar.';
 
   @override
-  String get serverOffsiteErrField => 'Prüfe die Angaben und versuche es erneut.';
+  String get serverOffsiteErrField =>
+      'Prüfe die Angaben und versuche es erneut.';
 
   @override
   String serverUpdatesInstalling(String version) {
@@ -8524,4 +8535,212 @@ class LDe extends L {
   String serverSpaceEach(int gb) {
     return '$gb GB';
   }
+
+  @override
+  String get serverErrNeedsApproval =>
+      'Das wartet auf die Zustimmung eines erfahrenen Admins. Er wurde gefragt.';
+
+  @override
+  String get serverApprovalsHeading => 'Wartende große Änderungen';
+
+  @override
+  String get serverApprovalNotebookDelete => 'Ein Notizbuch löschen';
+
+  @override
+  String get serverApprovalSpaceArchive => 'Eine Klasse archivieren';
+
+  @override
+  String get serverApprovalBackupRestore => 'Eine Sicherung wiederherstellen';
+
+  @override
+  String get serverApprovalBackupKey => 'Den Sicherungsschlüssel ändern';
+
+  @override
+  String get serverApprovalServerExport =>
+      'Eine Kopie des ganzen Servers sichern';
+
+  @override
+  String get serverApprovalServerUpdate => 'Den Server aktualisieren';
+
+  @override
+  String get serverApprovalUpdatesSettings => 'Automatische Updates ändern';
+
+  @override
+  String get serverApprovalSigninConfig =>
+      'Ändern, wer sich mit Google oder Microsoft anmelden kann';
+
+  @override
+  String get serverApprovalSigninOff =>
+      'Die Anmeldung mit Google oder Microsoft ausschalten';
+
+  @override
+  String get serverApprovalLimits => 'Eine Grenze senken';
+
+  @override
+  String get serverApprovalOther => 'Eine große Änderung';
+
+  @override
+  String get serverApprovalAgreeTrust => 'Zustimmen und vertrauen';
+
+  @override
+  String serverApprovalAgreeTrustTip(String name) {
+    return 'Zustimmen und bei $name künftig nicht mehr fragen';
+  }
+
+  @override
+  String serverNewAdminUntil(String date) {
+    return 'Neuer Admin bis $date. Große Änderungen warten auf einen anderen Admin.';
+  }
+
+  @override
+  String get serverTrust => 'Vertrauen';
+
+  @override
+  String get serverTrustTip => 'Beendet das Nachfragen bei diesem Admin';
+
+  @override
+  String get serverActivityButton => 'Aktivität';
+
+  @override
+  String get serverActivityTip => 'Wer was auf diesem Server getan hat';
+
+  @override
+  String get serverActivityTitle => 'Aktivität';
+
+  @override
+  String serverActivityIntact(String n) {
+    return 'Das Protokoll ist vollständig. Geprüft bis Eintrag $n.';
+  }
+
+  @override
+  String get serverActivityCut =>
+      'Das Protokoll ist kürzer oder anders als bei der letzten Prüfung auf diesem Gerät. Sag es den anderen Admins.';
+
+  @override
+  String get serverActivityChanged =>
+      'Ein Eintrag im Protokoll wurde geändert. Sag es den anderen Admins.';
+
+  @override
+  String get serverActivitySignature =>
+      'Das Protokoll ist nicht mit dem eigenen Schlüssel dieses Servers signiert. Sag es den anderen Admins.';
+
+  @override
+  String get serverActivitySave => 'Eine Kopie des Protokolls sichern';
+
+  @override
+  String get serverActivitySaved => 'Gesichert.';
+
+  @override
+  String get serverActivityEmpty => 'Noch nichts.';
+
+  @override
+  String get serverActivityChecking => 'Das Protokoll wird geprüft';
+
+  @override
+  String serverActNotebookCreate(String who, String name) {
+    return '$who hat das Notizbuch $name angelegt';
+  }
+
+  @override
+  String serverActNotebookDelete(String who, String name) {
+    return '$who hat das Notizbuch $name gelöscht';
+  }
+
+  @override
+  String serverActRole(String who) {
+    return '$who hat jemandes Rolle geändert';
+  }
+
+  @override
+  String serverActSuspend(String who) {
+    return '$who hat jemanden gesperrt';
+  }
+
+  @override
+  String serverActResume(String who) {
+    return '$who hat jemanden wieder zugelassen';
+  }
+
+  @override
+  String serverActJoin(String who) {
+    return '$who hat jemanden zugelassen';
+  }
+
+  @override
+  String serverActCode(String who) {
+    return '$who hat einen Code erstellt';
+  }
+
+  @override
+  String serverActDevice(String who) {
+    return '$who hat ein Gerät abgemeldet';
+  }
+
+  @override
+  String serverActUpdate(String who) {
+    return '$who hat den Server aktualisiert';
+  }
+
+  @override
+  String serverActBackup(String who) {
+    return '$who hat den Server gesichert';
+  }
+
+  @override
+  String serverActRestore(String who) {
+    return '$who hat eine Sicherung wiederhergestellt';
+  }
+
+  @override
+  String serverActBackupKey(String who) {
+    return '$who hat den Sicherungsschlüssel geändert';
+  }
+
+  @override
+  String serverActExport(String who) {
+    return '$who hat eine Kopie des ganzen Servers gesichert';
+  }
+
+  @override
+  String serverActSignin(String who) {
+    return '$who hat die Anmeldung mit Google oder Microsoft geändert';
+  }
+
+  @override
+  String serverActRequest(String who, String what) {
+    return '$who hat gefragt: $what';
+  }
+
+  @override
+  String serverActAgreed(String who) {
+    return '$who hat einer Anfrage zugestimmt';
+  }
+
+  @override
+  String serverActDeclined(String who) {
+    return '$who hat eine Anfrage abgelehnt';
+  }
+
+  @override
+  String serverActTrust(String who) {
+    return '$who hat einem Admin vertraut';
+  }
+
+  @override
+  String serverActSettings(String who) {
+    return '$who hat eine Einstellung geändert';
+  }
+
+  @override
+  String serverActSignedOutAll(String who) {
+    return '$who hat alle abgemeldet';
+  }
+
+  @override
+  String serverActOther(String who) {
+    return '$who hat etwas auf diesem Server geändert';
+  }
+
+  @override
+  String get serverActServer => 'Der Server';
 }

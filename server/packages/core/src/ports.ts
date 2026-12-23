@@ -168,6 +168,10 @@ export interface Backups {
   last(): Promise<BackupStatus | null>;
   /** Makes one now. */
   now(): Promise<BackupStatus>;
+  /** Keeps the audit log aside while a restore swaps the database, so the restore cannot roll it back (docs/server/23 §9). */
+  keepAudit(json: string): Promise<void>;
+  /** At start-up: what `keepAudit` kept, once, or null. */
+  takeAudit(): string | null;
   /** Whether backups are locked with a key, and since when. */
   key(): Promise<{ set: boolean; at?: number }>;
   /** Makes a new backup key, locks backups made from now on with it, and returns it to be shown once. */

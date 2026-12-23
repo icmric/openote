@@ -7964,7 +7964,8 @@ class LEs extends L {
   String get serverRollbackTitle => 'Volver a un momento anterior';
 
   @override
-  String get serverRollbackWarn => 'Todo en este servidor, personas, dispositivos, cuadernos y ajustes, vuelve a como estaba en el momento que elijas. Lo escrito desde entonces se quita del servidor, y los dispositivos envían de nuevo sus propias copias. Cómo está ahora se guarda aparte durante 30 días, fuera del alcance de quien haya iniciado sesión.';
+  String get serverRollbackWarn =>
+      'Todo en este servidor, personas, dispositivos, cuadernos y ajustes, vuelve a como estaba en el momento que elijas. Lo escrito desde entonces se quita del servidor, y los dispositivos envían de nuevo sus propias copias. Cómo está ahora se guarda aparte durante 30 días, fuera del alcance de quien haya iniciado sesión.';
 
   @override
   String get serverRollbackDay => 'Día';
@@ -7978,13 +7979,15 @@ class LEs extends L {
   String get serverRollbackTime => 'Hora';
 
   @override
-  String get serverRollbackStarted => 'Volviendo atrás. El servidor se recupera en un momento; inicia sesión de nuevo si se pide.';
+  String get serverRollbackStarted =>
+      'Volviendo atrás. El servidor se recupera en un momento; inicia sesión de nuevo si se pide.';
 
   @override
   String get serverRollbackErr => 'Ese momento no se puede usar. Elige otro.';
 
   @override
-  String get serverArchiveAutoBody => 'O guarda una copia en una carpeta de este dispositivo, una al día más o menos mientras Openote esté abierto. Elige una carpeta que Google Drive, OneDrive o SharePoint mantenga sincronizada y las copias quedarán también fuera de este dispositivo. Cada copia está bloqueada, así que quien aloja la carpeta no lee nada.';
+  String get serverArchiveAutoBody =>
+      'O guarda una copia en una carpeta de este dispositivo, una al día más o menos mientras Openote esté abierto. Elige una carpeta que Google Drive, OneDrive o SharePoint mantenga sincronizada y las copias quedarán también fuera de este dispositivo. Cada copia está bloqueada, así que quien aloja la carpeta no lee nada.';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -8000,7 +8003,8 @@ class LEs extends L {
   String get serverArchiveAutoNone => 'Aún no se ha guardado ninguna copia.';
 
   @override
-  String get serverArchiveAutoProblem => 'El último intento no funcionó. Comprueba que la carpeta sigue ahí y que se puede llegar al servidor.';
+  String get serverArchiveAutoProblem =>
+      'El último intento no funcionó. Comprueba que la carpeta sigue ahí y que se puede llegar al servidor.';
 
   @override
   String get serverArchiveAutoStart => 'Guardar copias en una carpeta';
@@ -8009,10 +8013,12 @@ class LEs extends L {
   String get serverArchiveAutoStop => 'Detener';
 
   @override
-  String get serverArchiveAutoKeyBody => 'Cada copia guardada en la carpeta está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este dispositivo: sin ella no se puede abrir ninguna copia. Este dispositivo también la conserva, solo para poder hacer cada copia nueva.';
+  String get serverArchiveAutoKeyBody =>
+      'Cada copia guardada en la carpeta está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este dispositivo: sin ella no se puede abrir ninguna copia. Este dispositivo también la conserva, solo para poder hacer cada copia nueva.';
 
   @override
-  String get serverOffsiteBody => 'El servidor también puede guardar cada día una copia bloqueada de sí mismo en otro lugar: un almacén compatible con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una carpeta WebDAV (Nextcloud y otros). El lugar no lee nada. Cada copia es una carpeta de páginas numeradas; para restaurarla, elige todas sus páginas al configurar un servidor nuevo.';
+  String get serverOffsiteBody =>
+      'El servidor también puede guardar cada día una copia bloqueada de sí mismo en otro lugar: un almacén compatible con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una carpeta WebDAV (Nextcloud y otros). El lugar no lee nada. Cada copia es una carpeta de páginas numeradas; para restaurarla, elige todas sus páginas al configurar un servidor nuevo.';
 
   @override
   String get serverOffsiteButton => 'Copiar a otro lugar';
@@ -8064,13 +8070,16 @@ class LEs extends L {
   String get serverOffsiteNow => 'Copiar ahora';
 
   @override
-  String get serverOffsiteKeyBody => 'Cada copia que guarda el servidor está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este servidor: sin ella no se puede abrir ninguna copia. El servidor también la conserva, solo para bloquear cada copia.';
+  String get serverOffsiteKeyBody =>
+      'Cada copia que guarda el servidor está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este servidor: sin ella no se puede abrir ninguna copia. El servidor también la conserva, solo para bloquear cada copia.';
 
   @override
-  String get serverOffsiteErrUrl => 'Esa dirección no se puede usar. Debe empezar por https y no estar en una red privada.';
+  String get serverOffsiteErrUrl =>
+      'Esa dirección no se puede usar. Debe empezar por https y no estar en una red privada.';
 
   @override
-  String get serverOffsiteErrRefused => 'El lugar rechazó ese inicio de sesión.';
+  String get serverOffsiteErrRefused =>
+      'El lugar rechazó ese inicio de sesión.';
 
   @override
   String get serverOffsiteErrReach => 'No se pudo llegar al lugar.';
@@ -8501,4 +8510,213 @@ class LEs extends L {
   String serverSpaceEach(int gb) {
     return '$gb GB';
   }
+
+  @override
+  String get serverErrNeedsApproval =>
+      'Esto espera a que un administrador ya establecido lo acepte. Ya se le ha preguntado.';
+
+  @override
+  String get serverApprovalsHeading => 'Cambios importantes en espera';
+
+  @override
+  String get serverApprovalNotebookDelete => 'Eliminar un cuaderno';
+
+  @override
+  String get serverApprovalSpaceArchive => 'Archivar una clase';
+
+  @override
+  String get serverApprovalBackupRestore => 'Restaurar una copia de seguridad';
+
+  @override
+  String get serverApprovalBackupKey => 'Cambiar la clave de las copias';
+
+  @override
+  String get serverApprovalServerExport =>
+      'Guardar una copia de todo el servidor';
+
+  @override
+  String get serverApprovalServerUpdate => 'Actualizar el servidor';
+
+  @override
+  String get serverApprovalUpdatesSettings =>
+      'Cambiar las actualizaciones automáticas';
+
+  @override
+  String get serverApprovalSigninConfig =>
+      'Cambiar quién puede iniciar sesión con Google o Microsoft';
+
+  @override
+  String get serverApprovalSigninOff =>
+      'Desactivar el inicio de sesión con Google o Microsoft';
+
+  @override
+  String get serverApprovalLimits => 'Bajar un límite';
+
+  @override
+  String get serverApprovalOther => 'Un cambio importante';
+
+  @override
+  String get serverApprovalAgreeTrust => 'Aceptar y confiar';
+
+  @override
+  String serverApprovalAgreeTrustTip(String name) {
+    return 'Aceptar y dejar de preguntar por $name desde ahora';
+  }
+
+  @override
+  String serverNewAdminUntil(String date) {
+    return 'Administrador nuevo hasta el $date. Los cambios importantes esperan a otro administrador.';
+  }
+
+  @override
+  String get serverTrust => 'Confiar';
+
+  @override
+  String get serverTrustTip => 'Deja de preguntar por este administrador';
+
+  @override
+  String get serverActivityButton => 'Actividad';
+
+  @override
+  String get serverActivityTip => 'Quién hizo qué en este servidor';
+
+  @override
+  String get serverActivityTitle => 'Actividad';
+
+  @override
+  String serverActivityIntact(String n) {
+    return 'El registro está completo. Revisado hasta la entrada $n.';
+  }
+
+  @override
+  String get serverActivityCut =>
+      'El registro es más corto o distinto de cuando este dispositivo lo vio por última vez. Avisa a los demás administradores.';
+
+  @override
+  String get serverActivityChanged =>
+      'Se cambió una entrada del registro. Avisa a los demás administradores.';
+
+  @override
+  String get serverActivitySignature =>
+      'El registro no está firmado con la clave propia de este servidor. Avisa a los demás administradores.';
+
+  @override
+  String get serverActivitySave => 'Guardar una copia del registro';
+
+  @override
+  String get serverActivitySaved => 'Guardado.';
+
+  @override
+  String get serverActivityEmpty => 'Todavía nada.';
+
+  @override
+  String get serverActivityChecking => 'Revisando el registro';
+
+  @override
+  String serverActNotebookCreate(String who, String name) {
+    return '$who creó el cuaderno $name';
+  }
+
+  @override
+  String serverActNotebookDelete(String who, String name) {
+    return '$who eliminó el cuaderno $name';
+  }
+
+  @override
+  String serverActRole(String who) {
+    return '$who cambió el rol de alguien';
+  }
+
+  @override
+  String serverActSuspend(String who) {
+    return '$who suspendió a alguien';
+  }
+
+  @override
+  String serverActResume(String who) {
+    return '$who dejó volver a alguien';
+  }
+
+  @override
+  String serverActJoin(String who) {
+    return '$who dejó entrar a alguien';
+  }
+
+  @override
+  String serverActCode(String who) {
+    return '$who creó un código';
+  }
+
+  @override
+  String serverActDevice(String who) {
+    return '$who cerró la sesión de un dispositivo';
+  }
+
+  @override
+  String serverActUpdate(String who) {
+    return '$who actualizó el servidor';
+  }
+
+  @override
+  String serverActBackup(String who) {
+    return '$who hizo una copia de seguridad del servidor';
+  }
+
+  @override
+  String serverActRestore(String who) {
+    return '$who restauró una copia de seguridad';
+  }
+
+  @override
+  String serverActBackupKey(String who) {
+    return '$who cambió la clave de las copias';
+  }
+
+  @override
+  String serverActExport(String who) {
+    return '$who guardó una copia de todo el servidor';
+  }
+
+  @override
+  String serverActSignin(String who) {
+    return '$who cambió el inicio de sesión con Google o Microsoft';
+  }
+
+  @override
+  String serverActRequest(String who, String what) {
+    return '$who pidió: $what';
+  }
+
+  @override
+  String serverActAgreed(String who) {
+    return '$who aceptó una solicitud';
+  }
+
+  @override
+  String serverActDeclined(String who) {
+    return '$who rechazó una solicitud';
+  }
+
+  @override
+  String serverActTrust(String who) {
+    return '$who confió en un administrador';
+  }
+
+  @override
+  String serverActSettings(String who) {
+    return '$who cambió un ajuste';
+  }
+
+  @override
+  String serverActSignedOutAll(String who) {
+    return '$who cerró la sesión de todos';
+  }
+
+  @override
+  String serverActOther(String who) {
+    return '$who cambió algo en este servidor';
+  }
+
+  @override
+  String get serverActServer => 'El servidor';
 }
