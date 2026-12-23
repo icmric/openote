@@ -367,4 +367,12 @@ Boxes byte-for-byte identical and at the exact same position are one bug: the fi
 
 **Not built.** Dividers, file links, the tray, and pages that are Word files (waits for the Word editing branch).
 
-**Known limit.** A notebook's own colour and icon live in its manifest, which a server does not carry, so they stay on the device when the notebook syncs through a server. Sections and pages do sync theirs.
+**Fixed after.** A notebook's own colour and icon live in its manifest, which a server does not carry. On a server notebook they now also go in the log as `notebook.meta` (an op that already existed, two more keys). One picked before that is written once, by a device whose person manages the notebook.
+
+# One file too big for the server stopped the whole notebook (branch `claude/server-file-gaps`)
+
+**Cause.** Files go up before the changes that name them, and any refusal stopped sending altogether, so one file over the largest size (or over the room left) held back every word typed after it.
+
+**Fix.** The bridge holds just that file (`ServerNotebookState.held`, kept in `server.json`), sends the rest, and tries it again every half hour and at each start. The sync dot goes amber and its tooltip names the page. A notebook with such a file cannot be removed from the device or binned as "sent", because this is the only copy. Moving a notebook to a server still refuses as a whole, as before.
+
+**Tests.** `server_bridge_test` (two), `server_e2e_test` "set up, join" and "my other device" against a real server.

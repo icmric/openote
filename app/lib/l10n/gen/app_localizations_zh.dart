@@ -6839,6 +6839,11 @@ class LZh extends L {
   String get serverWhyFull => '服务器存储空间已达上限。更改保存在本地。';
 
   @override
+  String serverFileHeld(String page) {
+    return '“$page”上的一个文件超出了服务器的可用空间。该文件保留在本设备上，其他内容照常同步。';
+  }
+
+  @override
   String get serverWhyNoAccess => '你已无法访问此笔记本。此设备上的内容会保留。';
 
   @override

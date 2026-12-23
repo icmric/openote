@@ -1805,6 +1805,7 @@
   "serverWhyMovedHere": "Ce bloc-notes a été déplacé ici depuis un dossier cloud. Cet appareil peut le lire ici, et ses modifications précédentes restent dans ce dossier.",
   "serverWhyOtherId": "Cet appareil a changé depuis qu’il a rejoint.",
   "serverWhyFull": "La limite de stockage du serveur est atteinte. Les modifications sont gardées ici.",
+  "serverFileHeld": "Un fichier de « {page} » est trop grand pour l’espace du serveur. Il reste sur cet appareil et tout le reste se synchronise.",
   "serverWhyNoAccess": "Vous n’avez plus accès à ce bloc-notes. Ce qui est sur cet appareil y reste.",
   "serverWhyMoved": "Le serveur a déménagé. Rejoignez-le à nouveau avec un nouveau code.",
   "serverWhyNoKey": "La clé de connexion manque sur cet appareil. Rejoignez à nouveau avec un code.",

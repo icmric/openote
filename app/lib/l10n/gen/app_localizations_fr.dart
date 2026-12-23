@@ -7234,6 +7234,11 @@ class LFr extends L {
       'La limite de stockage du serveur est atteinte. Les modifications sont gardées ici.';
 
   @override
+  String serverFileHeld(String page) {
+    return 'Un fichier de « $page » est trop grand pour l’espace du serveur. Il reste sur cet appareil et tout le reste se synchronise.';
+  }
+
+  @override
   String get serverWhyNoAccess =>
       'Vous n’avez plus accès à ce bloc-notes. Ce qui est sur cet appareil y reste.';
 
