@@ -386,3 +386,13 @@ Boxes byte-for-byte identical and at the exact same position are one bug: the fi
 **Not built: the app's half**, with Word pages. No file can be edited in place yet, so nothing makes old versions today. It must: keep each version's hash and replaced time with the page; ask only after applying everything up to `pos`, and never for a hash another page or the recycle bin still uses; and make fewer versions (one when editing stops, not one per save).
 
 **Tests.** `core/test/let-go.test.ts`. With each guard removed in turn (unseen edits, whose file, taking back, sending again during removal), a test fails.
+
+# Moving a notebook with a file too big for the server, and renames (branch `claude/server-move-and-rename`)
+
+**Move.** One file over the server's largest size refused the whole move. Now the notebook moves, that file stays on this device (`held`, as when syncing), and the message names its page. A server without enough room still refuses the move, so it is never half there.
+
+**Renames.** A rename was written to the log and read by no device, and the server's list was never told. Now the server holds a server notebook's name: someone who manages it changes it there (`PATCH /notebooks/<id>`), and other devices take it over when it changes, at once if they are connected and otherwise at the next sign-in. A rename made offline is kept and sent later. Someone who may only view or edit renames it on their own device, as before.
+
+**Why not the title in the log.** Each device writes the name it knows there at every start (`seedTitle`), so an older app would bring an old name back. A changed title in the log is only a sign to ask the server. This app no longer seeds it on a server notebook, which also wrote to a reader's log that can never be sent.
+
+**Tests.** `server_import_test`, and `server_e2e_test` "my other device" (renamed both ways, and an old name in the log ignored).

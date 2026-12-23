@@ -1044,7 +1044,8 @@ Map<String, String> picturesIn(List<Op> ops) {
 ///
 /// With [held], a file refused for its size (`file_too_large`, `over_limit`)
 /// is put there and the others still go; those already in it are left out.
-/// Without it, a refusal is thrown.
+/// Without it, a refusal is thrown, and so is `over_limit` when [holdWhenFull]
+/// is false.
 Future<int> sendPictures(OpLogStore store, String notebook,
     {required Future<List<String>> Function(String nb, List<String> ids) missing,
     required Future<void> Function(String nb, String id, Uint8List bytes,
@@ -1052,7 +1053,8 @@ Future<int> sendPictures(OpLogStore store, String notebook,
         putFile,
     Map<String, String> mimes = const {},
     required Set<String> known,
-    Map<String, String>? held}) async {
+    Map<String, String>? held,
+    bool holdWhenFull = true}) async {
   final local = store.blobHashes()..removeAll(known);
   if (held != null) local.removeAll(held.keys);
   if (local.isEmpty) return 0;
@@ -1086,7 +1088,10 @@ Future<int> sendPictures(OpLogStore store, String notebook,
           mime: mimes[h] ?? 'application/octet-stream');
     } on ServerProblem catch (e) {
       final full = e.code == 'over_limit';
-      if (held == null || !(full || e.code == 'file_too_large')) rethrow;
+      if (held == null ||
+          !(full ? holdWhenFull : e.code == 'file_too_large')) {
+        rethrow;
+      }
       debugPrint('[openote/server] file $h not taken: ${e.code}');
       held[h] = e.code;
       if (full) noRoomFor = bytes.length;

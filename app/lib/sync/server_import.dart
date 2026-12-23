@@ -72,7 +72,14 @@ class ImportAccountLink implements ImportLink {
 }
 
 /// What the import left on the server, for `server.json`.
-typedef ImportResult = ({String epoch, int lastPos, int sent});
+/// [held]: the files too big for this server, as `ServerNotebookState.held`
+/// keeps them. They stay on this device; everything else went.
+typedef ImportResult = ({
+  String epoch,
+  int lastPos,
+  int sent,
+  Map<String, String> held
+});
 
 /// The most copies of one device's log a server takes (spec 15 §2.1).
 const _maxCopies = 999;
@@ -109,11 +116,16 @@ class ServerImport {
       ...picturesIn(plan.own),
       for (final l in plan.copies.values) ...picturesIn(l),
     };
+    // A full server still refuses the move: room can be made first. A file
+    // over its largest size never fits, so the rest goes without it.
+    final held = <String, String>{};
     await sendPictures(store, notebook,
         missing: link.missing,
         putFile: link.putFile,
         mimes: mimes,
-        known: <String>{});
+        known: <String>{},
+        held: held,
+        holdWhenFull: false);
     var ref = 0;
     Future<void> send(String log, List<Op> ops, bool imported) async {
       var rest = ops;
@@ -157,6 +169,7 @@ class ServerImport {
       epoch: closed.epoch,
       lastPos: closed.lastPos,
       sent: plan.own.isEmpty ? 0 : plan.own.last.seq,
+      held: held,
     );
   }
 

@@ -2257,6 +2257,7 @@ class AppState extends ChangeNotifier
     final session = await account.ensureSession(again: true);
     final known = _serverNotebooksHere(account);
     _keepClasses(account, session);
+    await _syncNames(account, session);
     final seen = account.seen;
     var added = 0;
     for (final n in session.notebooks) {
@@ -2504,6 +2505,7 @@ class AppState extends ChangeNotifier
         ..have = result.lastPos
         ..sent = result.sent
         ..title = ref.title
+        ..held = result.held
         ..kind = 'personal'
         ..level = 'manage'
         ..state = 'active'
@@ -2946,6 +2948,7 @@ class AppState extends ChangeNotifier
         notebookId: nb,
         notebookPath: ref.file,
         title: ref.title,
+        seedTitle: !isServerNotebook(nb),
         logDir: ref.logDir,
         readSetting: _repo.getSetting,
         writeSetting: _repo.setSetting,
@@ -3162,7 +3165,7 @@ class AppState extends ChangeNotifier
         _recorders[nb] = r;
         r.onTakenOver = () => _ownLogTakenOver(nb, r);
         _noteVersionChoices(nb, r);
-        r.seedTitle(ref.title);
+        if (!isServerNotebook(nb)) r.seedTitle(ref.title);
         _backfillTree(nb, r);
         _startBlobBackfill(nb, r);
         _logError = null; // the log is reachable again
@@ -4121,10 +4124,12 @@ class AppState extends ChangeNotifier
         if (pending.isEmpty && r.containerBehind.isEmpty && !r.treeBehind) {
           _purgeWhatWaited(nb, r);
           _syncLook(nb, r);
+          _askName(nb, r);
           continue;
         }
         total += await _syncPullLocked(nb, r, pending);
         _syncLook(nb, r);
+        _askName(nb, r);
         // A pull is the moment the folder gains files. Said unconditionally
         // rather than only for `blob.put` ops: the bytes are not carried BY
         // the op, so a picture whose op folded on an earlier cycle may be
@@ -11972,8 +11977,112 @@ class AppState extends ChangeNotifier
 
   Future<void> renameNotebook(String id, String title) async {
     await _repo.renameNotebook(id, title);
-    _recorderFor(id)?.notebookMeta({'title': title});
+    if (!isServerNotebook(id)) {
+      _recorderFor(id)?.notebookMeta({'title': title});
+    } else if (serverLevel(id) == 'manage') {
+      _repo.setSetting('$_nbNamePendingKey$id', title);
+      unawaited(_sendName(id));
+    }
     notifyListeners();
+  }
+
+  // ----- a server notebook's name
+  //
+  // The server holds it (its list of notebooks), and only someone who manages
+  // the notebook may change it for everyone; anyone else's rename stays on
+  // their device. The log's title is not the name here: each device of an
+  // older app writes its own there at every start, so an old name would come
+  // back. A change of it is only a sign to ask the server.
+
+  /// The name picked here that the server has not been told yet.
+  static const _nbNamePendingKey = 'nbNamePending:';
+
+  /// The server's name for the notebook, as last taken over.
+  static const _nbNameSeenKey = 'nbNameSeen:';
+
+  /// The log titles already asked about, by notebook.
+  final Map<String, String> _nameAsked = {};
+
+  Future<void> _sendName(String nb) async {
+    final account = serverAccountOf(nb);
+    final id = serverNotebookId(nb);
+    final name = _repo.getSetting('$_nbNamePendingKey$nb');
+    if (account == null || id == null || name is! String) return;
+    try {
+      await account
+          .manage('PATCH', '/api/v1/notebooks/$id', body: {'title': name});
+    } on ServerProblem catch (e) {
+      debugPrint('[openote/server] renaming $id: ${e.code}');
+      // Refused for good: the name stays on this device. Anything else is
+      // sent again the next time the server's list is read.
+      const no = {'forbidden', 'not_found', 'bad_request'};
+      if (no.contains(e.code) && !_disposed) _nameSent(nb, name);
+      return;
+    }
+    if (_disposed) return;
+    _repo.setSetting('$_nbNameSeenKey$nb', name);
+    _nameSent(nb, name);
+    // After the server knows it: the other devices see this and ask.
+    _recorderFor(nb)?.notebookMeta({'title': name});
+    unawaited(pushFolderNow(nb));
+  }
+
+  void _nameSent(String nb, String name) {
+    final key = '$_nbNamePendingKey$nb';
+    // Renamed again meanwhile: that one is on its way too.
+    if (_repo.getSetting(key) == name) _repo.setSetting(key, null);
+  }
+
+  /// Take over the names in [session]'s list that changed since this device
+  /// last saw them, and send any picked here that has not been sent.
+  Future<void> _syncNames(ServerAccount account, ServerSession session) async {
+    final names = {
+      for (final n in session.notebooks)
+        if (n case {'id': final String id, 'title': final String t}
+            when t.trim().isNotEmpty)
+          id: t.trim()
+    };
+    for (final n in [..._repo.notebooks]) {
+      if (!identical(serverAccountOf(n.id), account)) continue;
+      final name = names[serverNotebookId(n.id)];
+      if (name == null) continue;
+      if (_repo.getSetting('$_nbNamePendingKey${n.id}') != null) {
+        unawaited(_sendName(n.id));
+        continue;
+      }
+      final key = '$_nbNameSeenKey${n.id}';
+      final dir = notebookLogDir(n.id);
+      final seen = _repo.getSetting(key) ??
+          (dir == null ? null : ServerNotebookState.load(dir).title);
+      if (seen == name) continue;
+      _repo.setSetting(key, name);
+      // Never seen before, so whether it changed is not known: only noted.
+      if (seen == null || n.title == name) continue;
+      await _repo.renameNotebook(n.id, name);
+      navRevision++;
+      notifyListeners();
+    }
+  }
+
+  /// The log of [nb] carries a title other than its name here: somebody may
+  /// have renamed it, so the server is asked, once for each title.
+  void _askName(String nb, SyncRecorder r) {
+    final t = r.state.meta['title'];
+    final here = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
+    if (t is! String || here == null || t == here.title) return;
+    if (!isServerNotebook(nb) || _nameAsked[nb] == t) return;
+    _nameAsked[nb] = t;
+    final account = serverAccountOf(nb);
+    if (account == null) return;
+    unawaited(() async {
+      try {
+        final session = await account.ensureSession(again: true);
+        if (!_disposed) await _syncNames(account, session);
+      } catch (e) {
+        debugPrint('[openote/server] name of $nb: $e');
+        _nameAsked.remove(nb);
+      }
+    }());
   }
 
   /// Duplicate a notebook (contents included) without switching to it.

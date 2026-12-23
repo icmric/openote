@@ -40,6 +40,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/cloudflare_setup.dart';
+import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_bridge.dart';
 import 'package:openote/sync/server_client.dart' show ServerProblem;
@@ -686,6 +687,34 @@ void main() {
         isTrue);
 
     await _until(() => l.notebookIcon(onServer) == 'nature');
+
+    // Renamed on one device, it is renamed on the other while both are open.
+    String named(String who, String id) =>
+        repos[who]!.notebooks.firstWhere((n) => n.id == id).title;
+    await a.renameNotebook(nb, 'Allotment');
+    await _until(() => named('L', onServer) == 'Allotment');
+    await l.renameNotebook(onServer, 'Back garden');
+    await _until(() => named('A', nb) == 'Back garden');
+    // An older app writes the name it knows into the log at every start. That
+    // is not a rename.
+    const old = '0198f3c2-0000-7000-8000-00000000d0ff';
+    OpLogStore(Directory(a.notebookLogDir(nb)!)).appendLines(old, [
+      jsonEncode({
+        'v': 1,
+        'dev': old,
+        'seq': 1,
+        'lc': 1000000,
+        'ts': 1796083200000,
+        'enc': 'none',
+        'op': 'notebook.meta',
+        'd': {'title': 'Garden'},
+      }),
+    ]);
+    await a.syncPull(nb);
+    expect((await a.warmRecorder(nb))?.state.meta['title'], 'Garden');
+    // sleep-ok: nothing should happen, so there is nothing to wait for
+    await Future<void>.delayed(const Duration(seconds: 1));
+    expect(named('A', nb), 'Back garden');
 
     // It writes on, and Eric's first device gets it.
     await l.selectPage(laptopPage);

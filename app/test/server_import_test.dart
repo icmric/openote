@@ -36,6 +36,7 @@ class _Fake implements ImportLink {
   final pushes = <({Map<String, dynamic> h, List<int> seqs})>[];
   final files = <String, Uint8List>{};
   Map<String, dynamic>? Function(Map<String, dynamic> h)? refuse;
+  String? Function(Uint8List bytes)? noFile;
 
   @override
   Future<void> importOpen(String nb) async => calls.add('open');
@@ -48,6 +49,7 @@ class _Fake implements ImportLink {
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime}) async {
     calls.add('file');
+    if (noFile?.call(bytes) case final code?) throw ServerProblem(code);
     files[id] = bytes;
   }
 
@@ -107,7 +109,28 @@ void main() {
     expect(f.pushes[0].seqs, [1, 2, 3]);
     expect([f.pushes[1].h['firstSeq'], f.pushes[1].h['lastSeq']], [1, 4]);
     expect(f.pushes[1].seqs, [1, 4]);
-    expect(r, (epoch: 'e2', lastPos: 2, sent: 3));
+    expect((r.epoch, r.lastPos, r.sent), ('e2', 2, 3));
+    expect(r.held, isEmpty);
+  });
+
+  test('a file too big for the server stays here and the rest goes; a full server refuses it all',
+      () async {
+    final big = Uint8List(900), small = Uint8List(10);
+    final bigId = c.sha256.convert(big).toString();
+    final smallId = c.sha256.convert(small).toString();
+    store.writeBlob(bigId, big);
+    store.writeBlob(smallId, small);
+    store.appendLines(_me, [_line(_me, 1)]);
+    final f = _Fake()..noFile = (b) => b.length > 500 ? 'file_too_large' : null;
+    final r = await importer(f).run();
+    expect(r.held, {bigId: 'file_too_large'});
+    expect(f.files.keys, [smallId]);
+    expect(f.calls.last, 'done');
+
+    final full = _Fake()..noFile = (b) => b.length > 500 ? 'over_limit' : null;
+    await expectLater(importer(full).run(),
+        throwsA(isA<ServerProblem>().having((e) => e.code, 'code', 'over_limit')));
+    expect(full.calls, isNot(contains('done')));
   });
 
   test(
