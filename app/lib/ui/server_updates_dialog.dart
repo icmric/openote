@@ -21,6 +21,7 @@ import '../l10n/l10n.dart';
 import '../core/platform_open.dart';
 import '../sync/server_account.dart';
 import '../sync/server_archive.dart';
+import '../sync/server_archive_auto.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart' show newRecoveryCode;
 import '../theme/onote_theme.dart';
@@ -34,7 +35,7 @@ import 'toast.dart';
 /// this dialog closes first.
 Future<void> showServerUpdatesDialog(
         BuildContext context, ServerAccount account,
-        {VoidCallback? onSetUpAgain}) =>
+        {VoidCallback? onSetUpAgain, ArchiveCopies? copies}) =>
     showOnoteDialog<void>(
       context: context,
       builder: (_) => ServerUpdatesDialog(
@@ -42,8 +43,20 @@ Future<void> showServerUpdatesDialog(
         origin: account.origin,
         call: account.manage,
         onSetUpAgain: onSetUpAgain,
+        copies: copies,
       ),
     );
+
+/// The copy kept in a folder on this device (docs/server/05 §8b), as this
+/// window sees it: what is set, turning it on (which returns the key to show
+/// once) and off.
+class ArchiveCopies {
+  const ArchiveCopies(
+      {required this.current, required this.start, required this.stop});
+  final ArchiveAuto? Function() current;
+  final Future<String> Function(String folder) start;
+  final void Function() stop;
+}
 
 /// The server's management call: `(method, path, {body})`.
 typedef ManageCall = Future<Map<String, dynamic>>
@@ -56,6 +69,7 @@ class ServerUpdatesDialog extends StatefulWidget {
       required this.origin,
       required this.call,
       this.onSetUpAgain,
+      this.copies,
       this.debugAnswer});
 
   /// The server's name, which the server asks for when automatic updates
@@ -69,6 +83,9 @@ class ServerUpdatesDialog extends StatefulWidget {
   /// offered for an address on Cloudflare (`workers.dev`): it is how a server
   /// set up before self-updating is updated, and how a test build is tried.
   final VoidCallback? onSetUpAgain;
+
+  /// The folder copy; null where this window cannot keep one (a test).
+  final ArchiveCopies? copies;
 
   /// For the screenshots and tests: show this instead of asking the server.
   final Map<String, dynamic>? debugAnswer;
@@ -300,7 +317,60 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
               child: OutlinedButton(
                   onPressed: _busy ? null : _saveArchive,
                   child: Text(l.serverArchiveSave))),
+        ..._archiveFolder(l, body),
       ];
+
+  /// The copy in a folder (docs/server/05 §8b): on, with its last result, or off.
+  List<Widget> _archiveFolder(L l, TextStyle body) {
+    final c = widget.copies;
+    if (c == null) return const [];
+    final on = c.current();
+    return [
+      const SizedBox(height: 12),
+      Text(l.serverArchiveAutoBody, style: body),
+      const SizedBox(height: 8),
+      if (on != null) ...[
+        Text(l.serverArchiveAutoOn(on.folder), style: body),
+        Text(
+            on.problem != null
+                ? l.serverArchiveAutoProblem
+                : on.lastAt == null
+                    ? l.serverArchiveAutoNone
+                    : l.serverArchiveAutoLast(_when(on.lastAt!)),
+            style: on.problem != null
+                ? body.copyWith(color: OnoteColors.danger)
+                : body),
+        const SizedBox(height: 8),
+        Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+                onPressed: () => setState(c.stop),
+                child: Text(l.serverArchiveAutoStop))),
+      ] else
+        Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+                onPressed: _busy ? null : _startCopies,
+                child: Text(l.serverArchiveAutoStart))),
+    ];
+  }
+
+  Future<void> _startCopies() async {
+    final c = widget.copies!;
+    final dir = await getDirectoryPath();
+    if (dir == null || !mounted) return;
+    final key = await c.start(dir);
+    if (!mounted) return;
+    await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _BackupKeyDialog(
+            backupKey: key,
+            title: L.of(context).serverArchiveKeyTitle,
+            body: L.of(context).serverArchiveAutoKeyBody,
+            warn: L.of(context).serverArchiveKeyWarn));
+    if (mounted) setState(() {});
+  }
 
   /// Makes an archive key and shows it once, then asks where to save the
   /// file and writes it page by page. The key is made here and never kept.

@@ -7572,6 +7572,34 @@ class LZh extends L {
   String get serverRollbackErr => '无法使用该时间。请选择另一个。';
 
   @override
+  String get serverArchiveAutoBody => '或者在此设备的文件夹里保存副本，Openote 打开期间大约每天一份。选择由 Google Drive、OneDrive 或 SharePoint 同步的文件夹，副本也会保存在此设备之外。每份副本都已加密，文件夹的托管方什么也读不到。';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return '大约每天向 $folder 保存一份副本。';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return '上次副本 $when。';
+  }
+
+  @override
+  String get serverArchiveAutoNone => '尚未保存副本。';
+
+  @override
+  String get serverArchiveAutoProblem => '上次尝试没有成功。请检查文件夹是否还在，以及能否连接到服务器。';
+
+  @override
+  String get serverArchiveAutoStart => '在文件夹中保存副本';
+
+  @override
+  String get serverArchiveAutoStop => '停止';
+
+  @override
+  String get serverArchiveAutoKeyBody => '保存在文件夹中的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此设备上：没有它就无法打开任何副本。此设备也会保存它，只是为了能制作每份新副本。';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return '正在安装 $version 版。完成后笔记本会自动重新连接。';
   }

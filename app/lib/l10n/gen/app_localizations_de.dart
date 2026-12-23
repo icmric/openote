@@ -8011,6 +8011,34 @@ class LDe extends L {
   String get serverRollbackErr => 'Dieser Zeitpunkt kann nicht verwendet werden. Wähle einen anderen.';
 
   @override
+  String get serverArchiveAutoBody => 'Oder lege etwa einmal am Tag, solange Openote geöffnet ist, eine Kopie in einem Ordner auf diesem Gerät ab. Wähle einen Ordner, den Google Drive, OneDrive oder SharePoint synchronisiert, dann liegen die Kopien auch außerhalb dieses Geräts. Jede Kopie ist verschlüsselt, der Anbieter des Ordners liest also nichts.';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return 'Etwa einmal am Tag wird eine Kopie in $folder gespeichert.';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return 'Letzte Kopie $when.';
+  }
+
+  @override
+  String get serverArchiveAutoNone => 'Noch keine Kopie gespeichert.';
+
+  @override
+  String get serverArchiveAutoProblem => 'Der letzte Versuch hat nicht funktioniert. Prüfe, ob der Ordner noch da ist und der Server erreichbar ist.';
+
+  @override
+  String get serverArchiveAutoStart => 'Kopien in einem Ordner ablegen';
+
+  @override
+  String get serverArchiveAutoStop => 'Beenden';
+
+  @override
+  String get serverArchiveAutoKeyBody => 'Jede im Ordner gespeicherte Kopie ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieses Gerät ist: Ohne ihn lässt sich keine Kopie öffnen. Dieses Gerät behält ihn ebenfalls, nur damit jede neue Kopie erstellt werden kann.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
   }

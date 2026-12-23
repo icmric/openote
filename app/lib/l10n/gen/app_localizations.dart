@@ -12203,6 +12203,54 @@ abstract class L {
   /// **'That time can’t be used. Choose another.'**
   String get serverRollbackErr;
 
+  /// Server window, Archive: explains keeping copies in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Or keep a copy in a folder on this device, about one a day while Openote is open. Choose a folder that Google Drive, OneDrive or SharePoint keeps in sync and the copies are kept off this device too. Each copy is locked, so the folder’s host reads nothing.'**
+  String get serverArchiveAutoBody;
+
+  /// Server window, Archive: copies are being saved to a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving a copy about once a day to {folder}.'**
+  String serverArchiveAutoOn(String folder);
+
+  /// Server window, Archive: when the last copy in the folder was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Last copy {when}.'**
+  String serverArchiveAutoLast(String when);
+
+  /// Server window, Archive: no copy has been saved to the folder yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No copy saved yet.'**
+  String get serverArchiveAutoNone;
+
+  /// Server window, Archive: the last try to save a copy to the folder did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'The last try did not work. Check that the folder is still there and the server can be reached.'**
+  String get serverArchiveAutoProblem;
+
+  /// Server window, Archive: button that turns on copies in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep copies in a folder'**
+  String get serverArchiveAutoStart;
+
+  /// Server window, Archive: button that turns off copies in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get serverArchiveAutoStop;
+
+  /// Key window for the copies in a folder: what the key is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Every copy saved in the folder is locked with this key. Keep it somewhere safe that is not this device: a copy cannot be opened without it. This device keeps it too, only so each new copy can be made.'**
+  String get serverArchiveAutoKeyBody;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

@@ -8020,6 +8020,34 @@ class LFr extends L {
   String get serverRollbackErr => 'Ce moment est inutilisable. Choisis-en un autre.';
 
   @override
+  String get serverArchiveAutoBody => 'Ou garde une copie dans un dossier de cet appareil, environ une par jour tant qu’Openote est ouvert. Choisis un dossier que Google Drive, OneDrive ou SharePoint synchronise et les copies sont aussi conservées hors de cet appareil. Chaque copie est verrouillée, l’hébergeur du dossier ne lit donc rien.';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return 'Une copie est enregistrée environ une fois par jour dans $folder.';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return 'Dernière copie $when.';
+  }
+
+  @override
+  String get serverArchiveAutoNone => 'Aucune copie enregistrée pour l’instant.';
+
+  @override
+  String get serverArchiveAutoProblem => 'La dernière tentative a échoué. Vérifie que le dossier existe toujours et que le serveur est joignable.';
+
+  @override
+  String get serverArchiveAutoStart => 'Garder des copies dans un dossier';
+
+  @override
+  String get serverArchiveAutoStop => 'Arrêter';
+
+  @override
+  String get serverArchiveAutoKeyBody => 'Chaque copie enregistrée dans le dossier est verrouillée avec cette clé. Garde-la en lieu sûr, ailleurs que sur cet appareil : sans elle, aucune copie ne peut s’ouvrir. Cet appareil la garde aussi, uniquement pour pouvoir faire chaque nouvelle copie.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installation de la version $version. Les blocs-notes se reconnectent seuls ensuite.';
   }

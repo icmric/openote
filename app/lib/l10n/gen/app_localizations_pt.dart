@@ -7978,6 +7978,34 @@ class LPt extends L {
   String get serverRollbackErr => 'Esse momento não pode ser usado. Escolha outro.';
 
   @override
+  String get serverArchiveAutoBody => 'Ou guarde uma cópia numa pasta deste dispositivo, cerca de uma por dia enquanto o Openote estiver aberto. Escolha uma pasta que o Google Drive, o OneDrive ou o SharePoint mantenha sincronizada e as cópias ficam também fora deste dispositivo. Cada cópia está bloqueada, por isso quem aloja a pasta não lê nada.';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return 'É guardada uma cópia cerca de uma vez por dia em $folder.';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return 'Última cópia $when.';
+  }
+
+  @override
+  String get serverArchiveAutoNone => 'Ainda não foi guardada nenhuma cópia.';
+
+  @override
+  String get serverArchiveAutoProblem => 'A última tentativa não funcionou. Verifique se a pasta ainda existe e se o servidor está acessível.';
+
+  @override
+  String get serverArchiveAutoStart => 'Guardar cópias numa pasta';
+
+  @override
+  String get serverArchiveAutoStop => 'Parar';
+
+  @override
+  String get serverArchiveAutoKeyBody => 'Cada cópia guardada na pasta está bloqueada com esta chave. Guarde-a num local seguro que não seja este dispositivo: sem ela não é possível abrir nenhuma cópia. Este dispositivo também a guarda, apenas para poder fazer cada nova cópia.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'A instalar a versão $version. Os blocos de notas voltam a ligar-se sozinhos quando terminar.';
   }

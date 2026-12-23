@@ -7917,6 +7917,34 @@ class LEn extends L {
   String get serverRollbackErr => 'That time can’t be used. Choose another.';
 
   @override
+  String get serverArchiveAutoBody => 'Or keep a copy in a folder on this device, about one a day while Openote is open. Choose a folder that Google Drive, OneDrive or SharePoint keeps in sync and the copies are kept off this device too. Each copy is locked, so the folder’s host reads nothing.';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return 'Saving a copy about once a day to $folder.';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return 'Last copy $when.';
+  }
+
+  @override
+  String get serverArchiveAutoNone => 'No copy saved yet.';
+
+  @override
+  String get serverArchiveAutoProblem => 'The last try did not work. Check that the folder is still there and the server can be reached.';
+
+  @override
+  String get serverArchiveAutoStart => 'Keep copies in a folder';
+
+  @override
+  String get serverArchiveAutoStop => 'Stop';
+
+  @override
+  String get serverArchiveAutoKeyBody => 'Every copy saved in the folder is locked with this key. Keep it somewhere safe that is not this device: a copy cannot be opened without it. This device keeps it too, only so each new copy can be made.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
   }

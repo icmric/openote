@@ -7984,6 +7984,34 @@ class LEs extends L {
   String get serverRollbackErr => 'Ese momento no se puede usar. Elige otro.';
 
   @override
+  String get serverArchiveAutoBody => 'O guarda una copia en una carpeta de este dispositivo, una al día más o menos mientras Openote esté abierto. Elige una carpeta que Google Drive, OneDrive o SharePoint mantenga sincronizada y las copias quedarán también fuera de este dispositivo. Cada copia está bloqueada, así que quien aloja la carpeta no lee nada.';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return 'Se guarda una copia más o menos una vez al día en $folder.';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return 'Última copia $when.';
+  }
+
+  @override
+  String get serverArchiveAutoNone => 'Aún no se ha guardado ninguna copia.';
+
+  @override
+  String get serverArchiveAutoProblem => 'El último intento no funcionó. Comprueba que la carpeta sigue ahí y que se puede llegar al servidor.';
+
+  @override
+  String get serverArchiveAutoStart => 'Guardar copias en una carpeta';
+
+  @override
+  String get serverArchiveAutoStop => 'Detener';
+
+  @override
+  String get serverArchiveAutoKeyBody => 'Cada copia guardada en la carpeta está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este dispositivo: sin ella no se puede abrir ninguna copia. Este dispositivo también la conserva, solo para poder hacer cada copia nueva.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Instalando la versión $version. Los blocs se vuelven a conectar solos cuando termina.';
   }

@@ -144,6 +144,16 @@ An urgent one is marked as a security fix. Apps newer than the server tell admin
 files are never changed in place. The guide shows how to restore, and says plainly that Openote does
 not hold a separate copy.
 
+### 8b. A copy kept in a folder on a device (23 Dec 2026)
+
+From the Archive part of the updates window an admin can have the app save a locked archive of the server
+into a folder, about once a day while the app is open, keeping the newest seven and touching nothing else in
+the folder. The folder can be one Google Drive, OneDrive or SharePoint syncs, which takes the copies off the
+device with no sign-in on the server. The archive key is made in the app and shown once; the app keeps it too
+only so the next copy can be made. The window says when the last copy was saved, or that the last try failed
+(the folder gone, the server away). Switching it off leaves the files. It runs only while the app is open and
+the person is an admin there.
+
 ### 5a. Going back to an earlier time (Cloudflare, 23 Dec 2026)
 
 An admin chooses a day and time inside the last 29 days in the Organisation window (*Go back*) and types the

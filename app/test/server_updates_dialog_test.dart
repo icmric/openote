@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/l10n/l10n.dart';
+import 'package:openote/sync/server_archive_auto.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 
 import 'support/app.dart';
@@ -298,6 +299,26 @@ void main() {
     await open(tester);
     final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
     expect(find.text(l.serverRollbackHeading), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the archive part offers copies in a folder and shows how the last one went', (tester) async {
+    var on = false;
+    await tester.pumpWidget(testApp(Scaffold(
+        body: ServerUpdatesDialog(
+            orgName: 'Riverside High School',
+            origin: 'https://notes.example',
+            call: call,
+            copies: ArchiveCopies(
+                current: () => on
+                    ? ArchiveAuto(folder: '/Drive/Openote', key: 'K', lastAt: DateTime(2026, 12, 22, 2).millisecondsSinceEpoch)
+                    : null,
+                start: (_) async => 'K',
+                stop: () => on = false)))));
+    await tester.pumpAndSettle();
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.widgetWithText(OutlinedButton, l.serverArchiveAutoStart), findsOneWidget);
+    on = true;
     await tester.pumpWidget(const SizedBox());
   });
 }

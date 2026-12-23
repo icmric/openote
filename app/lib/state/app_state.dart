@@ -92,6 +92,8 @@ import '../sync/device_identity.dart';
 import '../sync/device_seq.dart';
 import '../sync/folder_bridge.dart';
 import '../sync/server_account.dart';
+import '../sync/server_archive_auto.dart';
+import '../sync/server_setup.dart' show newRecoveryCode;
 import '../sync/server_bridge.dart';
 import '../sync/server_client.dart'
     show ServerProblem, ServerSession, reconnectWait;
@@ -1615,7 +1617,10 @@ class AppState extends ChangeNotifier
     }
     _serverAccountsRead = true;
     final all = _serverAccounts.values.toList();
-    if (all.any((a) => a.state == JoinState.approved)) _watchJoinAsks();
+    if (all.any((a) => a.state == JoinState.approved)) {
+      _watchJoinAsks();
+      _watchArchiveCopies();
+    }
     return all;
   }
 
@@ -1624,6 +1629,78 @@ class AppState extends ChangeNotifier
   List<JoinAsk> _joinAsks = const [];
   final Set<String> _joinAsksHidden = {};
   Timer? _joinAskTimer;
+  Timer? _archiveTimer;
+
+  String _archiveKey(String org) => 'serverArchiveAuto.$org';
+
+  /// The folder copy kept for [org] (docs/server/05 §8b), or null when off.
+  ArchiveAuto? archiveAuto(String org) =>
+      ArchiveAuto.fromJson(_repo.getSetting(_archiveKey(org)));
+
+  /// Turns the copy in a folder on for [org] and returns the key the files
+  /// are locked with, to show once. The same key is kept here so each night's
+  /// copy can be made without asking; losing this device's copy of it is why
+  /// the person is told to keep their own.
+  Future<String> startArchiveCopies(ServerAccount a, String folder) async {
+    final key = newRecoveryCode();
+    _repo.setSetting(
+        _archiveKey(a.org), ArchiveAuto(folder: folder, key: key).toJson());
+    _watchArchiveCopies();
+    unawaited(runArchiveCopies());
+    notifyListeners();
+    return key;
+  }
+
+  void stopArchiveCopies(String org) {
+    _repo.setSetting(_archiveKey(org), null);
+    notifyListeners();
+  }
+
+  void _watchArchiveCopies() {
+    if (_archiveTimer != null || _disposed) return;
+    _archiveTimer = Timer.periodic(
+        const Duration(minutes: 30), (_) => unawaited(runArchiveCopies()));
+    Future.delayed(const Duration(minutes: 2), () => runArchiveCopies());
+  }
+
+  bool _archiving = false;
+
+  /// Saves a copy for every server whose copy is due. A problem (the folder
+  /// gone, the server away) is kept for the window to say, never thrown.
+  Future<void> runArchiveCopies() async {
+    if (_disposed || _archiving) return;
+    _archiving = true;
+    try {
+      for (final a in _serverAccounts.values.toList()) {
+        final cur = archiveAuto(a.org);
+        if (cur == null || !a.isAdmin || a.state != JoinState.approved) continue;
+        final now = DateTime.now();
+        if (!archiveDue(cur, now)) continue;
+        try {
+          await saveArchiveCopy(
+              call: a.manage,
+              setting: cur,
+              orgName: a.orgName,
+              now: now);
+          _repo.setSetting(
+              _archiveKey(a.org),
+              cur
+                  .copy(
+                      lastAt: now.millisecondsSinceEpoch, clearProblem: true)
+                  .toJson());
+        } on ServerProblem catch (e) {
+          _repo.setSetting(
+              _archiveKey(a.org), cur.copy(problem: e.code).toJson());
+        } on FileSystemException {
+          _repo.setSetting(
+              _archiveKey(a.org), cur.copy(problem: 'folder').toJson());
+        }
+      }
+    } finally {
+      _archiving = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
   bool _joinAsksReading = false;
 
   /// How often the servers are asked who is waiting. One small call per
@@ -16843,6 +16920,7 @@ class AppState extends ChangeNotifier
     _disposed = true;
     presenceTick.dispose();
     _joinAskTimer?.cancel();
+    _archiveTimer?.cancel();
     _folderPushTimer?.cancel();
     _folderTicker?.cancel();
     for (final b in _serverBridges.values) {

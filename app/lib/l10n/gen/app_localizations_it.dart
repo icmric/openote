@@ -7998,6 +7998,34 @@ class LIt extends L {
   String get serverRollbackErr => 'Questo momento non è utilizzabile. Scegline un altro.';
 
   @override
+  String get serverArchiveAutoBody => 'Oppure tieni una copia in una cartella di questo dispositivo, circa una al giorno finché Openote è aperto. Scegli una cartella che Google Drive, OneDrive o SharePoint tiene sincronizzata e le copie restano anche fuori da questo dispositivo. Ogni copia è protetta da chiave, quindi chi ospita la cartella non legge nulla.';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return 'Una copia viene salvata circa una volta al giorno in $folder.';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return 'Ultima copia $when.';
+  }
+
+  @override
+  String get serverArchiveAutoNone => 'Nessuna copia salvata finora.';
+
+  @override
+  String get serverArchiveAutoProblem => 'L’ultimo tentativo non è riuscito. Controlla che la cartella esista ancora e che il server sia raggiungibile.';
+
+  @override
+  String get serverArchiveAutoStart => 'Tieni copie in una cartella';
+
+  @override
+  String get serverArchiveAutoStop => 'Interrompi';
+
+  @override
+  String get serverArchiveAutoKeyBody => 'Ogni copia salvata nella cartella è protetta con questa chiave. Conservala in un posto sicuro che non sia questo dispositivo: senza di essa nessuna copia può essere aperta. Anche questo dispositivo la tiene, solo per poter fare ogni nuova copia.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installazione della versione $version. I blocchi appunti si riconnettono da soli al termine.';
   }
