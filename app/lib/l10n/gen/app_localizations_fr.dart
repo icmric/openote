@@ -7591,7 +7591,7 @@ class LFr extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote utilise le jeton pour configurer le serveur et le confie au serveur pour ses propres mises à jour. Il n’est pas conservé sur cet appareil.';
+      'Openote utilise le jeton pour configurer le serveur et le confie au serveur pour ses propres mises à jour. Openote le garde dans le stockage de mots de passe de cet appareil : inutile de le coller à nouveau.';
 
   @override
   String get cfFree =>
@@ -8811,6 +8811,12 @@ class LFr extends L {
 
   @override
   String get cfDifferentToken => 'Utiliser un autre jeton';
+
+  @override
+  String get serverMoveChoose => 'Choisis sur quel serveur le mettre.';
+
+  @override
+  String get cfForgetToken => 'Oublier le jeton enregistré';
 
   @override
   String get navIconAndColour => 'Icône et couleur';

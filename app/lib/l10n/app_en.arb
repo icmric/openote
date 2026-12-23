@@ -9867,7 +9867,7 @@
   "@cfAccount": {
     "description": "Field label: which Cloudflare account, when the token reaches more than one."
   },
-  "cfKeyNote": "Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.",
+  "cfKeyNote": "Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.",
   "@cfKeyNote": {
     "description": "Small print about what happens to the token."
   },
@@ -11252,6 +11252,10 @@
   "@cfSameTokenNote": {"description": "Note when making a second server: the API token reaches every server on the account."},
   "cfDifferentToken": "Use a different token",
   "@cfDifferentToken": {"description": "Quiet button: go back and paste another API token for the new server."},
+  "serverMoveChoose": "Choose which server to put it on.",
+  "@serverMoveChoose": {"description": "Move to my server: shown above the list when this person has more than one Just me server."},
+  "cfForgetToken": "Forget the saved token",
+  "@cfForgetToken": {"description": "Quiet button under the API token field when one is saved on this device: forgets it."},
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {"description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."},
   "settingsSidebarIcons": "Sidebar icons",

@@ -7492,7 +7492,7 @@ class LEn extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.';
+      'Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.';
 
   @override
   String get cfFree =>
@@ -8691,6 +8691,12 @@ class LEn extends L {
 
   @override
   String get cfDifferentToken => 'Use a different token';
+
+  @override
+  String get serverMoveChoose => 'Choose which server to put it on.';
+
+  @override
+  String get cfForgetToken => 'Forget the saved token';
 
   @override
   String get navIconAndColour => 'Icon and colour';

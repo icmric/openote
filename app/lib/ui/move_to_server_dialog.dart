@@ -10,8 +10,10 @@ import '../state/app_state.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'choice_card.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
+import 'servers_dialog.dart' show shownAddress;
 import 'toast.dart';
 
 /// Asks, moves, and says so. Does nothing when there is no "Just me" server.
@@ -25,10 +27,15 @@ Future<void> showMoveToServerDialog(
     context: context,
     builder: (_) => MoveToServerDialog(
         title: title,
-        orgName: servers.first.orgName,
-        leaves: app.moveToServerLeaves(nb),
-        move: (onProgress) => app.moveNotebookToServer(nb, servers.first,
-            onProgress: onProgress)),
+        targets: [
+          for (final a in servers)
+            MoveTarget(
+                name: a.orgName,
+                address: shownAddress(a.origin),
+                move: (onProgress) =>
+                    app.moveNotebookToServer(nb, a, onProgress: onProgress))
+        ],
+        leaves: app.moveToServerLeaves(nb)),
   );
   if (moved == true) {
     final held = app.serverHeldFilePage(nb);
@@ -39,27 +46,36 @@ Future<void> showMoveToServerDialog(
   }
 }
 
+/// One server a notebook can be moved to.
+class MoveTarget {
+  const MoveTarget(
+      {required this.name, required this.address, required this.move});
+
+  /// The server's name, and its address (which tells two of the same name
+  /// apart).
+  final String name, address;
+
+  /// Moves the notebook there; null when it moved, or the problem's code.
+  final Future<String?> Function(void Function(int done, int all) onProgress)
+      move;
+}
+
 class MoveToServerDialog extends StatefulWidget {
   const MoveToServerDialog(
       {super.key,
       required this.title,
-      required this.orgName,
-      required this.move,
+      required this.targets,
       this.leaves,
       this.debugProgress});
   final String title;
 
-  /// The server's name.
-  final String orgName;
+  /// Where it can go. With more than one, the person chooses.
+  final List<MoveTarget> targets;
 
   /// The cloud folder the notebook leaves on this device, by name, or null
   /// for one kept on this device only. The question then says that others
   /// need access shared again (owner, 18 December 2026).
   final String? leaves;
-
-  /// Moves the notebook; null when it moved, or the problem's code.
-  final Future<String?> Function(void Function(int done, int all) onProgress)
-      move;
 
   /// For the screenshots: show the dialog part-way through.
   final double? debugProgress;
@@ -70,6 +86,7 @@ class MoveToServerDialog extends StatefulWidget {
 
 class _MoveToServerDialogState extends State<MoveToServerDialog> {
   bool _busy = false;
+  int _chosen = 0;
   double _progress = 0;
   String? _error;
 
@@ -89,7 +106,7 @@ class _MoveToServerDialogState extends State<MoveToServerDialog> {
       _error = null;
       _progress = 0;
     });
-    final code = await widget.move((done, all) {
+    final code = await widget.targets[_chosen].move((done, all) {
       if (mounted && all > 0) setState(() => _progress = done / all);
     });
     if (!mounted) return;
@@ -116,7 +133,28 @@ class _MoveToServerDialogState extends State<MoveToServerDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.serverMoveBody(widget.orgName),
+            if (widget.targets.length > 1) ...[
+              Text(l.serverMoveChoose,
+                  style: TextStyle(
+                      fontSize: 13, height: 1.45, color: s.textSecondary)),
+              const SizedBox(height: 10),
+              RadioGroup<int>(
+                groupValue: _chosen,
+                onChanged: (v) {
+                  if (!_busy && v != null) setState(() => _chosen = v);
+                },
+                child: Column(children: [
+                  for (var i = 0; i < widget.targets.length; i++)
+                    ChoiceCard<int>(
+                        value: i,
+                        selected: _chosen == i,
+                        title: widget.targets[i].name,
+                        line: widget.targets[i].address),
+                ]),
+              ),
+              const SizedBox(height: 4),
+            ],
+            Text(l.serverMoveBody(widget.targets[_chosen].name),
                 style: TextStyle(
                     fontSize: 13, height: 1.45, color: s.textSecondary)),
             if (widget.leaves case final folder?) ...[

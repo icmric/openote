@@ -1567,16 +1567,38 @@ void main() {
         context: c,
         builder: (_) => MoveToServerDialog(
             title: 'Kitchen',
-            orgName: "Eric's notebooks",
-            move: (_) async => null,
+            targets: [
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'notes.example.workers.dev',
+                  move: (_) async => null)
+            ],
             debugProgress: 0.4))),
+    'move-to-server-choose': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => MoveToServerDialog(
+            title: 'Kitchen',
+            targets: [
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'openote.alex.workers.dev',
+                  move: (_) async => null),
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'openote-2.alex.workers.dev',
+                  move: (_) async => null),
+            ]))),
     'move-to-server-cloud': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => MoveToServerDialog(
             title: 'Kitchen',
-            orgName: "Eric's notebooks",
-            leaves: 'Google Drive',
-            move: (_) async => null))),
+            targets: [
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'notes.example.workers.dev',
+                  move: (_) async => null)
+            ],
+            leaves: 'Google Drive'))),
     'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
         messenger: ScaffoldMessenger.of(c))),
     'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(
