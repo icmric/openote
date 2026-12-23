@@ -52,6 +52,13 @@ export const Q = {
   signaturePrune: 'DELETE FROM seen_signature WHERE at < ?',
   rateGet: 'SELECT * FROM rate_limit WHERE key = ?',
   ratePut: 'INSERT INTO rate_limit (key, window_start, count) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET window_start = excluded.window_start, count = excluded.count',
+  codeAnyOfLength: "SELECT 1 AS n FROM code WHERE state IN ('active','paused') AND length(short) = ? LIMIT 1",
+  codesOpen: `SELECT c.scope, s.name AS space, n.title AS notebook FROM code c LEFT JOIN space s ON s.id = c.space_id LEFT JOIN notebook n ON n.id = c.notebook_id
+    WHERE c.state = 'active' AND c.discover = 0 AND length(c.short) < 8 AND (c.expires_at IS NULL OR c.expires_at > ?)
+      AND ((c.scope = 'space' AND s.state = 'active' AND s.join_mode = 'open') OR (c.scope = 'notebook' AND c.mode = 'open' AND n.state NOT IN ('deleted','archived')) OR (c.scope = 'staff' AND ? = 1))
+    ORDER BY c.created_at DESC LIMIT 20`,
+  auditBlocks: "SELECT at, detail FROM audit WHERE action = 'join.blocked' AND at > ? ORDER BY id DESC LIMIT 20",
+  rateClearLookups: "DELETE FROM rate_limit WHERE key LIKE 'lookup:%'",
   ratePrune: 'DELETE FROM rate_limit WHERE window_start < ?',
   secretHashGet: 'SELECT hash FROM secret_hash WHERE name = ?',
   secretHashPut: 'INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at',

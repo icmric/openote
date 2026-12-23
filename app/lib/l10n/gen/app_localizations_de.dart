@@ -7088,15 +7088,14 @@ class LDe extends L {
   String get serverCode => 'Beitrittscode';
 
   @override
-  String get serverCodeHelp =>
-      '6 Ziffern. Ältere Codes haben 8 Buchstaben und Ziffern';
+  String get serverCodeHelp => '7 Ziffern oder 8 Buchstaben und Ziffern';
 
   @override
   String get serverCodeBadLetters =>
       'Codes enthalten nie I, L, O, 0 oder 1. Prüf den Code noch einmal.';
 
   @override
-  String get serverCodeTooLong => 'Ein Code hat 6 Ziffern. Dieser hat mehr.';
+  String get serverCodeTooLong => 'Ein Code hat 7 Ziffern. Dieser hat mehr.';
 
   @override
   String serverJoinNamed(String name) {
@@ -7178,7 +7177,7 @@ class LDe extends L {
 
   @override
   String get serverErrCode =>
-      'Ein Beitrittscode hat 6 Ziffern. Prüfe ihn und versuche es noch einmal.';
+      'Ein Beitrittscode hat 7 Ziffern. Prüfe ihn und versuche es noch einmal.';
 
   @override
   String get serverErrOffline =>
@@ -9128,8 +9127,95 @@ class LDe extends L {
   String get flowNo => 'Nein';
 
   @override
+  String get serverUnblockJoin => 'Beitritt freigeben';
+
+  @override
+  String get serverUnblockJoinTip =>
+      'Lässt Personen, die zu oft einen falschen Code eingegeben haben, es erneut versuchen';
+
+  @override
+  String get serverUnblockedJoin => 'Beitritt freigegeben';
+
+  @override
   String get serverFinishTitle => 'Server fertigstellen';
 
   @override
   String get serverRecoveryFile => 'Openote Wiederherstellungscode';
+
+  @override
+  String get serverCodeMistyped =>
+      'In diesem Code ist ein Tippfehler. Prüfe jede Ziffer.';
+
+  @override
+  String serverErrGuesses(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes Minuten',
+      one: '1 Minute',
+    );
+    return 'Es wurden zu viele falsche Codes versucht. Der Beitritt mit einem Code geht in $_temp0 wieder.';
+  }
+
+  @override
+  String serverBlockTitle(String server) {
+    return 'Der Beitritt zu $server wurde gesperrt';
+  }
+
+  @override
+  String serverBlockRecoveryTitle(String server) {
+    return 'Jemand wollte $server übernehmen';
+  }
+
+  @override
+  String serverBlockNetwork(int tries, String network) {
+    return '$tries falsche Beitrittscodes kamen von $network.';
+  }
+
+  @override
+  String serverBlockHere(int tries) {
+    return '$tries falsche Beitrittscodes kamen aus deinem eigenen Netzwerk.';
+  }
+
+  @override
+  String serverBlockAll(int tries) {
+    return '$tries falsche Beitrittscodes kamen aus mehreren Netzwerken.';
+  }
+
+  @override
+  String serverBlockRecovery(int tries, String network) {
+    return '$tries falsche Wiederherstellungscodes kamen von $network.';
+  }
+
+  @override
+  String serverBlockUntil(String time) {
+    return 'Gesperrt bis $time';
+  }
+
+  @override
+  String serverBlockOver(String when) {
+    return 'Gesperrt: $when. Jetzt vorbei.';
+  }
+
+  @override
+  String serverBlockOpen(String names) {
+    return 'Hier kommt man ohne Nachfrage hinein. Prüfe, wer beigetreten ist: $names';
+  }
+
+  @override
+  String get serverBlockSafe =>
+      'Niemand kann beitreten, ohne hereingelassen zu werden.';
+
+  @override
+  String get serverActBlocked =>
+      'Der Beitritt wurde nach zu vielen falschen Codes gesperrt';
+
+  @override
+  String get serverActBlockedRecovery =>
+      'Die Wiederherstellung wurde nach zu vielen falschen Codes gesperrt';
+
+  @override
+  String serverActUnblocked(String who) {
+    return '$who hat den Beitritt freigegeben';
+  }
 }

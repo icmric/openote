@@ -68,10 +68,26 @@ A stolen token (from memory, a log, a proxy) must not be enough to run the schoo
 
 ### 3.4 Codes
 
-Codes that sign a device or an administrator in are 8 characters from 31 (about 8.5 × 10¹¹); codes for joining a class or notebook are 6 digits, kept safe by the limits below rather than by length, link tokens 32 random bytes, recovery codes
-24 characters; all stored only as hashes. Code lookups are rate-limited per address and per code, and
-after 10 wrong guesses from one network (an IPv6 /64 counts as one) it waits an hour, and the whole server stops answering wrong guesses after 200 an hour. A guessed class code still only asks to join
-a class that, by default, needs a teacher's approval. Device and sign-in codes expire (15 minutes, 24
+Codes that sign a device or an administrator in are 8 characters from 31 (about 8.5 × 10¹¹). Codes for
+joining a class or notebook are 6 random digits and a check digit, kept safe by the limits below rather
+than by length. Link tokens are 32 random bytes and recovery codes 24 characters; both are stored only as
+hashes.
+
+**Guess limits.** The whole server takes 200 wrong codes an hour, and one network (an IPv6 /64 counts as
+one) 40, because a whole school is often one network. The check digit is public and gives a guesser
+nothing: a million codes are still possible. It means one wrong digit or two swapped ones, and nine in ten
+of any other mistake, are caught in the app and never counted, so honest typing does not reach the limit.
+Links carry a token nobody can guess, so they are not limited and still work while typed codes are blocked.
+
+**When a limit is reached**, it is written once to the log (`join.blocked`: what was tried, from which
+network, until when), and every admin's app shows it (`GET /api/v1/org/limits`), for a week. A wrong code
+matches nothing, so nobody can say which class it was meant for; admins are told instead which codes let
+people straight in without approval, since only those are at risk. An admin can lift the per-network blocks
+(`POST /api/v1/org/limits/clear`, logged as `server.limits-cleared`); the server-wide count stays, so
+guessing is no easier.
+
+A guessed class code still only asks to join a class that, by default, needs a teacher's approval. Where
+the approval is turned off, a guessed code gets in. Device and sign-in codes expire (15 minutes, 24
 hours) and work once.
 
 ## 4. Authorisation

@@ -18,7 +18,7 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../sync/server_wire.dart' show normaliseCode;
+import '../sync/server_wire.dart' show codeDigitsPass, normaliseCode;
 import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
@@ -99,9 +99,9 @@ class JoinCodeFormatter extends TextInputFormatter {
       if (i < cursor) before++;
     }
     final r = raw.toString();
-    // Six digits are shown `482 916`. A letter, or a seventh character, turns
+    // Digits are shown `482 9167`. A letter, or an eighth character, turns
     // it into the older eight-character form below.
-    if (RegExp(r'^\d{0,6}$').hasMatch(r)) {
+    if (RegExp(r'^\d{0,7}$').hasMatch(r)) {
       final shown = r.length > 3 ? '${r.substring(0, 3)} ${r.substring(3)}' : r;
       final at = (before + (shown.length > 3 && before >= 3 ? 1 : 0))
           .clamp(0, shown.length);
@@ -128,20 +128,27 @@ class JoinCodeFormatter extends TextInputFormatter {
 
 /// What is wrong with a join code as typed, or null when there is nothing
 /// to say yet (empty, still being typed, or a whole valid code).
-enum JoinCodeProblem { badLetters, tooLong }
+enum JoinCodeProblem { badLetters, tooLong, mistyped }
 
 JoinCodeProblem? joinCodeProblem(String typed) {
   final raw = typed.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
-  if (RegExp(r'^\d{0,6}$').hasMatch(raw)) return null;
+  if (RegExp(r'^\d+$').hasMatch(raw)) {
+    if (raw.length < 7) return null;
+    if (raw.length == 7) {
+      return codeDigitsPass(raw) ? null : JoinCodeProblem.mistyped;
+    }
+    // Eight digits can be an eight-character code, but never with a 0 or 1.
+    if (raw.contains(RegExp('[01]'))) return JoinCodeProblem.tooLong;
+  }
   if (RegExp(r'[ILO01]').hasMatch(raw)) return JoinCodeProblem.badLetters;
   if (raw.length > 8) return JoinCodeProblem.tooLong;
   return null;
 }
 
-/// True only for a whole code: six digits as `482 916`, or the older 4-4 form
+/// True only for a whole code: digits as `482 9167`, or the 4-4 form
 /// with letters and numbers that codes use. The Next button is off until then.
 bool joinCodeReady(String typed) =>
-    (RegExp(r'^\d{3} \d{3}$').hasMatch(typed.trim()) ||
+    (RegExp(r'^\d{3} \d{3,4}$').hasMatch(typed.trim()) ||
         RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$').hasMatch(typed.trim())) &&
     normaliseCode(typed) != null;
 
@@ -150,6 +157,7 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'bad_address' => l.serverErrAddress,
       'bad_code' => l.serverErrCode,
       'offline' || 'bad_answer' => l.serverErrOffline,
+      'not_found' when e.extra['reason'] == 'mistyped' => l.serverErrCode,
       'not_found' => l.serverErrUnknownCode,
       'code_closed' => l.serverErrClosed,
       'member_id_invalid' => l.serverErrMemberId,
@@ -160,6 +168,8 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'wrong_server' => l.serverErrWrongServer,
       'no_server_key' => l.serverErrNoServerKey,
       'unknown_device' => l.serverErrUnknownDevice,
+      'rate_limited' when e.extra['reason'] == 'guesses' =>
+        l.serverErrGuesses(((e.retryAfter ?? 3600) / 60).ceil()),
       'rate_limited' || 'busy' => l.serverErrBusy,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
@@ -591,6 +601,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                 errorText: switch (joinCodeProblem(_code.text)) {
                   JoinCodeProblem.badLetters => l.serverCodeBadLetters,
                   JoinCodeProblem.tooLong => l.serverCodeTooLong,
+                  JoinCodeProblem.mistyped => l.serverCodeMistyped,
                   null => null,
                 }),
             onChanged: _pasted,

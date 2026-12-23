@@ -87,6 +87,9 @@ String activityText(L l, AuditEntry e, Map<String, String> names) {
       l.serverActDeclined(who),
     'admin.trust' => l.serverActTrust(who),
     'org.settings' => l.serverActSettings(who),
+    'join.blocked' when d['what'] == 'recovery' => l.serverActBlockedRecovery,
+    'join.blocked' => l.serverActBlocked,
+    'server.limits-cleared' => l.serverActUnblocked(who),
     _ => l.serverActOther(who),
   };
 }

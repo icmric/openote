@@ -4629,6 +4629,13 @@ var Q = {
   signaturePrune: "DELETE FROM seen_signature WHERE at < ?",
   rateGet: "SELECT * FROM rate_limit WHERE key = ?",
   ratePut: "INSERT INTO rate_limit (key, window_start, count) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET window_start = excluded.window_start, count = excluded.count",
+  codeAnyOfLength: "SELECT 1 AS n FROM code WHERE state IN ('active','paused') AND length(short) = ? LIMIT 1",
+  codesOpen: `SELECT c.scope, s.name AS space, n.title AS notebook FROM code c LEFT JOIN space s ON s.id = c.space_id LEFT JOIN notebook n ON n.id = c.notebook_id
+    WHERE c.state = 'active' AND c.discover = 0 AND length(c.short) < 8 AND (c.expires_at IS NULL OR c.expires_at > ?)
+      AND ((c.scope = 'space' AND s.state = 'active' AND s.join_mode = 'open') OR (c.scope = 'notebook' AND c.mode = 'open' AND n.state NOT IN ('deleted','archived')) OR (c.scope = 'staff' AND ? = 1))
+    ORDER BY c.created_at DESC LIMIT 20`,
+  auditBlocks: "SELECT at, detail FROM audit WHERE action = 'join.blocked' AND at > ? ORDER BY id DESC LIMIT 20",
+  rateClearLookups: "DELETE FROM rate_limit WHERE key LIKE 'lookup:%'",
   ratePrune: "DELETE FROM rate_limit WHERE window_start < ?",
   secretHashGet: "SELECT hash FROM secret_hash WHERE name = ?",
   secretHashPut: "INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at",
@@ -21591,16 +21598,24 @@ function randomFrom(alphabet, n) {
   }
   return out4;
 }
-var newShortCode = () => randomFrom("0123456789", 6);
+var DAMM = ["0317598642", "7092154863", "4206871359", "1750983426", "6123045978", "3674209581", "5869720134", "8945362017", "9438617205", "2581436790"];
+var damm = (digits) => [...digits].reduce((row2, d) => Number(DAMM[row2][Number(d)]), 0);
+var checkDigit = (six) => String(damm(six));
+var newShortCode = () => {
+  const six = randomFrom("0123456789", 6);
+  return six + checkDigit(six);
+};
 var newLongCode = () => randomFrom(CODE_ALPHABET, 8);
 var newRecoveryCode = () => randomFrom(CODE_ALPHABET, 24);
 var newLinkToken = () => b64url(randomBytes(32));
-var SHORT = new RegExp(`^(\\d{3}[- ]?\\d{3}|[${CODE_ALPHABET}]{4}[- ]?[${CODE_ALPHABET}]{4})$`);
+var SHORT = new RegExp(`^(\\d{3}[- ]?\\d{3,4}|[${CODE_ALPHABET}]{4}[- ]?[${CODE_ALPHABET}]{4})$`);
 function normaliseShortCode(input) {
   const up = input.trim().toUpperCase();
-  return SHORT.test(up) ? up.replace(/[- ]/, "") : null;
+  if (!SHORT.test(up)) return null;
+  const c = up.replace(/[- ]/, "");
+  return c.length === 7 && damm(c) !== 0 ? null : c;
 }
-var showShortCode = (c) => c.length === 6 ? `${c.slice(0, 3)} ${c.slice(3)}` : `${c.slice(0, 4)}-${c.slice(4)}`;
+var showShortCode = (c) => c.length <= 7 ? `${c.slice(0, 3)} ${c.slice(3)}` : `${c.slice(0, 4)}-${c.slice(4)}`;
 var RECOVERY = new RegExp(`^[${CODE_ALPHABET}]{24}$`);
 function normaliseRecoveryCode(input) {
   const s = input.toUpperCase().replace(/[\s-]/g, "");
@@ -22116,18 +22131,21 @@ function closedReason(a, code) {
   }
   return null;
 }
+var couldBeCode = (a, short) => short.length !== 6 || !!a.env.sql.one(Q.codeAnyOfLength, 6);
 async function findCode(a, call, req) {
-  a.lookupRate(call.ip, "check");
+  if (req.token === void 0) a.lookupRate(call.ip, "check");
   let code;
   if (req.code !== void 0) {
     const short = normaliseShortCode(req.code);
-    if (short) code = a.env.sql.one(Q.codeByShort, short);
+    if (!short) fail("not_found", "mistyped", { reason: "mistyped" });
+    code = a.env.sql.one(Q.codeByShort, short);
+    if (!code && !couldBeCode(a, short)) fail("not_found", "mistyped", { reason: "mistyped" });
   } else if (req.token !== void 0) {
     const raw = fromB64url(req.token);
     if (raw && raw.length === 32) code = a.env.sql.one(Q.codeByTokenHash, await sha256(req.token));
   }
   if (!code || code.discover === 1) {
-    a.lookupRate(call.ip, "hit");
+    if (req.token === void 0) a.lookupRate(call.ip, "hit");
     fail("not_found", "no such code");
   }
   return code;
@@ -23660,12 +23678,12 @@ function recoverForm(a, req, _call) {
 }
 async function recoverFinish(a, req, call) {
   if (a.org().state !== "active") fail("not_found");
-  a.rate("recover", call.ip, "check", 10);
+  a.rate("recover", call.ip, "check", RECOVER_PER_NETWORK_HOUR);
   const f = await formOrJson(req, call);
   const given = normaliseRecoveryCode(f.recoveryCode ?? "");
   const stored = a.env.sql.one(Q.secretHashGet, "recovery");
   if (!given || !stored || !sameBytes(await sha256(given), stored.hash)) {
-    a.rate("recover", call.ip, "hit", 10);
+    a.rate("recover", call.ip, "hit", RECOVER_PER_NETWORK_HOUR);
     fail("forbidden", "recovery code");
   }
   const fresh = newRecoveryCode();
@@ -23683,7 +23701,7 @@ async function joinLink(a, req, call, token) {
   let row2;
   if (short) row2 = a.env.sql.one(Q.codeByShort, short);
   else if (/^[A-Za-z0-9_-]{43}$/.test(token)) row2 = a.env.sql.one(Q.codeByTokenHash, await sha256(token));
-  if (short && (!row2 || row2.discover === 1)) a.lookupRate(call.ip, "hit");
+  if (short && (!row2 || row2.discover === 1) && couldBeCode(a, short)) a.lookupRate(call.ip, "hit");
   if (row2?.discover === 1) row2 = void 0;
   const org = a.org().name;
   if (!row2 || row2.state !== "active" || row2.expires_at !== null && row2.expires_at <= a.env.clock.now()) {
@@ -25826,6 +25844,8 @@ var routes2 = [
   { method: "PUT", path: "/api/v1/org/offsite", auth: "session+signed", handle: (a, _r, _p, c) => offsitePut(a, c) },
   { method: "DELETE", path: "/api/v1/org/offsite", auth: "session+signed", handle: (a, _r, _p, c) => offsiteDelete(a, c) },
   { method: "POST", path: "/api/v1/org/offsite/now", auth: "session+signed", handle: (a, _r, _p, c) => offsiteNow(a, c) },
+  { method: "GET", path: "/api/v1/org/limits", auth: "session+signed", handle: (a, _r, _p, c) => joinBlocks(a, c) },
+  { method: "POST", path: "/api/v1/org/limits/clear", auth: "session+signed", handle: (a, _r, _p, c) => clearJoinBlocks(a, c) },
   { method: "GET", path: "/api/v1/org/rollback", auth: "session+signed", handle: (a, _r, _p, c) => rollbackGet(a, c) },
   { method: "POST", path: "/api/v1/org/rollback", auth: "session+signed", handle: (a, _r, _p, c) => rollbackStart(a, c) },
   { method: "POST", path: "/api/v1/org/rollback/undo", auth: "open", handle: (a, _r, _p, c) => rollbackUndo(a, c) },
@@ -25959,15 +25979,20 @@ var OrgActor = class {
     const fresh = !row2 || now3 - row2.window_start >= 36e5;
     const count = fresh ? 0 : row2.count;
     const start2 = fresh ? now3 : row2.window_start;
-    if (count >= max2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((start2 + 36e5 - now3) / 1e3) });
-    if (mode === "hit") this.env.sql.run(Q.ratePut, key, start2, count + 1);
+    if (count >= max2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((start2 + 36e5 - now3) / 1e3), ...GUESSES.includes(purpose) ? { reason: "guesses" } : {} });
+    if (mode !== "hit") return;
+    this.env.sql.run(Q.ratePut, key, start2, count + 1);
+    if (count + 1 === max2 && GUESSES.includes(purpose)) {
+      this.audit(null, null, "join.blocked", `org:${this.org().id}`, { what: purpose === "recover" ? "recovery" : "codes", network: ip === "*" ? null : networkOf(ip), tries: max2, until: start2 + 36e5 });
+    }
   }
   /**
    * The limit on wrong code guesses: per client network, and for the whole server, so a guesser with
-   * many addresses still runs out (codes are six digits, so this is what keeps them safe).
+   * many addresses still runs out (a code is one in a million, so this is what keeps them safe). Only a
+   * well-formed code counts: the check digit has already turned back nearly every typing mistake.
    */
   lookupRate(ip, mode) {
-    this.rate("lookup", ip, mode);
+    this.rate("lookup", ip, mode, LOOKUP_PER_NETWORK_HOUR);
     this.rate("lookup-all", "*", mode, LOOKUP_ALL_PER_HOUR);
   }
   wake(requestId) {
@@ -25999,6 +26024,9 @@ var OrgActor = class {
   }
 };
 var LOOKUP_ALL_PER_HOUR = 200;
+var LOOKUP_PER_NETWORK_HOUR = 40;
+var RECOVER_PER_NETWORK_HOUR = 10;
+var GUESSES = ["lookup", "lookup-all", "recover"];
 function networkOf(ip) {
   const a = ip.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/%.*$/, "");
   if (!a.includes(":")) return a;
@@ -26012,6 +26040,25 @@ function networkOf(ip) {
   const groups = tail === void 0 ? first : [...first, ...Array(Math.max(0, 8 - first.length - last.length)).fill("0"), ...last];
   if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return a;
   return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+function clearJoinBlocks(a, call) {
+  requireAdmin(call.who);
+  a.env.sql.run(Q.rateClearLookups);
+  a.audit(call.who.person, call.who.device.id, "server.limits-cleared", `org:${a.org().id}`);
+  return json({ ok: true });
+}
+function joinBlocks(a, call) {
+  requireAdmin(call.who);
+  const now3 = a.env.clock.now();
+  const here2 = networkOf(call.ip);
+  const blocks = a.env.sql.all(Q.auditBlocks, now3 - 7 * DAY4).map((r) => {
+    const d = JSON.parse(r.detail);
+    const key = d.what === "recovery" ? `recover:${d.network}` : d.network === null ? "lookup-all:*" : `lookup:${d.network}`;
+    const row2 = a.env.sql.one(Q.rateGet, key);
+    return { ...d, at: r.at, here: d.network === here2, active: d.until > now3 && row2?.window_start === d.until - 36e5 && row2.count >= d.tries };
+  });
+  const open3 = blocks.some((b) => b.what === "codes") ? a.env.sql.all(Q.codesOpen, now3, a.setting("join.staffApproval") ? 0 : 1).map((c) => ({ scope: c.scope, name: c.space ?? c.notebook ?? "" })) : [];
+  return json({ blocks, open: open3 });
 }
 
 // packages/core/src/util/frames.ts

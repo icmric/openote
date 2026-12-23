@@ -43,7 +43,7 @@ MUST still check every received op's `(device, seq)` run as it would for a folde
 | File id, blob | 64 lowercase hex characters (SHA-256 of the plaintext bytes) |
 | File id, media | `^[A-Za-z0-9._-]{1,128}$`, the `media/` file name (spec 10 §3.7) |
 | Log id | a device id, or a device id followed by ` (n)` for an imported conflict copy, `n` 1 to 999 |
-| Short code | 6 digits, shown `482 916` (from 20 Dec 2026; earlier codes were 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, shown `XXXX-XXXX`, and a server still accepts them); a receiver MUST accept any case and ignore one `-` or space |
+| Short code | 7 digits, shown `482 9167`: 6 random digits and a check digit (Damm's algorithm, vectors `codes.json`), so a mistyped code is caught without asking the server. A receiver MUST treat a wrong check digit as no code, and a server MUST NOT count it as a guess. Codes that sign a device or an administrator in, and codes made before 20 Dec 2026, are 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, shown `XXXX-XXXX`; codes made from 20 to 24 Dec 2026 were 6 digits. A server still accepts them all; a receiver MUST accept any case and ignore one `-` or space |
 | Origin | `https://` + host (lowercase) + `:port` only when not 443. No trailing slash |
 | SHA-256 in a signed string | lowercase hex |
 

@@ -83,6 +83,7 @@ import 'package:openote/ui/change_address_dialog.dart';
 import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
+import 'package:openote/sync/server_blocks.dart';
 import 'package:openote/sync/server_sharing.dart';
 import 'package:openote/ui/open_notebook.dart';
 import 'package:openote/ui/open_notice_dialog.dart';
@@ -381,6 +382,41 @@ void main() {
                 'created': DateTime(now.year, now.month, now.day, 9, 2)
                     .millisecondsSinceEpoch,
               })),
+        ];
+      });
+    });
+  }
+
+  // **Someone guessed at a server's codes until it blocked them** (style
+  // guide §7k): the card its admins see.
+  for (final b in Brightness.values) {
+    testWidgets('server block ${b.name}', (t) async {
+      await run(t, 'server_block_${b.name}', brightness: b, arrange: (app) {
+        final ws = Directory.systemTemp.createTempSync('onote_shot_block_');
+        addTearDown(() => ws.deleteSync(recursive: true));
+        const org = '0198f3c2-0000-7000-8000-00000000e001';
+        final d = Directory('${ws.path}/servers/$org')
+          ..createSync(recursive: true);
+        File('${d.path}/account.json').writeAsStringSync(jsonEncode({
+          'origin': 'https://notes.riverside.example',
+          'org': org,
+          'orgName': 'Riverside High School',
+          'device': '0198f3c2-0000-7000-8000-00000000d001',
+          'name': 'Eric',
+          'role': 'admin',
+          'state': 'pending',
+        }));
+        final now = DateTime.now();
+        app.debugBlockAlerts = [
+          BlockAlert(
+              ServerAccount.all(ws.path).single,
+              ServerBlock(
+                  at: now,
+                  until: DateTime(now.year, now.month, now.day, 15, 40),
+                  tries: 40,
+                  network: '203.0.113.5',
+                  active: true),
+              const ['Year 10 Physics', 'Chess club']),
         ];
       });
     });

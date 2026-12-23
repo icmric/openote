@@ -10724,7 +10724,7 @@ abstract class L {
   /// Helper text under the join code field.
   ///
   /// In en, this message translates to:
-  /// **'6 digits. Older codes have 8 letters and numbers'**
+  /// **'7 digits, or 8 letters and numbers'**
   String get serverCodeHelp;
 
   /// Under the join code field when it holds a letter or number that no code uses.
@@ -10736,7 +10736,7 @@ abstract class L {
   /// Under the join code field when more than 8 letters and numbers are typed.
   ///
   /// In en, this message translates to:
-  /// **'A code has 6 digits. This one has more.'**
+  /// **'A code has 7 digits. This one has more.'**
   String get serverCodeTooLong;
 
   /// Title of the second step: join the class or organisation named.
@@ -10856,7 +10856,7 @@ abstract class L {
   /// Error under the code field.
   ///
   /// In en, this message translates to:
-  /// **'A join code is 6 digits. Check it and try again.'**
+  /// **'A join code is 7 digits. Check it and try again.'**
   String get serverErrCode;
 
   /// Error: the server could not be reached.
@@ -14057,6 +14057,24 @@ abstract class L {
   /// **'No'**
   String get flowNo;
 
+  /// People: button that lifts the wrong-code block on joining.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock joining'**
+  String get serverUnblockJoin;
+
+  /// Tooltip for the unblock joining button.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets people who typed a wrong code too many times try again'**
+  String get serverUnblockJoinTip;
+
+  /// Toast after joining is unblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining unblocked'**
+  String get serverUnblockedJoin;
+
   /// Button on the Servers list and title of its dialog: finishes a server that is running and waiting for its setup code.
   ///
   /// In en, this message translates to:
@@ -14068,6 +14086,96 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Openote recovery code'**
   String get serverRecoveryFile;
+
+  /// Join box: the check digit shows a digit is wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s a typing mistake in this code. Check each digit.'**
+  String get serverCodeMistyped;
+
+  /// Joining: refused because too many wrong codes were tried.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes were tried. Joining with a code works again in {minutes, plural, one{1 minute} other{{minutes} minutes}}.'**
+  String serverErrGuesses(int minutes);
+
+  /// Card for admins: joining with a code was blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining was blocked on {server}'**
+  String serverBlockTitle(String server);
+
+  /// Card for admins: wrong recovery codes were tried.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone tried to take over {server}'**
+  String serverBlockRecoveryTitle(String server);
+
+  /// Where the wrong codes came from; network is an internet address.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from {network}.'**
+  String serverBlockNetwork(int tries, String network);
+
+  /// The wrong codes came from the network this admin is on.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from your own network.'**
+  String serverBlockHere(int tries);
+
+  /// The whole server reached its limit.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from several networks.'**
+  String serverBlockAll(int tries);
+
+  /// Wrong recovery codes.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong recovery codes came from {network}.'**
+  String serverBlockRecovery(int tries, String network);
+
+  /// The block still holds; time is a clock time.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked until {time}'**
+  String serverBlockUntil(String time);
+
+  /// The block has ended; when is a date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked {when}. Over now.'**
+  String serverBlockOver(String when);
+
+  /// Classes and notebooks whose code lets people in without approval.
+  ///
+  /// In en, this message translates to:
+  /// **'These let people in without asking, so check who joined: {names}'**
+  String serverBlockOpen(String names);
+
+  /// No code lets anyone in without approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can join without being let in.'**
+  String get serverBlockSafe;
+
+  /// Activity: the server blocked joining.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining was blocked after too many wrong codes'**
+  String get serverActBlocked;
+
+  /// Activity: the server blocked recovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery was blocked after too many wrong codes'**
+  String get serverActBlockedRecovery;
+
+  /// Activity.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} unblocked joining'**
+  String serverActUnblocked(String who);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -222,7 +222,9 @@ void main() {
       expect(normaliseCode('482-916'), '482916');
       expect(normaliseCode('482916'), '482916');
       expect(normaliseCode('48291'), isNull);
-      expect(normaliseCode('4829167'), isNull);
+      expect(normaliseCode('482 9167'), '4829167');
+      expect(normaliseCode('482 9166'), isNull); // the check digit is wrong
+      expect(normaliseCode('428 9167'), isNull); // two digits swapped
     });
   });
 }

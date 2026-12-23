@@ -14,10 +14,12 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import '../sync/server_blocks.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'alert_popup.dart' show blockText, blockWhen;
 import 'compact_choice.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
@@ -45,7 +47,8 @@ class PeopleListing {
       this.staffCode,
       this.proposals = const [],
       this.approvals = const [],
-      this.canApprove = false});
+      this.canApprove = false,
+      this.blocks = const []});
   final List<Map<String, dynamic>> people;
   final List<Map<String, dynamic>> requests;
 
@@ -57,6 +60,9 @@ class PeopleListing {
 
   /// Whether this admin is established, so may agree to them.
   final bool canApprove;
+
+  /// Networks blocked now for wrong join codes.
+  final List<ServerBlock> blocks;
 
   /// The staff code's short form, null when there is none yet. Not used on
   /// a "Just me" server.
@@ -126,6 +132,16 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
       } on ServerProblem {
         // A server from before this: nothing is waiting.
       }
+      var blocks = const <ServerBlock>[];
+      try {
+        blocks = ServerBlocks.fromJson(
+                await widget.call('GET', '/api/v1/org/limits'))
+            .blocks
+            .where((b) => b.active)
+            .toList();
+      } on ServerProblem {
+        // A server from before this: nothing to show.
+      }
       String? staff;
       if (!_personal) {
         final codes = await widget.call('GET', '/api/v1/org/codes');
@@ -155,6 +171,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
           proposals: proposals,
           approvals: approvals,
           canApprove: canApprove,
+          blocks: blocks,
         );
       });
     } on ServerProblem catch (e) {
@@ -354,6 +371,15 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
       () => widget
           .call('POST', '/api/v1/org/codes', body: const {'scope': 'staff'}));
 
+  Future<void> _unblockJoin() async {
+    final l = L.of(context);
+    final m = ScaffoldMessenger.maybeOf(context);
+    await _act('unblock', () async {
+      await widget.call('POST', '/api/v1/org/limits/clear', body: const {});
+      m?.showToast(SnackBar(content: Text(l.serverUnblockedJoin)));
+    });
+  }
+
   Future<void> _copy(String code) async {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
@@ -510,6 +536,19 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                           child: Text(l.shareMakeCode)),
                   ]),
                 ],
+                for (final b in list.blocks)
+                  _row(blockText(l, b), blockWhen(context, b), [
+                    if (b.canLift)
+                      Tooltip(
+                        message: l.serverUnblockJoinTip,
+                        child: OutlinedButton.icon(
+                            onPressed:
+                                _busy.contains('unblock') ? null : _unblockJoin,
+                            icon:
+                                const Icon(Icons.lock_open, size: OnoteIcon.sm),
+                            label: Text(l.serverUnblockJoin)),
+                      ),
+                  ]),
                 _heading(l.sharePeople),
                 ...list.people.map((p) => _person(l, p)),
               ],

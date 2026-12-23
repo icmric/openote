@@ -102,6 +102,7 @@ import '../sync/server_client.dart'
 import '../sync/server_import.dart';
 import '../sync/server_inbox.dart' show ServerNotebookState;
 import '../sync/server_presence.dart' show HereNow, Presence;
+import '../sync/server_blocks.dart';
 import '../sync/server_sharing.dart';
 import '../sync/server_wire.dart' show serverOrigin;
 import '../sync/folder_publish.dart';
@@ -1618,6 +1619,7 @@ class AppState extends ChangeNotifier
 
   List<JoinAsk> _joinAsks = const [];
   final Set<String> _joinAsksHidden = {};
+  List<BlockAlert> _blockAlerts = const [];
   Timer? _joinAskTimer;
   Timer? _archiveTimer;
 
@@ -1708,6 +1710,70 @@ class AppState extends ChangeNotifier
           if (!_joinAsksHidden.contains(a.request.id)) a
       ];
 
+  /// For the screenshots and tests: blocks without a server.
+  @visibleForTesting
+  set debugBlockAlerts(List<BlockAlert> alerts) {
+    _blockAlerts = alerts;
+    notifyListeners();
+  }
+
+  /// Servers this person runs where someone guessed at codes until they were
+  /// blocked, that they have not put away yet.
+  List<BlockAlert> get blockAlerts => [
+        for (final a in _blockAlerts)
+          if (a.block.at.millisecondsSinceEpoch > _blocksSeen(a.account.org)) a
+      ];
+
+  String _blocksSeenKey(String org) => 'serverBlocksSeen.$org';
+
+  int _blocksSeen(String org) {
+    final v = _repo.getSetting(_blocksSeenKey(org));
+    return v is int ? v : 0;
+  }
+
+  /// Put the card away. Kept, so it does not come back when the app opens
+  /// again; a later block shows a new one.
+  void dismissBlockAlert(BlockAlert a) {
+    _repo.setSetting(
+        _blocksSeenKey(a.account.org), a.block.at.millisecondsSinceEpoch);
+    notifyListeners();
+  }
+
+  /// Lift the blocks on networks at [a]'s server. False when it could not be
+  /// reached or refused; the card stays.
+  Future<bool> liftBlocks(BlockAlert a) async {
+    try {
+      await a.account
+          .manage('POST', '/api/v1/org/limits/clear', body: const {});
+    } on ServerProblem {
+      return false;
+    }
+    dismissBlockAlert(a);
+    return true;
+  }
+
+  /// The newest block at a server this person runs, or null.
+  Future<BlockAlert?> _blockAt(ServerAccount a) async {
+    if (!a.isAdmin) return null;
+    try {
+      final got = ServerBlocks.fromJson(await a
+          .manage('GET', '/api/v1/org/limits')
+          .timeout(const Duration(seconds: 15)));
+      return got.blocks.isEmpty
+          ? null
+          : BlockAlert(a, got.blocks.first, got.open);
+    } on Object catch (e) {
+      // A server from before this says not found: nothing to tell.
+      if (e is! ServerProblem && e is! TimeoutException) {
+        debugPrint('[openote/server] blocks: $e');
+      }
+      for (final x in _blockAlerts) {
+        if (x.account.org == a.org) return x;
+      }
+      return null;
+    }
+  }
+
   void _watchJoinAsks() {
     if (_joinAskTimer != null || _disposed) return;
     _joinAskTimer =
@@ -1729,8 +1795,10 @@ class AppState extends ChangeNotifier
         }
       }
       final found = <JoinAsk>[];
+      final blocked = <BlockAlert>[];
       for (final a in _serverAccounts.values.toList()) {
         if (a.state != JoinState.approved) continue;
+        if (await _blockAt(a) case final b?) blocked.add(b);
         try {
           final j = await a
               .manage('GET', '/api/v1/org/requests')
@@ -1745,9 +1813,15 @@ class AppState extends ChangeNotifier
       }
       found.sort((x, y) => x.request.at.compareTo(y.request.at));
       if (_disposed) return;
-      final before = _joinAsks.map((x) => x.request.id).join(',');
+      String shown() => [
+            ..._joinAsks.map((x) => x.request.id),
+            ..._blockAlerts.map((x) =>
+                '${x.account.org}${x.block.at}${x.block.active}${x.open}')
+          ].join(',');
+      final before = shown();
       _joinAsks = found;
-      if (found.map((x) => x.request.id).join(',') != before) {
+      _blockAlerts = blocked;
+      if (shown() != before) {
         notifyListeners();
       }
     } finally {

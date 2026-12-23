@@ -7057,15 +7057,14 @@ class LPt extends L {
   String get serverCode => 'Código de entrada';
 
   @override
-  String get serverCodeHelp =>
-      '6 dígitos. Os códigos antigos têm 8 letras e números';
+  String get serverCodeHelp => '7 dígitos, ou 8 letras e números';
 
   @override
   String get serverCodeBadLetters =>
       'Os códigos nunca usam I, L, O, 0 ou 1. Verifique o código.';
 
   @override
-  String get serverCodeTooLong => 'Um código tem 6 dígitos. Este tem mais.';
+  String get serverCodeTooLong => 'Um código tem 7 dígitos. Este tem mais.';
 
   @override
   String serverJoinNamed(String name) {
@@ -7147,7 +7146,7 @@ class LPt extends L {
 
   @override
   String get serverErrCode =>
-      'Um código tem 6 dígitos. Verifique-o e tente de novo.';
+      'Um código tem 7 dígitos. Verifique-o e tente de novo.';
 
   @override
   String get serverErrOffline =>
@@ -9090,8 +9089,94 @@ class LPt extends L {
   String get flowNo => 'Não';
 
   @override
+  String get serverUnblockJoin => 'Desbloquear adesão';
+
+  @override
+  String get serverUnblockJoinTip =>
+      'Permite que quem digitou um código errado demasiadas vezes tente de novo';
+
+  @override
+  String get serverUnblockedJoin => 'Adesão desbloqueada';
+
+  @override
   String get serverFinishTitle => 'Concluir um servidor';
 
   @override
   String get serverRecoveryFile => 'Código de recuperação do Openote';
+
+  @override
+  String get serverCodeMistyped =>
+      'Há um erro de digitação neste código. Verifique cada dígito.';
+
+  @override
+  String serverErrGuesses(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutos',
+      one: '1 minuto',
+    );
+    return 'Foram tentados demasiados códigos errados. Poderá usar um código dentro de $_temp0.';
+  }
+
+  @override
+  String serverBlockTitle(String server) {
+    return 'A adesão a $server foi bloqueada';
+  }
+
+  @override
+  String serverBlockRecoveryTitle(String server) {
+    return 'Alguém tentou assumir o controlo de $server';
+  }
+
+  @override
+  String serverBlockNetwork(int tries, String network) {
+    return 'Vieram $tries códigos errados de $network.';
+  }
+
+  @override
+  String serverBlockHere(int tries) {
+    return 'Vieram $tries códigos errados da sua própria rede.';
+  }
+
+  @override
+  String serverBlockAll(int tries) {
+    return 'Vieram $tries códigos errados de várias redes.';
+  }
+
+  @override
+  String serverBlockRecovery(int tries, String network) {
+    return 'Vieram $tries códigos de recuperação errados de $network.';
+  }
+
+  @override
+  String serverBlockUntil(String time) {
+    return 'Bloqueado até: $time';
+  }
+
+  @override
+  String serverBlockOver(String when) {
+    return 'Bloqueado: $when. Já terminou.';
+  }
+
+  @override
+  String serverBlockOpen(String names) {
+    return 'Aqui entra-se sem pedir. Verifique quem aderiu: $names';
+  }
+
+  @override
+  String get serverBlockSafe => 'Ninguém pode aderir sem ser aceite.';
+
+  @override
+  String get serverActBlocked =>
+      'A adesão foi bloqueada após demasiados códigos errados';
+
+  @override
+  String get serverActBlockedRecovery =>
+      'A recuperação foi bloqueada após demasiados códigos errados';
+
+  @override
+  String serverActUnblocked(String who) {
+    return '$who desbloqueou a adesão';
+  }
 }

@@ -152,6 +152,8 @@ const routes: R[] = [
   { method: 'PUT', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsitePut(a, c) },
   { method: 'DELETE', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteDelete(a, c) },
   { method: 'POST', path: '/api/v1/org/offsite/now', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteNow(a, c) },
+  { method: 'GET', path: '/api/v1/org/limits', auth: 'session+signed', handle: (a, _r, _p, c) => joinBlocks(a, c) },
+  { method: 'POST', path: '/api/v1/org/limits/clear', auth: 'session+signed', handle: (a, _r, _p, c) => clearJoinBlocks(a, c) },
   { method: 'GET', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackGet(a, c) },
   { method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) },
   { method: 'POST', path: '/api/v1/org/rollback/undo', auth: 'open', handle: (a, _r, _p, c) => rollback.rollbackUndo(a, c) },
@@ -304,16 +306,22 @@ export class OrgActor {
     const fresh = !row || now - row.window_start >= 3_600_000;
     const count = fresh ? 0 : row!.count;
     const start = fresh ? now : row!.window_start;
-    if (count >= max) fail('rate_limited', 'too many tries', { retryAfter: Math.ceil((start + 3_600_000 - now) / 1000) });
-    if (mode === 'hit') this.env.sql.run(Q.ratePut, key, start, count + 1);
+    if (count >= max) fail('rate_limited', 'too many tries', { retryAfter: Math.ceil((start + 3_600_000 - now) / 1000), ...(GUESSES.includes(purpose) ? { reason: 'guesses' } : {}) });
+    if (mode !== 'hit') return;
+    this.env.sql.run(Q.ratePut, key, start, count + 1);
+    // The try that uses up the limit is what an admin is told about, once for each block.
+    if (count + 1 === max && GUESSES.includes(purpose)) {
+      this.audit(null, null, 'join.blocked', `org:${this.org().id}`, { what: purpose === 'recover' ? 'recovery' : 'codes', network: ip === '*' ? null : networkOf(ip), tries: max, until: start + 3_600_000 });
+    }
   }
 
   /**
    * The limit on wrong code guesses: per client network, and for the whole server, so a guesser with
-   * many addresses still runs out (codes are six digits, so this is what keeps them safe).
+   * many addresses still runs out (a code is one in a million, so this is what keeps them safe). Only a
+   * well-formed code counts: the check digit has already turned back nearly every typing mistake.
    */
   lookupRate(ip: string, mode: 'check' | 'hit'): void {
-    this.rate('lookup', ip, mode);
+    this.rate('lookup', ip, mode, LOOKUP_PER_NETWORK_HOUR);
     this.rate('lookup-all', '*', mode, LOOKUP_ALL_PER_HOUR);
   }
 
@@ -350,6 +358,12 @@ export class OrgActor {
 
 /** Wrong guesses an hour for the whole server, across every address. */
 export const LOOKUP_ALL_PER_HOUR = 200;
+/** Wrong guesses an hour from one network. A whole school is often one network, so this leaves room for it. */
+export const LOOKUP_PER_NETWORK_HOUR = 40;
+/** Recovery-code guesses an hour from one network. */
+export const RECOVER_PER_NETWORK_HOUR = 10;
+/** The limits that mean someone is guessing a secret, as `rate`'s purposes. */
+const GUESSES = ['lookup', 'lookup-all', 'recover'];
 
 /**
  * What a limit counts a client as. One home connection owns a whole IPv6 /64 (billions of addresses),
@@ -368,4 +382,38 @@ export function networkOf(ip: string): string {
   const groups = tail === undefined ? first : [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
   if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return a;
   return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+/**
+ * `POST /api/v1/org/limits/clear`: an admin lifts the wrong-code blocks on every network, e.g. a school
+ * where one class's typos blocked the rest. The server-wide count stays, so guessing is no easier:
+ * the same number of wrong guesses is still all the server will take in an hour.
+ */
+function clearJoinBlocks(a: OrgActor, call: Call): Response {
+  manage.requireAdmin(call.who!);
+  a.env.sql.run(Q.rateClearLookups);
+  a.audit(call.who!.person, call.who!.device.id, 'server.limits-cleared', `org:${a.org().id}`);
+  return json({ ok: true });
+}
+
+/**
+ * `GET /api/v1/org/limits` (admins): the last week's blocks for guessing, newest first, from the log that
+ * cannot be edited, so an admin who was away still hears of one; `active` while it still holds.
+ * A wrong code matches nothing, so the server cannot say which class it was meant for. It says instead
+ * which codes let a person straight in with no one approving, since only those are at risk.
+ */
+function joinBlocks(a: OrgActor, call: Call): Response {
+  manage.requireAdmin(call.who!);
+  const now = a.env.clock.now();
+  const here = networkOf(call.ip);
+  const blocks = a.env.sql.all<{ at: number; detail: string }>(Q.auditBlocks, now - 7 * DAY).map((r) => {
+    const d = JSON.parse(r.detail) as { what: 'codes' | 'recovery'; network: string | null; tries: number; until: number };
+    const key = d.what === 'recovery' ? `recover:${d.network}` : d.network === null ? 'lookup-all:*' : `lookup:${d.network}`;
+    const row = a.env.sql.one<{ window_start: number; count: number }>(Q.rateGet, key);
+    return { ...d, at: r.at, here: d.network === here, active: d.until > now && row?.window_start === d.until - 3_600_000 && row.count >= d.tries };
+  });
+  const open = blocks.some((b) => b.what === 'codes')
+    ? a.env.sql.all<{ scope: string; space: string | null; notebook: string | null }>(Q.codesOpen, now, a.setting<boolean>('join.staffApproval') ? 0 : 1).map((c) => ({ scope: c.scope, name: c.space ?? c.notebook ?? '' }))
+    : [];
+  return json({ blocks, open });
 }

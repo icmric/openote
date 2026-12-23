@@ -55,7 +55,7 @@ void main() {
       expect(typeInto('4829').text, '482 9');
       expect(typeInto('482916').text, '482 916');
       expect(typeInto('482 916').text, '482 916');
-      expect(typeInto('4829167').text, '4829-167');
+      expect(typeInto('4829167').text, '482 9167');
       expect(typeInto('7hmvq2kd').text, '7HMV-Q2KD');
       // Typing the hyphen too gives one hyphen, not two.
       expect(typeInto('7hmv-q2kd').text, '7HMV-Q2KD');
@@ -128,6 +128,11 @@ void main() {
       expect(joinCodeReady('482 916'), isTrue);
       expect(joinCodeReady('482916'), isFalse); // the box always adds the space
       expect(joinCodeReady('482 91'), isFalse);
+      expect(joinCodeReady('482 9167'), isTrue);
+      expect(joinCodeReady('482 9166'), isFalse);
+      expect(joinCodeProblem('482 9167'), isNull);
+      expect(joinCodeProblem('482 9166'), JoinCodeProblem.mistyped);
+      expect(joinCodeProblem('482 91670'), JoinCodeProblem.tooLong);
       for (final notYet in [
         '',
         '7HMV',
