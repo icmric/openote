@@ -13682,7 +13682,7 @@ abstract class L {
   /// The Cloudflare account has no web address (zone) to put the server under.
   ///
   /// In en, this message translates to:
-  /// **'This account has no web address yet. Add one in Cloudflare (free), then paste the token again.'**
+  /// **'This account has no web address yet. Add one to Cloudflare, then paste the token again.'**
   String get dkNoZones;
 
   /// Small print under the Cloudflare key for a Docker server.

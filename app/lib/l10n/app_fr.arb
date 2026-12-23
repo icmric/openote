@@ -2262,7 +2262,7 @@
   "dkPickAddress": "Choisissez une adresse",
   "dkAddressName": "Nom",
   "dkAddressZone": "Adresse web",
-  "dkNoZones": "Ce compte n’a pas encore d’adresse web. Ajoutez-en une dans Cloudflare (gratuit), puis collez de nouveau le jeton.",
+  "dkNoZones": "Ce compte n’a pas encore d’adresse web. Ajoutez-en une dans Cloudflare, puis collez de nouveau le jeton.",
   "dkKeyNote": "Utilisée une fois. Non conservée sur cet appareil.",
   "dkStepDocker": "Docker en marche",
   "dkStepDownload": "Serveur téléchargé",

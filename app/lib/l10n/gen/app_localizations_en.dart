@@ -8805,7 +8805,7 @@ class LEn extends L {
 
   @override
   String get dkNoZones =>
-      'This account has no web address yet. Add one in Cloudflare (free), then paste the token again.';
+      'This account has no web address yet. Add one to Cloudflare, then paste the token again.';
 
   @override
   String get dkKeyNote => 'Used once. Not kept on this device.';

@@ -8877,7 +8877,7 @@ class LPt extends L {
 
   @override
   String get dkNoZones =>
-      'Esta conta ainda não tem um endereço web. Adicione um no Cloudflare (grátis) e cole o token outra vez.';
+      'Esta conta ainda não tem um endereço web. Adicione um no Cloudflare e cole o token outra vez.';
 
   @override
   String get dkKeyNote => 'Usada uma vez. Não fica guardada neste dispositivo.';
