@@ -376,3 +376,13 @@ Boxes byte-for-byte identical and at the exact same position are one bug: the fi
 **Fix.** The bridge holds just that file (`ServerNotebookState.held`, kept in `server.json`), sends the rest, and tries it again every half hour and at each start. The sync dot goes amber and its tooltip names the page. A notebook with such a file cannot be removed from the device or binned as "sent", because this is the only copy. Moving a notebook to a server still refuses as a whole, as before.
 
 **Tests.** `server_bridge_test` (two), `server_e2e_test` "set up, join" and "my other device" against a real server.
+
+# Old versions of an edited file filled a person's limit (branch `claude/server-old-file-versions`)
+
+**Owner decision (23 Dec).** Versions replaced over 30 days ago are deleted; the current file always stays (ADR-0007, last section).
+
+**Built: the server's half** (server 1.1.1, spec 15 §9.4). `POST …/files/let-go` moves a file's row to `file_let_go` (notebook migration 4), so it no longer counts. Any push whose `refs` list it takes it back, on every version of the app. The alarm removes its bytes 30 days later. No change to the op format.
+
+**Not built: the app's half**, with Word pages. No file can be edited in place yet, so nothing makes old versions today. It must: keep each version's hash and replaced time with the page; ask only after applying everything up to `pos`, and never for a hash another page or the recycle bin still uses; and make fewer versions (one when editing stops, not one per save).
+
+**Tests.** `core/test/let-go.test.ts`. With each guard removed in turn (unseen edits, whose file, taking back, sending again during removal), a test fails.

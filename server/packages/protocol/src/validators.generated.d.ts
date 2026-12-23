@@ -49,6 +49,8 @@ export declare const http_joinRequest: import('./types.js').CompiledValidator;
 export declare const http_join: import('./types.js').CompiledValidator;
 export declare const http_joinState: import('./types.js').CompiledValidator;
 export declare const http_filesMissingRequest: import('./types.js').CompiledValidator;
+export declare const http_filesLetGoRequest: import('./types.js').CompiledValidator;
+export declare const http_filesLetGo: import('./types.js').CompiledValidator;
 export declare const http_filesMissing: import('./types.js').CompiledValidator;
 export declare const http_uploadStart: import('./types.js').CompiledValidator;
 export declare const http_upload: import('./types.js').CompiledValidator;
