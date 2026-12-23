@@ -2308,13 +2308,16 @@ class _PageCanvasState extends State<PageCanvas> {
                 // instrument for POSITION: see where you are in a long page,
                 // and cover all of it in one drag.
                 ..._scrollBar(context, dark),
-                // Handles on a selection of drawings (#52): shown while the
-                // lasso or the select tool is in hand, never over the pen.
                 // A flowchart's frame, corners and + buttons.
                 if (!_inkTool)
                   Positioned.fill(
                     child: FlowHandles(app: app, controller: controller),
                   ),
+                // Over a shape's handles, as a list it opens falls across them,
+                // and under a drawing's, whose turning handle can sit on it.
+                ..._selectionActions(context),
+                // Handles on a selection of drawings (#52): shown while the
+                // lasso or the select tool is in hand, never over the pen.
                 if (!_inkTool && _mode == _DragMode.none && !app.draggingBlock)
                   Positioned.fill(
                     child: InkSelectionHandles(
@@ -2323,8 +2326,6 @@ class _PageCanvasState extends State<PageCanvas> {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
-                // Over the handles: a list it opens falls across them.
-                ..._selectionActions(context),
               ],
             ),
           ),
