@@ -40,10 +40,13 @@ import 'servers_dialog.dart'
 /// [updateName]: Set up again from a server's own window: the Worker of that
 /// server (its name, from its address) is updated, and nothing else.
 Future<void> showSetupServerDialog(BuildContext context, AppState app,
-    {ScaffoldMessengerState? messenger, String? updateName}) async {
+    {ScaffoldMessengerState? messenger,
+    String? updateName,
+    bool finish = false}) async {
   await showOnoteDialog<void>(
     context: context,
-    builder: (_) => SetupServerDialog(app: app, updateName: updateName),
+    builder: (_) =>
+        SetupServerDialog(app: app, updateName: updateName, finish: finish),
   );
 }
 
@@ -72,6 +75,7 @@ class SetupServerDialog extends StatefulWidget {
       {super.key,
       required this.app,
       this.updateName,
+      this.finish = false,
       this.debugStep,
       this.debugRecovery});
   final AppState app;
@@ -79,6 +83,10 @@ class SetupServerDialog extends StatefulWidget {
   /// The Worker to update (Set up again on one server); null for a setup that
   /// may make a new one.
   final String? updateName;
+
+  /// Finish a server that is running and waiting for its setup code (one a
+  /// helper started): opens on the address and code, makes nothing new.
+  final bool finish;
 
   /// For the screenshots: open on this step (2, 3 or 4; 5 where, 6 the key
   /// checked, 7 setting up), with this code.
@@ -153,7 +161,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       10 || 13 => _Step.dkCheck,
       11 => _Step.dkKey,
       12 => _Step.dkWorking,
-      _ => _Step.where,
+      _ => widget.finish ? _Step.code : _Step.where,
     };
     // The name given on another server here, so it is typed once.
     _you.text = widget.app.serverPersonName;
@@ -1227,10 +1235,12 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           ],
         ];
       case _Step.code:
-        title = l.serverSetupTitle;
+        title = widget.finish ? l.serverFinishTitle : l.serverSetupTitle;
         body = [
-          Text(l.serverSetupBody, style: prose),
-          const SizedBox(height: 16),
+          if (!widget.finish) ...[
+            Text(l.serverSetupBody, style: prose),
+            const SizedBox(height: 16),
+          ],
           TextField(
             controller: _address,
             enabled: !_busy,
@@ -1253,7 +1263,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           error,
         ];
         actions = [
-          if (_built != null || _dkBuilt != null)
+          if (!widget.finish && (_built != null || _dkBuilt != null))
             TextButton(
                 onPressed: _busy
                     ? null

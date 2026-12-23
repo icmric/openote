@@ -13948,6 +13948,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No'**
   String get flowNo;
+
+  /// Button on the Servers list and title of its dialog: finishes a server that is running and waiting for its setup code.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a server'**
+  String get serverFinishTitle;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

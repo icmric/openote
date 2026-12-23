@@ -9023,4 +9023,7 @@ class LPt extends L {
 
   @override
   String get flowNo => 'Não';
+
+  @override
+  String get serverFinishTitle => 'Concluir um servidor';
 }

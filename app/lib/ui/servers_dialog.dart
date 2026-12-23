@@ -164,8 +164,7 @@ class _ServersDialogState extends State<ServersDialog> {
                 overflow: TextOverflow.ellipsis,
                 style:
                     const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            Text(line,
-                style: TextStyle(fontSize: 11, color: s.textSecondary)),
+            Text(line, style: TextStyle(fontSize: 11, color: s.textSecondary)),
             const SizedBox(height: 4),
             Row(children: [
               SyncStateDot(state: dot),
@@ -190,14 +189,16 @@ class _ServersDialogState extends State<ServersDialog> {
               ),
           ]),
         );
-        final icon =
-            Icon(Icons.dns_outlined, size: OnoteIcon.md, color: s.textSecondary);
+        final icon = Icon(Icons.dns_outlined,
+            size: OnoteIcon.md, color: s.textSecondary);
         if (narrow) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [icon, const SizedBox(width: 10), words]),
-            const SizedBox(height: 6),
-            Wrap(spacing: 4, runSpacing: 4, children: buttons),
-          ]);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [icon, const SizedBox(width: 10), words]),
+                const SizedBox(height: 6),
+                Wrap(spacing: 4, runSpacing: 4, children: buttons),
+              ]);
         }
         return Row(children: [
           icon,
@@ -252,6 +253,12 @@ class _ServersDialogState extends State<ServersDialog> {
                   icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
                   label: Text(l.serverSetupTitle)),
             ]),
+        const SizedBox(height: 8),
+        TextButton.icon(
+            onPressed: () =>
+                then((c) => showSetupServerDialog(c, app, finish: true)),
+            icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
+            label: Text(l.serverFinishTitle)),
       ]),
     );
   }

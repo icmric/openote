@@ -9072,4 +9072,7 @@ class LFr extends L {
 
   @override
   String get flowNo => 'Non';
+
+  @override
+  String get serverFinishTitle => 'Terminer un serveur';
 }

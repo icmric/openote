@@ -9059,4 +9059,7 @@ class LDe extends L {
 
   @override
   String get flowNo => 'Nein';
+
+  @override
+  String get serverFinishTitle => 'Server fertigstellen';
 }

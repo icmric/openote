@@ -9032,4 +9032,7 @@ class LEs extends L {
 
   @override
   String get flowNo => 'No';
+
+  @override
+  String get serverFinishTitle => 'Terminar un servidor';
 }

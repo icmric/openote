@@ -2306,5 +2306,6 @@
   "a11yFlowNothing": "niente",
   "kmFlowNext": "Aggiungi la forma successiva in quella direzione",
   "flowYes": "Sì",
-  "flowNo": "No"
+  "flowNo": "No",
+  "serverFinishTitle": "Completa un server"
 }

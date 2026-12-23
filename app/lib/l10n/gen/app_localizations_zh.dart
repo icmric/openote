@@ -8561,4 +8561,7 @@ class LZh extends L {
 
   @override
   String get flowNo => '否';
+
+  @override
+  String get serverFinishTitle => '完成服务器设置';
 }

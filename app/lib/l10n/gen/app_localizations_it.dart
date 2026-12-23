@@ -9042,4 +9042,7 @@ class LIt extends L {
 
   @override
   String get flowNo => 'No';
+
+  @override
+  String get serverFinishTitle => 'Completa un server';
 }
