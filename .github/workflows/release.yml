@@ -23,6 +23,14 @@ on:
         description: 'Version to build, e.g. 0.3.0 (must match app/pubspec.yaml). Builds artifacts only — no release is created.'
         required: true
         type: string
+      only:
+        description: 'What to build. "mac update test" reuses the Mac build of the run named below.'
+        type: choice
+        default: everything
+        options: [everything, mac, mac update test]
+      from_run:
+        description: 'For "mac update test": the number of the run whose Mac build to test.'
+        type: string
 
 permissions:
   contents: read
@@ -89,6 +97,7 @@ jobs:
   windows:
     name: windows x64
     needs: version
+    if: github.event_name == 'push' || inputs.only == 'everything'
     runs-on: windows-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -318,6 +327,7 @@ jobs:
   linux:
     name: linux x64
     needs: version
+    if: github.event_name == 'push' || inputs.only == 'everything'
     # Inside a container the runner's default shell resolves to plain sh
     # (dash), not bash — v0.8.0's dry run died on this job's first bashism,
     # `set -o pipefail` ("Illegal option"). Every script here was written and
@@ -618,6 +628,7 @@ jobs:
   macos:
     name: macos universal
     needs: version
+    if: inputs.only != 'mac update test'
     runs-on: macos-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -761,6 +772,44 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  # Dry runs only: installs the last published Mac build, writes notes with
+  # it, replaces it with this one and reads them back. See the script.
+  macos-update:
+    name: macos keeps notes on update
+    needs: macos
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' &&
+      (needs.macos.result == 'success' || inputs.only == 'mac update test')
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-universal
+          path: new
+          run-id: ${{ inputs.only == 'mac update test' && inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Update the published build to this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*macos-universal.dmg' --dir old
+          for which in old new; do
+            MNT=$(hdiutil attach "$which"/*.dmg -readonly -noautoopen | grep -o '/Volumes/.*' | head -1)
+            ditto "$MNT/openote.app" "$which/openote.app"
+            hdiutil detach "$MNT"
+          done
+          python3 app/tool/mac_update_test.py old/openote.app new/openote.app update-test
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-update-test
+          path: update-test
+          retention-days: 14
+
   # The server's part of the release (docs/server/20-updates.md): the two
   # server builds and update-server.json, signed below with the app's
   # downloads. Servers install only what that signature covers, and only from
@@ -768,6 +817,7 @@ jobs:
   server:
     name: server update files
     needs: version
+    if: github.event_name == 'push' || inputs.only == 'everything'
     runs-on: ubuntu-latest
     defaults:
       run:

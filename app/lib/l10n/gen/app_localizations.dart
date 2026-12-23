@@ -11894,7 +11894,7 @@ abstract class L {
   /// Server window: what an archive is, and that it only helps if made before the server is lost.
   ///
   /// In en, this message translates to:
-  /// **'One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.'**
+  /// **'One locked file with everything on this server, for setting up a new one. Save one now and then, before you need it.'**
   String get serverArchiveBody;
 
   /// Server window: button that saves an archive to a file.
@@ -12188,8 +12188,14 @@ abstract class L {
   /// Server window, Archive: explains keeping copies in a folder.
   ///
   /// In en, this message translates to:
-  /// **'Or keep a copy in a folder on this device, about one a day while Openote is open. Choose a folder that Google Drive, OneDrive or SharePoint keeps in sync and the copies are kept off this device too. Each copy is locked, so the folder’s host reads nothing.'**
+  /// **'Or keep a copy in a folder on this device, about once a day while Openote is open.'**
   String get serverArchiveAutoBody;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'If Google Drive, OneDrive or SharePoint syncs the folder, the copies are kept off this device too'**
+  String get serverArchiveAutoTip;
 
   /// Server window, Archive: copies are being saved to a folder.
   ///
@@ -12236,8 +12242,26 @@ abstract class L {
   /// Server window, Archive: the server can copy itself to another place each day.
   ///
   /// In en, this message translates to:
-  /// **'The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.'**
+  /// **'Or have the server send a copy to another place each day.'**
   String get serverOffsiteBody;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Every copy is locked. To restore one, choose all its numbered pages when setting up a new server.'**
+  String get serverOffsiteHow;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Amazon S3, Cloudflare R2, Backblaze B2'**
+  String get serverOffsiteS3Hint;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Nextcloud and others'**
+  String get serverOffsiteDavHint;
 
   /// Server window, Archive: button that opens the copy-to-another-place window.
   ///
@@ -13607,6 +13631,174 @@ abstract class L {
   /// **'Star'**
   String get iconStar;
 
+  /// Caption under the Docker choice in Set up a server. Docker is a program's name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'On a device you own. Free'**
+  String get serverWhereDockerHint;
+
+  /// Title of the step that waits for Docker. Docker is a program's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker'**
+  String get dkTitle;
+
+  /// Docker is not on this device: what to do. The screen watches for Docker and moves on by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker runs the server. Install it and open it. This screen carries on by itself.'**
+  String get dkMissing;
+
+  /// Shown while Openote looks for Docker on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for Docker.'**
+  String get dkLooking;
+
+  /// Docker is installed but not running; Openote opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote is opening Docker. The first start can take a minute.'**
+  String get dkStarting;
+
+  /// A line of the Docker step while it is still looking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for Docker'**
+  String get dkLookingLine;
+
+  /// A line of the Docker step once Docker is found.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker found'**
+  String get dkFoundLine;
+
+  /// A line of the Docker step: waiting for it to run.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker running'**
+  String get dkRunningLine;
+
+  /// Button: open Docker's download page.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Docker'**
+  String get dkGet;
+
+  /// Step heading: choose the server's web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an address'**
+  String get dkPickAddress;
+
+  /// Field label: the first part of the server's web address, such as notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get dkAddressName;
+
+  /// Field label: which of the person's web addresses in Cloudflare the server goes under.
+  ///
+  /// In en, this message translates to:
+  /// **'Web address'**
+  String get dkAddressZone;
+
+  /// The Cloudflare account has no web address (zone) to put the server under.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has no web address yet. Add one to Cloudflare, then paste the token again.'**
+  String get dkNoZones;
+
+  /// Small print under the Cloudflare key for a Docker server.
+  ///
+  /// In en, this message translates to:
+  /// **'Used once. Not kept on this device.'**
+  String get dkKeyNote;
+
+  /// A step of setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker running'**
+  String get dkStepDocker;
+
+  /// A step of setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Server downloaded'**
+  String get dkStepDownload;
+
+  /// A step of setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Server started'**
+  String get dkStepServer;
+
+  /// A step of setting up on Docker: the web address is made in Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Address made'**
+  String get dkStepTunnel;
+
+  /// A step of setting up on Docker: the server answers from outside this network.
+  ///
+  /// In en, this message translates to:
+  /// **'Tested from outside'**
+  String get dkStepReady;
+
+  /// Error while setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker couldn’t download the server. Check this device is online.'**
+  String get dkErrPull;
+
+  /// Error: a container or web address of this name is not Openote's own, so it is left alone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already used by something else. Nothing was changed.'**
+  String dkErrTaken(String name);
+
+  /// Error: the new server did not answer from outside in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn’t answer from outside. Try again in a minute.'**
+  String get dkErrNotReady;
+
+  /// Error while setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t save the server on this device.'**
+  String get dkErrFiles;
+
+  /// Error: Docker is no longer running.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker stopped. Open it and try again.'**
+  String get dkErrOff;
+
+  /// Error while setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker couldn’t start the server.'**
+  String get dkErrRun;
+
+  /// Button: go back and choose another web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Change address'**
+  String get dkChangeAddress;
+
+  /// Warning on the ready screen of a server running on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Others can only reach it while this device is on.'**
+  String get dkDeviceOn;
+
+  /// Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address.
+  ///
+  /// In en, this message translates to:
+  /// **'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.'**
+  String get dkErrNoRights;
+
   /// Insert button: puts down the first shape of a flowchart.
   ///
   /// In en, this message translates to:
@@ -13798,6 +13990,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Joining unblocked'**
   String get serverUnblockedJoin;
+
+  /// Button on the Servers list and title of its dialog: finishes a server that is running and waiting for its setup code.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a server'**
+  String get serverFinishTitle;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

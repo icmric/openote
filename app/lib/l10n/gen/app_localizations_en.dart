@@ -7732,7 +7732,7 @@ class LEn extends L {
 
   @override
   String get serverArchiveBody =>
-      'One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.';
+      'One locked file with everything on this server, for setting up a new one. Save one now and then, before you need it.';
 
   @override
   String get serverArchiveSave => 'Save an archive';
@@ -7911,7 +7911,11 @@ class LEn extends L {
 
   @override
   String get serverArchiveAutoBody =>
-      'Or keep a copy in a folder on this device, about one a day while Openote is open. Choose a folder that Google Drive, OneDrive or SharePoint keeps in sync and the copies are kept off this device too. Each copy is locked, so the folder’s host reads nothing.';
+      'Or keep a copy in a folder on this device, about once a day while Openote is open.';
+
+  @override
+  String get serverArchiveAutoTip =>
+      'If Google Drive, OneDrive or SharePoint syncs the folder, the copies are kept off this device too';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -7942,7 +7946,17 @@ class LEn extends L {
 
   @override
   String get serverOffsiteBody =>
-      'The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.';
+      'Or have the server send a copy to another place each day.';
+
+  @override
+  String get serverOffsiteHow =>
+      'Every copy is locked. To restore one, choose all its numbered pages when setting up a new server.';
+
+  @override
+  String get serverOffsiteS3Hint => 'Amazon S3, Cloudflare R2, Backblaze B2';
+
+  @override
+  String get serverOffsiteDavHint => 'Nextcloud and others';
 
   @override
   String get serverOffsiteButton => 'Copy to another place';
@@ -8766,6 +8780,98 @@ class LEn extends L {
   String get iconStar => 'Star';
 
   @override
+  String get serverWhereDockerHint => 'On a device you own. Free';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing =>
+      'Docker runs the server. Install it and open it. This screen carries on by itself.';
+
+  @override
+  String get dkLooking => 'Looking for Docker.';
+
+  @override
+  String get dkStarting =>
+      'Openote is opening Docker. The first start can take a minute.';
+
+  @override
+  String get dkLookingLine => 'Looking for Docker';
+
+  @override
+  String get dkFoundLine => 'Docker found';
+
+  @override
+  String get dkRunningLine => 'Docker running';
+
+  @override
+  String get dkGet => 'Get Docker';
+
+  @override
+  String get dkPickAddress => 'Pick an address';
+
+  @override
+  String get dkAddressName => 'Name';
+
+  @override
+  String get dkAddressZone => 'Web address';
+
+  @override
+  String get dkNoZones =>
+      'This account has no web address yet. Add one to Cloudflare, then paste the token again.';
+
+  @override
+  String get dkKeyNote => 'Used once. Not kept on this device.';
+
+  @override
+  String get dkStepDocker => 'Docker running';
+
+  @override
+  String get dkStepDownload => 'Server downloaded';
+
+  @override
+  String get dkStepServer => 'Server started';
+
+  @override
+  String get dkStepTunnel => 'Address made';
+
+  @override
+  String get dkStepReady => 'Tested from outside';
+
+  @override
+  String get dkErrPull =>
+      'Docker couldn’t download the server. Check this device is online.';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name is already used by something else. Nothing was changed.';
+  }
+
+  @override
+  String get dkErrNotReady =>
+      'The server didn’t answer from outside. Try again in a minute.';
+
+  @override
+  String get dkErrFiles => 'Openote couldn’t save the server on this device.';
+
+  @override
+  String get dkErrOff => 'Docker stopped. Open it and try again.';
+
+  @override
+  String get dkErrRun => 'Docker couldn’t start the server.';
+
+  @override
+  String get dkChangeAddress => 'Change address';
+
+  @override
+  String get dkDeviceOn => 'Others can only reach it while this device is on.';
+
+  @override
+  String get dkErrNoRights =>
+      'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.';
+
+  @override
   String get insertFlowchart => 'Flowchart';
 
   @override
@@ -8867,4 +8973,7 @@ class LEn extends L {
 
   @override
   String get serverUnblockedJoin => 'Joining unblocked';
+
+  @override
+  String get serverFinishTitle => 'Finish a server';
 }

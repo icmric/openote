@@ -1,5 +1,5 @@
 import 'dart:async' show unawaited;
-import 'core/android_links.dart';
+import 'core/opened_links.dart';
 import 'core/pen_buttons.dart';
 import 'l10n/l10n.dart';
 import 'l10n/labels.dart' show writeProblemIn;
@@ -189,8 +189,8 @@ class _OpenoteBootState extends State<OpenoteBoot> {
       // Every LATER double-click arrives here, as a request file the new
       // process left behind before exiting. See core/single_instance.dart.
       _instance?.listen(app.openNotebookFile);
-      // On Android a tapped `openote://join` link arrives as an intent.
-      unawaited(AndroidLinks.start(app.openNotebookFile));
+      // On Android and macOS an opened `openote://join` link is not an argument.
+      unawaited(OpenedLinks.start(app.openNotebookFile));
       // Persist before the process goes away. Autosave is debounced, so without
       // this the last edits before a window close were silently lost — and the
       // SQLite handles never got a clean close (no WAL checkpoint).

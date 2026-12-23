@@ -7799,7 +7799,7 @@ class LEs extends L {
 
   @override
   String get serverArchiveBody =>
-      'Un archivo bloqueado con los cuadernos, archivos y personas de todos. Sirve para configurar un servidor nuevo, aquí o en Cloudflare. Solo ayuda si lo guardas antes de perder este servidor, así que guarda uno nuevo de vez en cuando.';
+      'Un archivo bloqueado con todo lo de este servidor, para configurar uno nuevo. Guarda uno de vez en cuando, antes de necesitarlo.';
 
   @override
   String get serverArchiveSave => 'Guardar un archivo';
@@ -7978,7 +7978,11 @@ class LEs extends L {
 
   @override
   String get serverArchiveAutoBody =>
-      'O guarda una copia en una carpeta de este dispositivo, una al día más o menos mientras Openote esté abierto. Elige una carpeta que Google Drive, OneDrive o SharePoint mantenga sincronizada y las copias quedarán también fuera de este dispositivo. Cada copia está bloqueada, así que quien aloja la carpeta no lee nada.';
+      'O guarda una copia en una carpeta de este dispositivo, más o menos una al día mientras Openote esté abierto.';
+
+  @override
+  String get serverArchiveAutoTip =>
+      'Si Google Drive, OneDrive o SharePoint sincroniza la carpeta, las copias quedan también fuera de este dispositivo';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -8009,7 +8013,17 @@ class LEs extends L {
 
   @override
   String get serverOffsiteBody =>
-      'El servidor también puede guardar cada día una copia bloqueada de sí mismo en otro lugar: un almacén compatible con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una carpeta WebDAV (Nextcloud y otros). El lugar no lee nada. Cada copia es una carpeta de páginas numeradas; para restaurarla, elige todas sus páginas al configurar un servidor nuevo.';
+      'O haz que el servidor envíe cada día una copia a otro lugar.';
+
+  @override
+  String get serverOffsiteHow =>
+      'Cada copia está bloqueada. Para restaurarla, elige todas sus páginas numeradas al configurar un servidor nuevo.';
+
+  @override
+  String get serverOffsiteS3Hint => 'Amazon S3, Cloudflare R2, Backblaze B2';
+
+  @override
+  String get serverOffsiteDavHint => 'Nextcloud y otros';
 
   @override
   String get serverOffsiteButton => 'Copiar a otro lugar';
@@ -8847,6 +8861,100 @@ class LEs extends L {
   String get iconStar => 'Estrella';
 
   @override
+  String get serverWhereDockerHint => 'En un dispositivo tuyo. Gratis';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing =>
+      'Docker ejecuta el servidor. Instálalo y ábrelo. Esta pantalla sigue sola.';
+
+  @override
+  String get dkLooking => 'Buscando Docker.';
+
+  @override
+  String get dkStarting =>
+      'Openote está abriendo Docker. El primer inicio puede tardar un minuto.';
+
+  @override
+  String get dkLookingLine => 'Buscando Docker';
+
+  @override
+  String get dkFoundLine => 'Docker encontrado';
+
+  @override
+  String get dkRunningLine => 'Docker en marcha';
+
+  @override
+  String get dkGet => 'Obtener Docker';
+
+  @override
+  String get dkPickAddress => 'Elige una dirección';
+
+  @override
+  String get dkAddressName => 'Nombre';
+
+  @override
+  String get dkAddressZone => 'Dirección web';
+
+  @override
+  String get dkNoZones =>
+      'Esta cuenta aún no tiene una dirección web. Añade una en Cloudflare y pega el token de nuevo.';
+
+  @override
+  String get dkKeyNote => 'Se usa una vez. No se guarda en este dispositivo.';
+
+  @override
+  String get dkStepDocker => 'Docker en marcha';
+
+  @override
+  String get dkStepDownload => 'Servidor descargado';
+
+  @override
+  String get dkStepServer => 'Servidor iniciado';
+
+  @override
+  String get dkStepTunnel => 'Dirección creada';
+
+  @override
+  String get dkStepReady => 'Probado desde fuera';
+
+  @override
+  String get dkErrPull =>
+      'Docker no pudo descargar el servidor. Comprueba que este dispositivo tenga conexión.';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name ya lo usa otra cosa. No se cambió nada.';
+  }
+
+  @override
+  String get dkErrNotReady =>
+      'El servidor no respondió desde fuera. Inténtalo de nuevo en un minuto.';
+
+  @override
+  String get dkErrFiles =>
+      'Openote no pudo guardar el servidor en este dispositivo.';
+
+  @override
+  String get dkErrOff => 'Docker se detuvo. Ábrelo e inténtalo de nuevo.';
+
+  @override
+  String get dkErrRun => 'Docker no pudo iniciar el servidor.';
+
+  @override
+  String get dkChangeAddress => 'Cambiar dirección';
+
+  @override
+  String get dkDeviceOn =>
+      'Los demás solo pueden llegar a él mientras este dispositivo esté encendido.';
+
+  @override
+  String get dkErrNoRights =>
+      'Ese token no puede crear la dirección. Crea uno nuevo con Abrir Cloudflare, que marca lo necesario.';
+
+  @override
   String get insertFlowchart => 'Diagrama de flujo';
 
   @override
@@ -8948,4 +9056,7 @@ class LEs extends L {
 
   @override
   String get serverUnblockedJoin => 'Unirse desbloqueado';
+
+  @override
+  String get serverFinishTitle => 'Terminar un servidor';
 }

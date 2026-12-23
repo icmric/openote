@@ -387,6 +387,10 @@ Boxes byte-for-byte identical and at the exact same position are one bug: the fi
 
 **Tests.** `core/test/let-go.test.ts`. With each guard removed in turn (unseen edits, whose file, taking back, sending again during removal), a test fails.
 
+# Fewer words in the Server updates window (branch `claude/shorter-server-window`)
+
+The window explained copies kept elsewhere in full paragraphs (owner's rule: as few words as possible, how-to in tooltips). The window now says one line for each kind of copy. Which services fit moved to the choice in Copy to another place, the sync-folder advice to the button's tooltip, and how to restore to that window. Screenshot: `server-go-back` in `ui_screenshots_test`.
+
 # Moving a notebook with a file too big for the server, and renames (branch `claude/server-move-and-rename`)
 
 **Move.** One file over the server's largest size refused the whole move. Now the notebook moves, that file stays on this device (`held`, as when syncing), and the message names its page. A server without enough room still refuses the move, so it is never half there.
