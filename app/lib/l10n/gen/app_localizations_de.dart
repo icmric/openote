@@ -1905,6 +1905,29 @@ class LDe extends L {
       'Wähle einfache Wörter aus oder klicke in einen Link, um ihn zu bearbeiten.';
 
   @override
+  String fileLinkTitle(String name) {
+    return '„$name“ öffnen?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'Aus $folder auf diesem Gerät';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '„$name“ ist nicht auf diesem Gerät.';
+  }
+
+  @override
+  String get fileLinkRuns =>
+      'Links können keine Programme oder Skripte öffnen.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Wähle etwas auf diesem Gerät, nicht in einem Netzwerk.';
+
+  @override
   String get alertsTitle => 'Terminhinweise';
 
   @override

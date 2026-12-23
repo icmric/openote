@@ -1897,6 +1897,29 @@ class LEs extends L {
       'Selecciona palabras sin formato o haz clic dentro de un enlace para editarlo.';
 
   @override
+  String fileLinkTitle(String name) {
+    return '¿Abrir «$name»?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'Desde $folder en este dispositivo';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '«$name» no está en este dispositivo.';
+  }
+
+  @override
+  String get fileLinkRuns =>
+      'Los enlaces no pueden abrir programas ni scripts.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Elige algo de este dispositivo, no de una red.';
+
+  @override
   String get alertsTitle => 'Avisos de eventos';
 
   @override

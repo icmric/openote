@@ -1813,6 +1813,27 @@ class LZh extends L {
   String get linkNested => '请选择无格式的文字，或点进链接里编辑它。';
 
   @override
+  String fileLinkTitle(String name) {
+    return '打开“$name”？';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return '位于此设备的 $folder';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '此设备上没有“$name”。';
+  }
+
+  @override
+  String get fileLinkRuns => '链接不能打开程序或脚本。';
+
+  @override
+  String get fileLinkNetwork => '请选择此设备上的内容，而不是网络上的。';
+
+  @override
   String get alertsTitle => '事件提醒';
 
   @override

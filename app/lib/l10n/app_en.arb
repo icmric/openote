@@ -2589,6 +2589,16 @@
   "@linkNested": {
     "description": "Why a link could not be made: the words are already formatted or a link."
   },
+  "fileLinkTitle": "Open “{name}”?",
+  "@fileLinkTitle": {"description": "Title of the question asked when a link to a file or folder on this device is clicked.", "placeholders": {"name": {"type": "String"}}},
+  "fileLinkFrom": "From {folder} on this device",
+  "@fileLinkFrom": {"description": "Under the question: the folder the linked file is in.", "placeholders": {"folder": {"type": "String"}}},
+  "fileLinkMissing": "“{name}” isn’t on this device.",
+  "@fileLinkMissing": {"description": "Notice when a link to a file is clicked and the file is not there.", "placeholders": {"name": {"type": "String"}}},
+  "fileLinkRuns": "Links can’t open programs or scripts.",
+  "@fileLinkRuns": {"description": "Said when a link to a program or script is chosen or clicked."},
+  "fileLinkNetwork": "Choose something on this device, not on a network.",
+  "@fileLinkNetwork": {"description": "Said in the link dialog when the file chosen is on a network share, which links cannot open."},
   "alertsTitle": "Event alerts",
   "@alertsTitle": {
     "description": "Alerts before calendar events: the menu item and the window’s title."

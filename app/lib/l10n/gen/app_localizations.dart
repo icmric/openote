@@ -3143,6 +3143,36 @@ abstract class L {
   /// **'Select plain words, or click inside a link to edit it.'**
   String get linkNested;
 
+  /// Title of the question asked when a link to a file or folder on this device is clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “{name}”?'**
+  String fileLinkTitle(String name);
+
+  /// Under the question: the folder the linked file is in.
+  ///
+  /// In en, this message translates to:
+  /// **'From {folder} on this device'**
+  String fileLinkFrom(String folder);
+
+  /// Notice when a link to a file is clicked and the file is not there.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” isn’t on this device.'**
+  String fileLinkMissing(String name);
+
+  /// Said when a link to a program or script is chosen or clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Links can’t open programs or scripts.'**
+  String get fileLinkRuns;
+
+  /// Said in the link dialog when the file chosen is on a network share, which links cannot open.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose something on this device, not on a network.'**
+  String get fileLinkNetwork;
+
   /// Alerts before calendar events: the menu item and the window’s title.
   ///
   /// In en, this message translates to:

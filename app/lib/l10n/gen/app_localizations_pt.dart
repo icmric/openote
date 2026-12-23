@@ -1895,6 +1895,28 @@ class LPt extends L {
       'Selecione palavras sem formatação ou clique dentro de um link para editá-lo.';
 
   @override
+  String fileLinkTitle(String name) {
+    return 'Abrir “$name”?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'De $folder neste dispositivo';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '“$name” não está neste dispositivo.';
+  }
+
+  @override
+  String get fileLinkRuns => 'Os links não podem abrir programas nem scripts.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Escolha algo neste dispositivo, não em uma rede.';
+
+  @override
   String get alertsTitle => 'Alertas de eventos';
 
   @override

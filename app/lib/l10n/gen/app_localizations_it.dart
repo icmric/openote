@@ -1901,6 +1901,28 @@ class LIt extends L {
       'Seleziona parole senza formattazione o fai clic in un link per modificarlo.';
 
   @override
+  String fileLinkTitle(String name) {
+    return 'Aprire “$name”?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'Da $folder su questo dispositivo';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '“$name” non è su questo dispositivo.';
+  }
+
+  @override
+  String get fileLinkRuns => 'I link non possono aprire programmi o script.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Scegli qualcosa su questo dispositivo, non su una rete.';
+
+  @override
   String get alertsTitle => 'Avvisi degli eventi';
 
   @override

@@ -2678,12 +2678,13 @@ LinkSite linkSiteAt(String text, TextSelection sel) {
 /// `_link` reads `[^)\s]+`, so a close bracket or a space inside an address
 /// would end the match early and leave the tail of somebody's URL sitting in
 /// their sentence as text. Both are legal in a real URL — Wikipedia is full of
-/// the first — so they are percent-encoded rather than refused. Everything
+/// the first — so they are percent-encoded rather than refused, and so is a `%`
+/// that is not already the start of an encoded character. Everything
 /// else is left exactly as typed: an address that has been "helpfully"
 /// rewritten is the kind of thing that fails months later.
 String encodeLinkTarget(String url) => url
     .trim()
-    .replaceAll('%', '%25')
+    .replaceAll(RegExp(r'%(?![0-9A-Fa-f]{2})'), '%25')
     .replaceAll(' ', '%20')
     .replaceAll('\t', '%09')
     .replaceAll('(', '%28')

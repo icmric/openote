@@ -1887,6 +1887,28 @@ class LEn extends L {
       'Select plain words, or click inside a link to edit it.';
 
   @override
+  String fileLinkTitle(String name) {
+    return 'Open “$name”?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'From $folder on this device';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '“$name” isn’t on this device.';
+  }
+
+  @override
+  String get fileLinkRuns => 'Links can’t open programs or scripts.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Choose something on this device, not on a network.';
+
+  @override
   String get alertsTitle => 'Event alerts';
 
   @override

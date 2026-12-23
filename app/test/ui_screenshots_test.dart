@@ -30,11 +30,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:path/path.dart' as p;
+import 'package:openote/core/file_link.dart';
 import 'package:openote/editor/code_language_picker.dart';
 import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/core/secret_store.dart';
+import 'package:openote/ui/file_link_dialog.dart';
+import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
 import 'package:openote/ui/onenote_cloud_dialog.dart';
 import 'package:openote/ui/merge_dialog.dart';
@@ -1511,6 +1515,20 @@ void main() {
               'state': {'phase': 'idle'},
               'canInstall': null,
             }))),
+    // A link to a file on this device: making one, and the question a click
+    // asks (issue #117).
+    for (final (name, open) in <(String, void Function(BuildContext))>[
+      ('link', (c) => showLinkDialog(c, label: 'slides')),
+      ('link-file', (c) => showLinkDialog(c,
+          label: 'slides', target: 'file:///home/sam/Uni/Slides/week1.pdf')),
+      ('link-file-open', (c) => openFileLink(
+          c, Uri.file(p.absolute('pubspec.yaml')).toString())),
+    ])
+      name: (t, app, c) async {
+        FileLink.debugSupported = true;
+        addTearDown(() => FileLink.debugSupported = null);
+        open(c);
+      },
     // Cloudflare's server: its history to go back to, and the copy elsewhere.
     'server-go-back': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,

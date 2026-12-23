@@ -1480,7 +1480,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Card** | One item on a board. Nothing else is called a card | |
 | **Flashcard** | A question and an answer to study | card |
 | **Window** | A live view of part of another page | page window, portal |
-| **Link** | Clickable words that open a page or web address | |
+| **Link** | Clickable words that open a page, a web address, or a file or folder on this device | |
 | **Drawing** | Pen and highlighter strokes. **Handwriting** only when it is words. **Ink** only as a colour | ink |
 | **PDF** | The heading and item that brings a PDF in | PDF slides |
 | **PDF printout** | A PDF's pages shown on the page | slides |

@@ -12,10 +12,33 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
+import 'package:path/path.dart' as p;
 
 bool platformFileExists(String path) => File(path).existsSync();
 
 bool platformDirectoryExists(String path) => Directory(path).existsSync();
+
+String? platformResolve(String path) {
+  try {
+    final type = FileSystemEntity.typeSync(path);
+    if (type == FileSystemEntityType.notFound) return null;
+    return type == FileSystemEntityType.directory
+        ? Directory(path).resolveSymbolicLinksSync()
+        : File(path).resolveSymbolicLinksSync();
+  } catch (_) {
+    return null; // no permission, or it went away
+  }
+}
+
+bool platformUntypedProgram(String path) {
+  if (Platform.isWindows || p.extension(path).isNotEmpty) return false;
+  try {
+    final s = FileStat.statSync(path);
+    return s.type == FileSystemEntityType.file && s.mode & 0x49 != 0; // 0111
+  } catch (_) {
+    return true; // cannot tell, so it is not opened
+  }
+}
 
 Future<bool> platformHandOff(String target) async {
   try {

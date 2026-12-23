@@ -1904,6 +1904,29 @@ class LFr extends L {
       'Sélectionnez des mots sans mise en forme, ou cliquez dans un lien pour le modifier.';
 
   @override
+  String fileLinkTitle(String name) {
+    return 'Ouvrir « $name » ?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'Depuis $folder sur cet appareil';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '« $name » n’est pas sur cet appareil.';
+  }
+
+  @override
+  String get fileLinkRuns =>
+      'Les liens ne peuvent pas ouvrir de programmes ni de scripts.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Choisissez un élément de cet appareil, pas d’un réseau.';
+
+  @override
   String get alertsTitle => 'Alertes d’événements';
 
   @override
