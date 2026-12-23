@@ -23013,6 +23013,8 @@ var en = {
   signinFailed: "Sign-in did not work. Go back to Openote and try again.",
   signinConfirmTitle: "Let this device sign in?",
   signinConfirmIn: "{device} is asking to sign in with {email}.",
+  signinAskedAt: "Asked at {time} UTC.",
+  signinLabelNote: "It calls itself \u201C{label}\u201D. That name comes from the device, not from this server.",
   signinConfirmLinkTitle: "Link this account?",
   signinConfirmLink: "Link {email} to {name}, so you can sign in with it on other devices.",
   signinConfirmHint: "Only continue if you started this yourself, on that device.",
@@ -23083,6 +23085,8 @@ var de = {
   signinFailed: "Die Anmeldung hat nicht geklappt. Geh zur\xFCck zu Openote und versuche es noch einmal.",
   signinConfirmTitle: "Dieses Ger\xE4t anmelden?",
   signinConfirmIn: "{device} m\xF6chte sich mit {email} anmelden.",
+  signinAskedAt: "Angefragt um {time} UTC.",
+  signinLabelNote: "Es nennt sich \u201E{label}\u201C. Dieser Name stammt vom Ger\xE4t, nicht von diesem Server.",
   signinConfirmLinkTitle: "Dieses Konto verkn\xFCpfen?",
   signinConfirmLink: "{email} mit {name} verkn\xFCpfen, damit du dich damit auf anderen Ger\xE4ten anmelden kannst.",
   signinConfirmHint: "Fahre nur fort, wenn du das selbst auf diesem Ger\xE4t gestartet hast.",
@@ -23153,6 +23157,8 @@ var es = {
   signinFailed: "No se pudo iniciar sesi\xF3n. Vuelve a Openote e int\xE9ntalo de nuevo.",
   signinConfirmTitle: "\xBFDejar que este dispositivo inicie sesi\xF3n?",
   signinConfirmIn: "{device} quiere iniciar sesi\xF3n con {email}.",
+  signinAskedAt: "Solicitado a las {time} UTC.",
+  signinLabelNote: "Se llama a s\xED mismo \xAB{label}\xBB. Ese nombre viene del dispositivo, no de este servidor.",
   signinConfirmLinkTitle: "\xBFVincular esta cuenta?",
   signinConfirmLink: "Vincular {email} con {name}, para que puedas iniciar sesi\xF3n con ella en otros dispositivos.",
   signinConfirmHint: "Contin\xFAa solo si lo iniciaste t\xFA, en ese dispositivo.",
@@ -23223,6 +23229,8 @@ var fr = {
   signinFailed: "La connexion a \xE9chou\xE9. Retournez dans Openote et r\xE9essayez.",
   signinConfirmTitle: "Autoriser cet appareil \xE0 se connecter ?",
   signinConfirmIn: "{device} demande \xE0 se connecter avec {email}.",
+  signinAskedAt: "Demand\xE9 \xE0 {time} UTC.",
+  signinLabelNote: "Il se nomme \xAB {label} \xBB. Ce nom vient de l\u2019appareil, pas de ce serveur.",
   signinConfirmLinkTitle: "Lier ce compte ?",
   signinConfirmLink: "Lier {email} \xE0 {name}, pour vous connecter avec sur d\u2019autres appareils.",
   signinConfirmHint: "Continuez seulement si vous l\u2019avez lanc\xE9 vous-m\xEAme, sur cet appareil.",
@@ -23293,6 +23301,8 @@ var it = {
   signinFailed: "L\u2019accesso non \xE8 riuscito. Torna a Openote e riprova.",
   signinConfirmTitle: "Far accedere questo dispositivo?",
   signinConfirmIn: "{device} chiede di accedere con {email}.",
+  signinAskedAt: "Richiesto alle {time} UTC.",
+  signinLabelNote: "Si chiama \xAB{label}\xBB. Quel nome viene dal dispositivo, non da questo server.",
   signinConfirmLinkTitle: "Collegare questo account?",
   signinConfirmLink: "Collega {email} a {name}, per accedere con esso su altri dispositivi.",
   signinConfirmHint: "Continua solo se l\u2019hai avviato tu, su quel dispositivo.",
@@ -23363,6 +23373,8 @@ var pt = {
   signinFailed: "O in\xEDcio de sess\xE3o n\xE3o funcionou. Volte ao Openote e tente de novo.",
   signinConfirmTitle: "Deixar este dispositivo iniciar sess\xE3o?",
   signinConfirmIn: "{device} quer iniciar sess\xE3o com {email}.",
+  signinAskedAt: "Pedido \xE0s {time} UTC.",
+  signinLabelNote: "Chama-se a si pr\xF3prio \xAB{label}\xBB. Esse nome vem do dispositivo, n\xE3o deste servidor.",
   signinConfirmLinkTitle: "Ligar esta conta?",
   signinConfirmLink: "Ligar {email} a {name}, para iniciar sess\xE3o com ela noutros dispositivos.",
   signinConfirmHint: "Continue s\xF3 se foi voc\xEA a iniciar isto, nesse dispositivo.",
@@ -23433,6 +23445,8 @@ var zh = {
   signinFailed: "\u767B\u5F55\u6CA1\u6709\u6210\u529F\u3002\u8BF7\u56DE\u5230 Openote \u518D\u8BD5\u4E00\u6B21\u3002",
   signinConfirmTitle: "\u5141\u8BB8\u6B64\u8BBE\u5907\u767B\u5F55\u5417\uFF1F",
   signinConfirmIn: "{device} \u8BF7\u6C42\u4F7F\u7528 {email} \u767B\u5F55\u3002",
+  signinAskedAt: "\u8BF7\u6C42\u65F6\u95F4 {time} UTC\u3002",
+  signinLabelNote: "\u5B83\u81EA\u79F0\u201C{label}\u201D\u3002\u8FD9\u4E2A\u540D\u79F0\u6765\u81EA\u8BBE\u5907\uFF0C\u800C\u4E0D\u662F\u6B64\u670D\u52A1\u5668\u3002",
   signinConfirmLinkTitle: "\u5173\u8054\u6B64\u8D26\u6237\u5417\uFF1F",
   signinConfirmLink: "\u5C06 {email} \u5173\u8054\u5230 {name}\uFF0C\u8FD9\u6837\u4F60\u53EF\u4EE5\u5728\u5176\u4ED6\u8BBE\u5907\u4E0A\u7528\u5B83\u767B\u5F55\u3002",
   signinConfirmHint: "\u53EA\u6709\u5728\u4F60\u81EA\u5DF1\u5728\u8BE5\u8BBE\u5907\u4E0A\u53D1\u8D77\u65F6\u624D\u7EE7\u7EED\u3002",
@@ -23709,11 +23723,12 @@ function signinConfirm(a, req, p) {
   const { w, lang } = wordsOf(a, req);
   const org = a.org().name || "Openote";
   const ask2 = p.purpose === "in" ? w.signinConfirmIn.replace("{device}", p.device).replace("{email}", p.email) : w.signinConfirmLink.replace("{email}", p.email).replace("{name}", p.name);
+  const facts = [p.at !== void 0 ? w.signinAskedAt.replace("{time}", new Date(p.at).toISOString().slice(11, 16)) : "", p.label ? w.signinLabelNote.replace("{label}", p.label) : ""].filter(Boolean).join(" ");
   return page(
     lang,
     org,
     org,
-    `<h1>${esc(p.purpose === "in" ? w.signinConfirmTitle : w.signinConfirmLinkTitle)}</h1><p class="lead">${esc(ask2)}</p><p class="hint">${esc(w.signinConfirmHint)}</p>
+    `<h1>${esc(p.purpose === "in" ? w.signinConfirmTitle : w.signinConfirmLinkTitle)}</h1><p class="lead">${esc(ask2)}</p>${p.purpose === "in" && facts ? `<p class="hint">${esc(facts)}</p>` : ""}<p class="hint">${esc(w.signinConfirmHint)}</p>
 <form method="post" action="/auth/confirm"><input type="hidden" name="state" value="${esc(p.state)}"><div class="stack"><button type="submit" name="choice" value="allow">${esc(w.signinAllow)}</button><button type="submit" name="choice" value="cancel" class="outlined">${esc(w.signinCancel)}</button></div></form>`,
     200,
     true
@@ -23845,9 +23860,13 @@ async function callback(a, req, call) {
     return fail_(e instanceof OidcError ? e.reason : "provider");
   }
   a.env.sql.run(Q.attemptVerified, JSON.stringify(claims), attempt.id);
-  return signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one(Q.personGet, attempt.person_id)?.name ?? "" : "" });
+  return signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), at: Number(attempt.created_at), label: ownName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one(Q.personGet, attempt.person_id)?.name ?? "" : "" });
 }
-var deviceName = (at) => at.label || { windows: "A Windows device", macos: "A Mac", linux: "A Linux device", android: "An Android device", ios: "An iPhone or iPad", web: "A browser" }[at.platform] || "A device";
+var ownName = (at) => {
+  const t = (at.label ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+  return t || null;
+};
+var deviceName = (at) => ({ windows: "A Windows device", macos: "A Mac", linux: "A Linux device", android: "An Android device", ios: "An iPhone or iPad", web: "A browser" })[at.platform] || "A device";
 async function confirm2(a, req, call) {
   a.rate("signin-callback", call.ip, "hit", 600);
   const f = await formOrJson(req, call);
@@ -28534,11 +28553,21 @@ function listBackups(data) {
   }
 }
 function isEncrypted(dir) {
+  if (fs7.existsSync(path6.join(dir, "key.json"))) return true;
   try {
     return JSON.parse(fs7.readFileSync(path6.join(dir, "backup.json"), "utf8")).encrypted === true;
   } catch {
     return false;
   }
+}
+var NotLocked = class extends Error {
+};
+function expectLocked(data, dir, key, allowUnlocked) {
+  const locked = isEncrypted(dir);
+  if (locked) return true;
+  if (allowUnlocked && !key) return false;
+  if (key || readKeyFile(data)) throw new NotLocked("This backup is not locked, but this server locks its backups. It was changed, or made before backups were locked, so it is not restored.");
+  return false;
 }
 function sqliteFiles(dir) {
   const out4 = [];
@@ -28588,6 +28617,8 @@ function checkBackup(data, name) {
       const k = readKeyFile(data);
       if (!k) throw new Error("This server no longer holds the data key for a locked backup.");
       dk = Buffer.from(k.dk, "base64");
+    } else if (readKeyFile(data)) {
+      throw new NotLocked("This backup is not locked, but this server locks its backups.");
     }
     fs7.mkdirSync(tmp, { recursive: true, mode: 448 });
     const databases = [...sqliteFiles(path6.join(dir, "org")), ...sqliteFiles(path6.join(dir, "notebooks")), ...fs7.existsSync(path6.join(dir, "alarms.sqlite")) ? [path6.join(dir, "alarms.sqlite")] : []];
@@ -28796,15 +28827,15 @@ function backupDir(data, name) {
   if (NAME2.test(path6.basename(dir))) return dir;
   throw new Error(`"${name}" is not a backup (they look like nightly-20261222-020000).`);
 }
-function restore(data, name, key, now3 = Date.now()) {
-  return swapIn(data, stageRestore(data, name, key, now3), now3);
+function restore(data, name, key, now3 = Date.now(), allowUnlocked = false) {
+  return swapIn(data, stageRestore(data, name, key, now3, allowUnlocked), now3);
 }
-function stageRestore(data, name, key, now3) {
+function stageRestore(data, name, key, now3, allowUnlocked = false) {
   const from = backupDir(data, name);
   if (!fs7.existsSync(path6.join(from, "backup.json"))) throw new Error(`There is no complete backup at ${from}.`);
   let dk = null;
   let lock = null;
-  if (isEncrypted(from)) {
+  if (expectLocked(data, from, key, allowUnlocked)) {
     if (!key) throw new WrongKey("This backup is locked. Give its backup key.");
     lock = JSON.parse(fs7.readFileSync(path6.join(from, "key.json"), "utf8"));
     dk = openDataKey(key, lock);
@@ -29097,11 +29128,12 @@ function backupCommand(args, env) {
     const name = args[1];
     if (!name) {
       const all = listBackups(data);
-      say(all.length ? "Backups, newest first:\n  " + all.join("\n  ") + "\nStop the server, then run: restore <name> [backup key]. For a backup copied from another machine, give the path of its folder." : "There are no backups yet.");
+      say(all.length ? "Backups, newest first:\n  " + all.join("\n  ") + "\nStop the server, then run: restore <name> [backup key] [--allow-unlocked, for a backup made before backups were locked]. For a backup copied from another machine, give the path of its folder." : "There are no backups yet.");
       process.exit(0);
     }
     try {
-      const r = restore(data, name, args[2] ?? env.OPENOTE_BACKUP_KEY);
+      const allow = args.includes("--allow-unlocked");
+      const r = restore(data, name, args.slice(2).find((a) => a !== "--allow-unlocked") ?? env.OPENOTE_BACKUP_KEY, Date.now(), allow);
       say(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
       process.exit(0);
     } catch (e) {
