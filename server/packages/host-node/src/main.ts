@@ -8,7 +8,7 @@
 //   OPENOTE_PROCESSES           how many processes, default one per core
 //   OPENOTE_MAX_OPEN_NOTEBOOKS  notebooks held open at once, default from memory
 //   OPENOTE_DURABILITY          "full" (default) waits for the disk on every commit; "normal" is faster on a slow disk
-//   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default true
+//   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default false
 //   OPENOTE_TIME_ZONE (or TZ)   the server's time zone, offered at setup
 //   OPENOTE_SELF_UPDATE         "off" runs without the supervisor, so the server never updates itself
 //
@@ -60,7 +60,7 @@ export function settingsFrom(env: Record<string, string | undefined>): Settings 
   if (address.protocol !== 'https:' && address.protocol !== 'http:') throw new SettingError('OPENOTE_ADDRESS must start with https://.');
   if (address.pathname !== '/' || address.search || address.hash) throw new SettingError('OPENOTE_ADDRESS must be only the address, with nothing after the name.');
   if (env.OPENOTE_DURABILITY && !['full', 'normal'].includes(env.OPENOTE_DURABILITY.toLowerCase())) throw new SettingError('OPENOTE_DURABILITY must be full or normal.');
-  const trust = (env.OPENOTE_TRUST_PROXY ?? 'true').toLowerCase();
+  const trust = (env.OPENOTE_TRUST_PROXY ?? 'false').toLowerCase();
   if (!['true', 'false', '1', '0', 'yes', 'no'].includes(trust)) throw new SettingError('OPENOTE_TRUST_PROXY must be true or false.');
   const timeZone = env.OPENOTE_TIME_ZONE || env.TZ || undefined;
   if (timeZone) {

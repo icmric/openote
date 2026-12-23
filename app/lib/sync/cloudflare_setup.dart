@@ -235,6 +235,96 @@ class CloudflareApi {
       _call('POST', '/accounts/$account/workers/scripts/$name/subdomain',
           json: {'enabled': true, 'previews_enabled': false});
 
+  /// The web addresses (zones) in the account, by name, for a server's own
+  /// address through a tunnel. Needs the key's Zone read permission.
+  Future<List<({String id, String name})>> zones(String account) async {
+    final r = await _call('GET', '/zones?account.id=$account&per_page=50');
+    if (r is! List) throw CloudflareProblem('bad_answer');
+    return [
+      for (final z in r)
+        if (z is Map &&
+            z['id'] is String &&
+            z['name'] is String &&
+            z['status'] == 'active')
+          (id: z['id'] as String, name: z['name'] as String)
+    ]..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  /// Throws `no_rights` when the key cannot make tunnels or read the web
+  /// address's records: said when the key is pasted, not halfway through.
+  /// Changes nothing.
+  Future<void> checkTunnelRights(String account, String zone) async {
+    await tunnelId(account, 'openote-rights-check');
+    final r = await _call('GET', '/zones/$zone/dns_records?per_page=1');
+    if (r is! List) throw CloudflareProblem('bad_answer');
+  }
+
+  /// The tunnel called [name] (not deleted), or null.
+  Future<String?> tunnelId(String account, String name) async {
+    final r = await _call('GET',
+        '/accounts/$account/cfd_tunnel?name=${Uri.encodeQueryComponent(name)}&is_deleted=false');
+    if (r is! List) throw CloudflareProblem('bad_answer');
+    for (final t in r) {
+      if (t is Map && t['name'] == name && t['id'] is String) {
+        return t['id'] as String;
+      }
+    }
+    return null;
+  }
+
+  /// Makes a tunnel that is managed from here (its settings are kept by
+  /// Cloudflare, so the running program needs only its token).
+  Future<String> makeTunnel(String account, String name) async {
+    final r = await _call('POST', '/accounts/$account/cfd_tunnel',
+        json: {'name': name, 'config_src': 'cloudflare'});
+    final id = r is Map ? r['id'] : null;
+    if (id is! String) throw CloudflareProblem('bad_answer');
+    return id;
+  }
+
+  /// The token the tunnel program runs with.
+  Future<String> tunnelToken(String account, String id) async {
+    final r = await _call('GET', '/accounts/$account/cfd_tunnel/$id/token');
+    if (r is! String || r.isEmpty) throw CloudflareProblem('bad_answer');
+    return r;
+  }
+
+  /// Sends [hostname] through the tunnel to [service] (the server's own
+  /// address inside Docker); anything else asked of the tunnel gets a 404.
+  Future<void> tunnelRoute(
+          String account, String id, String hostname, String service) =>
+      _call('PUT', '/accounts/$account/cfd_tunnel/$id/configurations', json: {
+        'config': {
+          'ingress': [
+            {'hostname': hostname, 'service': service},
+            {'service': 'http_status:404'},
+          ]
+        }
+      });
+
+  /// Points [hostname] at the tunnel. An address that already exists and goes
+  /// elsewhere is never changed: that is `taken`.
+  Future<void> tunnelAddress(String zone, String hostname, String id) async {
+    final want = '$id.cfargotunnel.com';
+    final have = await _call('GET',
+        '/zones/$zone/dns_records?name=${Uri.encodeQueryComponent(hostname)}');
+    if (have is! List) throw CloudflareProblem('bad_answer');
+    if (have.isNotEmpty) {
+      final r = have.first;
+      if (have.length == 1 && r is Map && r['content'] == want) return;
+      throw CloudflareProblem('taken');
+    }
+    await _call('POST', '/zones/$zone/dns_records', json: {
+      // stays-english: a DNS record type
+      'type': 'CNAME',
+      'name': hostname,
+      'content': want,
+      'proxied': true,
+      // stays-english: the note kept with the address in the person's Cloudflare account
+      'comment': 'Openote server',
+    });
+  }
+
   /// What `/.well-known/openote` at [origin] says, or null when it does not
   /// answer yet.
   Future<Map?> discover(String origin) async {
@@ -307,6 +397,28 @@ Uri cloudflareKeyLink() => Uri.parse('https://dash.cloudflare.com/').replace(
         'permissionGroupKeys': jsonEncode([
           // stays-english: Cloudflare's permission key
           {'key': 'workers_scripts', 'type': 'edit'},
+          // stays-english: Cloudflare's permission key
+          {'key': 'account_settings', 'type': 'read'},
+        ]),
+        // stays-english: the key's name in the person's Cloudflare account
+        'name': 'Openote server',
+      },
+    );
+
+/// The same, for a server on Docker reached through a Cloudflare tunnel: the
+/// permissions to make the tunnel and its web address instead of a Worker.
+Uri cloudflareTunnelKeyLink() =>
+    Uri.parse('https://dash.cloudflare.com/').replace(
+      queryParameters: {
+        // stays-english: the dashboard's own path and permission names
+        'to': '/:account/api-tokens',
+        'permissionGroupKeys': jsonEncode([
+          // stays-english: Cloudflare's permission key
+          {'key': 'argotunnel', 'type': 'edit'},
+          // stays-english: Cloudflare's permission key
+          {'key': 'dns', 'type': 'edit'},
+          // stays-english: Cloudflare's permission key
+          {'key': 'zone', 'type': 'read'},
           // stays-english: Cloudflare's permission key
           {'key': 'account_settings', 'type': 'read'},
         ]),

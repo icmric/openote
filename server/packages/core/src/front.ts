@@ -18,7 +18,10 @@ export function mayStart(kind: ActorKind, req: Request): boolean {
 }
 
 /** What a host answers for a notebook that was never made: what the notebook answers a stranger. */
-export function notStarted(): Response {
+export function notStarted(req?: Request): Response {
+  // A real notebook asks a caller with no token for one before anything else, so this does too: an id
+  // that exists and one that does not look the same from outside.
+  if (req && !req.headers.get('Authorization')?.startsWith('Bearer ') && !/\/(live|_[a-z]+)$/.test(new URL(req.url).pathname)) return errorResponse(new ApiError('unauthorised', 'no token'));
   return errorResponse(new ApiError('not_found'));
 }
 

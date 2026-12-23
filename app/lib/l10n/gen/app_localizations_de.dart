@@ -8885,6 +8885,103 @@ class LDe extends L {
   String get iconStar => 'Stern';
 
   @override
+  String get serverWhereDockerHint =>
+      'Auf einem Gerät, das dir gehört. Kostenlos';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing =>
+      'Docker führt den Server aus. Installiere und öffne es. Dieser Bildschirm macht von selbst weiter.';
+
+  @override
+  String get dkLooking => 'Suche nach Docker.';
+
+  @override
+  String get dkStarting =>
+      'Openote öffnet Docker. Der erste Start kann eine Minute dauern.';
+
+  @override
+  String get dkLookingLine => 'Suche nach Docker';
+
+  @override
+  String get dkFoundLine => 'Docker gefunden';
+
+  @override
+  String get dkRunningLine => 'Docker läuft';
+
+  @override
+  String get dkGet => 'Docker holen';
+
+  @override
+  String get dkPickAddress => 'Adresse wählen';
+
+  @override
+  String get dkAddressName => 'Name';
+
+  @override
+  String get dkAddressZone => 'Webadresse';
+
+  @override
+  String get dkNoZones =>
+      'Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu und füge das Token dann erneut ein.';
+
+  @override
+  String get dkKeyNote =>
+      'Wird einmal verwendet. Nicht auf diesem Gerät gespeichert.';
+
+  @override
+  String get dkStepDocker => 'Docker läuft';
+
+  @override
+  String get dkStepDownload => 'Server heruntergeladen';
+
+  @override
+  String get dkStepServer => 'Server gestartet';
+
+  @override
+  String get dkStepTunnel => 'Adresse erstellt';
+
+  @override
+  String get dkStepReady => 'Von außen getestet';
+
+  @override
+  String get dkErrPull =>
+      'Docker konnte den Server nicht herunterladen. Prüfe, ob dieses Gerät online ist.';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name wird schon von etwas anderem verwendet. Es wurde nichts geändert.';
+  }
+
+  @override
+  String get dkErrNotReady =>
+      'Der Server hat von außen nicht geantwortet. Versuche es in einer Minute erneut.';
+
+  @override
+  String get dkErrFiles =>
+      'Openote konnte den Server nicht auf diesem Gerät speichern.';
+
+  @override
+  String get dkErrOff =>
+      'Docker wurde beendet. Öffne es und versuche es erneut.';
+
+  @override
+  String get dkErrRun => 'Docker konnte den Server nicht starten.';
+
+  @override
+  String get dkChangeAddress => 'Adresse ändern';
+
+  @override
+  String get dkDeviceOn =>
+      'Andere erreichen ihn nur, solange dieses Gerät eingeschaltet ist.';
+
+  @override
+  String get dkErrNoRights =>
+      'Mit diesem Token lässt sich die Adresse nicht erstellen. Erstelle mit Cloudflare öffnen ein neues, dort ist alles Nötige angehakt.';
+
+  @override
   String get insertFlowchart => 'Flussdiagramm';
 
   @override
@@ -8976,4 +9073,7 @@ class LDe extends L {
 
   @override
   String get flowNo => 'Nein';
+
+  @override
+  String get serverFinishTitle => 'Server fertigstellen';
 }

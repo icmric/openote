@@ -8780,6 +8780,98 @@ class LEn extends L {
   String get iconStar => 'Star';
 
   @override
+  String get serverWhereDockerHint => 'On a device you own. Free';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing =>
+      'Docker runs the server. Install it and open it. This screen carries on by itself.';
+
+  @override
+  String get dkLooking => 'Looking for Docker.';
+
+  @override
+  String get dkStarting =>
+      'Openote is opening Docker. The first start can take a minute.';
+
+  @override
+  String get dkLookingLine => 'Looking for Docker';
+
+  @override
+  String get dkFoundLine => 'Docker found';
+
+  @override
+  String get dkRunningLine => 'Docker running';
+
+  @override
+  String get dkGet => 'Get Docker';
+
+  @override
+  String get dkPickAddress => 'Pick an address';
+
+  @override
+  String get dkAddressName => 'Name';
+
+  @override
+  String get dkAddressZone => 'Web address';
+
+  @override
+  String get dkNoZones =>
+      'This account has no web address yet. Add one to Cloudflare, then paste the token again.';
+
+  @override
+  String get dkKeyNote => 'Used once. Not kept on this device.';
+
+  @override
+  String get dkStepDocker => 'Docker running';
+
+  @override
+  String get dkStepDownload => 'Server downloaded';
+
+  @override
+  String get dkStepServer => 'Server started';
+
+  @override
+  String get dkStepTunnel => 'Address made';
+
+  @override
+  String get dkStepReady => 'Tested from outside';
+
+  @override
+  String get dkErrPull =>
+      'Docker couldn’t download the server. Check this device is online.';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name is already used by something else. Nothing was changed.';
+  }
+
+  @override
+  String get dkErrNotReady =>
+      'The server didn’t answer from outside. Try again in a minute.';
+
+  @override
+  String get dkErrFiles => 'Openote couldn’t save the server on this device.';
+
+  @override
+  String get dkErrOff => 'Docker stopped. Open it and try again.';
+
+  @override
+  String get dkErrRun => 'Docker couldn’t start the server.';
+
+  @override
+  String get dkChangeAddress => 'Change address';
+
+  @override
+  String get dkDeviceOn => 'Others can only reach it while this device is on.';
+
+  @override
+  String get dkErrNoRights =>
+      'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.';
+
+  @override
   String get insertFlowchart => 'Flowchart';
 
   @override
@@ -8871,4 +8963,7 @@ class LEn extends L {
 
   @override
   String get flowNo => 'No';
+
+  @override
+  String get serverFinishTitle => 'Finish a server';
 }

@@ -151,7 +151,7 @@ export class TestServer implements ActorHost {
   call(kind: ActorKind, id: string, request: Request): Promise<Response> {
     if (kind === 'notebook' && this.notebooksDown) return Promise.reject(new Error('notebook unreachable (test)'));
     // Like the real hosts: a notebook never made is made only by the org.
-    if (!this.started(kind, id) && !mayStart(kind, request)) return Promise.resolve(notStarted());
+    if (!this.started(kind, id) && !mayStart(kind, request)) return Promise.resolve(notStarted(request));
     return this.slot(kind, id).actor.fetch(request);
   }
 

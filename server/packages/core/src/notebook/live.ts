@@ -57,6 +57,9 @@ export function recent(store: WeakMap<NotebookActor, Map<string, number[]>>, a: 
   return true;
 }
 
+/** Live connections one device may hold at once. */
+export const MAX_SOCKETS_PER_DEVICE = 4;
+
 const att = (s: LiveSocket) => s.attachment<Attachment>();
 const sendJson = (s: LiveSocket, m: Record<string, unknown>) => s.send(JSON.stringify(m));
 
@@ -87,6 +90,12 @@ export async function open(a: NotebookActor, req: Request): Promise<Response> {
   const attachment: Attachment | null = caller
     ? { s: crypto.randomUUID(), d: caller.device, p: caller.person, g: caller.gen, level: caller.level, state: meta!.state, ready: false, live: false, here: null, seen: a.env.clock.now() }
     : null;
+  // One device keeps a few live connections at most (a reconnect may briefly overlap its old one). A new one
+  // beyond that closes the oldest, so a stuck app recovers and a script cannot pile up sockets.
+  if (caller) {
+    const mine = a.env.live.sockets().filter((x) => att(x)?.d === caller!.device).sort((x, y) => att(x)!.seen - att(y)!.seen);
+    for (const old of mine.slice(0, Math.max(0, mine.length - (MAX_SOCKETS_PER_DEVICE - 1)))) drop(a, old, 1000, { t: 'bye', reason: 'replaced' });
+  }
   const { response, socket } = a.env.live.accept(req, attachment);
   if (code) socket.close(code, code === 4401 ? 'token' : code === 4404 ? 'no such notebook' : 'no access');
   // While an import is open, nobody else is let in (spec §11).

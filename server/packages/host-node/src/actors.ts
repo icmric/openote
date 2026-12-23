@@ -3,6 +3,7 @@
 // one thing at a time, so a rule with no `await` between reading and writing is never interleaved
 // (build plan 12 §9). Idle notebooks are closed and opened again when needed; alarms are kept in a
 // small shared index so they survive a restart without opening every notebook.
+import { guardedFetch } from './guarded-fetch.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -59,6 +60,9 @@ export interface LocalActorsOptions {
   allowPrivateOffsite?: boolean;
 }
 
+/** What the off-server copy reaches the network through: never a private place, however the name is written. */
+const guardedOut = guardedFetch();
+
 const keyOf = (kind: ActorKind, id: string) => `${kind}:${id}`;
 
 export class LocalActors implements ActorHost {
@@ -107,7 +111,7 @@ export class LocalActors implements ActorHost {
       live,
       ...(kind === 'org' && this.o.updater ? { updater: this.o.updater } : {}),
       ...(kind === 'org' && this.o.backups ? { backups: this.o.backups } : {}),
-      ...(kind === 'org' && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : {}),
+      ...(kind === 'org' && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut }),
     };
     const s: Slot = { kind, id, sql, live, busy: 0, used: this.o.clock.now(), actor: null as unknown as OrgActor };
     s.actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);
@@ -119,7 +123,7 @@ export class LocalActors implements ActorHost {
   call(kind: ActorKind, id: string, request: Request): Promise<Response> {
     if (this.stopped) return Promise.reject(new Error('server stopping'));
     // A notebook with no file yet is made only by the org, so a made-up id creates no file.
-    if (!this.slots.has(keyOf(kind, id)) && !mayStart(kind, request) && !fs.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted());
+    if (!this.slots.has(keyOf(kind, id)) && !mayStart(kind, request) && !fs.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted(request));
     const s = this.slot(kind, id);
     s.busy++;
     s.used = this.o.clock.now();
