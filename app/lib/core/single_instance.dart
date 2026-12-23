@@ -258,11 +258,7 @@ class SingleInstance {
 
   /// Start watching for later double-clicks. [onOpen] gets an absolute path.
   ///
-  /// [raise] exists so a test can pass a no-op, and it is not a nicety:
-  /// [WindowFocus.raiseSelf] finds a window by class and title, and a test run
-  /// on the developer's own machine would find the developer's own running
-  /// Openote and un-minimise it. A test suite that rearranges your desktop is
-  /// a test suite you stop running.
+  /// [raise] exists so a test can pass its own and see that it was asked.
   void listen(void Function(String path) onOpen, {bool Function()? raise}) {
     final bringToFront = raise ?? WindowFocus.raiseSelf;
     _look = () {
