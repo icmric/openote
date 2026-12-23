@@ -67,6 +67,7 @@ String archiveFileName(String orgName, DateTime now) {
       .replaceAll(RegExp(r'^-+|-+$'), '');
   String two(int n) => n.toString().padLeft(2, '0');
   final day = '${now.year}-${two(now.month)}-${two(now.day)}';
+  // stays-english: a file name
   return 'openote-archive-${safe.isEmpty ? 'server' : safe}-$day-${two(now.hour)}${two(now.minute)}.jsonl';
 }
 
@@ -81,7 +82,7 @@ Future<File> saveArchiveCopy({
   int keep = archiveKeep,
 }) async {
   final dir = Directory(setting.folder);
-  if (!await dir.exists()) throw const FileSystemException('folder is gone');
+  if (!await dir.exists()) throw const FileSystemException('folder is gone'); // stays-english: not shown
   final out = File('${dir.path}${Platform.pathSeparator}${archiveFileName(orgName, now)}');
   await saveArchive(call: call, key: setting.key, out: out);
   final prefix = archiveFileName(orgName, now).split(RegExp(r'-\d{4}-\d\d-\d\d-')).first;
