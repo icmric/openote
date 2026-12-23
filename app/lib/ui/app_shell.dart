@@ -291,8 +291,19 @@ class _AppShellState extends State<AppShell> {
   /// the `Shortcuts`/`Actions` dispatch that follows, so both ran. An
   /// `Actions` override does win: `EditableText` and `UndoHistory` build
   /// their handlers with `Action.overridable`, whose whole purpose is to let
-  /// an ancestor replace them, and an override that reports itself disabled
-  /// falls back to the default.
+  /// an ancestor replace them.
+  ///
+  /// **A mapped override replaces the default even when it reports itself
+  /// disabled.** `Action.overridable` resolves its enabled state to the
+  /// override's — `(override ?? default)._isEnabled(...)` — so a disabled
+  /// override does not fall back to the field's own action, it KILLS it:
+  /// the keystroke resolves to nothing and the field never pastes. That was
+  /// the page-title bug — the title is not inside a `BlockView`, so the
+  /// paste override gated on [_blockEditorFocused] disabled itself there and
+  /// Ctrl+V did nothing (typing worked: characters ride the text-input
+  /// channel, not key events). An override must stay enabled for every field
+  /// whose default it must still let run, and pass the keystroke on from
+  /// inside [run] instead — see [_BlockTextAction].
   ///
   /// **Undo and redo** go to the app's own stack because the field's cannot
   /// be made to work here, and that is structural rather than a bug to be
@@ -319,8 +330,14 @@ class _AppShellState extends State<AppShell> {
             _anyTextFieldFocused, (_) => _undoForBlock(redo: false)),
         RedoTextIntent: _BlockTextAction<RedoTextIntent>(
             _anyTextFieldFocused, (_) => _undoForBlock(redo: true)),
+        // Enabled for ANY text field, not just a block editor: a mapped
+        // override that disables itself kills the field's own paste instead
+        // of passing it through (the page-title bug). The block-only part
+        // lives in the callback — decline, and [run]'s false hands the
+        // keystroke to the field's default paste via `callingAction`.
         PasteTextIntent: _BlockTextAction<PasteTextIntent>(
-            _blockEditorFocused, (_) => _pasteIntoEditor()),
+            _anyTextFieldFocused,
+            (_) => _blockEditorFocused() && _pasteIntoEditor()),
       };
 
   /// A block's editor, or any other text field in the window (not an equation,
@@ -2697,10 +2714,13 @@ enum _Region { sidebar, toolbar, page, panel, alerts }
 /// One of the text-editing intents the shell takes over inside a box — see
 /// `_AppShellState._blockTextActions`.
 ///
-/// [enabled] decides per keystroke whether this override applies at all; when
-/// it does not, Flutter falls back to the field's own default. [run] returns
-/// false to hand the intent on to that default anyway, which is how a Ctrl+V
-/// that turns out not to be a box paste still reaches the field's.
+/// [enabled] must stay true for every field whose default the shell still
+/// wants to run: a mapped override that reports itself disabled does NOT
+/// fall back to the field's own action, it suppresses it (Flutter resolves
+/// an overridable action's enabled state to the override's). Pass the
+/// keystroke on from [run] instead — it returns false to hand the intent to
+/// the field's default via `callingAction`, which is how a Ctrl+V that is
+/// not a box paste still reaches the field's.
 class _BlockTextAction<T extends Intent> extends Action<T> {
   _BlockTextAction(this.enabled, this.run);
 
