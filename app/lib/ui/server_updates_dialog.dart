@@ -429,9 +429,12 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       ] else
         Align(
             alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-                onPressed: _busy ? null : _startCopies,
-                child: Text(l.serverArchiveAutoStart))),
+            child: Tooltip(
+              message: l.serverArchiveAutoTip,
+              child: OutlinedButton(
+                  onPressed: _busy ? null : _startCopies,
+                  child: Text(l.serverArchiveAutoStart)),
+            )),
     ];
   }
 
@@ -1249,7 +1252,7 @@ class _OffsiteDialogState extends State<_OffsiteDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.serverOffsiteBody, style: prose),
+              Text(l.serverOffsiteHow, style: prose),
               const SizedBox(height: 10),
               RadioGroup<String>(
                 groupValue: _kind,
@@ -1261,12 +1264,12 @@ class _OffsiteDialogState extends State<_OffsiteDialog> {
                       value: 's3',
                       selected: _kind == 's3',
                       title: l.serverOffsiteKindS3,
-                      line: ''),
+                      line: l.serverOffsiteS3Hint),
                   ChoiceCard<String>(
                       value: 'webdav',
                       selected: _kind == 'webdav',
                       title: l.serverOffsiteKindDav,
-                      line: ''),
+                      line: l.serverOffsiteDavHint),
                 ]),
               ),
               _field(_url, l.serverOffsiteAddress, mono: true),

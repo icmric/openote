@@ -7403,8 +7403,7 @@ class LZh extends L {
   String get serverArchiveHeading => '存档';
 
   @override
-  String get serverArchiveBody =>
-      '一个加密文件，包含所有人的笔记本、文件和成员。可用它设置新服务器，可在本机或 Cloudflare 上。只有在服务器丢失之前保存才有用，所以请时常保存新的存档。';
+  String get serverArchiveBody => '一个加密文件，包含此服务器上的一切，用于设置新服务器。请在需要之前时常保存一份。';
 
   @override
   String get serverArchiveSave => '保存存档';
@@ -7568,8 +7567,11 @@ class LZh extends L {
   String get serverRollbackErr => '无法使用该时间。请选择另一个。';
 
   @override
-  String get serverArchiveAutoBody =>
-      '或者在此设备的文件夹里保存副本，Openote 打开期间大约每天一份。选择由 Google Drive、OneDrive 或 SharePoint 同步的文件夹，副本也会保存在此设备之外。每份副本都已加密，文件夹的托管方什么也读不到。';
+  String get serverArchiveAutoBody => '或者在此设备的文件夹里保存副本，Openote 打开期间大约每天一份。';
+
+  @override
+  String get serverArchiveAutoTip =>
+      '如果该文件夹由 Google Drive、OneDrive 或 SharePoint 同步，副本也会保存在此设备之外';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -7598,8 +7600,16 @@ class LZh extends L {
       '保存在文件夹中的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此设备上：没有它就无法打开任何副本。此设备也会保存它，只是为了能制作每份新副本。';
 
   @override
-  String get serverOffsiteBody =>
-      '服务器也可以每天把自己的加密副本保存到别处：兼容 S3 的存储（Amazon S3、Cloudflare R2、Backblaze B2）或 WebDAV 文件夹（Nextcloud 等）。对方什么也读不到。每份副本是一个带编号页面的文件夹；恢复时，在设置新服务器时选择它的所有页面。';
+  String get serverOffsiteBody => '或者让服务器每天把副本发送到别处。';
+
+  @override
+  String get serverOffsiteHow => '每份副本都已加密。要恢复，请在设置新服务器时选择它的所有编号页面。';
+
+  @override
+  String get serverOffsiteS3Hint => 'Amazon S3、Cloudflare R2、Backblaze B2';
+
+  @override
+  String get serverOffsiteDavHint => 'Nextcloud 等';
 
   @override
   String get serverOffsiteButton => '复制到别处';

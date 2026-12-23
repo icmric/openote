@@ -386,3 +386,7 @@ Boxes byte-for-byte identical and at the exact same position are one bug: the fi
 **Not built: the app's half**, with Word pages. No file can be edited in place yet, so nothing makes old versions today. It must: keep each version's hash and replaced time with the page; ask only after applying everything up to `pos`, and never for a hash another page or the recycle bin still uses; and make fewer versions (one when editing stops, not one per save).
 
 **Tests.** `core/test/let-go.test.ts`. With each guard removed in turn (unseen edits, whose file, taking back, sending again during removal), a test fails.
+
+# Fewer words in the Server updates window (branch `claude/shorter-server-window`)
+
+The window explained copies kept elsewhere in full paragraphs (owner's rule: as few words as possible, how-to in tooltips). The window now says one line for each kind of copy. Which services fit moved to the choice in Copy to another place, the sync-folder advice to the button's tooltip, and how to restore to that window. Screenshot: `server-go-back` in `ui_screenshots_test`.

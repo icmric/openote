@@ -11900,7 +11900,7 @@ abstract class L {
   /// Server window: what an archive is, and that it only helps if made before the server is lost.
   ///
   /// In en, this message translates to:
-  /// **'One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.'**
+  /// **'One locked file with everything on this server, for setting up a new one. Save one now and then, before you need it.'**
   String get serverArchiveBody;
 
   /// Server window: button that saves an archive to a file.
@@ -12194,8 +12194,14 @@ abstract class L {
   /// Server window, Archive: explains keeping copies in a folder.
   ///
   /// In en, this message translates to:
-  /// **'Or keep a copy in a folder on this device, about one a day while Openote is open. Choose a folder that Google Drive, OneDrive or SharePoint keeps in sync and the copies are kept off this device too. Each copy is locked, so the folder’s host reads nothing.'**
+  /// **'Or keep a copy in a folder on this device, about once a day while Openote is open.'**
   String get serverArchiveAutoBody;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'If Google Drive, OneDrive or SharePoint syncs the folder, the copies are kept off this device too'**
+  String get serverArchiveAutoTip;
 
   /// Server window, Archive: copies are being saved to a folder.
   ///
@@ -12242,8 +12248,26 @@ abstract class L {
   /// Server window, Archive: the server can copy itself to another place each day.
   ///
   /// In en, this message translates to:
-  /// **'The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.'**
+  /// **'Or have the server send a copy to another place each day.'**
   String get serverOffsiteBody;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Every copy is locked. To restore one, choose all its numbered pages when setting up a new server.'**
+  String get serverOffsiteHow;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Amazon S3, Cloudflare R2, Backblaze B2'**
+  String get serverOffsiteS3Hint;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Nextcloud and others'**
+  String get serverOffsiteDavHint;
 
   /// Server window, Archive: button that opens the copy-to-another-place window.
   ///

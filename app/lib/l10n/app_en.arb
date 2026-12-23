@@ -10201,7 +10201,7 @@
   "@serverArchiveHeading": {
     "description": "Server window: heading of the archive part."
   },
-  "serverArchiveBody": "One locked file with everyone’s notebooks, files and people. It can set up a new server, here or on Cloudflare. It only helps if you save it before this server is lost, so save a new one now and then.",
+  "serverArchiveBody": "One locked file with everything on this server, for setting up a new one. Save one now and then, before you need it.",
   "@serverArchiveBody": {
     "description": "Server window: what an archive is, and that it only helps if made before the server is lost."
   },
@@ -10416,9 +10416,13 @@
   "@serverRollbackErr": {
     "description": "Go back window: that time cannot be used."
   },
-  "serverArchiveAutoBody": "Or keep a copy in a folder on this device, about one a day while Openote is open. Choose a folder that Google Drive, OneDrive or SharePoint keeps in sync and the copies are kept off this device too. Each copy is locked, so the folder’s host reads nothing.",
+  "serverArchiveAutoBody": "Or keep a copy in a folder on this device, about once a day while Openote is open.",
   "@serverArchiveAutoBody": {
     "description": "Server window, Archive: explains keeping copies in a folder."
+  },
+  "serverArchiveAutoTip": "If Google Drive, OneDrive or SharePoint syncs the folder, the copies are kept off this device too",
+  "@serverArchiveAutoTip": {
+    "description": "Server updates window, copies kept elsewhere"
   },
   "serverArchiveAutoOn": "Saving a copy about once a day to {folder}.",
   "@serverArchiveAutoOn": {
@@ -10454,9 +10458,21 @@
   "@serverArchiveAutoKeyBody": {
     "description": "Key window for the copies in a folder: what the key is for."
   },
-  "serverOffsiteBody": "The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.",
+  "serverOffsiteBody": "Or have the server send a copy to another place each day.",
   "@serverOffsiteBody": {
     "description": "Server window, Archive: the server can copy itself to another place each day."
+  },
+  "serverOffsiteHow": "Every copy is locked. To restore one, choose all its numbered pages when setting up a new server.",
+  "@serverOffsiteHow": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverOffsiteS3Hint": "Amazon S3, Cloudflare R2, Backblaze B2",
+  "@serverOffsiteS3Hint": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverOffsiteDavHint": "Nextcloud and others",
+  "@serverOffsiteDavHint": {
+    "description": "Server updates window, copies kept elsewhere"
   },
   "serverOffsiteButton": "Copy to another place",
   "@serverOffsiteButton": {

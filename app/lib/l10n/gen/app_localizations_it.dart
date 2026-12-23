@@ -7816,7 +7816,7 @@ class LIt extends L {
 
   @override
   String get serverArchiveBody =>
-      'Un file bloccato con i quaderni, i file e le persone di tutti. Permette di configurare un nuovo server, qui o su Cloudflare. Serve solo se lo salvi prima di perdere questo server, quindi salvane uno nuovo ogni tanto.';
+      'Un file bloccato con tutto ciò che c’è su questo server, per configurarne uno nuovo. Salvane uno ogni tanto, prima di averne bisogno.';
 
   @override
   String get serverArchiveSave => 'Salva un archivio';
@@ -7997,7 +7997,11 @@ class LIt extends L {
 
   @override
   String get serverArchiveAutoBody =>
-      'Oppure tieni una copia in una cartella di questo dispositivo, circa una al giorno finché Openote è aperto. Scegli una cartella che Google Drive, OneDrive o SharePoint tiene sincronizzata e le copie restano anche fuori da questo dispositivo. Ogni copia è protetta da chiave, quindi chi ospita la cartella non legge nulla.';
+      'Oppure tieni una copia in una cartella di questo dispositivo, circa una al giorno finché Openote è aperto.';
+
+  @override
+  String get serverArchiveAutoTip =>
+      'Se Google Drive, OneDrive o SharePoint sincronizza la cartella, le copie restano anche fuori da questo dispositivo';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -8028,7 +8032,17 @@ class LIt extends L {
 
   @override
   String get serverOffsiteBody =>
-      'Il server può anche salvare ogni giorno una copia protetta di sé in un altro posto: uno spazio compatibile con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una cartella WebDAV (Nextcloud e altri). Il posto non legge nulla. Ogni copia è una cartella di pagine numerate; per ripristinarla, scegli tutte le sue pagine quando configuri un nuovo server.';
+      'Oppure fai inviare ogni giorno al server una copia in un altro posto.';
+
+  @override
+  String get serverOffsiteHow =>
+      'Ogni copia è bloccata. Per ripristinarla, scegli tutte le sue pagine numerate quando configuri un nuovo server.';
+
+  @override
+  String get serverOffsiteS3Hint => 'Amazon S3, Cloudflare R2, Backblaze B2';
+
+  @override
+  String get serverOffsiteDavHint => 'Nextcloud e altri';
 
   @override
   String get serverOffsiteButton => 'Copia in un altro posto';

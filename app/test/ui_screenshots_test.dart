@@ -1407,6 +1407,34 @@ void main() {
               'state': {'phase': 'idle'},
               'canInstall': null,
             }))),
+    // Cloudflare's server: its history to go back to, and the copy elsewhere.
+    'server-go-back': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerUpdatesDialog(
+            orgName: "Eric's notebooks",
+            origin: 'https://notes.example.workers.dev',
+            copies: ArchiveCopies(
+                current: () => null, start: (_) async => '', stop: () {}),
+            call: (m, p, {body}) async => p.startsWith('/api/v1/org/rollback')
+                ? {
+                    'available': true,
+                    'earliest':
+                        DateTime(2026, 11, 24).millisecondsSinceEpoch,
+                    'latest': DateTime(2026, 12, 23).millisecondsSinceEpoch,
+                  }
+                : p.startsWith('/api/v1/org/offsite')
+                    ? {'configured': false}
+                    : p.startsWith('/api/v1/org/backups')
+                        ? {'supported': false}
+                        : {
+                            'auto': true,
+                            'time': '03:00',
+                            'version': '1.0.0',
+                            'available': null,
+                            'history': [],
+                            'state': {'phase': 'idle'},
+                            'canInstall': null,
+                          }))),
     'server-backups': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerUpdatesDialog(
