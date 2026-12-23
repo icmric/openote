@@ -355,6 +355,28 @@ class DockerSetup {
       final c = await _run(['network', 'create', networkName]);
       if (c.exit != 0) throw DockerProblem('run', lastDetail);
     }
+    // A new volume belongs to root, and the server runs as the user `node`:
+    // the folder is handed over first (the one thing run with that right, for
+    // one command, with every other right dropped). Safe to repeat.
+    final own = await _run([
+      'run',
+      '--rm',
+      '--user',
+      'root',
+      '--cap-drop',
+      'ALL',
+      '--cap-add',
+      'CHOWN',
+      '--network',
+      'none',
+      '-v',
+      '$volumeName:/data',
+      dockerNodeImage,
+      'chown',
+      '1000:1000',
+      '/data',
+    ]);
+    if (own.exit != 0) throw DockerProblem('run', lastDetail);
     // A server of ours is replaced and restarted on the same volume, so its
     // data and sign-ins are kept. A new setup code goes in either way: it
     // matters only while the server waits to be set up, and a run again of
@@ -395,6 +417,11 @@ class DockerSetup {
       'OPENOTE_PORT=8080',
       // The tunnel program in front adds the client's address; nothing else
       // can reach this port (it is not published).
+      // A server made here is for one person or a small group on a device
+      // that does other things: two processes (the front and one for the
+      // notebooks), not one for every core.
+      '-e',
+      'OPENOTE_PROCESSES=2',
       '-e',
       'OPENOTE_TRUST_PROXY=true',
       '-e',

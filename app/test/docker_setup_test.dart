@@ -64,6 +64,8 @@ class _FakeDocker implements CommandRunner {
         containers.remove(args.last);
         return ok();
       case 'run':
+        // A one-off command (handing over the data folder), not a container.
+        if (!args.contains('--name')) return ok();
         final name = args[args.indexOf('--name') + 1];
         final label = args[args.indexOf('--label') + 1].split('=').last;
         containers[name] = {'org.openote.setup': label};
