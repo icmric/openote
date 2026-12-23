@@ -144,3 +144,13 @@ version of a delete-user-data feature should be one the user chose to run.
   the risk of reclaiming it.
 - Audio notes (P7) get scheduled: they make the cost per lecture permanent and
   the grace period more expensive to be wrong about.
+
+## Changed for replaced file versions (owner, 23 Dec 2026)
+
+Everything above stands for files a page stopped using. One case is now cleared without being asked: the old
+versions of a file that is edited in place (a Word page), once they were **replaced more than 30 days ago**.
+The current file always stays. Otherwise every save would count toward a person's limit on a server for good.
+
+The server's half is built (spec 15 §9.4): it stops counting such a version at once and keeps its bytes for
+30 days more, in case an edit elsewhere still uses it or the server is taken back in time. The app's half
+comes with Word pages, the first thing to make such versions.

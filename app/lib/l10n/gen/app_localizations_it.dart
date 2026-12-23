@@ -7215,6 +7215,11 @@ class LIt extends L {
       'Il limite di spazio sul server è stato raggiunto. Le modifiche restano qui.';
 
   @override
+  String serverFileHeld(String page) {
+    return 'Un file in “$page” è troppo grande per lo spazio sul server. Resta su questo dispositivo e tutto il resto si sincronizza.';
+  }
+
+  @override
   String get serverWhyNoAccess =>
       'Non hai più accesso a questo blocco appunti. Quello che è su questo dispositivo resta qui.';
 

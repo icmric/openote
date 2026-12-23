@@ -9368,6 +9368,15 @@
   "@serverWhyFull": {
     "description": "Reason: a storage limit on the server is reached."
   },
+  "serverFileHeld": "A file on “{page}” is too big for the space on the server. It stays on this device, and everything else syncs.",
+  "@serverFileHeld": {
+    "description": "Sync dot tooltip: one file is too big for the server (or for the room left there), so it is only on this device; everything else syncs. {page} is the page it is on.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
   "serverWhyNoAccess": "You no longer have access to this notebook. What is on this device stays here.",
   "@serverWhyNoAccess": {
     "description": "Reason: access to the notebook was taken away."

@@ -104,4 +104,16 @@ CREATE TABLE seen_signature (
 );
 CREATE INDEX seen_signature_at ON seen_signature(at);
 `,
+  /* 4: files let go (spec 15 §9.4). A row moves here from `file`, and goes when its bytes do. */ `
+CREATE TABLE file_let_go (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  uploaded_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  let_go_at INTEGER NOT NULL
+);
+CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
+`,
 ];

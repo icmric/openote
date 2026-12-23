@@ -7204,6 +7204,11 @@ class LEs extends L {
       'Se alcanzó el límite de almacenamiento del servidor. Los cambios se guardan aquí.';
 
   @override
+  String serverFileHeld(String page) {
+    return 'Un archivo de «$page» es demasiado grande para el espacio del servidor. Se queda en este dispositivo y todo lo demás se sincroniza.';
+  }
+
+  @override
   String get serverWhyNoAccess =>
       'Ya no tienes acceso a este cuaderno. Lo que hay en este dispositivo se queda aquí.';
 

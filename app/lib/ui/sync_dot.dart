@@ -46,7 +46,10 @@ enum SyncState {
 /// `syncStatus` and re-deriving the rules differently each time.
 SyncState syncStateOf(AppState app, String notebookId) {
   if (app.isServerNotebook(notebookId)) {
-    if (app.serverProblem(notebookId) != null) return SyncState.serverTrouble;
+    if (app.serverProblem(notebookId) != null ||
+        app.serverHeldFilePage(notebookId) != null) {
+      return SyncState.serverTrouble;
+    }
     return switch (app.serverLinkState(notebookId)) {
       ServerLinkState.connecting => SyncState.connecting,
       ServerLinkState.offline ||
@@ -97,6 +100,9 @@ String serverTooltip(AppState app, String nb, L l) {
       ServerProblemKind.noKey => l.serverWhyNoKey,
       ServerProblemKind.update => l.serverUpdate,
     });
+  }
+  if (app.serverHeldFilePage(nb) case final page?) {
+    return l.serverFileHeld(page.isEmpty ? l.navUntitled : page);
   }
   final org = app.serverOrgName(nb) ?? l.serverHeading;
   return switch (app.serverLinkState(nb)) {

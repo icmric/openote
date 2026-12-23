@@ -54,6 +54,12 @@ class ServerNotebookState {
   String? title;
   String? kind;
 
+  /// Files the server would not take (hash to its code: `file_too_large`, or
+  /// `over_limit` for one that does not fit what is left). The changes around
+  /// them went up; kept here so they are tried again, and never forgotten, on
+  /// the next start.
+  Map<String, String> held = {};
+
   /// Device → name, from `welcome.people` (only those this person may see).
   Map<String, String> people = {};
 
@@ -72,6 +78,9 @@ class ServerNotebookState {
         s.state = j['state'] as String? ?? 'active';
         s.title = j['title'] as String?;
         s.kind = j['kind'] as String?;
+        if (j['held'] case final Map h) {
+          s.held = {for (final e in h.entries) '${e.key}': '${e.value}'};
+        }
         final ppl = j['people'];
         if (ppl is Map) {
           s.people = {
@@ -100,6 +109,7 @@ class ServerNotebookState {
         'title': title,
         'kind': kind,
         'people': people,
+        if (held.isNotEmpty) 'held': held,
       }),
       createParent: true);
 }

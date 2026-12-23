@@ -149,6 +149,9 @@ void main() {
         .manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
     expect(await accB.waitForAnswer(), JoinState.approved);
 
+    await accA.manage('PATCH', '/api/v1/org/settings',
+        body: {'storage.limit.member': 1000000});
+
     // Both bring their notebooks in: the class's shared notebook is one.
     expect(await a.addServerNotebooks(accA), greaterThanOrEqualTo(1));
     expect(await b.addServerNotebooks(accB), greaterThanOrEqualTo(1));
@@ -221,6 +224,45 @@ void main() {
     });
     expect(a.serverProblem(nbA), isNull);
     expect(b.serverProblem(nbB), isNull);
+
+    // The notebook's own colour and icon go too, both ways.
+    a.setNotebookColour(nbA, 'rose');
+    a.setNotebookIcon(nbA, 'science');
+    await _until(() =>
+        b.notebookColour(nbB) == 'rose' && b.notebookIcon(nbB) == 'science');
+    b.setNotebookIcon(nbB, null);
+    await _until(() => a.notebookIcon(nbA) == null);
+    expect(a.notebookColour(nbA), 'rose');
+
+    // A file with no room for it on the server (a member has 1 MB here)
+    // stays on B, said on its page, and the words around it still arrive.
+    final big = Uint8List.fromList(
+        List<int>.generate(1200000, (i) => (i * 13) % 253));
+    final bigHash = repos['B']!.putBlob(nbB, big, 'application/pdf');
+    b.blocks = [
+      ...b.blocks,
+      Block(id: 'f1', type: BlockType.file, x: 0, y: 200, content: {
+        'blob': bigHash,
+        'name': 'Worksheet.pdf',
+        'mime': 'application/pdf',
+        'size': big.length,
+      }),
+      Block(
+          id: 't2',
+          type: BlockType.text,
+          x: 0,
+          y: 300,
+          content: {'text': 'after the file'}),
+    ];
+    b.markDirty();
+    await b.flushSave();
+    await b.pushFolderNow(nbB);
+    await _until(() => repos['A']!
+        .readPage(nbA, pageId)
+        .blocks
+        .any((x) => x.content['text'] == 'after the file'));
+    expect(b.serverProblem(nbB), isNull);
+    await _until(() => b.serverHeldFilePage(nbB) == 'Waves');
   }, skip: skip, timeout: _long);
 
   test(
@@ -578,6 +620,8 @@ void main() {
     ];
     a.markDirty();
     await a.flushSave();
+    // Picked before there was a server: it goes with the notebook.
+    a.setNotebookIcon(nb, 'nature');
     final cloud = Directory(p.join(root.path, 'Cloud'))..createSync();
     final inCloud = await a.moveNotebookToFolder(nb, cloud.path);
     await a.setAutoSync(false);
@@ -640,6 +684,8 @@ void main() {
             .blocks
             .any((x) => x.content['text'] == 'tomatoes'),
         isTrue);
+
+    await _until(() => l.notebookIcon(onServer) == 'nature');
 
     // It writes on, and Eric's first device gets it.
     await l.selectPage(laptopPage);

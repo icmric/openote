@@ -65,12 +65,17 @@ class _FakeServer implements ServerLink {
   final List<({Map<String, dynamic> h, List<String> lines})> pushes = [];
   final Map<String, Uint8List> files = {};
   final List<String> uploads = [];
+  final List<String> tried = [];
   int lastSeq = 0;
   String epoch = 'e1';
   String level = 'write';
   List<Frame> catchUp = [];
   Map<String, dynamic>? Function(Map<String, dynamic> h)? refuse;
   int closeWith = 0;
+
+  /// The largest file taken, and the room left for files, or null.
+  int? maxFile;
+  int? room;
   int sendEvery = 2000;
 
   /// This device's log came in with a notebook moved from a cloud folder.
@@ -162,6 +167,13 @@ class _FakeServer implements ServerLink {
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime}) async {
     expect(c.sha256.convert(bytes).toString(), id);
+    tried.add(id);
+    if (maxFile != null && bytes.length > maxFile!) {
+      throw ServerProblem('file_too_large', status: 413);
+    }
+    if (room != null && bytes.length > room!) {
+      throw ServerProblem('over_limit', status: 507);
+    }
     files[id] = bytes;
     uploads.add(id);
   }
@@ -474,6 +486,61 @@ void main() {
     await b.pull();
     await _until(() => b.problem != null);
     expect(b.problem, ServerProblemKind.overLimit);
+  });
+
+  /// A file of [n] bytes in this device's folder, as `putBlob` leaves it.
+  String file(int n, int seed) {
+    final bytes = Uint8List.fromList(List.filled(n, seed));
+    final h = c.sha256.convert(bytes).toString();
+    store().writeBlob(h, bytes);
+    return h;
+  }
+
+  test('one file too big for the server is held, and the rest goes on: the '
+      'other files, the words, and what is typed after', () async {
+    final big = file(500, 1), small = file(50, 2);
+    server.maxFile = 100;
+    store().appendLines(_me, [
+      _line(_me, 1, op: 'blob.put', d: {'hash': 'sha256:$big', 'size': 500}),
+      _line(_me, 2),
+    ]);
+    final b = make();
+    await b.pull();
+    await _until(() => server.lastSeq == 2);
+    expect(b.problem, isNull);
+    expect(server.uploads, [small]);
+    expect(b.heldFiles, {big});
+    store().appendLines(_me, [_line(_me, 3)]);
+    await b.push();
+    await _until(() => server.lastSeq == 3);
+    // Not sent again with every edit.
+    expect(server.tried.where((h) => h == big), hasLength(1));
+
+    // Remembered: the next start knows the server lacks it, tries it again
+    // with nothing new to send, and it goes up once the limit is raised.
+    await b.stop();
+    server.maxFile = null;
+    final again = make();
+    expect(again.heldFiles, {big});
+    await again.pull();
+    await _until(() => again.heldFiles.isEmpty);
+    expect(server.files.keys, containsAll([big, small]));
+    expect(ServerNotebookState.load(dir.path).held, isEmpty);
+  });
+
+  test('no room for a file: smaller ones still go, and no bigger one is '
+      'sent only to be refused', () async {
+    final sizes = {for (final n in [300, 400, 500, 20]) file(n, n % 251): n};
+    server.room = 100;
+    store().appendLines(_me, [_line(_me, 1)]);
+    final b = make();
+    await b.pull();
+    await _until(() => server.lastSeq == 1);
+    expect(b.problem, isNull);
+    expect(server.uploads.map((h) => sizes[h]), [20]);
+    expect(b.heldFiles.map((h) => sizes[h]).toSet(), {300, 400, 500});
+    final order = [for (final h in server.tried) sizes[h]!]..remove(20);
+    expect(order, orderedEquals([...order]..sort((x, y) => y - x)));
   });
 
   test('a recorder writing under another id sends nothing', () async {
