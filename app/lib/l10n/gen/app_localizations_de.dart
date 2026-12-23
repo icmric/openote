@@ -1928,6 +1928,27 @@ class LDe extends L {
       'Wähle etwas auf diesem Gerät, nicht in einem Netzwerk.';
 
   @override
+  String get settingsKeepRunning =>
+      'Nach dem Schließen des Fensters weiterlaufen';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'Synchronisierung und Erinnerungen laufen weiter.';
+
+  @override
+  String get backgroundTitle => 'Openote synchronisiert weiter';
+
+  @override
+  String get backgroundBody =>
+      'Es bleibt im Hintergrund geöffnet, damit deine Notizen und Erinnerungen weiter funktionieren.';
+
+  @override
+  String get backgroundCloseCompletely => 'Ganz schließen';
+
+  @override
+  String get backgroundQuit => 'Beenden';
+
+  @override
   String get alertsTitle => 'Terminhinweise';
 
   @override

@@ -412,3 +412,17 @@ The window explained copies kept elsewhere in full paragraphs (owner's rule: as 
 - A notebook moved to a server keeps its own folder, and adding it again looked in another one, so it could no longer send. The folder is now remembered.
 
 **Tests.** `server_e2e_test` "old log with holes" (moves, syncs both ways, removed and added again), `remove_and_open_again_test`, `server_import_test`, `server_bridge_test`.
+
+# Dividers, file links and keeping running (issue #117, branch `claude/links-tray-dividers`)
+
+**Owner decisions (23 Dec).** File links yes, asked before opening, programs refused. Keep running off by default, Windows first. Dividers with an optional label.
+
+**Dividers.** One between pages is the optional key `divider` on the page below it (spec 10 §3.3, handled like `icon`), so an older app ignores it instead of showing an empty page. A write without the key, from an older app or an import, leaves it alone. It stays put when pages around it move, are sorted or deleted. Between notebooks it is an entry in this device's own notebook order.
+
+**File links.** `[words](file:///…)`. `core/file_link.dart` takes only plain local paths: a network path is refused before the disk is touched, because only looking at one makes Windows sign in to that server. Extensions that run something are refused by name, by what a shortcut points to, and by the program mark on macOS and Linux. The list of those extensions grew, which also makes the question on attached files cover `.py`, `.chm` and others.
+
+**Found on the way.** An address pasted into the Link window with `%20` in it was written as `%2520`, so the link was broken. Fixed.
+
+**Keep running.** `windows/runner/background_run.cpp` hides the window and draws the icon; `core/background_run.dart` decides. Leaving always goes through the ordinary close. If Dart does not answer a close, the next one is the ordinary close. The Windows file was run under Wine against a stand-in for Dart: hide, icon click, quit, a refused quit, shutdown and Explorer restarting. **Not yet tried in the real app on Windows.** macOS and Linux later.
+
+**Tests.** `sidebar_dividers_test`, `file_link_test`, `background_run_test`. Screenshots: `sidebar dividers`, `link`, `link-file`, `link-file-open`, `first-close`.

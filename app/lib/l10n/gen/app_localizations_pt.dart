@@ -1917,6 +1917,26 @@ class LPt extends L {
       'Escolha algo neste dispositivo, não em uma rede.';
 
   @override
+  String get settingsKeepRunning => 'Continuar em execução ao fechar a janela';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'A sincronização e os lembretes continuam.';
+
+  @override
+  String get backgroundTitle => 'O Openote continua sincronizando';
+
+  @override
+  String get backgroundBody =>
+      'Ele fica aberto em segundo plano para que suas notas e lembretes continuem funcionando.';
+
+  @override
+  String get backgroundCloseCompletely => 'Fechar de vez';
+
+  @override
+  String get backgroundQuit => 'Sair';
+
+  @override
   String get alertsTitle => 'Alertas de eventos';
 
   @override

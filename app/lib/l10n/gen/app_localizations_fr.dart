@@ -1927,6 +1927,26 @@ class LFr extends L {
       'Choisissez un élément de cet appareil, pas d’un réseau.';
 
   @override
+  String get settingsKeepRunning => 'Rester actif quand je ferme la fenêtre';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'La synchronisation et les rappels continuent.';
+
+  @override
+  String get backgroundTitle => 'Openote continue de synchroniser';
+
+  @override
+  String get backgroundBody =>
+      'Il reste ouvert discrètement pour que vos notes et rappels continuent de fonctionner.';
+
+  @override
+  String get backgroundCloseCompletely => 'Fermer complètement';
+
+  @override
+  String get backgroundQuit => 'Quitter';
+
+  @override
   String get alertsTitle => 'Alertes d’événements';
 
   @override

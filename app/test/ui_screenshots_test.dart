@@ -38,6 +38,7 @@ import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/core/secret_store.dart';
 import 'package:openote/ui/file_link_dialog.dart';
+import 'package:openote/ui/first_close_note.dart';
 import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
 import 'package:openote/ui/onenote_cloud_dialog.dart';
@@ -1518,6 +1519,7 @@ void main() {
     // A link to a file on this device: making one, and the question a click
     // asks (issue #117).
     for (final (name, open) in <(String, void Function(BuildContext))>[
+      ('first-close', showFirstCloseNote),
       ('link', (c) => showLinkDialog(c, label: 'slides')),
       ('link-file', (c) => showLinkDialog(c,
           label: 'slides', target: 'file:///home/sam/Uni/Slides/week1.pdf')),

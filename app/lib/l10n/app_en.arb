@@ -2599,6 +2599,18 @@
   "@fileLinkRuns": {"description": "Said when a link to a program or script is chosen or clicked."},
   "fileLinkNetwork": "Choose something on this device, not on a network.",
   "@fileLinkNetwork": {"description": "Said in the link dialog when the file chosen is on a network share, which links cannot open."},
+  "settingsKeepRunning": "Keep running when I close the window",
+  "@settingsKeepRunning": {"description": "Settings switch, Windows: closing the window leaves Openote running."},
+  "settingsKeepRunningHint": "Sync and reminders carry on.",
+  "@settingsKeepRunningHint": {"description": "Under the switch to keep running: what it is for."},
+  "backgroundTitle": "Openote is still syncing",
+  "@backgroundTitle": {"description": "Title of the note shown once, the first time the window is closed with Keep running on."},
+  "backgroundBody": "It stays open quietly so your notes and reminders keep working.",
+  "@backgroundBody": {"description": "Body of the note shown once, the first time the window is closed with Keep running on."},
+  "backgroundCloseCompletely": "Close completely",
+  "@backgroundCloseCompletely": {"description": "Button on that note: closes Openote and turns Keep running off."},
+  "backgroundQuit": "Quit",
+  "@backgroundQuit": {"description": "Item in the menu of Openote’s icon beside the clock: closes Openote completely."},
   "alertsTitle": "Event alerts",
   "@alertsTitle": {
     "description": "Alerts before calendar events: the menu item and the window’s title."

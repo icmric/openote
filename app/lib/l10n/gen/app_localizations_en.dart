@@ -1909,6 +1909,25 @@ class LEn extends L {
       'Choose something on this device, not on a network.';
 
   @override
+  String get settingsKeepRunning => 'Keep running when I close the window';
+
+  @override
+  String get settingsKeepRunningHint => 'Sync and reminders carry on.';
+
+  @override
+  String get backgroundTitle => 'Openote is still syncing';
+
+  @override
+  String get backgroundBody =>
+      'It stays open quietly so your notes and reminders keep working.';
+
+  @override
+  String get backgroundCloseCompletely => 'Close completely';
+
+  @override
+  String get backgroundQuit => 'Quit';
+
+  @override
   String get alertsTitle => 'Event alerts';
 
   @override

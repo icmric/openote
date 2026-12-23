@@ -1920,6 +1920,26 @@ class LEs extends L {
       'Elige algo de este dispositivo, no de una red.';
 
   @override
+  String get settingsKeepRunning => 'Seguir en marcha al cerrar la ventana';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'La sincronización y los recordatorios continúan.';
+
+  @override
+  String get backgroundTitle => 'Openote sigue sincronizando';
+
+  @override
+  String get backgroundBody =>
+      'Queda abierto en segundo plano para que tus notas y recordatorios sigan funcionando.';
+
+  @override
+  String get backgroundCloseCompletely => 'Cerrar del todo';
+
+  @override
+  String get backgroundQuit => 'Salir';
+
+  @override
   String get alertsTitle => 'Avisos de eventos';
 
   @override

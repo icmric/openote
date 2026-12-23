@@ -11337,6 +11337,8 @@ class AppState extends ChangeNotifier
     }
     final sbi = _repo.getSetting('sidebarIcons');
     if (sbi is bool) sidebarIcons = sbi;
+    keepRunning = _repo.getSetting('keepRunning') == true;
+    keepRunningNoted = _repo.getSetting('keepRunningNoted') == true;
     final hte = _repo.getSetting('holdToErase');
     if (hte is bool) holdToErase = hte;
     final ste = _repo.getSetting('scribbleToErase');
@@ -12495,6 +12497,25 @@ class AppState extends ChangeNotifier
     if (mine.isEmpty) return;
     r.notebookMeta(mine);
     unawaited(_serverBridges[nb]?.push());
+  }
+
+  /// Closing the window leaves Openote running, so sync and reminders carry on
+  /// (`core/background_run.dart`). Off until somebody turns it on (owner, 23
+  /// December).
+  bool keepRunning = false;
+
+  void setKeepRunning(bool on) {
+    keepRunning = on;
+    _repo.setSetting('keepRunning', on);
+    notifyListeners();
+  }
+
+  /// Whether the note shown the first time that happens has been seen.
+  bool keepRunningNoted = false;
+
+  void noteKeepRunning() {
+    keepRunningNoted = true;
+    _repo.setSetting('keepRunningNoted', true);
   }
 
   /// Icons beside the names in the sidebar. Off, a thin line of colour takes
@@ -17365,6 +17386,19 @@ class AppState extends ChangeNotifier
       return;
     }
     _exitHold = hold;
+  }
+
+  /// Closing now would cut a copy short, so [requestExit] would ask.
+  bool get exitWouldAsk => _exitHold != null;
+
+  /// Write what is on screen now. False when an edit could not be saved.
+  Future<bool> saveNow() async {
+    try {
+      await flushSave();
+    } catch (_) {
+      // Reported in the status bar, like any save that fails.
+    }
+    return !_hasUnsavedWork;
   }
 
   /// The clock [requestExit] uses; a test sets it.

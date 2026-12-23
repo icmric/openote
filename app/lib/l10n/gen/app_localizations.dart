@@ -3173,6 +3173,42 @@ abstract class L {
   /// **'Choose something on this device, not on a network.'**
   String get fileLinkNetwork;
 
+  /// Settings switch, Windows: closing the window leaves Openote running.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running when I close the window'**
+  String get settingsKeepRunning;
+
+  /// Under the switch to keep running: what it is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and reminders carry on.'**
+  String get settingsKeepRunningHint;
+
+  /// Title of the note shown once, the first time the window is closed with Keep running on.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote is still syncing'**
+  String get backgroundTitle;
+
+  /// Body of the note shown once, the first time the window is closed with Keep running on.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays open quietly so your notes and reminders keep working.'**
+  String get backgroundBody;
+
+  /// Button on that note: closes Openote and turns Keep running off.
+  ///
+  /// In en, this message translates to:
+  /// **'Close completely'**
+  String get backgroundCloseCompletely;
+
+  /// Item in the menu of Openote’s icon beside the clock: closes Openote completely.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get backgroundQuit;
+
   /// Alerts before calendar events: the menu item and the window’s title.
   ///
   /// In en, this message translates to:

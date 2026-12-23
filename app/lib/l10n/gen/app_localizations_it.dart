@@ -1923,6 +1923,26 @@ class LIt extends L {
       'Scegli qualcosa su questo dispositivo, non su una rete.';
 
   @override
+  String get settingsKeepRunning => 'Resta attivo quando chiudo la finestra';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'Sincronizzazione e promemoria continuano.';
+
+  @override
+  String get backgroundTitle => 'Openote continua a sincronizzare';
+
+  @override
+  String get backgroundBody =>
+      'Resta aperto in background così note e promemoria continuano a funzionare.';
+
+  @override
+  String get backgroundCloseCompletely => 'Chiudi del tutto';
+
+  @override
+  String get backgroundQuit => 'Esci';
+
+  @override
   String get alertsTitle => 'Avvisi degli eventi';
 
   @override

@@ -1834,6 +1834,24 @@ class LZh extends L {
   String get fileLinkNetwork => '请选择此设备上的内容，而不是网络上的。';
 
   @override
+  String get settingsKeepRunning => '关闭窗口后继续运行';
+
+  @override
+  String get settingsKeepRunningHint => '同步和提醒会继续。';
+
+  @override
+  String get backgroundTitle => 'Openote 仍在同步';
+
+  @override
+  String get backgroundBody => '它会在后台保持打开，让你的笔记和提醒继续工作。';
+
+  @override
+  String get backgroundCloseCompletely => '完全关闭';
+
+  @override
+  String get backgroundQuit => '退出';
+
+  @override
   String get alertsTitle => '事件提醒';
 
   @override

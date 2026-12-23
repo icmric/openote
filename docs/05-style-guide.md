@@ -967,6 +967,20 @@ copy than any other surface, which is exactly why they need rules.
   blank page at every step; nothing it asks for is required to start writing.
 - **Paths are selectable text**, never a `Text` a user cannot copy.
 
+**Opening a link to a file or folder** *(added 23 December, issue #117)*. A
+click asks *Open “week1.pdf”?*, with the folder under it, *Cancel* and *Open*. A
+program or script is refused with a notice and never asked about, because the
+note may be somebody else's. The link is made in the Link window with *Choose
+file* or *Choose folder* (Quiet, with an icon, under the address); the path then
+fills the address and can be removed but not typed.
+
+**Closing with *Keep running when I close the window* on** *(Windows; Settings ▸
+Connections, off to begin with)*. The first close shows one note in the bottom
+right corner, *Openote is still syncing*, with *Close completely* (Standard) and
+*OK* (Primary). After that a close is silent. *Close completely* also turns the
+setting off. The icon beside the clock opens the window; its menu is *Open* and
+*Quit*. Never write "tray".
+
 ## 7i. The notebook manager *(added 26 November — normative)*
 
 One window, two panes. **Left, the list (300 px):** *Notebooks* and a close
