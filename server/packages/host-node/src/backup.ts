@@ -87,11 +87,30 @@ export function listBackups(data: string): string[] {
 
 /** Whether a backup folder is locked (a backup made before keys existed is not). */
 export function isEncrypted(dir: string): boolean {
+  // A key file beside the backup says it was locked whatever the flag says: the flag sits in a folder
+  // anyone who can write there can change, so it can only ever add to what is believed, never take away.
+  if (fs.existsSync(path.join(dir, 'key.json'))) return true;
   try {
     return (JSON.parse(fs.readFileSync(path.join(dir, 'backup.json'), 'utf8')) as { encrypted?: boolean }).encrypted === true;
   } catch {
     return false;
   }
+}
+
+export class NotLocked extends Error {}
+
+/**
+ * A server that locks its backups (it holds a key), or a person who gave a backup key, expects a locked
+ * backup. One that says it is not locked is refused, however it got that way: swapping in plain files and
+ * flipping the flag must not be a way to restore data the key never protected. A backup made before the
+ * server had a key is restored only when the person asks for it by name (the command line, not the window).
+ */
+function expectLocked(data: string, dir: string, key: string | undefined, allowUnlocked: boolean): boolean {
+  const locked = isEncrypted(dir);
+  if (locked) return true;
+  if (allowUnlocked && !key) return false;
+  if (key || readKeyFile(data)) throw new NotLocked('This backup is not locked, but this server locks its backups. It was changed, or made before backups were locked, so it is not restored.');
+  return false;
 }
 
 function sqliteFiles(dir: string): string[] {
@@ -152,6 +171,8 @@ export function checkBackup(data: string, name: string): BackupCheck {
       const k = readKeyFile(data);
       if (!k) throw new Error('This server no longer holds the data key for a locked backup.');
       dk = Buffer.from(k.dk, 'base64');
+    } else if (readKeyFile(data)) {
+      throw new NotLocked('This backup is not locked, but this server locks its backups.');
     }
     fs.mkdirSync(tmp, { recursive: true, mode: 0o700 });
     const databases = [...sqliteFiles(path.join(dir, 'org')), ...sqliteFiles(path.join(dir, 'notebooks')), ...(fs.existsSync(path.join(dir, 'alarms.sqlite')) ? [path.join(dir, 'alarms.sqlite')] : [])];
@@ -391,8 +412,8 @@ function backupDir(data: string, name: string): string {
  * epoch. Everything is opened into a side folder first, so a wrong key or a damaged file stops it
  * before anything is touched.
  */
-export function restore(data: string, name: string, key?: string, now = Date.now()): { replaced: string } {
-  return swapIn(data, stageRestore(data, name, key, now), now);
+export function restore(data: string, name: string, key?: string, now = Date.now(), allowUnlocked = false): { replaced: string } {
+  return swapIn(data, stageRestore(data, name, key, now, allowUnlocked), now);
 }
 
 interface Staged {
@@ -402,12 +423,12 @@ interface Staged {
 }
 
 /** Opens a backup into a side folder and checks it, touching nothing that is running. */
-function stageRestore(data: string, name: string, key: string | undefined, now: number): Staged {
+function stageRestore(data: string, name: string, key: string | undefined, now: number, allowUnlocked = false): Staged {
   const from = backupDir(data, name);
   if (!fs.existsSync(path.join(from, 'backup.json'))) throw new Error(`There is no complete backup at ${from}.`);
   let dk: Buffer | null = null;
   let lock: BackupKeyFile | null = null;
-  if (isEncrypted(from)) {
+  if (expectLocked(data, from, key, allowUnlocked)) {
     if (!key) throw new WrongKey('This backup is locked. Give its backup key.');
     lock = JSON.parse(fs.readFileSync(path.join(from, 'key.json'), 'utf8')) as BackupKeyFile;
     dk = openDataKey(key, lock);
