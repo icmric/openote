@@ -282,6 +282,15 @@ class _ServersDialogState extends State<ServersDialog> {
         ),
       ),
       actions: [
+        if (servers.isNotEmpty)
+          TextButton.icon(
+              onPressed: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                showSetupServerDialog(nav.context, widget.app, finish: true);
+              },
+              icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
+              label: Text(l.serverFinishTitle)),
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
       ],
