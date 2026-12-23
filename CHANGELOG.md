@@ -6,6 +6,12 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Added
 
+- **Flowcharts.** *Insert, Flowchart* puts down the first shape. Press the +
+  beside a shape for the next one, already joined, or pull the + onto another
+  shape to join the two. Arrows follow when a shape moves. There are eight
+  shapes, each with its own colour that you can change, words on arrows, and
+  Alt+arrow to draw from the keyboard. PDF export draws the chart, and Markdown export writes it as
+  Mermaid. Two people can draw in one chart at once.
 - **LSL in code cells** ([#114](https://github.com/icmric/openote/issues/114)).
   Second Life's scripting language is at the end of the common languages.
   Keywords and events, types, built-in `ll` functions and constants such as

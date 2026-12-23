@@ -1,0 +1,835 @@
+/// Flowcharts: what a shape and an arrow are, and the geometry of both.
+///
+/// Pure functions over rectangles, with no widget in sight, because the page,
+/// a window onto it, an earlier version and every export must all draw the
+/// same arrow. (Data Model Spec §4.3; the design is in
+/// `docs/planning/flowcharts.md`.)
+///
+/// **A shape and an arrow are boxes of their own** ([BlockType.shape],
+/// [BlockType.connector]), never one box holding a whole chart: a box is the
+/// unit sync keeps the last write of, so one box for a chart would lose
+/// somebody's work whenever two people drew on it together.
+///
+/// **An arrow's path is worked out, never stored.** It names its shapes by id,
+/// so moving a shape writes the shape and nothing else, and cannot clash with
+/// somebody relabelling the arrow at the same moment.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'models.dart';
+
+/// The shapes a flowchart is drawn with. [wire] is what a file says; never
+/// change one once released.
+enum FlowShape {
+  start('start', Size(150, 46), 'fern'),
+  step('step', Size(150, 54), 'ink'),
+  decision('decision', Size(180, 104), 'brass'),
+  io('io', Size(158, 54), 'lime'),
+  document('document', Size(150, 70), 'sky'),
+  data('data', Size(120, 84), 'orchid'),
+  sub('sub', Size(158, 54), 'rose'),
+  jump('jump', Size(56, 56), 'coral');
+
+  const FlowShape(this.wire, this.size, this.color);
+  final String wire;
+
+  /// The section colour a new one is given, each its own. Written on the
+  /// shape: one with no colour in the file has none.
+  final String color;
+
+  /// How big a new one arrives.
+  final Size size;
+
+  /// A name a newer version wrote is drawn as a step, and left as it is in the
+  /// file until somebody picks another shape.
+  static FlowShape of(Object? wire) =>
+      values.firstWhere((s) => s.wire == wire, orElse: () => step);
+
+  static FlowShape ofBlock(Block b) => of(b.content['shape']);
+}
+
+enum FlowSide {
+  top(Offset(0, -1)),
+  right(Offset(1, 0)),
+  bottom(Offset(0, 1)),
+  left(Offset(-1, 0));
+
+  const FlowSide(this.out);
+
+  /// Which way is away from the shape.
+  final Offset out;
+
+  FlowSide get opposite => values[(index + 2) % 4];
+
+  static FlowSide? of(Object? wire) => values.asNameMap()[wire];
+}
+
+enum FlowRoute {
+  elbow,
+  straight,
+  curve;
+
+  static FlowRoute of(Object? wire) => values.asNameMap()[wire] ?? elbow;
+}
+
+enum FlowHeads {
+  end,
+  both,
+  none;
+
+  static FlowHeads of(Object? wire) => values.asNameMap()[wire] ?? end;
+}
+
+/// One end of an arrow, as stored: the shape it is on, or a loose point.
+///
+/// [at] is always there. It is where the end last was, and it is what is drawn
+/// when the shape is missing: another device can delete a shape at the very
+/// moment an arrow is joined to it, and the arrow then stays, with a loose
+/// end, rather than vanishing.
+class FlowEnd {
+  const FlowEnd({this.id, this.side, required this.at});
+  final String? id;
+
+  /// Null for "whichever side is sensible", which is the usual case.
+  final FlowSide? side;
+  final Offset at;
+
+  factory FlowEnd.of(Object? raw) {
+    final m = raw is Map ? raw : const {};
+    double n(String k) {
+      final v = m[k];
+      return v is num && v.isFinite ? v.toDouble() : 0;
+    }
+
+    final id = m['id'];
+    return FlowEnd(
+        id: id is String && id.isNotEmpty ? id : null,
+        side: FlowSide.of(m['side']),
+        at: Offset(n('x'), n('y')));
+  }
+
+  /// [was] keeps whatever a newer version put on this end.
+  Map<String, dynamic> toJson([Object? was]) => {
+        if (was is Map)
+          for (final e in was.entries)
+            if (!const {'id', 'side', 'x', 'y'}.contains(e.key))
+              '${e.key}': e.value,
+        if (id != null) 'id': id,
+        if (id != null && side != null) 'side': side!.name,
+        'x': _round(at.dx),
+        'y': _round(at.dy),
+      };
+
+  static double _round(double v) => (v * 10).roundToDouble() / 10;
+}
+
+FlowEnd flowFrom(Block c) => FlowEnd.of(c.content['from']);
+FlowEnd flowTo(Block c) => FlowEnd.of(c.content['to']);
+
+/// Is [c] an arrow joined to [shapeId]?
+bool flowTouches(Block c, String shapeId) =>
+    c.type == BlockType.connector &&
+    (flowFrom(c).id == shapeId || flowTo(c).id == shapeId);
+
+/// Move an arrow's ends, both of them or, given [looseIn], only the ones that
+/// are on no shape there. True when that changed the arrow.
+bool shiftFlowEnds(Block c, double dx, double dy, {FlowScene? looseIn}) {
+  if (c.type != BlockType.connector || (dx == 0 && dy == 0)) return false;
+  var moved = false;
+  for (final k in const ['from', 'to']) {
+    final e = FlowEnd.of(c.content[k]);
+    if (looseIn != null && looseIn.has(e.id)) continue;
+    moved = true;
+    c.content = {
+      ...c.content,
+      k: FlowEnd(id: e.id, side: e.side, at: e.at.translate(dx, dy))
+          .toJson(c.content[k]),
+    };
+  }
+  if (moved) {
+    c.x += dx;
+    c.y += dy;
+  }
+  return moved;
+}
+
+/// Write down where [c] runs, for whatever reads the box and not the path: an
+/// older Openote, a paste without its shapes.
+Block framedArrow(Block c, FlowPath path) {
+  c.content = {
+    ...c.content,
+    for (final (k, at) in [('from', path.start), ('to', path.end)])
+      k: () {
+        final e = FlowEnd.of(c.content[k]);
+        return FlowEnd(id: e.id, side: e.side, at: at).toJson(c.content[k]);
+      }(),
+  };
+  double r(double v) => v.roundToDouble();
+  c
+    ..x = r(path.bounds.left)
+    ..y = r(path.bounds.top)
+    ..w = r(path.bounds.width)
+    ..h = r(path.bounds.height);
+  return c;
+}
+
+/// Point copied arrows at the copied shapes.
+///
+/// [oldToNew] maps every box that was copied to its copy. An end whose shape
+/// was not copied along becomes loose: joined to the original, dragging the
+/// original would drag an arrow out of a copy somewhere else on the page.
+void relinkFlow(Iterable<Block> blocks, Map<String, String> oldToNew) {
+  if (oldToNew.isEmpty) return;
+  final copies = oldToNew.values.toSet();
+  for (final b in blocks) {
+    if (b.type != BlockType.connector || !copies.contains(b.id)) continue;
+    for (final k in const ['from', 'to']) {
+      final e = FlowEnd.of(b.content[k]);
+      if (e.id == null) continue;
+      b.content = {
+        ...b.content,
+        k: FlowEnd(id: oldToNew[e.id], side: e.side, at: e.at)
+            .toJson(b.content[k]),
+      };
+    }
+  }
+}
+
+// ── Shapes ───────────────────────────────────────────────────────────────
+
+double _skew(Rect r) => math.min(16, r.width * .14);
+double _lid(Rect r) => math.min(16, r.height * .16);
+double _wave(Rect r) => math.min(14, r.height * .16);
+
+/// The outline, filled and stroked.
+Path flowOutline(FlowShape s, Rect r) {
+  final p = Path();
+  switch (s) {
+    case FlowShape.start:
+      p.addRRect(RRect.fromRectAndRadius(
+          r, Radius.circular(math.min(r.width, r.height) / 2)));
+    case FlowShape.step:
+      p.addRRect(RRect.fromRectAndRadius(
+          r, Radius.circular(math.min(8, r.shortestSide / 4))));
+    case FlowShape.sub:
+      p.addRRect(RRect.fromRectAndRadius(
+          r, Radius.circular(math.min(3, r.shortestSide / 6))));
+    case FlowShape.decision:
+      p
+        ..moveTo(r.center.dx, r.top)
+        ..lineTo(r.right, r.center.dy)
+        ..lineTo(r.center.dx, r.bottom)
+        ..lineTo(r.left, r.center.dy)
+        ..close();
+    case FlowShape.io:
+      final k = _skew(r);
+      p
+        ..moveTo(r.left + k, r.top)
+        ..lineTo(r.right, r.top)
+        ..lineTo(r.right - k, r.bottom)
+        ..lineTo(r.left, r.bottom)
+        ..close();
+    case FlowShape.document:
+      final v = _wave(r), y = r.bottom - v, w = r.width;
+      p
+        ..moveTo(r.left, r.top)
+        ..lineTo(r.right, r.top)
+        ..lineTo(r.right, y)
+        ..cubicTo(r.right - w * .2, y - v, r.right - w * .34, y - v,
+            r.center.dx, y)
+        ..cubicTo(r.left + w * .34, y + v, r.left + w * .2, y + v, r.left, y)
+        ..close();
+    case FlowShape.data:
+      final e = _lid(r);
+      p
+        ..moveTo(r.left, r.top + e)
+        ..arcToPoint(Offset(r.right, r.top + e),
+            radius: Radius.elliptical(r.width / 2, e))
+        ..lineTo(r.right, r.bottom - e)
+        ..arcToPoint(Offset(r.left, r.bottom - e),
+            radius: Radius.elliptical(r.width / 2, e))
+        ..close();
+    case FlowShape.jump:
+      p.addOval(r);
+  }
+  return p;
+}
+
+/// Lines inside the outline, stroked only. Null for most.
+Path? flowInnerLines(FlowShape s, Rect r) {
+  switch (s) {
+    case FlowShape.data:
+      final e = _lid(r);
+      return Path()
+        ..moveTo(r.left, r.top + e)
+        ..arcToPoint(Offset(r.right, r.top + e),
+            radius: Radius.elliptical(r.width / 2, e), clockwise: false);
+    case FlowShape.sub:
+      final k = _skew(r) * .8;
+      return Path()
+        ..moveTo(r.left + k, r.top)
+        ..lineTo(r.left + k, r.bottom)
+        ..moveTo(r.right - k, r.top)
+        ..lineTo(r.right - k, r.bottom);
+    default:
+      return null;
+  }
+}
+
+/// Where an arrow meets [side] of the shape: on its line, not on the box
+/// round it.
+Offset flowAnchor(FlowShape s, Rect r, FlowSide side) {
+  final p = switch (side) {
+    FlowSide.top => r.topCenter,
+    FlowSide.right => r.centerRight,
+    FlowSide.bottom => r.bottomCenter,
+    FlowSide.left => r.centerLeft,
+  };
+  return switch ((s, side)) {
+    (FlowShape.io, FlowSide.left) => p.translate(_skew(r) / 2, 0),
+    (FlowShape.io, FlowSide.right) => p.translate(-_skew(r) / 2, 0),
+    (FlowShape.document, FlowSide.bottom) => p.translate(0, -_wave(r)),
+    _ => p,
+  };
+}
+
+/// How wide the words may be in a shape [w] wide.
+double flowTextWidth(FlowShape s, double w) => math.max(
+    24,
+    switch (s) {
+      FlowShape.decision => w * .6,
+      FlowShape.jump => w * .76,
+      FlowShape.start => w - 28,
+      FlowShape.io || FlowShape.sub => w - 2 * math.min(16, w * .14) - 12,
+      _ => w - 20,
+    });
+
+/// How tall the shape has to be to hold words [textH] tall. A shape grows to
+/// fit what is written in it, and never cuts it off.
+double flowHeightFor(FlowShape s, double textH) => switch (s) {
+      FlowShape.decision => textH / .4,
+      FlowShape.jump => textH / .64,
+      FlowShape.document => (textH + 14) / .74,
+      FlowShape.data => (textH + 12) / .6,
+      _ => textH + 14,
+    };
+
+/// How far the words sit from the middle: a document's are above its wave, a
+/// drum's below its lid.
+double flowTextShift(FlowShape s, double w, double h) {
+  final r = Rect.fromLTWH(0, 0, w, h);
+  return switch (s) {
+    FlowShape.document => -_wave(r) / 2,
+    FlowShape.data => _lid(r) / 2,
+    _ => 0,
+  };
+}
+
+// ── Arrows ───────────────────────────────────────────────────────────────
+
+/// How far an arrow runs straight out of a shape before it may turn.
+const double _stub = 20;
+
+/// The triangle at an arrow's end.
+const double kFlowHead = 9;
+
+/// A drawn arrow.
+class FlowPath {
+  FlowPath._(this.points, this.route, this.fromSide, this.toSide);
+
+  /// The line as a run of points. A curve is sampled, so everything that
+  /// measures (hit-testing, bounds, the label's place) reads this alone.
+  final List<Offset> points;
+  final FlowRoute route;
+  final FlowSide? fromSide, toSide;
+
+  Offset get start => points.first;
+  Offset get end => points.last;
+
+  /// The way the line is going as it arrives, and as it would leave backwards.
+  Offset get endDirection => _dir(points[points.length - 2], points.last);
+  Offset get startDirection => _dir(points[1], points.first);
+
+  static Offset _dir(Offset a, Offset b) {
+    final d = b - a;
+    return d.distance == 0 ? const Offset(0, 1) : d / d.distance;
+  }
+
+  late final Rect bounds = () {
+    var r = Rect.fromPoints(points.first, points.first);
+    for (final p in points.skip(1)) {
+      r = r.expandToInclude(Rect.fromPoints(p, p));
+    }
+    // A straight run has no area at all, and nothing without area can be
+    // caught by a marquee or kept by the culling.
+    return r.inflate(6);
+  }();
+
+  /// Half way along: where the words sit.
+  late final Offset middle = () {
+    var total = 0.0;
+    for (var i = 1; i < points.length; i++) {
+      total += (points[i] - points[i - 1]).distance;
+    }
+    var left = total / 2;
+    for (var i = 1; i < points.length; i++) {
+      final d = (points[i] - points[i - 1]).distance;
+      if (d >= left && d > 0) {
+        return Offset.lerp(points[i - 1], points[i], left / d)!;
+      }
+      left -= d;
+    }
+    return points.first;
+  }();
+
+  double distanceTo(Offset p) {
+    var best = double.infinity;
+    for (var i = 1; i < points.length; i++) {
+      final a = points[i - 1], ab = points[i] - a;
+      final l2 = ab.distanceSquared;
+      final t = l2 == 0
+          ? 0.0
+          : (((p - a).dx * ab.dx + (p - a).dy * ab.dy) / l2).clamp(0.0, 1.0);
+      best = math.min(best, (p - (a + ab * t)).distance);
+    }
+    return best;
+  }
+
+  /// The line to stroke, pulled back under each head so that a thick line
+  /// does not poke out past the point.
+  Path line(FlowHeads heads) {
+    final pts = [...points];
+    void trim(int at, int next) {
+      final d = pts[next] - pts[at];
+      if (d.distance > kFlowHead) {
+        pts[at] = pts[at] + d / d.distance * (kFlowHead - 1);
+      }
+    }
+
+    if (heads != FlowHeads.none) trim(pts.length - 1, pts.length - 2);
+    if (heads == FlowHeads.both) trim(0, 1);
+    final p = Path()..moveTo(pts.first.dx, pts.first.dy);
+    if (route != FlowRoute.elbow) {
+      for (final q in pts.skip(1)) {
+        p.lineTo(q.dx, q.dy);
+      }
+      return p;
+    }
+    for (var i = 1; i < pts.length - 1; i++) {
+      final c = pts[i];
+      final a = pts[i - 1] - c, b = pts[i + 1] - c;
+      final r = math.min(8.0, math.min(a.distance, b.distance) / 2);
+      if (r <= 0) continue;
+      final p0 = c + a / a.distance * r, p1 = c + b / b.distance * r;
+      p
+        ..lineTo(p0.dx, p0.dy)
+        ..quadraticBezierTo(c.dx, c.dy, p1.dx, p1.dy);
+    }
+    p.lineTo(pts.last.dx, pts.last.dy);
+    return p;
+  }
+
+  /// The triangles to fill.
+  Path headShapes(FlowHeads heads) {
+    final p = Path();
+    void head(Offset tip, Offset d) {
+      final base = tip - d * kFlowHead, n = Offset(-d.dy, d.dx) * 5;
+      p
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo((base + n).dx, (base + n).dy)
+        ..lineTo((base - n).dx, (base - n).dy)
+        ..close();
+    }
+
+    if (heads != FlowHeads.none) head(end, endDirection);
+    if (heads == FlowHeads.both) head(start, startDirection);
+    return p;
+  }
+}
+
+/// What an end is on, worked out: a shape on the page, or a point.
+class FlowSpot {
+  const FlowSpot.on(this.shape, Rect this.rect, [this.side]) : _at = null;
+  const FlowSpot.at(Offset at)
+      : shape = FlowShape.step,
+        rect = null,
+        side = null,
+        _at = at;
+  final FlowShape shape;
+  final Rect? rect;
+  final FlowSide? side;
+  final Offset? _at;
+
+  Iterable<FlowSide> get _sides =>
+      rect == null ? const [FlowSide.top] : [if (side != null) side! else ...FlowSide.values];
+
+  Offset point(FlowSide s) => rect == null ? _at! : flowAnchor(shape, rect!, s);
+
+  /// As much of the shape's box as every anchor is outside of: a slanted side
+  /// or a wavy foot leaves its anchor inside the box itself.
+  Rect? get _body {
+    final r = rect;
+    if (r == null) return null;
+    final [t, e, b, l] = [
+      for (final s in FlowSide.values) flowAnchor(shape, r, s)
+    ];
+    return Rect.fromLTRB(l.dx, t.dy, e.dx, b.dy);
+  }
+
+  /// Null for a loose end, which a line may leave any way it likes.
+  Offset? _out(FlowSide s) => rect == null ? null : s.out;
+}
+
+/// The arrow from [a] to [b]. [avoid] is the other shapes on the page: the
+/// line goes round them where it can.
+FlowPath flowRoute(FlowSpot a, FlowSpot b, FlowRoute route,
+    {List<Rect> avoid = const []}) {
+  final ends = [
+    if (a.rect != null) a.rect!,
+    if (b.rect != null) b.rect!,
+  ];
+  final bodies = [
+    if (a._body != null) a._body!,
+    if (b._body != null) b._body!,
+  ];
+  // Which sides, by the elbow line's own reckoning whatever the style: it is
+  // what makes a straight arrow leave the side that faces the other shape.
+  var best = double.infinity;
+  // Two loose ends on one spot have no line worth scoring, so these must hold
+  // something before the search as well as after it.
+  var sa = a._sides.first, sb = b._sides.first;
+  var pts = <Offset>[];
+  for (final x in a._sides) {
+    for (final y in b._sides) {
+      final (p, cost) = _elbow(
+          a.point(x), a._out(x), b.point(y), b._out(y), ends, bodies, const []);
+      if (cost < best - .01) {
+        best = cost;
+        sa = x;
+        sb = y;
+        pts = p;
+      }
+    }
+  }
+  final p0 = a.point(sa), p1 = b.point(sb);
+  switch (route) {
+    case FlowRoute.straight:
+      pts = [p0, p1];
+    case FlowRoute.curve:
+      final reach = math.max(36.0, (p1 - p0).distance * .4);
+      final straight =
+          (p1 - p0).distance == 0 ? Offset.zero : (p1 - p0) / (p1 - p0).distance;
+      final c0 = p0 + (a._out(sa) ?? straight) * reach;
+      final c1 = p1 + (b._out(sb) ?? -straight) * reach;
+      pts = [
+        for (var i = 0; i <= 24; i++) _cubic(p0, c0, c1, p1, i / 24),
+      ];
+    case FlowRoute.elbow:
+      final area = ends.fold(Rect.fromPoints(p0, p1), (r, e) => r.expandToInclude(e)).inflate(60);
+      final near = [
+        for (final r in avoid)
+          if (r.overlaps(area) && !ends.contains(r)) r
+      ];
+      if (near.any((r) => _crosses(pts, r))) {
+        pts = _elbow(p0, a._out(sa), p1, b._out(sb), ends, bodies, near).$1;
+      }
+  }
+  if (pts.length < 2) pts = [p0, p1];
+  return FlowPath._(pts, route, a.rect == null ? null : sa,
+      b.rect == null ? null : sb);
+}
+
+Offset _cubic(Offset a, Offset b, Offset c, Offset d, double t) {
+  final u = 1 - t;
+  return a * (u * u * u) + b * (3 * u * u * t) + c * (3 * u * t * t) + d * (t * t * t);
+}
+
+/// Does the run of straight pieces [pts] pass through the inside of [r]?
+bool _crosses(List<Offset> pts, Rect r) {
+  final box = r.deflate(1);
+  for (var i = 1; i < pts.length; i++) {
+    final s = Rect.fromPoints(pts[i - 1], pts[i]);
+    if (s.left < box.right &&
+        s.right > box.left &&
+        s.top < box.bottom &&
+        s.bottom > box.top) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// The best line of level and upright pieces, and how good it is.
+///
+/// A handful of candidate lanes rather than a search over a grid: half way
+/// between the two ends, and just outside each shape. Every candidate is
+/// scored by its length, its corners and what it runs through, so "as short
+/// and as straight as it can be" is one number and the same shapes always
+/// give the same line.
+(List<Offset>, double) _elbow(Offset p0, Offset? d0, Offset p1, Offset? d1,
+    List<Rect> ends, List<Rect> bodies, List<Rect> avoid) {
+  final s = p0 + (d0 ?? Offset.zero) * _stub;
+  final e = p1 + (d1 ?? Offset.zero) * _stub;
+  final xs = {(p0.dx + p1.dx) / 2, s.dx, e.dx};
+  final ys = {(p0.dy + p1.dy) / 2, s.dy, e.dy};
+  for (final r in [...ends, ...avoid]) {
+    xs.addAll([r.left - _stub, r.right + _stub]);
+    ys.addAll([r.top - _stub, r.bottom + _stub]);
+  }
+  // Half way across the gap between two shapes, which is not half way between
+  // the two ends when a shape is entered from the side.
+  if (ends.length == 2) {
+    final a = ends[0], b = ends[1];
+    if (a.right < b.left) xs.add((a.right + b.left) / 2);
+    if (b.right < a.left) xs.add((b.right + a.left) / 2);
+    if (a.bottom < b.top) ys.add((a.bottom + b.top) / 2);
+    if (b.bottom < a.top) ys.add((b.bottom + a.top) / 2);
+  }
+
+  List<Offset>? best;
+  var bestCost = double.infinity;
+  void consider(List<Offset> raw) {
+    final pts = _tidy(raw);
+    if (pts.length < 2) return;
+    var cost = 0.0;
+    for (var i = 1; i < pts.length; i++) {
+      cost += (pts[i] - pts[i - 1]).distance;
+    }
+    if (cost >= bestCost) return;
+    cost += (pts.length - 2) * 30;
+    // It must leave outwards and arrive inwards, and never double back.
+    double along(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
+    if (d0 != null && along(pts[1] - pts[0], d0) <= 0) cost += 4000;
+    if (d1 != null && along(pts[pts.length - 2] - pts.last, d1) <= 0) {
+      cost += 4000;
+    }
+    for (var i = 2; i < pts.length; i++) {
+      if (along(pts[i] - pts[i - 1], pts[i - 1] - pts[i - 2]) < 0) cost += 4000;
+    }
+    for (final r in bodies) {
+      if (_crosses(pts, r)) cost += 2000;
+    }
+    for (final r in avoid) {
+      if (_crosses(pts, r)) cost += 400;
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = pts;
+    }
+  }
+
+  // Straight from end to end, turning wherever suits...
+  consider([p0, Offset(p1.dx, p0.dy), p1]);
+  consider([p0, Offset(p0.dx, p1.dy), p1]);
+  for (final x in xs) {
+    consider([p0, Offset(x, p0.dy), Offset(x, p1.dy), p1]);
+  }
+  for (final y in ys) {
+    consider([p0, Offset(p0.dx, y), Offset(p1.dx, y), p1]);
+  }
+  // ...and out of each shape a little way first, to go round.
+  consider([p0, s, Offset(e.dx, s.dy), e, p1]);
+  consider([p0, s, Offset(s.dx, e.dy), e, p1]);
+  for (final x in xs) {
+    consider([p0, s, Offset(x, s.dy), Offset(x, e.dy), e, p1]);
+  }
+  for (final y in ys) {
+    consider([p0, s, Offset(s.dx, y), Offset(e.dx, y), e, p1]);
+  }
+  return (best ?? [p0, p1], bestCost);
+}
+
+/// Without repeated points, or points in the middle of a straight run.
+List<Offset> _tidy(List<Offset> raw) {
+  final out = <Offset>[];
+  for (final p in raw) {
+    if (out.isNotEmpty && (out.last - p).distance < .5) continue;
+    if (out.length >= 2) {
+      final a = out[out.length - 2], b = out.last;
+      final u = b - a, v = p - b;
+      if ((u.dx * v.dy - u.dy * v.dx).abs() < .01 &&
+          u.dx * v.dx + u.dy * v.dy > 0) {
+        out.last = p;
+        continue;
+      }
+    }
+    out.add(p);
+  }
+  return out;
+}
+
+/// The shapes on a page and the arrows between them, worked out once and kept
+/// while nothing has moved.
+class FlowScene {
+  FlowScene._(this._shapes);
+
+  /// The scene for [blocks], where [rectOf] says where a shape is right now
+  /// (part way through a drag, say). [was] is handed back while it still
+  /// holds, and otherwise passes on every arrow nothing has moved near.
+  factory FlowScene.of(Iterable<Block> blocks, Rect Function(Block) rectOf,
+      {FlowScene? was}) {
+    if (was != null && was._holdsFor(blocks, rectOf)) return was;
+    final next = FlowScene._({
+      for (final b in blocks)
+        if (b.type == BlockType.shape) b.id: (FlowShape.ofBlock(b), rectOf(b)),
+    });
+    if (was != null) next._keep(was);
+    return next;
+  }
+
+  final Map<String, (FlowShape, Rect)> _shapes;
+  final Map<String, (Object, FlowPath)> _paths = {};
+  late final List<Rect> _rects = [for (final s in _shapes.values) s.$2];
+
+  bool _holdsFor(Iterable<Block> blocks, Rect Function(Block) rectOf) {
+    var n = 0;
+    for (final b in blocks) {
+      if (b.type != BlockType.shape) continue;
+      final s = _shapes[b.id];
+      if (s == null || s.$1 != FlowShape.ofBlock(b) || s.$2 != rectOf(b)) {
+        return false;
+      }
+      n++;
+    }
+    return n == _shapes.length;
+  }
+
+  void _keep(FlowScene was) {
+    final moved = <Rect>[
+      for (final e in was._shapes.entries)
+        if (_shapes[e.key] != e.value) e.value.$2,
+      for (final e in _shapes.entries)
+        if (was._shapes[e.key] != e.value) e.value.$2,
+    ];
+    for (final e in was._paths.entries) {
+      final near = e.value.$2.bounds.inflate(120);
+      if (!moved.any(near.overlaps)) _paths[e.key] = e.value;
+    }
+  }
+
+  bool has(String? id) => _shapes.containsKey(id);
+
+  FlowSpot spotOf(FlowEnd e, [Offset shift = Offset.zero]) {
+    final s = _shapes[e.id];
+    return s == null
+        ? FlowSpot.at(e.at + shift)
+        : FlowSpot.on(s.$1, s.$2, e.side);
+  }
+
+  /// [shift] is how far a drag has carried the arrow itself, which moves its
+  /// loose ends.
+  FlowPath pathOf(Block c, [Offset shift = Offset.zero]) {
+    final from = flowFrom(c), to = flowTo(c);
+    final route = FlowRoute.of(c.content['route']);
+    final key = (
+      from.id, from.side, from.at, //
+      to.id, to.side, to.at, //
+      _shapes[from.id], _shapes[to.id], route, shift, //
+    );
+    final hit = _paths[c.id];
+    if (hit != null && hit.$1 == key) return hit.$2;
+    final path = flowRoute(spotOf(from, shift), spotOf(to, shift), route,
+        avoid: _rects);
+    _paths[c.id] = (key, path);
+    return path;
+  }
+
+  /// The arrows on each side of [shapeId] among [blocks].
+  Set<FlowSide> usedSides(String shapeId, Iterable<Block> blocks) => {
+        for (final c in blocks)
+          if (flowTouches(c, shapeId)) ...[
+            if (flowFrom(c).id == shapeId && pathOf(c).fromSide != null)
+              pathOf(c).fromSide!,
+            if (flowTo(c).id == shapeId && pathOf(c).toSide != null)
+              pathOf(c).toSide!,
+          ]
+      };
+}
+
+/// Copies of a page's arrows framed by where they run, among its other
+/// [blocks] as they are: for anything that lays a page out from its boxes.
+List<Block> withFramedArrows(List<Block> blocks) {
+  if (!blocks.any((b) => b.type == BlockType.connector)) return blocks;
+  final scene = flowSceneOf(blocks);
+  return [
+    for (final b in blocks)
+      b.type == BlockType.connector
+          ? framedArrow(Block.fromJson(b.toJson()), scene.pathOf(b))
+          : b
+  ];
+}
+
+/// The scene of a page nobody is drawing on: every shape where it is stored.
+FlowScene flowSceneOf(Iterable<Block> blocks, {FlowScene? was}) =>
+    FlowScene.of(blocks, flowRectOf, was: was);
+
+Rect flowRectOf(Block b) => Rect.fromLTWH(
+    b.x, b.y, b.w, b.h ?? FlowShape.ofBlock(b).size.height);
+
+/// The page's flowchart as [Mermaid](https://mermaid.js.org), which GitHub,
+/// Obsidian and others draw. Null for a page without one.
+///
+/// Only shapes and joins every version of Mermaid knows: a reader that meets
+/// one it does not know refuses the whole chart, words and all.
+String? flowToMermaid(List<Block> blocks) {
+  final shapes = [for (final b in blocks) if (b.type == BlockType.shape) b]
+    ..sort((a, b) {
+      final dy = a.y.compareTo(b.y);
+      return dy != 0 ? dy : a.x.compareTo(b.x);
+    });
+  final arrows = [
+    for (final b in blocks)
+      if (b.type == BlockType.connector) b
+  ];
+  if (shapes.isEmpty && arrows.isEmpty) return null;
+
+  String words(Block b) {
+    final t = '${b.content['text'] ?? ''}'
+        .trim()
+        .replaceAll('&', '&amp;')
+        .replaceAll('"', '&quot;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('`', '&#96;')
+        .replaceAll('\n', '<br/>');
+    return t;
+  }
+
+  var area = Rect.zero;
+  for (final (i, s) in shapes.indexed) {
+    final r = flowRectOf(s);
+    area = i == 0 ? r : area.expandToInclude(r);
+  }
+  final out = StringBuffer(
+      'flowchart ${area.width > area.height * 1.5 ? 'LR' : 'TD'}\n');
+  final names = <String, String>{};
+  for (final s in shapes) {
+    final n = names[s.id] = 'n${names.length + 1}';
+    final w = words(s), t = '"${w.isEmpty ? ' ' : w}"';
+    out.writeln('  $n${switch (FlowShape.ofBlock(s)) {
+      FlowShape.start => '([$t])',
+      FlowShape.step || FlowShape.document => '[$t]',
+      FlowShape.decision => '{$t}',
+      FlowShape.io => '[/$t/]',
+      FlowShape.data => '[($t)]',
+      FlowShape.sub => '[[$t]]',
+      FlowShape.jump => '(($t))',
+    }}');
+  }
+  var loose = 0;
+  for (final c in arrows) {
+    String end(FlowEnd e) => names[e.id] ?? 'x${++loose}[" "]';
+    final dash = c.content['dash'] == true;
+    final join = switch (FlowHeads.of(c.content['heads'])) {
+      FlowHeads.end => dash ? '-.->' : '-->',
+      FlowHeads.both => dash ? '<-.->' : '<-->',
+      FlowHeads.none => dash ? '-.-' : '---',
+    };
+    final w = words(c);
+    out.writeln('  ${end(flowFrom(c))} $join'
+        '${w.isEmpty ? '' : '|"$w"|'} ${end(flowTo(c))}');
+  }
+  return out.toString();
+}

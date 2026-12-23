@@ -65,13 +65,14 @@ void main() {
   }
 
   group('the catalog itself', () {
-    testWidgets('is eleven things, grouped for the menu', (tester) async {
+    testWidgets('is twelve things, grouped for the menu', (tester) async {
       final l = await _translations(tester);
       expect(kInsertGroups.map((g) => g.title(l)).toList(),
           ['Write', 'Bring in', 'Links']);
       // Twelve until page templates were removed in favour of duplicating a
       // page: a layout is not a thing you INSERT at a point anyway.
-      expect(kInsertItems.length, 11);
+      // Twelve again with the flowchart.
+      expect(kInsertItems.length, 12);
     });
 
     test('the ribbon is one row, in the order the owner asked for', () {
@@ -90,7 +91,7 @@ void main() {
       // implement it now"): things you write in, things you bring in from a
       // file, and things that point elsewhere, with a hairline between.
       expect(kInsertRibbon.map((i) => i.id).toList(), [
-        'equation', 'table', 'code', 'board',
+        'equation', 'table', 'code', 'board', 'flowchart',
         'image', 'pdf', 'video', 'file',
         'flashcard', 'pagelink', 'portal',
       ]);
@@ -120,7 +121,7 @@ void main() {
       final menu = kMenuGroups.expand((g) => g.items).map((i) => i.id).toSet();
       expect(kInsertItems.map((i) => i.id), contains('flashcard'));
       expect(menu.contains('flashcard'), isFalse);
-      expect(menu.length, 10);
+      expect(menu.length, 11);
     });
 
     // Through `L`, because the catalog's words moved into the .arb: the

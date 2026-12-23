@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../markdown/md_lex.dart' show splitFences;
+import 'flowchart.dart';
 import 'inline_atom.dart';
 import 'models.dart';
 
@@ -55,6 +56,7 @@ double estimateBlockHeight(Block b) => switch (b.type) {
       BlockType.table =>
         estimateTableHeight(TableData.from(b.content), b.w - 20) + 16,
       BlockType.image => _imageHeight(b),
+      BlockType.shape => FlowShape.ofBlock(b).size.height,
       _ => 60,
     };
 
@@ -114,6 +116,10 @@ double _imageHeight(Block b) {
 /// A text box's size when it has none of its own, in the page's 120-dpi px.
 /// The editor, the layout, the PDF export and the size field all read it.
 const double kTextBlockFontPx = 15;
+
+/// The same for the words in a flowchart, which sit closer.
+const double kFlowFontPx = 14;
+const double kFlowLineHeight = 1.35;
 
 double _textHeight(Block b) {
   final text = b.content['text'] as String? ?? '';

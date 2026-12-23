@@ -113,6 +113,45 @@ void main() {
     expect(raw, isNot(contains('/Subtype /Image')));
   });
 
+  test('a flowchart is drawn as lines, with its words as words', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final t = await newApp();
+    Block shape(String id, String kind, double x, double y) => Block(
+        id: id,
+        type: BlockType.shape,
+        x: x,
+        y: y,
+        w: 150,
+        h: 60,
+        content: {'shape': kind, 'text': id, 'color': 'fern'});
+    final chart = [
+      for (final (i, k) in const [
+        'start', 'step', 'decision', 'io', 'document', 'data', 'sub', 'jump',
+      ].indexed)
+        shape('kind $k', k, 60, 100.0 + i * 120),
+      Block(type: BlockType.connector, x: 0, y: 0, content: {
+        'from': {'id': 'kind start'},
+        'to': {'id': 'kind step'},
+        'text': 'Yes',
+        'dash': true,
+      }),
+      Block(type: BlockType.connector, x: 0, y: 0, content: {
+        'from': {'id': 'kind step'},
+        'to': {'x': 500.0, 'y': 700.0},
+        'route': 'curve',
+        'heads': 'both',
+      }),
+    ];
+    t.app.blocks = chart;
+    final bytes = await buildPagePdf(t.app, t.pageId, title: 'Chart');
+    final shown = Platform.environment['ONOTE_PDF_OUT'];
+    if (shown != null) File(shown).writeAsBytesSync(bytes);
+    final raw = latin1.decode(bytes, allowInvalid: true);
+    expect(raw, isNot(contains('/Subtype /Image')));
+    expect(readable(bytes), contains('TJ'), reason: 'words as text');
+    expect(chart[8].y, 0, reason: 'printing changes nothing on the page');
+  });
+
   // The text content is checked through the extraction step rather than the
   // bytes: glyphs go in as hex indices into an embedded subset, so no word is
   // findable in the file however correct the export is.

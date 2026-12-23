@@ -325,6 +325,78 @@ void main() {
     expect(second.containsKey('warnings'), isFalse);
   });
 
+  test('a flowchart arrives joined, laid out, and loses a shape cleanly',
+      () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final pageId = await newPage('Chart');
+    final made = await call('append_blocks', {
+      'pageId': pageId,
+      'blocks': [
+        {'id': 'a', 'type': 'shape', 'content': {'shape': 'start', 'text': 'Go'}},
+        {
+          'id': 'b',
+          'type': 'shape',
+          'content': {'shape': 'decision', 'text': 'Done?'}
+        },
+        {'id': 'c', 'type': 'shape', 'content': {'text': 'Stop'}},
+        {
+          'type': 'connector',
+          'content': {
+            'from': {'id': 'a'},
+            'to': {'id': 'b'}
+          }
+        },
+        {
+          'type': 'connector',
+          'content': {
+            'from': {'id': 'b', 'side': 'bottom'},
+            'to': {'id': 'c'},
+            'text': 'Yes'
+          }
+        },
+      ],
+    });
+    expect((made as Map).containsKey('warnings'), isFalse, reason: '$made');
+    final placed = (made['blocks'] as List).cast<Map<String, dynamic>>();
+    final ids = [for (final b in placed) b['id']];
+    double mid(Map<String, dynamic> b) => (b['x'] as num) + (b['w'] as num) / 2;
+    expect(mid(placed[0]), mid(placed[1]), reason: 'one column');
+    expect(placed[1]['y'], greaterThan(placed[0]['y'] as num));
+    expect(placed[3]['y'],
+        closeTo((placed[0]['y'] as num) + (placed[0]['h'] as num), 8),
+        reason: 'the arrow is where it runs');
+
+    Future<List<Map<String, dynamic>>> read() async =>
+        ((await call('read_page', {'pageId': pageId}))['blocks'] as List)
+            .cast<Map<String, dynamic>>();
+    var blocks = await read();
+    expect(blocks[3]['content']['from']['id'], ids[0]);
+    expect(blocks[4]['content']['to']['id'], ids[2]);
+
+    // A later call can join what is already there.
+    await call('append_blocks', {
+      'pageId': pageId,
+      'blocks': [
+        {
+          'type': 'connector',
+          'content': {
+            'from': {'id': ids[2]},
+            'to': {'id': ids[0]}
+          }
+        },
+      ],
+    });
+    blocks = await read();
+    expect(blocks.last['content']['from']['id'], ids[2]);
+
+    await call('delete_blocks', {
+      'pageId': pageId,
+      'blockIds': [ids[1]]
+    });
+    blocks = await read();
+    expect([for (final b in blocks) b['type']], ['shape', 'shape', 'connector']);
+  });
+
   test('a misspelt content key is refused with the right key named',
       () async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');

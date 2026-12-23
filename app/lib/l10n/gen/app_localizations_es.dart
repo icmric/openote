@@ -7257,10 +7257,6 @@ class LEs extends L {
       'El cuaderno no se movió y nada cambió en este dispositivo.';
 
   @override
-  String get serverErrNotWhole =>
-      'El historial del cuaderno en este dispositivo tiene un hueco, así que no se puede mover.';
-
-  @override
   String get shareButton => 'Compartir';
 
   @override
@@ -7561,7 +7557,7 @@ class LEs extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote usa el token para configurar el servidor y se lo da al servidor para sus propias actualizaciones. No se guarda en este dispositivo.';
+      'Openote usa el token para configurar el servidor y se lo da al servidor para sus propias actualizaciones. Openote lo guarda en el almacén de contraseñas de este dispositivo, así que no tendrás que pegarlo de nuevo.';
 
   @override
   String get cfFree =>
@@ -8764,6 +8760,12 @@ class LEs extends L {
   String get cfDifferentToken => 'Usar otro token';
 
   @override
+  String get serverMoveChoose => 'Elige en qué servidor ponerlo.';
+
+  @override
+  String get cfForgetToken => 'Olvidar el token guardado';
+
+  @override
   String get navIconAndColour => 'Icono y color';
 
   @override
@@ -8843,4 +8845,97 @@ class LEs extends L {
 
   @override
   String get iconStar => 'Estrella';
+
+  @override
+  String get insertFlowchart => 'Diagrama de flujo';
+
+  @override
+  String get flowShape => 'Forma';
+
+  @override
+  String get flowStart => 'Inicio o fin';
+
+  @override
+  String get flowStep => 'Paso';
+
+  @override
+  String get flowDecision => 'Decisión';
+
+  @override
+  String get flowInput => 'Entrada o salida';
+
+  @override
+  String get flowDocument => 'Documento';
+
+  @override
+  String get flowData => 'Datos guardados';
+
+  @override
+  String get flowSub => 'Otro diagrama de flujo';
+
+  @override
+  String get flowJump => 'Salto';
+
+  @override
+  String get flowRoute => 'Recorrido';
+
+  @override
+  String get flowRouteElbow => 'Con esquinas';
+
+  @override
+  String get flowRouteStraight => 'Recta';
+
+  @override
+  String get flowRouteCurve => 'Curva';
+
+  @override
+  String get flowHeads => 'Puntas de flecha';
+
+  @override
+  String get flowHeadsEnd => 'Al final';
+
+  @override
+  String get flowHeadsBoth => 'En ambos extremos';
+
+  @override
+  String get flowHeadsNone => 'Sin puntas';
+
+  @override
+  String get flowLine => 'Línea';
+
+  @override
+  String get flowLineSolid => 'Continua';
+
+  @override
+  String get flowLineDashed => 'Discontinua';
+
+  @override
+  String get flowColourNone => 'Sin color';
+
+  @override
+  String flowAdd(String keys) {
+    return 'Forma siguiente ($keys)';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape: $text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return 'Flecha de $from a $to';
+  }
+
+  @override
+  String get a11yFlowNothing => 'nada';
+
+  @override
+  String get kmFlowNext => 'Añadir la forma siguiente en esa dirección';
+
+  @override
+  String get flowYes => 'Sí';
+
+  @override
+  String get flowNo => 'No';
 }

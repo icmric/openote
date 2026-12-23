@@ -161,7 +161,6 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'no_server_key' => l.serverErrNoServerKey,
       'unknown_device' => l.serverErrUnknownDevice,
       'rate_limited' || 'busy' => l.serverErrBusy,
-      'not_whole' => l.serverErrNotWhole,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
       'needs_approval' => l.serverErrNeedsApproval,

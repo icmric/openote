@@ -184,8 +184,12 @@ class _FakeServer implements ServerLink {
   Future<Uint8List> segment(String url) async => throw UnimplementedError();
 }
 
-Frame _batch(int pos, String dev, int first, int last) {
-  final b = encodeBatch([for (var s = first; s <= last; s++) _line(dev, s)]);
+Frame _batch(int pos, String dev, int first, int last,
+    {Set<int> without = const {}}) {
+  final b = encodeBatch([
+    for (var s = first; s <= last; s++)
+      if (!without.contains(s)) _line(dev, s)
+  ]);
   return Frame({
     't': 'batch',
     'pos': pos,
@@ -694,6 +698,19 @@ void main() {
       await b.push();
       await _until(() => server.lastSeq == 5);
       expect(server.pushes.single.h['firstSeq'], 5);
+    });
+
+    test('seqs missing inside a batch were missing when it moved: it carries on',
+        () async {
+      server.catchUp = [
+        _batch(1, _me, 1, 4, without: const {1, 3}),
+      ];
+      final b = carryOn();
+      await b.pull();
+      await _until(() => released.isNotEmpty);
+      expect(store().readDevice(_me).map((o) => o.seq), [2, 4]);
+      expect(b.problem, isNull);
+      expect(b.state.adopted, 4);
     });
 
     test('a gap in it: read-only with the moved banner, and nothing is sent',
