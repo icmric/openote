@@ -8966,4 +8966,7 @@ class LEn extends L {
 
   @override
   String get serverFinishTitle => 'Finish a server';
+
+  @override
+  String get serverRecoveryFile => 'Openote recovery code';
 }

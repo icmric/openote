@@ -9089,4 +9089,7 @@ class LFr extends L {
 
   @override
   String get serverFinishTitle => 'Terminer un serveur';
+
+  @override
+  String get serverRecoveryFile => 'Code de récupération Openote';
 }

@@ -2311,5 +2311,6 @@
   "kmFlowNext": "Nächste Form in dieser Richtung hinzufügen",
   "flowYes": "Ja",
   "flowNo": "Nein",
-  "serverFinishTitle": "Server fertigstellen"
+  "serverFinishTitle": "Server fertigstellen",
+  "serverRecoveryFile": "Openote Wiederherstellungscode"
 }

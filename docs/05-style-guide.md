@@ -1012,8 +1012,8 @@ helper *What people see when they join*, and *Your name*; *Back*, **Next**);
 *Your recovery code* (prose saying it is the only way back in and to keep it
 away from this device, the code centred in `mono` 17 px semibold in its own
 panel (`chrome2`, `border`, `radius-md`, as on the server's page, S1), *Copy*
-(Standard, with the copy icon) centred under it, and a check box *I've saved
-it*; *Back*, **Set up**, which stays off until the box
+and *Save* (both Standard, with the copy and download icons) centred under it,
+and a check box *I've saved it*, which saving the text file ticks; *Back*, **Set up**, which stays off until the box
 is ticked). The recovery code is made on the device and shown before
 anything is sent. Then the device joins as the server's first admin and a
 fourth step, *“Eric's notebooks” is ready*, opens with a `success` tick and

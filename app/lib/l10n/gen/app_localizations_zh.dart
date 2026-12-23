@@ -8574,4 +8574,7 @@ class LZh extends L {
 
   @override
   String get serverFinishTitle => '完成服务器设置';
+
+  @override
+  String get serverRecoveryFile => 'Openote 恢复码';
 }

@@ -31,6 +31,7 @@ import '../theme/tokens.dart';
 import 'choice_card.dart';
 import 'icon_tap.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import 'keep_code.dart';
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
 import 'restore_archive_dialog.dart';
@@ -1400,11 +1401,13 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           ),
           const SizedBox(height: 10),
           Center(
-            child: OutlinedButton.icon(
-                onPressed: () =>
-                    Clipboard.setData(ClipboardData(text: _recovery)),
-                icon: const Icon(Icons.copy, size: OnoteIcon.sm),
-                label: Text(l.commonCopy)),
+            child: KeepCodeButtons(
+                code: _recovery,
+                fileName: l.serverRecoveryFile,
+                // As the server's own page writes it (`recoveryPanel`).
+                text: '${l.serverRecoveryFile}: $_recovery\r\n'
+                    '${l.serverAddress}: ${_setup?.origin ?? _address.text}\r\n',
+                onSaved: () => setState(() => _saved = true)),
           ),
           const SizedBox(height: 8),
           CheckboxListTile(

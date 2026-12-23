@@ -2311,5 +2311,6 @@
   "kmFlowNext": "Añadir la forma siguiente en esa dirección",
   "flowYes": "Sí",
   "flowNo": "No",
-  "serverFinishTitle": "Terminar un servidor"
+  "serverFinishTitle": "Terminar un servidor",
+  "serverRecoveryFile": "Código de recuperación de Openote"
 }

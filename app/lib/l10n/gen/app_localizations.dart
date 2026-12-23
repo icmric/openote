@@ -13978,6 +13978,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Finish a server'**
   String get serverFinishTitle;
+
+  /// Name of the text file the recovery code is saved in, without .txt. A file name: no : / or quotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote recovery code'**
+  String get serverRecoveryFile;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

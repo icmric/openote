@@ -9076,4 +9076,7 @@ class LDe extends L {
 
   @override
   String get serverFinishTitle => 'Server fertigstellen';
+
+  @override
+  String get serverRecoveryFile => 'Openote Wiederherstellungscode';
 }

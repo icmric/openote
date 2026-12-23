@@ -2311,5 +2311,6 @@
   "kmFlowNext": "朝该方向添加下一个形状",
   "flowYes": "是",
   "flowNo": "否",
-  "serverFinishTitle": "完成服务器设置"
+  "serverFinishTitle": "完成服务器设置",
+  "serverRecoveryFile": "Openote 恢复码"
 }

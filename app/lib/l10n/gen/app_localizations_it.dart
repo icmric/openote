@@ -9059,4 +9059,7 @@ class LIt extends L {
 
   @override
   String get serverFinishTitle => 'Completa un server';
+
+  @override
+  String get serverRecoveryFile => 'Codice di recupero Openote';
 }
