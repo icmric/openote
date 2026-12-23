@@ -47,11 +47,15 @@
 <h2>Is it really free?</h2>
 <p>Yes. Openote uses only Cloudflare’s free features. On the free plan, if a daily limit is reached the server pauses until the next day. It never bills, even if your account has a card on it.</p>
 <p>Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on your device.</p>
+<h2>More than one server</h2>
+<p>One Cloudflare account can hold several Openote servers, such as one for you and one for a club. Go through the steps again with the same account. Openote finds the server already there and asks: choose <span class="ui">Make a new server</span> and give it an <span class="ui">Address name</span>. Each server has its own address, notebooks and people.</p>
+<p>A token can change every server on its account. If other people will run the new server, choose <span class="ui">Use a different token</span>.</p>
+
 <h2>If something goes wrong</h2>
 <dl class="fixes">
 <dt>That token doesn’t work.</dt><dd>Make a new token with <span class="ui">Open Cloudflare</span> and paste it again. Copy the whole token.</dd>
 <dt>That token is missing a permission.</dt><dd>Make a new token with <span class="ui">Open Cloudflare</span>, which ticks both permissions for you.</dd>
-<dt>This account already has something called “openote” that isn’t an Openote server.</dt><dd>Openote won’t change it. Rename or remove it in the Cloudflare dashboard, then try again.</dd>
+<dt>This account already has something called “openote” that isn’t an Openote server.</dt><dd>Openote won’t change it. Choose another <span class="ui">Address name</span>, or rename it in the Cloudflare dashboard and try again.</dd>
 <dt>The server didn’t answer in time.</dt><dd>A new address can take a few minutes to start. Wait a minute and choose <span class="ui">Try again</span>.</dd>
 <dt>This server already runs a newer version than this app carries.</dt><dd>Nothing was changed. Update Openote, then try again.</dd>
 <dt>Openote couldn’t reach Cloudflare.</dt><dd>Check your internet connection and choose <span class="ui">Try again</span>.</dd>

@@ -36,7 +36,22 @@
 <li><b>Make a backup key</b><p>Choose <span class="ui">Make a key</span>. Backups are locked with it, so a copied backup folder is unreadable on its own. Openote shows the key once. Keep it somewhere other than the server, and tick <span class="ui">I have saved the key</span>. Without it, a backup can’t be restored.</p></li>
 <li><b>Copy the folder somewhere else</b><p>A backup on the same machine doesn’t help if the machine fails. Copy <code>/data/backups/</code> to another place on a schedule.</p></li>
 </ol>
-<p><b>Cloudflare.</b> Cloudflare keeps your server’s data and can bring it back to any point in the last 30 days. Openote does not hold a separate copy. To keep your own, save an archive (below).</p>
+<p><b>Cloudflare.</b> There is nothing to turn on. Cloudflare keeps your server’s history for 30 days, and you can go back to any time in it (below). To have a copy outside Cloudflare too, keep one somewhere else.</p>
+
+<h2>Keep a copy somewhere else</h2>
+<p>This works on Cloudflare and Docker. Every copy is locked with a key that Openote shows you once, so wherever it’s kept, nobody there can read it. Keep the key apart from the copies.</p>
+<ul>
+<li><b>In a folder on this device.</b> Choose <span class="ui">Keep copies in a folder</span> and pick a folder. Openote saves about one copy a day while it’s open. If Google Drive, OneDrive or SharePoint syncs that folder, the copies are kept off this device too.</li>
+<li><b>From the server itself.</b> Choose <span class="ui">Copy to another place</span>. The server sends a copy each day to an <span class="ui">S3-compatible</span> store, such as Amazon S3, Cloudflare R2 or Backblaze B2, or to a <span class="ui">WebDAV</span> folder, such as Nextcloud. Some of these charge for space. <span class="ui">Save and test</span> tells you straight away if the details are wrong.</li>
+</ul>
+<p>To use a copy, set up a new server from it, as in <i>Move to a new machine or host</i> below. A copy the server sent is a folder of numbered pages. Choose all of them.</p>
+
+<h2>Go back to an earlier time (Cloudflare)</h2>
+<ol class="steps">
+<li><b>Choose Go back</b><p>In the <span class="ui">Go back in time</span> part, choose <span class="ui">Go back</span>, then the <span class="ui">Day</span> and <span class="ui">Time</span>.</p></li>
+<li><b>Type the server’s name</b><p>Everything on the server is put back as it was: people, devices, notebooks and settings. You may need to sign in again.</p></li>
+</ol>
+<p>Devices send their own copies again, so notes still on a device aren’t lost. How the server was before you went back is kept aside for 30 days.</p>
 
 <h2>Restore a backup (Docker)</h2>
 <ol class="steps">
