@@ -266,19 +266,48 @@ if answered:
         say(f"- login kept in settings: {json.load(f)['settings'].get('github')}")
 quit_app()
 
-say('\n## First opening after a download')
+# An invite link has to reach the app both ways. Read the pictures: the Join
+# screen should be up with the code filled in.
+say('\n## Invite links')
+sh('security', 'delete-generic-password', '-s', 'Openote', '-a', 'github')
+sh('pkill', '-9', 'SecurityAgent')  # its question outlives the app that asked
+edit_settings(lambda s: s.pop('github', None))
 install(new_app)
-sh('xattr', '-w', 'com.apple.quarantine',
-   f'0083;{int(time.time()):x};Safari;', APP)
+link = 'openote://join?server=https%3A%2F%2Fserver.invalid&code=123456'
+sh('open', '-a', APP, link)
+say(f'- a link opens the app: {launch(45)}')
+time.sleep(5)
+shot('6a-link-opened-the-app')
+quit_app()
+launch(45)
+time.sleep(5)
+sh('open', link)
+time.sleep(5)
+shot('6b-link-while-open')
+quit_app()
+
+say('\n## First opening after a download')
+
+
+def downloaded():
+    install(new_app)
+    sh('xattr', '-w', 'com.apple.quarantine',
+       f'0083;{int(time.time()):x};Safari;', APP)
+
+
+# Cleared first: once macOS has asked about the app, later openings wait
+# behind that question.
+downloaded()
+sh('xattr', '-cr', APP)
+check(launch(60), 'a downloaded app opens after `xattr -cr`')
+shot('7-after-xattr')
+quit_app()
+downloaded()
 say('```\n' + sh('spctl', '-a', '-vv', APP)[1] + '\n```')
 open_app()
 time.sleep(12)
-shot('7-first-opening')
+shot('8-first-opening')
 say(f'- opened without being let through: {pid() is not None}')
-sh('xattr', '-cr', APP)
-sh('security', 'delete-generic-password', '-s', 'Openote', '-a', 'github')
-say(f'- opens after `xattr -cr`: {launch(60)}')
-shot('8-after-xattr')
 quit_app()
 
 shutil.rmtree(os.path.dirname(later_app), ignore_errors=True)
