@@ -266,6 +266,25 @@ if answered:
         say(f"- login kept in settings: {json.load(f)['settings'].get('github')}")
 quit_app()
 
+# An invite link has to reach the app both ways. Read the pictures: the Join
+# screen should be up with the code filled in.
+say('\n## Invite links')
+sh('security', 'delete-generic-password', '-s', 'Openote', '-a', 'github')
+edit_settings(lambda s: s.pop('github', None))
+install(new_app)
+link = 'openote://join?server=https%3A%2F%2Fserver.invalid&code=123456'
+sh('open', '-a', APP, link)
+say(f'- a link opens the app: {launch(45)}')
+time.sleep(5)
+shot('6a-link-opened-the-app')
+quit_app()
+launch(45)
+time.sleep(5)
+sh('open', link)
+time.sleep(5)
+shot('6b-link-while-open')
+quit_app()
+
 say('\n## First opening after a download')
 install(new_app)
 sh('xattr', '-w', 'com.apple.quarantine',
@@ -275,8 +294,8 @@ open_app()
 time.sleep(12)
 shot('7-first-opening')
 say(f'- opened without being let through: {pid() is not None}')
+quit_app()
 sh('xattr', '-cr', APP)
-sh('security', 'delete-generic-password', '-s', 'Openote', '-a', 'github')
 say(f'- opens after `xattr -cr`: {launch(60)}')
 shot('8-after-xattr')
 quit_app()
