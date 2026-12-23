@@ -11305,5 +11305,142 @@
   "iconIdea": "Idea",
   "@iconIdea": {"description": "Read aloud for an icon in the icon panel."},
   "iconStar": "Star",
-  "@iconStar": {"description": "Read aloud for an icon in the icon panel."}
+  "@iconStar": {"description": "Read aloud for an icon in the icon panel."},
+  "insertFlowchart": "Flowchart",
+  "@insertFlowchart": {
+    "description": "Insert button: puts down the first shape of a flowchart."
+  },
+  "flowShape": "Shape",
+  "@flowShape": {
+    "description": "Tooltip on the bar above a flowchart shape: choose which shape it is."
+  },
+  "flowStart": "Start or end",
+  "@flowStart": {
+    "description": "Name of a flowchart shape: the rounded one a chart starts or ends at."
+  },
+  "flowStep": "Step",
+  "@flowStep": {
+    "description": "Name of a flowchart shape: the rectangle, one step."
+  },
+  "flowDecision": "Decision",
+  "@flowDecision": {
+    "description": "Name of a flowchart shape: the diamond, a question with more than one way on."
+  },
+  "flowInput": "Input or output",
+  "@flowInput": {
+    "description": "Name of a flowchart shape: the parallelogram, something put in or given out."
+  },
+  "flowDocument": "Document",
+  "@flowDocument": {
+    "description": "Name of a flowchart shape: a sheet with a wavy bottom, a document."
+  },
+  "flowData": "Stored data",
+  "@flowData": {
+    "description": "The flowchart shape for a database or file store."
+  },
+  "flowSub": "Another flowchart",
+  "@flowSub": {
+    "description": "The flowchart shape that stands for a whole other flowchart."
+  },
+  "flowJump": "Jump",
+  "@flowJump": {
+    "description": "A flowchart connector shape: carries on somewhere else on the page."
+  },
+  "flowRoute": "Path",
+  "@flowRoute": {
+    "description": "Tooltip: how an arrow's line runs (corners, straight, curve)."
+  },
+  "flowRouteElbow": "Corners",
+  "@flowRouteElbow": {
+    "description": "An arrow made of straight pieces that turn at right angles."
+  },
+  "flowRouteStraight": "Straight",
+  "@flowRouteStraight": {
+    "description": "A choice of an arrow's path: one straight line."
+  },
+  "flowRouteCurve": "Curve",
+  "@flowRouteCurve": {
+    "description": "A choice of an arrow's path: a smooth curve."
+  },
+  "flowHeads": "Arrowheads",
+  "@flowHeads": {
+    "description": "Tooltip on the bar above an arrow: which of its ends have an arrowhead."
+  },
+  "flowHeadsEnd": "At the end",
+  "@flowHeadsEnd": {
+    "description": "A choice of arrowheads: only where the arrow arrives."
+  },
+  "flowHeadsBoth": "Both ends",
+  "@flowHeadsBoth": {
+    "description": "A choice of arrowheads: one at each end."
+  },
+  "flowHeadsNone": "No arrowheads",
+  "@flowHeadsNone": {
+    "description": "A choice of arrowheads: a plain line."
+  },
+  "flowLine": "Line",
+  "@flowLine": {
+    "description": "Tooltip on the bar above an arrow: solid or dashed."
+  },
+  "flowLineSolid": "Solid",
+  "@flowLineSolid": {
+    "description": "A choice of line for an arrow: unbroken."
+  },
+  "flowLineDashed": "Dashed",
+  "@flowLineDashed": {
+    "description": "A choice of line for an arrow: dashes."
+  },
+  "flowColourNone": "No colour",
+  "@flowColourNone": {
+    "description": "Among the colours for a shape or arrow: the plain one."
+  },
+  "flowAdd": "Next shape ({keys})",
+  "@flowAdd": {
+    "description": "Tooltip on the + beside a flowchart shape. {keys} is the shortcut.",
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFlowShape": "{shape}: {text}",
+  "@a11yFlowShape": {
+    "description": "Read out for a flowchart shape: which shape, then its words. Step: Boil water.",
+    "placeholders": {
+      "shape": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFlowArrow": "Arrow from {from} to {to}",
+  "@a11yFlowArrow": {
+    "description": "Read out for an arrow in a flowchart: what it joins, each as read out itself.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFlowNothing": "nothing",
+  "@a11yFlowNothing": {
+    "description": "Read out for an arrow end that is on no shape: Arrow from Step to nothing."
+  },
+  "kmFlowNext": "Add the next shape that way",
+  "@kmFlowNext": {
+    "description": "Keyboard shortcuts list: Alt with an arrow key adds a flowchart shape on that side of the chosen one."
+  },
+  "flowYes": "Yes",
+  "@flowYes": {
+    "description": "Written on the first arrow out of a Decision in a flowchart."
+  },
+  "flowNo": "No",
+  "@flowNo": {
+    "description": "Written on the second arrow out of a Decision in a flowchart."
+  }
 }

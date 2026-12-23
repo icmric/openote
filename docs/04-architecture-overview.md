@@ -102,7 +102,7 @@ A **Page** is not a linear document — it is a **canvas holding positioned Bloc
 | `file` | reference to an embedded blob + display metadata | M/P2 |
 | `embed` | **live transclusion reference**: `(pageId, target)` + cached snapshot (see §4a) | P2 |
 | `frame` | a named region grouping blocks — the durable target for spatial embeds | P2 |
-| `shape`/`connector` | geometry + style | P3 |
+| `shape`/`connector` | one piece of a flowchart each: words, kind and colour; an arrow names the shapes it joins and its path is derived (spec 11 §4.3) | P3 |
 
 This "positioned blocks on a canvas" model is what simultaneously gives us OneNote's freeform placement **and** a clean, exportable structure. A block with `placement: snapped` and default position also degrades gracefully to a linear Markdown document on export.
 

@@ -25,6 +25,7 @@ import '../ui/color_picker.dart';
 import '../ui/context_menus.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'canvas_controller.dart';
+import 'flow_view.dart';
 import 'portal_view.dart';
 import 'resize_handle.dart';
 import '../ui/keyboard_map.dart' show keysIn;
@@ -309,6 +310,10 @@ class _BlockViewState extends State<BlockView> {
         app.pendingEmptyBlockId = b.id;
       }
       app.select(b.id, edit: true); // tap-to-edit (F-4)
+    } else if (b.type == BlockType.shape && selected && !_groupTakesGesture) {
+      // Chosen already, so a second click means the words in it.
+      app.pendingCaretGlobal = _pressGlobal;
+      app.select(b.id, edit: true);
     } else {
       app.select(b.id);
     }
@@ -712,6 +717,7 @@ class _BlockViewState extends State<BlockView> {
       BlockType.board => l.insertBoard,
       BlockType.graph => l.a11yGraph(of('latex')),
       BlockType.substitute => l.a11yEvaluate(of('latex')),
+      BlockType.shape => flowShapeLabel(l, b),
       _ => l.a11yUnknownBox,
     };
     return t.trim().isEmpty ? l.a11yUnknownBox : t.trim();
@@ -865,6 +871,10 @@ class _BlockViewState extends State<BlockView> {
       BlockType.board => BoardBlockView(block: b, app: app),
       BlockType.graph => GraphBlockView(block: b, app: app),
       BlockType.substitute => SubstituteBlockView(block: b, app: app),
+      BlockType.shape => FlowShapeView(
+          block: b,
+          onHeight: (h) => app.fitShape(b, h),
+          child: TextBlockView(block: b, app: app)),
       _ => Padding(
           padding: EdgeInsets.all(8),
           child: Text(L.of(context).a11yUnknownBox,
@@ -890,7 +900,12 @@ class _BlockViewState extends State<BlockView> {
     // both offer a bar at once even though the reserved strips overlap.
     // Suppressed entirely while _pendingEmpty — the box does not exist yet,
     // as far as the eye can tell, until the first character lands in it.
+    //
+    // A flowchart's shape has none at all: it is dragged by its body, and its
+    // handles are round it on the canvas (`flow_handles.dart`).
+    final isShape = b.type == BlockType.shape;
     final showChrome = !inkToolActive &&
+        !isShape &&
         !_locked &&
         !_pendingEmpty &&
         (_hover || selected || editing);
@@ -939,7 +954,9 @@ class _BlockViewState extends State<BlockView> {
       // the first click does not give — it selects the group instead.
       cursor: _editableType && !editing && !_groupTakesGesture
           ? SystemMouseCursors.text
-          : MouseCursor.defer,
+          : isShape && !editing
+              ? (selected ? SystemMouseCursors.move : SystemMouseCursors.click)
+              : MouseCursor.defer,
       child: TouchLongPress(
         onMenu: editing || PenButtons.suppressesMenu(app.penButton)
             ? null
@@ -965,9 +982,12 @@ class _BlockViewState extends State<BlockView> {
           width: displayW,
           // A card sizes itself to its taller side (cards saved by an earlier
           // version carry a fixed height, which is simply not used).
-          height: b.type == BlockType.flashcard ? null : b.h,
+          // And a shape grows round its words.
+          height: b.type == BlockType.flashcard || isShape ? null : b.h,
           constraints: const BoxConstraints(minHeight: 36),
-          decoration: !_pendingEmpty
+          decoration: isShape
+              ? null
+              : !_pendingEmpty
               ? BoxDecoration(
                   // A chosen fill beats the hover/selection surface: the border
                   // still carries those states, and a translucent tint the user
@@ -1076,7 +1096,7 @@ class _BlockViewState extends State<BlockView> {
               // block. Suppressed entirely for the ink tools and for locked
               // blocks, matching `showChrome`, so hovering never competes with
               // the pen.
-              if (!inkToolActive && !_locked)
+              if (!inkToolActive && !_locked && !isShape)
                 Positioned(
                   left: 0,
                   right: 0,

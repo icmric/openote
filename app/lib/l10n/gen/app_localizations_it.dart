@@ -8862,4 +8862,97 @@ class LIt extends L {
 
   @override
   String get iconStar => 'Stella';
+
+  @override
+  String get insertFlowchart => 'Diagramma di flusso';
+
+  @override
+  String get flowShape => 'Forma';
+
+  @override
+  String get flowStart => 'Inizio o fine';
+
+  @override
+  String get flowStep => 'Passaggio';
+
+  @override
+  String get flowDecision => 'Decisione';
+
+  @override
+  String get flowInput => 'Input o output';
+
+  @override
+  String get flowDocument => 'Documento';
+
+  @override
+  String get flowData => 'Dati salvati';
+
+  @override
+  String get flowSub => 'Altro diagramma di flusso';
+
+  @override
+  String get flowJump => 'Salto';
+
+  @override
+  String get flowRoute => 'Percorso';
+
+  @override
+  String get flowRouteElbow => 'Ad angoli';
+
+  @override
+  String get flowRouteStraight => 'Dritta';
+
+  @override
+  String get flowRouteCurve => 'Curva';
+
+  @override
+  String get flowHeads => 'Punte di freccia';
+
+  @override
+  String get flowHeadsEnd => 'Alla fine';
+
+  @override
+  String get flowHeadsBoth => 'A entrambe le estremità';
+
+  @override
+  String get flowHeadsNone => 'Senza punte';
+
+  @override
+  String get flowLine => 'Linea';
+
+  @override
+  String get flowLineSolid => 'Continua';
+
+  @override
+  String get flowLineDashed => 'Tratteggiata';
+
+  @override
+  String get flowColourNone => 'Nessun colore';
+
+  @override
+  String flowAdd(String keys) {
+    return 'Forma successiva ($keys)';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape: $text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return 'Freccia da $from a $to';
+  }
+
+  @override
+  String get a11yFlowNothing => 'niente';
+
+  @override
+  String get kmFlowNext => 'Aggiungi la forma successiva in quella direzione';
+
+  @override
+  String get flowYes => 'Sì';
+
+  @override
+  String get flowNo => 'No';
 }

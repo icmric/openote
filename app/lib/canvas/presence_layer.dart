@@ -215,8 +215,10 @@ class _PresenceLayerState extends State<PresenceLayer>
       final caret = b != null;
       final box = b == null
           ? null
-          : Rect.fromLTWH(
-              b.x, b.y, b.w, widget.app.renderSizes[b.id]?.height ?? b.h ?? 40);
+          : b.type.isFlow
+              ? widget.app.blockRect(b)
+              : Rect.fromLTWH(b.x, b.y, b.w,
+                  widget.app.renderSizes[b.id]?.height ?? b.h ?? 40);
       targets.add(_Target(p, at, caret: caret, box: box));
       final s = _seen.putIfAbsent(p.device, () => _Seen(at));
       // Arriving, or changing between a caret and a pointer: no glide.

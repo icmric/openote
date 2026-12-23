@@ -230,6 +230,60 @@ const List<BlockSchema> blockSchemas = [
     },
   ),
   BlockSchema(
+    type: 'shape',
+    summary: 'One shape of a flowchart. Join shapes with connector blocks, '
+        'which may name shapes sent in the same call by any id you give them. '
+        'Leave w, h, x and y out for sensible ones.',
+    keys: [
+      ContentKey(
+          'shape',
+          'string',
+          'start (or end), step, decision, io (input or output), document, '
+              'data (stored data), sub (another flowchart) or jump (carries on '
+              'at the same letter elsewhere). Default step.'),
+      ContentKey('text', 'string', 'The words in it: Markdown, kept short.'),
+      ContentKey(
+          'color',
+          'string',
+          'coral, brass, lime, fern, sky, ink, orchid, rose or RRGGBB. Leave '
+              'out for the usual colour of its shape, or give "" for none.'),
+    ],
+    mistakes: {'kind': 'shape', 'label': 'text', 'colour': 'color'},
+    example: {'shape': 'decision', 'text': 'Done?', 'color': 'brass'},
+  ),
+  BlockSchema(
+    type: 'connector',
+    summary: 'An arrow between two shapes of a flowchart. Its path is worked '
+        'out from the shapes and never stored.',
+    keys: [
+      ContentKey(
+          'from',
+          'map',
+          '{"id": "<shape block id>"}, with an optional side: top, right, '
+              'bottom or left. {"x", "y"} instead for a loose end.',
+          required: true),
+      ContentKey('to', 'map', 'The same, for the end the arrow points at.',
+          required: true),
+      ContentKey('text', 'string', 'Words on the line, such as Yes or No.'),
+      ContentKey('route', 'string', 'elbow (default), straight or curve.'),
+      ContentKey('heads', 'string', 'end (default), both or none.'),
+      ContentKey('dash', 'bool', 'A dashed line.'),
+      ContentKey('color', 'string', 'As for a shape, but none if left out.'),
+    ],
+    mistakes: {
+      'source': 'from',
+      'target': 'to',
+      'label': 'text',
+      'dashed': 'dash',
+      'colour': 'color',
+    },
+    example: {
+      'from': {'id': 'a'},
+      'to': {'id': 'b'},
+      'text': 'Yes'
+    },
+  ),
+  BlockSchema(
     type: 'image',
     summary: 'A picture, or one page of a stored PDF. Needs a blob already in '
         'the notebook — the API cannot upload bytes yet, so only round-trip '

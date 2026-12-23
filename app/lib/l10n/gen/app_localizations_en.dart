@@ -8772,4 +8772,97 @@ class LEn extends L {
 
   @override
   String get iconStar => 'Star';
+
+  @override
+  String get insertFlowchart => 'Flowchart';
+
+  @override
+  String get flowShape => 'Shape';
+
+  @override
+  String get flowStart => 'Start or end';
+
+  @override
+  String get flowStep => 'Step';
+
+  @override
+  String get flowDecision => 'Decision';
+
+  @override
+  String get flowInput => 'Input or output';
+
+  @override
+  String get flowDocument => 'Document';
+
+  @override
+  String get flowData => 'Stored data';
+
+  @override
+  String get flowSub => 'Another flowchart';
+
+  @override
+  String get flowJump => 'Jump';
+
+  @override
+  String get flowRoute => 'Path';
+
+  @override
+  String get flowRouteElbow => 'Corners';
+
+  @override
+  String get flowRouteStraight => 'Straight';
+
+  @override
+  String get flowRouteCurve => 'Curve';
+
+  @override
+  String get flowHeads => 'Arrowheads';
+
+  @override
+  String get flowHeadsEnd => 'At the end';
+
+  @override
+  String get flowHeadsBoth => 'Both ends';
+
+  @override
+  String get flowHeadsNone => 'No arrowheads';
+
+  @override
+  String get flowLine => 'Line';
+
+  @override
+  String get flowLineSolid => 'Solid';
+
+  @override
+  String get flowLineDashed => 'Dashed';
+
+  @override
+  String get flowColourNone => 'No colour';
+
+  @override
+  String flowAdd(String keys) {
+    return 'Next shape ($keys)';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape: $text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return 'Arrow from $from to $to';
+  }
+
+  @override
+  String get a11yFlowNothing => 'nothing';
+
+  @override
+  String get kmFlowNext => 'Add the next shape that way';
+
+  @override
+  String get flowYes => 'Yes';
+
+  @override
+  String get flowNo => 'No';
 }
