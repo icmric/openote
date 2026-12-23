@@ -29,7 +29,8 @@ class CloudflareProblem implements Exception {
 
   /// `offline`, `bad_key` (not a working key), `no_rights` (the key lacks a
   /// permission), `no_account`, `taken` (the name belongs to something else
-  /// in the account), `not_ready` (the server did not answer in time),
+  /// in the account, or to a server when a new one was asked for),
+  /// `bad_name` (not a name a Worker can have), `not_ready` (the server did not answer in time),
   /// `newer` (the server there already runs a newer version than this app
   /// carries), `refused` (anything else Cloudflare said no to), `bad_answer`.
   final String code;
@@ -170,6 +171,16 @@ class CloudflareApi {
     }
   }
 
+  /// The names of every Worker in the account.
+  Future<List<String>> scripts(String account) async {
+    final r = await _call('GET', '/accounts/$account/workers/scripts');
+    if (r is! List) throw CloudflareProblem('bad_answer');
+    return [
+      for (final w in r)
+        if (w is Map && w['id'] is String) w['id'] as String
+    ];
+  }
+
   /// Uploads the Worker: one ES module and its settings.
   Future<void> upload(String account, String name, Uint8List module,
       Map<String, Object?> metadata) async {
@@ -290,6 +301,29 @@ const openoteMarker = {
   'text': 'server'
 };
 
+/// Whether [name] can be a Worker's name, which is also the first part of its
+/// address: lower-case letters, digits and hyphens, not starting or ending
+/// with a hyphen, at most 63 characters (one part of a web address).
+bool validWorkerName(String name) =>
+    RegExp(r'^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$').hasMatch(name);
+
+/// The Worker an address on workers.dev belongs to: its first part. Null for
+/// any other address.
+String? workerNameOfAddress(String origin) {
+  final host = Uri.tryParse(origin)?.host ?? '';
+  final parts = host.split('.');
+  return parts.length == 4 && host.endsWith('.workers.dev') ? parts[0] : null;
+}
+
+/// The first name `openote`, `openote-2`, `openote-3`... not in [taken].
+String nextFreeWorkerName(Iterable<String> taken, {String base = 'openote'}) {
+  final all = taken.toSet();
+  if (!all.contains(base)) return base;
+  for (var n = 2;; n++) {
+    if (!all.contains('$base-$n')) return '$base-$n';
+  }
+}
+
 /// Letters a workers.dev subdomain may hold.
 String subdomainFrom(String accountName, Random r) {
   // Cloudflare names a new account after its email address. The address is
@@ -375,6 +409,7 @@ class CloudflareSetup {
       {required this.api,
       required this.module,
       this.name = 'openote',
+      this.mustBeNew = false,
       this.version,
       Random? random,
       this.readyWait = const Duration(minutes: 2),
@@ -387,7 +422,12 @@ class CloudflareSetup {
   final Uint8List module;
 
   /// The Worker's name; also the first part of its address.
-  final String name;
+  String name;
+
+  /// A new server was asked for: a Worker already called [name] is never
+  /// updated in its place (until this run has uploaded it itself, when a
+  /// try again carries on).
+  bool mustBeNew;
 
   /// The version of [module]. When given, a server already set up that
   /// says it runs a newer one is never replaced by it: an older server on a
@@ -401,6 +441,15 @@ class CloudflareSetup {
   CloudflareAccount? account;
   String? _migrationTag;
   bool _ours = false;
+  bool _uploaded = false;
+
+  /// Every Worker in the account, and the Openote servers among them, as
+  /// [findServers] last saw them.
+  List<String> workerNames = const [];
+  List<String> servers = const [];
+
+  /// The account's workers.dev subdomain, when it has one.
+  String? subdomain;
 
   /// The server's address once known, and the setup code it was given (null
   /// on a re-run, which keeps the code it has).
@@ -429,6 +478,33 @@ class CloudflareSetup {
     running = null;
   }
 
+  /// Looks in the chosen account for Openote servers already there (a Worker
+  /// carrying Openote's marker), so a second can be made beside them. Reads
+  /// only. Sets [servers], [workerNames] and [subdomain].
+  Future<void> findServers() async {
+    final a = account;
+    if (a == null) throw CloudflareProblem('no_account');
+    final names = await api.scripts(a.id);
+    final found = <String>[];
+    for (var i = 0; i < names.length; i += 8) {
+      final batch = names.skip(i).take(8).toList();
+      final results = await Future.wait([
+        for (final n in batch)
+          api.worker(a.id, n).then<bool>((w) =>
+              w != null &&
+              w.bindings.any((b) =>
+                  b['name'] == openoteMarker['name'] &&
+                  b['type'] == openoteMarker['type']))
+      ]);
+      for (var j = 0; j < batch.length; j++) {
+        if (results[j]) found.add(batch[j]);
+      }
+    }
+    workerNames = names;
+    servers = found..sort();
+    subdomain = await api.subdomain(a.id);
+  }
+
   /// Run every step not done yet, telling [onStep] as each starts.
   Future<void> run({void Function(CloudflareStep step)? onStep}) async {
     final a = account;
@@ -441,8 +517,10 @@ class CloudflareSetup {
         case CloudflareStep.check:
           if (!await api.keyIsActive(a.id)) throw CloudflareProblem('bad_key');
         case CloudflareStep.name:
+          if (!validWorkerName(name)) throw CloudflareProblem('bad_name');
           final w = await api.worker(a.id, name);
           if (w != null) {
+            if (mustBeNew && !_uploaded) throw CloudflareProblem('taken');
             // Ours from an earlier run carries on; anything else is never
             // touched.
             _ours = w.bindings.any((b) =>
@@ -465,6 +543,7 @@ class CloudflareSetup {
               'SETUP_TOKEN': setupCode!,
             };
           }
+          _uploaded = true;
           try {
             await api.upload(
                 a.id,

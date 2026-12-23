@@ -11597,12 +11597,6 @@ abstract class L {
   /// **'That token can’t reach a Cloudflare account.'**
   String get cfErrNoAccount;
 
-  /// Error: the account already has a Worker with the name Openote uses.
-  ///
-  /// In en, this message translates to:
-  /// **'This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.'**
-  String get cfErrTaken;
-
   /// Error: the new server did not answer in time.
   ///
   /// In en, this message translates to:
@@ -13378,6 +13372,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The server'**
   String get serverActServer;
+
+  /// Error: the account already has a Worker with the name Openote uses, and it isn't an Openote server.
+  ///
+  /// In en, this message translates to:
+  /// **'This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it.'**
+  String cfErrTaken(String name);
+
+  /// Error under the address name field: characters a Cloudflare name can't have.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, numbers and hyphens only. It can’t start or end with a hyphen.'**
+  String get cfErrNameBad;
+
+  /// Error under the address name field: the name is already used in the account.
+  ///
+  /// In en, this message translates to:
+  /// **'This account already has something called “{name}”.'**
+  String cfErrNameTaken(String name);
+
+  /// Title: the Cloudflare account already has Openote servers; choose to update one or make a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers on this account'**
+  String get cfServerTitle;
+
+  /// Body of the choice between making a new server and updating one on a Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'This Cloudflare account already has an Openote server. Make another, or update one of them.'**
+  String get cfServerBody;
+
+  /// Choice: make another server on the Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new server'**
+  String get cfMakeNewServer;
+
+  /// One line under Make a new server.
+  ///
+  /// In en, this message translates to:
+  /// **'Its own address, notebooks and people. The others aren’t changed.'**
+  String get cfMakeNewHint;
+
+  /// Choice: update the Openote server with this name on the Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'Update “{name}”'**
+  String cfUpdateServer(String name);
+
+  /// Field: the first part of the new server's web address (its Cloudflare Worker's name).
+  ///
+  /// In en, this message translates to:
+  /// **'Address name'**
+  String get cfAddressName;
+
+  /// Under the address name field: the full web address that results.
+  ///
+  /// In en, this message translates to:
+  /// **'Its address will be {address}'**
+  String cfAddressIs(String address);
+
+  /// Note when making a second server: the API token reaches every server on the account.
+  ///
+  /// In en, this message translates to:
+  /// **'This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.'**
+  String get cfSameTokenNote;
+
+  /// Quiet button: go back and paste another API token for the new server.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different token'**
+  String get cfDifferentToken;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

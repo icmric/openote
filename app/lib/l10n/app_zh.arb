@@ -1915,7 +1915,6 @@
   "cfErrBadKey": "该令牌无效。请用“打开 Cloudflare”新建一个并重新粘贴。",
   "cfErrNoRights": "该令牌缺少权限。请用“打开 Cloudflare”新建一个，它会为你勾选所需权限。",
   "cfErrNoAccount": "该令牌无法访问任何 Cloudflare 账户。",
-  "cfErrTaken": "此账户已有名为“openote”的项目，但它不是 Openote 服务器。Openote 不会更改它。",
   "cfErrNotReady": "服务器未及时响应。请一分钟后再试。",
   "cfErrOffline": "Openote 无法连接 Cloudflare。请检查网络连接后重试。",
   "cfErrRefused": "Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。",
@@ -2211,5 +2210,17 @@
   "serverActSettings": "{who} 更改了一项设置",
   "serverActSignedOutAll": "{who} 让所有人退出登录",
   "serverActOther": "{who} 更改了这个服务器上的内容",
-  "serverActServer": "服务器"
+  "serverActServer": "服务器",
+  "cfErrTaken": "此账户已有名为“{name}”的项目，但它不是 Openote 服务器。Openote 不会更改它。",
+  "cfErrNameBad": "只能使用字母、数字和连字符，且不能以连字符开头或结尾。",
+  "cfErrNameTaken": "此账户已有名为“{name}”的项目。",
+  "cfServerTitle": "此账户上的服务器",
+  "cfServerBody": "此 Cloudflare 账户已有 Openote 服务器。可以再建一个，或更新其中一个。",
+  "cfMakeNewServer": "创建新服务器",
+  "cfMakeNewHint": "有自己的地址、笔记本和成员，其他服务器不受影响。",
+  "cfUpdateServer": "更新“{name}”",
+  "cfAddressName": "地址名称",
+  "cfAddressIs": "其地址将是 {address}",
+  "cfSameTokenNote": "此令牌可以更改此账户上的每台服务器，因此管理其中一台的人也可能更改其他服务器。如果新服务器由其他人管理，请使用另一个令牌。",
+  "cfDifferentToken": "使用另一个令牌"
 }
