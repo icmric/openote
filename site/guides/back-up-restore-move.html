@@ -29,6 +29,7 @@
 <h1>Back up, restore or move your Openote server</h1>
 <p class="answer">Your devices each keep their own copy of your notebooks. A backup or an archive covers the server itself.</p>
 <p>You need to be an admin of the server. On a <span class="ui">Just me</span> server, that’s you. Every step below is in <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">Updates</span>.</p>
+<img class="shot" src="/guides/img/server-updates-light.webp" width="486" height="718" decoding="async" alt="Server updates on Cloudflare, with Go back, Save an archive, Keep copies in a folder and Copy to another place">
 
 <h2>Back up</h2>
 <p><b>Docker.</b> The server copies everything into <code>/data/backups/</code> every night and keeps the last 14. The <span class="ui">Backups</span> part of the window shows when the last one worked and how big it is. Choose <span class="ui">Back up now</span> for one straight away.</p>
@@ -68,7 +69,7 @@ docker compose run --rm -e OPENOTE_BACKUP_KEY openote node /app/openote-server.m
 <h2>Move to a new machine or host</h2>
 <p>An archive is one locked file with everyone’s notebooks, files and people. It can set up a new server, on Docker or on Cloudflare, so it works for moving from one to the other.</p>
 <ol class="steps">
-<li><b>Save an archive</b><p>On the old server, choose <span class="ui">Save an archive</span>. Keep the window open while it saves. Openote shows the archive key once. Keep it apart from the file. Anyone with the file and the key can read everything in it, and without the key nobody can.</p><img class="shot" src="/guides/img/server-updates-light.webp" width="486" height="442" loading="lazy" decoding="async" alt="Server updates, with the Save an archive button"></li>
+<li><b>Save an archive</b><p>On the old server, choose <span class="ui">Save an archive</span>. Keep the window open while it saves. Openote shows the archive key once. Keep it apart from the file. Anyone with the file and the key can read everything in it, and without the key nobody can.</p></li>
 <li><b>Set up the new server, empty</b><p>Follow <a href="/guides/cloudflare">Cloudflare</a> or <a href="/guides/docker">Docker</a> as usual, until the server is ready to be set up.</p></li>
 <li><b>Restore the archive</b><p>When Openote asks <span class="ui">Have an archive from another server?</span>, choose <span class="ui">Restore</span>, then <span class="ui">Choose archive</span>, and type the <span class="ui">Archive key</span>. Keep the window open.</p></li>
 </ol>
