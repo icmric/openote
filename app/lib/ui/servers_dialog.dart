@@ -130,10 +130,34 @@ class _ServersDialogState extends State<ServersDialog> {
         border: Border.all(color: s.border),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Row(children: [
-        Icon(Icons.dns_outlined, size: OnoteIcon.md, color: s.textSecondary),
-        const SizedBox(width: 10),
-        Expanded(
+      child: LayoutBuilder(builder: (context, box) {
+        // On a phone the three buttons do not fit beside the words: they go
+        // on a row of their own beneath.
+        final narrow = box.maxWidth < 440;
+        final buttons = <Widget>[
+          if (joined)
+            Tooltip(
+              message: l.serverOpenTip,
+              child: OutlinedButton(
+                  onPressed: () => showServerWindow(context, widget.app, a),
+                  child: Text(l.commonOpen)),
+            ),
+          if (joined)
+            OutlinedButton(
+                onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => AddDeviceDialog(
+                        origin: a.origin, ask: a.addDeviceCode)),
+                child: Text(l.serversAddDevice)),
+          TextButton(
+              onPressed: () async {
+                if (await forgetServer(context, widget.app, a) && mounted) {
+                  setState(() {});
+                }
+              },
+              child: Text(l.serversForget)),
+        ];
+        final words = Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(a.orgName.isEmpty ? shownAddress(a.origin) : a.orgName,
@@ -141,7 +165,6 @@ class _ServersDialogState extends State<ServersDialog> {
                 style:
                     const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             Text(line,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11, color: s.textSecondary)),
             const SizedBox(height: 4),
             Row(children: [
@@ -149,7 +172,6 @@ class _ServersDialogState extends State<ServersDialog> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(status,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11, color: s.textSecondary)),
               ),
             ]),
@@ -167,34 +189,23 @@ class _ServersDialogState extends State<ServersDialog> {
                     child: Text(l.serversChangeAddress)),
               ),
           ]),
-        ),
-        if (joined) ...[
-          const SizedBox(width: 8),
-          Tooltip(
-            message: l.serverOpenTip,
-            child: OutlinedButton(
-                onPressed: () => showServerWindow(context, widget.app, a),
-                child: Text(l.commonOpen)),
-          ),
-        ],
-        if (joined) ...[
-          const SizedBox(width: 4),
-          OutlinedButton(
-              onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) =>
-                      AddDeviceDialog(origin: a.origin, ask: a.addDeviceCode)),
-              child: Text(l.serversAddDevice)),
-        ],
-        const SizedBox(width: 4),
-        TextButton(
-            onPressed: () async {
-              if (await forgetServer(context, widget.app, a) && mounted) {
-                setState(() {});
-              }
-            },
-            child: Text(l.serversForget)),
-      ]),
+        );
+        final icon =
+            Icon(Icons.dns_outlined, size: OnoteIcon.md, color: s.textSecondary);
+        if (narrow) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [icon, const SizedBox(width: 10), words]),
+            const SizedBox(height: 6),
+            Wrap(spacing: 4, runSpacing: 4, children: buttons),
+          ]);
+        }
+        return Row(children: [
+          icon,
+          const SizedBox(width: 10),
+          words,
+          for (final b in buttons) ...[const SizedBox(width: 4), b],
+        ]);
+      }),
     );
   }
 

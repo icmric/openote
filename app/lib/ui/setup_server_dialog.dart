@@ -690,7 +690,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             decoration: InputDecoration(
                 isDense: true,
                 labelText: l.serverSetupName,
-                helperText: l.serverSetupNameHelp),
+                helperText: l.serverSetupNameHelp,
+                helperMaxLines: 3),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 16),

@@ -48,8 +48,14 @@ import 'package:openote/sync/server_setup.dart';
 
 import 'support/sqlite.dart';
 
-final _server = Platform.environment['ONOTE_TEST_SERVER'];
-final _setup = Platform.environment['ONOTE_TEST_SETUP'];
+// From the environment, or --dart-define on an Android device (which has no
+// environment to give: `integration_test/server_android_test.dart`).
+const _defServer = String.fromEnvironment('ONOTE_TEST_SERVER');
+const _defSetup = String.fromEnvironment('ONOTE_TEST_SETUP');
+final _server = Platform.environment['ONOTE_TEST_SERVER'] ??
+    (_defServer.isEmpty ? null : _defServer);
+final _setup = Platform.environment['ONOTE_TEST_SETUP'] ??
+    (_defSetup.isEmpty ? null : _defSetup);
 
 Future<Map<String, dynamic>> _post(String path, Object body) async {
   final c = HttpClient();
@@ -75,6 +81,10 @@ Future<void> _until(bool Function() ok, {int seconds = 30}) async {
   }
   expect(ok(), isTrue);
 }
+
+// The same four minutes as the library annotation above, for a runner that
+// does not read it (the device run, integration_test/server_android_test.dart).
+const _long = Timeout(Duration(minutes: 4));
 
 void main() {
   final skip = _server == null || _setup == null
@@ -211,7 +221,7 @@ void main() {
     });
     expect(a.serverProblem(nbA), isNull);
     expect(b.serverProblem(nbB), isNull);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'the server built into the app, once Cloudflare has it, answers as '
@@ -264,7 +274,7 @@ void main() {
     await again.run();
     expect(again.waitingForSetup, isFalse);
     expect(again.setupCode, isNull);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'a notebook on this device moves to a "Just me" server, keeps its '
@@ -455,7 +465,7 @@ void main() {
     await _until(() => c.serverLinkState(nbC) == ServerLinkState.connected);
     expect(c.notebookIsReadOnly(nbC), isFalse);
     expect(c.serverProblem(nbC), isNull);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'a notebook in a cloud folder goes to a server and leaves that folder '
@@ -538,7 +548,7 @@ void main() {
         .readPage(nbB, pageId)
         .blocks
         .any((x) => x.content['text'] == 'tomatoes and beans'));
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'my other device wrote in the cloud folder: after the move it carries on '
@@ -650,7 +660,7 @@ void main() {
         .blocks
         .any((x) => x.content['text'] == 'beans and peas'));
     expect(l.serverProblem(onServer), isNull);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'forgotten while the server could not be told: joining again signs the '
@@ -686,7 +696,7 @@ void main() {
     expect(again.state, JoinState.approved);
     expect(again.person, isNot(accB.person), reason: 'joined as new');
     expect(await b.addServerNotebooks(again, joined: true), 1);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'discoverable: someone already on the server finds a second notebook and '
@@ -751,7 +761,7 @@ void main() {
         await c.joinServer(address: _server!, code: dev.code, name: 'Kim');
     expect(await c.addServerNotebooks(accC), 0);
     expect(c.hasServerNotebook(accC, id), isFalse);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'two people type in the same box at once and both end with the same '
@@ -818,5 +828,5 @@ void main() {
         t1('A', nb) == t1('B', nbB) &&
         t1('A', nb).contains('A') &&
         t1('A', nb).contains('B'));
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 }

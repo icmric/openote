@@ -766,9 +766,11 @@ class ServerSignInListener {
 
   int get port => _server.port;
 
-  static Future<ServerSignInListener> open(String origin) async =>
+  /// [port] is for a test that must know it beforehand; a sign-in leaves it 0.
+  static Future<ServerSignInListener> open(String origin,
+          {int port = 0}) async =>
       ServerSignInListener._(
-          await HttpServer.bind(InternetAddress.loopbackIPv4, 0), origin);
+          await HttpServer.bind(InternetAddress.loopbackIPv4, port), origin);
 
   void _handle(HttpRequest r) {
     final s = r.uri.path == '/signin' ? r.uri.queryParameters['secret'] : null;

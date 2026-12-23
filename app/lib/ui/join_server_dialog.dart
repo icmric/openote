@@ -557,6 +557,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                   isDense: true,
                   labelText: l.serverAddress,
                   helperText: l.serverAddressHelp,
+                  helperMaxLines: 3,
                   // stays-english: an example address
                   hintText: 'notes.school.example'),
               onChanged: _pasted,
@@ -586,6 +587,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                 isDense: true,
                 labelText: l.serverCode,
                 helperText: l.serverCodeHelp,
+                helperMaxLines: 3,
                 errorText: switch (joinCodeProblem(_code.text)) {
                   JoinCodeProblem.badLetters => l.serverCodeBadLetters,
                   JoinCodeProblem.tooLong => l.serverCodeTooLong,

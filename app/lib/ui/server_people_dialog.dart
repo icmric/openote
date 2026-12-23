@@ -306,7 +306,6 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                     const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             if (line.isNotEmpty)
               Text(line,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11, color: s.textSecondary)),
           ]),
         ),
