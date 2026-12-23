@@ -101,8 +101,8 @@ describe('settings', () => {
     expect(() => settingsFrom({ OPENOTE_ADDRESS: 'https://a.org', OPENOTE_TIME_ZONE: 'Sydney' })).toThrow(SettingError);
     const s = settingsFrom({ OPENOTE_ADDRESS: 'https://notes.example.org', OPENOTE_PROCESSES: '5', OPENOTE_MAX_OPEN_NOTEBOOKS: '400', TZ: 'Australia/Sydney' });
     expect(s.processes).toBe(5);
-    expect(s.base).toMatchObject({ address: 'https://notes.example.org', data: '/data', listen: { port: 8080 }, trustProxy: true, timeZone: 'Australia/Sydney', maxOpenNotebooks: 100 });
-    expect(settingsFrom({ OPENOTE_ADDRESS: 'https://a.org', OPENOTE_TRUST_PROXY: 'false' }).base.trustProxy).toBe(false);
+    expect(s.base).toMatchObject({ address: 'https://notes.example.org', data: '/data', listen: { port: 8080 }, trustProxy: false, timeZone: 'Australia/Sydney', maxOpenNotebooks: 100 });
+    expect(settingsFrom({ OPENOTE_ADDRESS: 'https://a.org', OPENOTE_TRUST_PROXY: 'true' }).base.trustProxy).toBe(true);
   });
 });
 

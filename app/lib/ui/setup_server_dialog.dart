@@ -11,20 +11,25 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Directory;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/cloudflare_setup.dart';
+import '../sync/docker_setup.dart';
 import '../sync/server_account.dart' show JoinState;
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
+import 'icon_tap.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
@@ -54,10 +59,13 @@ enum _Step {
   about,
   recovery,
   ready,
-  updated
+  updated,
+  dkCheck,
+  dkKey,
+  dkWorking
 }
 
-enum _Where { cloudflare, own }
+enum _Where { cloudflare, docker, own }
 
 class SetupServerDialog extends StatefulWidget {
   const SetupServerDialog(
@@ -118,6 +126,19 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   bool _checking = false;
   CloudflareStep? _cfFailed;
 
+  // Docker (docs/server/24). The key is used once, to make the tunnel and the
+  // web address, and is never kept.
+  ({Uint8List module, String version})? _dkBuilt;
+  DockerSetup? _dk;
+  DockerState? _dkState;
+  Timer? _dkPoll;
+  bool _dkOpened = false;
+  DockerStep? _dkFailed;
+  String _dkFailCode = '';
+  List<({String id, String name})> _dkZones = const [];
+  ({String id, String name})? _dkZone;
+  final _dkLabel = TextEditingController(text: 'notes');
+
   @override
   void initState() {
     super.initState();
@@ -129,6 +150,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       7 => _Step.cfWorking,
       8 => _Step.updated,
       9 => _Step.cfServer,
+      10 || 13 => _Step.dkCheck,
+      11 => _Step.dkKey,
+      12 => _Step.dkWorking,
       _ => _Step.where,
     };
     // The name given on another server here, so it is typed once.
@@ -145,23 +169,57 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     if (widget.debugStep != null && widget.debugStep! >= 5) {
       // stays-english: a made-up version for the screenshots
       _built = (module: Uint8List(0), version: '1.0.0');
+      _dkBuilt = (module: Uint8List(0), version: '1.0.0');
       _builtLoaded = true;
-      if (widget.debugStep! >= 6) _debugCloudflare();
+      if (widget.debugStep! >= 10) _debugDocker();
+      if (widget.debugStep! >= 6 && widget.debugStep! < 10) _debugCloudflare();
       return;
     }
     // A build without the server inside it offers only a server the person
     // already has (plan 16 §4), said up front, not failing late.
-    builtInServer().then((b) {
+    Future.wait([builtInServer(), builtInDockerServer()]).then((r) {
       if (!mounted) return;
+      final b = r[0];
+      final d = r[1];
       setState(() {
         _built = b;
+        _dkBuilt = d;
         _builtLoaded = true;
-        if (b == null) {
+        if (b == null && d == null) {
           _where = _Where.own;
           if (_step == _Step.where) _step = _Step.code;
+        } else if (b == null) {
+          _where = _Where.docker;
         }
       });
     });
+  }
+
+  void _debugDocker() {
+    final step = widget.debugStep!;
+    _dkState = step == 13 ? DockerState.missing : DockerState.off;
+    if (step < 11) return;
+    // stays-english: a made-up account for the screenshots
+    const a = CloudflareAccount('0', 'Alex’s Account');
+    _cf = CloudflareSetup(api: CloudflareApi(''), module: Uint8List(0))
+      ..accounts = const [a]
+      ..account = a
+      ..done.add(CloudflareStep.check);
+    _key.text = 'x' * 40;
+    // stays-english: made-up web addresses for the screenshots
+    _dkZones = const [
+      (id: '1', name: 'example.org'),
+      (id: '2', name: 'alex.dev')
+    ];
+    _dkZone = _dkZones.first;
+    if (step == 12) {
+      _dk = DockerSetup(
+          runner: const SystemRunner(),
+          module: Uint8List(0),
+          directory: Directory.systemTemp)
+        ..done.addAll([DockerStep.docker, DockerStep.download])
+        ..running = DockerStep.server;
+    }
   }
 
   void _debugCloudflare() {
@@ -192,7 +250,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   @override
   void dispose() {
     _keyWait?.cancel();
-    for (final c in [_address, _code, _name, _you, _key, _cfName]) {
+    _dkPoll?.cancel();
+    for (final c in [_address, _code, _name, _you, _key, _cfName, _dkLabel]) {
       c.dispose();
     }
     super.dispose();
@@ -408,6 +467,166 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     }
   }
 
+  // ---- Docker (docs/server/24-docker-from-the-app.md)
+
+  Future<Directory> _dkFolder() async => Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'docker-server'));
+
+  /// Looks for Docker and carries on by itself when it is ready: it is not
+  /// there yet when this screen first appears, and the person installs or
+  /// opens it while the screen waits. Opens Docker once when it is installed
+  /// but not running.
+  Future<void> _dockerCheck() async {
+    final probe = DockerSetup(
+        runner: const SystemRunner(),
+        module: _dkBuilt!.module,
+        directory: await _dkFolder());
+    _dkOpened = false;
+    _dkState = null;
+    if (!mounted) return;
+    setState(() => _step = _Step.dkCheck);
+    _dkPoll?.cancel();
+    Future<void> tick() async {
+      final state = await probe.detect();
+      if (!mounted || _step != _Step.dkCheck) return;
+      setState(() => _dkState = state);
+      if (state == DockerState.ready) {
+        setState(() => _step = _Step.dkKey);
+        return;
+      }
+      if (state == DockerState.off && !_dkOpened) {
+        _dkOpened = true;
+        await probe.start();
+      }
+      _dkPoll = Timer(const Duration(seconds: 2), tick);
+    }
+
+    await tick();
+  }
+
+  String _dkText(L l, Object e) {
+    if (e is CloudflareProblem) return _cfText(l, e);
+    return switch ((e as DockerProblem).code) {
+      'pull' => l.dkErrPull,
+      'taken' => l.dkErrTaken(e.detail),
+      'not_ready' => l.dkErrNotReady,
+      'files' => l.dkErrFiles,
+      'no_docker' || 'docker_off' => l.dkErrOff,
+      _ => l.dkErrRun,
+    };
+  }
+
+  void _dkKeyChanged(String _) {
+    _keyWait?.cancel();
+    setState(() {
+      _cf = null;
+      _dkZones = const [];
+      _dkZone = null;
+      _error = null;
+    });
+    final key = _key.text.trim();
+    if (key.length < 20) return;
+    _keyWait = Timer(const Duration(milliseconds: 500), () => _dkCheckKey(key));
+  }
+
+  Future<void> _dkCheckKey(String key) async {
+    final cf = CloudflareSetup(
+        api: CloudflareApi(key), module: Uint8List(0), name: 'openote');
+    setState(() => _checking = true);
+    try {
+      await cf.checkKey();
+      if (!mounted || _key.text.trim() != key) return;
+      setState(() => _cf = cf);
+      if (cf.account != null) await _dkLoadZones();
+    } on CloudflareProblem catch (e) {
+      if (mounted && _key.text.trim() == key) {
+        setState(() => _error = _cfText(L.of(context), e));
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  /// The web addresses the account has, to choose where the server goes.
+  Future<void> _dkLoadZones() async {
+    final cf = _cf!;
+    try {
+      final z = await cf.api.zones(cf.account!.id);
+      if (mounted) {
+        setState(() {
+          _dkZones = z;
+          _dkZone = z.isEmpty ? null : z.first;
+        });
+      }
+    } on CloudflareProblem catch (e) {
+      if (mounted) setState(() => _error = _cfText(L.of(context), e));
+    }
+  }
+
+  /// The web address the server will have, or null when it is not complete.
+  String? get _dkHost {
+    final label = _dkLabel.text.trim();
+    final zone = _dkZone;
+    if (zone == null || !validAddressLabel(label)) return null;
+    return '$label.${zone.name}';
+  }
+
+  /// Runs (or carries on) the setup on Docker, then goes on to the steps
+  /// every server has, with the address and setup code filled in.
+  Future<void> _runDocker() async {
+    final cf = _cf!;
+    final dk = _dk ??= DockerSetup(
+        runner: const SystemRunner(),
+        module: _dkBuilt!.module,
+        version: _dkBuilt!.version,
+        directory: await _dkFolder(),
+        api: cf.api,
+        account: cf.account!.id,
+        zoneId: _dkZone!.id,
+        hostname: _dkHost);
+    if (!mounted) return;
+    setState(() {
+      _step = _Step.dkWorking;
+      _dkFailed = null;
+      _error = null;
+    });
+    try {
+      await dk.run(onStep: (_) {
+        if (mounted) setState(() {});
+      });
+      if (!dk.waitingForSetup) {
+        if (mounted) setState(() => _step = _Step.updated);
+        return;
+      }
+      final s = await ServerSetup.at(dk.origin!);
+      await s.checkCode(dk.setupCode!);
+      if (!mounted) return;
+      setState(() {
+        _address.text = dk.origin!;
+        _code.text = dk.setupCode!;
+        _setup = s;
+        _step = _Step.about;
+      });
+    } on Object catch (e) {
+      if (!mounted) return;
+      final l = L.of(context);
+      if (e is DockerProblem || e is CloudflareProblem) {
+        setState(() {
+          _dkFailed = dk.running ?? DockerStep.ready;
+          _dkFailCode = e is DockerProblem ? e.code : '';
+          _error = _dkText(l, e);
+        });
+      } else if (e is ServerProblem) {
+        setState(() {
+          _dkFailed = DockerStep.ready;
+          _error = serverProblemText(l, e);
+        });
+      } else {
+        rethrow;
+      }
+    }
+  }
+
   /// Brings an archive onto this new server instead of setting it up empty.
   Future<void> _restore() async {
     final ok = await showRestoreArchiveDialog(context,
@@ -479,11 +698,21 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// One line of D3: a tick when done, a spinner while running, a warning
   /// where it stopped, an empty circle when still to come.
   Widget _cfLine(CloudflareStep step, String text) {
-    final s = context.surfaces;
     final cf = _cf;
-    final done = cf?.done.contains(step) ?? false;
     final failed = _cfFailed == step;
-    final running = !failed && cf?.running == step;
+    return _progressLine(cf?.done.contains(step) ?? false, failed,
+        !failed && cf?.running == step, text);
+  }
+
+  Widget _dkLine(DockerStep step, String text) {
+    final dk = _dk;
+    final failed = _dkFailed == step;
+    return _progressLine(dk?.done.contains(step) ?? false, failed,
+        !failed && dk?.running == step, text);
+  }
+
+  Widget _progressLine(bool done, bool failed, bool running, String text) {
+    final s = context.surfaces;
     final Widget mark = done
         ? const Icon(Icons.check_circle,
             size: OnoteIcon.sm, color: OnoteColors.success)
@@ -574,11 +803,19 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                     // stays-english: a company's name
                     title: 'Cloudflare',
                     line: l.serverWhereCloudflareHint),
-              ChoiceCard<_Where>(
-                  value: _Where.own,
-                  selected: _where == _Where.own,
-                  title: l.serverWhereOwn,
-                  line: l.serverWhereOwnHint),
+              if (_dkBuilt != null)
+                ChoiceCard<_Where>(
+                    value: _Where.docker,
+                    selected: _where == _Where.docker,
+                    // stays-english: a program's name
+                    title: 'Docker',
+                    line: l.serverWhereDockerHint),
+              if (_built == null && _dkBuilt == null)
+                ChoiceCard<_Where>(
+                    value: _Where.own,
+                    selected: _where == _Where.own,
+                    title: l.serverWhereOwn,
+                    line: l.serverWhereOwnHint),
             ]),
           ),
           const SizedBox(height: 8),
@@ -591,8 +828,15 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           FilledButton(
               onPressed: !_builtLoaded
                   ? null
-                  : () => setState(() => _step =
-                      _where == _Where.cloudflare ? _Step.cfKey : _Step.code),
+                  : () {
+                      if (_where == _Where.docker) {
+                        _dockerCheck();
+                      } else {
+                        setState(() => _step = _where == _Where.cloudflare
+                            ? _Step.cfKey
+                            : _Step.code);
+                      }
+                    },
               child: Text(l.commonNext)),
         ];
       case _Step.cfKey:
@@ -773,6 +1017,179 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             FilledButton(onPressed: _runCloudflare, child: Text(l.cfTryAgain)),
           ],
         ];
+      case _Step.dkCheck:
+        title = l.dkTitle;
+        final state = _dkState;
+        final found = state != null && state != DockerState.missing;
+        body = [
+          Text(
+              state == DockerState.off
+                  ? l.dkStarting
+                  : state == DockerState.missing
+                      ? l.dkMissing
+                      : l.dkLooking,
+              style: prose),
+          const SizedBox(height: 12),
+          _progressLine(found, false, state == null,
+              found ? l.dkFoundLine : l.dkLookingLine),
+          _progressLine(false, false, found, l.dkRunningLine),
+        ];
+        actions = [
+          TextButton(
+              onPressed: () {
+                _dkPoll?.cancel();
+                setState(() => _step = _Step.where);
+              },
+              child: Text(l.commonBack)),
+          if (state == DockerState.missing)
+            FilledButton.icon(
+                onPressed: () => PlatformOpen.url(
+                    'https://www.docker.com/products/docker-desktop/'),
+                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+                label: Text(l.dkGet)),
+        ];
+      case _Step.dkKey:
+        final cf = _cf;
+        final host = _dkHost;
+        title = l.cfConnectTitle;
+        body = [
+          _numbered(1, l.cfMakeKey, [
+            OutlinedButton.icon(
+                onPressed: () =>
+                    PlatformOpen.url(cloudflareTunnelKeyLink().toString()),
+                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+                label: Text(l.cfOpen)),
+          ]),
+          _numbered(2, l.cfPasteKey, [
+            TextField(
+              controller: _key,
+              autofocus: widget.debugStep == null,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              style: OnoteType.mono.copyWith(fontSize: 13),
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.cfKey,
+                  suffixIcon: _checking
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2)))
+                      : null),
+              onChanged: _dkKeyChanged,
+            ),
+            if (cf != null && cf.accounts.length > 1) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<CloudflareAccount>(
+                initialValue: cf.account,
+                isDense: true,
+                decoration:
+                    InputDecoration(isDense: true, labelText: l.cfAccount),
+                items: [
+                  for (final a in cf.accounts)
+                    DropdownMenuItem(value: a, child: Text(a.name)),
+                ],
+                onChanged: (a) {
+                  setState(() => cf.account = a);
+                  _dkLoadZones();
+                },
+              ),
+            ],
+            error,
+          ]),
+          if (cf?.account != null)
+            _numbered(3, l.dkPickAddress, [
+              if (_dkZones.isEmpty)
+                Text(l.dkNoZones, style: prose)
+              else ...[
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  TextField(
+                    controller: _dkLabel,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    style: OnoteType.mono.copyWith(fontSize: 13),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-Z0-9-]')),
+                      TextInputFormatter.withFunction(
+                          (o, n) => n.copyWith(text: n.text.toLowerCase())),
+                    ],
+                    decoration: InputDecoration(
+                        isDense: true,
+                        labelText: l.dkAddressName,
+                        errorText: validAddressLabel(_dkLabel.text.trim())
+                            ? null
+                            : l.cfErrNameBad),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<({String id, String name})>(
+                    initialValue: _dkZone,
+                    isExpanded: true,
+                    isDense: true,
+                    decoration: InputDecoration(
+                        isDense: true, labelText: l.dkAddressZone),
+                    items: [
+                      for (final z in _dkZones)
+                        DropdownMenuItem(value: z, child: Text('.${z.name}')),
+                    ],
+                    onChanged: (z) => setState(() => _dkZone = z),
+                  ),
+                ]),
+                if (host != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(l.cfAddressIs('https://$host'), style: small),
+                  ),
+              ],
+            ]),
+          Text(l.dkKeyNote, style: small),
+        ];
+        actions = [
+          TextButton(
+              onPressed: () => setState(() {
+                    _step = _Step.where;
+                    _error = null;
+                  }),
+              child: Text(l.commonBack)),
+          FilledButton(
+              onPressed: host == null || _busy ? null : _runDocker,
+              child: Text(l.serverSetupFinish)),
+        ];
+      case _Step.dkWorking:
+        final failed = _dkFailed != null;
+        title = l.cfWorkingTitle;
+        body = [
+          _dkLine(DockerStep.docker, l.dkStepDocker),
+          _dkLine(DockerStep.download, l.dkStepDownload),
+          _dkLine(DockerStep.server, l.dkStepServer),
+          _dkLine(DockerStep.tunnel, l.dkStepTunnel),
+          _dkLine(DockerStep.ready, l.dkStepReady),
+          const SizedBox(height: 10),
+          if (!failed) Text(l.cfWorkingNote, style: prose),
+          error,
+        ];
+        actions = [
+          if (failed) ...[
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.commonCancel)),
+            FilledButton(
+                onPressed: _dkFailCode == 'taken'
+                    ? () => setState(() {
+                          _dk = null;
+                          _dkFailed = null;
+                          _error = null;
+                          _step = _Step.dkKey;
+                        })
+                    : _runDocker,
+                child: Text(
+                    _dkFailCode == 'taken' ? l.dkChangeAddress : l.cfTryAgain)),
+          ],
+        ];
       case _Step.code:
         title = l.serverSetupTitle;
         body = [
@@ -800,7 +1217,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           error,
         ];
         actions = [
-          if (_built != null)
+          if (_built != null || _dkBuilt != null)
             TextButton(
                 onPressed: _busy
                     ? null
@@ -979,10 +1396,24 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             const SizedBox(height: 4),
             Padding(
               padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
-              child: SelectableText(shownAddress(joined.origin),
-                  style: OnoteType.mono.copyWith(
-                      fontSize: 12, color: context.surfaces.textSecondary)),
+              child: Row(children: [
+                Flexible(
+                  child: SelectableText(shownAddress(joined.origin),
+                      style: OnoteType.mono.copyWith(
+                          fontSize: 12, color: context.surfaces.textSecondary)),
+                ),
+                const SizedBox(width: 4),
+                IconTap(
+                    icon: Icons.copy,
+                    label: l.commonCopy,
+                    onPressed: () => Clipboard.setData(
+                        ClipboardData(text: shownAddress(joined.origin)))),
+              ]),
             ),
+          ],
+          if (_dk != null) ...[
+            const SizedBox(height: 12),
+            Text(l.dkDeviceOn, style: prose),
           ],
           const SizedBox(height: 16),
           // What to do next, each with the button that does it (B4).
@@ -1009,7 +1440,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               child: Text(l.commonDone)),
         ];
       case _Step.updated:
-        final at = _cf?.origin;
+        final at = _cf?.origin ?? _dk?.origin;
         final here = at != null &&
             widget.app
                 .serverAccounts()
@@ -1021,7 +1452,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                 size: OnoteIcon.md, color: OnoteColors.success),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(l.serverSetupUpdatedBody(_built?.version ?? ''),
+              child: Text(
+                  l.serverSetupUpdatedBody(
+                      _built?.version ?? _dkBuilt?.version ?? ''),
                   style: const TextStyle(fontSize: 13)),
             ),
           ]),

@@ -8852,4 +8852,95 @@ class LIt extends L {
 
   @override
   String get iconStar => 'Stella';
+
+  @override
+  String get serverWhereDockerHint => 'Su un dispositivo tuo. Gratis';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing =>
+      'Docker esegue il server. Installalo e aprilo. Questa schermata prosegue da sola.';
+
+  @override
+  String get dkLooking => 'Cerco Docker.';
+
+  @override
+  String get dkStarting =>
+      'Openote sta aprendo Docker. Il primo avvio può richiedere un minuto.';
+
+  @override
+  String get dkLookingLine => 'Cerco Docker';
+
+  @override
+  String get dkFoundLine => 'Docker trovato';
+
+  @override
+  String get dkRunningLine => 'Docker in esecuzione';
+
+  @override
+  String get dkGet => 'Scarica Docker';
+
+  @override
+  String get dkPickAddress => 'Scegli un indirizzo';
+
+  @override
+  String get dkAddressName => 'Nome';
+
+  @override
+  String get dkAddressZone => 'Indirizzo web';
+
+  @override
+  String get dkNoZones =>
+      'Questo account non ha ancora un indirizzo web. Aggiungine uno in Cloudflare (gratis), poi incolla di nuovo la chiave.';
+
+  @override
+  String get dkKeyNote =>
+      'Usata una volta. Non conservata su questo dispositivo.';
+
+  @override
+  String get dkStepDocker => 'Docker in esecuzione';
+
+  @override
+  String get dkStepDownload => 'Server scaricato';
+
+  @override
+  String get dkStepServer => 'Server avviato';
+
+  @override
+  String get dkStepTunnel => 'Indirizzo creato';
+
+  @override
+  String get dkStepReady => 'Provato dall’esterno';
+
+  @override
+  String get dkErrPull =>
+      'Docker non è riuscito a scaricare il server. Controlla che questo dispositivo sia online.';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name è già usato da qualcos’altro. Non è stato cambiato nulla.';
+  }
+
+  @override
+  String get dkErrNotReady =>
+      'Il server non ha risposto dall’esterno. Riprova tra un minuto.';
+
+  @override
+  String get dkErrFiles =>
+      'Openote non è riuscito a salvare il server su questo dispositivo.';
+
+  @override
+  String get dkErrOff => 'Docker si è fermato. Aprilo e riprova.';
+
+  @override
+  String get dkErrRun => 'Docker non è riuscito ad avviare il server.';
+
+  @override
+  String get dkChangeAddress => 'Cambia indirizzo';
+
+  @override
+  String get dkDeviceOn =>
+      'Gli altri possono raggiungerlo solo finché questo dispositivo è acceso.';
 }
