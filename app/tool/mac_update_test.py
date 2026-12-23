@@ -11,6 +11,7 @@ Notes are written and read through the app's own local AI-tools server, so it
 is the shipped app doing the work and not a test build. Screenshots and
 report.md go to OUTDIR. Exits non-zero when notes were lost.
 """
+import base64
 import json
 import os
 import shutil
@@ -49,7 +50,16 @@ def sh(*cmd, timeout=120):
 
 
 def shot(name):
-    sh('screencapture', '-x', os.path.join(out, f'{name}.png'))
+    png = os.path.join(out, f'{name}.png')
+    jpg = os.path.join(out, 'small.jpg')
+    sh('screencapture', '-x', png)
+    sh('sips', '-Z', '1100', '-s', 'format', 'jpeg', '-s', 'formatOptions', '45',
+       png, '--out', jpg)
+    # In the log as well, for reading a run without downloading it.
+    if os.path.exists(jpg):
+        with open(jpg, 'rb') as f:
+            print(f'SHOT {name} {base64.b64encode(f.read()).decode()}', flush=True)
+        os.remove(jpg)
 
 
 def pid():
@@ -97,9 +107,17 @@ def call(tool, **args):
         return text
 
 
+def open_app():
+    # `open` itself waits while macOS asks about a downloaded app.
+    try:
+        sh('open', APP, timeout=20)
+    except subprocess.TimeoutExpired:
+        pass
+
+
 def launch(wait=90):
     """Open the app; True once it answers."""
-    sh('open', APP)
+    open_app()
     for _ in range(wait):
         time.sleep(1)
         try:
@@ -174,7 +192,7 @@ assert not os.path.exists(SUPPORT), 'this Mac already has an Openote workspace'
 
 say('\n## Notes')
 install(old_app)
-sh('open', APP)
+open_app()
 for _ in range(90):
     if os.path.exists(WORKSPACE):
         break
@@ -253,7 +271,7 @@ install(new_app)
 sh('xattr', '-w', 'com.apple.quarantine',
    f'0083;{int(time.time()):x};Safari;', APP)
 say('```\n' + sh('spctl', '-a', '-vv', APP)[1] + '\n```')
-sh('open', APP)
+open_app()
 time.sleep(12)
 shot('7-first-opening')
 say(f'- opened without being let through: {pid() is not None}')
