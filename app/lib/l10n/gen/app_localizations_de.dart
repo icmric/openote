@@ -7285,10 +7285,6 @@ class LDe extends L {
       'Das Notizbuch wurde nicht verschoben, und auf diesem Gerät hat sich nichts geändert.';
 
   @override
-  String get serverErrNotWhole =>
-      'Der Verlauf des Notizbuchs auf diesem Gerät hat eine Lücke, daher kann es nicht verschoben werden.';
-
-  @override
   String get shareButton => 'Teilen';
 
   @override
@@ -7588,7 +7584,7 @@ class LDe extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote nutzt das Token, um den Server einzurichten, und gibt es dem Server für seine eigenen Updates. Es wird nicht auf diesem Gerät gespeichert.';
+      'Openote nutzt das Token, um den Server einzurichten, und gibt es dem Server für seine eigenen Updates. Openote bewahrt es im Passwortspeicher dieses Geräts auf, du musst es nicht erneut einfügen.';
 
   @override
   String get cfFree =>
@@ -8788,6 +8784,12 @@ class LDe extends L {
   String get cfDifferentToken => 'Anderes Token verwenden';
 
   @override
+  String get serverMoveChoose => 'Wähle den Server, auf den es kommt.';
+
+  @override
+  String get cfForgetToken => 'Gespeichertes Token vergessen';
+
+  @override
   String get navIconAndColour => 'Symbol und Farbe';
 
   @override
@@ -8964,4 +8966,97 @@ class LDe extends L {
   @override
   String get dkErrNoRights =>
       'Mit diesem Token lässt sich die Adresse nicht erstellen. Erstelle mit Cloudflare öffnen ein neues, dort ist alles Nötige angehakt.';
+
+  @override
+  String get insertFlowchart => 'Flussdiagramm';
+
+  @override
+  String get flowShape => 'Form';
+
+  @override
+  String get flowStart => 'Start oder Ende';
+
+  @override
+  String get flowStep => 'Schritt';
+
+  @override
+  String get flowDecision => 'Entscheidung';
+
+  @override
+  String get flowInput => 'Eingabe oder Ausgabe';
+
+  @override
+  String get flowDocument => 'Dokument';
+
+  @override
+  String get flowData => 'Gespeicherte Daten';
+
+  @override
+  String get flowSub => 'Anderes Flussdiagramm';
+
+  @override
+  String get flowJump => 'Sprung';
+
+  @override
+  String get flowRoute => 'Verlauf';
+
+  @override
+  String get flowRouteElbow => 'Mit Ecken';
+
+  @override
+  String get flowRouteStraight => 'Gerade';
+
+  @override
+  String get flowRouteCurve => 'Kurve';
+
+  @override
+  String get flowHeads => 'Pfeilspitzen';
+
+  @override
+  String get flowHeadsEnd => 'Am Ende';
+
+  @override
+  String get flowHeadsBoth => 'An beiden Enden';
+
+  @override
+  String get flowHeadsNone => 'Keine Pfeilspitzen';
+
+  @override
+  String get flowLine => 'Linie';
+
+  @override
+  String get flowLineSolid => 'Durchgezogen';
+
+  @override
+  String get flowLineDashed => 'Gestrichelt';
+
+  @override
+  String get flowColourNone => 'Keine Farbe';
+
+  @override
+  String flowAdd(String keys) {
+    return 'Nächste Form ($keys)';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape: $text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return 'Pfeil von $from nach $to';
+  }
+
+  @override
+  String get a11yFlowNothing => 'nichts';
+
+  @override
+  String get kmFlowNext => 'Nächste Form in dieser Richtung hinzufügen';
+
+  @override
+  String get flowYes => 'Ja';
+
+  @override
+  String get flowNo => 'Nein';
 }

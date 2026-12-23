@@ -14,11 +14,16 @@ import 'package:flutter/services.dart';
 
 import '../core/pen_buttons.dart';
 import '../l10n/l10n.dart';
+import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../state/flowchart_ops.dart';
+import '../ui/flow_choices.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
+import 'flow_handles.dart';
+import 'flow_view.dart';
 import 'ink_handles.dart';
 import 'ink_transform.dart' show OrientedFrame;
 import 'scribble.dart';
@@ -1421,7 +1426,12 @@ class _PageCanvasState extends State<PageCanvas> {
     return true;
   }
 
+  /// The arrow this press began on, and whether it was the one thing chosen
+  /// then: a second click means the words on it.
+  ({String id, bool again})? _arrowPress;
+
   void _selectDown(PointerDownEvent e) {
+    _arrowPress = null;
     final claimed = app.claimedPointers.remove(e.pointer);
     _downScreen = e.localPosition;
     _lastScreen = e.localPosition;
@@ -1484,7 +1494,9 @@ class _PageCanvasState extends State<PageCanvas> {
         // Over handwriting it is the block's menu, as for any other box
         // (#55); it used to be the empty page's.
         final ink = _hitInk(pagePt);
-        final inkBlock = ink == null ? null : app.blockById(ink);
+        final inkBlock = ink == null
+            ? flowArrowAt(context, app, pagePt, controller.scale)
+            : app.blockById(ink);
         if (inkBlock != null) {
           showBlockMenu(context, app, inkBlock, e.position);
         } else {
@@ -1503,6 +1515,27 @@ class _PageCanvasState extends State<PageCanvas> {
       _moveUndoPushed = false;
       app.setDragging(true);
       return;
+    }
+    final arrow = flowArrowAt(context, app, pagePt, controller.scale);
+    if (arrow != null) {
+      final chosen = app.selectedIds.contains(arrow.id);
+      final several = app.selectedIds.length > 1;
+      _arrowPress = (id: arrow.id, again: chosen && !several);
+      // Only what can move is dragged: an arrow with a loose end, or a whole
+      // selection picked up by one of its arrows. Any other arrow is where its
+      // shapes put it, and a drag that starts on it is a drag on the page.
+      if ((chosen && several) ||
+          !app.flow.has(flowFrom(arrow).id) ||
+          !app.flow.has(flowTo(arrow).id)) {
+        if (!chosen) {
+          app.select(arrow.id,
+              additive: HardwareKeyboard.instance.isShiftPressed);
+        }
+        _mode = _DragMode.moveSelection;
+        _moveUndoPushed = false;
+        app.setDragging(true);
+        return;
+      }
     }
     _mode = _DragMode.pending;
     _marqueeStartPage = pagePt;
@@ -1586,7 +1619,18 @@ class _PageCanvasState extends State<PageCanvas> {
     _endOrRebasePinch();
     final mode = _mode;
     _mode = _DragMode.none;
+    final arrow = _arrowPress;
+    _arrowPress = null;
+    void pressArrow() {
+      if (arrow!.again) app.pendingCaretGlobal = e.position;
+      app.select(arrow.id,
+          edit: arrow.again,
+          additive: !arrow.again && HardwareKeyboard.instance.isShiftPressed);
+    }
+
     switch (mode) {
+      case _DragMode.pending when arrow != null:
+        pressArrow();
       case _DragMode.pending:
         final pagePt = controller.screenToPage(e.localPosition);
         if (app.tool == Tool.text) {
@@ -1642,9 +1686,32 @@ class _PageCanvasState extends State<PageCanvas> {
         app.settleSelected();
         app.setDragging(false);
         _moveUndoPushed = false;
+        if (arrow != null &&
+            arrow.again &&
+            (e.localPosition - _downScreen).distance < 5) {
+          pressArrow();
+        }
       default:
         break;
     }
+  }
+
+  /// The arrows of a flowchart, just under its lowest shape: over a picture
+  /// the chart is drawn on, and never across the shapes themselves.
+  List<Widget> _withFlowLayer(
+      BuildContext context, Rect visible, List<BlockView> boxes) {
+    if (!app.blocks.any((b) => b.type == BlockType.connector)) return boxes;
+    final at = boxes.indexWhere((v) => v.block.type == BlockType.shape);
+    return <Widget>[...boxes]..insert(
+        at < 0 ? boxes.length : at,
+        Positioned.fill(
+          key: ValueKey('flow#${app.docRevision}'),
+          child: FlowLayer(
+              app: app,
+              blocks: app.blocks,
+              visible: visible,
+              scale: controller.scale),
+        ));
   }
 
   void _createTextAt(Offset pagePt) {
@@ -1729,6 +1796,7 @@ class _PageCanvasState extends State<PageCanvas> {
     final vp = controller.viewport;
     if (vp == Size.zero) return const [];
     final at = controller.pageToScreen(rect.topLeft);
+    final flow = app.flowSelection;
     const bw = 36.0, h = 30.0, gap = 12.0; // clear of the corner handle
     final l = L.of(context);
     // **Group lives here for the same reason Delete does.** Joining strokes is
@@ -1751,6 +1819,23 @@ class _PageCanvasState extends State<PageCanvas> {
         .clamp(2.0, math.max(2.0, vp.height - h - 2))
         .toDouble();
     final left = at.dx.clamp(2.0, math.max(2.0, vp.width - w - 2)).toDouble();
+    if (flow.isNotEmpty) {
+      final wide = FlowBar.widthFor(flow, actions.length);
+      return [
+        Positioned(
+          key: const ValueKey('flow-bar'),
+          left: at.dx.clamp(2.0, math.max(2.0, vp.width - wide - 2)).toDouble(),
+          // Clear of the + above the shape.
+          top: (at.dy - 40 - kFlowBarGap)
+              .clamp(2.0, math.max(2.0, vp.height - 42))
+              .toDouble(),
+          child: Listener(
+            onPointerDown: (e) => app.claimedPointers.add(e.pointer),
+            child: FlowBar(app: app, blocks: flow, actions: actions),
+          ),
+        ),
+      ];
+    }
     return [
       Positioned(
         left: left,
@@ -2074,9 +2159,11 @@ class _PageCanvasState extends State<PageCanvas> {
                         // the box the mouse should mean, so it paints (and
                         // therefore hit-tests) above everything while
                         // selected, and drops back into place on deselect.
-                        for (final b in ([
+                        ..._withFlowLayer(context, visible, [
+                          for (final b in ([
                           ...app.blocks.where((b) =>
                               b.type != BlockType.ink &&
+                              b.type != BlockType.connector &&
                               (visible.overlaps(_cullRect(b)) ||
                                   app.selectedIds.contains(b.id) ||
                                   app.editingBlockId == b.id))
@@ -2094,6 +2181,7 @@ class _PageCanvasState extends State<PageCanvas> {
                             app: app,
                             controller: controller,
                           ),
+                        ]),
                         // **Handwriting on top, and this layer is last
                         // for that reason alone.**
                         //
@@ -2220,6 +2308,13 @@ class _PageCanvasState extends State<PageCanvas> {
                 // instrument for POSITION: see where you are in a long page,
                 // and cover all of it in one drag.
                 ..._scrollBar(context, dark),
+                // A flowchart's frame, corners and + buttons.
+                if (!_inkTool)
+                  Positioned.fill(
+                    child: FlowHandles(app: app, controller: controller),
+                  ),
+                // Over a shape's handles, as a list it opens falls across them,
+                // and under a drawing's, whose turning handle can sit on it.
                 ..._selectionActions(context),
                 // Handles on a selection of drawings (#52): shown while the
                 // lasso or the select tool is in hand, never over the pen.

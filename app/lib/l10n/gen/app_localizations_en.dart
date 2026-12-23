@@ -7197,10 +7197,6 @@ class LEn extends L {
       'The notebook wasn’t moved, and nothing changed on this device.';
 
   @override
-  String get serverErrNotWhole =>
-      'This device’s history of the notebook has a gap, so it can’t be moved.';
-
-  @override
   String get shareButton => 'Share';
 
   @override
@@ -7496,7 +7492,7 @@ class LEn extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.';
+      'Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.';
 
   @override
   String get cfFree =>
@@ -8683,6 +8679,12 @@ class LEn extends L {
   String get cfDifferentToken => 'Use a different token';
 
   @override
+  String get serverMoveChoose => 'Choose which server to put it on.';
+
+  @override
+  String get cfForgetToken => 'Forget the saved token';
+
+  @override
   String get navIconAndColour => 'Icon and colour';
 
   @override
@@ -8854,4 +8856,97 @@ class LEn extends L {
   @override
   String get dkErrNoRights =>
       'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.';
+
+  @override
+  String get insertFlowchart => 'Flowchart';
+
+  @override
+  String get flowShape => 'Shape';
+
+  @override
+  String get flowStart => 'Start or end';
+
+  @override
+  String get flowStep => 'Step';
+
+  @override
+  String get flowDecision => 'Decision';
+
+  @override
+  String get flowInput => 'Input or output';
+
+  @override
+  String get flowDocument => 'Document';
+
+  @override
+  String get flowData => 'Stored data';
+
+  @override
+  String get flowSub => 'Another flowchart';
+
+  @override
+  String get flowJump => 'Jump';
+
+  @override
+  String get flowRoute => 'Path';
+
+  @override
+  String get flowRouteElbow => 'Corners';
+
+  @override
+  String get flowRouteStraight => 'Straight';
+
+  @override
+  String get flowRouteCurve => 'Curve';
+
+  @override
+  String get flowHeads => 'Arrowheads';
+
+  @override
+  String get flowHeadsEnd => 'At the end';
+
+  @override
+  String get flowHeadsBoth => 'Both ends';
+
+  @override
+  String get flowHeadsNone => 'No arrowheads';
+
+  @override
+  String get flowLine => 'Line';
+
+  @override
+  String get flowLineSolid => 'Solid';
+
+  @override
+  String get flowLineDashed => 'Dashed';
+
+  @override
+  String get flowColourNone => 'No colour';
+
+  @override
+  String flowAdd(String keys) {
+    return 'Next shape ($keys)';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape: $text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return 'Arrow from $from to $to';
+  }
+
+  @override
+  String get a11yFlowNothing => 'nothing';
+
+  @override
+  String get kmFlowNext => 'Add the next shape that way';
+
+  @override
+  String get flowYes => 'Yes';
+
+  @override
+  String get flowNo => 'No';
 }

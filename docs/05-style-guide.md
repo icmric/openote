@@ -1304,6 +1304,44 @@ Nothing else: no list of who is here, no colour on any box but the one being
 written in, no follow mode yet
 (spec 15 reserves *Follow me* and *Bring everyone here*).
 
+## 7n. Flowcharts *(added 23 December — normative)*
+
+Approved by the owner from the mockups. Icons and where a button sits say how
+it works. Words are only in tooltips.
+
+- **Shapes** have a 1.6 px outline in `textSecondary`, or in their colour with
+  a 14% tint of it over the page as the fill. Their words are centred, 14 px,
+  in the page's own text colour whatever the shape's colour. A shape grows to
+  fit its words and never clips them.
+- **Arrows** are the same weight, under the shapes, with corners rounded at
+  8 px. They keep clear of shapes in their way. Words on an arrow sit on its
+  line on a patch of the page's colour.
+- **Colours** are the eight section hues (§3.9), none, or one of the person's
+  own behind a **+**. A hue is saved by name, so each theme shows its own.
+- **Chosen**: a frame in the primary colour 6 px outside the shape with four
+  square corner handles, and a round **+** on each side that has no arrow yet.
+  A side that has one shows its + when pointed at. An arrow turns the primary
+  colour and gets a ring at each end to pull.
+- **The + is a handle, not a button** (§7a.2b), which is why it is round.
+  Pressing it adds the next shape. Pulling it joins another shape, or asks
+  which shape goes where it was let go.
+- **The bar** above what is chosen holds icons only, on `raised` with a border:
+  shape, colour, then delete; or path, arrowheads, line, colour, then delete.
+  Its lists are grids of the choices themselves. The right-click menu has the
+  same choices with their names.
+- **Defaults**: a new shape is a Step. Each kind of shape has its own colour
+  (owner, 23 December), and any shape can be given another, or none: start or
+  end *fern*, step *ink*, decision *brass*, input or output *lime*, document
+  *sky*, stored data *orchid*, another flowchart *rose*, jump *coral*. Changing
+  a shape's kind changes its colour too, unless somebody picked it. A new arrow has one head, is
+  solid, and takes its path from the newest arrow on the shape it leaves, or
+  else on the page. The first two arrows out of a Decision say *Yes* and *No*.
+- **Eight shapes**, which are the ones other apps call basic and courses teach.
+  A comment is a text box beside the chart. Don't add specialist shapes
+  (*Delay*, *Manual input*, *Merge*) without the owner.
+- Handles and the bar are screen-sized at any zoom, and are not drawn while
+  a shape is being dragged.
+
 ## 8. Canvas interaction guidelines
 
 The canvas is the product; its interaction model deserves explicit rules so it stays predictable across platforms and input methods.
@@ -1314,7 +1352,7 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 - **Text**: click empty canvas to create a text container and start typing (CANVAS-3). Double-click empty space also creates text (familiar OneNote behavior).
 - **Pen / Highlighter / Eraser**: ink tools; while active, single-finger/pen draws and palm is rejected (INK-4). Two-finger gesture still pans/zooms.
 - **Lasso**: freehand-select ink and mixed content. A stroke is caught when most of its points are inside the loop; anything else — a box, a picture, a graph — when at least half of its area is, which is the rule the marquee uses, so the two gestures agree. Neither catches a locked block: that is the page the rest is drawn on. It **selects and nothing else** — a selection must never rearrange storage, so making a lasting group is the group command.
-- **Shapes/connectors** (later).
+- **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, **Alt+arrow** adds the next shape that way, and **Esc** from writing leaves it chosen.
 
 ### 8.2 Pan & zoom (CANVAS-2)
 - **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); scrollbars for both axes; middle-drag optional.
@@ -1416,6 +1454,9 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Graph** | A curve drawn from an equation | |
 | **Result** | An equation with values put in, and its answer. The button is **Evaluate** | |
 | **Board** | Columns of cards you move along | task board |
+| **Flowchart** | Shapes joined by arrows | diagram |
+| **Shape** | One step, decision or other piece of a flowchart. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump* | node, symbol |
+| **Arrow** | The line joining two shapes | connector, edge |
 | **Card** | One item on a board. Nothing else is called a card | |
 | **Flashcard** | A question and an answer to study | card |
 | **Window** | A live view of part of another page | page window, portal |

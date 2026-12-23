@@ -24,6 +24,15 @@ enum LineGlyph {
 
   /// Subjects (the Equation tab): an open book.
   subjects,
+
+  /// A flowchart's arrow: the way it runs, its heads, and its line.
+  routeElbow,
+  routeStraight,
+  routeCurve,
+  headEnd,
+  headBoth,
+  lineSolid,
+  lineDashed,
 }
 
 /// [glyph] at the surrounding [IconTheme]'s size and colour, as an `Icon`
@@ -149,6 +158,49 @@ class _LinePainter extends CustomPainter {
           ..arcToPoint(const Offset(14, 18), radius: const Radius.circular(2))
           ..lineTo(20, 18)
           ..close();
+      case LineGlyph.routeElbow:
+        path
+          ..moveTo(4, 5)
+          ..lineTo(12, 5)
+          ..lineTo(12, 19)
+          ..lineTo(20, 19);
+      case LineGlyph.routeStraight:
+        path
+          ..moveTo(4, 19)
+          ..lineTo(20, 5);
+      case LineGlyph.routeCurve:
+        path
+          ..moveTo(4, 19)
+          ..cubicTo(14, 19, 10, 5, 20, 5);
+      case LineGlyph.headEnd:
+        path
+          ..moveTo(3, 12)
+          ..lineTo(20, 12)
+          ..moveTo(14, 6)
+          ..lineTo(20, 12)
+          ..lineTo(14, 18);
+      case LineGlyph.headBoth:
+        path
+          ..moveTo(4, 12)
+          ..lineTo(20, 12)
+          ..moveTo(15, 7)
+          ..lineTo(20, 12)
+          ..lineTo(15, 17)
+          ..moveTo(9, 7)
+          ..lineTo(4, 12)
+          ..lineTo(9, 17);
+      case LineGlyph.lineSolid:
+        path
+          ..moveTo(3, 12)
+          ..lineTo(21, 12);
+      case LineGlyph.lineDashed:
+        path
+          ..moveTo(3, 12)
+          ..lineTo(6, 12)
+          ..moveTo(10.5, 12)
+          ..lineTo(13.5, 12)
+          ..moveTo(18, 12)
+          ..lineTo(21, 12);
     }
     canvas.drawPath(path, pen);
   }

@@ -11015,12 +11015,6 @@ abstract class L {
   /// **'The notebook wasn’t moved, and nothing changed on this device.'**
   String get serverMoveFailed;
 
-  /// Why a move failed: this device's own history of the notebook has a gap.
-  ///
-  /// In en, this message translates to:
-  /// **'This device’s history of the notebook has a gap, so it can’t be moved.'**
-  String get serverErrNotWhole;
-
   /// Button in Notebook details: share this notebook with other people.
   ///
   /// In en, this message translates to:
@@ -11516,7 +11510,7 @@ abstract class L {
   /// Small print about what happens to the token.
   ///
   /// In en, this message translates to:
-  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.'**
+  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.'**
   String get cfKeyNote;
 
   /// Small print about cost before setting up on Cloudflare.
@@ -13439,6 +13433,18 @@ abstract class L {
   /// **'Use a different token'**
   String get cfDifferentToken;
 
+  /// Move to my server: shown above the list when this person has more than one Just me server.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which server to put it on.'**
+  String get serverMoveChoose;
+
+  /// Quiet button under the API token field when one is saved on this device: forgets it.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget the saved token'**
+  String get cfForgetToken;
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:
@@ -13768,6 +13774,180 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.'**
   String get dkErrNoRights;
+
+  /// Insert button: puts down the first shape of a flowchart.
+  ///
+  /// In en, this message translates to:
+  /// **'Flowchart'**
+  String get insertFlowchart;
+
+  /// Tooltip on the bar above a flowchart shape: choose which shape it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get flowShape;
+
+  /// Name of a flowchart shape: the rounded one a chart starts or ends at.
+  ///
+  /// In en, this message translates to:
+  /// **'Start or end'**
+  String get flowStart;
+
+  /// Name of a flowchart shape: the rectangle, one step.
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get flowStep;
+
+  /// Name of a flowchart shape: the diamond, a question with more than one way on.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision'**
+  String get flowDecision;
+
+  /// Name of a flowchart shape: the parallelogram, something put in or given out.
+  ///
+  /// In en, this message translates to:
+  /// **'Input or output'**
+  String get flowInput;
+
+  /// Name of a flowchart shape: a sheet with a wavy bottom, a document.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get flowDocument;
+
+  /// The flowchart shape for a database or file store.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored data'**
+  String get flowData;
+
+  /// The flowchart shape that stands for a whole other flowchart.
+  ///
+  /// In en, this message translates to:
+  /// **'Another flowchart'**
+  String get flowSub;
+
+  /// A flowchart connector shape: carries on somewhere else on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump'**
+  String get flowJump;
+
+  /// Tooltip: how an arrow's line runs (corners, straight, curve).
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get flowRoute;
+
+  /// An arrow made of straight pieces that turn at right angles.
+  ///
+  /// In en, this message translates to:
+  /// **'Corners'**
+  String get flowRouteElbow;
+
+  /// A choice of an arrow's path: one straight line.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight'**
+  String get flowRouteStraight;
+
+  /// A choice of an arrow's path: a smooth curve.
+  ///
+  /// In en, this message translates to:
+  /// **'Curve'**
+  String get flowRouteCurve;
+
+  /// Tooltip on the bar above an arrow: which of its ends have an arrowhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrowheads'**
+  String get flowHeads;
+
+  /// A choice of arrowheads: only where the arrow arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'At the end'**
+  String get flowHeadsEnd;
+
+  /// A choice of arrowheads: one at each end.
+  ///
+  /// In en, this message translates to:
+  /// **'Both ends'**
+  String get flowHeadsBoth;
+
+  /// A choice of arrowheads: a plain line.
+  ///
+  /// In en, this message translates to:
+  /// **'No arrowheads'**
+  String get flowHeadsNone;
+
+  /// Tooltip on the bar above an arrow: solid or dashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get flowLine;
+
+  /// A choice of line for an arrow: unbroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid'**
+  String get flowLineSolid;
+
+  /// A choice of line for an arrow: dashes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed'**
+  String get flowLineDashed;
+
+  /// Among the colours for a shape or arrow: the plain one.
+  ///
+  /// In en, this message translates to:
+  /// **'No colour'**
+  String get flowColourNone;
+
+  /// Tooltip on the + beside a flowchart shape. {keys} is the shortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Next shape ({keys})'**
+  String flowAdd(String keys);
+
+  /// Read out for a flowchart shape: which shape, then its words. Step: Boil water.
+  ///
+  /// In en, this message translates to:
+  /// **'{shape}: {text}'**
+  String a11yFlowShape(String shape, String text);
+
+  /// Read out for an arrow in a flowchart: what it joins, each as read out itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow from {from} to {to}'**
+  String a11yFlowArrow(String from, String to);
+
+  /// Read out for an arrow end that is on no shape: Arrow from Step to nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing'**
+  String get a11yFlowNothing;
+
+  /// Keyboard shortcuts list: Alt with an arrow key adds a flowchart shape on that side of the chosen one.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the next shape that way'**
+  String get kmFlowNext;
+
+  /// Written on the first arrow out of a Decision in a flowchart.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get flowYes;
+
+  /// Written on the second arrow out of a Decision in a flowchart.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get flowNo;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

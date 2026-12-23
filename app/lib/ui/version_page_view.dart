@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import '../canvas/portal_view.dart';
 import '../ink/ink_storage.dart';
 import '../l10n/l10n.dart';
+import '../model/flowchart.dart' show withFramedArrows;
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../sync/earlier_versions.dart';
@@ -65,10 +66,10 @@ class VersionPageView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.surfaces;
     final page = view.thenPages[pageId];
-    final blocks = [
+    final blocks = withFramedArrows([
       for (final b in (page?['blocks'] as List?) ?? const [])
         _drawable(Block.fromJson((b as Map).cast<String, dynamic>()))
-    ];
+    ]);
     final differs = {for (final d in view.boxes) d.id: d};
     final source = PortalSource.ofBlocks(blocks);
     final rect = portalExtentOf(app, blocks);

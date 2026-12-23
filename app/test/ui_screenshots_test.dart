@@ -57,6 +57,8 @@ import 'package:openote/sync/mirrors.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
+import 'package:openote/model/flowchart.dart';
+import 'package:openote/ui/flow_choices.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
 import 'package:openote/ui/earlier_versions_dialog.dart';
@@ -146,6 +148,48 @@ VersionList _fakeTimes(AppState app, VersionCut cut) {
     at(y.subtract(const Duration(hours: 5)), 40),
     at(y.subtract(const Duration(days: 4)), 85, made: true),
   ]);
+}
+
+/// The chart on the design board: getting ready on the day of an exam.
+List<Block> _morning() {
+  Block shape(String id, FlowShape k, double x, double y, String text) =>
+      Block(
+          id: id,
+          type: BlockType.shape,
+          x: x,
+          y: y,
+          w: k.size.width,
+          h: k.size.height,
+          content: {
+            'shape': k.wire,
+            'text': text,
+            'color': k.color,
+          });
+  Block arrow(String from, String to, {String text = '', String? side}) =>
+      Block(type: BlockType.connector, x: 0, y: 0, content: {
+        'from': {'id': from, 'x': 0, 'y': 0, if (side != null) 'side': side},
+        'to': {'id': to, 'x': 0, 'y': 0},
+        'text': text,
+      });
+  return [
+    shape('alarm', FlowShape.start, 315, 130, 'Alarm rings'),
+    shape('exam', FlowShape.decision, 300, 226, 'Exam today?'),
+    shape('snooze', FlowShape.step, 555, 251, 'Snooze'),
+    shape('pack', FlowShape.step, 315, 382, 'Pack calculator'),
+    shape('room', FlowShape.io, 311, 486, 'Check the room'),
+    shape('go', FlowShape.start, 315, 590, 'Go to exam'),
+    shape('doc', FlowShape.document, 555, 382, 'Seat list'),
+    shape('db', FlowShape.data, 570, 500, 'Results'),
+    shape('sub', FlowShape.sub, 760, 390, 'Getting dressed'),
+    shape('jump', FlowShape.jump, 800, 510, 'A'),
+    arrow('alarm', 'exam'),
+    arrow('exam', 'snooze', text: 'No'),
+    arrow('snooze', 'alarm', side: 'top'),
+    arrow('exam', 'pack', text: 'Yes'),
+    arrow('pack', 'room'),
+    arrow('room', 'go'),
+    arrow('room', 'doc'),
+  ];
 }
 
 void main() {
@@ -442,6 +486,39 @@ void main() {
             arrange: (app) => app.select(app.blocks
                 .firstWhere((x) => x.type == BlockType.text)
                 .id)));
+  }
+  // **A flowchart** (style guide §7n): the design board's own chart, with one
+  // shape chosen, then with an arrow chosen and its list open.
+  for (final b in Brightness.values) {
+    for (final what in ['shape', 'colours', 'arrow', 'typing']) {
+      testWidgets('flowchart $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        final chart = _morning();
+        app.blocks = chart;
+        app.select(chart
+            .firstWhere((x) => what == 'arrow'
+                ? x.content['text'] == 'No'
+                : x.content['text'] == 'Pack calculator')
+            .id);
+        if (what == 'shape') {
+          await shot(t, app, b, 'flowchart_${what}_${b.name}');
+          return;
+        }
+        if (what == 'typing') app.select(app.selectedBlockId, edit: true);
+        await shot(t, app, b, 'flowchart_${what}_${b.name}');
+        if (what == 'typing') return;
+        final l = lookupL(const Locale('en'));
+        await t.tap(find.descendant(
+            of: find.byType(FlowBar),
+            matching:
+                find.byTooltip(what == 'arrow' ? l.flowRoute : l.navColour)));
+        await t.pumpAndSettle();
+        await expectLater(find.byType(AppShell),
+            matchesGoldenFile('goldens/flowchart_${what}_open_${b.name}.png'));
+      });
+    }
   }
   testWidgets('shell light', (t) => run(t, 'shell_light'));
   testWidgets('shell dark',
@@ -1474,16 +1551,38 @@ void main() {
         context: c,
         builder: (_) => MoveToServerDialog(
             title: 'Kitchen',
-            orgName: "Eric's notebooks",
-            move: (_) async => null,
+            targets: [
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'notes.example.workers.dev',
+                  move: (_) async => null)
+            ],
             debugProgress: 0.4))),
+    'move-to-server-choose': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => MoveToServerDialog(
+            title: 'Kitchen',
+            targets: [
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'openote.alex.workers.dev',
+                  move: (_) async => null),
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'openote-2.alex.workers.dev',
+                  move: (_) async => null),
+            ]))),
     'move-to-server-cloud': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => MoveToServerDialog(
             title: 'Kitchen',
-            orgName: "Eric's notebooks",
-            leaves: 'Google Drive',
-            move: (_) async => null))),
+            targets: [
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'notes.example.workers.dev',
+                  move: (_) async => null)
+            ],
+            leaves: 'Google Drive'))),
     'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
         messenger: ScaffoldMessenger.of(c))),
     'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(

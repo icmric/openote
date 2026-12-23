@@ -140,7 +140,9 @@ describe('signing in on a new device (S-S2)', () => {
     const shown = await s.fetch(pathOf(back));
     const html = await shown.text();
     expect(shown.status).toBe(200);
-    expect(html).toContain('Room 4 laptop');
+    expect(html).toContain('A Windows device is asking to sign in with cam@school.test.');
+    expect(html).toContain('Asked at ');
+    expect(html).toContain('calls itself “Room 4 laptop”');
     expect(html).toContain('cam@school.test');
     expect(html).toContain('Let this device sign in?');
     // Nothing is handed over, and no one exists, before the answer.
@@ -155,6 +157,25 @@ describe('signing in on a new device (S-S2)', () => {
     s.clock.advance(1000);
     expect((await poll(d, started.body.id)).body).toEqual({ state: 'failed', reason: 'cancelled' });
     expect(await people()).not.toContain('cam@school.test');
+  });
+
+  it('a device cannot pose as something else: the page leads with what the server knows, and the device\'s own name is marked as its own', async () => {
+    const { s, idp, admin } = await world();
+    await connect(admin, idp);
+    const d = await s.device();
+    const label = 'Your school laptop  <b>Allow</b> ' + 'x'.repeat(80);
+    const started = await j(await d.req('POST', '/api/v1/signin/start', { device: d.id, publicKey: d.publicKey, platform: 'linux', appVersion: '1.1.0', label, port: 49152 }, { session: false }));
+    const back = await idp.consent(started.body.url, { sub: 'g-d', email: 'dee@school.test', name: 'Dee' });
+    const html = await (await s.fetch(pathOf(back))).text();
+    const lead = /<p class="lead">([^<]*)<\/p>/.exec(html)![1]!;
+    expect(lead).toBe('A Linux device is asking to sign in with dee@school.test.');
+    expect(html).not.toContain('<b>Allow</b>');
+    expect(html).toContain('calls itself “Your school laptop &lt;b&gt;Allow&lt;/b&gt; ');
+    expect(html).not.toContain('x'.repeat(41));
+    // A platform it makes up is refused.
+    const e = await s.device();
+    const other = await j(await e.req('POST', '/api/v1/signin/start', { device: e.id, publicKey: e.publicKey, platform: 'Your school laptop', appVersion: '1.1.0', port: 49153 }, { session: false }));
+    expect(other.status).toBe(400); // not on the list: refused at the door
   });
 
   it('refuses an account outside the allowed domains and creates nobody', async () => {

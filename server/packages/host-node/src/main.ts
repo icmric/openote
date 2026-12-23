@@ -178,11 +178,13 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
     const name = args[1];
     if (!name) {
       const all = listBackups(data);
-      say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name> [backup key]. For a backup copied from another machine, give the path of its folder.' : 'There are no backups yet.');
+      say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name> [backup key] [--allow-unlocked, for a backup made before backups were locked]. For a backup copied from another machine, give the path of its folder.' : 'There are no backups yet.');
       process.exit(0);
     }
     try {
-      const r = restore(data, name, args[2] ?? env.OPENOTE_BACKUP_KEY);
+      // --allow-unlocked: a backup made before this server locked its backups, asked for by name.
+      const allow = args.includes('--allow-unlocked');
+      const r = restore(data, name, args.slice(2).find((a) => a !== '--allow-unlocked') ?? env.OPENOTE_BACKUP_KEY, Date.now(), allow);
       say(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
       process.exit(0);
     } catch (e) {

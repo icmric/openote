@@ -21,6 +21,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../core/secret_store.dart';
 import '../update/app_update.dart' show compareVersions;
 
 /// A refusal or failure from Cloudflare, or a check that did not pass.
@@ -334,6 +335,30 @@ class CloudflareApi {
     } on CloudflareProblem {
       return null;
     }
+  }
+}
+
+/// The API token, kept in this device's own password storage (Windows
+/// Credential Manager, the macOS Keychain, libsecret) so a second server, a
+/// Set up again or a later session needs no new paste (Eric, 23 Dec). Like
+/// the GitHub key it is never written to a plain file; where the device has
+/// no password storage it is remembered until Openote closes only. Forgotten
+/// when Cloudflare refuses it, or when the person says so.
+abstract final class CloudflareTokenStore {
+  // stays-english: the entry's name in the password storage
+  static const _name = 'openote.cloudflare-token';
+  static String? _memory;
+
+  static String? get token => _memory ?? SecretStore.read(_name);
+
+  static Future<void> save(String token) async {
+    _memory = token;
+    await SecretStore.write(_name, token);
+  }
+
+  static void forget() {
+    _memory = null;
+    SecretStore.delete(_name);
   }
 }
 

@@ -6888,9 +6888,6 @@ class LZh extends L {
   String get serverMoveFailed => '笔记本没有移动，此设备上没有任何更改。';
 
   @override
-  String get serverErrNotWhole => '此设备上的笔记本历史有缺口，因此无法移动。';
-
-  @override
   String get shareButton => '共享';
 
   @override
@@ -7175,7 +7172,8 @@ class LZh extends L {
   String get cfAccount => '账户';
 
   @override
-  String get cfKeyNote => 'Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。此设备不会保存它。';
+  String get cfKeyNote =>
+      'Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。Openote 把它保存在此设备的密码存储中，无需再次粘贴。';
 
   @override
   String get cfFree => '只使用 Cloudflare 的免费功能。在免费套餐中，超过每日限额时服务器会暂停到第二天。绝不会收费。';
@@ -8299,6 +8297,12 @@ class LZh extends L {
   String get cfDifferentToken => '使用另一个令牌';
 
   @override
+  String get serverMoveChoose => '选择要放到哪台服务器上。';
+
+  @override
+  String get cfForgetToken => '忘记已保存的令牌';
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override
@@ -8464,4 +8468,97 @@ class LZh extends L {
 
   @override
   String get dkErrNoRights => '该令牌无法创建地址。请用“打开 Cloudflare”新建一个，它会勾选所需权限。';
+
+  @override
+  String get insertFlowchart => '流程图';
+
+  @override
+  String get flowShape => '形状';
+
+  @override
+  String get flowStart => '开始或结束';
+
+  @override
+  String get flowStep => '步骤';
+
+  @override
+  String get flowDecision => '判断';
+
+  @override
+  String get flowInput => '输入或输出';
+
+  @override
+  String get flowDocument => '文档';
+
+  @override
+  String get flowData => '存储的数据';
+
+  @override
+  String get flowSub => '另一个流程图';
+
+  @override
+  String get flowJump => '跳转';
+
+  @override
+  String get flowRoute => '路径';
+
+  @override
+  String get flowRouteElbow => '折线';
+
+  @override
+  String get flowRouteStraight => '直线';
+
+  @override
+  String get flowRouteCurve => '曲线';
+
+  @override
+  String get flowHeads => '箭头';
+
+  @override
+  String get flowHeadsEnd => '末端';
+
+  @override
+  String get flowHeadsBoth => '两端';
+
+  @override
+  String get flowHeadsNone => '无箭头';
+
+  @override
+  String get flowLine => '线条';
+
+  @override
+  String get flowLineSolid => '实线';
+
+  @override
+  String get flowLineDashed => '虚线';
+
+  @override
+  String get flowColourNone => '无颜色';
+
+  @override
+  String flowAdd(String keys) {
+    return '下一个形状（$keys）';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape：$text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return '从 $from 到 $to 的箭头';
+  }
+
+  @override
+  String get a11yFlowNothing => '空';
+
+  @override
+  String get kmFlowNext => '朝该方向添加下一个形状';
+
+  @override
+  String get flowYes => '是';
+
+  @override
+  String get flowNo => '否';
 }
