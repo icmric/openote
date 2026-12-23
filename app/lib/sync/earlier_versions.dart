@@ -707,7 +707,8 @@ _Part _compareSection(_Ctx c, String sid) {
   final all = <RestoreStep>[];
   final own = c.thenNode(sid);
   if (own != null &&
-      (own.title != c.now.nodes[sid]?.title || own.color != c.now.nodes[sid]?.color)) {
+      (own.title != c.now.nodes[sid]?.title || own.color != c.now.nodes[sid]?.color ||
+          (own.icon ?? '') != (c.now.nodes[sid]?.icon ?? ''))) {
     all.add(c.putNode(sid));
   }
   for (final head in order) {
@@ -776,7 +777,8 @@ _Part _compareGroup(_Ctx c, String gid) {
     if (nowIds.contains(n.id)) {
       final part = inner(n);
       final renamed = n.title != c.now.nodes[n.id]?.title ||
-          n.color != c.now.nodes[n.id]?.color;
+          n.color != c.now.nodes[n.id]?.color ||
+          (n.icon ?? '') != (c.now.nodes[n.id]?.icon ?? '');
       if (part.rows.isEmpty && !renamed) continue;
       final steps = _ordered(part.all.isEmpty && renamed ? [c.putNode(n.id)] : part.all);
       rows.add(RowDiff(

@@ -17,10 +17,11 @@ import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart' show OnoteColors;
-import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'device_class.dart';
 import 'icon_tap.dart';
+import 'item_marks.dart';
+import 'search_results.dart';
 import 'notebook_manager.dart';
 import 'review_panel.dart';
 import 'save_problem_dialog.dart';
@@ -437,120 +438,15 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
         _query = '';
       });
 
-  Widget _results(BuildContext context) {
-    final l = L.of(context);
-    final s = context.surfaces;
-    final q = _query.trim().toLowerCase();
-    // Locked pages are left out of search, as on the desktop: a title is what
-    // a lock is hiding.
-    final titles = [
-      for (final n in app.nodes)
-        if ((n.kind == NodeKind.page || n.kind == NodeKind.section) &&
-            n.title.toLowerCase().contains(q) &&
-            !app.isLocked(n.id))
-          n
-    ];
-    final seen = {for (final n in titles) n.id};
-    final content = q.length < 3
-        ? const <({String pageId, String snippet})>[]
-        : [
-            for (final h in app.searchContent(q))
-              if (!seen.contains(h.pageId)) h
-          ];
-    if (titles.isEmpty && content.isEmpty) {
-      return Center(
-          child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Text(l.navNoMatches(_query.trim()),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: s.textSecondary)),
-      ));
-    }
-    return ListView(padding: EdgeInsets.zero, children: [
-      for (final n in titles)
-        _row(
-          node: n,
-          canIndent: n.kind == NodeKind.page,
-          onTap: () {
-            widget.onPicked();
-            n.kind == NodeKind.page
-                ? app.selectPage(n.id)
-                : app.activateSection(n.id);
-            _clearSearch();
-          },
-          child: SizedBox(
-            height: 52,
-            child: Row(children: [
-              const SizedBox(width: 16),
-              Icon(
-                  n.kind == NodeKind.section
-                      ? Icons.folder_outlined
-                      : Icons.description_outlined,
-                  size: 18,
-                  color: s.textSecondary),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(n.title.isEmpty ? l.navUntitled : n.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14)),
-                    if (n.kind == NodeKind.page)
-                      Text(app.node(n.parentId)?.title ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, color: s.textSecondary)),
-                  ])),
-              const SizedBox(width: 12),
-            ]),
-          ),
-        ),
-      if (content.isNotEmpty) ...[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(l.navInPageContent.toUpperCase(),
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: .6,
-                  color: s.textSecondary)),
-        ),
-        for (final h in content)
-          _row(
-            onTap: () {
-              widget.onPicked();
-              app.selectPage(h.pageId);
-              _clearSearch();
-            },
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-              child: Row(children: [
-                Icon(Icons.search, size: 18, color: s.textSecondary),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text(app.node(h.pageId)?.title ?? l.navUntitled,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14)),
-                      if (h.snippet.isNotEmpty)
-                        Text(h.snippet,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                TextStyle(fontSize: 12, color: s.textSecondary)),
-                    ])),
-              ]),
-            ),
-          ),
-      ],
-    ]);
-  }
+  Widget _results(BuildContext context) => SearchResults(
+        app: app,
+        query: _query,
+        touch: true,
+        onPicked: () {
+          widget.onPicked();
+          _clearSearch();
+        },
+      );
 
   // ── Recent and favourites ──────────────────────────────────────────────
 
@@ -622,7 +518,6 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
     final l = L.of(context);
     final s = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     // Top level, in order: loose sections and groups share one list.
     final top = <TreeNode>[
       ..._children(null, NodeKind.section),
@@ -648,12 +543,7 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
             child: Row(children: [
               // The same marker the desktop navigator draws (an open ring
               // with a dot), not a plain circle.
-              SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CustomPaint(
-                      painter:
-                          SectionRingPainter(sectionColorFor(sec.color, dark)))),
+              SectionMark(section: sec),
               const SizedBox(width: 12),
               Expanded(
                   child: Text(sec.title,
@@ -686,11 +576,8 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                         ? scheme.primary.withValues(alpha: .12)
                         : null,
                     child: Row(children: [
-                      Icon(Icons.description_outlined,
-                          size: 18,
-                          color: p.id == app.pageId
-                              ? scheme.primary
-                              : s.textSecondary),
+                      PageMark(
+                          page: p, selected: p.id == app.pageId, size: 18),
                       const SizedBox(width: 12),
                       Expanded(
                           child: Text(p.title.isEmpty ? l.navUntitled : p.title,

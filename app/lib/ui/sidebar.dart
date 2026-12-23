@@ -21,30 +21,20 @@ import 'exam_date.dart';
 import 'export_dialog.dart';
 import 'merge_dialog.dart';
 import 'icon_tap.dart';
-import 'notebook_details.dart' show colourName;
 import 'notebook_manager.dart';
 import 'earlier_versions_dialog.dart';
 import 'protect_dialog.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
+import 'icon_colour_panel.dart';
+import 'item_marks.dart';
 import 'onote_dialog.dart';
+import 'search_results.dart';
 import 'open_notebook.dart';
 import 'sync_dot.dart';
 import 'toast.dart';
 
 Color _sectionColor(String? token, bool dark) => sectionColorFor(token, dark);
-
-/// The ring that marks a section, in its colour (see `theme/section_palette`).
-class _SectionRing extends StatelessWidget {
-  const _SectionRing({required this.color});
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-      width: 16,
-      height: 16,
-      child: CustomPaint(painter: SectionRingPainter(color)));
-}
 
 /// The navigator's column headers are the command row's height, so their
 /// line meets the line under it.
@@ -306,7 +296,8 @@ class _SidebarState extends State<Sidebar> {
                 child: _NavPaneKeys(
                   app: app,
                   child: searching
-                      ? _searchResults(context)
+                      ? SearchResults(
+                          app: app, query: _query, onPicked: _clearSearch)
                       : _twoColumnBody(context),
                 ),
               ),
@@ -410,114 +401,6 @@ class _SidebarState extends State<Sidebar> {
     );
   }
 
-  Widget _searchResults(BuildContext context) {
-    final l = L.of(context);
-    final q = _query.trim().toLowerCase();
-    final results = app.nodes
-        .where((n) =>
-            (n.kind == NodeKind.page || n.kind == NodeKind.section) &&
-            n.title.toLowerCase().contains(q) &&
-            // Titles are excluded for the same reason content is (see
-            // AppState.searchContent). A page called "Therapy" leaks the thing
-            // that made it worth locking, and half a search box that honours
-            // the passcode while the other half does not is not a gate. The
-            // tree still shows it, so a locked page is never unreachable —
-            // search is where you would stumble ON it.
-            !app.isLocked(n.id))
-        .toList();
-    // Notebook-wide content search (TEXT-7). Titles match first because a
-    // title hit is almost always what you meant; content hits follow, minus
-    // any page already listed above.
-    final titleHits = {for (final n in results) n.id};
-    final contentHits = [
-      for (final h in _contentHitsFor(q))
-        if (!titleHits.contains(h.pageId)) h
-    ];
-    if (results.isEmpty && contentHits.isEmpty) {
-      return Center(
-        child: Text(l.navNoMatches(_query.trim()),
-            style: TextStyle(fontSize: 12, color: context.surfaces.textSecondary)),
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      children: [
-        for (final n in results)
-          ListTile(
-            dense: true,
-            visualDensity: VisualDensity.compact,
-            leading: Icon(
-                n.kind == NodeKind.section
-                    ? Icons.folder_outlined
-                    : n.level == 0
-                        ? Icons.description_outlined
-                        : Icons.subdirectory_arrow_right,
-                size: 16),
-            title: Text(n.title,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13)),
-            subtitle: n.kind == NodeKind.page
-                ? Text(app.node(n.parentId)?.title ?? '',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11))
-                : null,
-            onTap: () {
-              if (n.kind == NodeKind.page) {
-                app.selectPage(n.id);
-              } else {
-                app.activateSection(n.id);
-              }
-              _clearSearch();
-            },
-          ),
-        if (contentHits.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-            child: Text(l.navInPageContent,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: context.surfaces.textSecondary)),
-          ),
-          for (final h in contentHits)
-            ListTile(
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              leading: const Icon(Icons.search, size: 16),
-              title: Text(app.node(h.pageId)?.title ?? l.navUntitled,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13)),
-              subtitle: h.snippet.isEmpty
-                  ? null
-                  : Text(h.snippet,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11)),
-              onTap: () {
-                app.selectPage(h.pageId);
-                _clearSearch();
-              },
-            ),
-        ],
-      ],
-    );
-  }
-
-  /// Content hits, cached per query so the SQLite scan doesn't re-run on every
-  /// rebuild while the results are on screen.
-  String? _contentQuery;
-  List<({String pageId, String snippet})> _contentCache = const [];
-
-  List<({String pageId, String snippet})> _contentHitsFor(String q) {
-    // Below 3 characters the result set is everything, which is neither useful
-    // nor cheap.
-    if (q.length < 3) return const [];
-    if (_contentQuery == q) return _contentCache;
-    _contentQuery = q;
-    _contentCache = app.searchContent(q);
-    return _contentCache;
-  }
-
   // ── Two columns: sections | pages (the OneNote shape) ──────────────────
   //
   // Side by side rather than stacked, because the old stack made sections and
@@ -582,8 +465,6 @@ class _SidebarState extends State<Sidebar> {
 
   Widget _pagesZone(BuildContext context, TreeNode section) {
     final l = L.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final color = _sectionColor(section.color, dark);
     final pages = _pageEntriesFor(app, section);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -596,7 +477,7 @@ class _SidebarState extends State<Sidebar> {
                   bottom: BorderSide(color: context.surfaces.border))),
           child: Row(
             children: [
-              _SectionRing(color: color),
+              SectionMark(section: section, plain: !app.sidebarIcons),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1271,7 +1152,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
           value: 'section',
           height: 36,
           child: Row(children: [
-            _SectionRing(
+            SectionRing(
                 color: _sectionColor(app.nextSectionColorToken, dark)),
             const SizedBox(width: 10),
             Expanded(
@@ -1822,8 +1703,7 @@ class _NavRail extends StatelessWidget {
                                   : null,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: _SectionRing(
-                                color: _sectionColor(s.color, dark)),
+                            child: SectionMark(section: s),
                           ),
                         ),
                       ),
@@ -2092,7 +1972,7 @@ class _SectionHeaderState extends State<_SectionHeader> {
         child: Row(
           children: [
             const SizedBox(width: 4),
-            _SectionRing(color: color),
+            SectionMark(section: section, plain: !app.sidebarIcons),
             const SizedBox(width: 8),
             Expanded(
               child: _renaming
@@ -2796,12 +2676,8 @@ class _PageTileState extends State<_PageTile> {
                       )
                     : null,
               ),
-              Icon(
-                  page.level == 0
-                      ? Icons.description_outlined
-                      : Icons.subdirectory_arrow_right,
-                  size: 16,
-                  color: selected ? scheme.primary : context.surfaces.textSecondary),
+              PageMark(
+                  page: page, selected: selected, plain: !app.sidebarIcons),
               const SizedBox(width: 7),
               Expanded(
                 child: _renaming
@@ -3279,6 +3155,34 @@ class _CreateOnEmpty extends StatelessWidget {
 /// have.
 const _kNewGroup = '+new-group';
 
+/// What the icon and colour panel changes for a section or a page.
+IconColourTarget iconTargetFor(AppState app, TreeNode node) {
+  final isPage = node.kind == NodeKind.page;
+  return IconColourTarget(
+    // An older colour is not offered again, but one still worn is shown.
+    colours: [
+      if (isPage) null,
+      if (isLegacySectionColor(node.color)) node.color,
+      ...AppState.sectionColorTokens,
+    ],
+    colour: () {
+      final c = app.node(node.id)?.color;
+      return isPage ? c : pickerTokenFor(c);
+    },
+    setColour: (c) => app.setNodeColor(node.id, c),
+    icon: () => app.node(node.id)?.icon,
+    setIcon: (i) => app.setNodeIcon(node.id, i),
+    own: (c) => isPage
+        ? Icon(
+            node.level == 0
+                ? Icons.description_outlined
+                : Icons.subdirectory_arrow_right,
+            size: 20,
+            color: c)
+        : SectionRing(color: c, size: 18),
+  );
+}
+
 Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
     {required bool canIndent,
     required Offset position,
@@ -3299,6 +3203,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
     ),
     items: [
       _nodeItem('rename', Icons.edit_outlined, l.navMenuRename),
+      // The mark is the obvious thing to right-click, so this is near the top.
+      if (isPage || isSection)
+        _nodeItem('look', Icons.palette_outlined, l.navIconAndColour),
       // Beside Rename rather than down with print and PDF: these two are the
       // things you do to the page ITSELF, and everything below is about where
       // it sits or what comes out of it. Pages only — duplicating a section
@@ -3323,15 +3230,6 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         _nodeItem('sortdate', Icons.schedule, l.navMenuSortEdited),
       ],
       if (isSection) ...[
-        const PopupMenuDivider(),
-        // The colour chip is the obvious thing to right-click, so this is
-        // where people look for it — a row of swatches rather than a submenu,
-        // because picking a colour is one glance and one click.
-        PopupMenuItem<String>(
-          enabled: false,
-          height: 34,
-          child: _SectionColorRow(app: app, section: node),
-        ),
         const PopupMenuDivider(),
         // The one-click add lived on every section row until the two-column
         // layout tightened those rows; the pages pane's [+] covers the ACTIVE
@@ -3394,6 +3292,8 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       await app.duplicatePage(node.id);
     case 'rename':
       onRename();
+    case 'look':
+      await showIconAndColour(context, iconTargetFor(app, node), position);
     case 'protect':
       final set = await askNewPasscode(context, node.title);
       if (set == null) return;
@@ -3503,80 +3403,6 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       if (app.node(node.id) == null) {
         showDeletedSnackBar(messenger, l, app, node);
       }
-  }
-}
-
-/// The colour swatches inside a section's context menu.
-///
-/// Lives in a disabled `PopupMenuItem` so the row itself isn't a menu action —
-/// each swatch closes the menu on its own. That keeps the picker inline
-/// (one glance, one click) instead of behind a submenu, which is what you
-/// want from something you reached by right-clicking the colour chip.
-class _SectionColorRow extends StatefulWidget {
-  const _SectionColorRow({required this.app, required this.section});
-  final AppState app;
-  final TreeNode section;
-
-  @override
-  State<_SectionColorRow> createState() => _SectionColorRowState();
-}
-
-class _SectionColorRowState extends State<_SectionColorRow> {
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
-    final rawCurrent = widget.app.node(widget.section.id)?.color;
-    final current = pickerTokenFor(rawCurrent);
-    return Row(children: [
-      Text(l.navColour,
-          style: TextStyle(fontSize: 13, color: context.surfaces.textSecondary)),
-      const SizedBox(width: 10),
-      // A colour from an earlier version isn't offered again, but a section
-      // wearing one still shows it here, chosen, so nothing looks unset.
-      if (isLegacySectionColor(rawCurrent))
-        Padding(
-          padding: const EdgeInsets.only(right: 3),
-          child: Container(
-            width: 17,
-            height: 17,
-            decoration: BoxDecoration(
-              color: _sectionColor(rawCurrent, dark),
-              shape: BoxShape.circle,
-              border: Border.all(color: scheme.onSurface, width: 2),
-            ),
-          ),
-        ),
-      // Eight swatches (nine when a section carries an older colour) have to
-      // fit the menu's 256 px beside the label, hence 17 px with 3 px between.
-      for (final token in AppState.sectionColorTokens)
-        Padding(
-          padding: const EdgeInsets.only(right: 3),
-          child: Tooltip(
-            message: colourName(l, token ?? sectionPalette.first.token),
-            child: InkWell(
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(12),
-              onTap: () {
-                widget.app.setNodeColor(widget.section.id, token);
-                Navigator.of(context).pop();
-              },
-              child: Container(
-                width: 17,
-                height: 17,
-                decoration: BoxDecoration(
-                  color: _sectionColor(token, dark),
-                  shape: BoxShape.circle,
-                  border: token == current
-                      ? Border.all(color: scheme.onSurface, width: 2)
-                      : null,
-                ),
-              ),
-            ),
-          ),
-        ),
-    ]);
   }
 }
 
@@ -3902,6 +3728,15 @@ class _NotebookRowState extends State<_NotebookRow> {
     super.dispose();
   }
 
+  IconColourTarget _look() => IconColourTarget(
+        colours: [for (final h in sectionPalette) h.token],
+        colour: () => app.notebookColour(notebook.id),
+        setColour: (c) => app.setNotebookColour(notebook.id, c!),
+        icon: () => app.notebookIcon(notebook.id),
+        setIcon: (i) => app.setNotebookIcon(notebook.id, i),
+        own: (c) => NotebookIcon(color: c, size: 20),
+      );
+
   Future<void> _menu(BuildContext context, Offset at) async {
     final l = L.of(context);
     final hidden = app.isNotebookHidden(notebook.id);
@@ -3921,14 +3756,18 @@ class _NotebookRowState extends State<_NotebookRow> {
       context: context,
       position: RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
       items: [
-        if (!widget.classRow) item('rename', Icons.edit_outlined, l.nbRename),
+        if (!widget.classRow) ...[
+          item('rename', Icons.edit_outlined, l.nbRename),
+          item('look', Icons.palette_outlined, l.navIconAndColour),
+        ],
         if (!viewOnly) ...[
           item('section', Icons.add, l.navNewSection),
           item('group', Icons.create_new_folder_outlined,
               l.navNewSectionGroup),
         ],
         if (!widget.classRow || !viewOnly) const PopupMenuDivider(),
-        item('details', Icons.sync, l.navNotebookDetails),
+        // The same word and the same screen as the row under the notebooks.
+        item('details', Icons.settings_outlined, l.navNotebooksPlace),
         item('export', Icons.ios_share_outlined, l.navMenuExport),
         // Only when there is somewhere else for it to go. A class's notebook
         // belongs to the class (docs/server/19 §5).
@@ -3951,6 +3790,8 @@ class _NotebookRowState extends State<_NotebookRow> {
         final title = await promptForText(context,
             title: l.nbRename, okLabel: l.nbRename, hintText: notebook.title);
         if (title != null) await app.renameNotebook(notebook.id, title);
+      case 'look':
+        await showIconAndColour(context, _look(), at);
       case 'section':
         if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
         app.setNotebookUnfolded(notebook.id, true);
@@ -4044,7 +3885,12 @@ class _NotebookRowState extends State<_NotebookRow> {
             if (!widget.noIcon) ...[
               festiveDecorated(
                   enabled: festive,
-                  child: NotebookIcon(color: colour, size: 16)),
+                  child: NotebookMark(
+                      app: app,
+                      notebookId: notebook.id,
+                      colour: colour,
+                      plain: !app.sidebarIcons,
+                      size: 16)),
               const SizedBox(width: 7),
             ],
             Expanded(
@@ -4139,7 +3985,7 @@ class _OtherSectionRowState extends State<_OtherSectionRow> {
           height: 28,
           child: Row(children: [
             const SizedBox(width: 6),
-            _SectionRing(color: sectionColorIn(context, section.color)),
+            SectionMark(section: section, plain: !app.sidebarIcons),
             const SizedBox(width: 8),
             Expanded(
               child: Text(section.title,

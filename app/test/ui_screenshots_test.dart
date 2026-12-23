@@ -49,6 +49,8 @@ import 'package:openote/export/import_job.dart';
 import 'package:openote/export/import_status.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/state/class_sidebar.dart';
+import 'package:openote/ui/icon_colour_panel.dart';
+import 'package:openote/ui/sidebar.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/earlier_versions.dart';
 import 'package:openote/sync/mirrors.dart';
@@ -81,10 +83,12 @@ import 'package:openote/ui/open_notebook.dart';
 import 'package:openote/ui/open_notice_dialog.dart';
 import 'package:openote/ui/phone_shell.dart';
 import 'package:openote/ui/protect_dialog.dart';
+import 'package:openote/ui/search_results.dart';
 import 'package:openote/ui/settings_dialog.dart';
 import 'package:openote/ui/ui_scale_host.dart';
 
 import 'support/sqlite.dart';
+import 'support/wait.dart';
 import 'package:openote/sync/server_presence.dart';
 import 'package:openote/sync/server_account.dart';
 
@@ -419,6 +423,57 @@ void main() {
           app.navSectionsW = kClassColumnWidth;
         });
         await shot(t, app, b, 'class_sidebar_${who}_${b.name}');
+      });
+    }
+  }
+
+  // **Icons, colours and search across notebooks** (issue #117, 23 December).
+  for (final b in Brightness.values) {
+    for (final what in ['icons', 'plain', 'panel', 'emoji', 'search']) {
+      testWidgets('sidebar $what ${b.name}', (t) async {
+        if (!_enabled) {
+          return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        }
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t, more: ['Recipes', 'Travel']);
+        await t.runAsync(() async {
+          final nbs = app.notebooks;
+          app.setNotebookIcon(nbs[0].id, 'school');
+          app.setNotebookIcon(nbs[1].id, 'food');
+          final sections =
+              app.nodes.where((n) => n.kind == NodeKind.section).toList();
+          app.setNodeIcon(sections.first.id, 'science');
+          final pages =
+              app.nodes.where((n) => n.kind == NodeKind.page).toList();
+          app.setNodeIcon(pages.first.id, 'function');
+          app.setNodeColor(pages.first.id, 'rose');
+          if (pages.length > 1) app.setNodeIcon(pages[1].id, 'e:🧪');
+          app.setSidebarIcons(what != 'plain');
+        });
+        final name = 'sidebar_${what}_${b.name}';
+        if (what == 'icons' || what == 'plain') return shot(t, app, b, name);
+        await shot(t, app, b, 'sidebar_icons_${b.name}');
+        if (what == 'search') {
+          await t.enterText(
+              find.descendant(
+                  of: find.byType(Sidebar), matching: find.byType(TextField)),
+              'the');
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 200));
+          await pumpUntil(t, () => find.descendant(of: find.byType(SearchResults), matching: find.byType(ListView)).evaluate().isNotEmpty,
+              what: 'search results');
+        } else {
+          final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+          unawaited(showIconAndColour(t.element(find.byType(Sidebar)),
+              iconTargetFor(app, page), const Offset(230, 150)));
+          await t.pumpAndSettle();
+          if (what == 'emoji') {
+            await t.tap(find.bySemanticsLabel('Emoji').first);
+            await t.pumpAndSettle();
+          }
+        }
+        await expectLater(find.byType(MaterialApp),
+            matchesGoldenFile('goldens/$name.png'));
       });
     }
   }

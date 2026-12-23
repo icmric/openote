@@ -2304,8 +2304,8 @@ class Repository {
       droppedNodes = pending.length;
 
       final stmt = fresh.prepare(
-          'INSERT INTO nodes(id,kind,parent_id,title,position,color,level,'
-          'created_at,updated_at,deleted_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+          'INSERT INTO nodes(id,kind,parent_id,title,position,color,icon,level,'
+          'created_at,updated_at,deleted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
       try {
         writer.runInTransaction(() {
           for (final n in ordered) {
@@ -2327,7 +2327,7 @@ class Repository {
             // exactly 6 fixups or the INSERT failed".
             stmt.execute([
               n.id, nodeKindWire(kind), n.parentId, n.title, n.position,
-              n.color, n.level, n.createdAt, n.updatedAt, n.deletedAt,
+              n.color, n.icon, n.level, n.createdAt, n.updatedAt, n.deletedAt,
             ]);
           }
         });
@@ -3018,7 +3018,7 @@ class Repository {
   List<String> _rebuildDifferences(CommonDatabase db, Materializer state) {
     final out = <String>[];
     for (final r in db.select('SELECT id,kind,parent_id,title,position,color,'
-        'level,created_at,updated_at,deleted_at FROM nodes')) {
+        'icon,level,created_at,updated_at,deleted_at FROM nodes')) {
       final id = r['id'] as String;
       final n = state.nodes[id];
       if (n == null) {
@@ -3042,6 +3042,8 @@ class Repository {
         'title': r['title'],
         'position': r['position'],
         'color': r['color'],
+        // Never picked and taken off again are the same thing to look at.
+        'icon': r['icon'] ?? '',
         'level': r['level'],
         'createdAt': r['created_at'],
         'updatedAt': r['updated_at'],
@@ -3053,6 +3055,7 @@ class Repository {
         'title': n.title,
         'position': n.position,
         'color': n.color,
+        'icon': n.icon ?? '',
         'level': n.level,
         'createdAt': n.createdAt,
         'updatedAt': n.updatedAt,
@@ -3735,7 +3738,7 @@ class Repository {
   /// The node's row, deleted or not, or null.
   ({TreeNode node, int? deletedAt})? nodeRow(String notebookId, String nodeId) {
     final r = _db(notebookId).select(
-        'SELECT id, kind, parent_id, title, position, color, level, created_at, '
+        'SELECT id, kind, parent_id, title, position, color, icon, level, created_at, '
         'deleted_at FROM nodes WHERE id=?',
         [nodeId]).firstOrNull;
     if (r == null) return null;
@@ -3749,6 +3752,7 @@ class Repository {
         title: r['title'] as String? ?? '',
         position: r['position'] as String? ?? '',
         color: r['color'] as String?,
+        icon: r['icon'] as String?,
         level: (r['level'] as int?) ?? 0,
         createdAt: r['created_at'] as int?,
       ),
@@ -4362,6 +4366,23 @@ class Repository {
     return out;
   }
 
+  /// Which save of each page this is, so [NotebookSearch] reads again only
+  /// what changed.
+  Map<String, ({int rev, int at})> pageRevisions(String notebookId) => {
+        for (final r in _db(notebookId)
+            .select('SELECT page_id, mirror_rev, updated_at FROM page_mirror'))
+          r['page_id'] as String: (
+            rev: r['mirror_rev'] as int,
+            at: r['updated_at'] as int
+          )
+      };
+
+  /// A page as it is saved, undecoded, or null.
+  String? pageJson(String notebookId, String pageId) => _db(notebookId)
+      .select('SELECT json FROM page_mirror WHERE page_id=?', [pageId])
+      .firstOrNull?['json'] as String?;
+
+  /// The AI helpers' search. The sidebar's is [NotebookSearch].
   List<({String pageId, String snippet})> searchPageContent(
       String notebookId, String query,
       {int limit = 50}) {

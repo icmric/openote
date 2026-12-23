@@ -81,6 +81,7 @@ import '../theme/tokens.dart';
 import '../core/onote_text.dart' show EnglishDialect, TextFinding;
 import '../spell/writing_language.dart';
 import 'ui_scale.dart';
+import 'notebook_search.dart';
 import 'page_protection.dart';
 import '../model/tags.dart';
 import '../spell/spell_checker.dart';
@@ -579,20 +580,8 @@ class AppState extends ChangeNotifier
       ? const {}
       : _repo.allBlockIds(notebookId!, onPages: onPages);
 
-  /// Pages in this notebook whose *content* matches [query] (TEXT-7).
-  /// The navigator searches titles itself; this is the other half.
-  ///
-  /// **Locked pages are excluded.** Without this the passcode gate would be
-  /// bypassed by typing a word from the page into the search box, which would
-  /// make even its modest promise — "Openote will not show you this page" —
-  /// untrue. The gate makes no claim about the FILE (see page_protection.dart),
-  /// but it has to be coherent inside the app that offers it.
-  List<({String pageId, String snippet})> searchContent(String query) {
-    if (notebookId == null) return const [];
-    final hits = _repo.searchPageContent(notebookId!, query);
-    if (!_anyProtection) return hits;
-    return [for (final h in hits) if (!isLocked(h.pageId)) h];
-  }
+  /// Search across the notebooks in the sidebar, for the search box.
+  late final NotebookSearch search = NotebookSearch(this, _repo);
 
   /// Re-read the tree from storage into [nodes], bumping [nodesRevision].
   /// Replaces the `app.nodes = repo.loadNodes(id)` line that used to be copied
@@ -4426,6 +4415,7 @@ class AppState extends ChangeNotifier
                 title: n.title,
                 position: n.position,
                 color: n.color,
+                icon: n.icon,
                 level: n.level,
                 createdAt: n.createdAt == 0 ? null : n.createdAt,
               );
@@ -11273,6 +11263,8 @@ class AppState extends ChangeNotifier
     if (pb != null) {
       penButton = PenButtonAction.values.asNameMap()[pb] ?? penButton;
     }
+    final sbi = _repo.getSetting('sidebarIcons');
+    if (sbi is bool) sidebarIcons = sbi;
     final hte = _repo.getSetting('holdToErase');
     if (hte is bool) holdToErase = hte;
     final ste = _repo.getSetting('scribbleToErase');
@@ -12242,6 +12234,39 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  static const _nbIconKey = 'nbIcon:';
+
+  /// The icon picked for [nb] (`theme/item_icons.dart`), or null for the
+  /// notebook's own. Kept where its colour is: the manifest first, so every
+  /// device shows the same one, then this workspace.
+  String? notebookIcon(String nb) {
+    final shared = _bareLog(nb)?.readManifest()['icon'];
+    final token = shared is String ? shared : _repo.getSetting('$_nbIconKey$nb');
+    return token is String && token.isNotEmpty ? token : null;
+  }
+
+  void setNotebookIcon(String nb, String? token) {
+    _repo.setSetting('$_nbIconKey$nb', token);
+    final store = _bareLog(nb);
+    final m = store?.readManifest() ?? const <String, dynamic>{};
+    if (store != null && m.isNotEmpty) {
+      store.writeManifest({...m, 'icon': token ?? ''});
+    }
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// Icons beside the names in the sidebar. Off, a thin line of colour takes
+  /// their place.
+  bool sidebarIcons = true;
+
+  void setSidebarIcons(bool on) {
+    sidebarIcons = on;
+    _repo.setSetting('sidebarIcons', on);
+    navRevision++;
+    notifyListeners();
+  }
+
   /// The colour a notebook made now would take: the next on the wheel after
   /// the colours already in use, as a new section does.
   String get nextNotebookColour {
@@ -12338,6 +12363,17 @@ class AppState extends ChangeNotifier
         for (final n in orderedNotebooks)
           if (revealHidden || !isNotebookHidden(n.id) || n.id == notebookId) n
       ];
+
+  /// Open [pageId] in [nb], switching notebook first when it is another.
+  Future<void> openPageIn(String nb, String pageId) async {
+    if (nb != notebookId) {
+      await selectNotebook(nb);
+      // Still in the one before: its page would not save, and it says so.
+      if (nb != notebookId) return;
+      setNotebookUnfolded(nb, true);
+    }
+    await selectPage(pageId);
+  }
 
   /// Open [sectionId] in [nb], switching notebook first when it is another.
   Future<void> openSectionIn(String nb, String sectionId) async {
@@ -13277,6 +13313,8 @@ class AppState extends ChangeNotifier
       title: j['title'] as String? ?? '',
       position: j['position'] as String? ?? 'a0',
       color: j['color'] as String?,
+      // Empty, not null: going back to a time before the icon takes it off.
+      icon: j['icon'] as String? ?? '',
       level: (j['level'] as num?)?.toInt() ?? 0,
       createdAt: (j['createdAt'] as num?)?.toInt(),
     );
@@ -13916,6 +13954,8 @@ class AppState extends ChangeNotifier
       // in this app that duplicate are named the same way.
       title: strings.defaultCopyName(src.title),
       parentId: sectionId,
+      color: src.color,
+      icon: src.icon,
       level: src.level,
       position: _nextPosition(),
     );
@@ -14003,6 +14043,17 @@ class AppState extends ChangeNotifier
     final n = node(id);
     if (n == null) return; // deleted while a menu was open
     n.color = token;
+    _putNode(notebookId!, n);
+    bumpNodes();
+    notifyListeners();
+  }
+
+  /// Give a section or page an icon, or null for its own again. See
+  /// [TreeNode.icon] for why taking one off is stored as empty.
+  void setNodeIcon(String id, String? token) {
+    final n = node(id);
+    if (n == null || (n.icon ?? '') == (token ?? '')) return;
+    n.icon = token ?? '';
     _putNode(notebookId!, n);
     bumpNodes();
     notifyListeners();

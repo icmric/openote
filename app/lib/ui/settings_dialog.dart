@@ -331,6 +331,8 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 onChanged: app.setFestiveDecorations,
               ),
             ),
+            _row(l.settingsSidebarIcons,
+                _toggle(app.sidebarIcons, app.setSidebarIcons)),
             // **Interface size: one dropdown, and a line when the window says no.**
             // Zooms the whole window. Never more than the window can hold, so
             // this dialog can always be reached to put it back; when the size

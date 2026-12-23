@@ -56,6 +56,7 @@ class TreeNode {
     this.title = '',
     this.position = 'a0',
     this.color,
+    this.icon,
     this.level = 0,
     int? createdAt,
   })  : id = id ?? newId(),
@@ -68,6 +69,13 @@ class TreeNode {
   String title;
   String position; // fractional index, sorts lexicographically
   String? color;
+
+  /// The icon picked for it (`theme/item_icons.dart`): a name from the set, or
+  /// an emoji. Null when nobody ever picked one; **empty when one was taken
+  /// off again**, which is written to the log so other devices take it off
+  /// too. Null is not written at all, so a notebook nobody customised has the
+  /// log it always had, and builds from before icons ignore the key.
+  String? icon;
   int level; // subpage indent for pages (0..2)
   final int createdAt;
   int updatedAt;
