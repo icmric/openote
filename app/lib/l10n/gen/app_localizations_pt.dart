@@ -7557,7 +7557,7 @@ class LPt extends L {
 
   @override
   String get cfKeyNote =>
-      'O Openote usa o token para configurar o servidor e entrega-o ao servidor para as suas próprias atualizações. Não fica guardado neste dispositivo, e o Openote esquece-o ao fechar.';
+      'O Openote usa o token para configurar o servidor e entrega-o ao servidor para as suas próprias atualizações. O Openote guarda-o no armazenamento de palavras-passe deste dispositivo, por isso não precisas de o colar de novo.';
 
   @override
   String get cfFree =>
@@ -8757,4 +8757,7 @@ class LPt extends L {
 
   @override
   String get serverMoveChoose => 'Escolhe em que servidor o colocar.';
+
+  @override
+  String get cfForgetToken => 'Esquecer o token guardado';
 }

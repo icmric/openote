@@ -7589,7 +7589,7 @@ class LDe extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote nutzt das Token, um den Server einzurichten, und gibt es dem Server für seine eigenen Updates. Es wird nicht auf diesem Gerät gespeichert, und Openote vergisst es beim Schließen.';
+      'Openote nutzt das Token, um den Server einzurichten, und gibt es dem Server für seine eigenen Updates. Openote bewahrt es im Passwortspeicher dieses Geräts auf, du musst es nicht erneut einfügen.';
 
   @override
   String get cfFree =>
@@ -8790,4 +8790,7 @@ class LDe extends L {
 
   @override
   String get serverMoveChoose => 'Wähle den Server, auf den es kommt.';
+
+  @override
+  String get cfForgetToken => 'Gespeichertes Token vergessen';
 }

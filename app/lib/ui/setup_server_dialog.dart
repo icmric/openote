@@ -162,7 +162,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         }
       });
       // The token pasted earlier in this session: checked again, not asked.
-      final kept = CloudflareTokenMemory.token;
+      final kept = CloudflareTokenStore.token;
       if (b != null && kept != null) {
         _key.text = kept;
         _checkKey(kept);
@@ -306,11 +306,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     setState(() => _checking = true);
     try {
       await cf.checkKey();
-      CloudflareTokenMemory.token = key;
+      await CloudflareTokenStore.save(key);
       if (mounted && _key.text.trim() == key) setState(() => _cf = cf);
     } on CloudflareProblem catch (e) {
       if (e.code == 'bad_key' || e.code == 'no_rights') {
-        CloudflareTokenMemory.token = null;
+        CloudflareTokenStore.forget();
       }
       if (mounted && _key.text.trim() == key) {
         setState(() => _error = _cfText(L.of(context), e));
@@ -639,6 +639,18 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                       : null),
               onChanged: _keyChanged,
             ),
+            if (CloudflareTokenStore.token != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                    onPressed: () => setState(() {
+                          CloudflareTokenStore.forget();
+                          _key.clear();
+                          _cf = null;
+                          _error = null;
+                        }),
+                    child: Text(l.cfForgetToken)),
+              ),
             if (cf != null && cf.accounts.length > 1) ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<CloudflareAccount>(
@@ -740,7 +752,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                   onPressed: () => setState(() {
-                        CloudflareTokenMemory.token = null;
+                        CloudflareTokenStore.forget();
                         _key.clear();
                         _cf = null;
                         _step = _Step.cfKey;

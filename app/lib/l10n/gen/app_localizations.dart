@@ -11522,7 +11522,7 @@ abstract class L {
   /// Small print about what happens to the token.
   ///
   /// In en, this message translates to:
-  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t saved on this device, and Openote forgets it when it closes.'**
+  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.'**
   String get cfKeyNote;
 
   /// Small print about cost before setting up on Cloudflare.
@@ -13450,6 +13450,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Choose which server to put it on.'**
   String get serverMoveChoose;
+
+  /// Quiet button under the API token field when one is saved on this device: forgets it.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget the saved token'**
+  String get cfForgetToken;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

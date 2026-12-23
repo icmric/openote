@@ -7177,7 +7177,7 @@ class LZh extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。此设备不会保存它，Openote 关闭时会忘记它。';
+      'Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。Openote 把它保存在此设备的密码存储中，无需再次粘贴。';
 
   @override
   String get cfFree => '只使用 Cloudflare 的免费功能。在免费套餐中，超过每日限额时服务器会暂停到第二天。绝不会收费。';
@@ -8302,4 +8302,7 @@ class LZh extends L {
 
   @override
   String get serverMoveChoose => '选择要放到哪台服务器上。';
+
+  @override
+  String get cfForgetToken => '忘记已保存的令牌';
 }
