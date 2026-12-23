@@ -366,6 +366,7 @@ class DockerSetup {
       '--cap-drop',
       'ALL',
       '--cap-add',
+      // stays-english: a Linux capability name
       'CHOWN',
       '--network',
       'none',
