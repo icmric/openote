@@ -272,11 +272,11 @@ describe('joining (spec §5)', () => {
     expect((await j(await t.join(made.body.short, 'X'))).body).toMatchObject({ error: 'code_closed', reason: 'replaced' });
   });
 
-  it('wrong code guesses are limited per address: 10 an hour (10 §3.4)', async () => {
+  it('wrong code guesses are limited per address: 40 an hour (10 §3.4)', async () => {
     const s = new TestServer();
     await s.setUp();
     const look = (ip: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: 'AAAA-AAAA' }), ip });
-    for (let i = 0; i < 10; i++) expect((await look('198.51.100.1')).status).toBe(404);
+    for (let i = 0; i < 40; i++) expect((await look('198.51.100.1')).status).toBe(404);
     const blocked = await j(await look('198.51.100.1'));
     expect(blocked.body.error).toBe('rate_limited');
     expect(blocked.body.retryAfter).toBeGreaterThan(3000);
@@ -289,7 +289,7 @@ describe('joining (spec §5)', () => {
     const s = new TestServer();
     const { admin } = await s.setUp();
     const look = (ip: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: 'AAAA-AAAA' }), ip });
-    for (let i = 0; i < 11; i++) await look('198.51.100.1');
+    for (let i = 0; i < 41; i++) await look('198.51.100.1');
     expect((await j(await look('198.51.100.1'))).body.error).toBe('rate_limited');
     const stranger = await s.device();
     expect((await stranger.req('POST', '/api/v1/org/limits/clear', {})).status).toBe(401);
@@ -303,11 +303,80 @@ describe('joining (spec §5)', () => {
     expect(JSON.stringify(audit)).toContain('server.limits-cleared');
   });
 
+  it('a mistyped code is never counted: a whole school may mistype all day', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const good = (await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }))).body.short as string;
+    const look = (code: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code }), ip: '198.51.100.9' });
+    for (let i = 0; i < 300; i++) {
+      const at = [0, 1, 2, 4, 5, 6, 7][i % 7]!;
+      const wrong = good.slice(0, at) + ((Number(good[at]) + 1 + (i % 9)) % 10) + good.slice(at + 1);
+      const r = await j(await look(wrong));
+      expect(r.status).toBe(404);
+      expect(r.body.reason).toBe('mistyped');
+    }
+    // A digit left off is a mistake too, once no 6-digit code from before is left.
+    for (let i = 0; i < 60; i++) expect((await look(good.slice(0, 7))).status).toBe(404);
+    expect((await look(good)).status).toBe(200);
+    expect((await j(await admin.req('GET', '/api/v1/org/limits'))).body).toEqual({ blocks: [], open: [] });
+  });
+
+  it('a 6-digit code from before still joins, and then wrong 6-digit codes count', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const made = (await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }))).body;
+    s.sqlOf('org', 'org').run('UPDATE code SET short = ? WHERE id = ?', '482916', made.id);
+    const look = (code: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code }), ip: '198.51.100.9' });
+    expect((await look('482 916')).status).toBe(200);
+    for (let i = 0; i < 40; i++) expect((await look('111 111')).status).toBe(404);
+    expect((await look('482 916')).status).toBe(429);
+  });
+
+  it('tells admins what is blocked, from where, and which codes let people straight in; links still work', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const made = (await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }))).body;
+    const space = (await j(await admin.req('POST', '/api/v1/spaces', { name: 'Year 10 Physics', color: 'teal', layout: 'class', joinMode: 'open' }))).body;
+    expect(space.joinMode).toBe('open');
+    await admin.req('POST', '/api/v1/spaces', { name: 'Asks first', color: 'teal', layout: 'class' });
+    const look = (body: object) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify(body), ip: '198.51.100.9' });
+    for (let i = 0; i < 45; i++) await look({ code: '0000000' });
+    for (let i = 0; i < 10; i++) await s.fetch('/recover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recoveryCode: 'AAAA' }), ip: '203.0.113.5' });
+    const seen = (await j(await admin.req('GET', '/api/v1/org/limits'))).body;
+    expect(seen.blocks).toMatchObject([
+      { what: 'recovery', network: '203.0.113.5', tries: 10, active: true, here: false },
+      { what: 'codes', network: '198.51.100.9', tries: 40, active: true },
+    ]);
+    expect(seen.blocks[0].until).toBeGreaterThan(s.clock.now());
+    expect(seen.open).toEqual([{ scope: 'space', name: 'Year 10 Physics' }]);
+    // Said once for each block in the log that cannot be edited.
+    const log = (await j(await admin.req('GET', '/api/v1/org/audit'))).body.items.filter((x: { action: string }) => x.action === 'join.blocked');
+    expect(log).toHaveLength(2);
+    expect((await look({ token: made.link.split('/j/')[1] })).status).toBe(200);
+    // Only admins may see it; it ends with the hour, or when lifted, and is still told for a week.
+    const other = await s.device();
+    expect((await other.req('GET', '/api/v1/org/limits')).status).toBe(401);
+    s.clock.advance(3_600_000);
+    await admin.signIn();
+    const list = async () => {
+      s.clock.advance(1); // the same signed request in the same millisecond would be a replay
+      return (await j(await admin.req('GET', '/api/v1/org/limits'))).body.blocks.map((b: { active: boolean }) => b.active);
+    };
+    expect(await list()).toEqual([false, false]);
+    for (let i = 0; i < 40; i++) await look({ code: '0000000' });
+    expect(await list()).toEqual([true, false, false]);
+    await admin.req('POST', '/api/v1/org/limits/clear', {});
+    expect(await list()).toEqual([false, false, false]);
+    s.clock.advance(8 * 86_400_000);
+    await admin.signIn();
+    expect(await list()).toEqual([]);
+  });
+
   it('counts an IPv6 address as its /64 network, and caps wrong guesses for the whole server', async () => {
     const s = new TestServer();
     await s.setUp();
-    const look = (ip: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: '000000' }), ip });
-    for (let i = 0; i < 10; i++) expect((await look(`2001:db8:1:2:${i}::${i + 1}`)).status).toBe(404);
+    const look = (ip: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: '0000000' }), ip });
+    for (let i = 0; i < 40; i++) expect((await look(`2001:db8:1:2:${i}::${i + 1}`)).status).toBe(404);
     expect((await j(await look('2001:db8:1:2:ffff::1'))).body.error).toBe('rate_limited');
     expect((await look('2001:db8:1:3::1')).status).toBe(404);
     // Many networks, one server: the whole-server cap stops a guesser who has plenty of addresses.
@@ -340,7 +409,7 @@ describe('joining (spec §5)', () => {
     expect(html).toContain('Join “Riverside High School”');
   });
 
-  it('a link with the 6-digit code opens the same page; a wrong one does not, and is rate limited (S-L2, S-J5)', async () => {
+  it('a link with the short code opens the same page; a wrong one does not, and is rate limited (S-L2, S-J5)', async () => {
     const s = new TestServer();
     const { admin } = await s.setUp();
     const made = await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
@@ -352,7 +421,7 @@ describe('joining (spec §5)', () => {
     // The button the app registers to open, carrying this server's address and the code.
     expect(html).toMatch(new RegExp(`href="openote://join\\?server=http[^"]+&amp;code=${digits}"`));
     expect(html).toContain('openote.org/download');
-    const wrong = digits === '000000' ? '000001' : '000000';
+    const wrong = digits === '0000000' ? '1111111' : '0000000';
     expect((await s.fetch(`/j/${wrong}`)).status).toBe(404);
     let limited = false;
     for (let i = 0; i < 60 && !limited; i++) limited = (await s.fetch(`/j/${wrong}`)).status === 429;

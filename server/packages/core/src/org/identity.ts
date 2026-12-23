@@ -90,12 +90,23 @@ export function closedReason(a: OrgActor, code: CodeRow): 'paused' | 'replaced' 
   return null;
 }
 
+/**
+ * Whether a code of this shape could exist, so whether a wrong one is a guess. Codes of 6 digits (made
+ * before the check digit) die out; once none is left, a 7-digit code missing a digit is only a mistake.
+ */
+export const couldBeCode = (a: OrgActor, short: string): boolean => short.length !== 6 || !!a.env.sql.one(Q.codeAnyOfLength, 6);
+
 async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: string }): Promise<CodeRow> {
-  a.lookupRate(call.ip, 'check');
+  // A link's token is 256 random bits, so nobody can guess one: links are never limited, and still let
+  // people in while typed codes are blocked.
+  if (req.token === undefined) a.lookupRate(call.ip, 'check');
   let code: CodeRow | undefined;
   if (req.code !== undefined) {
     const short = normaliseShortCode(req.code);
-    if (short) code = a.env.sql.one<CodeRow>(Q.codeByShort, short);
+    // Mistyped (the check digit says so): it can match nothing, so it is not a guess and is not counted.
+    if (!short) fail('not_found', 'mistyped', { reason: 'mistyped' });
+    code = a.env.sql.one<CodeRow>(Q.codeByShort, short!);
+    if (!code && !couldBeCode(a, short!)) fail('not_found', 'mistyped', { reason: 'mistyped' });
   } else if (req.token !== undefined) {
     const raw = fromB64url(req.token);
     if (raw && raw.length === 32) code = a.env.sql.one<CodeRow>(Q.codeByTokenHash, await sha256(req.token));
@@ -103,7 +114,7 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
   // A discover code is used only by people already on the server (POST /notebooks/:id/join), so
   // typed or linked it does not exist.
   if (!code || code.discover === 1) {
-    a.lookupRate(call.ip, 'hit');
+    if (req.token === undefined) a.lookupRate(call.ip, 'hit');
     fail('not_found', 'no such code');
   }
   return code!;

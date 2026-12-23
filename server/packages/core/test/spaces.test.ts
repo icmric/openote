@@ -7,7 +7,7 @@ describe('making a space (01 §4)', () => {
   it('makes the lead, Class material and Shared, and a join code', async () => {
     const { space, teacher } = await aClass();
     expect(validate('management', 'space', { ...space, code: undefined })).toEqual([]);
-    expect(space.code.short).toMatch(/^\d{3} \d{3}$/);
+    expect(space.code.short).toMatch(/^\d{3} \d{4}$/);
     const nbs = await notebooks(teacher);
     expect(nbs.map((n) => [n.title, n.kind, n.level])).toEqual([
       ['Class material', 'material', 'manage'],

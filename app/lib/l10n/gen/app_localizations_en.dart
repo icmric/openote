@@ -6961,15 +6961,14 @@ class LEn extends L {
   String get serverCode => 'Join code';
 
   @override
-  String get serverCodeHelp =>
-      '6 digits. Older codes have 8 letters and numbers';
+  String get serverCodeHelp => '7 digits, or 8 letters and numbers';
 
   @override
   String get serverCodeBadLetters =>
       'Codes never use I, L, O, 0 or 1. Check the code again.';
 
   @override
-  String get serverCodeTooLong => 'A code has 6 digits. This one has more.';
+  String get serverCodeTooLong => 'A code has 7 digits. This one has more.';
 
   @override
   String serverJoinNamed(String name) {
@@ -7051,7 +7050,7 @@ class LEn extends L {
 
   @override
   String get serverErrCode =>
-      'A join code is 6 digits. Check it and try again.';
+      'A join code is 7 digits. Check it and try again.';
 
   @override
   String get serverErrOffline =>
@@ -8976,4 +8975,80 @@ class LEn extends L {
 
   @override
   String get serverFinishTitle => 'Finish a server';
+
+  @override
+  String get serverCodeMistyped =>
+      'There’s a typing mistake in this code. Check each digit.';
+
+  @override
+  String serverErrGuesses(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'Too many wrong codes were tried. Joining with a code works again in $_temp0.';
+  }
+
+  @override
+  String serverBlockTitle(String server) {
+    return 'Joining was blocked on $server';
+  }
+
+  @override
+  String serverBlockRecoveryTitle(String server) {
+    return 'Someone tried to take over $server';
+  }
+
+  @override
+  String serverBlockNetwork(int tries, String network) {
+    return '$tries wrong join codes came from $network.';
+  }
+
+  @override
+  String serverBlockHere(int tries) {
+    return '$tries wrong join codes came from your own network.';
+  }
+
+  @override
+  String serverBlockAll(int tries) {
+    return '$tries wrong join codes came from several networks.';
+  }
+
+  @override
+  String serverBlockRecovery(int tries, String network) {
+    return '$tries wrong recovery codes came from $network.';
+  }
+
+  @override
+  String serverBlockUntil(String time) {
+    return 'Blocked until $time';
+  }
+
+  @override
+  String serverBlockOver(String when) {
+    return 'Blocked $when. Over now.';
+  }
+
+  @override
+  String serverBlockOpen(String names) {
+    return 'These let people in without asking, so check who joined: $names';
+  }
+
+  @override
+  String get serverBlockSafe => 'Nobody can join without being let in.';
+
+  @override
+  String get serverActBlocked =>
+      'Joining was blocked after too many wrong codes';
+
+  @override
+  String get serverActBlockedRecovery =>
+      'Recovery was blocked after too many wrong codes';
+
+  @override
+  String serverActUnblocked(String who) {
+    return '$who unblocked joining';
+  }
 }

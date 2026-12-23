@@ -1191,6 +1191,18 @@ who is waiting when it starts and every two minutes, one small call each, so
 a card shows within two minutes wherever the owner is. A request for a
 notebook not on this device makes no card: there is no name to show.
 
+**Joining was blocked** *(added 24 December, owner: "make that super clear to
+the admin")*. When a server blocks a network, or everyone, for guessing at
+codes, its admins see a card in the same corner, above every other card: a
+`danger` border and shield icon, *Joining was blocked on SERVER* in
+`ui-strong`, then in `small` what was tried and from where, until when, and
+the classes and notebooks whose code lets people in without asking (or *Nobody
+can join without being let in*). **Unblock joining** (Standard) shows only for
+one network's join codes; **Activity** (Quiet) opens the log. Wrong recovery
+codes read *Someone tried to take over SERVER*. The card stays until closed,
+also across restarts, and is told for a week. The People window lists the
+blocks that still hold.
+
 **Joining with a share code** uses the Join with a code dialog (§7j)
 unchanged. The summary row shows the notebook mark in the default notebook
 colour, the notebook's title in `ui-strong`, and *Eric · Can view* in
@@ -1508,7 +1520,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Class** | A group of people and notebooks on a school's server, with its teachers. A business says **Team** | space, course |
 | **Class material** | A class's notebook of the teacher's material (§7b-3) | Content library |
 | **My work** | A student's own notebook in a class (§7b-3) | Student notebook |
-| **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code) | sign up, enrol |
+| **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code). Shown `482 9167`; the last digit is a check digit, never explained to people | sign up, enrol |
 | **Just me** | A server that is one person's own, for their notebooks and the people they share them with | personal org |
 | **Share** | Letting other people have a whole notebook, to view or to edit. Its people are **People** | invite, collaborate |
 | **Can view** / **Can edit** | What someone may do with a shared notebook | read-only, viewer, editor |

@@ -6675,13 +6675,13 @@ class LZh extends L {
   String get serverCode => '加入代码';
 
   @override
-  String get serverCodeHelp => '6 位数字。旧代码是 8 位字母和数字';
+  String get serverCodeHelp => '7 位数字，或 8 位字母和数字';
 
   @override
   String get serverCodeBadLetters => '代码中不会出现 I、L、O、0 或 1。请再检查一下代码。';
 
   @override
-  String get serverCodeTooLong => '代码共 6 位数字，这里多了。';
+  String get serverCodeTooLong => '代码共 7 位数字，这里多了。';
 
   @override
   String serverJoinNamed(String name) {
@@ -6759,7 +6759,7 @@ class LZh extends L {
   String get serverErrAddress => '这不是服务器地址。请检查后重试。';
 
   @override
-  String get serverErrCode => '加入代码是 6 位数字。请检查后重试。';
+  String get serverErrCode => '加入代码是 7 位数字。请检查后重试。';
 
   @override
   String get serverErrOffline => 'Openote 无法连接服务器。请检查地址和网络连接。';
@@ -8583,4 +8583,76 @@ class LZh extends L {
 
   @override
   String get serverFinishTitle => '完成服务器设置';
+
+  @override
+  String get serverCodeMistyped => '这个代码有输入错误。请逐位检查。';
+
+  @override
+  String serverErrGuesses(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes 分钟',
+    );
+    return '输错代码的次数过多。$_temp0后可以再次使用代码加入。';
+  }
+
+  @override
+  String serverBlockTitle(String server) {
+    return '$server 的加入已被阻止';
+  }
+
+  @override
+  String serverBlockRecoveryTitle(String server) {
+    return '有人试图接管 $server';
+  }
+
+  @override
+  String serverBlockNetwork(int tries, String network) {
+    return '有 $tries 个错误的加入代码来自 $network。';
+  }
+
+  @override
+  String serverBlockHere(int tries) {
+    return '有 $tries 个错误的加入代码来自你自己的网络。';
+  }
+
+  @override
+  String serverBlockAll(int tries) {
+    return '有 $tries 个错误的加入代码来自多个网络。';
+  }
+
+  @override
+  String serverBlockRecovery(int tries, String network) {
+    return '有 $tries 个错误的恢复代码来自 $network。';
+  }
+
+  @override
+  String serverBlockUntil(String time) {
+    return '阻止至 $time';
+  }
+
+  @override
+  String serverBlockOver(String when) {
+    return '$when 曾被阻止，现已结束。';
+  }
+
+  @override
+  String serverBlockOpen(String names) {
+    return '以下无需批准即可加入，请检查有谁加入了：$names';
+  }
+
+  @override
+  String get serverBlockSafe => '未经允许，任何人都无法加入。';
+
+  @override
+  String get serverActBlocked => '错误代码过多，加入已被阻止';
+
+  @override
+  String get serverActBlockedRecovery => '错误代码过多，恢复已被阻止';
+
+  @override
+  String serverActUnblocked(String who) {
+    return '$who 解除了加入限制';
+  }
 }

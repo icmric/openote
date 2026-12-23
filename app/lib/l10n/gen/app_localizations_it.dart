@@ -7032,15 +7032,14 @@ class LIt extends L {
   String get serverCode => 'Codice di accesso';
 
   @override
-  String get serverCodeHelp =>
-      '6 cifre. I codici più vecchi hanno 8 lettere e numeri';
+  String get serverCodeHelp => '7 cifre, oppure 8 lettere e numeri';
 
   @override
   String get serverCodeBadLetters =>
       'I codici non usano mai I, L, O, 0 o 1. Controlla il codice.';
 
   @override
-  String get serverCodeTooLong => 'Un codice ha 6 cifre. Questo ne ha di più.';
+  String get serverCodeTooLong => 'Un codice ha 7 cifre. Questo ne ha di più.';
 
   @override
   String serverJoinNamed(String name) {
@@ -7121,7 +7120,7 @@ class LIt extends L {
       'Non è un indirizzo di server. Controllalo e riprova.';
 
   @override
-  String get serverErrCode => 'Un codice ha 6 cifre. Controllalo e riprova.';
+  String get serverErrCode => 'Un codice ha 7 cifre. Controllalo e riprova.';
 
   @override
   String get serverErrOffline =>
@@ -9069,4 +9068,80 @@ class LIt extends L {
 
   @override
   String get serverFinishTitle => 'Completa un server';
+
+  @override
+  String get serverCodeMistyped =>
+      'C’è un errore di battitura in questo codice. Controlla ogni cifra.';
+
+  @override
+  String serverErrGuesses(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minuti',
+      one: '1 minuto',
+    );
+    return 'Sono stati provati troppi codici errati. Potrai usare un codice tra $_temp0.';
+  }
+
+  @override
+  String serverBlockTitle(String server) {
+    return 'L’adesione a $server è stata bloccata';
+  }
+
+  @override
+  String serverBlockRecoveryTitle(String server) {
+    return 'Qualcuno ha provato a prendere il controllo di $server';
+  }
+
+  @override
+  String serverBlockNetwork(int tries, String network) {
+    return '$tries codici errati sono arrivati da $network.';
+  }
+
+  @override
+  String serverBlockHere(int tries) {
+    return '$tries codici errati sono arrivati dalla tua stessa rete.';
+  }
+
+  @override
+  String serverBlockAll(int tries) {
+    return '$tries codici errati sono arrivati da più reti.';
+  }
+
+  @override
+  String serverBlockRecovery(int tries, String network) {
+    return '$tries codici di recupero errati sono arrivati da $network.';
+  }
+
+  @override
+  String serverBlockUntil(String time) {
+    return 'Bloccato fino a: $time';
+  }
+
+  @override
+  String serverBlockOver(String when) {
+    return 'Bloccato: $when. Ora è finito.';
+  }
+
+  @override
+  String serverBlockOpen(String names) {
+    return 'Qui si entra senza chiedere. Controlla chi si è unito: $names';
+  }
+
+  @override
+  String get serverBlockSafe => 'Nessuno può unirsi senza essere ammesso.';
+
+  @override
+  String get serverActBlocked =>
+      'L’adesione è stata bloccata dopo troppi codici errati';
+
+  @override
+  String get serverActBlockedRecovery =>
+      'Il recupero è stato bloccato dopo troppi codici errati';
+
+  @override
+  String serverActUnblocked(String who) {
+    return '$who ha sbloccato l’adesione';
+  }
 }

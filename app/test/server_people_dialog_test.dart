@@ -14,6 +14,7 @@ import 'support/app.dart';
 void main() {
   late List<(String, String, Object?)> calls;
   var withNewAdmin = false;
+  var blocked = false;
 
   Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
     calls.add((m, p, body));
@@ -40,6 +41,21 @@ void main() {
           ]
         },
       '/api/v1/org/codes' => {'items': const []},
+      '/api/v1/org/limits' => {
+          'blocks': [
+            if (blocked)
+              for (final active in [true, false])
+                {
+                  'at': 1797000000000,
+                  'until': 1797003600000,
+                  'tries': 40,
+                  'what': 'codes',
+                  'network': active ? '198.51.100.9' : '203.0.113.5',
+                  'active': active,
+                },
+          ],
+          'open': const [],
+        },
       '/api/v1/org/approvals' => {
           'canApprove': true,
           'items': [
@@ -92,6 +108,7 @@ void main() {
   setUp(() {
     calls = [];
     withNewAdmin = false;
+    blocked = false;
   });
 
   testWidgets('lists who waits and who is here; a share request is not here',
@@ -154,7 +171,14 @@ void main() {
   testWidgets(
       'unblocking joining asks the server to lift the wrong-code blocks',
       (t) async {
-    final l = await open(t);
+    var l = await open(t);
+    // Nothing blocked: nothing to say.
+    expect(find.text(l.serverUnblockJoin), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    blocked = true;
+    l = await open(t);
+    expect(find.text(l.serverBlockNetwork(40, '198.51.100.9')), findsOneWidget);
+    expect(find.textContaining('203.0.113.5'), findsNothing); // over already
     await t.ensureVisible(find.text(l.serverUnblockJoin));
     await t.tap(find.text(l.serverUnblockJoin));
     await t.pumpAndSettle();
