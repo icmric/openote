@@ -1818,7 +1818,6 @@
   "serverMoveConfirm": "Mover",
   "serverMoved": "«{name}» se movió a tu servidor",
   "serverMoveFailed": "El cuaderno no se movió y nada cambió en este dispositivo.",
-  "serverErrNotWhole": "El historial del cuaderno en este dispositivo tiene un hueco, así que no se puede mover.",
   "shareButton": "Compartir",
   "shareTitle": "Compartir «{name}»",
   "shareWithCode": "Compartir con un código",

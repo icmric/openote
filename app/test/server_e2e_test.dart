@@ -594,6 +594,104 @@ void main() {
   }, skip: skip, timeout: _long);
 
   test(
+      'old log with holes: the notebook moves, goes on syncing, and can be '
+      'removed and added again', () async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+
+    Future<void> write(AppState app, String text) async {
+      app.blocks = [
+        Block(
+            id: 't1',
+            type: BlockType.text,
+            x: 0,
+            y: 0,
+            content: {'text': text}),
+      ];
+      app.markDirty();
+      await app.flushSave();
+    }
+
+    // Made here, then a line goes missing from its log while the app is
+    // closed, as in every log an app before 1.0.4 wrote.
+    final dir = Directory('${root.path}/A')..createSync();
+    final repo = await Repository.openAt(dir);
+    final first = AppState(repo)..spellCheckEnabled = false;
+    await first.createNotebook('Comp sci');
+    await first.addSection(nameIt: false);
+    final nb = first.notebookId!;
+    final pageId = first.pageId!;
+    await write(first, 'one');
+    await write(first, 'one two');
+    final logDir = first.notebookLogDir(nb)!;
+    await first.flushSave();
+    final wrote = first.localDeviceId();
+    await repo.flushWorkspace();
+    first.dispose();
+    repo.dispose();
+    final log = Directory(p.join(logDir, 'ops'))
+        .listSync()
+        .whereType<File>()
+        .single;
+    final lines = log.readAsLinesSync();
+    final gone = lines.indexWhere((l) => l.contains('"text":"one"'));
+    expect(gone, greaterThan(0));
+    log.writeAsStringSync('${([...lines]..removeAt(gone)).join('\n')}\n');
+
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    expect(accA.device, wrote);
+    await a.selectNotebook(nb);
+    expect(await a.moveNotebookToServer(nb, accA), isNull);
+    await _until(() => a.serverLinkState(nb) == ServerLinkState.connected);
+    expect(a.serverProblem(nb), isNull);
+
+    // Another device gets it, and what is written after the move.
+    final add = await accA.addDeviceCode();
+    final b = await device('B');
+    final accB =
+        await b.joinServer(address: _server!, code: add.code, name: 'x');
+    final id = a.serverNotebookId(nb)!;
+    expect(await b.addServerNotebook(accB, id), isTrue);
+    final nbB =
+        repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
+    await b.selectNotebook(nbB);
+    bool has(String who, String nb, String text) => repos[who]!
+        .readPage(nb, pageId)
+        .blocks
+        .any((x) => x.content['text'] == text);
+    await _until(() => has('B', nbB, 'one two'));
+    await a.selectPage(pageId);
+    await write(a, 'one two three');
+    await a.pushFolderNow(nb);
+    await _until(() => has('B', nbB, 'one two three'));
+    expect(a.serverProblem(nb), isNull);
+
+    // Removed from the device that wrote it, and added again: it still syncs
+    // both ways.
+    await a.createNotebook('Another'); // the last one cannot be removed
+    expect(await a.removeNotebookFromThisComputer(nb), isNull);
+    expect(await a.addServerNotebook(accA, id), isTrue);
+    final again =
+        repos['A']!.notebooks.firstWhere((n) => a.isServerNotebook(n.id)).id;
+    await a.selectNotebook(again);
+    await _until(() => has('A', again, 'one two three'));
+    await _until(() => a.serverProblem(again) == null);
+    expect(a.notebookIsReadOnly(again), isFalse);
+    await a.selectPage(pageId);
+    await write(a, 'four');
+    await a.pushFolderNow(again);
+    await _until(() => has('B', nbB, 'four'));
+  }, skip: skip, timeout: _long);
+
+  test(
       'my other device wrote in the cloud folder: after the move it carries on '
       'its own edits on the server, and they show', () async {
     final setup = await ServerSetup.at(_server!);

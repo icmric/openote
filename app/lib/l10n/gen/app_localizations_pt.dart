@@ -7254,10 +7254,6 @@ class LPt extends L {
       'O bloco de notas não foi movido e nada mudou neste dispositivo.';
 
   @override
-  String get serverErrNotWhole =>
-      'O histórico do bloco de notas neste dispositivo tem uma falha, por isso não pode ser movido.';
-
-  @override
   String get shareButton => 'Partilhar';
 
   @override

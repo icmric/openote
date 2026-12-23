@@ -1818,7 +1818,6 @@
   "serverMoveConfirm": "Verschieben",
   "serverMoved": "„{name}“ ist jetzt auf deinem Server",
   "serverMoveFailed": "Das Notizbuch wurde nicht verschoben, und auf diesem Gerät hat sich nichts geändert.",
-  "serverErrNotWhole": "Der Verlauf des Notizbuchs auf diesem Gerät hat eine Lücke, daher kann es nicht verschoben werden.",
   "shareButton": "Teilen",
   "shareTitle": "„{name}“ teilen",
   "shareWithCode": "Mit einem Code teilen",

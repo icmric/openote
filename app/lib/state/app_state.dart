@@ -2318,6 +2318,19 @@ class AppState extends ChangeNotifier
     return ok;
   }
 
+  static const _serverFolderKey = 'serverFolder:';
+
+  /// The folder server notebook [id] had here before Remove from this device,
+  /// when it is not the account's own (a notebook that was moved to the
+  /// server keeps the folder it had). It must be found again: this device's
+  /// own log is in it, and without that log the server would hold more of it
+  /// than this device does, which stops all sending.
+  String? _keptServerFolder(String id) {
+    final dir = _repo.getSetting('$_serverFolderKey$id');
+    if (dir is! String || !Directory(dir).existsSync()) return null;
+    return ServerNotebookState.load(dir).notebook == id ? dir : null;
+  }
+
   Future<bool> _addServerNotebook(ServerAccount account, Map<String, dynamic> n,
       {void Function(String title)? onNotebook}) async {
     final id = n['id'] as String;
@@ -2327,7 +2340,7 @@ class AppState extends ChangeNotifier
     onNotebook?.call(title);
     final String dir;
     try {
-      dir = account.notebookDir(id);
+      dir = _keptServerFolder(id) ?? account.notebookDir(id);
     } on ServerProblem {
       return false;
     }
@@ -2967,6 +2980,7 @@ class AppState extends ChangeNotifier
       );
       _recorders[nb] = r;
       r.onTakenOver = () => _ownLogTakenOver(nb, r);
+      _noteOwnLogUnread(nb, r);
       _noteVersionChoices(nb, r);
       _backfillTree(nb, r);
       // Copy the container's blobs into `blobs/` — for a shared notebook that
@@ -3139,6 +3153,15 @@ class AppState extends ChangeNotifier
     return f;
   }
 
+  /// A notebook opened from its folder here for a second time (removed from
+  /// this device, then added again): its new working file never had what this
+  /// device wrote before, which a recorder otherwise takes as given.
+  void _noteOwnLogUnread(String nb, SyncRecorder r) {
+    if (_repo.getSetting('${Repository.ownLogUnreadKey}$nb') == true) {
+      r.ownLogArrived();
+    }
+  }
+
   Future<SyncRecorder?> _warmAndInstall(String nb, NotebookRef ref) async {
     try {
       final r = await SyncRecorder.openAsync(
@@ -3164,6 +3187,7 @@ class AppState extends ChangeNotifier
         winner = r;
         _recorders[nb] = r;
         r.onTakenOver = () => _ownLogTakenOver(nb, r);
+        _noteOwnLogUnread(nb, r);
         _noteVersionChoices(nb, r);
         if (!isServerNotebook(nb)) r.seedTitle(ref.title);
         _backfillTree(nb, r);
@@ -4122,6 +4146,10 @@ class AppState extends ChangeNotifier
         // folded ops the container never received (a pull that failed, or
         // one cut short by the app closing).
         if (pending.isEmpty && r.containerBehind.isEmpty && !r.treeBehind) {
+          const unread = Repository.ownLogUnreadKey;
+          if (_repo.getSetting('$unread$nb') != null) {
+            _repo.setSetting('$unread$nb', null);
+          }
           _purgeWhatWaited(nb, r);
           _syncLook(nb, r);
           _askName(nb, r);
@@ -12009,8 +12037,10 @@ class AppState extends ChangeNotifier
     final name = _repo.getSetting('$_nbNamePendingKey$nb');
     if (account == null || id == null || name is! String) return;
     try {
-      await account
-          .manage('PATCH', '/api/v1/notebooks/$id', body: {'title': name});
+      await account.manage(
+          'PATCH', // stays-english: an HTTP method
+          '/api/v1/notebooks/$id',
+          body: {'title': name});
     } on ServerProblem catch (e) {
       debugPrint('[openote/server] renaming $id: ${e.code}');
       // Refused for good: the name stays on this device. Anything else is
@@ -12079,7 +12109,7 @@ class AppState extends ChangeNotifier
         final session = await account.ensureSession(again: true);
         if (!_disposed) await _syncNames(account, session);
       } catch (e) {
-        debugPrint('[openote/server] name of $nb: $e');
+        debugPrint('[openote/server] name: $e');
         _nameAsked.remove(nb);
       }
     }());
@@ -12660,6 +12690,7 @@ class AppState extends ChangeNotifier
     _recorders.remove(id);
     await bridge.stop();
     _serverBridges.remove(id);
+    _repo.setSetting('$_serverFolderKey${bridge.notebook}', notebookLogDir(id));
     await _repo.trashNotebook(id);
     // The log folder stays (thisComputerOnly), so adding it here again
     // starts from what this device already read.

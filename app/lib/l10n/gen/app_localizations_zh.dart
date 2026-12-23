@@ -6888,9 +6888,6 @@ class LZh extends L {
   String get serverMoveFailed => '笔记本没有移动，此设备上没有任何更改。';
 
   @override
-  String get serverErrNotWhole => '此设备上的笔记本历史有缺口，因此无法移动。';
-
-  @override
   String get shareButton => '共享';
 
   @override

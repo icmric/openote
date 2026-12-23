@@ -7197,10 +7197,6 @@ class LEn extends L {
       'The notebook wasn’t moved, and nothing changed on this device.';
 
   @override
-  String get serverErrNotWhole =>
-      'This device’s history of the notebook has a gap, so it can’t be moved.';
-
-  @override
   String get shareButton => 'Share';
 
   @override

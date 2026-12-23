@@ -396,3 +396,15 @@ Boxes byte-for-byte identical and at the exact same position are one bug: the fi
 **Why not the title in the log.** Each device writes the name it knows there at every start (`seedTitle`), so an older app would bring an old name back. A changed title in the log is only a sign to ask the server. This app no longer seeds it on a server notebook, which also wrote to a reader's log that can never be sent.
 
 **Tests.** `server_import_test`, and `server_e2e_test` "my other device" (renamed both ways, and an old name in the log ignored).
+
+# "A gap in the history" stopped a move to a server (branch `claude/server-move-and-rename`)
+
+**Cause.** The move sent this device's own log as a live log, which must hold every seq from 1, and refused the notebook when it did not. Every log an app before 1.0.4 wrote has holes (`sync-core-progress.md`, S3), so an older notebook could never move. A second version of a seq stopped it too.
+
+**Fix, in the app only.** A log with holes goes up as an imported one, where holes are allowed, with ranges that meet, so the server lets this device carry it on (`carriesOn`, on servers from 1.0.0). A second version of a seq goes up as a numbered copy, as it already did for other devices. A device that takes its own log back from the server accepts seqs missing inside a batch; a gap between batches still stops it. The message is gone from all seven languages: nothing raises it now.
+
+**Found on the way: Remove from this device, then adding the notebook again.**
+- What this device had written was missing from the notebook, also for one in a cloud folder. A new working file was taken to hold this device's own edits already. `ownLogUnread:` now says it does not, until a pull has written them in. Nothing was lost from the log.
+- A notebook moved to a server keeps its own folder, and adding it again looked in another one, so it could no longer send. The folder is now remembered.
+
+**Tests.** `server_e2e_test` "old log with holes" (moves, syncs both ways, removed and added again), `remove_and_open_again_test`, `server_import_test`, `server_bridge_test`.

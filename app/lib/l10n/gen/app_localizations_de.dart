@@ -7285,10 +7285,6 @@ class LDe extends L {
       'Das Notizbuch wurde nicht verschoben, und auf diesem Gerät hat sich nichts geändert.';
 
   @override
-  String get serverErrNotWhole =>
-      'Der Verlauf des Notizbuchs auf diesem Gerät hat eine Lücke, daher kann es nicht verschoben werden.';
-
-  @override
   String get shareButton => 'Teilen';
 
   @override

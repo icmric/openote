@@ -7257,10 +7257,6 @@ class LEs extends L {
       'El cuaderno no se movió y nada cambió en este dispositivo.';
 
   @override
-  String get serverErrNotWhole =>
-      'El historial del cuaderno en este dispositivo tiene un hueco, así que no se puede mover.';
-
-  @override
   String get shareButton => 'Compartir';
 
   @override

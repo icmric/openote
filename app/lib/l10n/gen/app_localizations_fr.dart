@@ -7289,10 +7289,6 @@ class LFr extends L {
       'Le bloc-notes n’a pas été déplacé, et rien n’a changé sur cet appareil.';
 
   @override
-  String get serverErrNotWhole =>
-      'L’historique du bloc-notes sur cet appareil a un trou, il ne peut donc pas être déplacé.';
-
-  @override
   String get shareButton => 'Partager';
 
   @override

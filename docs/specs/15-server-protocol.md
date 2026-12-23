@@ -541,7 +541,7 @@ Only on WebSockets opened with `live: true`. Never stored.
 | `PATCH /api/v1/notebooks/<id>` `{"title"?, "state"?}` | session + signed, manage | Rename; pause, resume, archive |
 | `DELETE /api/v1/notebooks/<id>` | session + signed, manage | To the bin |
 | `POST /api/v1/n/<id>/import` | session + signed, manage | Open an import: only for an empty `personal` notebook. While open, nobody else may connect |
-| `push` with `"import": true` | in an import | `log` may be any log id (§2.1); holes allowed; `firstSeq` must be above the stored `lastSeq` |
+| `push` with `"import": true` | in an import | `log` may be any log id (§2.1); holes allowed; `firstSeq` must be above the stored `lastSeq`. The range may cover seqs the body does not have, to say they are missing for good: a client SHOULD make the ranges of a device's log meet, from 1, as only then may that device carry it on |
 | `POST /api/v1/n/<id>/import/done` | session + signed, manage | Close the import; the notebook gets a new epoch |
 
 ## 12. Management API

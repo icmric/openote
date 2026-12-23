@@ -159,15 +159,27 @@ void main() {
     expect([for (final o in plan.own) o.seq], [1]);
   });
 
-  test('a hole in this device\'s own log stops it before anything is sent',
-      () async {
-    store.appendLines(_me, [_line(_me, 1), _line(_me, 3)]);
+  test(
+      'holes in this device\'s own log: it goes up imported, its ranges meeting, '
+      'and a second version of a seq as a copy', () async {
+    store.appendLines(_me, [
+      _line(_me, 2),
+      _line(_me, 5),
+      _line(_me, 5, text: ' again'),
+      _line(_me, 9),
+    ]);
+    // Two batches: the second line alone fills one.
+    store.appendLines(_me, [_line(_me, 12, text: 'x' * 900 * 1024)]);
     final f = _Fake();
-    await expectLater(
-        importer(f).run(),
-        throwsA(
-            isA<ServerProblem>().having((e) => e.code, 'code', 'not_whole')));
-    expect(f.calls, isEmpty);
+    final r = await importer(f).run();
+    expect(f.calls, [
+      'open', 'push $_me import', 'push $_me import', //
+      'push $_me (1) import', 'done',
+    ]);
+    expect([for (final p in f.pushes) (p.h['firstSeq'], p.h['lastSeq'])],
+        [(1, 9), (10, 12), (5, 5)]);
+    expect(f.pushes.first.seqs, [2, 5, 9]);
+    expect(r.sent, 12);
   });
 
   test('a refused batch stops the import with the server\'s reason', () async {

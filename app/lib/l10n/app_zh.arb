@@ -1818,7 +1818,6 @@
   "serverMoveConfirm": "移动",
   "serverMoved": "已将“{name}”移到你的服务器",
   "serverMoveFailed": "笔记本没有移动，此设备上没有任何更改。",
-  "serverErrNotWhole": "此设备上的笔记本历史有缺口，因此无法移动。",
   "shareButton": "共享",
   "shareTitle": "共享“{name}”",
   "shareWithCode": "用代码共享",
