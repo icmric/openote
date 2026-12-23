@@ -459,8 +459,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         if (mounted) setState(() => _step = _Step.updated);
         return;
       }
-      final s = await ServerSetup.at(cf.origin!);
-      await s.checkCode(cf.setupCode!);
+      final s = await ServerSetup.atNew(cf.origin!, cf.setupCode!);
       if (!mounted) return;
       setState(() {
         _address.text = cf.origin!;
@@ -621,8 +620,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         if (mounted) setState(() => _step = _Step.updated);
         return;
       }
-      final s = await ServerSetup.at(dk.origin!);
-      await s.checkCode(dk.setupCode!);
+      final s = await ServerSetup.atNew(dk.origin!, dk.setupCode!);
       if (!mounted) return;
       setState(() {
         _address.text = dk.origin!;
