@@ -1915,7 +1915,6 @@
   "cfErrBadKey": "Dieses Token funktioniert nicht. Erstelle mit Cloudflare öffnen ein neues und füge es erneut ein.",
   "cfErrNoRights": "Diesem Token fehlt eine Berechtigung. Erstelle mit Cloudflare öffnen ein neues, dort sind sie schon angehakt.",
   "cfErrNoAccount": "Dieses Token erreicht kein Cloudflare-Konto.",
-  "cfErrTaken": "Dieses Konto hat bereits etwas namens „openote“, das kein Openote-Server ist. Openote ändert es nicht.",
   "cfErrNotReady": "Der Server hat nicht rechtzeitig geantwortet. Versuche es in einer Minute erneut.",
   "cfErrOffline": "Openote konnte Cloudflare nicht erreichen. Prüfe deine Verbindung und versuche es erneut.",
   "cfErrRefused": "Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare.",
@@ -2211,5 +2210,17 @@
   "serverActSettings": "{who} hat eine Einstellung geändert",
   "serverActSignedOutAll": "{who} hat alle abgemeldet",
   "serverActOther": "{who} hat etwas auf diesem Server geändert",
-  "serverActServer": "Der Server"
+  "serverActServer": "Der Server",
+  "cfErrTaken": "Dieses Konto hat bereits etwas namens „{name}“, das kein Openote-Server ist. Openote ändert es nicht.",
+  "cfErrNameBad": "Nur Buchstaben, Zahlen und Bindestriche. Am Anfang und Ende ist kein Bindestrich erlaubt.",
+  "cfErrNameTaken": "Dieses Konto hat bereits etwas namens „{name}“.",
+  "cfServerTitle": "Server in diesem Konto",
+  "cfServerBody": "Dieses Cloudflare-Konto hat bereits einen Openote-Server. Erstelle einen weiteren oder aktualisiere einen davon.",
+  "cfMakeNewServer": "Neuen Server erstellen",
+  "cfMakeNewHint": "Eigene Adresse, eigene Notizbücher und eigene Personen. Die anderen bleiben unverändert.",
+  "cfUpdateServer": "„{name}“ aktualisieren",
+  "cfAddressName": "Adressname",
+  "cfAddressIs": "Die Adresse wird {address}",
+  "cfSameTokenNote": "Dieses Token kann jeden Server in diesem Konto ändern. Wer einen davon betreibt, könnte also die anderen ändern. Wenn andere Personen den neuen Server betreiben, nimm ein anderes Token.",
+  "cfDifferentToken": "Anderes Token verwenden"
 }

@@ -1915,7 +1915,6 @@
   "cfErrBadKey": "Ese token no funciona. Crea uno nuevo con Abrir Cloudflare y vuelve a pegarlo.",
   "cfErrNoRights": "A ese token le falta un permiso. Crea uno nuevo con Abrir Cloudflare, que los marca por ti.",
   "cfErrNoAccount": "Ese token no llega a ninguna cuenta de Cloudflare.",
-  "cfErrTaken": "Esta cuenta ya tiene algo llamado «openote» que no es un servidor de Openote. Openote no lo cambiará.",
   "cfErrNotReady": "El servidor no respondió a tiempo. Vuelve a intentarlo en un minuto.",
   "cfErrOffline": "Openote no pudo conectar con Cloudflare. Revisa tu conexión y vuelve a intentarlo.",
   "cfErrRefused": "Cloudflare rechazó ese paso. Vuelve a intentarlo o revisa la cuenta en Cloudflare.",
@@ -2211,5 +2210,17 @@
   "serverActSettings": "{who} cambió un ajuste",
   "serverActSignedOutAll": "{who} cerró la sesión de todos",
   "serverActOther": "{who} cambió algo en este servidor",
-  "serverActServer": "El servidor"
+  "serverActServer": "El servidor",
+  "cfErrTaken": "Esta cuenta ya tiene algo llamado «{name}» que no es un servidor de Openote. Openote no lo cambiará.",
+  "cfErrNameBad": "Usa solo letras, números y guiones. No puede empezar ni acabar con guion.",
+  "cfErrNameTaken": "Esta cuenta ya tiene algo llamado «{name}».",
+  "cfServerTitle": "Servidores de esta cuenta",
+  "cfServerBody": "Esta cuenta de Cloudflare ya tiene un servidor de Openote. Crea otro o actualiza uno de ellos.",
+  "cfMakeNewServer": "Crear un servidor nuevo",
+  "cfMakeNewHint": "Con su propia dirección, cuadernos y personas. Los demás no cambian.",
+  "cfUpdateServer": "Actualizar «{name}»",
+  "cfAddressName": "Nombre de la dirección",
+  "cfAddressIs": "Su dirección será {address}",
+  "cfSameTokenNote": "Este token puede cambiar todos los servidores de esta cuenta, así que quien administre uno podría cambiar los demás. Si otras personas administrarán el servidor nuevo, usa otro token.",
+  "cfDifferentToken": "Usar otro token"
 }

@@ -9927,10 +9927,6 @@
   "@cfErrNoAccount": {
     "description": "Error: the token reaches no Cloudflare account."
   },
-  "cfErrTaken": "This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.",
-  "@cfErrTaken": {
-    "description": "Error: the account already has a Worker with the name Openote uses."
-  },
   "cfErrNotReady": "The server didn’t answer in time. Try again in a minute.",
   "@cfErrNotReady": {
     "description": "Error: the new server did not answer in time."
@@ -11218,5 +11214,29 @@
   "serverActOther": "{who} changed something on this server",
   "@serverActOther": {"description": "An activity line for anything without its own words.", "placeholders": {"who": {"type": "String"}}},
   "serverActServer": "The server",
-  "@serverActServer": {"description": "Who, when nobody did it (the server itself)."}
+  "@serverActServer": {"description": "Who, when nobody did it (the server itself)."},
+  "cfErrTaken": "This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it.",
+  "@cfErrTaken": {"description": "Error: the account already has a Worker with the name Openote uses, and it isn't an Openote server.", "placeholders": {"name": {"type": "String"}}},
+  "cfErrNameBad": "Use letters, numbers and hyphens only. It can’t start or end with a hyphen.",
+  "@cfErrNameBad": {"description": "Error under the address name field: characters a Cloudflare name can't have."},
+  "cfErrNameTaken": "This account already has something called “{name}”.",
+  "@cfErrNameTaken": {"description": "Error under the address name field: the name is already used in the account.", "placeholders": {"name": {"type": "String"}}},
+  "cfServerTitle": "Servers on this account",
+  "@cfServerTitle": {"description": "Title: the Cloudflare account already has Openote servers; choose to update one or make a new one."},
+  "cfServerBody": "This Cloudflare account already has an Openote server. Make another, or update one of them.",
+  "@cfServerBody": {"description": "Body of the choice between making a new server and updating one on a Cloudflare account."},
+  "cfMakeNewServer": "Make a new server",
+  "@cfMakeNewServer": {"description": "Choice: make another server on the Cloudflare account."},
+  "cfMakeNewHint": "Its own address, notebooks and people. The others aren’t changed.",
+  "@cfMakeNewHint": {"description": "One line under Make a new server."},
+  "cfUpdateServer": "Update “{name}”",
+  "@cfUpdateServer": {"description": "Choice: update the Openote server with this name on the Cloudflare account.", "placeholders": {"name": {"type": "String"}}},
+  "cfAddressName": "Address name",
+  "@cfAddressName": {"description": "Field: the first part of the new server's web address (its Cloudflare Worker's name)."},
+  "cfAddressIs": "Its address will be {address}",
+  "@cfAddressIs": {"description": "Under the address name field: the full web address that results.", "placeholders": {"address": {"type": "String"}}},
+  "cfSameTokenNote": "This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.",
+  "@cfSameTokenNote": {"description": "Note when making a second server: the API token reaches every server on the account."},
+  "cfDifferentToken": "Use a different token",
+  "@cfDifferentToken": {"description": "Quiet button: go back and paste another API token for the new server."}
 }

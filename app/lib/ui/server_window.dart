@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
@@ -526,8 +527,9 @@ class _ServerWindowState extends State<ServerWindow> {
             message: l.serverUpdatesTip,
             child: TextButton(
                 onPressed: () => showServerUpdatesDialog(context, _a,
-                    onSetUpAgain: () =>
-                        showSetupServerDialog(context, widget.app),
+                    onSetUpAgain: () => showSetupServerDialog(
+                        context, widget.app,
+                        updateName: workerNameOfAddress(_a.origin)),
                     copies: ArchiveCopies(
                         current: () => widget.app.archiveAuto(_a.org),
                         start: (folder) =>

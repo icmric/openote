@@ -32,25 +32,45 @@ import 'restore_archive_dialog.dart';
 import 'servers_dialog.dart'
     show AddDeviceDialog, DeviceCode, forgetServer, shownAddress;
 
+/// [updateName]: Set up again from a server's own window: the Worker of that
+/// server (its name, from its address) is updated, and nothing else.
 Future<void> showSetupServerDialog(BuildContext context, AppState app,
-    {ScaffoldMessengerState? messenger}) async {
+    {ScaffoldMessengerState? messenger, String? updateName}) async {
   await showOnoteDialog<void>(
     context: context,
-    builder: (_) => SetupServerDialog(app: app),
+    builder: (_) => SetupServerDialog(app: app, updateName: updateName),
   );
 }
 
 /// [updated]: Set up a server run again for a Cloudflare server already set
 /// up. Its Worker was updated in place (same name, same data and sign-ins),
 /// which is how a server from before self-updates gets its new version.
-enum _Step { where, cfKey, cfWorking, code, about, recovery, ready, updated }
+enum _Step {
+  where,
+  cfKey,
+  cfServer,
+  cfWorking,
+  code,
+  about,
+  recovery,
+  ready,
+  updated
+}
 
 enum _Where { cloudflare, own }
 
 class SetupServerDialog extends StatefulWidget {
   const SetupServerDialog(
-      {super.key, required this.app, this.debugStep, this.debugRecovery});
+      {super.key,
+      required this.app,
+      this.updateName,
+      this.debugStep,
+      this.debugRecovery});
   final AppState app;
+
+  /// The Worker to update (Set up again on one server); null for a setup that
+  /// may make a new one.
+  final String? updateName;
 
   /// For the screenshots: open on this step (2, 3 or 4; 5 where, 6 the key
   /// checked, 7 setting up), with this code.
@@ -86,6 +106,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   // server's own secret: never saved on this device.
   final _key = TextEditingController();
   var _where = _Where.cloudflare;
+
+  /// Which server a Cloudflare setup is for, once the account has some:
+  /// the name of one to update, or empty for a new one (with [_cfName]).
+  String _serverChoice = '';
+  final _cfName = TextEditingController();
   ({Uint8List module, String version})? _built;
   bool _builtLoaded = false;
   CloudflareSetup? _cf;
@@ -100,8 +125,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       2 => _Step.about,
       3 => _Step.recovery,
       4 => _Step.ready,
-      5 || 6 || 7 => _Step.values[widget.debugStep! - 5],
+      5 || 6 => _Step.values[widget.debugStep! - 5],
+      7 => _Step.cfWorking,
       8 => _Step.updated,
+      9 => _Step.cfServer,
       _ => _Step.where,
     };
     // The name given on another server here, so it is typed once.
@@ -153,12 +180,19 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     if (widget.debugStep == 8) {
       _cf!.origin = 'https://openote.alex.workers.dev';
     }
+    if (widget.debugStep == 9) {
+      _cf!
+        ..servers = const ['openote']
+        ..workerNames = const ['openote', 'blog']
+        ..subdomain = 'alex';
+      _cfName.text = 'openote-2';
+    }
   }
 
   @override
   void dispose() {
     _keyWait?.cancel();
-    for (final c in [_address, _code, _name, _you, _key]) {
+    for (final c in [_address, _code, _name, _you, _key, _cfName]) {
       c.dispose();
     }
     super.dispose();
@@ -233,10 +267,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       });
 
   String _cfText(L l, CloudflareProblem e) => switch (e.code) {
+        'bad_name' => l.cfErrNameBad,
         'bad_key' => l.cfErrBadKey,
         'no_rights' => l.cfErrNoRights,
         'no_account' => l.cfErrNoAccount,
-        'taken' => l.cfErrTaken,
+        'taken' => l.cfErrTaken(_cf?.name ?? 'openote'),
         'not_ready' => l.cfErrNotReady,
         'offline' => l.cfErrOffline,
         'newer' => l.cfErrNewer,
@@ -260,6 +295,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final cf = CloudflareSetup(
         api: CloudflareApi(key),
         module: _built!.module,
+        name: widget.updateName ?? 'openote',
         version: _built!.version);
     setState(() => _checking = true);
     try {
@@ -272,6 +308,59 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     } finally {
       if (mounted) setState(() => _checking = false);
     }
+  }
+
+  /// After the token: an account with Openote servers already is asked which
+  /// to update, or to make another (the address name chosen); one without, or
+  /// Set up again on one server, goes straight on.
+  Future<void> _afterKey() async {
+    final cf = _cf!;
+    if (widget.updateName != null) return _runCloudflare();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await cf.findServers();
+    } on CloudflareProblem catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = _cfText(L.of(context), e);
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (cf.servers.isEmpty) return _runCloudflare();
+    setState(() {
+      _serverChoice = '';
+      _cfName.text = nextFreeWorkerName(cf.workerNames);
+      _step = _Step.cfServer;
+    });
+  }
+
+  /// The problem with the address name typed for a new server, or null.
+  String? _cfNameProblem(L l) {
+    final n = _cfName.text.trim();
+    if (!validWorkerName(n)) return l.cfErrNameBad;
+    if (_cf!.workerNames.contains(n)) return l.cfErrNameTaken(n);
+    return null;
+  }
+
+  Future<void> _runChosen() {
+    final cf = _cf!;
+    if (_serverChoice.isEmpty) {
+      cf
+        ..name = _cfName.text.trim()
+        ..mustBeNew = true;
+    } else {
+      cf
+        ..name = _serverChoice
+        ..mustBeNew = false;
+    }
+    return _runCloudflare();
   }
 
   /// Runs (or carries on) the setup on Cloudflare, then goes on to the
@@ -582,7 +671,83 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   }),
               child: Text(l.commonBack)),
           FilledButton(
-              onPressed: cf?.account == null ? null : _runCloudflare,
+              onPressed: cf?.account == null || _busy ? null : _afterKey,
+              child: Text(l.serverSetupFinish)),
+        ];
+      case _Step.cfServer:
+        final cf = _cf!;
+        final choosingNew = _serverChoice.isEmpty;
+        final problem = choosingNew ? _cfNameProblem(l) : null;
+        String addressOf(String n) =>
+            cf.subdomain == null ? n : 'https://$n.${cf.subdomain}.workers.dev';
+        title = l.cfServerTitle;
+        body = [
+          Text(l.cfServerBody, style: prose),
+          const SizedBox(height: 16),
+          RadioGroup<String>(
+            groupValue: _serverChoice,
+            onChanged: (v) {
+              if (v != null) setState(() => _serverChoice = v);
+            },
+            child: Column(children: [
+              ChoiceCard<String>(
+                  value: '',
+                  selected: choosingNew,
+                  title: l.cfMakeNewServer,
+                  line: l.cfMakeNewHint),
+              for (final n in cf.servers)
+                ChoiceCard<String>(
+                    value: n,
+                    selected: _serverChoice == n,
+                    title: l.cfUpdateServer(n),
+                    line: addressOf(n)),
+            ]),
+          ),
+          if (choosingNew) ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _cfName,
+              autocorrect: false,
+              enableSuggestions: false,
+              style: OnoteType.mono.copyWith(fontSize: 13),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9-]')),
+                TextInputFormatter.withFunction(
+                    (o, n) => n.copyWith(text: n.text.toLowerCase())),
+              ],
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.cfAddressName,
+                  errorText: problem,
+                  helperText: problem == null
+                      ? l.cfAddressIs(addressOf(_cfName.text.trim()))
+                      : null),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            Text(l.cfSameTokenNote, style: small),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                  onPressed: () => setState(() {
+                        _key.clear();
+                        _cf = null;
+                        _step = _Step.cfKey;
+                      }),
+                  child: Text(l.cfDifferentToken)),
+            ),
+          ],
+          error,
+        ];
+        actions = [
+          TextButton(
+              onPressed: () => setState(() {
+                    _step = _Step.cfKey;
+                    _error = null;
+                  }),
+              child: Text(l.commonBack)),
+          FilledButton(
+              onPressed: problem != null ? null : _runChosen,
               child: Text(l.serverSetupFinish)),
         ];
       case _Step.cfWorking:

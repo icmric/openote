@@ -7217,10 +7217,6 @@ class LZh extends L {
   String get cfErrNoAccount => '该令牌无法访问任何 Cloudflare 账户。';
 
   @override
-  String get cfErrTaken =>
-      '此账户已有名为“openote”的项目，但它不是 Openote 服务器。Openote 不会更改它。';
-
-  @override
   String get cfErrNotReady => '服务器未及时响应。请一分钟后再试。';
 
   @override
@@ -8257,4 +8253,49 @@ class LZh extends L {
 
   @override
   String get serverActServer => '服务器';
+
+  @override
+  String cfErrTaken(String name) {
+    return '此账户已有名为“$name”的项目，但它不是 Openote 服务器。Openote 不会更改它。';
+  }
+
+  @override
+  String get cfErrNameBad => '只能使用字母、数字和连字符，且不能以连字符开头或结尾。';
+
+  @override
+  String cfErrNameTaken(String name) {
+    return '此账户已有名为“$name”的项目。';
+  }
+
+  @override
+  String get cfServerTitle => '此账户上的服务器';
+
+  @override
+  String get cfServerBody => '此 Cloudflare 账户已有 Openote 服务器。可以再建一个，或更新其中一个。';
+
+  @override
+  String get cfMakeNewServer => '创建新服务器';
+
+  @override
+  String get cfMakeNewHint => '有自己的地址、笔记本和成员，其他服务器不受影响。';
+
+  @override
+  String cfUpdateServer(String name) {
+    return '更新“$name”';
+  }
+
+  @override
+  String get cfAddressName => '地址名称';
+
+  @override
+  String cfAddressIs(String address) {
+    return '其地址将是 $address';
+  }
+
+  @override
+  String get cfSameTokenNote =>
+      '此令牌可以更改此账户上的每台服务器，因此管理其中一台的人也可能更改其他服务器。如果新服务器由其他人管理，请使用另一个令牌。';
+
+  @override
+  String get cfDifferentToken => '使用另一个令牌';
 }

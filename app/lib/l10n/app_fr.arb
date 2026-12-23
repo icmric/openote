@@ -1915,7 +1915,6 @@
   "cfErrBadKey": "Ce jeton ne fonctionne pas. Créez-en un nouveau avec Ouvrir Cloudflare et collez-le à nouveau.",
   "cfErrNoRights": "Il manque une autorisation à ce jeton. Créez-en un nouveau avec Ouvrir Cloudflare, qui les coche pour vous.",
   "cfErrNoAccount": "Ce jeton n’accède à aucun compte Cloudflare.",
-  "cfErrTaken": "Ce compte contient déjà quelque chose nommé « openote » qui n’est pas un serveur Openote. Openote ne le modifiera pas.",
   "cfErrNotReady": "Le serveur n’a pas répondu à temps. Réessayez dans une minute.",
   "cfErrOffline": "Openote n’a pas pu joindre Cloudflare. Vérifiez votre connexion et réessayez.",
   "cfErrRefused": "Cloudflare a refusé cette étape. Réessayez, ou vérifiez le compte sur Cloudflare.",
@@ -2211,5 +2210,17 @@
   "serverActSettings": "{who} a changé un réglage",
   "serverActSignedOutAll": "{who} a déconnecté tout le monde",
   "serverActOther": "{who} a changé quelque chose sur ce serveur",
-  "serverActServer": "Le serveur"
+  "serverActServer": "Le serveur",
+  "cfErrTaken": "Ce compte contient déjà quelque chose nommé « {name} » qui n’est pas un serveur Openote. Openote ne le modifiera pas.",
+  "cfErrNameBad": "Utilise seulement des lettres, des chiffres et des tirets. Il ne peut ni commencer ni finir par un tiret.",
+  "cfErrNameTaken": "Ce compte contient déjà quelque chose nommé « {name} ».",
+  "cfServerTitle": "Serveurs de ce compte",
+  "cfServerBody": "Ce compte Cloudflare a déjà un serveur Openote. Crée-en un autre ou mets à jour l’un d’eux.",
+  "cfMakeNewServer": "Créer un nouveau serveur",
+  "cfMakeNewHint": "Avec sa propre adresse, ses carnets et ses personnes. Les autres ne changent pas.",
+  "cfUpdateServer": "Mettre à jour « {name} »",
+  "cfAddressName": "Nom de l’adresse",
+  "cfAddressIs": "Son adresse sera {address}",
+  "cfSameTokenNote": "Ce jeton peut modifier tous les serveurs de ce compte : les personnes qui en gèrent un pourraient modifier les autres. Si d’autres personnes géreront le nouveau serveur, utilise un autre jeton.",
+  "cfDifferentToken": "Utiliser un autre jeton"
 }

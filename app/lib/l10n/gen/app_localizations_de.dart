@@ -7633,10 +7633,6 @@ class LDe extends L {
   String get cfErrNoAccount => 'Dieses Token erreicht kein Cloudflare-Konto.';
 
   @override
-  String get cfErrTaken =>
-      'Dieses Konto hat bereits etwas namens „openote“, das kein Openote-Server ist. Openote ändert es nicht.';
-
-  @override
   String get cfErrNotReady =>
       'Der Server hat nicht rechtzeitig geantwortet. Versuche es in einer Minute erneut.';
 
@@ -8743,4 +8739,52 @@ class LDe extends L {
 
   @override
   String get serverActServer => 'Der Server';
+
+  @override
+  String cfErrTaken(String name) {
+    return 'Dieses Konto hat bereits etwas namens „$name“, das kein Openote-Server ist. Openote ändert es nicht.';
+  }
+
+  @override
+  String get cfErrNameBad =>
+      'Nur Buchstaben, Zahlen und Bindestriche. Am Anfang und Ende ist kein Bindestrich erlaubt.';
+
+  @override
+  String cfErrNameTaken(String name) {
+    return 'Dieses Konto hat bereits etwas namens „$name“.';
+  }
+
+  @override
+  String get cfServerTitle => 'Server in diesem Konto';
+
+  @override
+  String get cfServerBody =>
+      'Dieses Cloudflare-Konto hat bereits einen Openote-Server. Erstelle einen weiteren oder aktualisiere einen davon.';
+
+  @override
+  String get cfMakeNewServer => 'Neuen Server erstellen';
+
+  @override
+  String get cfMakeNewHint =>
+      'Eigene Adresse, eigene Notizbücher und eigene Personen. Die anderen bleiben unverändert.';
+
+  @override
+  String cfUpdateServer(String name) {
+    return '„$name“ aktualisieren';
+  }
+
+  @override
+  String get cfAddressName => 'Adressname';
+
+  @override
+  String cfAddressIs(String address) {
+    return 'Die Adresse wird $address';
+  }
+
+  @override
+  String get cfSameTokenNote =>
+      'Dieses Token kann jeden Server in diesem Konto ändern. Wer einen davon betreibt, könnte also die anderen ändern. Wenn andere Personen den neuen Server betreiben, nimm ein anderes Token.';
+
+  @override
+  String get cfDifferentToken => 'Anderes Token verwenden';
 }

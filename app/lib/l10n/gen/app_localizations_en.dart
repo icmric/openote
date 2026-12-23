@@ -7541,10 +7541,6 @@ class LEn extends L {
   String get cfErrNoAccount => 'That token can’t reach a Cloudflare account.';
 
   @override
-  String get cfErrTaken =>
-      'This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.';
-
-  @override
   String get cfErrNotReady =>
       'The server didn’t answer in time. Try again in a minute.';
 
@@ -8638,4 +8634,52 @@ class LEn extends L {
 
   @override
   String get serverActServer => 'The server';
+
+  @override
+  String cfErrTaken(String name) {
+    return 'This account already has something called “$name” that isn’t an Openote server. Openote won’t change it.';
+  }
+
+  @override
+  String get cfErrNameBad =>
+      'Use letters, numbers and hyphens only. It can’t start or end with a hyphen.';
+
+  @override
+  String cfErrNameTaken(String name) {
+    return 'This account already has something called “$name”.';
+  }
+
+  @override
+  String get cfServerTitle => 'Servers on this account';
+
+  @override
+  String get cfServerBody =>
+      'This Cloudflare account already has an Openote server. Make another, or update one of them.';
+
+  @override
+  String get cfMakeNewServer => 'Make a new server';
+
+  @override
+  String get cfMakeNewHint =>
+      'Its own address, notebooks and people. The others aren’t changed.';
+
+  @override
+  String cfUpdateServer(String name) {
+    return 'Update “$name”';
+  }
+
+  @override
+  String get cfAddressName => 'Address name';
+
+  @override
+  String cfAddressIs(String address) {
+    return 'Its address will be $address';
+  }
+
+  @override
+  String get cfSameTokenNote =>
+      'This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.';
+
+  @override
+  String get cfDifferentToken => 'Use a different token';
 }
