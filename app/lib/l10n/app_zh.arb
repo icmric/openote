@@ -1902,7 +1902,7 @@
   "cfKey": "API 令牌",
   "cfKeyWorks": "可用于账户“{name}”",
   "cfAccount": "账户",
-  "cfKeyNote": "Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。此设备不会保存它。",
+  "cfKeyNote": "Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。此设备不会保存它，Openote 关闭时会忘记它。",
   "cfFree": "只使用 Cloudflare 的免费功能。在免费套餐中，超过每日限额时服务器会暂停到第二天。绝不会收费。",
   "cfWorkingTitle": "正在设置你的服务器",
   "cfStepCheck": "已检查令牌和账户",

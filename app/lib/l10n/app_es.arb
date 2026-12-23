@@ -1902,7 +1902,7 @@
   "cfKey": "Token de API",
   "cfKeyWorks": "Funciona con la cuenta «{name}»",
   "cfAccount": "Cuenta",
-  "cfKeyNote": "Openote usa el token para configurar el servidor y se lo da al servidor para sus propias actualizaciones. No se guarda en este dispositivo.",
+  "cfKeyNote": "Openote usa el token para configurar el servidor y se lo da al servidor para sus propias actualizaciones. No se guarda en este dispositivo, y Openote lo olvida al cerrarse.",
   "cfFree": "Solo usa las funciones gratuitas de Cloudflare. En el plan gratuito, si se supera un límite diario, el servidor se pausa hasta el día siguiente. Nunca cobra.",
   "cfWorkingTitle": "Configurando tu servidor",
   "cfStepCheck": "Token y cuenta comprobados",

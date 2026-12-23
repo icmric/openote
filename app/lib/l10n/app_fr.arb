@@ -1902,7 +1902,7 @@
   "cfKey": "Jeton d’API",
   "cfKeyWorks": "Fonctionne avec le compte « {name} »",
   "cfAccount": "Compte",
-  "cfKeyNote": "Openote utilise le jeton pour configurer le serveur et le confie au serveur pour ses propres mises à jour. Il n’est pas conservé sur cet appareil.",
+  "cfKeyNote": "Openote utilise le jeton pour configurer le serveur et le confie au serveur pour ses propres mises à jour. Il n’est pas enregistré sur cet appareil, et Openote l’oublie à la fermeture.",
   "cfFree": "N’utilise que les fonctions gratuites de Cloudflare. Avec l’offre gratuite, dépasser une limite quotidienne met le serveur en pause jusqu’au lendemain. Rien n’est jamais facturé.",
   "cfWorkingTitle": "Configuration de votre serveur",
   "cfStepCheck": "Jeton et compte vérifiés",

@@ -247,6 +247,14 @@ class CloudflareApi {
   }
 }
 
+/// The API token, remembered in memory only until Openote closes, so a second
+/// server or a Set up again in the same session needs no new paste (Eric,
+/// 23 Dec). Never written to disk.
+class CloudflareTokenMemory {
+  CloudflareTokenMemory._();
+  static String? token;
+}
+
 /// The server built into the app (plan 16 §4), checked against its recorded
 /// hash. Null when this build has none, or it does not match: then the
 /// Cloudflare choice is not offered, rather than failing half way.

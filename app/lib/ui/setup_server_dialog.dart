@@ -161,6 +161,12 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           if (_step == _Step.where) _step = _Step.code;
         }
       });
+      // The token pasted earlier in this session: checked again, not asked.
+      final kept = CloudflareTokenMemory.token;
+      if (b != null && kept != null) {
+        _key.text = kept;
+        _checkKey(kept);
+      }
     });
   }
 
@@ -300,8 +306,12 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     setState(() => _checking = true);
     try {
       await cf.checkKey();
+      CloudflareTokenMemory.token = key;
       if (mounted && _key.text.trim() == key) setState(() => _cf = cf);
     } on CloudflareProblem catch (e) {
+      if (e.code == 'bad_key' || e.code == 'no_rights') {
+        CloudflareTokenMemory.token = null;
+      }
       if (mounted && _key.text.trim() == key) {
         setState(() => _error = _cfText(L.of(context), e));
       }
@@ -730,6 +740,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                   onPressed: () => setState(() {
+                        CloudflareTokenMemory.token = null;
                         _key.clear();
                         _cf = null;
                         _step = _Step.cfKey;

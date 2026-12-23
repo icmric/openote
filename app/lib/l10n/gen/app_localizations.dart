@@ -11522,7 +11522,7 @@ abstract class L {
   /// Small print about what happens to the token.
   ///
   /// In en, this message translates to:
-  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.'**
+  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t saved on this device, and Openote forgets it when it closes.'**
   String get cfKeyNote;
 
   /// Small print about cost before setting up on Cloudflare.

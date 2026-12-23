@@ -7589,7 +7589,7 @@ class LDe extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote nutzt das Token, um den Server einzurichten, und gibt es dem Server für seine eigenen Updates. Es wird nicht auf diesem Gerät gespeichert.';
+      'Openote nutzt das Token, um den Server einzurichten, und gibt es dem Server für seine eigenen Updates. Es wird nicht auf diesem Gerät gespeichert, und Openote vergisst es beim Schließen.';
 
   @override
   String get cfFree =>

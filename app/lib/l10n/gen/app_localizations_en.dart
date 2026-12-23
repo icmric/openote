@@ -7497,7 +7497,7 @@ class LEn extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.';
+      'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t saved on this device, and Openote forgets it when it closes.';
 
   @override
   String get cfFree =>

@@ -7575,7 +7575,7 @@ class LIt extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote usa il token per configurare il server e lo dà al server per i suoi aggiornamenti. Non viene conservato su questo dispositivo.';
+      'Openote usa il token per configurare il server e lo dà al server per i suoi aggiornamenti. Non viene salvato su questo dispositivo, e Openote lo dimentica alla chiusura.';
 
   @override
   String get cfFree =>

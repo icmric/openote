@@ -9870,7 +9870,7 @@
   "@cfAccount": {
     "description": "Field label: which Cloudflare account, when the token reaches more than one."
   },
-  "cfKeyNote": "Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.",
+  "cfKeyNote": "Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t saved on this device, and Openote forgets it when it closes.",
   "@cfKeyNote": {
     "description": "Small print about what happens to the token."
   },

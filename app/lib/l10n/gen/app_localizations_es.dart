@@ -7562,7 +7562,7 @@ class LEs extends L {
 
   @override
   String get cfKeyNote =>
-      'Openote usa el token para configurar el servidor y se lo da al servidor para sus propias actualizaciones. No se guarda en este dispositivo.';
+      'Openote usa el token para configurar el servidor y se lo da al servidor para sus propias actualizaciones. No se guarda en este dispositivo, y Openote lo olvida al cerrarse.';
 
   @override
   String get cfFree =>
