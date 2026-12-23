@@ -25,7 +25,8 @@ abstract final class PlatformOpen {
   ///
   /// An allow-list, not a deny-list, for the reason above. In particular
   /// `file:` is excluded: a link in a note must not be able to launch a local
-  /// executable.
+  /// executable. A link to a file goes through `core/file_link.dart`, which
+  /// refuses those and asks first.
   static const _allowedSchemes = {'http', 'https', 'mailto'};
 
   /// True when [raw] is a link we will open. Anything else is rendered as plain
@@ -62,15 +63,41 @@ abstract final class PlatformOpen {
     '.jar', '.vbs', '.vbe', '.js', '.jse', '.wsf', '.wsh', '.ps1', '.psm1',
     '.reg', '.lnk', '.url', '.hta', '.sh', '.bash', '.zsh', '.command',
     '.app', '.dmg', '.pkg', '.deb', '.rpm', '.appimage', '.run', '.bin',
+    // Windows: installers, control files, and files that carry a command.
+    '.msix', '.msixbundle', '.appx', '.appxbundle', '.appinstaller', '.mst',
+    '.application', '.appref-ms', '.gadget', '.msc', '.chm', '.inf', '.scf',
+    '.library-ms', '.search-ms', '.searchconnector-ms', '.settingcontent-ms',
+    '.diagcab', '.ws', '.wsc', '.sct', '.shb', '.shs', '.vb', '.ps1xml',
+    '.psd1', '.job', '.theme', '.themepack', '.rdp', '.xll', '.wll', '.iqy',
+    '.slk', '.ade', '.adp', '.mde', '.accde',
+    // Disk images: opening one mounts it.
+    '.iso', '.img', '.vhd', '.vhdx',
+    // Scripts whose installed language runs them on a double-click.
+    '.py', '.pyw', '.pyz', '.pyzw', '.pyc', '.rb', '.pl', '.jnlp', '.class',
+    // macOS and Linux.
+    '.workflow', '.action', '.scpt', '.applescript', '.terminal', '.prefpane',
+    '.saver', '.mpkg', '.desktop', '.csh', '.ksh', '.fish', '.tool', '.out',
+    '.elf', '.flatpakref', '.snap',
   };
 
   /// True when opening [name] would run something rather than show something.
   /// Callers ask the user first (style guide §7h).
   static bool isExecutableName(String name) {
-    final n = name.trim().toLowerCase();
+    // Windows drops dots and spaces at the end, so `a.exe. ` runs `a.exe`.
+    final n = name.toLowerCase().replaceFirst(RegExp(r'[\s.]+$'), '');
     final dot = n.lastIndexOf('.');
     return dot > 0 && _executableExtensions.contains(n.substring(dot));
   }
+
+  /// Where [path] really is, with any link in it followed, or null when there
+  /// is nothing there.
+  static String? resolved(String path) => platformResolve(path);
+
+  static bool isFolder(String path) => platformDirectoryExists(path);
+
+  /// A file with no extension that is marked as a program, which macOS and
+  /// Linux run on that mark alone.
+  static bool isUntypedProgram(String path) => platformUntypedProgram(path);
 
   /// Open a local file with whatever application owns its type.
   static Future<bool> file(String path) async {

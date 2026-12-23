@@ -1904,6 +1904,49 @@ class LFr extends L {
       'Sélectionnez des mots sans mise en forme, ou cliquez dans un lien pour le modifier.';
 
   @override
+  String fileLinkTitle(String name) {
+    return 'Ouvrir « $name » ?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'Depuis $folder sur cet appareil';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '« $name » n’est pas sur cet appareil.';
+  }
+
+  @override
+  String get fileLinkRuns =>
+      'Les liens ne peuvent pas ouvrir de programmes ni de scripts.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Choisissez un élément de cet appareil, pas d’un réseau.';
+
+  @override
+  String get settingsKeepRunning => 'Rester actif quand je ferme la fenêtre';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'La synchronisation et les rappels continuent.';
+
+  @override
+  String get backgroundTitle => 'Openote continue de synchroniser';
+
+  @override
+  String get backgroundBody =>
+      'Il reste ouvert discrètement pour que vos notes et rappels continuent de fonctionner.';
+
+  @override
+  String get backgroundCloseCompletely => 'Fermer complètement';
+
+  @override
+  String get backgroundQuit => 'Quitter';
+
+  @override
   String get alertsTitle => 'Alertes d’événements';
 
   @override
@@ -8819,6 +8862,15 @@ class LFr extends L {
 
   @override
   String get navIconAndColour => 'Icône et couleur';
+
+  @override
+  String get navAddDivider => 'Ajouter un séparateur';
+
+  @override
+  String get navDivider => 'Séparateur';
+
+  @override
+  String get navAddLabel => 'Ajouter un libellé';
 
   @override
   String get settingsSidebarIcons => 'Icônes de la barre latérale';

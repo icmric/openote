@@ -262,8 +262,8 @@ const String _wiki = r'(\[\[([^\]|]+)(?:\|([^\]]+))?\]\])';
 /// did.
 ///
 /// `onote://` is already ours — `md_common.markdownInline` exports wiki-links
-/// as `[title](onote://page/id)` — and `_link` below matches only `https?:`
-/// and `mailto:`, so nothing else can claim this.
+/// as `[title](onote://page/id)` — and `_link` below matches only `https?:`,
+/// `mailto:` and `file:`, so nothing else can claim this.
 final String _atom =
     r'(!\[([^\]]*)\]\(onote://atom/(' + atomIdPattern + r')\))';
 
@@ -276,7 +276,7 @@ final String _atom =
 /// `InlineAtom`, which builds the same reference: two copies of this drifting
 /// apart is how the editor and the renderer once disagreed about bold.
 const String atomIdPattern = r'[A-Za-z0-9_.\-]{1,64}';
-const String _link = r'(\[([^\]\[]+)\]\((https?://[^)\s]+|mailto:[^)\s]+)\))';
+const String _link = r'(\[([^\]\[]+)\]\((https?://[^)\s]+|mailto:[^)\s]+|file:///[^)\s]+)\))';
 // Last: an explicit `[label](url)` must win at the same position, and the
 // lookbehind keeps a bare URL from firing mid-word or on the `(url)` half of
 // a link the scanner has already stepped over.

@@ -1897,6 +1897,49 @@ class LEs extends L {
       'Selecciona palabras sin formato o haz clic dentro de un enlace para editarlo.';
 
   @override
+  String fileLinkTitle(String name) {
+    return '¿Abrir «$name»?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'Desde $folder en este dispositivo';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '«$name» no está en este dispositivo.';
+  }
+
+  @override
+  String get fileLinkRuns =>
+      'Los enlaces no pueden abrir programas ni scripts.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Elige algo de este dispositivo, no de una red.';
+
+  @override
+  String get settingsKeepRunning => 'Seguir en marcha al cerrar la ventana';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'La sincronización y los recordatorios continúan.';
+
+  @override
+  String get backgroundTitle => 'Openote sigue sincronizando';
+
+  @override
+  String get backgroundBody =>
+      'Queda abierto en segundo plano para que tus notas y recordatorios sigan funcionando.';
+
+  @override
+  String get backgroundCloseCompletely => 'Cerrar del todo';
+
+  @override
+  String get backgroundQuit => 'Salir';
+
+  @override
   String get alertsTitle => 'Avisos de eventos';
 
   @override
@@ -8780,6 +8823,15 @@ class LEs extends L {
 
   @override
   String get navIconAndColour => 'Icono y color';
+
+  @override
+  String get navAddDivider => 'Añadir separador';
+
+  @override
+  String get navDivider => 'Separador';
+
+  @override
+  String get navAddLabel => 'Añadir etiqueta';
 
   @override
   String get settingsSidebarIcons => 'Iconos de la barra lateral';

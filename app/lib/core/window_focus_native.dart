@@ -20,6 +20,7 @@ const _windowClass = 'FLUTTER_RUNNER_WIN32_WINDOW';
 const _windowTitles = ['openote', 'Openote'];
 
 const int _swRestore = 9;
+const int _swShow = 5;
 
 /// `ASFW_ANY` — `(DWORD)-1`.
 const int _asfwAny = 0xFFFFFFFF;
@@ -45,7 +46,12 @@ bool platformRaiseSelf() {
   try {
     final hwnd = _findOpenoteWindow();
     if (hwnd == 0) return false;
-    if (_isIconic(hwnd) != 0) _showWindow(hwnd, _swRestore);
+    if (_isIconic(hwnd) != 0) {
+      _showWindow(hwnd, _swRestore);
+    } else if (_isWindowVisible(hwnd) == 0) {
+      // Closed but kept running (core/background_run.dart).
+      _showWindow(hwnd, _swShow);
+    }
     return _setForegroundWindow(hwnd) != 0;
   } catch (_) {
     // A missing user32 export or a hostile window manager must never take the
@@ -90,6 +96,10 @@ final _showWindow = _user32.lookupFunction<Int32 Function(IntPtr, Int32),
 
 final _isIconic = _user32
     .lookupFunction<Int32 Function(IntPtr), int Function(int)>('IsIconic');
+
+final _isWindowVisible = _user32
+    .lookupFunction<Int32 Function(IntPtr), int Function(int)>(
+        'IsWindowVisible');
 
 final _allowSetForegroundWindow = _user32
     .lookupFunction<Int32 Function(Uint32), int Function(int)>(

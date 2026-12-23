@@ -681,6 +681,25 @@ small icon in front of the line says when it was an equation (drawn, not its
 code), a tag, code or a file. Locked pages are never found, by name or by
 content.
 
+### 7b-5. Dividers *(added 23 December, issue #117 — normative)*
+
+**Add divider** in a page's or notebook's right-click menu puts a thin line
+above it. The line is `surfaces.border`, 1px, 8px in from each side. It may carry
+a label: `caption` size in the secondary text colour, at the left, with the line
+running on after it.
+
+- Its own right-click menu has two items: *Add label* (*Rename* once it has one)
+  and *Remove*. A double-click opens the label too. Emptying the label leaves a
+  plain line.
+- It is dragged like any row. It is not a heading: it does not fold, search
+  passes over it, and it takes nothing with it.
+- **It stays where it is when the rows around it move,** are sorted, or are
+  deleted. Sorting keeps the pages on each side of it apart.
+- Between pages it is part of the notebook and syncs. Between notebooks it is
+  this device's own, as the order of the notebooks is.
+- Not offered on a subpage, where folding would hide it, or on sections, which
+  have groups.
+
 ## 7c. Side panels *(added 2026-08-05 — normative)*
 
 The app grew five right-hand panels (study, planner, find-tags, links/backlinks,
@@ -947,6 +966,20 @@ copy than any other surface, which is exactly why they need rules.
 - **Onboarding never blocks.** The first-run flow offers a way straight to a
   blank page at every step; nothing it asks for is required to start writing.
 - **Paths are selectable text**, never a `Text` a user cannot copy.
+
+**Opening a link to a file or folder** *(added 23 December, issue #117)*. A
+click asks *Open “week1.pdf”?*, with the folder under it, *Cancel* and *Open*. A
+program or script is refused with a notice and never asked about, because the
+note may be somebody else's. The link is made in the Link window with *Choose
+file* or *Choose folder* (Quiet, with an icon, under the address); the path then
+fills the address and can be removed but not typed.
+
+**Closing with *Keep running when I close the window* on** *(Windows; Settings ▸
+Connections, off to begin with)*. The first close shows one note in the bottom
+right corner, *Openote is still syncing*, with *Close completely* (Standard) and
+*OK* (Primary). After that a close is silent. *Close completely* also turns the
+setting off. The icon beside the clock opens the window; its menu is *Open* and
+*Quit*. Never write "tray".
 
 ## 7i. The notebook manager *(added 26 November — normative)*
 
@@ -1446,6 +1479,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Page and subpages** | A page together with the ones under it, as in Export | page group |
 | **Favourite** | A page you chose to keep in the favourites list | |
 | **Icon and colour** | How a notebook, section or page looks in the sidebar; one menu item for both | appearance, customise |
+| **Divider** | A thin line between pages or notebooks in the sidebar, with a **label** if you want one | separator, heading |
 | **Manage** | The screen for every notebook: where each is kept and shared. Under the tree and in a notebook's menu | sync and storage, notebook details |
 | **Recent** | Pages opened lately; in the code language picker, languages picked lately | |
 | **Passcode** | The code that hides a page or section inside Openote. Verbs: **Lock**, **Unlock** | password |
@@ -1472,7 +1506,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Card** | One item on a board. Nothing else is called a card | |
 | **Flashcard** | A question and an answer to study | card |
 | **Window** | A live view of part of another page | page window, portal |
-| **Link** | Clickable words that open a page or web address | |
+| **Link** | Clickable words that open a page, a web address, or a file or folder on this device | |
 | **Drawing** | Pen and highlighter strokes. **Handwriting** only when it is words. **Ink** only as a colour | ink |
 | **PDF** | The heading and item that brings a PDF in | PDF slides |
 | **PDF printout** | A PDF's pages shown on the page | slides |

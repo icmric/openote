@@ -707,6 +707,7 @@ Future<int> _writeOpenoteCopy(AppState app, ExportPlan plan, String path,
                 'level': n.level,
                 if (n.color != null) 'color': n.color,
                 if (n.icon?.isNotEmpty ?? false) 'icon': n.icon,
+                if (n.divider?.isNotEmpty ?? false) 'divider': n.divider,
               }
           ],
           'pages': pages,
@@ -863,6 +864,7 @@ Future<CopyArrival> importOpenoteCopy(AppState app, String path) async {
         level: (n['level'] as num?)?.toInt() ?? 0,
         color: n['color'] as String?,
         icon: n['icon'] as String?,
+        divider: n['divider'] as String?,
       ));
     }
     for (final e in rawPages.entries) {
