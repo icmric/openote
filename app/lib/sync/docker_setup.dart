@@ -158,11 +158,15 @@ class DockerSetup {
     Random? random,
     this.readyWait = const Duration(minutes: 3),
     this.readyEvery = const Duration(seconds: 3),
+    this.knownWait = const Duration(seconds: 45),
     Future<Map?> Function(String origin)? discover,
+    Future<bool> Function(String host)? known,
     String? dockerExe,
     String? os,
   })  : _random = random ?? Random.secure(),
         _discover = discover ?? ((o) => api!.discover(o)),
+        _known =
+            known ?? ((h) async => api == null || await api.addressKnown(h)),
         _docker = dockerExe,
         _os = os ?? Platform.operatingSystem;
 
@@ -191,8 +195,9 @@ class DockerSetup {
   /// The server's full web address name (`notes.example.org`).
   final String? hostname;
   final Random _random;
-  final Duration readyWait, readyEvery;
+  final Duration readyWait, readyEvery, knownWait;
   final Future<Map?> Function(String origin) _discover;
+  final Future<bool> Function(String host) _known;
   final String _os;
   String? _docker;
 
@@ -300,6 +305,15 @@ class DockerSetup {
         case DockerStep.tunnel:
           if (api != null) await _tunnel();
         case DockerStep.ready:
+          // A name looked up before it exists is remembered as missing by
+          // the person's own DNS, for up to half an hour, so this device
+          // first asks for it once Cloudflare says it is there. Only a
+          // wait: where that cannot be asked, setup carries on.
+          final known = DateTime.now().add(knownWait);
+          while (!await _known(hostname!) && DateTime.now().isBefore(known)) {
+            await Future<void>.delayed(
+                readyEvery); // sleep-ok: a new address takes a moment
+          }
           final end = DateTime.now().add(readyWait);
           Map? about;
           while ((about = await _discover(origin!)) == null) {

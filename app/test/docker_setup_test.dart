@@ -176,7 +176,9 @@ void main() {
   DockerSetup make(
           {String name = 'openote',
           bool mustBeNew = false,
-          bool tunnel = true}) =>
+          bool tunnel = true,
+          Future<bool> Function(String host)? known,
+          Future<Map?> Function(String origin)? discover}) =>
       DockerSetup(
         runner: docker,
         module: Uint8List.fromList(utf8.encode('// the server')),
@@ -190,7 +192,9 @@ void main() {
         random: Random(1),
         readyWait: const Duration(milliseconds: 200),
         readyEvery: const Duration(milliseconds: 20),
-        discover: (o) async => answers[o],
+        knownWait: const Duration(milliseconds: 200),
+        known: known ?? (_) async => true,
+        discover: discover ?? (o) async => answers[o],
         os: 'windows',
       );
 
@@ -358,6 +362,56 @@ void main() {
         throwsA(isA<CloudflareProblem>()
             .having((e) => e.code, 'code', 'no_rights')));
     expect(cf.dns, isEmpty);
+  });
+
+  test('this device does not look the new address up before it exists',
+      () async {
+    var asked = 0;
+    final order = <String>[];
+    await make(known: (h) async {
+      order.add('known $h');
+      return ++asked == 3;
+    }, discover: (o) async {
+      order.add('discover');
+      return {'state': 'setup'};
+    }).run();
+    expect(order, [
+      for (var i = 0; i < 3; i++) 'known notes.example.org',
+      'discover',
+    ]);
+  });
+
+  test('a device that cannot ask whether the address exists still finishes',
+      () async {
+    answers['https://notes.example.org'] = {'state': 'setup'};
+    final s = make(known: (_) async => false);
+    await s.run();
+    expect(s.waitingForSetup, isTrue);
+  });
+
+  test('whether an address exists is asked of DNS, without the token',
+      () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final auth = <String?>[];
+    server.listen((r) {
+      auth.add(r.headers.value('Authorization'));
+      final there = r.uri.queryParameters['name'] == 'there.example.org';
+      r.response.headers.contentType = ContentType('application', 'dns-json');
+      r.response.write(jsonEncode({
+        'Status': there ? 0 : 3,
+        if (there)
+          'Answer': [
+            {'data': '192.0.2.1'}
+          ],
+      }));
+      r.response.close();
+    });
+    final api = CloudflareApi('k',
+        base: cf.base, dns: 'http://127.0.0.1:${server.port}/dns-query');
+    expect(await api.addressKnown('there.example.org'), isTrue);
+    expect(await api.addressKnown('missing.example.org'), isFalse);
+    expect(auth, [null, null]);
   });
 
   test('the pinned Node image is the one the Dockerfile uses', () {

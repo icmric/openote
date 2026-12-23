@@ -55,13 +55,18 @@ class CloudflareAccount {
 /// Calls to Cloudflare's API with one key.
 class CloudflareApi {
   CloudflareApi(this.key,
-      {HttpClient? http, this.base = 'https://api.cloudflare.com/client/v4'})
+      {HttpClient? http,
+      this.base = 'https://api.cloudflare.com/client/v4',
+      this.dns = 'https://cloudflare-dns.com/dns-query'})
       : _http = http ?? HttpClient() {
     _http.connectionTimeout = const Duration(seconds: 15);
   }
 
   final String key;
   final String base;
+
+  /// Where [addressKnown] asks (DNS over HTTPS).
+  final String dns;
   final HttpClient _http;
 
   void close() => _http.close(force: true);
@@ -70,9 +75,12 @@ class CloudflareApi {
       {List<int>? body,
       String? contentType,
       bool auth = true,
+      String? accept,
       Duration timeout = const Duration(seconds: 60)}) async {
     try {
       final req = await _http.openUrl(method, Uri.parse(url)).timeout(timeout);
+      // stays-english: an HTTP header
+      if (accept != null) req.headers.set('Accept', accept);
       // stays-english: an HTTP header
       if (auth) req.headers.set('Authorization', 'Bearer $key');
       // stays-english: an HTTP header
@@ -323,6 +331,24 @@ class CloudflareApi {
       // stays-english: the note kept with the address in the person's Cloudflare account
       'comment': 'Openote server',
     });
+  }
+
+  /// Whether [host] can be looked up yet, asked of Cloudflare's own public
+  /// DNS, which holds the record. Without the key: anyone may ask.
+  Future<bool> addressKnown(String host) async {
+    try {
+      final r = await _raw('GET',
+          '$dns?name=${Uri.encodeQueryComponent(host)}&type=A', // stays-english: a web address
+          auth: false,
+          accept: 'application/dns-json',
+          timeout: const Duration(seconds: 5));
+      final j = r.json;
+      // stays-english: a field of DNS's answer
+      final found = j is Map ? j['Answer'] : null;
+      return found is List && found.isNotEmpty;
+    } on CloudflareProblem {
+      return false;
+    }
   }
 
   /// What `/.well-known/openote` at [origin] says, or null when it does not
