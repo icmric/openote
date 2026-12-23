@@ -328,14 +328,23 @@ void main() {
     expect(app.connectFlow(a, FlowSide.right, a), isNull);
   });
 
-  test('a new shape is a plain Step, and a new arrow runs like the last one',
+  test('a new shape is a Step in its own colour, and a new arrow runs like the last one',
       () {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-    final a = shape(400, 200, 'A', 'start')..content['color'] = 'fern';
+    final a = shape(400, 200, 'A', 'start');
     final b = app.addFlowShape(a, FlowSide.bottom)!;
     expect(FlowShape.ofBlock(b), FlowShape.step);
-    expect(b.content.containsKey('color'), isFalse,
-        reason: 'a colour means something about the shape it was given to');
+    expect(b.content['color'], 'ink');
+    expect({for (final s in FlowShape.values) s.color}.length,
+        FlowShape.values.length, reason: 'each shape has its own');
+    app.setFlowShape([b], FlowShape.decision);
+    expect(b.content['color'], 'brass', reason: 'the colour of its new kind');
+    app.setFlowStyle([b], 'color', 'rose');
+    app.setFlowShape([b], FlowShape.step);
+    expect(b.content['color'], 'rose', reason: 'one somebody picked stays');
+    app.setFlowStyle([b], 'color', null);
+    app.setFlowShape([b], FlowShape.data);
+    expect(b.content.containsKey('color'), isFalse, reason: 'so does none');
     expect(arrows().single.content.containsKey('route'), isFalse);
     app.setFlowStyle(arrows(), 'route', 'curve');
     app.setFlowStyle(arrows(), 'dash', true);

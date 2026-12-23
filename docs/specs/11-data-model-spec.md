@@ -235,7 +235,8 @@ lose somebody's work whenever two people edited it at once.
 **`shape`** is `start`, `step`, `decision`, `io`, `document`, `data`, `sub` or
 `jump`. A reader that meets another draws it as `step` and keeps the value.
 `text` is Markdown, as in a text block. `color` is a section colour's name or
-`RRGGBB`; without it the shape has no colour.
+`RRGGBB`; without it, or empty, the shape has no colour. A new shape is written
+with its kind's own colour, so a reader never works one out.
 
 **`connector`**'s `from` and `to` are each
 `{id?, side?, x, y}`: the shape's block id, the side of it the arrow uses

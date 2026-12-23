@@ -152,8 +152,7 @@ VersionList _fakeTimes(AppState app, VersionCut cut) {
 
 /// The chart on the design board: getting ready on the day of an exam.
 List<Block> _morning() {
-  Block shape(String id, FlowShape k, double x, double y, String text,
-          [String? color]) =>
+  Block shape(String id, FlowShape k, double x, double y, String text) =>
       Block(
           id: id,
           type: BlockType.shape,
@@ -164,7 +163,7 @@ List<Block> _morning() {
           content: {
             'shape': k.wire,
             'text': text,
-            if (color != null) 'color': color
+            'color': k.color,
           });
   Block arrow(String from, String to, {String text = '', String? side}) =>
       Block(type: BlockType.connector, x: 0, y: 0, content: {
@@ -173,16 +172,16 @@ List<Block> _morning() {
         'text': text,
       });
   return [
-    shape('alarm', FlowShape.start, 315, 130, 'Alarm rings', 'fern'),
-    shape('exam', FlowShape.decision, 300, 226, 'Exam today?', 'brass'),
+    shape('alarm', FlowShape.start, 315, 130, 'Alarm rings'),
+    shape('exam', FlowShape.decision, 300, 226, 'Exam today?'),
     shape('snooze', FlowShape.step, 555, 251, 'Snooze'),
     shape('pack', FlowShape.step, 315, 382, 'Pack calculator'),
     shape('room', FlowShape.io, 311, 486, 'Check the room'),
-    shape('go', FlowShape.start, 315, 590, 'Go to exam', 'fern'),
-    shape('doc', FlowShape.document, 555, 382, 'Seat list', 'sky'),
-    shape('db', FlowShape.data, 570, 500, 'Results', 'orchid'),
-    shape('sub', FlowShape.sub, 760, 390, 'Getting dressed', 'rose'),
-    shape('jump', FlowShape.jump, 800, 510, 'A', 'coral'),
+    shape('go', FlowShape.start, 315, 590, 'Go to exam'),
+    shape('doc', FlowShape.document, 555, 382, 'Seat list'),
+    shape('db', FlowShape.data, 570, 500, 'Results'),
+    shape('sub', FlowShape.sub, 760, 390, 'Getting dressed'),
+    shape('jump', FlowShape.jump, 800, 510, 'A'),
     arrow('alarm', 'exam'),
     arrow('exam', 'snooze', text: 'No'),
     arrow('snooze', 'alarm', side: 'top'),

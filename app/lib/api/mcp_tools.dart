@@ -1097,9 +1097,12 @@ List<Block> _parseBlocks(Object? raw, List<String> warnings) {
       if (sent is String) sentAs[sent] = json['id'] as String;
       if (json['type'] == BlockType.shape.name) {
         final c = json['content'];
-        final size = FlowShape.of(c is Map ? c['shape'] : null).size;
-        json['w'] ??= size.width;
-        json['h'] ??= size.height;
+        final kind = FlowShape.of(c is Map ? c['shape'] : null);
+        json['w'] ??= kind.size.width;
+        json['h'] ??= kind.size.height;
+        if (c is Map && !c.containsKey('color')) {
+          json['content'] = {...c, 'color': kind.color};
+        }
       }
       b = Block.fromJson(json);
       if (!json.containsKey('x')) _autoX[b] = true;

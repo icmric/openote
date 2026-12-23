@@ -245,8 +245,8 @@ const List<BlockSchema> blockSchemas = [
       ContentKey(
           'color',
           'string',
-          'coral, brass, lime, fern, sky, ink, orchid, rose or RRGGBB. '
-              'Leave out for none.'),
+          'coral, brass, lime, fern, sky, ink, orchid, rose or RRGGBB. Leave '
+              'out for the usual colour of its shape, or give "" for none.'),
     ],
     mistakes: {'kind': 'shape', 'label': 'text', 'colour': 'color'},
     example: {'shape': 'decision', 'text': 'Done?', 'color': 'brass'},
@@ -268,7 +268,7 @@ const List<BlockSchema> blockSchemas = [
       ContentKey('route', 'string', 'elbow (default), straight or curve.'),
       ContentKey('heads', 'string', 'end (default), both or none.'),
       ContentKey('dash', 'bool', 'A dashed line.'),
-      ContentKey('color', 'string', 'As for a shape.'),
+      ContentKey('color', 'string', 'As for a shape, but none if left out.'),
     ],
     mistakes: {
       'source': 'from',

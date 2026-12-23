@@ -23,17 +23,21 @@ import 'models.dart';
 /// The shapes a flowchart is drawn with. [wire] is what a file says; never
 /// change one once released.
 enum FlowShape {
-  start('start', Size(150, 46)),
-  step('step', Size(150, 54)),
-  decision('decision', Size(180, 104)),
-  io('io', Size(158, 54)),
-  document('document', Size(150, 70)),
-  data('data', Size(120, 84)),
-  sub('sub', Size(158, 54)),
-  jump('jump', Size(56, 56));
+  start('start', Size(150, 46), 'fern'),
+  step('step', Size(150, 54), 'ink'),
+  decision('decision', Size(180, 104), 'brass'),
+  io('io', Size(158, 54), 'lime'),
+  document('document', Size(150, 70), 'sky'),
+  data('data', Size(120, 84), 'orchid'),
+  sub('sub', Size(158, 54), 'rose'),
+  jump('jump', Size(56, 56), 'coral');
 
-  const FlowShape(this.wire, this.size);
+  const FlowShape(this.wire, this.size, this.color);
   final String wire;
+
+  /// The section colour a new one is given, each its own. Written on the
+  /// shape: one with no colour in the file has none.
+  final String color;
 
   /// How big a new one arrives.
   final Size size;

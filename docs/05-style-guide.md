@@ -1324,8 +1324,11 @@ it works. Words are only in tooltips.
   shape, colour, then delete; or path, arrowheads, line, colour, then delete.
   Its lists are grids of the choices themselves. The right-click menu has the
   same choices with their names.
-- **Defaults**: a new shape is a Step without a colour, because a colour says
-  something about the one shape it was given to. A new arrow has one head, is
+- **Defaults**: a new shape is a Step. Each kind of shape has its own colour
+  (owner, 23 December), and any shape can be given another, or none: start or
+  end *fern*, step *ink*, decision *brass*, input or output *lime*, document
+  *sky*, stored data *orchid*, another flowchart *rose*, jump *coral*. Changing
+  a shape's kind changes its colour too, unless somebody picked it. A new arrow has one head, is
   solid, and takes its path from the newest arrow on the shape it leaves, or
   else on the page. The first two arrows out of a Decision say *Yes* and *No*.
 - **Eight shapes**, which are the ones other apps call basic and courses teach.

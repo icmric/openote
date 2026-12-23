@@ -16,7 +16,6 @@ extension FlowchartOps on AppState {
   /// The first shape of a chart, with its top-left at [at], ready to type in.
   Block insertFlowchart(Offset at) {
     final b = _shape(FlowShape.start, at & FlowShape.start.size);
-    b.content['color'] = 'fern';
     addBlock(b);
     select(b.id, edit: true);
     return b;
@@ -66,7 +65,7 @@ extension FlowchartOps on AppState {
       y: r.top,
       w: r.width,
       h: r.height,
-      content: {'shape': kind.wire, 'text': ''});
+      content: {'shape': kind.wire, 'text': '', 'color': kind.color});
 
   Block _join(Block from, FlowSide side, Block to) {
     final c = Block(type: BlockType.connector, x: 0, y: 0, content: {
@@ -153,13 +152,17 @@ extension FlowchartOps on AppState {
 
   /// Change every shape in [shapes] to [kind]. One still at the size its kind
   /// arrives at takes the new kind's size, about the same middle; one somebody
-  /// has sized keeps it.
+  /// has sized keeps it. The same goes for its colour.
   void setFlowShape(List<Block> shapes, FlowShape kind) {
     pushUndo();
     for (final b in shapes) {
       if (b.type != BlockType.shape) continue;
-      final was = FlowShape.ofBlock(b).size, r = blockRect(b);
-      b.content = {...b.content, 'shape': kind.wire};
+      final old = FlowShape.ofBlock(b), was = old.size, r = blockRect(b);
+      b.content = {
+        ...b.content,
+        'shape': kind.wire,
+        if (b.content['color'] == old.color) 'color': kind.color,
+      };
       final w = r.width == was.width ? kind.size.width : r.width;
       final h = r.height == was.height ? kind.size.height : r.height;
       b
