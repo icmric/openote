@@ -8783,6 +8783,15 @@ class LEs extends L {
   String get navIconAndColour => 'Icono y color';
 
   @override
+  String get navAddDivider => 'Añadir separador';
+
+  @override
+  String get navDivider => 'Separador';
+
+  @override
+  String get navAddLabel => 'Añadir etiqueta';
+
+  @override
   String get settingsSidebarIcons => 'Iconos de la barra lateral';
 
   @override

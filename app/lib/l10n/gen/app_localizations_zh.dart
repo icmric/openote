@@ -8316,6 +8316,15 @@ class LZh extends L {
   String get navIconAndColour => '图标和颜色';
 
   @override
+  String get navAddDivider => '添加分隔线';
+
+  @override
+  String get navDivider => '分隔线';
+
+  @override
+  String get navAddLabel => '添加标签';
+
+  @override
   String get settingsSidebarIcons => '侧边栏图标';
 
   @override

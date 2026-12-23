@@ -13475,6 +13475,24 @@ abstract class L {
   /// **'Icon and colour'**
   String get navIconAndColour;
 
+  /// Menu item on a page or notebook in the sidebar: puts a thin line above it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add divider'**
+  String get navAddDivider;
+
+  /// The thin line between pages or notebooks in the sidebar, while it is dragged and for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Divider'**
+  String get navDivider;
+
+  /// Menu item on a sidebar divider without a label: type a word to show on the line.
+  ///
+  /// In en, this message translates to:
+  /// **'Add label'**
+  String get navAddLabel;
+
   /// Settings switch: show icons beside the names in the sidebar.
   ///
   /// In en, this message translates to:

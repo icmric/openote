@@ -8774,6 +8774,15 @@ class LPt extends L {
   String get navIconAndColour => 'Ícone e cor';
 
   @override
+  String get navAddDivider => 'Adicionar divisor';
+
+  @override
+  String get navDivider => 'Divisor';
+
+  @override
+  String get navAddLabel => 'Adicionar rótulo';
+
+  @override
   String get settingsSidebarIcons => 'Ícones da barra lateral';
 
   @override

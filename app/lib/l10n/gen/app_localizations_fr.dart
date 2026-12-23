@@ -8822,6 +8822,15 @@ class LFr extends L {
   String get navIconAndColour => 'Icône et couleur';
 
   @override
+  String get navAddDivider => 'Ajouter un séparateur';
+
+  @override
+  String get navDivider => 'Séparateur';
+
+  @override
+  String get navAddLabel => 'Ajouter un libellé';
+
+  @override
   String get settingsSidebarIcons => 'Icônes de la barre latérale';
 
   @override

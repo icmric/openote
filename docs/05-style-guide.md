@@ -681,6 +681,25 @@ small icon in front of the line says when it was an equation (drawn, not its
 code), a tag, code or a file. Locked pages are never found, by name or by
 content.
 
+### 7b-5. Dividers *(added 23 December, issue #117 — normative)*
+
+**Add divider** in a page's or notebook's right-click menu puts a thin line
+above it. The line is `surfaces.border`, 1px, 8px in from each side. It may carry
+a label: `caption` size in the secondary text colour, at the left, with the line
+running on after it.
+
+- Its own right-click menu has two items: *Add label* (*Rename* once it has one)
+  and *Remove*. A double-click opens the label too. Emptying the label leaves a
+  plain line.
+- It is dragged like any row. It is not a heading: it does not fold, search
+  passes over it, and it takes nothing with it.
+- **It stays where it is when the rows around it move,** are sorted, or are
+  deleted. Sorting keeps the pages on each side of it apart.
+- Between pages it is part of the notebook and syncs. Between notebooks it is
+  this device's own, as the order of the notebooks is.
+- Not offered on a subpage, where folding would hide it, or on sections, which
+  have groups.
+
 ## 7c. Side panels *(added 2026-08-05 — normative)*
 
 The app grew five right-hand panels (study, planner, find-tags, links/backlinks,
@@ -1434,6 +1453,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Page and subpages** | A page together with the ones under it, as in Export | page group |
 | **Favourite** | A page you chose to keep in the favourites list | |
 | **Icon and colour** | How a notebook, section or page looks in the sidebar; one menu item for both | appearance, customise |
+| **Divider** | A thin line between pages or notebooks in the sidebar, with a **label** if you want one | separator, heading |
 | **Manage** | The screen for every notebook: where each is kept and shared. Under the tree and in a notebook's menu | sync and storage, notebook details |
 | **Recent** | Pages opened lately; in the code language picker, languages picked lately | |
 | **Passcode** | The code that hides a page or section inside Openote. Verbs: **Lock**, **Unlock** | password |

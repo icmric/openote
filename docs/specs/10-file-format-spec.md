@@ -153,7 +153,7 @@ spec's shapes, unchanged.
 
 | `op` | `d` |
 |---|---|
-| `node.upsert` | `{id, kind, parentId, title, position, color, level, createdAt, updatedAt, icon?}` — the whole node. `kind` is `section_group`, `section` or `page`. `icon` is absent when none was ever picked, `""` when one was taken off, a built-in name (`school`), or `e:` and an emoji. A reader that does not know the name draws the usual icon and keeps the value |
+| `node.upsert` | `{id, kind, parentId, title, position, color, level, createdAt, updatedAt, icon?, divider?}` — the whole node. `kind` is `section_group`, `section` or `page`. `icon` is absent when none was ever picked, `""` when one was taken off, a built-in name (`school`), or `e:` and an emoji. A reader that does not know the name draws the usual icon and keeps the value. `divider` is the line drawn above a page in the sidebar: absent when there never was one, `""` when it was taken off, else `-` and its label (`-` alone is a plain line). A reader that does not know a value draws no line and keeps it |
 | `node.delete` | `{id, deletedAt}` — soft delete, to the recycle bin |
 | `node.restore` | `{id}` |
 | `node.purge` | `{id}` — permanent |
@@ -276,6 +276,7 @@ CREATE TABLE nodes (
   position   TEXT NOT NULL,        -- fractional index; sorts lexicographically
   color      TEXT,                 -- colour token, optional
   icon       TEXT,                 -- icon (§3.3), optional; added in place when missing
+  divider    TEXT,                 -- divider (§3.3), the same way
   level      INTEGER NOT NULL DEFAULT 0,  -- pages: subpage indent 0..2
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,

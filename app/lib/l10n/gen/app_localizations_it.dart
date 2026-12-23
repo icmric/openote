@@ -8792,6 +8792,15 @@ class LIt extends L {
   String get navIconAndColour => 'Icona e colore';
 
   @override
+  String get navAddDivider => 'Aggiungi separatore';
+
+  @override
+  String get navDivider => 'Separatore';
+
+  @override
+  String get navAddLabel => 'Aggiungi etichetta';
+
+  @override
   String get settingsSidebarIcons => 'Icone nella barra laterale';
 
   @override

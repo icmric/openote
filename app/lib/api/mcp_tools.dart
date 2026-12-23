@@ -1738,6 +1738,7 @@ void _movePage(AppState app, String nb, String id, Map<String, Object?> args) {
       position: n.position,
       color: n.color,
       icon: n.icon,
+      divider: n.divider,
       level: level[n.id]!,
       createdAt: n.createdAt);
   gate.refuseCoverageChange([

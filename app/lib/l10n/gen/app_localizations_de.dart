@@ -8807,6 +8807,15 @@ class LDe extends L {
   String get navIconAndColour => 'Symbol und Farbe';
 
   @override
+  String get navAddDivider => 'Trennlinie hinzufügen';
+
+  @override
+  String get navDivider => 'Trennlinie';
+
+  @override
+  String get navAddLabel => 'Beschriften';
+
+  @override
   String get settingsSidebarIcons => 'Symbole in der Seitenleiste';
 
   @override

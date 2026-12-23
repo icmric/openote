@@ -428,7 +428,8 @@ void main() {
 
   // **Icons, colours and search across notebooks** (issue #117, 23 December).
   for (final b in Brightness.values) {
-    for (final what in ['icons', 'plain', 'panel', 'emoji', 'search']) {
+    for (final what in
+        ['icons', 'plain', 'panel', 'emoji', 'search', 'dividers']) {
       testWidgets('sidebar $what ${b.name}', (t) async {
         if (!_enabled) {
           return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
@@ -448,9 +449,20 @@ void main() {
           app.setNodeColor(pages.first.id, 'rose');
           if (pages.length > 1) app.setNodeIcon(pages[1].id, 'e:🧪');
           app.setSidebarIcons(what != 'plain');
+          if (what == 'dividers') {
+            app.addNotebookDivider(nbs[1].id);
+            app.addNotebookDivider(nbs[2].id);
+            app.labelNotebookDivider(
+                app.notebookRows.firstWhere(AppState.isNotebookDivider),
+                'Home');
+            app.setPageDivider(pages.last.id, 'Assignments');
+            if (pages.length > 1) app.setPageDivider(pages[1].id, '');
+          }
         });
         final name = 'sidebar_${what}_${b.name}';
-        if (what == 'icons' || what == 'plain') return shot(t, app, b, name);
+        if (what == 'icons' || what == 'plain' || what == 'dividers') {
+          return shot(t, app, b, name);
+        }
         await shot(t, app, b, 'sidebar_icons_${b.name}');
         if (what == 'search') {
           await t.enterText(

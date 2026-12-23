@@ -8702,6 +8702,15 @@ class LEn extends L {
   String get navIconAndColour => 'Icon and colour';
 
   @override
+  String get navAddDivider => 'Add divider';
+
+  @override
+  String get navDivider => 'Divider';
+
+  @override
+  String get navAddLabel => 'Add label';
+
+  @override
   String get settingsSidebarIcons => 'Sidebar icons';
 
   @override

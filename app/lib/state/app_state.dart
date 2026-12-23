@@ -4477,6 +4477,7 @@ class AppState extends ChangeNotifier
                 position: n.position,
                 color: n.color,
                 icon: n.icon,
+                divider: n.divider,
                 level: n.level,
                 createdAt: n.createdAt == 0 ? null : n.createdAt,
               );
@@ -8046,7 +8047,8 @@ class AppState extends ChangeNotifier
   ///
   /// Subpages move WITH their parent: a page carries the deeper-level pages
   /// that follow it, or sorting would silently reparent every subpage in the
-  /// section to whatever landed above it.
+  /// section to whatever landed above it. Dividers stay put, and the pages
+  /// between two of them are sorted among themselves.
   void sortSection(String sectionId, {required bool byTitle}) {
     final pages = pagesOf(sectionId);
     if (pages.length < 2) return;
@@ -8059,11 +8061,20 @@ class AppState extends ChangeNotifier
         groups.last.add(p);
       }
     }
-    groups.sort((a, b) => byTitle
-        ? a.first.title.toLowerCase().compareTo(b.first.title.toLowerCase())
-        : b.first.updatedAt.compareTo(a.first.updatedAt));
-    var seq = nowMs();
+    final parts = <List<List<TreeNode>>>[];
     for (final g in groups) {
+      if (parts.isEmpty || g.first.dividerLabel != null) parts.add([]);
+      parts.last.add(g);
+    }
+    for (final part in parts) {
+      final top = part.first.first;
+      part.sort((a, b) => byTitle
+          ? a.first.title.toLowerCase().compareTo(b.first.title.toLowerCase())
+          : b.first.updatedAt.compareTo(a.first.updatedAt));
+      _giveDivider(top, part.first.first);
+    }
+    var seq = nowMs();
+    for (final g in parts.expand((p) => p)) {
       for (final n in g) {
         n.position = 'a${(seq++).toString().padLeft(15, '0')}';
         _putNode(notebookId!, n);
@@ -12633,9 +12644,87 @@ class AppState extends ChangeNotifier
 
   /// Move [nb] to [index] in [orderedNotebooks].
   void moveNotebookTo(String nb, int index) {
-    final ids = [for (final n in orderedNotebooks) n.id]..remove(nb);
-    ids.insert(index.clamp(0, ids.length), nb);
-    _repo.setSetting(_nbOrderKey, ids);
+    final ids = [for (final n in orderedNotebooks) n.id];
+    final was = ids.indexOf(nb);
+    ids.remove(nb);
+    final at = index.clamp(0, ids.length);
+    final rows = notebookRows..remove(nb);
+    // Beside the notebook it was dropped on, on that side of any divider:
+    // just under the one above it when it came from above, and just over the
+    // one below it otherwise.
+    if (was < at || at == ids.length) {
+      rows.insert(at == 0 ? 0 : rows.indexOf(ids[at - 1]) + 1, nb);
+    } else {
+      rows.insert(rows.indexOf(ids[at]), nb);
+    }
+    _setNotebookRows(rows);
+  }
+
+  // Dividers between notebooks (issue #117). The order of the notebooks is
+  // this device's own, so what stands between them is too: a divider is an
+  // entry in that order, which [orderedNotebooks] passes over.
+  static const _rowDivider = 'divider:';
+
+  static bool isNotebookDivider(String row) => row.startsWith(_rowDivider);
+
+  /// What divider [row] says; empty for a plain line.
+  static String notebookDividerLabel(String row) =>
+      row.substring(row.indexOf(':', _rowDivider.length) + 1);
+
+  static String _notebookDivider(String id, String label) =>
+      '$_rowDivider$id:${label.trim()}';
+
+  /// The notebooks column from the top: notebook ids, with the dividers where
+  /// they stand among them.
+  List<String> get notebookRows {
+    final order = ((_repo.getSetting(_nbOrderKey) as List?) ?? const [])
+        .whereType<String>()
+        .toList();
+    final ids = [for (final n in orderedNotebooks) n.id];
+    final here = ids.toSet();
+    return [
+      for (final r in order)
+        if (isNotebookDivider(r) || here.remove(r)) r,
+      for (final id in ids)
+        if (here.contains(id)) id,
+    ];
+  }
+
+  void addNotebookDivider(String aboveNb) {
+    final rows = notebookRows;
+    final at = rows.indexOf(aboveNb);
+    if (at < 0) return;
+    _setNotebookRows(rows..insert(at, _notebookDivider(newId(), '')));
+  }
+
+  /// Give divider [row] a label, or none with an empty one.
+  void labelNotebookDivider(String row, String label) {
+    final rows = notebookRows;
+    final at = rows.indexOf(row);
+    if (at < 0) return;
+    final id = row.substring(
+        _rowDivider.length, row.indexOf(':', _rowDivider.length));
+    rows[at] = _notebookDivider(id, label);
+    _setNotebookRows(rows);
+  }
+
+  void removeNotebookDivider(String row) =>
+      _setNotebookRows(notebookRows..remove(row));
+
+  /// Drop [row], a notebook or a divider, on [target]: past it when it came
+  /// from above, before it otherwise.
+  void moveNotebookRow(String row, String target) {
+    final rows = notebookRows;
+    final from = rows.indexOf(row), to = rows.indexOf(target);
+    if (from < 0 || to < 0 || from == to) return;
+    rows
+      ..removeAt(from)
+      ..insert(to, row);
+    _setNotebookRows(rows);
+  }
+
+  void _setNotebookRows(List<String> rows) {
+    _repo.setSetting(_nbOrderKey, rows);
     // The navigator is drawn from a memo that only a new revision unsettles;
     // without this the order changed and nothing showed it until a click.
     navRevision++;
@@ -13505,7 +13594,7 @@ class AppState extends ChangeNotifier
         if (id == targetId) 'title': name,
         'position': 'a${(seq++).toString().padLeft(15, '0')}',
         'createdAt': null,
-      });
+      }, copy: true);
       if (copy == null) continue;
       _putNode(nb, copy);
       if (copy.kind != NodeKind.page) continue;
@@ -13535,7 +13624,8 @@ class AppState extends ChangeNotifier
 
   /// A sidebar node from the history's form of one (`MatNode.toJson`), or
   /// null for a kind this build doesn't know.
-  static TreeNode? _nodeFromHistory(Map<String, dynamic> j) {
+  static TreeNode? _nodeFromHistory(Map<String, dynamic> j,
+      {bool copy = false}) {
     final kind = nodeKindFromWire('${j['kind']}');
     final id = j['id'];
     if (kind == null || id is! String) return null;
@@ -13548,6 +13638,9 @@ class AppState extends ChangeNotifier
       color: j['color'] as String?,
       // Empty, not null: going back to a time before the icon takes it off.
       icon: j['icon'] as String? ?? '',
+      // Where the dividers are is not part of what is put back: the one above
+      // this page then may stand above another now. Null leaves it alone.
+      divider: copy ? j['divider'] as String? : null,
       level: (j['level'] as num?)?.toInt() ?? 0,
       createdAt: (j['createdAt'] as num?)?.toInt(),
     );
@@ -14292,10 +14385,95 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  // ── Dividers between pages (issue #117) ────────────────────────────────
+
+  /// Put a divider above page [id] saying [label] (empty: a plain line), or
+  /// take the one there off with null.
+  void setPageDivider(String id, String? label) {
+    final n = node(id);
+    if (n == null || n.kind != NodeKind.page || n.dividerLabel == label?.trim()) {
+      return;
+    }
+    final before = _placesAround(n, n.parentId);
+    n.divider = TreeNode.dividerOf(label);
+    _putNode(notebookId!, n);
+    _pushPlacesUndo(before);
+    bumpNodes();
+    notifyListeners();
+  }
+
+  /// Drag the divider above page [fromId] to above or below page [targetId],
+  /// in the same section. Below the last page there is nothing for it to
+  /// divide, so it stays where it was; and so it does where one already is.
+  void movePageDivider(String fromId, String targetId, {required bool after}) {
+    final from = node(fromId), target = node(targetId);
+    if (from?.dividerLabel == null || target?.parentId != from!.parentId) return;
+    // Above whichever top-level page starts there: a divider is not drawn
+    // inside a page's subpages, where folding would hide it.
+    final tops = [
+      for (final p in pagesOf(from.parentId!))
+        if (p.level == 0 || p.id == targetId) p
+    ];
+    var at = tops.indexWhere((p) => p.id == targetId);
+    if (at < 0) return;
+    if (after) at++;
+    while (at > 0 && at < tops.length && tops[at].level > 0) {
+      after ? at++ : at--;
+    }
+    if (at >= tops.length) return;
+    final before = _placesAround(from, from.parentId);
+    if (!_giveDivider(from, tops[at])) return;
+    _pushPlacesUndo(before);
+    bumpNodes();
+    notifyListeners();
+  }
+
+  /// Hand [from]'s divider to [to]. False when [to] has one of its own, which
+  /// is never written over.
+  bool _giveDivider(TreeNode from, TreeNode to) {
+    if (from.dividerLabel == null || to.dividerLabel != null || from == to) {
+      return false;
+    }
+    to.divider = from.divider;
+    from.divider = '';
+    _putNode(notebookId!, to);
+    _putNode(notebookId!, from);
+    return true;
+  }
+
+  /// Page [n] is about to leave its place, with its subpages when [withRun]:
+  /// the divider above it stays where it is, above the page that moves up.
+  /// With nothing left below it (or another divider right there) it goes along,
+  /// so a label somebody typed is never lost. Returns the page that took it.
+  TreeNode? _leaveDivider(TreeNode n, {bool withRun = true}) {
+    if (n.kind != NodeKind.page || n.dividerLabel == null) return null;
+    final siblings = pagesOf(n.parentId!);
+    var at = siblings.indexWhere((p) => p.id == n.id) + 1;
+    if (at == 0) return null;
+    while (withRun && at < siblings.length && siblings[at].level > n.level) {
+      at++;
+    }
+    if (at >= siblings.length) return null;
+    return _giveDivider(n, siblings[at]) ? siblings[at] : null;
+  }
+
+  /// Deleted page → the page its divider was left with, so bringing the page
+  /// back puts it under its divider again.
+  final Map<String, String> _dividerLeftWith = {};
+
+  void _takeDividerBack(String restored) {
+    final left = _dividerLeftWith.remove(restored);
+    final n = node(restored), holder = node(left);
+    if (n == null || holder == null || n.parentId != holder.parentId) return;
+    if (_giveDivider(holder, n)) bumpNodes();
+  }
+
   /// Subpage indent (ORG-6): level 0..2.
   void indentPage(String id, int delta) {
     final n = node(id);
     if (n == null || n.kind != NodeKind.page) return;
+    // A subpage folds away with its page, and must not take a divider with it.
+    if (delta > 0) _leaveDivider(n);
     n.level = (n.level + delta).clamp(0, 2);
     _putNode(notebookId!, n);
     bumpNodes();
@@ -14346,6 +14524,8 @@ class AppState extends ChangeNotifier
         movingGroup.first.id != targetId) {
       return;
     }
+    final before = _placesAround(moving, target.parentId);
+    _leaveDivider(movingGroup.first);
     groups.remove(movingGroup);
     final targetGroup =
         groups.where((g) => g.any((n) => n.id == targetId)).firstOrNull;
@@ -14353,8 +14533,11 @@ class AppState extends ChangeNotifier
         ? groups.length
         : groups.indexOf(targetGroup) + (after ? 1 : 0);
     groups.insert(at.clamp(0, groups.length), movingGroup);
+    // Just above the first page under a divider is still under the divider.
+    if (!after && targetGroup != null) {
+      _giveDivider(targetGroup.first, movingGroup.first);
+    }
 
-    final before = _placesAround(moving, target.parentId);
     // Re-parent in case the page came from another section.
     if (moving.parentId != target.parentId) {
       moving.parentId = target.parentId;
@@ -14391,6 +14574,7 @@ class AppState extends ChangeNotifier
     final n = node(id);
     if (n == null) return;
     final before = _placesAround(n, reparent ? into : n.parentId);
+    _leaveDivider(n, withRun: false);
     if (reparent) n.parentId = into;
     // A page that lands at the end of a section's list is a page of that
     // section, not a subpage of whatever used to be above it.
@@ -14427,6 +14611,12 @@ class AppState extends ChangeNotifier
     final tmp = n.position;
     n.position = other.position;
     other.position = tmp;
+    // A divider keeps its place, so the two trade that as well.
+    if (n.divider != other.divider) {
+      final d = n.divider ?? '';
+      n.divider = other.divider ?? '';
+      other.divider = d;
+    }
     _putNode(notebookId!, n);
     _putNode(notebookId!, other);
     _pushPlacesUndo(before);
@@ -14456,14 +14646,14 @@ class AppState extends ChangeNotifier
   static const _kPlaces = 'places';
 
   /// Where [moving] and everything of its kind beside it (in its list now,
-  /// and in [intoParent]'s) are: id, parent, position, level.
+  /// and in [intoParent]'s) are: id, parent, position, level, divider.
   List<List<Object?>> _placesAround(TreeNode moving, String? intoParent) => [
         for (final n in nodes)
           if (n.kind == moving.kind &&
               (n.id == moving.id ||
                   n.parentId == moving.parentId ||
                   n.parentId == intoParent))
-            [n.id, n.parentId, n.position, n.level]
+            [n.id, n.parentId, n.position, n.level, n.divider]
       ];
 
   /// Record a move as one step, from [before] to how those nodes are now.
@@ -14471,7 +14661,7 @@ class AppState extends ChangeNotifier
     final after = [
       for (final e in before)
         if (_byId(e[0] as String) case final n?)
-          [n.id, n.parentId, n.position, n.level]
+          [n.id, n.parentId, n.position, n.level, n.divider]
     ];
     _undo.add(jsonEncode({
       _kPlaces: {'nb': notebookId, 'before': before, 'after': after}
@@ -14498,7 +14688,8 @@ class AppState extends ChangeNotifier
       n
         ..parentId = e[1] as String?
         ..position = e[2] as String
-        ..level = (e[3] as num).toInt();
+        ..level = (e[3] as num).toInt()
+        ..divider = e[4] as String? ?? (n.divider == null ? null : '');
       _putNode(notebookId!, n);
     }
     reloadNodes();
@@ -14595,6 +14786,7 @@ class AppState extends ChangeNotifier
     // become "whichever device wrote last wins".
     _recordRestored(notebookId!, _repo.restoreNode(notebookId!, id));
     reloadNodes();
+    _takeDividerBack(id);
     notifyListeners();
   }
 
@@ -14765,6 +14957,7 @@ class AppState extends ChangeNotifier
     if (n == null || n.kind != NodeKind.page || s?.kind != NodeKind.section) {
       return;
     }
+    _leaveDivider(n, withRun: false);
     n
       ..parentId = sectionId
       ..level = 0
@@ -14781,6 +14974,7 @@ class AppState extends ChangeNotifier
     final n = node(pageId);
     final target = node(targetPageId);
     if (n == null || target == null || target.kind != NodeKind.page) return;
+    _leaveDivider(n, withRun: false);
     n
       ..parentId = target.parentId
       ..level = (target.level + 1).clamp(0, 2)
@@ -14848,6 +15042,10 @@ class AppState extends ChangeNotifier
     // Asked BEFORE the delete, because afterwards the node is out of the tree
     // and nothing left can say which section it belonged to.
     final neighbour = _pageToLandOnAfterDeleting(id);
+    if (node(id) case final going?) {
+      final kept = _leaveDivider(going, withRun: false);
+      if (kept != null) _dividerLeftWith[id] = kept.id;
+    }
     _repo.softDeleteNode(notebookId!, id, at: at);
     _recorderFor(notebookId!)?.nodeDeleted(id, at: at);
     reloadNodes();
