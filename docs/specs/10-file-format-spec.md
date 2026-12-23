@@ -163,7 +163,7 @@ spec's shapes, unchanged.
 | `ink.strokes` | `{pageId, blockId, del: [strokeId…], put: [{i, s}…], updatedAt, rect?}` — §3.5 |
 | `page.props` | `{pageId, props}` |
 | `blob.put` | `{hash, mime, size}` — announces bytes in `blobs/`, §3.6 |
-| `notebook.meta` | the `notebook_meta` keys that changed, as an object: `title`, and on a server notebook `colour` and `icon` too (as in the manifest, which a server does not carry) |
+| `notebook.meta` | the `notebook_meta` keys that changed, as an object: `title`, and on a server notebook `colour` and `icon` too (as in the manifest, which a server does not carry). There the server's own list holds the name: a changed `title` is only a sign to ask it, never taken over from the log |
 
 `rect`, where present, is `{x, y, w, h}`: the block's bounds after the edit, so a
 reader can update layout without decoding the content.

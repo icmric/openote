@@ -31,7 +31,11 @@ Future<void> showMoveToServerDialog(
             onProgress: onProgress)),
   );
   if (moved == true) {
-    m?.showToast(SnackBar(content: Text(l.serverMoved(title))));
+    final held = app.serverHeldFilePage(nb);
+    m?.showToast(SnackBar(
+        content: Text(held == null
+            ? l.serverMoved(title)
+            : l.serverFileHeld(held.isEmpty ? l.navUntitled : held))));
   }
 }
 
