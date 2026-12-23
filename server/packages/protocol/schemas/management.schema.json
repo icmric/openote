@@ -126,6 +126,16 @@
     "person": {
       "type": "object",
       "properties": {
+        "askUntil": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "id": {
           "$ref": "common.schema.json#/$defs/uuid"
         },

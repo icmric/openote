@@ -41,6 +41,9 @@ interface RequestRow {
 /** Whether this admin is new: made an admin in the last 7 days and not yet trusted. */
 export const isNew = (a: OrgActor, p: PersonRow): boolean => p.role === 'admin' && p.admin_since !== null && p.trusted !== 1 && a.env.clock.now() - p.admin_since < NEW_ADMIN_MS;
 
+/** When this admin stops asking, or null if they are not new. */
+export const newUntil = (p: PersonRow, at: number): number | null => (p.role === 'admin' && p.admin_since !== null && p.trusted !== 1 && at - p.admin_since < NEW_ADMIN_MS ? p.admin_since + NEW_ADMIN_MS : null);
+
 /** The admins who can approve: not new. When every admin is new, the oldest counts as established. */
 export function established(a: OrgActor): PersonRow[] {
   const all = a.env.sql.all<PersonRow>(Q.adminsActive);
@@ -56,7 +59,10 @@ export const mustAsk = (a: OrgActor, w: Who): boolean => isNew(a, w.person) && e
 const registry = new Map<string, R['handle']>();
 const keyOf = (r: { method: string; path: string }) => `${r.method} ${r.path}`;
 
-/** Marks a route as one of the big actions. Its handler is unchanged: it runs when the request is approved. */
+/**
+ * Marks a route as one of the big actions. Its handler is unchanged: it runs when the request is approved.
+ * `label` is a code (`notebook.delete`, `limits`, ...) that the app turns into words in the reader's language.
+ */
 export function gated(route: R, label: string, opts: { when?: (a: OrgActor, call: Call, params: Record<string, string>) => boolean; target?: (a: OrgActor, call: Call, params: Record<string, string>) => string } = {}): R {
   registry.set(keyOf(route), route.handle);
   return {

@@ -40,7 +40,7 @@ describe('a new admin asks before the big actions', () => {
     // The established admin sees it, with words for what it is.
     const list = await j(await admin.req('GET', '/api/v1/org/approvals'));
     expect(list.body.items).toHaveLength(1);
-    expect(list.body.items[0]).toMatchObject({ by: 'Newcomer', label: 'Lower a limit', mine: false });
+    expect(list.body.items[0]).toMatchObject({ by: 'Newcomer', label: 'limits', mine: false });
     expect(list.body.canApprove).toBe(true);
     // Asking again does not pile them up.
     s.clock.advance(1000);
@@ -62,7 +62,7 @@ describe('a new admin asks before the big actions', () => {
     expect(asked.status).toBe(202);
     expect(state(s, nb)).toBe('active');
     const list = await j(await admin.req('GET', '/api/v1/org/approvals'));
-    expect(list.body.items[0]).toMatchObject({ label: 'Delete a notebook', target: 'Year 9 Maths' });
+    expect(list.body.items[0]).toMatchObject({ label: 'notebook.delete', target: 'Year 9 Maths' });
   });
 
   it('declining does nothing, and the one who asked can take it back', async () => {

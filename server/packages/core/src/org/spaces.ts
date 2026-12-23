@@ -87,7 +87,7 @@ export function notebookCreate(a: OrgActor, call: Call): Response {
     if (roleIn(a, b.space!, w.person.id) !== 'lead') fail('forbidden', 'leads only');
     nb = sql.tx(() => createNotebook(a, b.id, b.title, b.kind, b.space!, null, w.person.id));
   }
-  a.audit(w.person, w.device.id, 'notebook.create', `notebook:${nb.id}`, { kind: nb.kind, space: nb.space_id });
+  a.audit(w.person, w.device.id, 'notebook.create', `notebook:${nb.id}`, { kind: nb.kind, space: nb.space_id, title: nb.title });
   return json({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level: 'manage', state: nb.state }, 201);
 }
 
@@ -119,7 +119,7 @@ export function notebookDelete(a: OrgActor, call: Call, id: string): Response {
     a.env.sql.run(Q.notebookSetState, 'deleted', now(a), now(a), id);
     touch(a, [id]);
   });
-  a.audit(w.person, w.device.id, 'notebook.delete', `notebook:${id}`);
+  a.audit(w.person, w.device.id, 'notebook.delete', `notebook:${id}`, { title: nb.title });
   return json({ id, state: 'deleted' });
 }
 
