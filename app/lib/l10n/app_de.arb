@@ -1805,6 +1805,7 @@
   "serverWhyMovedHere": "Dieses Notizbuch wurde aus einem Cloud-Ordner hierher verschoben. Dieses Gerät kann es hier lesen, und seine früheren Änderungen bleiben in diesem Ordner.",
   "serverWhyOtherId": "Dieses Gerät hat sich seit dem Beitritt verändert.",
   "serverWhyFull": "Das Speicherlimit auf dem Server ist erreicht. Änderungen bleiben hier.",
+  "serverFileHeld": "Eine Datei auf „{page}“ ist zu groß für den Platz auf dem Server. Sie bleibt auf diesem Gerät, alles andere wird synchronisiert.",
   "serverWhyNoAccess": "Du hast keinen Zugriff mehr auf dieses Notizbuch. Was auf diesem Gerät ist, bleibt hier.",
   "serverWhyMoved": "Der Server ist umgezogen. Tritt mit einem neuen Code erneut bei.",
   "serverWhyNoKey": "Der Anmeldeschlüssel fehlt auf diesem Gerät. Tritt mit einem Code erneut bei.",

@@ -1219,6 +1219,11 @@ shared file, `site/guides/guides.css`, and load nothing from another site.
 
 Writing follows §11.3, and a guide reads in under two minutes.
 
+**One file that does not fit on the server** (too big for it, or for the room
+left) turns the sync dot amber, and its tooltip names the page: *A file on
+“Waves” is too big for the space on the server. It stays on this device, and
+everything else syncs.* No dialog: nothing is lost and nothing stops.
+
 ### 7j-2. Signing in with Google or Microsoft *(added 22 December)*
 
 Where a server offers it (docs/server/22), the first step of **Join with a

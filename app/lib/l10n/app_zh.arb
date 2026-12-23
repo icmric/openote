@@ -1805,6 +1805,7 @@
   "serverWhyMovedHere": "此笔记本已从云文件夹移到这里。此设备可以在这里阅读它，而它之前的修改仍留在那个文件夹中。",
   "serverWhyOtherId": "此设备自加入以来已发生变化。",
   "serverWhyFull": "服务器存储空间已达上限。更改保存在本地。",
+  "serverFileHeld": "“{page}”上的一个文件超出了服务器的可用空间。该文件保留在本设备上，其他内容照常同步。",
   "serverWhyNoAccess": "你已无法访问此笔记本。此设备上的内容会保留。",
   "serverWhyMoved": "服务器已迁移。请用新代码重新加入。",
   "serverWhyNoKey": "此设备上缺少登录密钥。请用代码重新加入。",

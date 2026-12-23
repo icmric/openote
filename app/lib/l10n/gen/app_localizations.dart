@@ -10937,6 +10937,12 @@ abstract class L {
   /// **'The storage limit on the server is reached. Changes are kept here.'**
   String get serverWhyFull;
 
+  /// Sync dot tooltip: one file is too big for the server (or for the room left there), so it is only on this device; everything else syncs. {page} is the page it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'A file on “{page}” is too big for the space on the server. It stays on this device, and everything else syncs.'**
+  String serverFileHeld(String page);
+
   /// Reason: access to the notebook was taken away.
   ///
   /// In en, this message translates to:

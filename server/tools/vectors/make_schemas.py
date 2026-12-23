@@ -79,6 +79,8 @@ http={
  "join":obj({"request":c("uuid"),"state":{"enum":["pending","approved"]},"as":c("name"),"replaces":obj({"device":c("deviceId"),"label":c("name")})},["request","state"]),
  "joinState":obj({"state":{"enum":["pending","approved","declined","expired","withdrawn"]}}),
  "filesMissingRequest":obj({"ids":{"type":"array","maxItems":1000,"items":c("fileId")}}),
+ "filesLetGoRequest":obj({"ids":{"type":"array","maxItems":1000,"items":c("fileId")},"epoch":{"type":"string","maxLength":64},"pos":c("count")}),
+ "filesLetGo":obj({"letGo":{"type":"array","maxItems":1000,"items":c("fileId")}}),
  "filesMissing":obj({"missing":{"type":"array","maxItems":1000,"items":c("fileId")}}),
  "uploadStart":obj({"size":c("count"),"mime":{"type":"string","maxLength":255}}),
  "upload":obj({"upload":c("uuid"),"partSize":{"const":8388608}}),

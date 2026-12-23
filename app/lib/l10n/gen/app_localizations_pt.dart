@@ -7199,6 +7199,11 @@ class LPt extends L {
       'O limite de armazenamento do servidor foi atingido. As alterações ficam aqui.';
 
   @override
+  String serverFileHeld(String page) {
+    return 'Um arquivo em “$page” é grande demais para o espaço no servidor. Ele fica neste dispositivo e todo o resto sincroniza.';
+  }
+
+  @override
   String get serverWhyNoAccess =>
       'Já não tem acesso a este bloco de notas. O que está neste dispositivo fica aqui.';
 

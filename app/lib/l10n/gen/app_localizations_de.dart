@@ -7230,6 +7230,11 @@ class LDe extends L {
       'Das Speicherlimit auf dem Server ist erreicht. Änderungen bleiben hier.';
 
   @override
+  String serverFileHeld(String page) {
+    return 'Eine Datei auf „$page“ ist zu groß für den Platz auf dem Server. Sie bleibt auf diesem Gerät, alles andere wird synchronisiert.';
+  }
+
+  @override
   String get serverWhyNoAccess =>
       'Du hast keinen Zugriff mehr auf dieses Notizbuch. Was auf diesem Gerät ist, bleibt hier.';
 

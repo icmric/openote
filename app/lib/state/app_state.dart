@@ -1854,6 +1854,7 @@ class AppState extends ChangeNotifier
       },
       onChanged: () {
         if (_disposed) return;
+        _heldPageCache.remove(nb);
         _invalidateSyncStatus();
         notifyListeners();
       },
@@ -1929,6 +1930,31 @@ class AppState extends ChangeNotifier
   /// not hold yet (so its dot must not say synced).
   bool serverUnsent(String nb) =>
       isServerNotebook(nb) && (_serverBridgeFor(nb)?.unsentAtStop ?? false);
+
+  final Map<String, ({int at, String? page})> _heldPageCache = {};
+
+  /// The page of server notebook [nb] with a file the server would not take
+  /// (too big for it, or for the room left), or null. Everything else still
+  /// syncs. Null too once no page here uses the file.
+  String? serverHeldFilePage(String nb) {
+    if (!isServerNotebook(nb)) return null;
+    final held = _serverBridgeFor(nb)?.heldFiles ?? const <String>{};
+    if (held.isEmpty) return null;
+    // Asked for every row of the sidebar at every paint.
+    final kept = _heldPageCache[nb];
+    if (kept != null && nowMs() - kept.at < 5000) return kept.page;
+    final page = _repo.pageUsingBlob(nb, held)?.title;
+    _heldPageCache[nb] = (at: nowMs(), page: page);
+    return page;
+  }
+
+  /// Whether a page of [nb], in the recycle bin or not, uses a file that is
+  /// only on this device: the notebook may not leave it then.
+  bool _holdsOnlyCopy(String nb) {
+    final held = _serverBridgeFor(nb)?.heldFiles ?? const <String>{};
+    return held.isNotEmpty &&
+        _repo.pageUsingBlob(nb, held, orInBin: true) != null;
+  }
 
   /// Why sending (or the connection) stopped for server notebook [nb].
   ServerProblemKind? serverProblem(String nb) =>
@@ -4095,9 +4121,11 @@ class AppState extends ChangeNotifier
         // one cut short by the app closing).
         if (pending.isEmpty && r.containerBehind.isEmpty && !r.treeBehind) {
           _purgeWhatWaited(nb, r);
+          _syncLook(nb, r);
           continue;
         }
         total += await _syncPullLocked(nb, r, pending);
+        _syncLook(nb, r);
         // A pull is the moment the folder gains files. Said unconditionally
         // rather than only for `blob.put` ops: the bytes are not carried BY
         // the op, so a picture whose op folded on an earlier cycle may be
@@ -12100,7 +12128,9 @@ class AppState extends ChangeNotifier
         await settleBackgroundWork();
       }
       final bridge = _serverBridgeFor(id);
-      if (bridge == null || !await bridge.everythingSent()) {
+      if (bridge == null ||
+          !await bridge.everythingSent() ||
+          _holdsOnlyCopy(id)) {
         deleteWasUnsent = true;
         return false;
       }
@@ -12231,6 +12261,7 @@ class AppState extends ChangeNotifier
       // A manifest that will not take it leaves the local colour standing.
       store.writeManifest({...m, 'colour': token});
     }
+    _shareLook(nb, {'colour': token});
     notifyListeners();
   }
 
@@ -12252,8 +12283,68 @@ class AppState extends ChangeNotifier
     if (store != null && m.isNotEmpty) {
       store.writeManifest({...m, 'icon': token ?? ''});
     }
+    _shareLook(nb, {'icon': token ?? ''});
     navRevision++;
     notifyListeners();
+  }
+
+  /// **A server does not carry the manifest**, so on a server notebook its
+  /// colour and icon go in the log as well, beside its title
+  /// (`notebook.meta`). Someone who may only read keeps theirs on this device.
+  void _shareLook(String nb, Map<String, dynamic> look) {
+    if (!isServerNotebook(nb) || notebookIsReadOnly(nb)) return;
+    _recorderFor(nb)?.notebookMeta(look);
+    unawaited(pushFolderNow(nb));
+  }
+
+  static const _nbLookKey = 'nbLook:';
+
+  /// Bring server notebook [nb]'s colour and icon in line with its log.
+  ///
+  /// What the log says is taken over once, when it changes, so a reader's own
+  /// choice stays until somebody picks a new one. A notebook whose look was
+  /// picked before logs carried it (or before it moved to the server) has
+  /// none there yet: the device of someone who manages it writes it once.
+  void _syncLook(String nb, SyncRecorder r) {
+    if (!isServerNotebook(nb)) return;
+    final log = {
+      for (final k in const ['colour', 'icon'])
+        if (r.state.meta[k] case final String v when v.length <= 64) k: v
+    };
+    final was = _repo.getSetting('$_nbLookKey$nb');
+    final taken = was is Map ? was : const {};
+    final fresh = {
+      for (final e in log.entries)
+        if (taken[e.key] != e.value) e.key: e.value
+    };
+    if (fresh['colour'] case final c? when !_sectionColors.contains(c)) {
+      fresh.remove('colour'); // a newer build's colour: not guessed at
+    }
+    if (fresh.isNotEmpty) {
+      final store = _bareLog(nb);
+      final m = store?.readManifest() ?? const <String, dynamic>{};
+      if (store != null && m.isNotEmpty) store.writeManifest({...m, ...fresh});
+      if (fresh['colour'] case final c?) _repo.setSetting('$_nbColourKey$nb', c);
+      if (fresh['icon'] case final i?) _repo.setSetting('$_nbIconKey$nb', i);
+      _repo.setSetting('$_nbLookKey$nb', {...taken, ...fresh});
+      navRevision++;
+      notifyListeners();
+    }
+    if (serverLevel(nb) != 'manage' || notebookIsReadOnly(nb)) return;
+    final m = _bareLog(nb)?.readManifest() ?? const <String, dynamic>{};
+    final mine = {
+      if (!r.state.meta.containsKey('colour'))
+        if (m['colour'] ?? _repo.getSetting('$_nbColourKey$nb')
+            case final String c when _sectionColors.contains(c))
+          'colour': c,
+      if (!r.state.meta.containsKey('icon'))
+        if (m['icon'] ?? _repo.getSetting('$_nbIconKey$nb')
+            case final String i when i.isNotEmpty)
+          'icon': i,
+    };
+    if (mine.isEmpty) return;
+    r.notebookMeta(mine);
+    unawaited(_serverBridges[nb]?.push());
   }
 
   /// Icons beside the names in the sidebar. Off, a thin line of colour takes
@@ -12480,7 +12571,9 @@ class AppState extends ChangeNotifier
       if (hasUnsavedChanges || saveError != null) return RemoveRefusal.unsaved;
     }
     final bridge = _serverBridgeFor(id);
-    if (bridge == null || !await bridge.everythingSent()) {
+    if (bridge == null ||
+        !await bridge.everythingSent() ||
+        _holdsOnlyCopy(id)) {
       return RemoveRefusal.unsent;
     }
     if (id == notebookId) {

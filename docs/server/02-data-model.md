@@ -456,6 +456,11 @@ CREATE TABLE file (
   created_at      INTEGER NOT NULL
 );
 
+CREATE TABLE file_let_go (        -- replaced versions let go (spec 15 §9.4): the file's row, moved here;
+  id TEXT PRIMARY KEY,             -- kind, mime, size, uploaded_by and created_at as in `file`
+  let_go_at INTEGER NOT NULL       -- the bytes are removed 30 days after this
+);
+
 CREATE TABLE file_ref (           -- which logs refer to which files (from batch.refs)
   file_id         TEXT NOT NULL,
   log_id          TEXT NOT NULL,

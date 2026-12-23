@@ -4377,6 +4377,24 @@ class Repository {
           )
       };
 
+  /// A page that uses one of [hashes], or null. Pages in the recycle bin, or
+  /// under something that is, only with [orInBin].
+  TreeNode? pageUsingBlob(String notebookId, Set<String> hashes,
+      {bool orInBin = false}) {
+    final live = orInBin ? null : {for (final n in loadNodes(notebookId)) n.id};
+    for (final h in hashes) {
+      for (final r in _db(notebookId).select(
+          'SELECT DISTINCT page_id FROM blob_refs WHERE hash IN (?, ?)',
+          [h, 'sha256:$h'])) {
+        final id = r['page_id'] as String;
+        if (live != null && !live.contains(id)) continue;
+        final row = nodeRow(notebookId, id);
+        if (row != null) return row.node;
+      }
+    }
+    return null;
+  }
+
   /// A page as it is saved, undecoded, or null.
   String? pageJson(String notebookId, String pageId) => _db(notebookId)
       .select('SELECT json FROM page_mirror WHERE page_id=?', [pageId])

@@ -1805,6 +1805,7 @@
   "serverWhyMovedHere": "Questo blocco note è stato spostato qui da una cartella cloud. Questo dispositivo può leggerlo qui, e le sue modifiche precedenti restano in quella cartella.",
   "serverWhyOtherId": "Questo dispositivo è cambiato da quando si è unito.",
   "serverWhyFull": "Il limite di spazio sul server è stato raggiunto. Le modifiche restano qui.",
+  "serverFileHeld": "Un file in “{page}” è troppo grande per lo spazio sul server. Resta su questo dispositivo e tutto il resto si sincronizza.",
   "serverWhyNoAccess": "Non hai più accesso a questo blocco appunti. Quello che è su questo dispositivo resta qui.",
   "serverWhyMoved": "Il server si è spostato. Unisciti di nuovo con un nuovo codice.",
   "serverWhyNoKey": "Su questo dispositivo manca la chiave di accesso. Unisciti di nuovo con un codice.",

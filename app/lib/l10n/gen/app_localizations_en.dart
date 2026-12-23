@@ -7143,6 +7143,11 @@ class LEn extends L {
       'The storage limit on the server is reached. Changes are kept here.';
 
   @override
+  String serverFileHeld(String page) {
+    return 'A file on “$page” is too big for the space on the server. It stays on this device, and everything else syncs.';
+  }
+
+  @override
   String get serverWhyNoAccess =>
       'You no longer have access to this notebook. What is on this device stays here.';
 

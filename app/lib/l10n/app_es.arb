@@ -1805,6 +1805,7 @@
   "serverWhyMovedHere": "Este cuaderno se trasladó aquí desde una carpeta en la nube. Este dispositivo puede leerlo aquí, y sus cambios anteriores siguen en esa carpeta.",
   "serverWhyOtherId": "Este dispositivo ha cambiado desde que se unió.",
   "serverWhyFull": "Se alcanzó el límite de almacenamiento del servidor. Los cambios se guardan aquí.",
+  "serverFileHeld": "Un archivo de «{page}» es demasiado grande para el espacio del servidor. Se queda en este dispositivo y todo lo demás se sincroniza.",
   "serverWhyNoAccess": "Ya no tienes acceso a este cuaderno. Lo que hay en este dispositivo se queda aquí.",
   "serverWhyMoved": "El servidor se ha trasladado. Vuelve a unirte con un código nuevo.",
   "serverWhyNoKey": "Falta la clave de acceso en este dispositivo. Vuelve a unirte con un código.",
