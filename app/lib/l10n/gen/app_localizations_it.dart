@@ -744,9 +744,6 @@ class LIt extends L {
   String get navRecentTip => 'Pagine recenti e preferiti';
 
   @override
-  String get navInPageContent => 'Nelle pagine';
-
-  @override
   String get navLinkCopied => 'Collegamento copiato.';
 
   @override
@@ -3827,9 +3824,6 @@ class LIt extends L {
 
   @override
   String get navNotebooksHeader => 'Quaderni';
-
-  @override
-  String get navNotebookDetails => 'Sincronizzazione e archiviazione';
 
   @override
   String navFoldNotebook(String name) {
@@ -8772,4 +8766,85 @@ class LIt extends L {
 
   @override
   String get cfDifferentToken => 'Usa un altro token';
+
+  @override
+  String get navIconAndColour => 'Icona e colore';
+
+  @override
+  String get settingsSidebarIcons => 'Icone nella barra laterale';
+
+  @override
+  String get iconOwn => 'Icona abituale';
+
+  @override
+  String get iconEmoji => 'Emoji';
+
+  @override
+  String get iconNoColour => 'Nessun colore';
+
+  @override
+  String get iconBook => 'Libro';
+
+  @override
+  String get iconSchool => 'Scuola';
+
+  @override
+  String get iconScience => 'Scienza';
+
+  @override
+  String get iconBiology => 'Biologia';
+
+  @override
+  String get iconMaths => 'Matematica';
+
+  @override
+  String get iconFunction => 'Somma';
+
+  @override
+  String get iconCode => 'Codice';
+
+  @override
+  String get iconGlobe => 'Globo';
+
+  @override
+  String get iconLaw => 'Diritto';
+
+  @override
+  String get iconArt => 'Arte';
+
+  @override
+  String get iconMusic => 'Musica';
+
+  @override
+  String get iconFilm => 'Film';
+
+  @override
+  String get iconSport => 'Sport';
+
+  @override
+  String get iconFood => 'Cibo';
+
+  @override
+  String get iconTravel => 'Viaggi';
+
+  @override
+  String get iconWork => 'Lavoro';
+
+  @override
+  String get iconHome => 'Casa';
+
+  @override
+  String get iconMoney => 'Denaro';
+
+  @override
+  String get iconHeart => 'Cuore';
+
+  @override
+  String get iconNature => 'Natura';
+
+  @override
+  String get iconIdea => 'Idea';
+
+  @override
+  String get iconStar => 'Stella';
 }

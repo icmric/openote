@@ -478,6 +478,7 @@ Future<NodeMoveOutcome> _moveNodeOnce(
               title: isTop ? (titleAs ?? n.title) : n.title,
               position: isTop ? position : n.position,
               color: n.color,
+              icon: n.icon,
               level: n.level,
               createdAt: n.createdAt,
             ));

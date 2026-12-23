@@ -996,10 +996,6 @@
   "@navRecentTip": {
     "description": "Tooltip on the Recent button in the collapsed navigator."
   },
-  "navInPageContent": "Inside pages",
-  "@navInPageContent": {
-    "description": "Heading over search results found in the words ON pages, as opposed to in page titles."
-  },
   "navLinkCopied": "Link copied.",
   "@navLinkCopied": {
     "description": "Confirmation after copying a link to a page."
@@ -5158,10 +5154,6 @@
   "navNotebooksHeader": "Notebooks",
   "@navNotebooksHeader": {
     "description": "Heading over the tree of notebooks and their sections in the navigator."
-  },
-  "navNotebookDetails": "Sync and storage",
-  "@navNotebookDetails": {
-    "description": "Item in a notebook's menu in the navigator: opens that notebook in the notebook manager."
   },
   "navFoldNotebook": "Collapse {name}",
   "@navFoldNotebook": {
@@ -11238,5 +11230,59 @@
   "cfSameTokenNote": "This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.",
   "@cfSameTokenNote": {"description": "Note when making a second server: the API token reaches every server on the account."},
   "cfDifferentToken": "Use a different token",
-  "@cfDifferentToken": {"description": "Quiet button: go back and paste another API token for the new server."}
+  "@cfDifferentToken": {"description": "Quiet button: go back and paste another API token for the new server."},
+  "navIconAndColour": "Icon and colour",
+  "@navIconAndColour": {"description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."},
+  "settingsSidebarIcons": "Sidebar icons",
+  "@settingsSidebarIcons": {"description": "Settings switch: show icons beside the names in the sidebar."},
+  "iconOwn": "Usual icon",
+  "@iconOwn": {"description": "Read aloud for the button that goes back to the icon the item had before one was picked."},
+  "iconEmoji": "Emoji",
+  "@iconEmoji": {"description": "Read aloud for the plus button, and the hint in the field: use an emoji as the icon."},
+  "iconNoColour": "No colour",
+  "@iconNoColour": {"description": "Read aloud for the button that takes a page's colour off."},
+  "iconBook": "Book",
+  "@iconBook": {"description": "Read aloud for an icon in the icon panel."},
+  "iconSchool": "School",
+  "@iconSchool": {"description": "Read aloud for an icon in the icon panel."},
+  "iconScience": "Science",
+  "@iconScience": {"description": "Read aloud for an icon in the icon panel."},
+  "iconBiology": "Biology",
+  "@iconBiology": {"description": "Read aloud for an icon in the icon panel."},
+  "iconMaths": "Maths",
+  "@iconMaths": {"description": "Read aloud for an icon in the icon panel."},
+  "iconFunction": "Sum",
+  "@iconFunction": {"description": "Read aloud for an icon in the icon panel."},
+  "iconCode": "Code",
+  "@iconCode": {"description": "Read aloud for an icon in the icon panel."},
+  "iconGlobe": "Globe",
+  "@iconGlobe": {"description": "Read aloud for an icon in the icon panel."},
+  "iconLaw": "Law",
+  "@iconLaw": {"description": "Read aloud for an icon in the icon panel."},
+  "iconArt": "Art",
+  "@iconArt": {"description": "Read aloud for an icon in the icon panel."},
+  "iconMusic": "Music",
+  "@iconMusic": {"description": "Read aloud for an icon in the icon panel."},
+  "iconFilm": "Film",
+  "@iconFilm": {"description": "Read aloud for an icon in the icon panel."},
+  "iconSport": "Sport",
+  "@iconSport": {"description": "Read aloud for an icon in the icon panel."},
+  "iconFood": "Food",
+  "@iconFood": {"description": "Read aloud for an icon in the icon panel."},
+  "iconTravel": "Travel",
+  "@iconTravel": {"description": "Read aloud for an icon in the icon panel."},
+  "iconWork": "Work",
+  "@iconWork": {"description": "Read aloud for an icon in the icon panel."},
+  "iconHome": "Home",
+  "@iconHome": {"description": "Read aloud for an icon in the icon panel."},
+  "iconMoney": "Money",
+  "@iconMoney": {"description": "Read aloud for an icon in the icon panel."},
+  "iconHeart": "Heart",
+  "@iconHeart": {"description": "Read aloud for an icon in the icon panel."},
+  "iconNature": "Nature",
+  "@iconNature": {"description": "Read aloud for an icon in the icon panel."},
+  "iconIdea": "Idea",
+  "@iconIdea": {"description": "Read aloud for an icon in the icon panel."},
+  "iconStar": "Star",
+  "@iconStar": {"description": "Read aloud for an icon in the icon panel."}
 }

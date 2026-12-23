@@ -611,6 +611,7 @@ class SyncRecorder {
           'title': n.title,
           'position': n.position,
           'color': n.color,
+          if (n.icon != null) 'icon': n.icon,
           'level': n.level,
           'createdAt': n.createdAt,
           'updatedAt': n.updatedAt,

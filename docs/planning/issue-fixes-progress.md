@@ -356,3 +356,15 @@ Not sync. Commit `8cb6bc7` (already in v1.0.4): the bulk save of a page that is 
 # #109 `.one` import dedupe (done, owner decision 5 Dec)
 
 Boxes byte-for-byte identical and at the exact same position are one bug: the first is kept, the rest dropped (`drop_identical_boxes` in `onenote.rs`). The same content at a different position is kept. The old 20-character floor is gone because position now guards short labels. Boxes with no content are never compared. Not measured on the real notebook (the owner can no longer test from the laptop); covered by `identical_boxes_dedupe_only_at_the_same_position`, and `cargo test onenote` passes (70).
+
+# #117 sidebar wishlist: icons, colours, wider search, Manage (branch `claude/sidebar-icons-search`)
+
+**Built (owner approved the design 23 Dec).** Icon and colour for notebooks, sections and pages; a *Sidebar icons* switch; search over every shown notebook, including tags, equations, code and file names; *Manage* in the notebook menu. Style guide §7b-4.
+
+**Format.** `node.upsert` and the manifest gain an optional `icon`, and `nodes` a nullable `icon` column. Not a format bump: a notebook where nobody picks an icon writes exactly the bytes it did before. An older build ignores the key, and an op without it leaves the icon as it was, so a rename on an older build does not drop it.
+
+**Search.** The old one matched the page's stored JSON, so it could find words nobody wrote. The new one takes the words out first, off the main isolate, and keeps them per page until the page changes.
+
+**Not built.** Dividers, file links, the tray, and pages that are Word files (waits for the Word editing branch).
+
+**Known limit.** A notebook's own colour and icon live in its manifest, which a server does not carry, so they stay on the device when the notebook syncs through a server. Sections and pages do sync theirs.

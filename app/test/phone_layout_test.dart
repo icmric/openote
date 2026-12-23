@@ -300,9 +300,13 @@ void main() {
     // Search or jump to…
     await t.enterText(find.descendant(of: nav, matching: find.byType(TextField)),
         'quantum');
-    await t.pumpAndSettle();
-    expect(find.descendant(of: nav, matching: find.text('Quantum notes')),
-        findsOneWidget);
+    await t.pump(); // the results, which wait 150 ms before searching
+    await t.pump(const Duration(milliseconds: 200));
+    final hit = find.descendant(
+        of: nav,
+        matching: find.textContaining('Quantum notes', findRichText: true));
+    await pumpUntil(t, () => hit.evaluate().isNotEmpty, what: 'the page found');
+    expect(hit, findsOneWidget);
     await t.enterText(find.descendant(of: nav, matching: find.byType(TextField)), '');
     await t.pumpAndSettle();
 

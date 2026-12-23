@@ -12,6 +12,7 @@ const bytes = (n: number, seed = 1) => {
   return b;
 };
 const enc = new TextEncoder();
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 async function make() {
   const c = await aClass();
@@ -20,7 +21,7 @@ async function make() {
   const push = await sam.push(part, enc.encode('{"t":"op","n":1}\n{"t":"op","n":2}\n'), { firstSeq: 1, lastSeq: 2, ref: 1 });
   expect(push.status).toBe(200);
   const file = bytes(700_000, 3);
-  expect((await sam.putFile(part, sha(file), file)).status).toBe(201);
+  expect((await sam.putFile(part, sha(file), file, { mime: DOCX })).status).toBe(201);
   return { ...c, sam, part, file };
 }
 
@@ -67,6 +68,7 @@ describe('organisation archive', () => {
     expect(got.batches.length).toBe(1);
     const back = await sam2.getFile(part, sha(file));
     expect(back.status).toBe(200);
+    expect(back.headers.get('Content-Type')).toBe(DOCX);
     expect(sha(new Uint8Array(await back.arrayBuffer()))).toBe(sha(file));
     // The server it came from is not changed by being archived.
     expect((await notebooks(sam)).length).toBe(mine.length);

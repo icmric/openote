@@ -105,6 +105,9 @@ Operations are **never deleted or rewritten**, and the log is not compacted.
 directory", so sharing a subset of sections can later be a new scope value
 instead of a new directory layout.
 
+Optional and cosmetic: `colour` (a section colour token) and `icon` (as in
+`node.upsert`, §3.3).
+
 `devices` is **informational**: a log file's existence is the real registry, and
 `label` is optional. A reader MUST tolerate a manifest it cannot parse, because
 every field in it is either recoverable from the logs or cosmetic.
@@ -150,7 +153,7 @@ spec's shapes, unchanged.
 
 | `op` | `d` |
 |---|---|
-| `node.upsert` | `{id, kind, parentId, title, position, color, level, createdAt, updatedAt}` — the whole node. `kind` is `section_group`, `section` or `page` |
+| `node.upsert` | `{id, kind, parentId, title, position, color, level, createdAt, updatedAt, icon?}` — the whole node. `kind` is `section_group`, `section` or `page`. `icon` is absent when none was ever picked, `""` when one was taken off, a built-in name (`school`), or `e:` and an emoji. A reader that does not know the name draws the usual icon and keeps the value |
 | `node.delete` | `{id, deletedAt}` — soft delete, to the recycle bin |
 | `node.restore` | `{id}` |
 | `node.purge` | `{id}` — permanent |
@@ -271,7 +274,8 @@ CREATE TABLE nodes (
   parent_id  TEXT REFERENCES nodes(id) ON DELETE CASCADE,  -- NULL = root
   title      TEXT NOT NULL DEFAULT '',
   position   TEXT NOT NULL,        -- fractional index; sorts lexicographically
-  color      TEXT,                 -- section tab colour token, optional
+  color      TEXT,                 -- colour token, optional
+  icon       TEXT,                 -- icon (§3.3), optional; added in place when missing
   level      INTEGER NOT NULL DEFAULT 0,  -- pages: subpage indent 0..2
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
