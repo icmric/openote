@@ -8802,4 +8802,7 @@ class LFr extends L {
 
   @override
   String get cfDifferentToken => 'Utiliser un autre jeton';
+
+  @override
+  String get serverMoveChoose => 'Choisis sur quel serveur le mettre.';
 }

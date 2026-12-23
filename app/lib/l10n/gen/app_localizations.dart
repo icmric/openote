@@ -13444,6 +13444,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Use a different token'**
   String get cfDifferentToken;
+
+  /// Move to my server: shown above the list when this person has more than one Just me server.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which server to put it on.'**
+  String get serverMoveChoose;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

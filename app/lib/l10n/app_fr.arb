@@ -2222,5 +2222,6 @@
   "cfAddressName": "Nom de l’adresse",
   "cfAddressIs": "Son adresse sera {address}",
   "cfSameTokenNote": "Ce jeton peut modifier tous les serveurs de ce compte : les personnes qui en gèrent un pourraient modifier les autres. Si d’autres personnes géreront le nouveau serveur, utilise un autre jeton.",
-  "cfDifferentToken": "Utiliser un autre jeton"
+  "cfDifferentToken": "Utiliser un autre jeton",
+  "serverMoveChoose": "Choisis sur quel serveur le mettre."
 }

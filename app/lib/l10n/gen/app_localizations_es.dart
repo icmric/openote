@@ -8763,4 +8763,7 @@ class LEs extends L {
 
   @override
   String get cfDifferentToken => 'Usar otro token';
+
+  @override
+  String get serverMoveChoose => 'Elige en qué servidor ponerlo.';
 }

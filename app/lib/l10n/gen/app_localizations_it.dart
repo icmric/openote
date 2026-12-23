@@ -8772,4 +8772,7 @@ class LIt extends L {
 
   @override
   String get cfDifferentToken => 'Usa un altro token';
+
+  @override
+  String get serverMoveChoose => 'Scegli su quale server metterlo.';
 }

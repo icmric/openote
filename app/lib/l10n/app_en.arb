@@ -11238,5 +11238,7 @@
   "cfSameTokenNote": "This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.",
   "@cfSameTokenNote": {"description": "Note when making a second server: the API token reaches every server on the account."},
   "cfDifferentToken": "Use a different token",
-  "@cfDifferentToken": {"description": "Quiet button: go back and paste another API token for the new server."}
+  "@cfDifferentToken": {"description": "Quiet button: go back and paste another API token for the new server."},
+  "serverMoveChoose": "Choose which server to put it on.",
+  "@serverMoveChoose": {"description": "Move to my server: shown above the list when this person has more than one Just me server."}
 }

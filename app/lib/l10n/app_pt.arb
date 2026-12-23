@@ -2222,5 +2222,6 @@
   "cfAddressName": "Nome do endereço",
   "cfAddressIs": "O endereço será {address}",
   "cfSameTokenNote": "Este token pode alterar todos os servidores desta conta, por isso quem gere um poderia alterar os outros. Se outras pessoas vão gerir o servidor novo, usa outro token.",
-  "cfDifferentToken": "Usar outro token"
+  "cfDifferentToken": "Usar outro token",
+  "serverMoveChoose": "Escolhe em que servidor o colocar."
 }

@@ -8682,4 +8682,7 @@ class LEn extends L {
 
   @override
   String get cfDifferentToken => 'Use a different token';
+
+  @override
+  String get serverMoveChoose => 'Choose which server to put it on.';
 }

@@ -8754,4 +8754,7 @@ class LPt extends L {
 
   @override
   String get cfDifferentToken => 'Usar outro token';
+
+  @override
+  String get serverMoveChoose => 'Escolhe em que servidor o colocar.';
 }

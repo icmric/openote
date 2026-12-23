@@ -2222,5 +2222,6 @@
   "cfAddressName": "地址名称",
   "cfAddressIs": "其地址将是 {address}",
   "cfSameTokenNote": "此令牌可以更改此账户上的每台服务器，因此管理其中一台的人也可能更改其他服务器。如果新服务器由其他人管理，请使用另一个令牌。",
-  "cfDifferentToken": "使用另一个令牌"
+  "cfDifferentToken": "使用另一个令牌",
+  "serverMoveChoose": "选择要放到哪台服务器上。"
 }

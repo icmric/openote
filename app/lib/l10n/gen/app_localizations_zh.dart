@@ -8298,4 +8298,7 @@ class LZh extends L {
 
   @override
   String get cfDifferentToken => '使用另一个令牌';
+
+  @override
+  String get serverMoveChoose => '选择要放到哪台服务器上。';
 }

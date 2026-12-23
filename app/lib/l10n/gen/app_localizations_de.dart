@@ -8787,4 +8787,7 @@ class LDe extends L {
 
   @override
   String get cfDifferentToken => 'Anderes Token verwenden';
+
+  @override
+  String get serverMoveChoose => 'Wähle den Server, auf den es kommt.';
 }
