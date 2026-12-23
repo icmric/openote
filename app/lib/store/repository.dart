@@ -1567,9 +1567,15 @@ class Repository {
     final ref = NotebookRef(id: id, file: local, title: title, logDir: logDir);
     notebooks.add(ref);
     _open[id] = openOnote(local, notebookId: id, title: title);
+    _settings['$ownLogUnreadKey$id'] = true;
     await _saveNow();
     return ref;
   }
+
+  /// Set by [adoptLogDirectory]: the new container is empty, and the log
+  /// directory may already hold a log this device wrote. Cleared once a pull
+  /// has written everything in.
+  static const ownLogUnreadKey = 'ownLogUnread:';
 
   /// The page mirror's raw JSON, for tests that assert on what is actually
   /// stored rather than on what is read back.

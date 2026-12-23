@@ -11015,12 +11015,6 @@ abstract class L {
   /// **'The notebook wasn’t moved, and nothing changed on this device.'**
   String get serverMoveFailed;
 
-  /// Why a move failed: this device's own history of the notebook has a gap.
-  ///
-  /// In en, this message translates to:
-  /// **'This device’s history of the notebook has a gap, so it can’t be moved.'**
-  String get serverErrNotWhole;
-
   /// Button in Notebook details: share this notebook with other people.
   ///
   /// In en, this message translates to:

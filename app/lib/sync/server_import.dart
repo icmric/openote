@@ -72,7 +72,14 @@ class ImportAccountLink implements ImportLink {
 }
 
 /// What the import left on the server, for `server.json`.
-typedef ImportResult = ({String epoch, int lastPos, int sent});
+/// [held]: the files too big for this server, as `ServerNotebookState.held`
+/// keeps them. They stay on this device; everything else went.
+typedef ImportResult = ({
+  String epoch,
+  int lastPos,
+  int sent,
+  Map<String, String> held
+});
 
 /// The most copies of one device's log a server takes (spec 15 §2.1).
 const _maxCopies = 999;
@@ -93,9 +100,13 @@ class ServerImport {
   /// This device's id: its own log goes up live.
   final String self;
 
-  /// Read everything, then send it. Throws [ServerProblem]: `not_whole` when
-  /// this device's own log has a hole or two versions of a seq (it cannot be
-  /// a live log), and the server's own codes otherwise.
+  /// Read everything, then send it. Throws [ServerProblem] with the server's
+  /// own codes.
+  ///
+  /// **This device's own log goes up live when it is whole.** One with holes
+  /// (every log an app before 1.0.4 wrote has some) goes up as imported,
+  /// where holes are allowed, and this device then carries it on from its
+  /// last seq like any log it wrote before a move (spec 15 §11).
   Future<ImportResult> run(
       {void Function(int done, int all)? onProgress}) async {
     final plan = await planLogs();
@@ -109,14 +120,24 @@ class ServerImport {
       ...picturesIn(plan.own),
       for (final l in plan.copies.values) ...picturesIn(l),
     };
+    // A full server still refuses the move: room can be made first. A file
+    // over its largest size never fits, so the rest goes without it.
+    final held = <String, String>{};
     await sendPictures(store, notebook,
         missing: link.missing,
         putFile: link.putFile,
         mimes: mimes,
-        known: <String>{});
+        known: <String>{},
+        held: held,
+        holdWhenFull: false);
     var ref = 0;
     Future<void> send(String log, List<Op> ops, bool imported) async {
       var rest = ops;
+      // The range a batch covers starts where the last one ended, holes and
+      // all: the server lets a device carry on its log only when the ranges
+      // meet. A numbered copy is nobody's to carry on.
+      final carried = imported && !log.contains(' (');
+      var next = 1;
       while (rest.isNotEmpty) {
         final group = groupOps(rest);
         rest = rest.sublist(group.length);
@@ -130,7 +151,7 @@ class ServerImport {
               't': 'push',
               'ref': ++ref,
               'log': log,
-              'firstSeq': group.first.seq,
+              'firstSeq': carried ? next : group.first.seq,
               'lastSeq': group.last.seq,
               'codec': b.codec,
               'digest': b.digest,
@@ -143,12 +164,14 @@ class ServerImport {
         if (a['t'] != 'ack') {
           throw ServerProblem(a['error'] as String? ?? 'bad_answer');
         }
+        next = group.last.seq + 1;
         done += group.length;
         onProgress?.call(done, all);
       }
     }
 
-    await send(self, plan.own, false);
+    final whole = plan.own.isEmpty || plan.own.last.seq == plan.own.length;
+    await send(self, plan.own, !whole);
     for (final e in plan.copies.entries) {
       await send(e.key, e.value, true);
     }
@@ -157,11 +180,13 @@ class ServerImport {
       epoch: closed.epoch,
       lastPos: closed.lastPos,
       sent: plan.own.isEmpty ? 0 : plan.own.last.seq,
+      held: held,
     );
   }
 
-  /// This device's own log, whole and in order, and every other log by the
-  /// id it goes up under, each in seq order with no seq twice.
+  /// This device's own log, and every other log by the id it goes up under,
+  /// each in seq order with no seq twice. A second version of a seq in this
+  /// device's log is one of the others, as a numbered copy.
   Future<({List<Op> own, Map<String, List<Op>> copies})> planLogs() async {
     final (:devices, :strays) = store.logNames();
     // Each device's ops: those in its own log file first, then the rest.
@@ -176,20 +201,14 @@ class ServerImport {
     }
 
     final own = _layers(main[self] ?? const [], const []);
-    if (own.length > 1) throw ServerProblem('not_whole');
     final ownOps = own.isEmpty ? <Op>[] : own.first;
-    for (var i = 0; i < ownOps.length; i++) {
-      if (ownOps[i].seq != i + 1) throw ServerProblem('not_whole');
-    }
 
     final copies = <String, List<Op>>{};
     final names = {...main.keys, ...extra.keys}.toList()..sort();
     for (final d in names) {
       // The device's own file is its log; a second version of a seq, and
       // anything only a copy has, become numbered copies after it.
-      final home = d == self
-          ? <List<Op>>[ownOps]
-          : _layers(main[d] ?? const [], const []);
+      final home = d == self ? own : _layers(main[d] ?? const [], const []);
       final seen = [for (final l in home) ...l];
       final more = _layers(extra[d] ?? const [], seen);
       final logs = [

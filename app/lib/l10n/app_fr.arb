@@ -1818,7 +1818,6 @@
   "serverMoveConfirm": "Déplacer",
   "serverMoved": "« {name} » a été déplacé vers votre serveur",
   "serverMoveFailed": "Le bloc-notes n’a pas été déplacé, et rien n’a changé sur cet appareil.",
-  "serverErrNotWhole": "L’historique du bloc-notes sur cet appareil a un trou, il ne peut donc pas être déplacé.",
   "shareButton": "Partager",
   "shareTitle": "Partager « {name} »",
   "shareWithCode": "Partager avec un code",

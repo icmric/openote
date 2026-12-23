@@ -7270,10 +7270,6 @@ class LIt extends L {
       'Il blocco note non è stato spostato e su questo dispositivo non è cambiato nulla.';
 
   @override
-  String get serverErrNotWhole =>
-      'La cronologia del blocco note su questo dispositivo ha un vuoto, quindi non si può spostare.';
-
-  @override
   String get shareButton => 'Condividi';
 
   @override

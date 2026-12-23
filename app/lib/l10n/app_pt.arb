@@ -1818,7 +1818,6 @@
   "serverMoveConfirm": "Mover",
   "serverMoved": "“{name}” foi movido para o seu servidor",
   "serverMoveFailed": "O bloco de notas não foi movido e nada mudou neste dispositivo.",
-  "serverErrNotWhole": "O histórico do bloco de notas neste dispositivo tem uma falha, por isso não pode ser movido.",
   "shareButton": "Partilhar",
   "shareTitle": "Partilhar “{name}”",
   "shareWithCode": "Partilhar com um código",

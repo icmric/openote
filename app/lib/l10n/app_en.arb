@@ -9445,10 +9445,6 @@
   "@serverMoveFailed": {
     "description": "Shown when a move failed; the reason follows."
   },
-  "serverErrNotWhole": "This device’s history of the notebook has a gap, so it can’t be moved.",
-  "@serverErrNotWhole": {
-    "description": "Why a move failed: this device's own history of the notebook has a gap."
-  },
   "shareButton": "Share",
   "@shareButton": {
     "description": "Button in Notebook details: share this notebook with other people."

@@ -1818,7 +1818,6 @@
   "serverMoveConfirm": "Sposta",
   "serverMoved": "“{name}” è stato spostato sul tuo server",
   "serverMoveFailed": "Il blocco note non è stato spostato e su questo dispositivo non è cambiato nulla.",
-  "serverErrNotWhole": "La cronologia del blocco note su questo dispositivo ha un vuoto, quindi non si può spostare.",
   "shareButton": "Condividi",
   "shareTitle": "Condividi “{name}”",
   "shareWithCode": "Condividi con un codice",

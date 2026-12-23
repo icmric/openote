@@ -192,6 +192,7 @@ class SyncRecorder {
     int? Function()? seqOf,
     void Function(int seq)? rememberSeq,
     bool materialiseBlobs = true,
+    bool seedTitle = true,
   }) {
     final store = OpLogStore.forNotebook(notebookPath, logDir: logDir);
     store.ensureInitialised(
@@ -247,6 +248,7 @@ class SyncRecorder {
       },
       materialiseBlobs: materialiseBlobs,
     ).._noteBehindAtOpen(behind);
+    if (!seedTitle) return recorder;
     // Seed the title so a notebook that has never been renamed still carries
     // one in the log. `notebookMeta` diffs, so this writes once and is a no-op
     // on every subsequent open.
