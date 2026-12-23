@@ -377,9 +377,11 @@ void main() {
     server.sendEvery = 100;
     store().appendLines(_me, [_line(_me, 1)]);
     final b = make();
+    // Timed from before the first push: on a slow machine this test can notice
+    // that push late, when part of the half second has already gone.
+    final sw = Stopwatch()..start();
     await b.pull();
     await _until(() => server.lastSeq == 1);
-    final sw = Stopwatch()..start();
     store().appendLines(_me, [_line(_me, 2)]);
     await b.push();
     await _until(() => server.lastSeq == 2);
