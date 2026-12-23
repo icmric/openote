@@ -73,9 +73,20 @@ extension FlowchartOps on AppState {
       'from': FlowEnd(id: from.id, side: side, at: Offset.zero).toJson(),
       'to': FlowEnd(id: to.id, at: Offset.zero).toJson(),
       'text': '',
+      if (_routeHere(from.id) case final r?) 'route': r,
     });
     framedArrow(c, flow.pathOf(c));
     return addBlock(c, recordUndo: false, exact: true);
+  }
+
+  /// How the newest arrow runs, one on [shapeId] if there is one: somebody who
+  /// made that one curved is drawing a curved chart, and should say so once.
+  /// Null for the ordinary way.
+  Object? _routeHere(String shapeId) {
+    final arrows = blocks.where((b) => b.type == BlockType.connector);
+    final like = arrows.where((c) => flowTouches(c, shapeId)).lastOrNull ??
+        arrows.lastOrNull;
+    return like?.content['route'];
   }
 
   /// [r] kept on the page, by the rule every box is kept there by.

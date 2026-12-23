@@ -328,6 +328,23 @@ void main() {
     expect(app.connectFlow(a, FlowSide.right, a), isNull);
   });
 
+  test('a new shape is a plain Step, and a new arrow runs like the last one',
+      () {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final a = shape(400, 200, 'A', 'start')..content['color'] = 'fern';
+    final b = app.addFlowShape(a, FlowSide.bottom)!;
+    expect(FlowShape.ofBlock(b), FlowShape.step);
+    expect(b.content.containsKey('color'), isFalse,
+        reason: 'a colour means something about the shape it was given to');
+    expect(arrows().single.content.containsKey('route'), isFalse);
+    app.setFlowStyle(arrows(), 'route', 'curve');
+    app.setFlowStyle(arrows(), 'dash', true);
+    app.addFlowShape(b, FlowSide.bottom);
+    expect(arrows().last.content['route'], 'curve');
+    expect(arrows().last.content.containsKey('dash'), isFalse,
+        reason: 'dashes mark one arrow out');
+  });
+
   test('+ finds free page rather than covering what is there', () {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final a = shape(400, 200);
