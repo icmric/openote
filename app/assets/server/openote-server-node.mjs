@@ -67,36 +67,12 @@ var require_buffer_util = __commonJS({
   "packages/host-node/node_modules/ws/lib/buffer-util.js"(exports, module) {
     "use strict";
     var { websocketMask, websocketUnmask } = __require("http");
-    var {
-      types: { isAnyArrayBuffer }
-    } = __require("util");
     var { EMPTY_BUFFER } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
     function concat(list2, totalLength) {
       if (list2.length === 0) return EMPTY_BUFFER;
       if (list2.length === 1) return list2[0];
       const target = Buffer.allocUnsafe(totalLength);
-      let offset = 0;
-      for (let i = 0; i < list2.length; i++) {
-        const buf = list2[i];
-        target.set(buf, offset);
-        offset += buf.length;
-      }
-      if (offset < totalLength) {
-        return new FastBuffer(target.buffer, target.byteOffset, offset);
-      }
-      return target;
-    }
-    function concatSlow(list2, totalLength) {
-      if (list2.length === 0) return EMPTY_BUFFER;
-      if (list2.length === 1) {
-        const buf = list2[0];
-        if (buf.length === buf.buffer.byteLength) return buf;
-        const target2 = Buffer.allocUnsafeSlow(buf.length);
-        target2.set(buf);
-        return target2;
-      }
-      const target = Buffer.allocUnsafeSlow(totalLength);
       let offset = 0;
       for (let i = 0; i < list2.length; i++) {
         const buf = list2[i];
@@ -128,7 +104,7 @@ var require_buffer_util = __commonJS({
       toBuffer.readOnly = true;
       if (Buffer.isBuffer(data)) return data;
       let buf;
-      if (isAnyArrayBuffer(data)) {
+      if (data instanceof ArrayBuffer) {
         buf = new FastBuffer(data);
       } else if (ArrayBuffer.isView(data)) {
         buf = new FastBuffer(data.buffer, data.byteOffset, data.byteLength);
@@ -140,7 +116,6 @@ var require_buffer_util = __commonJS({
     }
     module.exports = {
       concat,
-      concatSlow,
       mask: _mask,
       toArrayBuffer,
       toBuffer,
@@ -229,14 +204,14 @@ var require_permessage_deflate = __commonJS({
     var zlib = __require("zlib");
     var bufferUtil = require_buffer_util();
     var Limiter = require_limiter();
-    var { kStatusCode, NOOP } = require_constants();
+    var { kStatusCode } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
     var TRAILER = Buffer.from([0, 0, 255, 255]);
     var kPerMessageDeflate = /* @__PURE__ */ Symbol("permessage-deflate");
     var kTotalLength = /* @__PURE__ */ Symbol("total-length");
     var kCallback = /* @__PURE__ */ Symbol("callback");
     var kBuffers = /* @__PURE__ */ Symbol("buffers");
-    var windowBitsRegex = /^(?:[89]|1[0-5])$/;
+    var kError = /* @__PURE__ */ Symbol("error");
     var zlibLimiter;
     var PerMessageDeflate2 = class {
       /**
@@ -309,7 +284,7 @@ var require_permessage_deflate = __commonJS({
       /**
        * Accept an extension negotiation offer/response.
        *
-       * @param {Array} configurations The extension negotiation offers/response
+       * @param {Array} configurations The extension negotiation offers/reponse
        * @return {Object} Accepted configuration
        * @public
        */
@@ -383,19 +358,9 @@ var require_permessage_deflate = __commonJS({
        * @private
        */
       acceptAsClient(response) {
-        if (response.length > 1) {
-          throw new Error("Multiple extension negotiation responses");
-        }
         const params = response[0];
-        if (!params.client_no_context_takeover) {
-          if (this._options.clientNoContextTakeover) {
-            params.client_no_context_takeover = true;
-          }
-        } else if (this._options.clientNoContextTakeover === false) {
+        if (this._options.clientNoContextTakeover === false && params.client_no_context_takeover) {
           throw new Error('Unexpected parameter "client_no_context_takeover"');
-        }
-        if (this._options.serverNoContextTakeover && !params.server_no_context_takeover) {
-          throw new Error('Missing parameter "server_no_context_takeover"');
         }
         if (!params.client_max_window_bits) {
           if (typeof this._options.clientMaxWindowBits === "number") {
@@ -406,15 +371,12 @@ var require_permessage_deflate = __commonJS({
             'Unexpected or invalid parameter "client_max_window_bits"'
           );
         }
-        if (typeof this._options.serverMaxWindowBits === "number" && (!params.server_max_window_bits || params.server_max_window_bits > this._options.serverMaxWindowBits)) {
-          throw new Error('Missing or invalid parameter "server_max_window_bits"');
-        }
         return params;
       }
       /**
        * Normalize parameters.
        *
-       * @param {Array} configurations The extension negotiation offers/response
+       * @param {Array} configurations The extension negotiation offers/reponse
        * @return {Array} The offers/response with normalized parameters
        * @private
        */
@@ -428,24 +390,26 @@ var require_permessage_deflate = __commonJS({
             value = value[0];
             if (key === "client_max_window_bits") {
               if (value !== true) {
-                if (!windowBitsRegex.test(value)) {
+                const num = +value;
+                if (!Number.isInteger(num) || num < 8 || num > 15) {
                   throw new TypeError(
                     `Invalid value for parameter "${key}": ${value}`
                   );
                 }
-                value = +value;
+                value = num;
               } else if (!this._isServer) {
                 throw new TypeError(
                   `Invalid value for parameter "${key}": ${value}`
                 );
               }
             } else if (key === "server_max_window_bits") {
-              if (!windowBitsRegex.test(value)) {
+              const num = +value;
+              if (!Number.isInteger(num) || num < 8 || num > 15) {
                 throw new TypeError(
                   `Invalid value for parameter "${key}": ${value}`
                 );
               }
-              value = +value;
+              value = num;
             } else if (key === "client_no_context_takeover" || key === "server_no_context_takeover") {
               if (value !== true) {
                 throw new TypeError(
@@ -519,11 +483,17 @@ var require_permessage_deflate = __commonJS({
         this._inflate.write(data);
         if (fin) this._inflate.write(TRAILER);
         this._inflate.flush(() => {
-          if (!this._inflate) {
+          const err = this._inflate[kError];
+          if (err) {
+            this._inflate.close();
+            this._inflate = null;
+            callback2(err);
             return;
           }
-          const concat = fin ? bufferUtil.concat : bufferUtil.concatSlow;
-          const data2 = concat(this._inflate[kBuffers], this._inflate[kTotalLength]);
+          const data2 = bufferUtil.concat(
+            this._inflate[kBuffers],
+            this._inflate[kTotalLength]
+          );
           if (this._inflate._readableState.endEmitted) {
             this._inflate.close();
             this._inflate = null;
@@ -592,18 +562,18 @@ var require_permessage_deflate = __commonJS({
         this[kBuffers].push(chunk);
         return;
       }
+      this[kError] = new RangeError("Max payload size exceeded");
+      this[kError].code = "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH";
+      this[kError][kStatusCode] = 1009;
       this.removeListener("data", inflateOnData);
-      this.removeListener("error", inflateOnError);
-      this.on("error", NOOP);
-      this.close();
-      this[kPerMessageDeflate]._inflate = null;
-      const err = new RangeError("Max payload size exceeded");
-      err.code = "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH";
-      err[kStatusCode] = 1009;
-      this[kCallback](err);
+      this.reset();
     }
     function inflateOnError(err) {
       this[kPerMessageDeflate]._inflate = null;
+      if (this[kError]) {
+        this[kCallback](this[kError]);
+        return;
+      }
       err[kStatusCode] = 1007;
       this[kCallback](err);
     }
@@ -867,7 +837,6 @@ var require_receiver = __commonJS({
         this[kWebSocket] = void 0;
         this._bufferedBytes = 0;
         this._buffers = [];
-        this._headIndex = 0;
         this._compressed = false;
         this._payloadLength = 0;
         this._mask = void 0;
@@ -892,10 +861,7 @@ var require_receiver = __commonJS({
        * @private
        */
       _write(chunk, encoding, cb) {
-        if (this._errored || this._opcode === 8 && this._state === GET_INFO) {
-          cb();
-          return;
-        }
+        if (this._opcode === 8 && this._state == GET_INFO) return cb();
         if (this._maxBufferedChunks > 0 && this._buffers.length >= this._maxBufferedChunks) {
           cb(
             this.createError(
@@ -921,44 +887,25 @@ var require_receiver = __commonJS({
        */
       consume(n) {
         this._bufferedBytes -= n;
-        const head = this._buffers[this._headIndex];
-        if (n === head.length) {
-          this._headIndex++;
-          if (!this._fin && !this._compressed && this._state === GET_DATA && head.length !== head.buffer.byteLength) {
-            const dst2 = Buffer.allocUnsafeSlow(n);
-            dst2.set(head);
-            return dst2;
-          }
-          return head;
-        }
-        if (n < head.length) {
-          this._buffers[this._headIndex] = new FastBuffer(
-            head.buffer,
-            head.byteOffset + n,
-            head.length - n
+        if (n === this._buffers[0].length) return this._buffers.shift();
+        if (n < this._buffers[0].length) {
+          const buf = this._buffers[0];
+          this._buffers[0] = new FastBuffer(
+            buf.buffer,
+            buf.byteOffset + n,
+            buf.length - n
           );
-          if (!this._fin && !this._compressed && this._state === GET_DATA) {
-            const dst2 = Buffer.allocUnsafeSlow(n);
-            dst2.set(new Uint8Array(head.buffer, head.byteOffset, n));
-            return dst2;
-          }
-          return new FastBuffer(head.buffer, head.byteOffset, n);
+          return new FastBuffer(buf.buffer, buf.byteOffset, n);
         }
-        let dst;
-        if (!this._fin && !this._compressed && this._state === GET_DATA) {
-          dst = Buffer.allocUnsafeSlow(n);
-        } else {
-          dst = Buffer.allocUnsafe(n);
-        }
+        const dst = Buffer.allocUnsafe(n);
         do {
-          const buf = this._buffers[this._headIndex];
+          const buf = this._buffers[0];
           const offset = dst.length - n;
           if (n >= buf.length) {
-            dst.set(buf, offset);
-            this._headIndex++;
+            dst.set(this._buffers.shift(), offset);
           } else {
             dst.set(new Uint8Array(buf.buffer, buf.byteOffset, n), offset);
-            this._buffers[this._headIndex] = new FastBuffer(
+            this._buffers[0] = new FastBuffer(
               buf.buffer,
               buf.byteOffset + n,
               buf.length - n
@@ -967,16 +914,6 @@ var require_receiver = __commonJS({
           n -= buf.length;
         } while (n > 0);
         return dst;
-      }
-      /**
-       * Flushes already consumed buffers.
-       *
-       * @private
-       */
-      flushConsumedBuffers() {
-        if (this._headIndex === 0) return;
-        this._buffers.splice(0, this._headIndex);
-        this._headIndex = 0;
       }
       /**
        * Starts the parsing loop.
@@ -1005,12 +942,10 @@ var require_receiver = __commonJS({
               break;
             case INFLATING:
             case DEFER_EVENT:
-              this.flushConsumedBuffers();
               this._loop = false;
               return;
           }
         } while (this._loop);
-        this.flushConsumedBuffers();
         if (!this._errored) cb();
       }
       /**
@@ -1024,17 +959,7 @@ var require_receiver = __commonJS({
           this._loop = false;
           return;
         }
-        let buf = this._buffers[this._headIndex];
-        if (buf.length > 2) {
-          this._bufferedBytes -= 2;
-          this._buffers[this._headIndex] = new FastBuffer(
-            buf.buffer,
-            buf.byteOffset + 2,
-            buf.length - 2
-          );
-        } else {
-          buf = this.consume(2);
-        }
+        const buf = this.consume(2);
         if ((buf[0] & 48) !== 0) {
           const error = this.createError(
             RangeError,
@@ -2445,17 +2370,12 @@ var require_websocket = __commonJS({
               protocols = [protocols];
             }
           }
-          options2 = initAsClient(this, address, protocols, options2);
+          initAsClient(this, address, protocols, options2);
         } else {
+          this._autoPong = options2.autoPong;
+          this._closeTimeout = options2.closeTimeout;
           this._isServer = true;
         }
-        if (options2.autoPong) {
-          this._autoPong = true;
-          this._autoPongComplete = () => autoPongComplete(this);
-          this._pendingAutoPongs = 0;
-          this._maxPendingAutoPongs = options2.maxPendingAutoPongs | 0;
-        }
-        this._closeTimeout = options2.closeTimeout;
       }
       /**
        * For historical reasons, the custom "nodebuffer" type is used by the default
@@ -2866,7 +2786,6 @@ var require_websocket = __commonJS({
         maxBufferedChunks: 256 * 1024,
         maxFragments: 16 * 1024,
         maxPayload: 100 * 1024 * 1024,
-        maxPendingAutoPongs: 60,
         skipUTF8Validation: false,
         perMessageDeflate: true,
         followRedirects: false,
@@ -2882,6 +2801,8 @@ var require_websocket = __commonJS({
         path: void 0,
         port: void 0
       };
+      websocket._autoPong = opts.autoPong;
+      websocket._closeTimeout = opts.closeTimeout;
       if (!protocolVersions.includes(opts.protocolVersion)) {
         throw new RangeError(
           `Unsupported protocol version: ${opts.protocolVersion} (supported versions: ${protocolVersions.join(", ")})`
@@ -3007,13 +2928,7 @@ var require_websocket = __commonJS({
         if (opts.auth && !options2.headers.authorization) {
           options2.headers.authorization = "Basic " + Buffer.from(opts.auth).toString("base64");
         }
-        try {
-          req = websocket._req = request(opts);
-        } catch (err) {
-          if (websocket._redirects === 0) throw err;
-          emitErrorAndClose(websocket, err);
-          return;
-        }
+        req = websocket._req = request(opts);
         if (websocket._redirects) {
           websocket.emit("redirect", websocket.url, req);
         }
@@ -3030,16 +2945,7 @@ var require_websocket = __commonJS({
         req = websocket._req = null;
         emitErrorAndClose(websocket, err);
       });
-      req.on("information", (info) => {
-        if (req[kAborted]) return;
-        abortHandshake(
-          websocket,
-          req,
-          `Unexpected server response: ${info.statusCode}`
-        );
-      });
       req.on("response", (res) => {
-        if (req[kAborted]) return;
         const location = res.headers.location;
         const statusCode = res.statusCode;
         if (location && opts.followRedirects && statusCode >= 300 && statusCode < 400) {
@@ -3066,7 +2972,6 @@ var require_websocket = __commonJS({
         }
       });
       req.on("upgrade", (res, socket, head) => {
-        if (req[kAborted]) return;
         websocket.emit("upgrade", res);
         if (websocket.readyState !== WebSocket2.CONNECTING) return;
         req = websocket._req = null;
@@ -3140,7 +3045,6 @@ var require_websocket = __commonJS({
       } else {
         req.end();
       }
-      return opts;
     }
     function emitErrorAndClose(websocket, err) {
       websocket._readyState = WebSocket2.CLOSING;
@@ -3229,18 +3133,8 @@ var require_websocket = __commonJS({
     }
     function receiverOnPing(data) {
       const websocket = this[kWebSocket];
-      if (websocket._autoPong && websocket.readyState === WebSocket2.OPEN) {
-        if (websocket._maxPendingAutoPongs > 0 && websocket._pendingAutoPongs >= websocket._maxPendingAutoPongs) {
-          websocket.terminate();
-        } else {
-          websocket._pendingAutoPongs++;
-          websocket.pong(data, !this._isServer, websocket._autoPongComplete);
-        }
-      }
+      if (websocket._autoPong) websocket.pong(data, !this._isServer, NOOP);
       websocket.emit("ping", data);
-    }
-    function autoPongComplete(websocket) {
-      websocket._pendingAutoPongs--;
     }
     function receiverOnPong(data) {
       this[kWebSocket].emit("pong", data);
@@ -3495,8 +3389,6 @@ var require_websocket_server = __commonJS({
        *     fragments
        * @param {Number} [options.maxPayload=104857600] The maximum allowed message
        *     size
-       * @param {Number} [options.maxPendingAutoPongs=60] The maximum number of
-       *     pending automatic pongs
        * @param {Boolean} [options.noServer=false] Enable no server mode
        * @param {String} [options.path] Accept only connections matching this path
        * @param {(Boolean|Object)} [options.perMessageDeflate=false] Enable/disable
@@ -3519,7 +3411,6 @@ var require_websocket_server = __commonJS({
           maxBufferedChunks: 256 * 1024,
           maxFragments: 16 * 1024,
           maxPayload: 100 * 1024 * 1024,
-          maxPendingAutoPongs: 60,
           skipUTF8Validation: false,
           perMessageDeflate: false,
           handleProtocols: null,
@@ -3545,10 +3436,8 @@ var require_websocket_server = __commonJS({
           this._server = http4.createServer((req, res) => {
             const body3 = http4.STATUS_CODES[426];
             res.writeHead(426, {
-              Connection: "Upgrade",
               "Content-Length": body3.length,
-              "Content-Type": "text/plain",
-              Upgrade: "websocket"
+              "Content-Type": "text/plain"
             });
             res.end(body3);
           });
@@ -3666,12 +3555,10 @@ var require_websocket_server = __commonJS({
         socket.on("error", socketOnError);
         const key = req.headers["sec-websocket-key"];
         const upgrade = req.headers.upgrade;
-        const version = req.headers["sec-websocket-version"];
+        const version = +req.headers["sec-websocket-version"];
         if (req.method !== "GET") {
           const message2 = "Invalid HTTP method";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message2, {
-            Allow: "GET"
-          });
+          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message2);
           return;
         }
         if (upgrade === void 0 || upgrade.toLowerCase() !== "websocket") {
@@ -3684,7 +3571,7 @@ var require_websocket_server = __commonJS({
           abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2);
           return;
         }
-        if (version !== "13" && version !== "8") {
+        if (version !== 13 && version !== 8) {
           const message2 = "Missing or invalid Sec-WebSocket-Version header";
           abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2, {
             "Sec-WebSocket-Version": "13, 8"
@@ -3728,7 +3615,7 @@ var require_websocket_server = __commonJS({
         }
         if (this.options.verifyClient) {
           const info = {
-            origin: req.headers[`${version === "8" ? "sec-websocket-origin" : "origin"}`],
+            origin: req.headers[`${version === 8 ? "sec-websocket-origin" : "origin"}`],
             secure: !!(req.socket.authorized || req.socket.encrypted),
             req
           };
@@ -4044,7 +3931,8 @@ var INTERNAL_PREFIX = "openote-internal-";
 function mayStart(kind, req) {
   return kind === "org" || req.headers.get(`${INTERNAL_PREFIX}caller`) === "org";
 }
-function notStarted() {
+function notStarted(req) {
+  if (req && !req.headers.get("Authorization")?.startsWith("Bearer ") && !/\/(live|_[a-z]+)$/.test(new URL(req.url).pathname)) return errorResponse(new ApiError("unauthorised", "no token"));
   return errorResponse(new ApiError("not_found"));
 }
 var routes = [
@@ -24864,7 +24752,7 @@ async function importNotebook(env, records) {
       const off = Number(rec.off);
       const total = Number(rec.total);
       const bytes = fromB64url(rec.b);
-      if (!bytes || !Number.isSafeInteger(off) || !Number.isSafeInteger(total) || off < 0 || off + bytes.length > total) fail("bad_request", "This archive is damaged.");
+      if (!bytes || !Number.isSafeInteger(off) || !Number.isSafeInteger(total) || off < 0 || total > MAX_BLOB || off + bytes.length > total) fail("bad_request", "This archive is damaged.");
       if (off === 0 && bytes.length === total) {
         await env.blobs.put(key, bytes, total);
       } else if (off + bytes.length < total) {
@@ -26236,6 +26124,7 @@ function recent(store2, a, key, windowMs, max2) {
   m.set(key, list2);
   return true;
 }
+var MAX_SOCKETS_PER_DEVICE = 4;
 var att = (s) => s.attachment();
 var sendJson = (s, m) => s.send(JSON.stringify(m));
 function sendItem(s, item) {
@@ -26261,6 +26150,10 @@ async function open2(a, req) {
   }
   const meta = a.meta();
   const attachment = caller ? { s: crypto.randomUUID(), d: caller.device, p: caller.person, g: caller.gen, level: caller.level, state: meta.state, ready: false, live: false, here: null, seen: a.env.clock.now() } : null;
+  if (caller) {
+    const mine = a.env.live.sockets().filter((x) => att(x)?.d === caller.device).sort((x, y) => att(x).seen - att(y).seen);
+    for (const old of mine.slice(0, Math.max(0, mine.length - (MAX_SOCKETS_PER_DEVICE - 1)))) drop(a, old, 1e3, { t: "bye", reason: "replaced" });
+  }
   const { response, socket } = a.env.live.accept(req, attachment);
   if (code) socket.close(code, code === 4401 ? "token" : code === 4404 ? "no such notebook" : "no access");
   else if (meta.importing && caller.device !== meta.import_device) drop(a, socket, 1e3, { t: "bye", reason: "busy", retryAfter: 60 });
@@ -27155,6 +27048,7 @@ var NotebookActor = class {
     const h = header;
     if (h.size !== body3.length) return nack("bad_request");
     if (h.codec === "jsonl+deflate+xchacha20poly1305") return nack("bad_request");
+    if (h.codec === "jsonl" && h.keyId === null && !plainBatch(body3)) return nack("bad_request");
     const meta0 = this.meta();
     const importing = h.import === true;
     if (importing && !(meta0.importing && meta0.import_device === c.device)) return nack("forbidden");
@@ -27310,6 +27204,25 @@ function concatAll(parts2) {
     at += p.length;
   }
   return out4;
+}
+function plainBatch(body3) {
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body3);
+  } catch {
+    return false;
+  }
+  const lines = text.split("\n");
+  if (lines[lines.length - 1] === "") lines.pop();
+  if (lines.length === 0) return false;
+  for (const l of lines) {
+    try {
+      JSON.parse(l);
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 // packages/host-node/src/cluster.ts
@@ -27861,7 +27774,7 @@ var LocalActors = class {
   }
   call(kind, id, request) {
     if (this.stopped) return Promise.reject(new Error("server stopping"));
-    if (!this.slots.has(keyOf2(kind, id)) && !mayStart(kind, request) && !fs2.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted());
+    if (!this.slots.has(keyOf2(kind, id)) && !mayStart(kind, request) && !fs2.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted(request));
     const s = this.slot(kind, id);
     s.busy++;
     s.used = this.o.clock.now();

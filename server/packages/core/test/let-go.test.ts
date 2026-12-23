@@ -11,6 +11,8 @@ import { aClass, j, notebooks } from './fixtures.js';
 const DAY = 86_400_000;
 const sha = (b: Uint8Array) => nodeCrypto.createHash('sha256').update(b).digest('hex');
 const bytes = (n: number, seed = 1) => new Uint8Array(n).map((_, i) => (i * 7 + seed) & 255);
+/** A valid batch (one JSON number per line, padded) of exactly n bytes. */
+const batch = (n: number, seed = 1) => new TextEncoder().encode(" ".repeat(n - 2) + String(seed % 10) + "\n");
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 async function setUp() {
@@ -82,7 +84,7 @@ describe('letting go of a file', () => {
     // The app asks first; the bytes are here, so nothing is sent.
     expect(await missing(sam, part, [f])).toEqual([]);
     putSetting(s.sqlOf('org', 'org'), 'storage.limit.member', 5000, null, s.clock.now());
-    expect((await sam.push(part, bytes(10), { firstSeq: 1, refs: [f] })).status).toBe(200);
+    expect((await sam.push(part, batch(10), { firstSeq: 1, refs: [f] })).status).toBe(200);
     expect(await used(sam.person!.id)).toBe(5000);
     await later(40);
     expect(stored()).toBe(1);
@@ -112,7 +114,7 @@ describe('letting go of a file', () => {
     const f = await put(sam, part, bytes(5000));
     await later(31);
     const seen = meta(part).last_pos;
-    await sam.push(part, bytes(10), { firstSeq: 1, refs: [f] });
+    await sam.push(part, batch(10), { firstSeq: 1, refs: [f] });
     expect((await letGo(sam, part, [f], { pos: seen })).body.letGo).toEqual([]);
     expect((await letGo(sam, part, [f], { epoch: 'another' })).body.letGo).toEqual([]);
     expect((await letGo(sam, part, [f], { pos: seen + 100 })).body.letGo).toEqual([]);

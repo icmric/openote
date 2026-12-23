@@ -8,6 +8,8 @@ import { aClass, j, notebooks } from './fixtures.js';
 const idOf = async (d: TestDevice, kind: string) => (await notebooks(d)).find((n) => n.kind === kind)!.id;
 const sha = (b: Uint8Array) => nodeCrypto.createHash('sha256').update(b).digest('hex');
 const bytes = (n: number, seed = 1) => new Uint8Array(n).map((_, i) => (i * 7 + seed) & 255);
+/** A valid batch (one JSON number per line, padded) of exactly n bytes. */
+const batch = (n: number, seed = 1) => new TextEncoder().encode(" ".repeat(n - 2) + String(seed % 10) + "\n");
 const setting = (s: TestServer, key: string, value: number | null) => putSetting(s.sqlOf('org', 'org'), key, value, null, s.clock.now());
 const usage = (s: TestServer, person: string) => s.sqlOf('org', 'org').all<{ notebook_id: string; log_bytes: number; file_bytes: number }>('SELECT notebook_id, log_bytes, file_bytes FROM usage WHERE person_id = ?', person);
 
@@ -20,7 +22,7 @@ async function setUp() {
 describe('use is reported (02 §3.7)', () => {
   it('a minute after a change, per person and notebook: log bytes and files uploaded first', async () => {
     const { s, sam, part } = await setUp();
-    await sam.push(part, bytes(500), { firstSeq: 1 });
+    await sam.push(part, batch(500), { firstSeq: 1 });
     const f = bytes(300, 2);
     await sam.putFile(part, sha(f), f);
     expect(usage(s, sam.person!.id)).toEqual([]);
@@ -31,7 +33,7 @@ describe('use is reported (02 §3.7)', () => {
 
   it('a report that cannot be sent is tried again', async () => {
     const { s, sam, part } = await setUp();
-    await sam.push(part, bytes(10), { firstSeq: 1 });
+    await sam.push(part, batch(10), { firstSeq: 1 });
     const call = s.call.bind(s);
     let refuse = true;
     s.call = (kind, id, req) => (refuse && kind === 'org' && new URL(req.url).pathname.endsWith('_usage') ? Promise.reject(new Error('down')) : call(kind, id, req));
@@ -60,17 +62,17 @@ describe('limits (spec §9.3)', () => {
   it('over the person’s limit: uploads and pushes are refused with limit and used', async () => {
     const { s, sam, part } = await setUp();
     setting(s, 'storage.limit.member', 1000);
-    await sam.push(part, bytes(900), { firstSeq: 1 });
+    await sam.push(part, batch(900), { firstSeq: 1 });
     s.clock.advance(60_000);
     await s.runAlarms();
     const f = bytes(200);
     const up = await j(await sam.putFile(part, sha(f), f));
     expect(up.status).toBe(507);
     expect(up.body).toMatchObject({ error: 'over_limit', limit: 1000, used: 900 });
-    const push = await j(await sam.push(part, bytes(200, 3), { firstSeq: 2 }));
+    const push = await j(await sam.push(part, batch(200, 3), { firstSeq: 2 }));
     expect(push.body).toMatchObject({ t: 'nack', error: 'over_limit', limit: 1000, used: 900 });
     // A resend of work already sent is still acknowledged.
-    expect((await j(await sam.push(part, bytes(900), { firstSeq: 1 }))).body).toMatchObject({ t: 'ack', pos: 1 });
+    expect((await j(await sam.push(part, batch(900), { firstSeq: 1 }))).body).toMatchObject({ t: 'ack', pos: 1 });
   });
 
   it('a person’s own limit wins over their role’s', async () => {
@@ -88,6 +90,6 @@ describe('limits (spec §9.3)', () => {
     const up = await j(await sam.putFile(part, sha(f), f));
     expect(up.status).toBe(503);
     expect(up.body.error).toBe('busy');
-    expect((await j(await sam.push(part, bytes(10), { firstSeq: 1 }))).body.t).toBe('ack');
+    expect((await j(await sam.push(part, batch(10), { firstSeq: 1 }))).body.t).toBe('ack');
   });
 });
