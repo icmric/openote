@@ -7600,6 +7600,73 @@ class LZh extends L {
   String get serverArchiveAutoKeyBody => '保存在文件夹中的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此设备上：没有它就无法打开任何副本。此设备也会保存它，只是为了能制作每份新副本。';
 
   @override
+  String get serverOffsiteBody => '服务器也可以每天把自己的加密副本保存到别处：兼容 S3 的存储（Amazon S3、Cloudflare R2、Backblaze B2）或 WebDAV 文件夹（Nextcloud 等）。对方什么也读不到。每份副本是一个带编号页面的文件夹；恢复时，在设置新服务器时选择它的所有页面。';
+
+  @override
+  String get serverOffsiteButton => '复制到别处';
+
+  @override
+  String get serverOffsiteKindS3 => '兼容 S3';
+
+  @override
+  String get serverOffsiteKindDav => 'WebDAV';
+
+  @override
+  String get serverOffsiteAddress => '地址';
+
+  @override
+  String get serverOffsiteBucket => '存储桶';
+
+  @override
+  String get serverOffsiteRegion => '区域（可选）';
+
+  @override
+  String get serverOffsiteFolder => '文件夹（可选）';
+
+  @override
+  String get serverOffsiteUser => '访问密钥或用户名';
+
+  @override
+  String get serverOffsiteSecret => '密钥或密码';
+
+  @override
+  String get serverOffsiteSave => '保存并测试';
+
+  @override
+  String serverOffsiteWhere(String where) {
+    return '正在复制到 $where。';
+  }
+
+  @override
+  String serverOffsiteFailed(String when) {
+    return '$when 的复制没有成功，稍后会再试。';
+  }
+
+  @override
+  String get serverOffsiteRunning => '正在复制。';
+
+  @override
+  String get serverOffsiteNone => '尚未复制任何内容。';
+
+  @override
+  String get serverOffsiteNow => '立即复制';
+
+  @override
+  String get serverOffsiteKeyBody => '服务器保存的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此服务器上：没有它就无法打开任何副本。服务器也会保存它，只是为了给每份副本加密。';
+
+  @override
+  String get serverOffsiteErrUrl => '无法使用该地址。它必须以 https 开头，且不能在专用网络上。';
+
+  @override
+  String get serverOffsiteErrRefused => '对方拒绝了该登录信息。';
+
+  @override
+  String get serverOffsiteErrReach => '无法连接到对方。';
+
+  @override
+  String get serverOffsiteErrField => '请检查信息后重试。';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return '正在安装 $version 版。完成后笔记本会自动重新连接。';
   }

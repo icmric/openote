@@ -8048,6 +8048,73 @@ class LFr extends L {
   String get serverArchiveAutoKeyBody => 'Chaque copie enregistrée dans le dossier est verrouillée avec cette clé. Garde-la en lieu sûr, ailleurs que sur cet appareil : sans elle, aucune copie ne peut s’ouvrir. Cet appareil la garde aussi, uniquement pour pouvoir faire chaque nouvelle copie.';
 
   @override
+  String get serverOffsiteBody => 'Le serveur peut aussi enregistrer chaque jour une copie verrouillée de lui-même ailleurs : un stockage compatible S3 (Amazon S3, Cloudflare R2, Backblaze B2) ou un dossier WebDAV (Nextcloud et autres). Cet endroit ne lit rien. Chaque copie est un dossier de pages numérotées ; pour la restaurer, choisis toutes ses pages lors de la configuration d’un nouveau serveur.';
+
+  @override
+  String get serverOffsiteButton => 'Copier ailleurs';
+
+  @override
+  String get serverOffsiteKindS3 => 'Compatible S3';
+
+  @override
+  String get serverOffsiteKindDav => 'WebDAV';
+
+  @override
+  String get serverOffsiteAddress => 'Adresse';
+
+  @override
+  String get serverOffsiteBucket => 'Bucket';
+
+  @override
+  String get serverOffsiteRegion => 'Région (facultatif)';
+
+  @override
+  String get serverOffsiteFolder => 'Dossier (facultatif)';
+
+  @override
+  String get serverOffsiteUser => 'Clé d’accès ou nom d’utilisateur';
+
+  @override
+  String get serverOffsiteSecret => 'Clé secrète ou mot de passe';
+
+  @override
+  String get serverOffsiteSave => 'Enregistrer et tester';
+
+  @override
+  String serverOffsiteWhere(String where) {
+    return 'Copie vers $where.';
+  }
+
+  @override
+  String serverOffsiteFailed(String when) {
+    return 'La copie du $when a échoué. Une nouvelle tentative aura lieu plus tard.';
+  }
+
+  @override
+  String get serverOffsiteRunning => 'Copie en cours.';
+
+  @override
+  String get serverOffsiteNone => 'Rien n’a encore été copié.';
+
+  @override
+  String get serverOffsiteNow => 'Copier maintenant';
+
+  @override
+  String get serverOffsiteKeyBody => 'Chaque copie enregistrée par le serveur est verrouillée avec cette clé. Garde-la en lieu sûr, ailleurs que sur ce serveur : sans elle, aucune copie ne peut s’ouvrir. Le serveur la garde aussi, uniquement pour verrouiller chaque copie.';
+
+  @override
+  String get serverOffsiteErrUrl => 'Cette adresse est inutilisable. Elle doit commencer par https et ne pas être sur un réseau privé.';
+
+  @override
+  String get serverOffsiteErrRefused => 'Cet endroit a refusé cette connexion.';
+
+  @override
+  String get serverOffsiteErrReach => 'Cet endroit est injoignable.';
+
+  @override
+  String get serverOffsiteErrField => 'Vérifie les informations et réessaie.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installation de la version $version. Les blocs-notes se reconnectent seuls ensuite.';
   }

@@ -106,6 +106,9 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
 
   /// What `GET /api/v1/org/rollback` said (Cloudflare servers keep a history).
   Map<String, dynamic>? _rb;
+
+  /// What `GET /api/v1/org/offsite` said: the copy kept in another place.
+  Map<String, dynamic>? _of;
   String? _error;
   bool _busy = false;
   bool _archiving = false;
@@ -124,6 +127,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     await _ask(() => widget.call('GET', _path));
     unawaited(_askBackups(() => widget.call('GET', '/api/v1/org/backups')));
     unawaited(_askRollback());
+    unawaited(_askOffsite());
     if (!mounted || _installing || _blocked != null || _a == null) return;
     if (_available == null) {
       await _ask(() => widget.call('POST', '$_path/check'));
@@ -137,6 +141,81 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     } on ServerProblem catch (e) {
       if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
     }
+  }
+
+  Future<void> _askOffsite() async {
+    try {
+      final r = await widget.call('GET', '/api/v1/org/offsite');
+      if (mounted) setState(() => _of = r);
+    } on ServerProblem {
+      /* an older server has no copy to another place: the part stays hidden */
+    }
+  }
+
+  /// The copy to another place (docs/server/05 §8c): how it stands, and the window that sets it.
+  List<Widget> _offsite(L l, TextStyle body) {
+    final o = _of;
+    if (o == null) return const [];
+    final on = o['configured'] == true;
+    final last = o['last'] as Map?;
+    return [
+      const SizedBox(height: 12),
+      Text(l.serverOffsiteBody, style: body),
+      const SizedBox(height: 8),
+      if (on) ...[
+        Text(l.serverOffsiteWhere('${o['where']}'), style: body),
+        Text(
+            o['running'] == true
+                ? l.serverOffsiteRunning
+                : last == null
+                    ? l.serverOffsiteNone
+                    : last['ok'] == true
+                        ? l.serverArchiveAutoLast(_when(last['at'] as int))
+                        : l.serverOffsiteFailed(_when(last['at'] as int)),
+            style: last != null && last['ok'] != true && o['running'] != true
+                ? body.copyWith(color: OnoteColors.danger)
+                : body),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          OutlinedButton(
+              onPressed: _busy || o['running'] == true
+                  ? null
+                  : () async {
+                      try {
+                        final r = await widget.call(
+                            'POST', '/api/v1/org/offsite/now');
+                        if (mounted) setState(() => _of = r);
+                      } on ServerProblem catch (e) {
+                        if (mounted) {
+                          setState(() => _error =
+                              serverProblemText(L.of(context), e));
+                        }
+                      }
+                    },
+              child: Text(l.serverOffsiteNow)),
+          TextButton(
+              onPressed: () async {
+                final r = await widget.call('DELETE', '/api/v1/org/offsite');
+                if (mounted) setState(() => _of = r);
+              },
+              child: Text(l.serverArchiveAutoStop)),
+        ]),
+      ] else
+        Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+                onPressed: _busy ? null : _offsiteWindow,
+                child: Text(l.serverOffsiteButton))),
+    ];
+  }
+
+  Future<void> _offsiteWindow() async {
+    await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) =>
+            _OffsiteDialog(orgName: widget.orgName, call: widget.call));
+    await _askOffsite();
   }
 
   Future<void> _askRollback() async {
@@ -318,6 +397,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                   onPressed: _busy ? null : _saveArchive,
                   child: Text(l.serverArchiveSave))),
         ..._archiveFolder(l, body),
+        ..._offsite(l, body),
       ];
 
   /// The copy in a folder (docs/server/05 §8b): on, with its last result, or off.
@@ -1051,6 +1131,173 @@ class _GoBackDialogState extends State<_GoBackDialog> {
                   onPressed: ready ? _run : null,
                   child: Text(l.serverRollbackButton)),
             ],
+    );
+  }
+}
+
+/// Copy to another place (docs/server/05 §8c): where the server puts a locked
+/// copy of itself each day. The server tries the place before keeping it, and
+/// shows the key once.
+class _OffsiteDialog extends StatefulWidget {
+  const _OffsiteDialog({required this.orgName, required this.call});
+  final String orgName;
+  final ManageCall call;
+
+  @override
+  State<_OffsiteDialog> createState() => _OffsiteDialogState();
+}
+
+class _OffsiteDialogState extends State<_OffsiteDialog> {
+  String _kind = 's3';
+  final _url = TextEditingController();
+  final _bucket = TextEditingController();
+  final _region = TextEditingController();
+  final _path = TextEditingController();
+  final _user = TextEditingController();
+  final _secret = TextEditingController();
+  final _typed = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final c in [_url, _bucket, _region, _path, _user, _secret, _typed]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _ready =>
+      !_busy &&
+      _url.text.trim().isNotEmpty &&
+      _user.text.trim().isNotEmpty &&
+      _secret.text.isNotEmpty &&
+      (_kind != 's3' || _bucket.text.trim().isNotEmpty) &&
+      _typed.text.trim() == widget.orgName;
+
+  Future<void> _run() async {
+    final l = L.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await widget.call('PUT', '/api/v1/org/offsite', body: {
+        'kind': _kind,
+        'url': _url.text.trim(),
+        if (_kind == 's3') 'bucket': _bucket.text.trim(),
+        if (_kind == 's3') 'region': _region.text.trim(),
+        'path': _path.text.trim(),
+        'user': _user.text.trim(),
+        'secret': _secret.text,
+        'confirm': _typed.text.trim(),
+      });
+      if (!mounted) return;
+      await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => _BackupKeyDialog(
+              backupKey: r['key'] as String,
+              title: l.serverArchiveKeyTitle,
+              body: l.serverOffsiteKeyBody,
+              warn: l.serverArchiveKeyWarn));
+      if (mounted) Navigator.pop(context);
+    } on ServerProblem catch (e) {
+      if (mounted) {
+        setState(() => _error = e.code == 'bad_request'
+            ? (e.extra['field'] == 'url'
+                ? (e.extra['why'] == 'unreachable'
+                    ? l.serverOffsiteErrReach
+                    : l.serverOffsiteErrUrl)
+                : e.extra['why'] == 'refused'
+                    ? l.serverOffsiteErrRefused
+                    : l.serverOffsiteErrField)
+            : serverProblemText(l, e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _field(TextEditingController c, String label,
+          {bool secret = false, bool mono = false}) =>
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: TextField(
+          controller: c,
+          enabled: !_busy,
+          obscureText: secret,
+          enableSuggestions: false,
+          autocorrect: false,
+          style: mono ? OnoteType.mono.copyWith(fontSize: 13) : null,
+          decoration: InputDecoration(isDense: true, labelText: label),
+          onChanged: (_) => setState(() {}),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    return AlertDialog(
+      title: Text(l.serverOffsiteButton),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.serverOffsiteBody, style: prose),
+              const SizedBox(height: 10),
+              RadioGroup<String>(
+                groupValue: _kind,
+                onChanged: (v) {
+                  if (v != null && !_busy) setState(() => _kind = v);
+                },
+                child: Column(children: [
+                  ChoiceCard<String>(
+                      value: 's3',
+                      selected: _kind == 's3',
+                      title: l.serverOffsiteKindS3,
+                      line: ''),
+                  ChoiceCard<String>(
+                      value: 'webdav',
+                      selected: _kind == 'webdav',
+                      title: l.serverOffsiteKindDav,
+                      line: ''),
+                ]),
+              ),
+              _field(_url, l.serverOffsiteAddress, mono: true),
+              if (_kind == 's3') ...[
+                _field(_bucket, l.serverOffsiteBucket, mono: true),
+                _field(_region, l.serverOffsiteRegion, mono: true),
+              ],
+              _field(_path, l.serverOffsiteFolder, mono: true),
+              _field(_user, l.serverOffsiteUser, mono: true),
+              _field(_secret, l.serverOffsiteSecret, secret: true),
+              _field(_typed, l.serverBackupRestoreType(widget.orgName)),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(_error!,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: OnoteColors.danger)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: Text(l.commonCancel)),
+        FilledButton(
+            onPressed: _ready ? _run : null,
+            child: Text(l.serverOffsiteSave)),
+      ],
     );
   }
 }

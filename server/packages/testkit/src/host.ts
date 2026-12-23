@@ -122,6 +122,8 @@ export class TestServer implements ActorHost {
   oidc: ActorEnv['oidc'];
   /** Tests only: an actor's storage history (what Cloudflare keeps); set before the first request. */
   history: ((kind: ActorKind, id: string) => History) | undefined;
+  /** Tests only: where the off-server copy's requests go instead of the network; set before the first request. */
+  offsiteFetch: ActorEnv['fetch'];
 
   private slot(kind: ActorKind, id: string): Slot {
     const key = `${kind}:${id}`;
@@ -134,6 +136,7 @@ export class TestServer implements ActorHost {
       if (kind === 'org' && this.updater) env.updater = this.updater;
       if (kind === 'org' && this.oidc) env.oidc = this.oidc;
       if (this.history) env.history = this.history(kind, id);
+      if (kind === 'org' && this.offsiteFetch) env.fetch = this.offsiteFetch;
       const actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);
       s = { actor, sql, scheduler, env };
       this.slots.set(key, s);

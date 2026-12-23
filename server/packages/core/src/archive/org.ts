@@ -14,7 +14,7 @@ import { SERVER_VERSION } from '../version.js';
 import { ARCHIVE_FORMAT, lockPage, openPage } from './lock.js';
 import { dumpRows, loadRows, PAGE_BYTES, tablesOf, wipe, type NbCursor, type Rec, type TableCursor } from './pages.js';
 
-interface Cursor {
+export interface Cursor {
   id: string;
   n: number;
   stage: 'o' | 'n';
@@ -49,7 +49,13 @@ export async function archiveExport(a: OrgActor, call: Call): Promise<Response> 
   requireAdmin(call.who!);
   const body = call.json<{ key?: string; cursor?: Cursor | null }>();
   if (typeof body.key !== 'string') fail('bad_request', 'key', { field: 'key' });
-  const cur: Cursor = body.cursor ?? { id: crypto.randomUUID(), n: 0, stage: 'o', o: { t: 0, r: 0 } };
+  const page = await exportPage(a, body.key!, body.cursor ?? null, () => a.audit(call.who!.person, call.who!.device.id, 'org.archive', `org:${a.org().id}`));
+  return json(page);
+}
+
+/** One locked page from `cursor` (null for the first) and where to carry on. Also what the off-server copy uses. */
+export async function exportPage(a: OrgActor, key: string, from: Cursor | null, onLast: () => void): Promise<{ line: unknown; next: Cursor | null }> {
+  const cur: Cursor = from ?? { id: crypto.randomUUID(), n: 0, stage: 'o', o: { t: 0, r: 0 } };
   const place = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
   if (typeof cur !== 'object' || cur === null || typeof cur.id !== 'string' || cur.id.length > 64 || !place(cur.n)) fail('bad_request', 'cursor', { field: 'cursor' });
   const sql = a.env.sql;
@@ -79,9 +85,9 @@ export async function archiveExport(a: OrgActor, call: Call): Promise<Response> 
       next = following ? { id: cur.id, n: cur.n + 1, stage: 'n', nb: following, c: null } : null;
     }
   }
-  if (next === null) a.audit(call.who!.person, call.who!.device.id, 'org.archive', `org:${a.org().id}`);
-  const line = await lockPage(body.key!, cur.id, cur.n, next === null, { records });
-  return json({ line, next });
+  if (next === null) onLast();
+  const line = await lockPage(key, cur.id, cur.n, next === null, { records });
+  return { line, next };
 }
 
 /**

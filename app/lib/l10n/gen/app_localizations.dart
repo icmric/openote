@@ -12251,6 +12251,132 @@ abstract class L {
   /// **'Every copy saved in the folder is locked with this key. Keep it somewhere safe that is not this device: a copy cannot be opened without it. This device keeps it too, only so each new copy can be made.'**
   String get serverArchiveAutoKeyBody;
 
+  /// Server window, Archive: the server can copy itself to another place each day.
+  ///
+  /// In en, this message translates to:
+  /// **'The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.'**
+  String get serverOffsiteBody;
+
+  /// Server window, Archive: button that opens the copy-to-another-place window.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to another place'**
+  String get serverOffsiteButton;
+
+  /// Copy to another place window: the S3-compatible choice.
+  ///
+  /// In en, this message translates to:
+  /// **'S3-compatible'**
+  String get serverOffsiteKindS3;
+
+  /// Copy to another place window: the WebDAV choice.
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV'**
+  String get serverOffsiteKindDav;
+
+  /// Copy to another place window: address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get serverOffsiteAddress;
+
+  /// Copy to another place window: S3 bucket field.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket'**
+  String get serverOffsiteBucket;
+
+  /// Copy to another place window: S3 region field, optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Region (optional)'**
+  String get serverOffsiteRegion;
+
+  /// Copy to another place window: folder field, optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder (optional)'**
+  String get serverOffsiteFolder;
+
+  /// Copy to another place window: access key or user name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key or user name'**
+  String get serverOffsiteUser;
+
+  /// Copy to another place window: secret key or password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret key or password'**
+  String get serverOffsiteSecret;
+
+  /// Copy to another place window: saves the place after trying it.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and test'**
+  String get serverOffsiteSave;
+
+  /// Server window, Archive: where copies are going.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying to {where}.'**
+  String serverOffsiteWhere(String where);
+
+  /// Server window, Archive: the last copy to another place did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy on {when} did not work. It tries again later.'**
+  String serverOffsiteFailed(String when);
+
+  /// Server window, Archive: a copy to another place is being made now.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying now.'**
+  String get serverOffsiteRunning;
+
+  /// Server window, Archive: nothing has been copied to the other place yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing copied yet.'**
+  String get serverOffsiteNone;
+
+  /// Server window, Archive: starts a copy to the other place now.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy now'**
+  String get serverOffsiteNow;
+
+  /// Key window for the copy to another place: what the key is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Every copy the server saves is locked with this key. Keep it somewhere safe that is not this server: without it, no copy can be opened. The server keeps it too, only to lock each copy.'**
+  String get serverOffsiteKeyBody;
+
+  /// Copy to another place window: the address cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'That address can’t be used. It must start with https and not be on a private network.'**
+  String get serverOffsiteErrUrl;
+
+  /// Copy to another place window: the place refused the sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'The place refused that sign-in.'**
+  String get serverOffsiteErrRefused;
+
+  /// Copy to another place window: the place could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'The place could not be reached.'**
+  String get serverOffsiteErrReach;
+
+  /// Copy to another place window: a field is not right.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the details and try again.'**
+  String get serverOffsiteErrField;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

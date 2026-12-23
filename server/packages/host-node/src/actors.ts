@@ -55,6 +55,8 @@ export interface LocalActorsOptions {
   /** How the server installs its own update; only the org actor uses it. */
   updater?: Updater;
   backups?: Backups;
+  /** For a copy kept on this network (a MinIO or Nextcloud on http or a private address); off by default. */
+  allowPrivateOffsite?: boolean;
 }
 
 const keyOf = (kind: ActorKind, id: string) => `${kind}:${id}`;
@@ -105,6 +107,7 @@ export class LocalActors implements ActorHost {
       live,
       ...(kind === 'org' && this.o.updater ? { updater: this.o.updater } : {}),
       ...(kind === 'org' && this.o.backups ? { backups: this.o.backups } : {}),
+      ...(kind === 'org' && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : {}),
     };
     const s: Slot = { kind, id, sql, live, busy: 0, used: this.o.clock.now(), actor: null as unknown as OrgActor };
     s.actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);

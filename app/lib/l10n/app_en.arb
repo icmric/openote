@@ -10457,6 +10457,96 @@
   "@serverArchiveAutoKeyBody": {
     "description": "Key window for the copies in a folder: what the key is for."
   },
+  "serverOffsiteBody": "The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.",
+  "@serverOffsiteBody": {
+    "description": "Server window, Archive: the server can copy itself to another place each day."
+  },
+  "serverOffsiteButton": "Copy to another place",
+  "@serverOffsiteButton": {
+    "description": "Server window, Archive: button that opens the copy-to-another-place window."
+  },
+  "serverOffsiteKindS3": "S3-compatible",
+  "@serverOffsiteKindS3": {
+    "description": "Copy to another place window: the S3-compatible choice."
+  },
+  "serverOffsiteKindDav": "WebDAV",
+  "@serverOffsiteKindDav": {
+    "description": "Copy to another place window: the WebDAV choice."
+  },
+  "serverOffsiteAddress": "Address",
+  "@serverOffsiteAddress": {
+    "description": "Copy to another place window: address field."
+  },
+  "serverOffsiteBucket": "Bucket",
+  "@serverOffsiteBucket": {
+    "description": "Copy to another place window: S3 bucket field."
+  },
+  "serverOffsiteRegion": "Region (optional)",
+  "@serverOffsiteRegion": {
+    "description": "Copy to another place window: S3 region field, optional."
+  },
+  "serverOffsiteFolder": "Folder (optional)",
+  "@serverOffsiteFolder": {
+    "description": "Copy to another place window: folder field, optional."
+  },
+  "serverOffsiteUser": "Access key or user name",
+  "@serverOffsiteUser": {
+    "description": "Copy to another place window: access key or user name field."
+  },
+  "serverOffsiteSecret": "Secret key or password",
+  "@serverOffsiteSecret": {
+    "description": "Copy to another place window: secret key or password field."
+  },
+  "serverOffsiteSave": "Save and test",
+  "@serverOffsiteSave": {
+    "description": "Copy to another place window: saves the place after trying it."
+  },
+  "serverOffsiteWhere": "Copying to {where}.",
+  "@serverOffsiteWhere": {
+    "description": "Server window, Archive: where copies are going.",
+    "placeholders": {
+      "where": {"type": "String", "example": "dav.example.com/openote"}
+    }
+  },
+  "serverOffsiteFailed": "The copy on {when} did not work. It tries again later.",
+  "@serverOffsiteFailed": {
+    "description": "Server window, Archive: the last copy to another place did not work.",
+    "placeholders": {
+      "when": {"type": "String", "example": "22 Dec, 2:00 am"}
+    }
+  },
+  "serverOffsiteRunning": "Copying now.",
+  "@serverOffsiteRunning": {
+    "description": "Server window, Archive: a copy to another place is being made now."
+  },
+  "serverOffsiteNone": "Nothing copied yet.",
+  "@serverOffsiteNone": {
+    "description": "Server window, Archive: nothing has been copied to the other place yet."
+  },
+  "serverOffsiteNow": "Copy now",
+  "@serverOffsiteNow": {
+    "description": "Server window, Archive: starts a copy to the other place now."
+  },
+  "serverOffsiteKeyBody": "Every copy the server saves is locked with this key. Keep it somewhere safe that is not this server: without it, no copy can be opened. The server keeps it too, only to lock each copy.",
+  "@serverOffsiteKeyBody": {
+    "description": "Key window for the copy to another place: what the key is for."
+  },
+  "serverOffsiteErrUrl": "That address can’t be used. It must start with https and not be on a private network.",
+  "@serverOffsiteErrUrl": {
+    "description": "Copy to another place window: the address cannot be used."
+  },
+  "serverOffsiteErrRefused": "The place refused that sign-in.",
+  "@serverOffsiteErrRefused": {
+    "description": "Copy to another place window: the place refused the sign-in."
+  },
+  "serverOffsiteErrReach": "The place could not be reached.",
+  "@serverOffsiteErrReach": {
+    "description": "Copy to another place window: the place could not be reached."
+  },
+  "serverOffsiteErrField": "Check the details and try again.",
+  "@serverOffsiteErrField": {
+    "description": "Copy to another place window: a field is not right."
+  },
   "serverUpdatesInstalling": "Installing version {version}. Notebooks reconnect by themselves when it’s done.",
   "@serverUpdatesInstalling": {
     "description": "Server updates: the server is installing a version now.",

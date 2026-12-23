@@ -67,15 +67,18 @@ Future<int> saveArchive({
 Future<String> restoreArchive({
   required Future<Map<String, dynamic>> Function(Map<String, dynamic> line)
       send,
-  required File file,
+  File? file,
+  List<File> files = const [],
   void Function(int pages)? onPage,
 }) async {
   var pages = 0;
   Map<String, dynamic>? last;
-  final lines = file
-      .openRead()
-      .transform(utf8.decoder)
-      .transform(const LineSplitter());
+  // One file, or the page files of an off-server copy in the order given.
+  final lines = Stream.fromIterable([...files, if (file != null) file]).asyncExpand(
+      (f) => f
+          .openRead()
+          .transform(utf8.decoder)
+          .transform(const LineSplitter()));
   await for (final text in lines) {
     if (text.trim().isEmpty) continue;
     final Object? line;

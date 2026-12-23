@@ -154,6 +154,21 @@ only so the next copy can be made. The window says when the last copy was saved,
 (the folder gone, the server away). Switching it off leaves the files. It runs only while the app is open and
 the person is an admin there.
 
+### 8c. A copy kept in another place, from the server itself (23 Dec 2026)
+
+An admin gives the server an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO) or a
+WebDAV folder (Nextcloud and most others), the server's name typed to confirm. The server tries the place with a
+small file before it keeps it, makes an archive key (shown once, kept by the server only to lock each page) and
+from then on puts a locked archive there about once a day. A copy is a folder `openote-archive-<date>-<time>/`
+of numbered pages (`000001.jsonl` …) and, last, `DONE`; a run is spread over alarms, a few pages at a time, so
+one run never holds the server up, and a failed run says why and is tried again after an hour, doubling to a
+day. Only finished copies of its own name are dropped beyond the number kept (7); anything else in the place is
+left alone. Restoring: choose all the pages of one copy when setting up a new server (the app sorts them by
+name). Credentials and the key are never sent back to anyone. The address must be https and not a private
+network (a rogue admin cannot aim the server at its own network); a Docker server on a private network sets
+`OPENOTE_OFFSITE_PRIVATE=1` to allow http and private addresses. Google Drive and OneDrive need a sign-in per
+provider and are not built yet: until then, the device folder (§8b) reaches them through their sync folders.
+
 ### 5a. Going back to an earlier time (Cloudflare, 23 Dec 2026)
 
 An admin chooses a day and time inside the last 29 days in the Organisation window (*Go back*) and types the

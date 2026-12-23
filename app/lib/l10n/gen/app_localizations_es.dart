@@ -8012,6 +8012,73 @@ class LEs extends L {
   String get serverArchiveAutoKeyBody => 'Cada copia guardada en la carpeta está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este dispositivo: sin ella no se puede abrir ninguna copia. Este dispositivo también la conserva, solo para poder hacer cada copia nueva.';
 
   @override
+  String get serverOffsiteBody => 'El servidor también puede guardar cada día una copia bloqueada de sí mismo en otro lugar: un almacén compatible con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una carpeta WebDAV (Nextcloud y otros). El lugar no lee nada. Cada copia es una carpeta de páginas numeradas; para restaurarla, elige todas sus páginas al configurar un servidor nuevo.';
+
+  @override
+  String get serverOffsiteButton => 'Copiar a otro lugar';
+
+  @override
+  String get serverOffsiteKindS3 => 'Compatible con S3';
+
+  @override
+  String get serverOffsiteKindDav => 'WebDAV';
+
+  @override
+  String get serverOffsiteAddress => 'Dirección';
+
+  @override
+  String get serverOffsiteBucket => 'Bucket';
+
+  @override
+  String get serverOffsiteRegion => 'Región (opcional)';
+
+  @override
+  String get serverOffsiteFolder => 'Carpeta (opcional)';
+
+  @override
+  String get serverOffsiteUser => 'Clave de acceso o nombre de usuario';
+
+  @override
+  String get serverOffsiteSecret => 'Clave secreta o contraseña';
+
+  @override
+  String get serverOffsiteSave => 'Guardar y probar';
+
+  @override
+  String serverOffsiteWhere(String where) {
+    return 'Copiando a $where.';
+  }
+
+  @override
+  String serverOffsiteFailed(String when) {
+    return 'La copia del $when no funcionó. Se intenta de nuevo más tarde.';
+  }
+
+  @override
+  String get serverOffsiteRunning => 'Copiando ahora.';
+
+  @override
+  String get serverOffsiteNone => 'Aún no se ha copiado nada.';
+
+  @override
+  String get serverOffsiteNow => 'Copiar ahora';
+
+  @override
+  String get serverOffsiteKeyBody => 'Cada copia que guarda el servidor está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este servidor: sin ella no se puede abrir ninguna copia. El servidor también la conserva, solo para bloquear cada copia.';
+
+  @override
+  String get serverOffsiteErrUrl => 'Esa dirección no se puede usar. Debe empezar por https y no estar en una red privada.';
+
+  @override
+  String get serverOffsiteErrRefused => 'El lugar rechazó ese inicio de sesión.';
+
+  @override
+  String get serverOffsiteErrReach => 'No se pudo llegar al lugar.';
+
+  @override
+  String get serverOffsiteErrField => 'Revisa los datos e inténtalo de nuevo.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Instalando la versión $version. Los blocs se vuelven a conectar solos cuando termina.';
   }

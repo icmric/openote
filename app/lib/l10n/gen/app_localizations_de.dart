@@ -8039,6 +8039,73 @@ class LDe extends L {
   String get serverArchiveAutoKeyBody => 'Jede im Ordner gespeicherte Kopie ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieses Gerät ist: Ohne ihn lässt sich keine Kopie öffnen. Dieses Gerät behält ihn ebenfalls, nur damit jede neue Kopie erstellt werden kann.';
 
   @override
+  String get serverOffsiteBody => 'Der Server kann auch täglich eine verschlüsselte Kopie von sich an einem anderen Ort ablegen: in einem S3-kompatiblen Speicher (Amazon S3, Cloudflare R2, Backblaze B2) oder einem WebDAV-Ordner (Nextcloud und andere). Der Ort liest nichts. Jede Kopie ist ein Ordner mit nummerierten Seiten; zum Wiederherstellen wählst du beim Einrichten eines neuen Servers alle Seiten aus.';
+
+  @override
+  String get serverOffsiteButton => 'An einen anderen Ort kopieren';
+
+  @override
+  String get serverOffsiteKindS3 => 'S3-kompatibel';
+
+  @override
+  String get serverOffsiteKindDav => 'WebDAV';
+
+  @override
+  String get serverOffsiteAddress => 'Adresse';
+
+  @override
+  String get serverOffsiteBucket => 'Bucket';
+
+  @override
+  String get serverOffsiteRegion => 'Region (optional)';
+
+  @override
+  String get serverOffsiteFolder => 'Ordner (optional)';
+
+  @override
+  String get serverOffsiteUser => 'Zugriffsschlüssel oder Benutzername';
+
+  @override
+  String get serverOffsiteSecret => 'Geheimer Schlüssel oder Passwort';
+
+  @override
+  String get serverOffsiteSave => 'Speichern und testen';
+
+  @override
+  String serverOffsiteWhere(String where) {
+    return 'Kopiert nach $where.';
+  }
+
+  @override
+  String serverOffsiteFailed(String when) {
+    return 'Die Kopie vom $when hat nicht funktioniert. Es wird später erneut versucht.';
+  }
+
+  @override
+  String get serverOffsiteRunning => 'Wird gerade kopiert.';
+
+  @override
+  String get serverOffsiteNone => 'Noch nichts kopiert.';
+
+  @override
+  String get serverOffsiteNow => 'Jetzt kopieren';
+
+  @override
+  String get serverOffsiteKeyBody => 'Jede Kopie, die der Server ablegt, ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieser Server ist: Ohne ihn lässt sich keine Kopie öffnen. Der Server behält ihn ebenfalls, nur um jede Kopie zu verschlüsseln.';
+
+  @override
+  String get serverOffsiteErrUrl => 'Diese Adresse kann nicht verwendet werden. Sie muss mit https beginnen und darf nicht in einem privaten Netzwerk liegen.';
+
+  @override
+  String get serverOffsiteErrRefused => 'Der Ort hat diese Anmeldung abgelehnt.';
+
+  @override
+  String get serverOffsiteErrReach => 'Der Ort ist nicht erreichbar.';
+
+  @override
+  String get serverOffsiteErrField => 'Prüfe die Angaben und versuche es erneut.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
   }

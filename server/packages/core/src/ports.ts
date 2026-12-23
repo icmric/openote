@@ -128,6 +128,10 @@ export interface ActorEnv {
   backups?: Backups;
   /** On a host that keeps this actor's own history (Cloudflare: 30 days), so it can be put back to an earlier time. */
   history?: History;
+  /** Tests only: where the off-server copy's calls go. Hosts leave it out and the standard `fetch` is used. */
+  fetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Tests only: let the copy go to an http or private address. */
+  allowPrivateOffsite?: boolean;
 }
 
 /**

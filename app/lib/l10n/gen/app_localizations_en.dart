@@ -7945,6 +7945,73 @@ class LEn extends L {
   String get serverArchiveAutoKeyBody => 'Every copy saved in the folder is locked with this key. Keep it somewhere safe that is not this device: a copy cannot be opened without it. This device keeps it too, only so each new copy can be made.';
 
   @override
+  String get serverOffsiteBody => 'The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.';
+
+  @override
+  String get serverOffsiteButton => 'Copy to another place';
+
+  @override
+  String get serverOffsiteKindS3 => 'S3-compatible';
+
+  @override
+  String get serverOffsiteKindDav => 'WebDAV';
+
+  @override
+  String get serverOffsiteAddress => 'Address';
+
+  @override
+  String get serverOffsiteBucket => 'Bucket';
+
+  @override
+  String get serverOffsiteRegion => 'Region (optional)';
+
+  @override
+  String get serverOffsiteFolder => 'Folder (optional)';
+
+  @override
+  String get serverOffsiteUser => 'Access key or user name';
+
+  @override
+  String get serverOffsiteSecret => 'Secret key or password';
+
+  @override
+  String get serverOffsiteSave => 'Save and test';
+
+  @override
+  String serverOffsiteWhere(String where) {
+    return 'Copying to $where.';
+  }
+
+  @override
+  String serverOffsiteFailed(String when) {
+    return 'The copy on $when did not work. It tries again later.';
+  }
+
+  @override
+  String get serverOffsiteRunning => 'Copying now.';
+
+  @override
+  String get serverOffsiteNone => 'Nothing copied yet.';
+
+  @override
+  String get serverOffsiteNow => 'Copy now';
+
+  @override
+  String get serverOffsiteKeyBody => 'Every copy the server saves is locked with this key. Keep it somewhere safe that is not this server: without it, no copy can be opened. The server keeps it too, only to lock each copy.';
+
+  @override
+  String get serverOffsiteErrUrl => 'That address can’t be used. It must start with https and not be on a private network.';
+
+  @override
+  String get serverOffsiteErrRefused => 'The place refused that sign-in.';
+
+  @override
+  String get serverOffsiteErrReach => 'The place could not be reached.';
+
+  @override
+  String get serverOffsiteErrField => 'Check the details and try again.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
   }
