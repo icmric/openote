@@ -330,6 +330,17 @@ export function backupsFor(data: string, env: Record<string, string | undefined>
       }
       return { ok: true, restarting: restartToRestore() };
     },
+    keepAudit: async (json) => {
+      if (json) fs.writeFileSync(path.join(data, 'audit-carry.json'), json, { mode: 0o600 });
+      else fs.rmSync(path.join(data, 'audit-carry.json'), { force: true });
+    },
+    takeAudit: () => {
+      const f = path.join(data, 'audit-carry.json');
+      if (!fs.existsSync(f)) return null;
+      const text = fs.readFileSync(f, 'utf8');
+      fs.rmSync(f, { force: true });
+      return text;
+    },
     last: async () => lastBackup(data),
     now: async () => backUpNow(data, Date.now(), backupSettings(data, env).keep),
     key: async () => keyState(data),

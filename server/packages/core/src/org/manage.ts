@@ -11,6 +11,7 @@ import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from '.
 import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
+import { isNew } from './approvals.js';
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
 export const requireAdmin = (w: Who) => {
@@ -217,9 +218,18 @@ const PROPOSAL_MS = 7 * 86_400_000;
 
 const activeAdmins = (a: OrgActor): number => Number(a.env.sql.one<{ n: number }>(Q.countActiveAdmins)!.n);
 
+/**
+ * One admin may suspend or demote another without a second admin's agreement when it is the safe direction
+ * (docs/server/23 §5): an established admin acting on a new admin, or the admin the recovery code made, when
+ * there are exactly two (owner, 23 Dec 2026).
+ */
+const mayActAlone = (a: OrgActor, w: Who, p: PersonRow): boolean => p.role === 'admin' && ((isNew(a, p) && !isNew(a, w.person)) || (w.person.trusted === 2 && activeAdmins(a) === 2));
+
 function applyRole(a: OrgActor, by: { person: PersonRow; deviceId: string }, p: PersonRow, role: PersonRow['role'], via: string | null): void {
   if (p.role === 'admin') lastAdminGuard(a, p);
   a.env.sql.run(Q.personSetRole, role, now(a), p.id);
+  if (role === 'admin') a.env.sql.run(Q.personNewAdmin, now(a), 0, p.id);
+  else if (p.role === 'admin') a.env.sql.run(Q.personFormerAdmin, p.id);
   a.audit(by.person, by.deviceId, 'person.role', `person:${p.id}`, { from: p.role, to: role, ...(via ? { agreedProposal: via } : {}) });
 }
 
@@ -233,7 +243,7 @@ export function patchPerson(a: OrgActor, call: Call, id: string): Response {
     if (b.role === 'admin' || p.role === 'admin') confirmed(call, p.name);
     // With two or more admins, making or removing one needs another admin to agree (10 §3.3, owner 20 Dec);
     // a lone admin only confirms.
-    if ((b.role === 'admin' || p.role === 'admin') && activeAdmins(a) >= 2) {
+    if ((b.role === 'admin' || p.role === 'admin') && activeAdmins(a) >= 2 && !mayActAlone(a, w, p)) {
       if (p.role === 'admin') lastAdminGuard(a, p);
       const sql = a.env.sql;
       const proposal = crypto.randomUUID();
@@ -326,7 +336,7 @@ export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspende
   if (p.id === w.person.id) fail('forbidden', 'not yourself');
   if (status === 'suspended') lastAdminGuard(a, p);
   if (p.status === 'pending') fail('forbidden', 'pending');
-  if (status === 'suspended' && p.role === 'admin' && activeAdmins(a) >= 2) return proposeFor(a, w, p, SUSPEND, 'suspend');
+  if (status === 'suspended' && p.role === 'admin' && activeAdmins(a) >= 2 && !mayActAlone(a, w, p)) return proposeFor(a, w, p, SUSPEND, 'suspend');
   a.env.sql.tx(() => {
     a.env.sql.run(Q.personSetStatus, status, now(a), id);
     touch(a, notebooksOfPerson(a, id));
