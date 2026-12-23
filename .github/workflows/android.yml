@@ -39,6 +39,8 @@ env:
 jobs:
   apk:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     timeout-minutes: 60
     defaults:
       run:
@@ -114,6 +116,21 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/openote-android-test.apk"
           AS="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
           "$AS" verify --print-certs "$RUNNER_TEMP/out/openote-android-test.apk" | grep -i "SHA-256" || true
+
+      # Only when the commit message says [transfer]: put the file on a throwaway
+      # branch so it can be copied to the owner's Drive; the branch is deleted
+      # straight after. It is a test build and holds no secret.
+      - name: Offer the file on a throwaway branch
+        if: contains(github.event.head_commit.message, '[transfer]')
+        working-directory: ${{ runner.temp }}/out
+        run: |
+          git init -q -b apk-transfer
+          git config user.name "android-build"
+          git config user.email "android-build@users.noreply.github.com"
+          git add openote-android-test.apk
+          git commit -qm "Openote Test apk"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push -f origin apk-transfer
 
       - uses: actions/upload-artifact@v4
         with:
