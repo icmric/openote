@@ -2274,5 +2274,7 @@
   "a11yFlowShape": "{shape}: {text}",
   "a11yFlowArrow": "Seta de {from} para {to}",
   "a11yFlowNothing": "nada",
-  "kmFlowNext": "Adicionar a próxima forma nessa direção"
+  "kmFlowNext": "Adicionar a próxima forma nessa direção",
+  "flowYes": "Sim",
+  "flowNo": "Não"
 }

@@ -2274,5 +2274,7 @@
   "a11yFlowShape": "{shape}：{text}",
   "a11yFlowArrow": "从 {from} 到 {to} 的箭头",
   "a11yFlowNothing": "空",
-  "kmFlowNext": "朝该方向添加下一个形状"
+  "kmFlowNext": "朝该方向添加下一个形状",
+  "flowYes": "是",
+  "flowNo": "否"
 }

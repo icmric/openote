@@ -11413,5 +11413,13 @@
   "kmFlowNext": "Add the next shape that way",
   "@kmFlowNext": {
     "description": "Keyboard shortcuts list: Alt with an arrow key adds a flowchart shape on that side of the chosen one."
+  },
+  "flowYes": "Yes",
+  "@flowYes": {
+    "description": "Written on the first arrow out of a Decision in a flowchart."
+  },
+  "flowNo": "No",
+  "@flowNo": {
+    "description": "Written on the second arrow out of a Decision in a flowchart."
   }
 }

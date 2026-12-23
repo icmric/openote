@@ -13756,6 +13756,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Add the next shape that way'**
   String get kmFlowNext;
+
+  /// Written on the first arrow out of a Decision in a flowchart.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get flowYes;
+
+  /// Written on the second arrow out of a Decision in a flowchart.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get flowNo;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

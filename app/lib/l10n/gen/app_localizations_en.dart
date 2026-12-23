@@ -8844,4 +8844,10 @@ class LEn extends L {
 
   @override
   String get kmFlowNext => 'Add the next shape that way';
+
+  @override
+  String get flowYes => 'Yes';
+
+  @override
+  String get flowNo => 'No';
 }

@@ -2274,5 +2274,7 @@
   "a11yFlowShape": "{shape}: {text}",
   "a11yFlowArrow": "Pfeil von {from} nach {to}",
   "a11yFlowNothing": "nichts",
-  "kmFlowNext": "Nächste Form in dieser Richtung hinzufügen"
+  "kmFlowNext": "Nächste Form in dieser Richtung hinzufügen",
+  "flowYes": "Ja",
+  "flowNo": "Nein"
 }

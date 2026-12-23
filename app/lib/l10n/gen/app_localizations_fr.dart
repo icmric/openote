@@ -8964,4 +8964,10 @@ class LFr extends L {
 
   @override
   String get kmFlowNext => 'Ajouter la forme suivante de ce côté';
+
+  @override
+  String get flowYes => 'Oui';
+
+  @override
+  String get flowNo => 'Non';
 }

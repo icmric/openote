@@ -1327,7 +1327,7 @@ it works. Words are only in tooltips.
 - **Defaults**: a new shape is a Step without a colour, because a colour says
   something about the one shape it was given to. A new arrow has one head, is
   solid, and takes its path from the newest arrow on the shape it leaves, or
-  else on the page.
+  else on the page. The first two arrows out of a Decision say *Yes* and *No*.
 - **Eight shapes**, which are the ones other apps call basic and courses teach.
   A comment is a text box beside the chart. Don't add specialist shapes
   (*Delay*, *Manual input*, *Merge*) without the owner.

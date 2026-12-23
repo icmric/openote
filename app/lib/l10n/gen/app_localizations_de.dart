@@ -8949,4 +8949,10 @@ class LDe extends L {
 
   @override
   String get kmFlowNext => 'Nächste Form in dieser Richtung hinzufügen';
+
+  @override
+  String get flowYes => 'Ja';
+
+  @override
+  String get flowNo => 'Nein';
 }

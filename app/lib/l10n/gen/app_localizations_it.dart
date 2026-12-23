@@ -8934,4 +8934,10 @@ class LIt extends L {
 
   @override
   String get kmFlowNext => 'Aggiungi la forma successiva in quella direzione';
+
+  @override
+  String get flowYes => 'Sì';
+
+  @override
+  String get flowNo => 'No';
 }

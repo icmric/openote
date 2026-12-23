@@ -8925,4 +8925,10 @@ class LEs extends L {
 
   @override
   String get kmFlowNext => 'Añadir la forma siguiente en esa dirección';
+
+  @override
+  String get flowYes => 'Sí';
+
+  @override
+  String get flowNo => 'No';
 }

@@ -2274,5 +2274,7 @@
   "a11yFlowShape": "{shape} : {text}",
   "a11yFlowArrow": "Flèche de {from} à {to}",
   "a11yFlowNothing": "rien",
-  "kmFlowNext": "Ajouter la forme suivante de ce côté"
+  "kmFlowNext": "Ajouter la forme suivante de ce côté",
+  "flowYes": "Oui",
+  "flowNo": "Non"
 }

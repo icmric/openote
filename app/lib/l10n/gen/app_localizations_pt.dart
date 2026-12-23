@@ -8916,4 +8916,10 @@ class LPt extends L {
 
   @override
   String get kmFlowNext => 'Adicionar a próxima forma nessa direção';
+
+  @override
+  String get flowYes => 'Sim';
+
+  @override
+  String get flowNo => 'Não';
 }

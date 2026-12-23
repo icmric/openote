@@ -8460,4 +8460,10 @@ class LZh extends L {
 
   @override
   String get kmFlowNext => '朝该方向添加下一个形状';
+
+  @override
+  String get flowYes => '是';
+
+  @override
+  String get flowNo => '否';
 }

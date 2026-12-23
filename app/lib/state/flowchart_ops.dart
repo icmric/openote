@@ -72,11 +72,28 @@ extension FlowchartOps on AppState {
     final c = Block(type: BlockType.connector, x: 0, y: 0, content: {
       'from': FlowEnd(id: from.id, side: side, at: Offset.zero).toJson(),
       'to': FlowEnd(id: to.id, at: Offset.zero).toJson(),
-      'text': '',
+      'text': _answerOf(from),
       if (_routeHere(from.id) case final r?) 'route': r,
     });
     framedArrow(c, flow.pathOf(c));
     return addBlock(c, recordUndo: false, exact: true);
+  }
+
+  /// What the next arrow out of a decision says: Yes, then No. Nothing once
+  /// both are there, or when the arrows already say something else, which is
+  /// somebody with a question of another kind.
+  String _answerOf(Block from) {
+    if (FlowShape.ofBlock(from) != FlowShape.decision) return '';
+    final said = {
+      for (final c in blocks)
+        if (c.type == BlockType.connector && flowFrom(c).id == from.id)
+          '${c.content['text'] ?? ''}'.trim().toLowerCase()
+    };
+    final yes = strings.flowYes, no = strings.flowNo;
+    if (said.isEmpty) return yes;
+    if (said.length > 1) return '';
+    if (said.single == yes.toLowerCase()) return no;
+    return said.single == no.toLowerCase() ? yes : '';
   }
 
   /// How the newest arrow runs, one on [shapeId] if there is one: somebody who

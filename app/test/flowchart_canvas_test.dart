@@ -345,6 +345,21 @@ void main() {
         reason: 'dashes mark one arrow out');
   });
 
+  test('the arrows out of a decision say Yes, then No, then nothing', () {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final a = shape(400, 200, 'Done?', 'decision');
+    for (final side in [FlowSide.bottom, FlowSide.right, FlowSide.left]) {
+      app.addFlowShape(a, side);
+    }
+    expect(arrows().map((c) => c.content['text']), ['Yes', 'No', '']);
+    // One with answers of its own is left to whoever is writing them.
+    final b = shape(900, 200, 'Colour?', 'decision');
+    app.addFlowShape(b, FlowSide.bottom);
+    arrows().last.content['text'] = 'Red';
+    app.addFlowShape(b, FlowSide.right);
+    expect(arrows().last.content['text'], '');
+  });
+
   test('+ finds free page rather than covering what is there', () {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     final a = shape(400, 200);
