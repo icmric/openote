@@ -9,3 +9,4 @@ export { encodeFrame, decodeFrames, FRAME_BODY_LIMIT, FRAME_HEADER_LIMIT, type F
 export { SEAL, sealOnce, sealDue } from './notebook/seal.js';
 export { RELEASES, RELEASE_KEYS, MANIFEST, SUMS, SUMS_SIG, compareVersions, verifySums, listedDigest, parseManifest, toHex, type ReleaseManifest } from './update/release.js';
 export { newRecoveryCode, normaliseRecoveryCode, showRecoveryCode } from './auth/codes.js';
+export { KEEP_MS } from './org/rollback.js';

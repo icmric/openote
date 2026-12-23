@@ -13,6 +13,7 @@ import {
   type BlobHead,
   type Blobs,
   type Clock,
+  type History,
   type Log,
   type Scheduler,
   type Secrets,
@@ -119,6 +120,8 @@ export class TestServer implements ActorHost {
   updater: Updater | undefined;
   /** Tests only: the stand-in Google or Microsoft the Org actor calls; set before the first request. */
   oidc: ActorEnv['oidc'];
+  /** Tests only: an actor's storage history (what Cloudflare keeps); set before the first request. */
+  history: ((kind: ActorKind, id: string) => History) | undefined;
 
   private slot(kind: ActorKind, id: string): Slot {
     const key = `${kind}:${id}`;
@@ -130,6 +133,7 @@ export class TestServer implements ActorHost {
       const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live };
       if (kind === 'org' && this.updater) env.updater = this.updater;
       if (kind === 'org' && this.oidc) env.oidc = this.oidc;
+      if (this.history) env.history = this.history(kind, id);
       const actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);
       s = { actor, sql, scheduler, env };
       this.slots.set(key, s);
@@ -234,5 +238,30 @@ export class TestServer implements ActorHost {
   /** For tests that look inside an actor's database. */
   sqlOf(kind: ActorKind, id: string): NodeSql {
     return this.slot(kind, id).sql;
+  }
+}
+
+/** A stand-in for Cloudflare's history: remembers what it was asked and sets nothing back by itself. */
+export class FakeHistory implements History {
+  readonly calls: string[] = [];
+  restarted = 0;
+  constructor(private readonly clock: Clock, readonly name: string) {}
+  earliest(now: number): number {
+    return now - 30 * 86_400_000;
+  }
+  async current(): Promise<string> {
+    return `${this.name}@now`;
+  }
+  async at(time: number): Promise<string> {
+    this.calls.push(`at:${time}`);
+    if (time < this.earliest(this.clock.now())) throw new Error('outside the history');
+    return `${this.name}@${time}`;
+  }
+  async restoreOnNextStart(bookmark: string): Promise<string> {
+    this.calls.push(`restore:${bookmark}`);
+    return `${this.name}@undo${this.calls.length}`;
+  }
+  restart(): void {
+    this.restarted++;
   }
 }

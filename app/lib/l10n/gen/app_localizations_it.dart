@@ -7954,6 +7954,50 @@ class LIt extends L {
       'Il server a quell’indirizzo non conosce questo dispositivo. Unisciti di nuovo con un nuovo codice.';
 
   @override
+  String get serverRollbackHeading => 'Torna indietro nel tempo';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'Cloudflare conserva la cronologia di questo server per $days giorni. Puoi riportare tutto com’era in un momento precedente.';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return 'Ultimo ripristino a $when, richiesto da $who.';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return 'Lo stato precedente resta disponibile fino al $until. Solo il codice di configurazione dell’account di hosting e il codice di recupero possono ripristinarlo, non chi ha eseguito l’accesso qui.';
+  }
+
+  @override
+  String get serverRollbackButton => 'Torna indietro';
+
+  @override
+  String get serverRollbackTitle => 'Torna a un momento precedente';
+
+  @override
+  String get serverRollbackWarn => 'Tutto su questo server, persone, dispositivi, quaderni e impostazioni, torna com’era nel momento scelto. Ciò che è stato scritto da allora viene tolto dal server, e i dispositivi inviano di nuovo le proprie copie. Lo stato attuale viene messo da parte per 30 giorni, fuori dalla portata di chiunque sia connesso.';
+
+  @override
+  String get serverRollbackDay => 'Giorno';
+
+  @override
+  String serverRollbackAt(String when) {
+    return 'Torna a $when';
+  }
+
+  @override
+  String get serverRollbackTime => 'Ora';
+
+  @override
+  String get serverRollbackStarted => 'Ritorno in corso. Il server riparte tra un momento; accedi di nuovo se richiesto.';
+
+  @override
+  String get serverRollbackErr => 'Questo momento non è utilizzabile. Scegline un altro.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installazione della versione $version. I blocchi appunti si riconnettono da soli al termine.';
   }

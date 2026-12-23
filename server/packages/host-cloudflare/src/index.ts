@@ -9,11 +9,13 @@ import {
   type ActorHost,
   type ActorKind,
   type Blobs,
+  type History,
   type Live,
   type LiveSocket,
   type Log,
   type Secrets,
   type Updater,
+  KEEP_MS,
   mayStart,
   notStarted,
 } from '@openote/core';
@@ -97,6 +99,19 @@ function liveOf(ctx: DurableObjectState): Live {
   };
 }
 
+/** Cloudflare's point-in-time recovery of this object's own storage (30 days). */
+function historyOf(ctx: DurableObjectState): History {
+  const storage = ctx.storage;
+  return {
+    earliest: (now) => now - KEEP_MS,
+    current: () => storage.getCurrentBookmark(),
+    at: (time) => storage.getBookmarkForTime(time),
+    restoreOnNextStart: (bookmark) => storage.onNextSessionRestoreBookmark(bookmark),
+    // After the answer has gone out: ending the run is what makes the restore happen.
+    restart: () => void setTimeout(() => ctx.abort('rollback'), 200),
+  };
+}
+
 /** Shared by both object classes: builds the core actor once, remembering its id for alarms. */
 abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> extends DurableObject<Env> {
   private actor: A | null = null;
@@ -132,6 +147,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
       },
       actors: actorsOf(this.env),
       live: this.hasLive ? liveOf(this.ctx) : null,
+      history: historyOf(this.ctx),
       ...(this.updater() ? { updater: this.updater()! } : {}),
     });
     return this.actor;

@@ -12131,6 +12131,78 @@ abstract class L {
   /// **'The server at that address doesn’t know this device. Join again with a new code.'**
   String get serverErrUnknownDevice;
 
+  /// Server window, Cloudflare servers: heading of the part that goes back to an earlier time.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back in time'**
+  String get serverRollbackHeading;
+
+  /// Server window: what going back does, and who can bring back what it replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare keeps this server’s history for {days} days. You can put everything back as it was at an earlier time.'**
+  String serverRollbackBody(int days);
+
+  /// Server window: the last time the server was put back, and who asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last put back to {when}, asked by {who}.'**
+  String serverRollbackLast(String when, String who);
+
+  /// Server window: the state from before the last go-back is kept, and who can use it.
+  ///
+  /// In en, this message translates to:
+  /// **'How it was before is kept until {until}. Only the setup code from the hosting account and the recovery code can bring it back, not anyone signed in here.'**
+  String serverRollbackKept(String until);
+
+  /// Server window: the button that opens the go-back window.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get serverRollbackButton;
+
+  /// Go back window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to an earlier time'**
+  String get serverRollbackTitle;
+
+  /// Go back window: what is replaced, said before anything happens.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this server, people, devices, notebooks and settings, is put back as it was at the time you choose. Anything written since is taken off the server, and devices send their own copies again. How it is now is kept aside for 30 days, out of reach of everyone signed in.'**
+  String get serverRollbackWarn;
+
+  /// Go back window: button that picks the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get serverRollbackDay;
+
+  /// Go back window: the time chosen, shown as a line.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {when}'**
+  String serverRollbackAt(String when);
+
+  /// Go back window: button that picks the time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get serverRollbackTime;
+
+  /// Go back window: it has started.
+  ///
+  /// In en, this message translates to:
+  /// **'Going back. The server picks itself up again in a moment; sign in again if asked.'**
+  String get serverRollbackStarted;
+
+  /// Go back window: that time cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'That time can’t be used. Choose another.'**
+  String get serverRollbackErr;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

@@ -7967,6 +7967,50 @@ class LDe extends L {
       'Der Server unter dieser Adresse kennt dieses Gerät nicht. Tritt mit einem neuen Code erneut bei.';
 
   @override
+  String get serverRollbackHeading => 'In der Zeit zurückgehen';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'Cloudflare bewahrt den Verlauf dieses Servers $days Tage lang auf. Du kannst alles auf einen früheren Zeitpunkt zurücksetzen.';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return 'Zuletzt auf $when zurückgesetzt, von $who.';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return 'Der Stand davor bleibt bis $until erhalten. Nur der Einrichtungscode des Hosting-Kontos und der Wiederherstellungscode können ihn zurückbringen, niemand, der hier angemeldet ist.';
+  }
+
+  @override
+  String get serverRollbackButton => 'Zurückgehen';
+
+  @override
+  String get serverRollbackTitle => 'Auf einen früheren Zeitpunkt zurückgehen';
+
+  @override
+  String get serverRollbackWarn => 'Alles auf diesem Server, Personen, Geräte, Notizbücher und Einstellungen, wird auf den gewählten Zeitpunkt zurückgesetzt. Was seitdem geschrieben wurde, wird vom Server genommen, und die Geräte senden ihre eigenen Kopien erneut. Der jetzige Stand wird 30 Tage lang beiseitegelegt, unerreichbar für alle Angemeldeten.';
+
+  @override
+  String get serverRollbackDay => 'Tag';
+
+  @override
+  String serverRollbackAt(String when) {
+    return 'Zurück auf $when';
+  }
+
+  @override
+  String get serverRollbackTime => 'Uhrzeit';
+
+  @override
+  String get serverRollbackStarted => 'Wird zurückgesetzt. Der Server fängt sich gleich wieder, melde dich bei Bedarf neu an.';
+
+  @override
+  String get serverRollbackErr => 'Dieser Zeitpunkt kann nicht verwendet werden. Wähle einen anderen.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
   }

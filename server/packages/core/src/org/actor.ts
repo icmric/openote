@@ -20,6 +20,7 @@ import * as spaces from './spaces.js';
 import * as sharing from './sharing.js';
 import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
+import * as rollback from './rollback.js';
 import * as update from './update.js';
 import { orgPublicKey, prove } from './orgkey.js';
 import * as archive from '../archive/org.js';
@@ -125,6 +126,9 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/org/backups', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsGet(a, c) },
   { method: 'POST', path: '/api/v1/org/backups/now', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsNow(a, c) },
   { method: 'POST', path: '/api/v1/org/backups/restore', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsRestore(a, c) },
+  { method: 'GET', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackGet(a, c) },
+  { method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) },
+  { method: 'POST', path: '/api/v1/org/rollback/undo', auth: 'open', handle: (a, _r, _p, c) => rollback.rollbackUndo(a, c) },
   { method: 'POST', path: '/api/v1/org/backups/key', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsKey(a, c) },
   { method: 'POST', path: '/api/v1/org/archive', auth: 'session+signed', handle: (a, _r, _p, c) => archive.archiveExport(a, c) },
   { method: 'POST', path: '/api/v1/org/archive/import', auth: 'setup', handle: (a, _r, _p, c) => archive.archiveImport(a, c) },
@@ -249,6 +253,7 @@ export class OrgActor {
     this.alarmChecked = true;
     // The first request after a start settles an update that put this build in place.
     await update.afterStart(this);
+    await rollback.afterStart(this);
     if ((await this.env.scheduler.getAlarm()) === null) await this.env.scheduler.setAlarm(this.env.clock.now() + DAY);
     this.updateArmed = await update.ensureUpdateAlarm(this);
   }

@@ -86,6 +86,9 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   /// What `GET /api/v1/org/backups` said; null until asked, and `supported`
   /// is false on a host that keeps none (Cloudflare).
   Map<String, dynamic>? _b;
+
+  /// What `GET /api/v1/org/rollback` said (Cloudflare servers keep a history).
+  Map<String, dynamic>? _rb;
   String? _error;
   bool _busy = false;
   bool _archiving = false;
@@ -103,6 +106,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   Future<void> _open() async {
     await _ask(() => widget.call('GET', _path));
     unawaited(_askBackups(() => widget.call('GET', '/api/v1/org/backups')));
+    unawaited(_askRollback());
     if (!mounted || _installing || _blocked != null || _a == null) return;
     if (_available == null) {
       await _ask(() => widget.call('POST', '$_path/check'));
@@ -115,6 +119,15 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       if (mounted) setState(() => _b = b);
     } on ServerProblem catch (e) {
       if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+    }
+  }
+
+  Future<void> _askRollback() async {
+    try {
+      final r = await widget.call('GET', '/api/v1/org/rollback');
+      if (mounted) setState(() => _rb = r);
+    } on ServerProblem {
+      /* an older server has no history to go back to: the part stays hidden */
     }
   }
 
@@ -220,6 +233,52 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
         builder: (_) => _RestoreBackupDialog(
             orgName: widget.orgName,
             backups: list,
+            call: widget.call,
+            when: _when));
+  }
+
+  /// The Go back part (docs/server/05 §5a): only where the host keeps the
+  /// server's history (Cloudflare). What was kept aside is never offered here.
+  List<Widget> _goBack(L l, TextStyle body) {
+    final r = _rb;
+    if (r == null || r['available'] != true) return const [];
+    final last = r['last'] as Map?;
+    return [
+      const SizedBox(height: 16),
+      Text(l.serverRollbackHeading,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Text(l.serverRollbackBody(30), style: body),
+      if (last != null) ...[
+        const SizedBox(height: 4),
+        Text(
+            l.serverRollbackLast(_when(last['to'] as int), '${last['by']}'),
+            style: body),
+        if (last['kept'] == true)
+          Text(
+              l.serverRollbackKept(DateFormat.yMMMd(
+                      Localizations.localeOf(context).toString())
+                  .format(DateTime.fromMillisecondsSinceEpoch(
+                      last['keptUntil'] as int))),
+              style: body),
+      ],
+      const SizedBox(height: 8),
+      Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+              onPressed: _busy ? null : _goBackWindow,
+              child: Text(l.serverRollbackButton))),
+    ];
+  }
+
+  Future<void> _goBackWindow() async {
+    await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _GoBackDialog(
+            orgName: widget.orgName,
+            earliest: _rb!['earliest'] as int,
+            latest: _rb!['latest'] as int,
             call: widget.call,
             when: _when));
   }
@@ -478,6 +537,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                 onChanged: _busy || _blocked != null ? null : _setAuto,
               ),
               ..._backups(l, body),
+              ..._goBack(l, body),
               ..._archive(l, body),
             ],
             Tooltip(
@@ -769,6 +829,157 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
                       backgroundColor: OnoteColors.danger),
                   onPressed: ready ? _run : null,
                   child: Text(l.serverRestoreButton)),
+            ],
+    );
+  }
+}
+
+/// Go back to an earlier time (Cloudflare): pick a day and time inside the
+/// history, say what is replaced, ask for the server's name typed.
+class _GoBackDialog extends StatefulWidget {
+  const _GoBackDialog(
+      {required this.orgName,
+      required this.earliest,
+      required this.latest,
+      required this.call,
+      required this.when});
+  final String orgName;
+  final int earliest;
+  final int latest;
+  final ManageCall call;
+  final String Function(int) when;
+
+  @override
+  State<_GoBackDialog> createState() => _GoBackDialogState();
+}
+
+class _GoBackDialogState extends State<_GoBackDialog> {
+  late DateTime _at = DateTime.fromMillisecondsSinceEpoch(widget.latest)
+      .subtract(const Duration(hours: 1));
+  final _typed = TextEditingController();
+  bool _busy = false;
+  bool _started = false;
+  String? _error;
+
+  DateTime get _first => DateTime.fromMillisecondsSinceEpoch(widget.earliest);
+  DateTime get _last => DateTime.fromMillisecondsSinceEpoch(widget.latest);
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
+
+  bool get _inside => !_at.isBefore(_first) && _at.isBefore(_last);
+
+  Future<void> _pickDay() async {
+    final d = await showDatePicker(
+        context: context,
+        initialDate: _at.isBefore(_first) ? _first : _at,
+        firstDate: DateTime(_first.year, _first.month, _first.day),
+        lastDate: _last);
+    if (d == null) return;
+    setState(() => _at = DateTime(d.year, d.month, d.day, _at.hour, _at.minute));
+  }
+
+  Future<void> _pickTime() async {
+    final t = await showTimePicker(
+        context: context, initialTime: TimeOfDay.fromDateTime(_at));
+    if (t == null) return;
+    setState(
+        () => _at = DateTime(_at.year, _at.month, _at.day, t.hour, t.minute));
+  }
+
+  Future<void> _run() async {
+    final l = L.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.call('POST', '/api/v1/org/rollback', body: {
+        'at': _at.millisecondsSinceEpoch,
+        'confirm': _typed.text.trim(),
+      });
+      if (mounted) setState(() => _started = true);
+    } on ServerProblem catch (e) {
+      if (mounted) {
+        setState(() => _error = e.code == 'bad_request'
+            ? l.serverRollbackErr
+            : serverProblemText(l, e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final ready = !_busy && _inside && _typed.text.trim() == widget.orgName;
+    return AlertDialog(
+      title: Text(l.serverRollbackTitle),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: _started
+                ? [Text(l.serverRollbackStarted, style: prose)]
+                : [
+                    Text(l.serverRollbackWarn, style: prose),
+                    const SizedBox(height: 12),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      OutlinedButton(
+                          onPressed: _busy ? null : _pickDay,
+                          child: Text(l.serverRollbackDay)),
+                      OutlinedButton(
+                          onPressed: _busy ? null : _pickTime,
+                          child: Text(l.serverRollbackTime)),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text(l.serverRollbackAt(widget.when(_at.millisecondsSinceEpoch)),
+                        style: prose.copyWith(
+                            fontWeight: FontWeight.w600, color: s.textPrimary)),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _typed,
+                      enabled: !_busy,
+                      decoration: InputDecoration(
+                          isDense: true,
+                          labelText: l.serverBackupRestoreType(widget.orgName)),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_error!,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: OnoteColors.danger)),
+                    ],
+                  ],
+          ),
+        ),
+      ),
+      actions: _started
+          ? [
+              FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l.commonDone)),
+            ]
+          : [
+              TextButton(
+                  onPressed: _busy ? null : () => Navigator.pop(context),
+                  child: Text(l.commonCancel)),
+              FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: OnoteColors.danger),
+                  onPressed: ready ? _run : null,
+                  child: Text(l.serverRollbackButton)),
             ],
     );
   }

@@ -7934,6 +7934,50 @@ class LPt extends L {
       'O servidor nesse endereço não conhece este dispositivo. Junte-se de novo com um novo código.';
 
   @override
+  String get serverRollbackHeading => 'Voltar atrás no tempo';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'O Cloudflare guarda o histórico deste servidor durante $days dias. Pode repor tudo como estava num momento anterior.';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return 'Última reposição para $when, pedida por $who.';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return 'O estado anterior é guardado até $until. Só o código de configuração da conta de alojamento e o código de recuperação o podem repor, não quem tem sessão iniciada aqui.';
+  }
+
+  @override
+  String get serverRollbackButton => 'Voltar atrás';
+
+  @override
+  String get serverRollbackTitle => 'Voltar a um momento anterior';
+
+  @override
+  String get serverRollbackWarn => 'Tudo neste servidor, pessoas, dispositivos, cadernos e definições, volta a como estava no momento escolhido. O que foi escrito desde então é retirado do servidor, e os dispositivos enviam de novo as suas cópias. Como está agora fica guardado à parte durante 30 dias, fora do alcance de quem tem sessão iniciada.';
+
+  @override
+  String get serverRollbackDay => 'Dia';
+
+  @override
+  String serverRollbackAt(String when) {
+    return 'Voltar a $when';
+  }
+
+  @override
+  String get serverRollbackTime => 'Hora';
+
+  @override
+  String get serverRollbackStarted => 'A voltar atrás. O servidor recupera dentro de momentos; inicie sessão de novo se for pedido.';
+
+  @override
+  String get serverRollbackErr => 'Esse momento não pode ser usado. Escolha outro.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'A instalar a versão $version. Os blocos de notas voltam a ligar-se sozinhos quando terminar.';
   }

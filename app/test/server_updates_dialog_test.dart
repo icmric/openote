@@ -41,7 +41,13 @@ void main() {
   late List<String> backupCalls;
 
   Map<String, dynamic> backups = {'supported': false};
+  Map<String, dynamic> rollback = {'available': false};
+  final rollbackCalls = <(String, Object?)>[];
   Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
+    if (p == '/api/v1/org/rollback') {
+      rollbackCalls.add((m, body));
+      return m == 'GET' ? rollback : {'ok': true};
+    }
     if (p.startsWith('/api/v1/org/backups')) {
       backupCalls.add('$m $p');
       if (p.endsWith('/key')) return {'key': 'K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'};
@@ -257,6 +263,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(backupCalls.last, 'POST /api/v1/org/backups/restore');
     expect(find.text(l.serverBackupRestoreManual), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a Cloudflare server offers to go back, says what is replaced, and sends the time only once the name is typed', (tester) async {
+    rollback = {
+      'available': true,
+      'earliest': DateTime(2026, 11, 25).millisecondsSinceEpoch,
+      'latest': DateTime(2026, 12, 22, 12).millisecondsSinceEpoch,
+      'last': null,
+    };
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverRollbackButton));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverRollbackWarn), findsOneWidget);
+    final go = find.widgetWithText(FilledButton, l.serverRollbackButton);
+    expect(tester.widget<FilledButton>(go).onPressed, isNull);
+    await tester.enterText(find.widgetWithText(TextField, l.serverBackupRestoreType('Riverside High School')), 'Riverside High School');
+    await tester.pump();
+    await tester.tap(go);
+    await tester.pumpAndSettle();
+    final post = rollbackCalls.last;
+    expect(post.$1, 'POST');
+    final sent = post.$2 as Map;
+    expect(sent['confirm'], 'Riverside High School');
+    expect(sent['at'], isA<int>());
+    expect(find.text(l.serverRollbackStarted), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a host that keeps no history shows no Go back', (tester) async {
+    rollback = {'available': false};
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverRollbackHeading), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

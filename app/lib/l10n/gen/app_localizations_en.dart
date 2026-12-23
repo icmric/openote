@@ -7873,6 +7873,50 @@ class LEn extends L {
       'The server at that address doesn’t know this device. Join again with a new code.';
 
   @override
+  String get serverRollbackHeading => 'Go back in time';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'Cloudflare keeps this server’s history for $days days. You can put everything back as it was at an earlier time.';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return 'Last put back to $when, asked by $who.';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return 'How it was before is kept until $until. Only the setup code from the hosting account and the recovery code can bring it back, not anyone signed in here.';
+  }
+
+  @override
+  String get serverRollbackButton => 'Go back';
+
+  @override
+  String get serverRollbackTitle => 'Go back to an earlier time';
+
+  @override
+  String get serverRollbackWarn => 'Everything on this server, people, devices, notebooks and settings, is put back as it was at the time you choose. Anything written since is taken off the server, and devices send their own copies again. How it is now is kept aside for 30 days, out of reach of everyone signed in.';
+
+  @override
+  String get serverRollbackDay => 'Day';
+
+  @override
+  String serverRollbackAt(String when) {
+    return 'Back to $when';
+  }
+
+  @override
+  String get serverRollbackTime => 'Time';
+
+  @override
+  String get serverRollbackStarted => 'Going back. The server picks itself up again in a moment; sign in again if asked.';
+
+  @override
+  String get serverRollbackErr => 'That time can’t be used. Choose another.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installing version $version. Notebooks reconnect by themselves when it’s done.';
   }

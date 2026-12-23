@@ -144,6 +144,30 @@ An urgent one is marked as a security fix. Apps newer than the server tell admin
 files are never changed in place. The guide shows how to restore, and says plainly that Openote does
 not hold a separate copy.
 
+### 5a. Going back to an earlier time (Cloudflare, 23 Dec 2026)
+
+An admin chooses a day and time inside the last 29 days in the Organisation window (*Go back*) and types the
+server's name. Every notebook the earlier state had is asked to go back first (a check pass, then the
+real one, so one that cannot stops it before anything has moved), then the organisation itself. Each
+actor goes back through Cloudflare's own point-in-time recovery of its storage and restarts. Notebooks
+made after the chosen time are left alone; devices send what they hold that the server no longer does.
+Pictures are stored separately and are not put back.
+
+**The copy from before is kept, and contained.** Before anything moves, each actor takes the
+bookmark that undoes the going back. They are written to a record in the file store, outside every
+actor's database, so going back does not erase them. No route a signed-in person can reach reads that
+record or uses a bookmark in it: the window only says that a copy exists and until when (30 days).
+Using it (`POST /api/v1/org/rollback/undo`) needs the server's `SETUP_TOKEN`, a secret in the hosting
+account, **and** the recovery code, with the same guess limit as the recovery page. So whoever went back, or
+took an admin's place, cannot bring back the earlier state, and the owner can.
+
+The audit trail survives: what it held after the chosen time is carried across (marked as kept) and
+"server.rollback" says who went back, to when, and until when the earlier state is kept. Going back
+again from a copy keeps its own copy, so it can be flipped back once more.
+
+Not yet: asking another admin to agree first when there are two or more (the admin-approval design), and
+proving the restore on a real Cloudflare account (the local runtime has the calls but does not keep history).
+
 **Docker backups are the organisation's** (plan §2). The server helps:
 
 - Each night at `backup.time` it writes a consistent copy into `/data/backups/<date>/`: every

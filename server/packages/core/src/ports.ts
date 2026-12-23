@@ -126,6 +126,26 @@ export interface ActorEnv {
   oidc?: { fetch: OidcFetch; issuers: Issuers; allowHttp: boolean };
   /** The Org actor only, on a host that makes its own backups (Docker). */
   backups?: Backups;
+  /** On a host that keeps this actor's own history (Cloudflare: 30 days), so it can be put back to an earlier time. */
+  history?: History;
+}
+
+/**
+ * An actor's own storage history (Cloudflare's point-in-time recovery). Going back is two steps so
+ * the answer can be sent first: `restoreOnNextStart` says which moment to go back to and returns the
+ * moment that undoes it; `restart` ends this run of the actor so the restore happens.
+ */
+export interface History {
+  /** The oldest time that can be gone back to, in ms. */
+  earliest(now: number): number;
+  /** A bookmark for this moment (what is there right now). */
+  current(): Promise<string>;
+  /** A bookmark for an earlier time; throws when that is outside the history kept. */
+  at(time: number): Promise<string>;
+  /** The next start of this actor finds its storage as the bookmark had it. Returns the bookmark that undoes this. */
+  restoreOnNextStart(bookmark: string): Promise<string>;
+  /** Ends this run of the actor after the current answer is sent. */
+  restart(): void;
 }
 
 /** What a backup try came to; kept by the host (05 §5). */

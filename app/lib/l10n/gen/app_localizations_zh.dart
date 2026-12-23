@@ -7528,6 +7528,50 @@ class LZh extends L {
   String get serverErrUnknownDevice => '该地址上的服务器不认识此设备。请用新代码重新加入。';
 
   @override
+  String get serverRollbackHeading => '回到过去';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'Cloudflare 会保留此服务器 $days 天的历史记录。你可以把一切恢复到较早的时间点。';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return '上次回到 $when，由 $who 操作。';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return '之前的状态会保留到 $until。只有托管账户的设置码和恢复码可以恢复它，在这里登录的人都不行。';
+  }
+
+  @override
+  String get serverRollbackButton => '回退';
+
+  @override
+  String get serverRollbackTitle => '回到较早的时间';
+
+  @override
+  String get serverRollbackWarn => '此服务器上的一切，包括成员、设备、笔记本和设置，都会恢复到你选择的时间。之后写入的内容会从服务器移除，设备会重新发送各自的副本。现在的状态会单独保留 30 天，已登录的任何人都无法接触。';
+
+  @override
+  String get serverRollbackDay => '日期';
+
+  @override
+  String serverRollbackAt(String when) {
+    return '回到 $when';
+  }
+
+  @override
+  String get serverRollbackTime => '时间';
+
+  @override
+  String get serverRollbackStarted => '正在回退。服务器稍后会恢复，如有需要请重新登录。';
+
+  @override
+  String get serverRollbackErr => '无法使用该时间。请选择另一个。';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return '正在安装 $version 版。完成后笔记本会自动重新连接。';
   }

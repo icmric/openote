@@ -7976,6 +7976,50 @@ class LFr extends L {
       'Le serveur à cette adresse ne connaît pas cet appareil. Rejoins avec un nouveau code.';
 
   @override
+  String get serverRollbackHeading => 'Revenir en arrière';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'Cloudflare conserve l’historique de ce serveur pendant $days jours. Tu peux tout remettre dans l’état d’un moment précédent.';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return 'Dernier retour à $when, demandé par $who.';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return 'L’état d’avant est conservé jusqu’au $until. Seuls le code de configuration du compte d’hébergement et le code de récupération peuvent le ramener, pas une personne connectée ici.';
+  }
+
+  @override
+  String get serverRollbackButton => 'Revenir en arrière';
+
+  @override
+  String get serverRollbackTitle => 'Revenir à un moment précédent';
+
+  @override
+  String get serverRollbackWarn => 'Tout sur ce serveur, personnes, appareils, carnets et réglages, revient à l’état du moment choisi. Ce qui a été écrit depuis est retiré du serveur, et les appareils renvoient leurs propres copies. L’état actuel est conservé à part pendant 30 jours, hors de portée de toute personne connectée.';
+
+  @override
+  String get serverRollbackDay => 'Jour';
+
+  @override
+  String serverRollbackAt(String when) {
+    return 'Retour à $when';
+  }
+
+  @override
+  String get serverRollbackTime => 'Heure';
+
+  @override
+  String get serverRollbackStarted => 'Retour en cours. Le serveur se remet en route dans un instant, puis reconnecte-toi si besoin.';
+
+  @override
+  String get serverRollbackErr => 'Ce moment est inutilisable. Choisis-en un autre.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installation de la version $version. Les blocs-notes se reconnectent seuls ensuite.';
   }
