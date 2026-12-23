@@ -354,6 +354,14 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
       () => widget
           .call('POST', '/api/v1/org/codes', body: const {'scope': 'staff'}));
 
+  Future<void> _unblockJoin() async {
+    final l = L.of(context);
+    final m = ScaffoldMessenger.maybeOf(context);
+    await _act('unblock',
+        () => widget.call('POST', '/api/v1/org/limits/clear', body: const {}));
+    m?.showToast(SnackBar(content: Text(l.serverUnblockedJoin)));
+  }
+
   Future<void> _copy(String code) async {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
@@ -510,6 +518,16 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                           child: Text(l.shareMakeCode)),
                   ]),
                 ],
+                _row('', '', [
+                  Tooltip(
+                    message: l.serverUnblockJoinTip,
+                    child: TextButton.icon(
+                        onPressed:
+                            _busy.contains('unblock') ? null : _unblockJoin,
+                        icon: const Icon(Icons.lock_open, size: OnoteIcon.sm),
+                        label: Text(l.serverUnblockJoin)),
+                  ),
+                ]),
                 _heading(l.sharePeople),
                 ...list.people.map((p) => _person(l, p)),
               ],

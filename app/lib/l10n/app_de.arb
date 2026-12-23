@@ -2278,5 +2278,8 @@
   "a11yFlowNothing": "nichts",
   "kmFlowNext": "Nächste Form in dieser Richtung hinzufügen",
   "flowYes": "Ja",
-  "flowNo": "Nein"
+  "flowNo": "Nein",
+  "serverUnblockJoin": "Beitritt freigeben",
+  "serverUnblockJoinTip": "Lässt Personen, die zu oft einen falschen Code eingegeben haben, es erneut versuchen",
+  "serverUnblockedJoin": "Beitritt freigegeben"
 }

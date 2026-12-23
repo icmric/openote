@@ -13780,6 +13780,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No'**
   String get flowNo;
+
+  /// People: button that lifts the wrong-code block on joining.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock joining'**
+  String get serverUnblockJoin;
+
+  /// Tooltip for the unblock joining button.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets people who typed a wrong code too many times try again'**
+  String get serverUnblockJoinTip;
+
+  /// Toast after joining is unblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining unblocked'**
+  String get serverUnblockedJoin;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

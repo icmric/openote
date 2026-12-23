@@ -151,6 +151,17 @@ void main() {
         hasLength(1));
   });
 
+  testWidgets(
+      'unblocking joining asks the server to lift the wrong-code blocks',
+      (t) async {
+    final l = await open(t);
+    await t.ensureVisible(find.text(l.serverUnblockJoin));
+    await t.tap(find.text(l.serverUnblockJoin));
+    await t.pumpAndSettle();
+    expect(calls.map((c) => '${c.$1} ${c.$2}'),
+        contains('POST /api/v1/org/limits/clear'));
+  });
+
   testWidgets('suspending is confirmed', (t) async {
     final l = await open(t);
     await t.tap(find.text(l.serverSuspend).first);

@@ -8938,4 +8938,14 @@ class LEs extends L {
 
   @override
   String get flowNo => 'No';
+
+  @override
+  String get serverUnblockJoin => 'Desbloquear unirse';
+
+  @override
+  String get serverUnblockJoinTip =>
+      'Permite que quienes escribieron un código incorrecto demasiadas veces vuelvan a intentarlo';
+
+  @override
+  String get serverUnblockedJoin => 'Unirse desbloqueado';
 }

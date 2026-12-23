@@ -8947,4 +8947,14 @@ class LIt extends L {
 
   @override
   String get flowNo => 'No';
+
+  @override
+  String get serverUnblockJoin => 'Sblocca l’adesione';
+
+  @override
+  String get serverUnblockJoinTip =>
+      'Permette di riprovare a chi ha digitato troppe volte un codice errato';
+
+  @override
+  String get serverUnblockedJoin => 'Adesione sbloccata';
 }

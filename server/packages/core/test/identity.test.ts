@@ -285,6 +285,24 @@ describe('joining (spec §5)', () => {
     expect((await look('198.51.100.1')).status).toBe(404);
   });
 
+  it('an admin can lift the wrong-code blocks; the whole-server count stays, and it is logged', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp();
+    const look = (ip: string) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code: 'AAAA-AAAA' }), ip });
+    for (let i = 0; i < 11; i++) await look('198.51.100.1');
+    expect((await j(await look('198.51.100.1'))).body.error).toBe('rate_limited');
+    const stranger = await s.device();
+    expect((await stranger.req('POST', '/api/v1/org/limits/clear', {})).status).toBe(401);
+    expect((await admin.req('POST', '/api/v1/org/limits/clear', {})).status).toBe(200);
+    expect((await look('198.51.100.1')).status).toBe(404);
+    // The count for the whole server was kept: 200 wrong guesses in the hour is still all it takes.
+    for (let i = 0; i < 200; i++) await look(`203.0.${Math.floor(i / 10)}.${(i % 10) + 1}`);
+    await admin.req('POST', '/api/v1/org/limits/clear', {});
+    expect((await j(await look('192.0.2.77'))).body.error).toBe('rate_limited');
+    const audit = (await j(await admin.req('GET', '/api/v1/org/audit'))).body;
+    expect(JSON.stringify(audit)).toContain('server.limits-cleared');
+  });
+
   it('counts an IPv6 address as its /64 network, and caps wrong guesses for the whole server', async () => {
     const s = new TestServer();
     await s.setUp();

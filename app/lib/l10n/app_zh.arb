@@ -2278,5 +2278,8 @@
   "a11yFlowNothing": "空",
   "kmFlowNext": "朝该方向添加下一个形状",
   "flowYes": "是",
-  "flowNo": "否"
+  "flowNo": "否",
+  "serverUnblockJoin": "解除加入限制",
+  "serverUnblockJoinTip": "让输入错误代码次数过多的人可以再次尝试",
+  "serverUnblockedJoin": "已解除加入限制"
 }

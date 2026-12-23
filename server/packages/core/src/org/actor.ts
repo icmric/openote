@@ -152,6 +152,7 @@ const routes: R[] = [
   { method: 'PUT', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsitePut(a, c) },
   { method: 'DELETE', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteDelete(a, c) },
   { method: 'POST', path: '/api/v1/org/offsite/now', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteNow(a, c) },
+  { method: 'POST', path: '/api/v1/org/limits/clear', auth: 'session+signed', handle: (a, _r, _p, c) => clearJoinBlocks(a, c) },
   { method: 'GET', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackGet(a, c) },
   { method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) },
   { method: 'POST', path: '/api/v1/org/rollback/undo', auth: 'open', handle: (a, _r, _p, c) => rollback.rollbackUndo(a, c) },
@@ -368,4 +369,16 @@ export function networkOf(ip: string): string {
   const groups = tail === undefined ? first : [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
   if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return a;
   return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+/**
+ * `POST /api/v1/org/limits/clear`: an admin lifts the wrong-code blocks on every network, e.g. a school
+ * where one class's typos blocked the rest. The server-wide count stays, so guessing is no easier:
+ * the same number of wrong guesses is still all the server will take in an hour.
+ */
+function clearJoinBlocks(a: OrgActor, call: Call): Response {
+  manage.requireAdmin(call.who!);
+  a.env.sql.run(Q.rateClearLookups);
+  a.audit(call.who!.person, call.who!.device.id, 'server.limits-cleared', `org:${a.org().id}`);
+  return json({ ok: true });
 }

@@ -8857,4 +8857,14 @@ class LEn extends L {
 
   @override
   String get flowNo => 'No';
+
+  @override
+  String get serverUnblockJoin => 'Unblock joining';
+
+  @override
+  String get serverUnblockJoinTip =>
+      'Lets people who typed a wrong code too many times try again';
+
+  @override
+  String get serverUnblockedJoin => 'Joining unblocked';
 }

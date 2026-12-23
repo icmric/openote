@@ -52,6 +52,7 @@ export const Q = {
   signaturePrune: 'DELETE FROM seen_signature WHERE at < ?',
   rateGet: 'SELECT * FROM rate_limit WHERE key = ?',
   ratePut: 'INSERT INTO rate_limit (key, window_start, count) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET window_start = excluded.window_start, count = excluded.count',
+  rateClearLookups: "DELETE FROM rate_limit WHERE key LIKE 'lookup:%'",
   ratePrune: 'DELETE FROM rate_limit WHERE window_start < ?',
   secretHashGet: 'SELECT hash FROM secret_hash WHERE name = ?',
   secretHashPut: 'INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at',

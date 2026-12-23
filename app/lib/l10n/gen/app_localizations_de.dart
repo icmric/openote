@@ -8962,4 +8962,14 @@ class LDe extends L {
 
   @override
   String get flowNo => 'Nein';
+
+  @override
+  String get serverUnblockJoin => 'Beitritt freigeben';
+
+  @override
+  String get serverUnblockJoinTip =>
+      'Lässt Personen, die zu oft einen falschen Code eingegeben haben, es erneut versuchen';
+
+  @override
+  String get serverUnblockedJoin => 'Beitritt freigegeben';
 }

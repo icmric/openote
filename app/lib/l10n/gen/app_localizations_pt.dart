@@ -8929,4 +8929,14 @@ class LPt extends L {
 
   @override
   String get flowNo => 'Não';
+
+  @override
+  String get serverUnblockJoin => 'Desbloquear adesão';
+
+  @override
+  String get serverUnblockJoinTip =>
+      'Permite que quem digitou um código errado demasiadas vezes tente de novo';
+
+  @override
+  String get serverUnblockedJoin => 'Adesão desbloqueada';
 }

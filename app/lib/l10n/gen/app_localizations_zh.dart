@@ -8475,4 +8475,13 @@ class LZh extends L {
 
   @override
   String get flowNo => '否';
+
+  @override
+  String get serverUnblockJoin => '解除加入限制';
+
+  @override
+  String get serverUnblockJoinTip => '让输入错误代码次数过多的人可以再次尝试';
+
+  @override
+  String get serverUnblockedJoin => '已解除加入限制';
 }

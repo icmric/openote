@@ -2278,5 +2278,8 @@
   "a11yFlowNothing": "nada",
   "kmFlowNext": "Adicionar a próxima forma nessa direção",
   "flowYes": "Sim",
-  "flowNo": "Não"
+  "flowNo": "Não",
+  "serverUnblockJoin": "Desbloquear adesão",
+  "serverUnblockJoinTip": "Permite que quem digitou um código errado demasiadas vezes tente de novo",
+  "serverUnblockedJoin": "Adesão desbloqueada"
 }

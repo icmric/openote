@@ -11430,5 +11430,17 @@
   "flowNo": "No",
   "@flowNo": {
     "description": "Written on the second arrow out of a Decision in a flowchart."
+  },
+  "serverUnblockJoin": "Unblock joining",
+  "@serverUnblockJoin": {
+    "description": "People: button that lifts the wrong-code block on joining."
+  },
+  "serverUnblockJoinTip": "Lets people who typed a wrong code too many times try again",
+  "@serverUnblockJoinTip": {
+    "description": "Tooltip for the unblock joining button."
+  },
+  "serverUnblockedJoin": "Joining unblocked",
+  "@serverUnblockedJoin": {
+    "description": "Toast after joining is unblocked."
   }
 }

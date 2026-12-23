@@ -8977,4 +8977,14 @@ class LFr extends L {
 
   @override
   String get flowNo => 'Non';
+
+  @override
+  String get serverUnblockJoin => 'Débloquer l’adhésion';
+
+  @override
+  String get serverUnblockJoinTip =>
+      'Permet aux personnes qui ont saisi trop de codes erronés de réessayer';
+
+  @override
+  String get serverUnblockedJoin => 'Adhésion débloquée';
 }
