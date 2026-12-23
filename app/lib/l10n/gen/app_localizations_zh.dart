@@ -8394,6 +8394,92 @@ class LZh extends L {
   String get iconStar => '星';
 
   @override
+  String get serverWhereDockerHint => '在你自己的设备上。免费';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing => 'Docker 负责运行服务器。请安装并打开它，此页面会自动继续。';
+
+  @override
+  String get dkLooking => '正在查找 Docker。';
+
+  @override
+  String get dkStarting => 'Openote 正在打开 Docker。第一次启动可能需要一分钟。';
+
+  @override
+  String get dkLookingLine => '正在查找 Docker';
+
+  @override
+  String get dkFoundLine => '已找到 Docker';
+
+  @override
+  String get dkRunningLine => 'Docker 已运行';
+
+  @override
+  String get dkGet => '获取 Docker';
+
+  @override
+  String get dkPickAddress => '选择地址';
+
+  @override
+  String get dkAddressName => '名称';
+
+  @override
+  String get dkAddressZone => '网址';
+
+  @override
+  String get dkNoZones => '此账户还没有网址。请在 Cloudflare 添加一个，然后重新粘贴令牌。';
+
+  @override
+  String get dkKeyNote => '只使用一次，不会保存在此设备上。';
+
+  @override
+  String get dkStepDocker => 'Docker 已运行';
+
+  @override
+  String get dkStepDownload => '服务器已下载';
+
+  @override
+  String get dkStepServer => '服务器已启动';
+
+  @override
+  String get dkStepTunnel => '地址已创建';
+
+  @override
+  String get dkStepReady => '已从外部测试';
+
+  @override
+  String get dkErrPull => 'Docker 无法下载服务器。请检查此设备是否已联网。';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name 已被其他内容使用。未做任何更改。';
+  }
+
+  @override
+  String get dkErrNotReady => '服务器没有从外部响应。请一分钟后再试。';
+
+  @override
+  String get dkErrFiles => 'Openote 无法把服务器保存到此设备上。';
+
+  @override
+  String get dkErrOff => 'Docker 已停止。请打开它后重试。';
+
+  @override
+  String get dkErrRun => 'Docker 无法启动服务器。';
+
+  @override
+  String get dkChangeAddress => '更改地址';
+
+  @override
+  String get dkDeviceOn => '只有在此设备开机时，其他人才能连接到它。';
+
+  @override
+  String get dkErrNoRights => '该令牌无法创建地址。请用“打开 Cloudflare”新建一个，它会勾选所需权限。';
+
+  @override
   String get insertFlowchart => '流程图';
 
   @override
@@ -8485,4 +8571,7 @@ class LZh extends L {
 
   @override
   String get flowNo => '否';
+
+  @override
+  String get serverFinishTitle => '完成服务器设置';
 }

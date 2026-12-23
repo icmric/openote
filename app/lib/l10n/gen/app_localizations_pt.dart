@@ -8852,6 +8852,100 @@ class LPt extends L {
   String get iconStar => 'Estrela';
 
   @override
+  String get serverWhereDockerHint => 'Num dispositivo seu. Grátis';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing =>
+      'O Docker executa o servidor. Instale-o e abra-o. Este ecrã continua sozinho.';
+
+  @override
+  String get dkLooking => 'A procurar o Docker.';
+
+  @override
+  String get dkStarting =>
+      'O Openote está a abrir o Docker. O primeiro arranque pode demorar um minuto.';
+
+  @override
+  String get dkLookingLine => 'A procurar o Docker';
+
+  @override
+  String get dkFoundLine => 'Docker encontrado';
+
+  @override
+  String get dkRunningLine => 'Docker em execução';
+
+  @override
+  String get dkGet => 'Obter o Docker';
+
+  @override
+  String get dkPickAddress => 'Escolha um endereço';
+
+  @override
+  String get dkAddressName => 'Nome';
+
+  @override
+  String get dkAddressZone => 'Endereço web';
+
+  @override
+  String get dkNoZones =>
+      'Esta conta ainda não tem um endereço web. Adicione um no Cloudflare e cole o token outra vez.';
+
+  @override
+  String get dkKeyNote => 'Usada uma vez. Não fica guardada neste dispositivo.';
+
+  @override
+  String get dkStepDocker => 'Docker em execução';
+
+  @override
+  String get dkStepDownload => 'Servidor transferido';
+
+  @override
+  String get dkStepServer => 'Servidor iniciado';
+
+  @override
+  String get dkStepTunnel => 'Endereço criado';
+
+  @override
+  String get dkStepReady => 'Testado a partir do exterior';
+
+  @override
+  String get dkErrPull =>
+      'O Docker não conseguiu transferir o servidor. Verifique se este dispositivo está online.';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name já é usado por outra coisa. Nada foi alterado.';
+  }
+
+  @override
+  String get dkErrNotReady =>
+      'O servidor não respondeu do exterior. Tente de novo dentro de um minuto.';
+
+  @override
+  String get dkErrFiles =>
+      'O Openote não conseguiu guardar o servidor neste dispositivo.';
+
+  @override
+  String get dkErrOff => 'O Docker parou. Abra-o e tente de novo.';
+
+  @override
+  String get dkErrRun => 'O Docker não conseguiu iniciar o servidor.';
+
+  @override
+  String get dkChangeAddress => 'Mudar endereço';
+
+  @override
+  String get dkDeviceOn =>
+      'Os outros só o conseguem alcançar enquanto este dispositivo estiver ligado.';
+
+  @override
+  String get dkErrNoRights =>
+      'Esse token não consegue criar o endereço. Crie um novo com Abrir a Cloudflare, que marca o necessário.';
+
+  @override
   String get insertFlowchart => 'Fluxograma';
 
   @override
@@ -8943,4 +9037,7 @@ class LPt extends L {
 
   @override
   String get flowNo => 'Não';
+
+  @override
+  String get serverFinishTitle => 'Concluir um servidor';
 }

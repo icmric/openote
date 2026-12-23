@@ -8861,6 +8861,100 @@ class LEs extends L {
   String get iconStar => 'Estrella';
 
   @override
+  String get serverWhereDockerHint => 'En un dispositivo tuyo. Gratis';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing =>
+      'Docker ejecuta el servidor. Instálalo y ábrelo. Esta pantalla sigue sola.';
+
+  @override
+  String get dkLooking => 'Buscando Docker.';
+
+  @override
+  String get dkStarting =>
+      'Openote está abriendo Docker. El primer inicio puede tardar un minuto.';
+
+  @override
+  String get dkLookingLine => 'Buscando Docker';
+
+  @override
+  String get dkFoundLine => 'Docker encontrado';
+
+  @override
+  String get dkRunningLine => 'Docker en marcha';
+
+  @override
+  String get dkGet => 'Obtener Docker';
+
+  @override
+  String get dkPickAddress => 'Elige una dirección';
+
+  @override
+  String get dkAddressName => 'Nombre';
+
+  @override
+  String get dkAddressZone => 'Dirección web';
+
+  @override
+  String get dkNoZones =>
+      'Esta cuenta aún no tiene una dirección web. Añade una en Cloudflare y pega el token de nuevo.';
+
+  @override
+  String get dkKeyNote => 'Se usa una vez. No se guarda en este dispositivo.';
+
+  @override
+  String get dkStepDocker => 'Docker en marcha';
+
+  @override
+  String get dkStepDownload => 'Servidor descargado';
+
+  @override
+  String get dkStepServer => 'Servidor iniciado';
+
+  @override
+  String get dkStepTunnel => 'Dirección creada';
+
+  @override
+  String get dkStepReady => 'Probado desde fuera';
+
+  @override
+  String get dkErrPull =>
+      'Docker no pudo descargar el servidor. Comprueba que este dispositivo tenga conexión.';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name ya lo usa otra cosa. No se cambió nada.';
+  }
+
+  @override
+  String get dkErrNotReady =>
+      'El servidor no respondió desde fuera. Inténtalo de nuevo en un minuto.';
+
+  @override
+  String get dkErrFiles =>
+      'Openote no pudo guardar el servidor en este dispositivo.';
+
+  @override
+  String get dkErrOff => 'Docker se detuvo. Ábrelo e inténtalo de nuevo.';
+
+  @override
+  String get dkErrRun => 'Docker no pudo iniciar el servidor.';
+
+  @override
+  String get dkChangeAddress => 'Cambiar dirección';
+
+  @override
+  String get dkDeviceOn =>
+      'Los demás solo pueden llegar a él mientras este dispositivo esté encendido.';
+
+  @override
+  String get dkErrNoRights =>
+      'Ese token no puede crear la dirección. Crea uno nuevo con Abrir Cloudflare, que marca lo necesario.';
+
+  @override
   String get insertFlowchart => 'Diagrama de flujo';
 
   @override
@@ -8952,4 +9046,7 @@ class LEs extends L {
 
   @override
   String get flowNo => 'No';
+
+  @override
+  String get serverFinishTitle => 'Terminar un servidor';
 }
