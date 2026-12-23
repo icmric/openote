@@ -211,6 +211,9 @@ List<KeySection> keyboardMapIn(L l) {
       k('Del', l.kmBoardDelete),
       k('Esc', l.kmBoardLeave),
     ]),
+    KeySection(l.insertFlowchart, [
+      k('Alt+↑↓←→', l.kmFlowNext),
+    ]),
     KeySection(l.studyReview, [
       // stays-english: key name, swapped by keysIn
       k('Space', l.kmStudyShow(l.gradeGood)),

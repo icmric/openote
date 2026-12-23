@@ -49,10 +49,12 @@ import '../editor/board_block_view.dart';
 import '../editor/key_chords.dart' show altChordModifiers;
 import '../export/csv_import.dart';
 import '../export/pdf_import.dart';
+import '../model/flowchart.dart' show FlowShape;
 import '../model/models.dart';
 import '../l10n/l10n.dart';
 import '../core/capabilities.dart';
 import '../state/app_state.dart';
+import '../state/flowchart_ops.dart';
 import '../store/media_store.dart';
 import 'insert_portal_dialog.dart';
 import 'keyboard_map.dart' show keysIn;
@@ -257,6 +259,7 @@ const List<String> kRibbonOrder = [
   'table',
   'code',
   'board',
+  'flowchart',
   // Bringing something in from elsewhere.
   'image',
   'pdf',
@@ -389,6 +392,13 @@ final List<InsertGroup> kInsertGroups = [
         ));
         app.select(b.id);
       },
+    ),
+    InsertItem(
+      id: 'flowchart',
+      icon: Icons.schema_outlined,
+      label: (l) => l.insertFlowchart,
+      size: FlowShape.start.size,
+      run: (context, app, at) async => app.insertFlowchart(at),
     ),
   ]),
   InsertGroup(title: (l) => l.insertGroupBringIn, items: [

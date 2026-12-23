@@ -8754,4 +8754,91 @@ class LPt extends L {
 
   @override
   String get cfDifferentToken => 'Usar outro token';
+
+  @override
+  String get insertFlowchart => 'Fluxograma';
+
+  @override
+  String get flowShape => 'Forma';
+
+  @override
+  String get flowStart => 'Início ou fim';
+
+  @override
+  String get flowStep => 'Passo';
+
+  @override
+  String get flowDecision => 'Decisão';
+
+  @override
+  String get flowInput => 'Entrada ou saída';
+
+  @override
+  String get flowDocument => 'Documento';
+
+  @override
+  String get flowData => 'Dados guardados';
+
+  @override
+  String get flowSub => 'Outro fluxograma';
+
+  @override
+  String get flowJump => 'Salto';
+
+  @override
+  String get flowRoute => 'Percurso';
+
+  @override
+  String get flowRouteElbow => 'Com cantos';
+
+  @override
+  String get flowRouteStraight => 'Reta';
+
+  @override
+  String get flowRouteCurve => 'Curva';
+
+  @override
+  String get flowHeads => 'Pontas de seta';
+
+  @override
+  String get flowHeadsEnd => 'No fim';
+
+  @override
+  String get flowHeadsBoth => 'Nas duas pontas';
+
+  @override
+  String get flowHeadsNone => 'Sem pontas';
+
+  @override
+  String get flowLine => 'Linha';
+
+  @override
+  String get flowLineSolid => 'Contínua';
+
+  @override
+  String get flowLineDashed => 'Tracejada';
+
+  @override
+  String get flowColourNone => 'Sem cor';
+
+  @override
+  String flowAdd(String keys) {
+    return 'Próxima forma ($keys)';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape: $text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return 'Seta de $from para $to';
+  }
+
+  @override
+  String get a11yFlowNothing => 'nada';
+
+  @override
+  String get kmFlowNext => 'Adicionar a próxima forma nessa direção';
 }

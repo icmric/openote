@@ -94,6 +94,11 @@ abstract class OnoteTextEditor {
   }
 }
 
+/// The room either side of centred words. A field keeps 3 on its right for the
+/// caret, so the same is kept on its left and on both sides when the words are
+/// only read: without it they would step sideways as the typing begins.
+const EdgeInsets kCentredInset = EdgeInsets.symmetric(horizontal: 3);
+
 /// Everything an engine needs to render one text container. Passed per build
 /// rather than held, because theme and per-block metrics can change underneath
 /// a live session.
@@ -105,6 +110,7 @@ class TextSurface {
     required this.inset,
     required this.dark,
     this.hintText,
+    this.centred = false,
   });
 
   final Block block;
@@ -120,6 +126,9 @@ class TextSurface {
 
   final bool dark;
   final String? hintText;
+
+  /// Each line in the middle, as in a flowchart's shape.
+  final bool centred;
 }
 
 /// One block's live editing state. Created by [OnoteTextEditor.openSession] and

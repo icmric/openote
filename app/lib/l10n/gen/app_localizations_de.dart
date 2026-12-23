@@ -8787,4 +8787,91 @@ class LDe extends L {
 
   @override
   String get cfDifferentToken => 'Anderes Token verwenden';
+
+  @override
+  String get insertFlowchart => 'Flussdiagramm';
+
+  @override
+  String get flowShape => 'Form';
+
+  @override
+  String get flowStart => 'Start oder Ende';
+
+  @override
+  String get flowStep => 'Schritt';
+
+  @override
+  String get flowDecision => 'Entscheidung';
+
+  @override
+  String get flowInput => 'Eingabe oder Ausgabe';
+
+  @override
+  String get flowDocument => 'Dokument';
+
+  @override
+  String get flowData => 'Gespeicherte Daten';
+
+  @override
+  String get flowSub => 'Anderes Flussdiagramm';
+
+  @override
+  String get flowJump => 'Sprung';
+
+  @override
+  String get flowRoute => 'Verlauf';
+
+  @override
+  String get flowRouteElbow => 'Mit Ecken';
+
+  @override
+  String get flowRouteStraight => 'Gerade';
+
+  @override
+  String get flowRouteCurve => 'Kurve';
+
+  @override
+  String get flowHeads => 'Pfeilspitzen';
+
+  @override
+  String get flowHeadsEnd => 'Am Ende';
+
+  @override
+  String get flowHeadsBoth => 'An beiden Enden';
+
+  @override
+  String get flowHeadsNone => 'Keine Pfeilspitzen';
+
+  @override
+  String get flowLine => 'Linie';
+
+  @override
+  String get flowLineSolid => 'Durchgezogen';
+
+  @override
+  String get flowLineDashed => 'Gestrichelt';
+
+  @override
+  String get flowColourNone => 'Keine Farbe';
+
+  @override
+  String flowAdd(String keys) {
+    return 'Nächste Form ($keys)';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape: $text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return 'Pfeil von $from nach $to';
+  }
+
+  @override
+  String get a11yFlowNothing => 'nichts';
+
+  @override
+  String get kmFlowNext => 'Nächste Form in dieser Richtung hinzufügen';
 }

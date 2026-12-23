@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../core/escape_html.dart';
 import '../markdown/md_cards.dart';
 import '../math/substitute.dart';
+import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import 'md_common.dart';
@@ -70,6 +71,8 @@ Map<String, dynamic> openJsonCanvasOf(List<Block> blocks,
 /// [assetPrefix] is the POSIX-relative path from the output file to `assets/`.
 Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
   final nodes = <Map<String, dynamic>>[];
+  final edges = <Map<String, dynamic>>[];
+  final scene = flowSceneOf(blocks);
   for (final b in blocks) {
     final x = b.x.round();
     final y = b.y.round();
@@ -122,6 +125,31 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
           'text': stext,
           'x': x, 'y': y, 'width': w, 'height': h,
         });
+      case BlockType.shape:
+        nodes.add({
+          'id': b.id,
+          'type': 'text',
+          'text': '${b.content['text'] ?? ''}',
+          'x': x, 'y': y, 'width': w,
+          'height': flowRectOf(b).height.round(),
+        });
+      case BlockType.connector:
+        // An edge joins two nodes; one with a loose end cannot be written.
+        final from = flowFrom(b).id, to = flowTo(b).id;
+        if (!scene.has(from) || !scene.has(to)) break;
+        final path = scene.pathOf(b);
+        final heads = FlowHeads.of(b.content['heads']);
+        final text = '${b.content['text'] ?? ''}'.trim();
+        edges.add({
+          'id': b.id,
+          'fromNode': from,
+          'fromSide': path.fromSide!.name,
+          'fromEnd': heads == FlowHeads.both ? 'arrow' : 'none',
+          'toNode': to,
+          'toSide': path.toSide!.name,
+          'toEnd': heads == FlowHeads.none ? 'none' : 'arrow',
+          if (text.isNotEmpty) 'label': text,
+        });
       case BlockType.math:
         final latex = b.content['latex'] as String? ?? '';
         nodes.add({
@@ -159,7 +187,7 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
         break; // ink/file/embed have no JSON Canvas equivalent
     }
   }
-  return {'nodes': nodes, 'edges': <Map<String, dynamic>>[]};
+  return {'nodes': nodes, 'edges': edges};
 }
 
 /// Build a W3C InkML document from every ink stroke on the page, or null if

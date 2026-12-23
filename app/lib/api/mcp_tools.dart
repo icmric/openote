@@ -18,12 +18,15 @@ library;
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' show Rect;
 
 import '../core/ids.dart';
 import '../editor/code_languages.dart';
 import '../export/markdown_export.dart';
 import '../markdown/md_blocks.dart';
 import '../model/block_schema.dart';
+import '../model/flowchart.dart';
+import '../state/flowchart_ops.dart' show kFlowGap;
 import '../model/card_upgrade.dart' show cardReferenceAlt;
 import '../model/inline_atom.dart';
 import '../model/models.dart';
@@ -584,7 +587,8 @@ Future<String> callMcpTool(
           app.removeBlock(id, recordUndo: false);
         }
       } else {
-        pw.blocks.removeWhere((b) => gone.contains(b.id));
+        pw.blocks.removeWhere((b) =>
+            gone.contains(b.id) || gone.any((id) => flowTouches(b, id)));
       }
       pw.commit();
       return jsonEncode({'deleted': gone.length});
@@ -1073,6 +1077,9 @@ List<Block> _parseBlocks(Object? raw, List<String> warnings) {
   // malformed block fails here with the parser's reason, and a valid one
   // — of any type, including types newer than this document — round-trips.
   final blocks = <Block>[];
+  // What the caller called each block, for arrows sent along with the shapes
+  // they join.
+  final sentAs = <String, String>{};
   for (var i = 0; i < raw.length; i++) {
     final m = raw[i];
     if (m is! Map) throw McpToolError('blocks[$i] is not an object');
@@ -1085,7 +1092,15 @@ List<Block> _parseBlocks(Object? raw, List<String> warnings) {
       // block's id, and ids must be unique across the notebook (§8.1) —
       // which no check of THIS page could ever have caught. The id the
       // block got is in the result.
+      final sent = json['id'];
       json['id'] = newId();
+      if (sent is String) sentAs[sent] = json['id'] as String;
+      if (json['type'] == BlockType.shape.name) {
+        final c = json['content'];
+        final size = FlowShape.of(c is Map ? c['shape'] : null).size;
+        json['w'] ??= size.width;
+        json['h'] ??= size.height;
+      }
       b = Block.fromJson(json);
       if (!json.containsKey('x')) _autoX[b] = true;
       if (!json.containsKey('y')) _autoY[b] = true;
@@ -1120,6 +1135,18 @@ List<Block> _parseBlocks(Object? raw, List<String> warnings) {
       }
     }
     blocks.add(b);
+  }
+  for (final c in blocks) {
+    if (c.type != BlockType.connector) continue;
+    for (final k in const ['from', 'to']) {
+      final end = c.content[k];
+      if (end is Map && sentAs[end['id']] != null) {
+        c.content = {
+          ...c.content,
+          k: {...end, 'id': sentAs[end['id']]},
+        };
+      }
+    }
   }
   return blocks;
 }
@@ -1175,9 +1202,27 @@ class _PageWrite {
     return (app.estimatedHeight(b), 'estimated');
   }
 
-  double bottomOf(Block b) => b.y + heightOf(b).$1;
+  /// Where an arrow runs, which is where its shapes are and not what its box
+  /// was last written as.
+  Rect _pathOf(Block c) => flowSceneOf([...blocks, ..._added]).pathOf(c).bounds;
+
+  double bottomOf(Block b) => b.type == BlockType.connector
+      ? _pathOf(b).bottom
+      : b.y + heightOf(b).$1;
 
   Map<String, Object?> bounds(Block b) {
+    if (b.type == BlockType.connector) {
+      final r = _pathOf(b);
+      return {
+        'id': b.id,
+        'type': b.type.name,
+        'x': r.left,
+        'y': r.top,
+        'w': r.width,
+        'h': r.height,
+        'heightIs': 'worked out from its shapes',
+      };
+    }
     final (h, from) = heightOf(b);
     return {
       'id': b.id,
@@ -1226,6 +1271,13 @@ class _PageWrite {
     _refuseLockedWindows(app, bs);
     begin();
     _added.addAll(bs);
+    // Now that everything has its place, an arrow's box can say where it runs.
+    if (bs.any((b) => b.type == BlockType.connector)) {
+      final scene = flowSceneOf([...blocks, ..._added]);
+      for (final b in bs) {
+        if (b.type == BlockType.connector) framedArrow(b, scene.pathOf(b));
+      }
+    }
   }
 
   void commit({List<Block> changed = const [], bool contentChanged = false}) {
@@ -1257,7 +1309,10 @@ class _PageWrite {
   List<String> overlaps({Set<String>? only}) {
     final all = [
       for (final b in [...blocks, ..._added])
-        if (b.type != BlockType.ink && b.type != BlockType.frame) b
+        if (b.type != BlockType.ink &&
+            b.type != BlockType.frame &&
+            b.type != BlockType.connector)
+          b
     ];
     final out = <String>[];
     for (var i = 0; i < all.length; i++) {
@@ -1297,10 +1352,17 @@ double _stack(_PageWrite pw, List<Block> blocks, double top, double x) {
     // client round-tripping read_page output — is honoured as given.
     final autoX = _autoX[b] ?? (b.x == 0 && b.y == 0);
     final autoY = _autoY[b] ?? (b.x == 0 && b.y == 0);
-    if (autoX) b.x = x;
+    if (b.type == BlockType.connector) continue; // it goes where its shapes go
+    final shape = b.type == BlockType.shape;
+    // Shapes stand in a column, on one middle, with room for the arrows.
+    if (autoX) {
+      b.x = shape
+          ? x + math.max(0, (FlowShape.decision.size.width - b.w) / 2)
+          : x;
+    }
     if (!autoY) continue;
     b.y = y;
-    y = pw.gridUp(y + pw.heightOf(b).$1 + _kGap);
+    y = pw.gridUp(y + pw.heightOf(b).$1 + (shape ? kFlowGap : _kGap));
   }
   return y;
 }
@@ -1441,6 +1503,10 @@ Map<String, Object?> _update(_PageWrite pw, Map<String, Object?> args) {
 /// form carries the points; the stored form carries an origin they are
 /// relative to (`ink_storage.dart`).
 void _shift(Block b, double dx, double dy) {
+  if (b.type == BlockType.connector) {
+    shiftFlowEnds(b, dx, dy);
+    return;
+  }
   b
     ..x += dx
     ..y += dy;

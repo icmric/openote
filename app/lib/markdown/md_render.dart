@@ -94,10 +94,14 @@ class MarkdownView extends StatefulWidget {
     this.mathLinkTint,
     this.atomHost,
     this.mark,
+    this.centred = false,
   });
 
   final String text;
   final TextStyle baseStyle;
+
+  /// Each line in the middle, as in a flowchart's shape.
+  final bool centred;
 
   /// **One word to light up**, by where it starts in [text] (the raw text): the
   /// word Review writing is on. The fill is drawn behind the word as the page
@@ -327,10 +331,17 @@ class _MarkdownViewState extends State<MarkdownView> {
       }
       children.add(_withTagGutter(i, rendered));
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final column = Column(
+      crossAxisAlignment: widget.centred
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: children.isEmpty ? [Text(' ', style: baseStyle)] : children,
+    );
+    if (!widget.centred) return column;
+    return SizedBox(
+      width: double.infinity,
+      child: DefaultTextStyle.merge(textAlign: TextAlign.center, child: column),
     );
   }
 

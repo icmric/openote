@@ -32,6 +32,7 @@ import '../export/md_common.dart' show plainLine;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
 import '../l10n/l10n.dart';
 import '../model/block_metrics.dart';
+import '../model/flowchart.dart';
 import '../model/history.dart';
 import '../model/inline_atom.dart';
 import '../math/active_math.dart';
@@ -8517,7 +8518,9 @@ class AppState extends ChangeNotifier
     if (selectedIds.isEmpty || tool == Tool.eraser) return false;
     if (selectedIds.length > 1) return true;
     if (inkToolInHand) return true;
-    return blockById(selectedIds.first)?.type == BlockType.ink;
+    // Nor has a flowchart's shape a bar, or its arrow a box at all.
+    final type = blockById(selectedIds.first)?.type;
+    return type == BlockType.ink || (type?.isFlow ?? false);
   }
 
   /// Whether the tool in hand draws, which is also the question "does
@@ -8593,6 +8596,8 @@ class AppState extends ChangeNotifier
     Rect? out;
     final off = dragOffset.value;
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
+      // An arrow follows its shapes, so it is never what is being lined up.
+      if (b.type == BlockType.connector) continue;
       final r = movesWithDrag(b) ? blockRect(b).shift(off) : blockRect(b);
       out = out == null ? r : out.expandToInclude(r);
     }
@@ -8605,10 +8610,7 @@ class AppState extends ChangeNotifier
     final off = dragOffset.value;
     if (off == Offset.zero) return false;
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
-      if (b.locked) continue;
-      b.x += off.dx;
-      b.y += off.dy;
-      _translateInk(b, off.dx, off.dy);
+      if (!b.locked) _moveBy(b, off.dx, off.dy);
     }
     // After the blocks, so the frame that drops the paint-time shift is the
     // frame that has them in their new place.
@@ -8634,7 +8636,8 @@ class AppState extends ChangeNotifier
     if (moving == null) return;
     final others = [
       for (final b in blocks)
-        if (!selectedIds.contains(b.id)) blockRect(b)
+        if (!selectedIds.contains(b.id) && b.type != BlockType.connector)
+          blockRect(b)
     ];
     final r = findAlignment(moving, others, threshold: 7.0 / scale);
     alignGuideList.value = r.guides;
@@ -8664,8 +8667,18 @@ class AppState extends ChangeNotifier
   /// One copy, because there were two: the canvas had this formula and the
   /// alignment guides had it without the aspect fallback, which is the same
   /// sixty-pixel bug in a place nobody had reported it from yet.
-  Rect blockRect(Block b) => Rect.fromLTWH(b.x, b.y, b.w,
-      b.h ?? aspectHeight(b) ?? renderSizes[b.id]?.height ?? 60);
+  Rect blockRect(Block b) => b.type == BlockType.connector
+      // An arrow is wherever its shapes are, whatever its box says.
+      ? flow.pathOf(b).bounds
+      : Rect.fromLTWH(b.x, b.y, b.w,
+          b.h ?? aspectHeight(b) ?? renderSizes[b.id]?.height ?? 60);
+
+  FlowScene? _flow;
+
+  /// The page's flowchart shapes and where the arrows between them run, as
+  /// written (a drag in progress is the canvas's business, see `FlowLayer`).
+  FlowScene get flow =>
+      _flow = FlowScene.of(blocks, blockRect, was: _flow);
 
   /// Whether [b] brings its own background: an imported picture, a PDF page.
   static bool isDocument(Block b) =>
@@ -10603,7 +10616,27 @@ class AppState extends ChangeNotifier
 
   void copySelectedBlocks() {
     if (selectedIds.isEmpty) return;
-    copyBlocks([for (final b in blocks) if (selectedIds.contains(b.id)) b]);
+    copyBlocks([
+      for (final b in blocks)
+        // An arrow between two copied shapes comes with them, chosen or not:
+        // a marquee round a chart is about the chart.
+        if (selectedIds.contains(b.id) ||
+            (b.type == BlockType.connector &&
+                selectedIds.contains(flowFrom(b).id) &&
+                selectedIds.contains(flowTo(b).id)))
+          standaloneCopy(b)
+    ]);
+  }
+
+  /// [b] as it can be put down somewhere else. An arrow is written with both
+  /// ends where they are now, because a paste may not bring its shapes.
+  Block standaloneCopy(Block b) {
+    if (b.type != BlockType.connector || !blocks.contains(b)) return b;
+    final path = flow.pathOf(b);
+    return framedArrow(
+        Block.fromJson(
+            jsonDecode(jsonEncode(b.toJson())) as Map<String, dynamic>),
+        path);
   }
 
   /// Put [copied] on the clipboard, as Openote's own boxes and as text for
@@ -10771,6 +10804,9 @@ class AppState extends ChangeNotifier
       case BlockType.file:
       case BlockType.substitute:
       case BlockType.frame:
+      // A flowchart is a drawing. Its words alone would lose what joins them.
+      case BlockType.shape:
+      case BlockType.connector:
         return null;
       case BlockType.unknown:
         // A box written by a NEWER Openote. Its `rawType` and content are
@@ -10980,6 +11016,7 @@ class AppState extends ChangeNotifier
           m['y'] = [for (final v in (m['y'] as List)) (v as num) + dy];
         }
       }
+      shiftFlowEnds(fresh, shift.dx, shift.dy);
       clampBlockToPage(fresh);
       blocks.add(fresh);
       newIds.add(fresh.id);
@@ -11012,6 +11049,7 @@ class AppState extends ChangeNotifier
   /// own blocks before they are written.
   static void relinkGraphsIn(List<Block> blocks, Map<String, String> oldToNew) {
     if (oldToNew.isEmpty) return;
+    relinkFlow(blocks, oldToNew);
     final live = {for (final b in blocks) b.id};
     final pasted = oldToNew.values.toSet();
     for (final b in blocks) {
@@ -13204,12 +13242,18 @@ class AppState extends ChangeNotifier
       if (copy.kind != NodeKind.page) continue;
       firstPage ??= copy.id;
       final page = view.thenPages[id];
+      final oldToNew = <String, String>{};
       final blocks = [
         for (final b in (page?['blocks'] as List?) ?? const [])
           // A new id for every box, as Duplicate gives: a box's id is what a
           // reminder or a flashcard's history holds it by.
-          Block.fromJson({...(b as Map).cast<String, dynamic>(), 'id': newId()})
+          Block.fromJson({
+            ...(b as Map).cast<String, dynamic>(),
+            'id': oldToNew['${b['id']}'] = newId(),
+          })
       ];
+      // Graphs and arrows name other boxes on the page by id.
+      relinkGraphsIn(blocks, oldToNew);
       _writePage(nb, copy.id, blocks,
           PageProps.fromJson((page?['props'] as Map?)?.cast<String, dynamic>()));
     }
@@ -13266,6 +13310,23 @@ class AppState extends ChangeNotifier
     b.updatedAt = nowMs();
   }
 
+  /// Move a box and whatever in it is written in page coordinates.
+  ///
+  /// An arrow moves only by its loose ends. The joined ones follow their
+  /// shapes, and writing them would be a change to the arrow that nobody
+  /// made: one that could win over somebody else's new label.
+  void _moveBy(Block b, double dx, double dy) {
+    if (b.type == BlockType.connector) {
+      if (shiftFlowEnds(b, dx, dy, looseIn: flow)) {
+        b.updatedAt = nowMs();
+      }
+      return;
+    }
+    b.x += dx;
+    b.y += dy;
+    _translateInk(b, dx, dy);
+  }
+
   // ── Page-surface geometry (CANVAS-1 v0.3) ──────────────────────────────
 
   static const double defaultPageHeight = 1400;
@@ -13279,6 +13340,12 @@ class AppState extends ChangeNotifier
   ({double right, double bottom}) contentExtent() {
     var right = pageLeftMargin, bottom = contentTop;
     for (final b in blocks) {
+      if (b.type == BlockType.connector) {
+        final r = blockRect(b);
+        right = math.max(right, r.right);
+        bottom = math.max(bottom, r.bottom);
+        continue;
+      }
       final bh = b.h ?? renderSizes[b.id]?.height ?? estimatedHeight(b);
       if (b.x + b.w > right) right = b.x + b.w;
       if (b.y + bh > bottom) bottom = b.y + bh;
@@ -13479,6 +13546,7 @@ class AppState extends ChangeNotifier
   /// strokes that disagree re-fit the next time anything measures them,
   /// likely the "things jump after deleting something" too.
   void clampBlockToPage(Block b) {
+    if (b.type == BlockType.connector) return; // it goes where its shapes go
     final x0 = b.x, y0 = b.y;
     if (b.x < 0) b.x = 0;
     if (b.y < contentTop) b.y = contentTop;
@@ -13521,7 +13589,8 @@ class AppState extends ChangeNotifier
       // anybody saw it, and out of reach of Ctrl+Z because opening a page
       // clears the undo stack. Drawing at the top of a page is not a defect
       // to heal; it is drawing.
-      if (b.type == BlockType.ink) continue;
+      // Nor does an arrow, whose place is its shapes' and not its box's.
+      if (b.type == BlockType.ink || b.type == BlockType.connector) continue;
       if (b.y < top) top = b.y;
     }
     if (top == double.infinity || top >= contentTop) return 0;
@@ -13533,6 +13602,7 @@ class AppState extends ChangeNotifier
         // so shifting only the box walks the selection away from the drawing.
         _translateInk(b, 0, shift);
       }
+      shiftFlowEnds(b, 0, shift);
       b.y += shift;
       moved++;
     }
@@ -15648,11 +15718,25 @@ class AppState extends ChangeNotifier
     return b;
   }
 
-  Block addBlock(Block b, {bool recordUndo = true}) {
-    if (recordUndo) pushUndo();
+  void _snapShape(Block b) {
+    final c = blockRect(b).center;
     b
-      ..x = snap(b.x)
-      ..y = snap(b.y)
+      ..x += snap(c.dx) - c.dx
+      ..y += snap(c.dy) - c.dy;
+  }
+
+  /// [exact] leaves the box where it was put, grid or no grid: the next shape
+  /// of a flowchart lines up with the one before it.
+  Block addBlock(Block b, {bool recordUndo = true, bool exact = false}) {
+    if (recordUndo) pushUndo();
+    if (b.type == BlockType.shape) {
+      if (!exact) _snapShape(b);
+    } else if (!exact) {
+      b
+        ..x = snap(b.x)
+        ..y = snap(b.y);
+    }
+    b
       ..placement = snapToGrid ? 'snapped' : 'free'
       ..z = (blocks.isEmpty
           ? 0
@@ -15661,6 +15745,13 @@ class AppState extends ChangeNotifier
     blocks.add(b);
     markDirty(); // which notifies
     return b;
+  }
+
+  /// A shape's words came out taller than the shape, which has grown round
+  /// them. Not an edit of its own: it is saved with whatever caused it.
+  void fitShape(Block b, double height) {
+    b.h = height;
+    notifyListeners(); // its arrows meet its line, wherever that is now
   }
 
   void updateBlock(Block b) {
@@ -15723,12 +15814,23 @@ class AppState extends ChangeNotifier
     return true;
   }
 
+  /// [ids], and every arrow joined to one of them: an arrow to a shape that
+  /// is gone points at nothing.
+  Set<String> _withArrows(Set<String> ids) => {
+        ...ids,
+        for (final c in blocks)
+          if (ids.any((id) => flowTouches(c, id))) c.id,
+      };
+
   void removeBlock(String id, {bool recordUndo = true}) {
     if (recordUndo) pushUndo();
-    blocks.removeWhere((b) => b.id == id);
-    selectedIds.remove(id);
-    if (selectedBlockId == id) selectedBlockId = selectedIds.firstOrNull;
-    if (editingBlockId == id) editingBlockId = null;
+    final gone = _withArrows({id});
+    blocks.removeWhere((b) => gone.contains(b.id));
+    selectedIds.removeAll(gone);
+    if (gone.contains(selectedBlockId)) {
+      selectedBlockId = selectedIds.firstOrNull;
+    }
+    if (gone.contains(editingBlockId)) editingBlockId = null;
     _tidyGroups();
     markDirty(); // which notifies
   }
@@ -15736,7 +15838,8 @@ class AppState extends ChangeNotifier
   void removeSelected() {
     if (selectedIds.isEmpty) return;
     pushUndo();
-    blocks.removeWhere((b) => selectedIds.contains(b.id));
+    final gone = _withArrows(selectedIds);
+    blocks.removeWhere((b) => gone.contains(b.id));
     selectedIds.clear();
     selectedBlockId = null;
     editingBlockId = null;
@@ -15754,7 +15857,8 @@ class AppState extends ChangeNotifier
     // build's block came back as `unknown`), `rotation`, `z`, `access` and
     // `frameId`.
     final fresh = Block.fromJson({
-      ...jsonDecode(jsonEncode(src.toJson())) as Map<String, dynamic>,
+      ...jsonDecode(jsonEncode(standaloneCopy(src).toJson()))
+          as Map<String, dynamic>,
       'id': newId(),
       'createdAt': nowMs(),
       // No `groupId`, and deliberately: the copy is a new thing, not another
@@ -15769,6 +15873,10 @@ class AppState extends ChangeNotifier
         (sj as Map)['id'] = newId();
       }
     }
+    // A copied arrow stands on its own: joined to the same shapes it would lie
+    // exactly on top of the first.
+    relinkFlow([fresh], {src.id: fresh.id});
+    shiftFlowEnds(fresh, 24, 24);
     addBlock(fresh, recordUndo: false); // snaps + clamps fresh.x/y to final pos
     if (fresh.type == BlockType.ink) {
       // Translate strokes to the block's FINAL (snapped/clamped) position so the
@@ -15959,10 +16067,7 @@ class AppState extends ChangeNotifier
       return;
     }
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
-      if (b.locked) continue;
-      b.x += dx;
-      b.y += dy;
-      _translateInk(b, dx, dy);
+      if (!b.locked) _moveBy(b, dx, dy);
     }
     markDirty(); // which notifies
   }
@@ -15974,7 +16079,13 @@ class AppState extends ChangeNotifier
     _commitDrag();
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
       if (b.locked) continue; // never moved, so nothing to settle
-      if (b.type != BlockType.ink) {
+      if (b.type == BlockType.connector) continue;
+      if (b.type == BlockType.shape) {
+        // By its middle, so shapes of different widths line up in a column,
+        // and never tucked to the margin, which would pull one out of it.
+        _snapShape(b);
+        b.placement = effectiveSnap ? 'snapped' : 'free';
+      } else if (b.type != BlockType.ink) {
         if ((b.x - pageLeftMargin).abs() < 26) {
           b.x = pageLeftMargin;
         } else if (effectiveSnap) {
@@ -16172,6 +16283,7 @@ class AppState extends ChangeNotifier
       }
       final key = switch (b.type) {
         BlockType.code => 'source',
+        BlockType.shape || BlockType.connector => 'text',
         _ => null,
       };
       if (key == null) continue;
@@ -16393,8 +16505,7 @@ class AppState extends ChangeNotifier
       ..add(id);
     selectedBlockId = id;
     editingBlockId = null;
-    final h = b.h ?? renderSizes[id]?.height ?? 60;
-    final at = Offset(b.x + b.w / 2, b.y + h / 2);
+    final at = blockRect(b).center;
     smooth ? canvas.glideTo(at) : canvas.centerOn(at);
     notifyListeners();
   }
@@ -16417,6 +16528,7 @@ class AppState extends ChangeNotifier
             ].join('\n');
           }(),
         BlockType.code => b.content['source'] as String? ?? '',
+        BlockType.shape || BlockType.connector => '${b.content['text'] ?? ''}',
         BlockType.math =>
           '${b.content['latex'] ?? ''} ${b.content['linearSource'] ?? ''}',
         _ => '',
