@@ -190,6 +190,8 @@ one without losing work.
 | `board` | `{columns: [{title, cards: [string]}]}` | Columns of draggable cards |
 | `graph` | `{latex, view: {x0, x1, y0, y1}, fitY}` | A curve plotted from an equation. §4.2 |
 | `substitute` | `{latex, values: {name: string}, value?}` | An equation with values plugged in. §4.2 |
+| `shape` | `{shape, text, color?}` | One shape of a flowchart. §4.3 |
+| `connector` | `{from, to, text, route?, heads?, dash?, color?}` | An arrow between shapes. §4.3 |
 | `embed` | `{ref, snapshotBlob?, snapshotAt?, scale}` | A live window onto another page. §7 |
 | `frame` | `{label, background, collapsed}` | **Reserved.** §6 |
 
@@ -223,6 +225,33 @@ written.
 
 Neither solves anything: nothing is rearranged and nothing is solved for an
 unknown.
+
+### 4.3 Flowcharts
+
+Each shape and each arrow is a block of its own. There is no flowchart block:
+the last write to a block wins, so one block for a whole chart would
+lose somebody's work whenever two people edited it at once.
+
+**`shape`** is `start`, `step`, `decision`, `io`, `document`, `data`, `sub` or
+`jump`. A reader that meets another draws it as `step` and keeps the value.
+`text` is Markdown, as in a text block. `color` is a section colour's name or
+`RRGGBB`; without it the shape has no colour.
+
+**`connector`**'s `from` and `to` are each
+`{id?, side?, x, y}`: the shape's block id, the side of it the arrow uses
+(`top`, `right`, `bottom`, `left`; without one the reader chooses), and where
+that end was when the arrow was last written. `route` is `elbow` (the default),
+`straight` or `curve`; `heads` is `end` (the default), `both` or `none`.
+
+- **The path is derived and never stored.** A reader works it out from the
+  shapes as they are now. The block's own `x`, `y`, `w` and `h` are where the
+  path ran when the arrow was last written, for a reader that does not draw
+  arrows, and may be out of date.
+- An end whose shape is not on the page is a loose end at `x`, `y`. The arrow
+  is kept.
+- Copying blocks gives them new ids, so an arrow copied with its shapes must
+  be pointed at the copies, and one copied without them loses its `id`s and
+  keeps its places.
 
 ## 5. Text model
 

@@ -1,6 +1,6 @@
 # Flowcharts: design
 
-Status: **proposed 23 December 2026, waiting for the owner's approval. Nothing is built.**
+Status: **approved by the owner and built, 23 December 2026.** The look is style guide §7n, the format spec 11 §4.3.
 Asked for by the owner for this version. Graphic design and wireframing tools come later (last section).
 
 ## What a person sees
@@ -10,7 +10,7 @@ Asked for by the owner for this version. Graphic design and wireframing tools co
 3. **Click chooses, typing writes.** A click selects a shape, typing goes into it, a second click places the caret. The same for an arrow, whose words sit on its line. A shape drags by its body, as a picture does, so it has no move bar.
 4. A small bar of icons sits by the chosen thing. Shape: shape, colour, delete. Arrow: path, heads, line, colour, delete. No words, only tooltips. The right-click menu has the same.
 5. Grid snapping, alignment guides, groups, copy, undo and the lasso work as for any box.
-6. Keyboard: **Alt+arrow** adds the next shape that way. Ctrl+arrow already nudges. Tab order and screen reader labels name the shape and what it leads to.
+6. Keyboard: **Alt+arrow** adds the next shape that way. Esc from writing leaves the shape chosen. Ctrl+arrow already nudges. Tab order and screen reader labels name the shape and what it leads to.
 7. Deleting a shape deletes its arrows with it. One undo brings all of it back.
 
 Eight shapes: start or end, step, decision, input or output, document, stored data, another flowchart, jump.
@@ -35,7 +35,7 @@ Two new block types, which spec 04 already lists as `shape` / `connector`. They 
 - Text is in `content.text`, so typing syncs as small `block.patch` splices.
 - The server stores operations without reading box types, so it needs no change. Versions without this feature show an unknown box and keep it unharmed (`Block.rawType`), as they did for boards and graphs.
 
-## What has to change
+## What changed
 
 | Area | Change |
 |---|---|
@@ -45,7 +45,7 @@ Two new block types, which spec 04 already lists as `shape` / `connector`. They 
 | Text | The normal text editor inside a shape, centred, so bold and maths work. The shape grows to fit, never clips |
 | Copy | Paste, duplicate, page copy and templates must point the copied arrows at the copied shapes (as `relinkGraphsIn` does for graphs). An arrow copied without its shapes keeps loose ends |
 | Search, word count | Include words in shapes and on arrows |
-| Export | PDF and HTML draw it; Markdown writes a Mermaid flowchart |
+| Export | PDF draws it; Markdown writes a Mermaid flowchart; JSON Canvas writes nodes and edges |
 | AI access | The two types are described, so an AI helper can draw one |
 | Words | "Flowchart" and the tooltips in seven languages; §8.1 and §11.2 of the style guide; the design board |
 
