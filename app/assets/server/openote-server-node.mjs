@@ -72,7 +72,7 @@ var require_buffer_util = __commonJS({
     } = __require("util");
     var { EMPTY_BUFFER } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
-    function concat(list2, totalLength) {
+    function concat2(list2, totalLength) {
       if (list2.length === 0) return EMPTY_BUFFER;
       if (list2.length === 1) return list2[0];
       const target = Buffer.allocUnsafe(totalLength);
@@ -139,7 +139,7 @@ var require_buffer_util = __commonJS({
       return buf;
     }
     module.exports = {
-      concat,
+      concat: concat2,
       concatSlow,
       mask: _mask,
       toArrayBuffer,
@@ -522,8 +522,8 @@ var require_permessage_deflate = __commonJS({
           if (!this._inflate) {
             return;
           }
-          const concat = fin ? bufferUtil.concat : bufferUtil.concatSlow;
-          const data2 = concat(this._inflate[kBuffers], this._inflate[kTotalLength]);
+          const concat2 = fin ? bufferUtil.concat : bufferUtil.concatSlow;
+          const data2 = concat2(this._inflate[kBuffers], this._inflate[kTotalLength]);
           if (this._inflate._readableState.endEmitted) {
             this._inflate.close();
             this._inflate = null;
@@ -823,7 +823,7 @@ var require_receiver = __commonJS({
       kStatusCode,
       kWebSocket
     } = require_constants();
-    var { concat, toArrayBuffer, unmask } = require_buffer_util();
+    var { concat: concat2, toArrayBuffer, unmask } = require_buffer_util();
     var { isValidStatusCode, isValidUTF8 } = require_validation();
     var FastBuffer = Buffer[Symbol.species];
     var GET_INFO = 0;
@@ -1346,9 +1346,9 @@ var require_receiver = __commonJS({
         if (this._opcode === 2) {
           let data;
           if (this._binaryType === "nodebuffer") {
-            data = concat(fragments, messageLength);
+            data = concat2(fragments, messageLength);
           } else if (this._binaryType === "arraybuffer") {
-            data = toArrayBuffer(concat(fragments, messageLength));
+            data = toArrayBuffer(concat2(fragments, messageLength));
           } else if (this._binaryType === "blob") {
             data = new Blob(fragments);
           } else {
@@ -1366,7 +1366,7 @@ var require_receiver = __commonJS({
             });
           }
         } else {
-          const buf = concat(fragments, messageLength);
+          const buf = concat2(fragments, messageLength);
           if (!this._skipUTF8Validation && !isValidUTF8(buf)) {
             const error = this.createError(
               Error,
@@ -1464,11 +1464,11 @@ var require_receiver = __commonJS({
        * @return {(Error|RangeError)} The error
        * @private
        */
-      createError(ErrorCtor, message2, prefix, statusCode, errorCode) {
+      createError(ErrorCtor, message3, prefix, statusCode, errorCode) {
         this._loop = false;
         this._errored = true;
         const err = new ErrorCtor(
-          prefix ? `Invalid WebSocket frame: ${message2}` : message2
+          prefix ? `Invalid WebSocket frame: ${message3}` : message3
         );
         Error.captureStackTrace(err, this.createError);
         err.code = errorCode;
@@ -2137,10 +2137,10 @@ var require_event_target = __commonJS({
             callListener(handler, this, event);
           };
         } else if (type === "close") {
-          wrapper = function onClose(code, message2) {
+          wrapper = function onClose(code, message3) {
             const event = new CloseEvent("close", {
               code,
-              reason: message2.toString(),
+              reason: message3.toString(),
               wasClean: this._closeFrameReceived && this._closeFrameSent
             });
             event[kTarget] = this;
@@ -2365,9 +2365,9 @@ var require_websocket = __commonJS({
     var EventEmitter = __require("events");
     var https2 = __require("https");
     var http4 = __require("http");
-    var net3 = __require("net");
+    var net4 = __require("net");
     var querystring = __require("querystring");
-    var tls = __require("tls");
+    var tls2 = __require("tls");
     var { randomBytes: randomBytes2, createHash: createHash4 } = __require("crypto");
     var { Duplex, Readable: Readable4 } = __require("stream");
     var { URL: URL2 } = __require("url");
@@ -3099,29 +3099,29 @@ var require_websocket = __commonJS({
         const secWebSocketExtensions = res.headers["sec-websocket-extensions"];
         if (secWebSocketExtensions !== void 0) {
           if (!perMessageDeflate) {
-            const message2 = "Server sent a Sec-WebSocket-Extensions header but no extension was requested";
-            abortHandshake(websocket, socket, message2);
+            const message3 = "Server sent a Sec-WebSocket-Extensions header but no extension was requested";
+            abortHandshake(websocket, socket, message3);
             return;
           }
           let extensions;
           try {
             extensions = parse(secWebSocketExtensions);
           } catch (err) {
-            const message2 = "Invalid Sec-WebSocket-Extensions header";
-            abortHandshake(websocket, socket, message2);
+            const message3 = "Invalid Sec-WebSocket-Extensions header";
+            abortHandshake(websocket, socket, message3);
             return;
           }
           const extensionNames = Object.keys(extensions);
           if (extensionNames.length !== 1 || extensionNames[0] !== PerMessageDeflate2.extensionName) {
-            const message2 = "Server indicated an extension that was not requested";
-            abortHandshake(websocket, socket, message2);
+            const message3 = "Server indicated an extension that was not requested";
+            abortHandshake(websocket, socket, message3);
             return;
           }
           try {
             perMessageDeflate.accept(extensions[PerMessageDeflate2.extensionName]);
           } catch (err) {
-            const message2 = "Invalid Sec-WebSocket-Extensions header";
-            abortHandshake(websocket, socket, message2);
+            const message3 = "Invalid Sec-WebSocket-Extensions header";
+            abortHandshake(websocket, socket, message3);
             return;
           }
           websocket._extensions[PerMessageDeflate2.extensionName] = perMessageDeflate;
@@ -3150,18 +3150,18 @@ var require_websocket = __commonJS({
     }
     function netConnect(options2) {
       options2.path = options2.socketPath;
-      return net3.connect(options2);
+      return net4.connect(options2);
     }
     function tlsConnect(options2) {
       options2.path = void 0;
       if (!options2.servername && options2.servername !== "") {
-        options2.servername = net3.isIP(options2.host) ? "" : options2.host;
+        options2.servername = net4.isIP(options2.host) ? "" : options2.host;
       }
-      return tls.connect(options2);
+      return tls2.connect(options2);
     }
-    function abortHandshake(websocket, stream, message2) {
+    function abortHandshake(websocket, stream, message3) {
       websocket._readyState = WebSocket2.CLOSING;
-      const err = new Error(message2);
+      const err = new Error(message3);
       Error.captureStackTrace(err, abortHandshake);
       if (stream.setHeader) {
         stream[kAborted] = true;
@@ -3340,7 +3340,7 @@ var require_stream = __commonJS({
         objectMode: false,
         writableObjectMode: false
       });
-      ws.on("message", function message2(msg, isBinary) {
+      ws.on("message", function message3(msg, isBinary) {
         const data = !isBinary && duplex._readableState.objectMode ? msg.toString() : msg;
         if (!duplex.push(data)) ws.pause();
       });
@@ -3668,25 +3668,25 @@ var require_websocket_server = __commonJS({
         const upgrade = req.headers.upgrade;
         const version = req.headers["sec-websocket-version"];
         if (req.method !== "GET") {
-          const message2 = "Invalid HTTP method";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message2, {
+          const message3 = "Invalid HTTP method";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message3, {
             Allow: "GET"
           });
           return;
         }
         if (upgrade === void 0 || upgrade.toLowerCase() !== "websocket") {
-          const message2 = "Invalid Upgrade header";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2);
+          const message3 = "Invalid Upgrade header";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message3);
           return;
         }
         if (key === void 0 || !keyRegex.test(key)) {
-          const message2 = "Missing or invalid Sec-WebSocket-Key header";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2);
+          const message3 = "Missing or invalid Sec-WebSocket-Key header";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message3);
           return;
         }
         if (version !== "13" && version !== "8") {
-          const message2 = "Missing or invalid Sec-WebSocket-Version header";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2, {
+          const message3 = "Missing or invalid Sec-WebSocket-Version header";
+          abortHandshakeOrEmitwsClientError(this, req, socket, 400, message3, {
             "Sec-WebSocket-Version": "13, 8"
           });
           return;
@@ -3701,8 +3701,8 @@ var require_websocket_server = __commonJS({
           try {
             protocols = subprotocol2.parse(secWebSocketProtocol);
           } catch (err) {
-            const message2 = "Invalid Sec-WebSocket-Protocol header";
-            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2);
+            const message3 = "Invalid Sec-WebSocket-Protocol header";
+            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message3);
             return;
           }
         }
@@ -3721,8 +3721,8 @@ var require_websocket_server = __commonJS({
               extensions[PerMessageDeflate2.extensionName] = perMessageDeflate;
             }
           } catch (err) {
-            const message2 = "Invalid or unacceptable Sec-WebSocket-Extensions header";
-            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message2);
+            const message3 = "Invalid or unacceptable Sec-WebSocket-Extensions header";
+            abortHandshakeOrEmitwsClientError(this, req, socket, 400, message3);
             return;
           }
         }
@@ -3733,9 +3733,9 @@ var require_websocket_server = __commonJS({
             req
           };
           if (this.options.verifyClient.length === 2) {
-            this.options.verifyClient(info, (verified, code, message2, headers) => {
+            this.options.verifyClient(info, (verified, code, message3, headers) => {
               if (!verified) {
-                return abortHandshake(socket, code || 401, message2, headers);
+                return abortHandshake(socket, code || 401, message3, headers);
               }
               this.completeUpgrade(
                 extensions,
@@ -3835,27 +3835,27 @@ var require_websocket_server = __commonJS({
     function socketOnError() {
       this.destroy();
     }
-    function abortHandshake(socket, code, message2, headers) {
-      message2 = message2 || http4.STATUS_CODES[code];
+    function abortHandshake(socket, code, message3, headers) {
+      message3 = message3 || http4.STATUS_CODES[code];
       headers = {
         Connection: "close",
         "Content-Type": "text/html",
-        "Content-Length": Buffer.byteLength(message2),
+        "Content-Length": Buffer.byteLength(message3),
         ...headers
       };
       socket.once("finish", socket.destroy);
       socket.end(
         `HTTP/1.1 ${code} ${http4.STATUS_CODES[code]}\r
-` + Object.keys(headers).map((h) => `${h}: ${headers[h]}`).join("\r\n") + "\r\n\r\n" + message2
+` + Object.keys(headers).map((h) => `${h}: ${headers[h]}`).join("\r\n") + "\r\n\r\n" + message3
       );
     }
-    function abortHandshakeOrEmitwsClientError(server, req, socket, code, message2, headers) {
+    function abortHandshakeOrEmitwsClientError(server, req, socket, code, message3, headers) {
       if (server.listenerCount("wsClientError")) {
-        const err = new Error(message2);
+        const err = new Error(message3);
         Error.captureStackTrace(err, abortHandshakeOrEmitwsClientError);
         server.emit("wsClientError", err, socket, req);
       } else {
-        abortHandshake(socket, code, message2, headers);
+        abortHandshake(socket, code, message3, headers);
       }
     }
   }
@@ -3904,8 +3904,8 @@ var ERROR_STATUS = {
   unknown_message: 400
 };
 var ApiError = class extends Error {
-  constructor(code, message2 = code, extra = {}) {
-    super(message2);
+  constructor(code, message3 = code, extra = {}) {
+    super(message3);
     this.code = code;
     this.extra = extra;
   }
@@ -3918,23 +3918,23 @@ var ApiError = class extends Error {
     return ERROR_STATUS[this.code];
   }
 };
-var fail = (code, message2, extra) => {
-  throw new ApiError(code, message2, extra);
+var fail = (code, message3, extra) => {
+  throw new ApiError(code, message3, extra);
 };
 
 // packages/core/src/http/respond.ts
 var SERVER_HEADER = `${SERVER_VERSION}; protocol=${PROTOCOL_MIN}-${PROTOCOL_MAX}; min-app=${MIN_APP}`;
 function finish(res) {
   if (res.status === 101) return res;
-  const out4 = new Response(res.body, res);
-  const h = out4.headers;
+  const out5 = new Response(res.body, res);
+  const h = out5.headers;
   h.set("Openote-Server", SERVER_HEADER);
   h.set("Strict-Transport-Security", "max-age=31536000");
   h.set("X-Content-Type-Options", "nosniff");
   h.set("Referrer-Policy", "no-referrer");
   if (!h.has("Cache-Control")) h.set("Cache-Control", "no-store");
   if (!h.has("Content-Security-Policy")) h.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
-  return out4;
+  return out5;
 }
 function json(body3, status2 = 200, headers = {}) {
   return new Response(JSON.stringify(body3), {
@@ -3965,13 +3965,13 @@ async function readBytes(req, limit) {
     }
     parts2.push(value);
   }
-  const out4 = new Uint8Array(size);
+  const out5 = new Uint8Array(size);
   let at = 0;
   for (const p of parts2) {
-    out4.set(p, at);
+    out5.set(p, at);
     at += p.byteLength;
   }
-  return out4;
+  return out5;
 }
 var JSON_LIMIT = 256 * 1024;
 async function readJson(req, limit = JSON_LIMIT) {
@@ -4095,8 +4095,8 @@ var ADDITIVE = "-- additive";
 function migrate(sql, steps) {
   sql.script("CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL)");
   sql.script("CREATE TABLE IF NOT EXISTS schema_step (version INTEGER PRIMARY KEY, additive INTEGER NOT NULL)");
-  const row2 = sql.one("SELECT version FROM schema_version WHERE id = 1");
-  let version = row2 ? Number(row2.version) : 0;
+  const row3 = sql.one("SELECT version FROM schema_version WHERE id = 1");
+  let version = row3 ? Number(row3.version) : 0;
   if (version > steps.length) {
     const unknown = sql.all("SELECT version, additive FROM schema_step WHERE version > ?", steps.length);
     const allAdditive = unknown.length === version - steps.length && unknown.every((s) => Number(s.additive) === 1);
@@ -4576,6 +4576,35 @@ CREATE TABLE admin_request (
   result INTEGER
 );
 CREATE INDEX admin_request_state ON admin_request(state, created_at);
+`,
+  /* 13: emails to the admins through the owner's own mailbox (docs/server/25). One row of settings; the
+        password is never sent back out, and neither table is in an archive. */
+  `-- additive
+CREATE TABLE mail (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  host TEXT NOT NULL,
+  port INTEGER NOT NULL,
+  user TEXT NOT NULL,
+  secret TEXT NOT NULL,
+  from_addr TEXT NOT NULL,
+  to_addrs TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  next_at INTEGER NOT NULL DEFAULT 0,
+  fails INTEGER NOT NULL DEFAULT 0,
+  last_at INTEGER,
+  last_ok INTEGER,
+  last_error TEXT,
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE mail_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  action TEXT NOT NULL,
+  target TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  actor TEXT
+);
 `
 ];
 
@@ -4636,6 +4665,7 @@ var Q = {
     ORDER BY c.created_at DESC LIMIT 20`,
   auditBlocks: "SELECT at, detail FROM audit WHERE action = 'join.blocked' AND at > ? ORDER BY id DESC LIMIT 20",
   rateClearLookups: "DELETE FROM rate_limit WHERE key LIKE 'lookup:%'",
+  rateClear: "DELETE FROM rate_limit WHERE key = ?",
   ratePrune: "DELETE FROM rate_limit WHERE window_start < ?",
   secretHashGet: "SELECT hash FROM secret_hash WHERE name = ?",
   secretHashPut: "INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at",
@@ -4764,9 +4794,9 @@ function fromB64url(s) {
   const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - s.length % 4);
   try {
     const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
-    const out4 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out4[i] = bin.charCodeAt(i);
-    return b64url(out4) === s ? out4 : null;
+    const out5 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out5[i] = bin.charCodeAt(i);
+    return b64url(out5) === s ? out5 : null;
   } catch {
     return null;
   }
@@ -4790,6 +4820,15 @@ var sameText = (a, b) => sameBytes(utf8(a), utf8(b));
 function randomBytes(n) {
   return crypto.getRandomValues(new Uint8Array(n));
 }
+var concat = (...parts2) => {
+  const out5 = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts2) {
+    out5.set(p, at);
+    at += p.length;
+  }
+  return out5;
+};
 
 // packages/core/src/auth/sign.ts
 var SIGNATURE_WINDOW_MS = 6e4;
@@ -4805,11 +4844,11 @@ ${bodySha256Hex}`;
 var sessionText = (origin, nonce) => `openote-session-v1
 ${origin}
 ${nonce}`;
-async function verifyEd25519(publicKey, message2, signature) {
+async function verifyEd25519(publicKey, message3, signature) {
   if (publicKey.length !== 32 || signature.length !== 64) return false;
   try {
     const key = await crypto.subtle.importKey("raw", publicKey, { name: "Ed25519" }, false, ["verify"]);
-    return await crypto.subtle.verify({ name: "Ed25519" }, key, signature, message2);
+    return await crypto.subtle.verify({ name: "Ed25519" }, key, signature, message3);
   } catch {
     return false;
   }
@@ -4924,6 +4963,9 @@ async function gate(actor, req, auth) {
     case "session":
       call.who = await session(actor, req);
       return call;
+    case "open+signed":
+      if (req.headers.has("Openote-Signature")) call.signer = await signed(actor, req, call, null);
+      return call;
     case "signed":
       call.signer = await signed(actor, req, call, null);
       return call;
@@ -5027,8 +5069,8 @@ var SETTINGS = {
 function setting(sql, kind, key) {
   const def = SETTINGS[key];
   if (!def) throw new Error(`unknown setting ${key}`);
-  const row2 = sql.one(Q.settingGet, key);
-  return row2 ? JSON.parse(row2.value) : def[kind];
+  const row3 = sql.one(Q.settingGet, key);
+  return row3 ? JSON.parse(row3.value) : def[kind];
 }
 function putSetting(sql, key, value, by, now3) {
   if (!SETTINGS[key]) throw new Error(`unknown setting ${key}`);
@@ -5044,6 +5086,9 @@ var EDITABLE = {
   "backup.time": (v) => typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
   "backup.keep": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 365
 };
+
+// packages/core/src/util/one-line.ts
+var oneLine = (s) => (s ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
 
 // packages/protocol/src/validators.generated.js
 var validators_generated_exports = {};
@@ -21427,8 +21472,8 @@ var MAX_BODY = 256e3;
 var TIMEOUT_MS = 1e4;
 var SKEW_S = 120;
 var OidcError = class extends Error {
-  constructor(reason, message2) {
-    super(message2);
+  constructor(reason, message3) {
+    super(message3);
     this.reason = reason;
   }
   reason;
@@ -21553,9 +21598,9 @@ var cache = /* @__PURE__ */ new WeakMap();
 async function load(a) {
   const have = cache.get(a);
   if (have) return have;
-  const row2 = a.env.sql.one("SELECT hash FROM secret_hash WHERE name = ?", ORG_KEY_ROW);
+  const row3 = a.env.sql.one("SELECT hash FROM secret_hash WHERE name = ?", ORG_KEY_ROW);
   let pkcs8;
-  if (row2 && row2.hash instanceof Uint8Array) pkcs8 = row2.hash;
+  if (row3 && row3.hash instanceof Uint8Array) pkcs8 = row3.hash;
   else {
     const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
     pkcs8 = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
@@ -21590,16 +21635,16 @@ async function signText(a, text) {
 var CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function randomFrom(alphabet, n) {
   const limit = 256 - 256 % alphabet.length;
-  let out4 = "";
-  while (out4.length < n) {
+  let out5 = "";
+  while (out5.length < n) {
     for (const b of randomBytes(n * 2)) {
-      if (b < limit && out4.length < n) out4 += alphabet[b % alphabet.length];
+      if (b < limit && out5.length < n) out5 += alphabet[b % alphabet.length];
     }
   }
-  return out4;
+  return out5;
 }
 var DAMM = ["0317598642", "7092154863", "4206871359", "1750983426", "6123045978", "3674209581", "5869720134", "8945362017", "9438617205", "2581436790"];
-var damm = (digits) => [...digits].reduce((row2, d) => Number(DAMM[row2][Number(d)]), 0);
+var damm = (digits) => [...digits].reduce((row3, d) => Number(DAMM[row3][Number(d)]), 0);
 var checkDigit = (six) => String(damm(six));
 var newShortCode = () => {
   const six = randomFrom("0123456789", 6);
@@ -21679,10 +21724,10 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
 }
 function resolve(a, nb) {
   const sql = a.env.sql;
-  const out4 = /* @__PURE__ */ new Map();
-  if (nb.state === "deleted") return out4;
+  const out5 = /* @__PURE__ */ new Map();
+  if (nb.state === "deleted") return out5;
   const space = nb.space_id ? sql.one(Q.spaceGet, nb.space_id) : void 0;
-  if (nb.space_id && (!space || space.state === "deleted")) return out4;
+  if (nb.space_id && (!space || space.state === "deleted")) return out5;
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     const parts2 = g.subject.split(":");
     let people2 = [];
@@ -21696,15 +21741,15 @@ function resolve(a, nb) {
     if (nb.kind === "part" && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id, nb.owner_id)) level = cap(level, "read");
     for (const p of people2) {
       if (!sql.one(Q.personActive, p)) continue;
-      out4.set(p, max(out4.get(p), level));
+      out5.set(p, max(out5.get(p), level));
     }
   }
   const readOnly = nb.state === "archived" || space?.state === "archived";
-  for (const [p, l] of out4) {
-    if (readOnly) out4.set(p, "read");
-    else if (nb.state === "paused" && l !== "manage") out4.set(p, "read");
+  for (const [p, l] of out5) {
+    if (readOnly) out5.set(p, "read");
+    else if (nb.state === "paused" && l !== "manage") out5.set(p, "read");
   }
-  return out4;
+  return out5;
 }
 function touch(a, notebookIds) {
   for (const id of notebookIds) {
@@ -21774,14 +21819,14 @@ async function retryUnpushed(a) {
   return flush(a, a.env.sql.all(Q.notebookUnpushed).map((r) => r.id));
 }
 function notebooksFor(a, personId) {
-  const out4 = [];
+  const out5 = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one(Q.notebookGet, id);
     if (!nb) continue;
     const level = resolve(a, nb).get(personId);
-    if (level) out4.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state });
+    if (level) out5.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state });
   }
-  return out4.sort((x, y) => x.title.localeCompare(y.title));
+  return out5.sort((x, y) => x.title.localeCompare(y.title));
 }
 
 // packages/core/src/org/spaces.ts
@@ -22077,6 +22122,37 @@ function memberRemove(a, call, id, personId) {
   return json({ removed: personId });
 }
 
+// packages/core/src/org/guessers.ts
+var DEVICE_TRIES = 10;
+var DEVICE_BLOCK_MS = 864e5;
+var PLATFORMS = ["windows", "macos", "linux", "android", "ios", "web"];
+async function guesser(a, call) {
+  const key = hex(await sha256(call.signer.publicKey)).slice(0, 32);
+  const d = a.env.sql.one(Q.deviceGet, call.signer.device);
+  const mine = d && d.revoked_at === null ? d : null;
+  const b = call.json();
+  const said = (v) => typeof v === "string" ? v : "";
+  const platform = mine ? String(mine.platform) : said(b.platform);
+  return { key, device: mine?.id ?? null, label: oneLine(mine ? mine.label : said(b.label)), platform: PLATFORMS.includes(platform) ? platform : null };
+}
+var guesserKey = (key) => `code-device:${key}`;
+var rowOf = (a, key) => a.env.sql.one(Q.rateGet, guesserKey(key));
+function deviceCheck(a, g) {
+  const row3 = rowOf(a, g.key);
+  const now3 = a.env.clock.now();
+  if (!row3 || row3.count < DEVICE_TRIES || now3 - row3.window_start >= DEVICE_BLOCK_MS) return;
+  fail("rate_limited", "too many wrong codes from this device", { retryAfter: Math.ceil((row3.window_start + DEVICE_BLOCK_MS - now3) / 1e3), reason: "device" });
+}
+function deviceHit(a, g, ip) {
+  const row3 = rowOf(a, g.key);
+  const now3 = a.env.clock.now();
+  const fresh = !row3 || now3 - row3.window_start >= DEVICE_BLOCK_MS;
+  const count = (fresh ? 0 : row3.count) + 1;
+  const blocked = count >= DEVICE_TRIES;
+  a.env.sql.run(Q.ratePut, guesserKey(g.key), fresh || blocked ? now3 : row3.window_start, count);
+  if (blocked) a.audit(null, null, "join.blocked", `org:${a.org().id}`, { what: "device", network: networkOf(ip), tries: count, until: now3 + DEVICE_BLOCK_MS, ...g });
+}
+
 // packages/core/src/org/identity.ts
 var HOUR = 36e5;
 var DAY = 24 * HOUR;
@@ -22133,6 +22209,8 @@ function closedReason(a, code) {
 }
 var couldBeCode = (a, short) => short.length !== 6 || !!a.env.sql.one(Q.codeAnyOfLength, 6);
 async function findCode(a, call, req) {
+  const device = req.token === void 0 && call.signer ? await guesser(a, call) : null;
+  if (device) deviceCheck(a, device);
   if (req.token === void 0) a.lookupRate(call.ip, "check");
   let code;
   if (req.code !== void 0) {
@@ -22145,7 +22223,10 @@ async function findCode(a, call, req) {
     if (raw && raw.length === 32) code = a.env.sql.one(Q.codeByTokenHash, await sha256(req.token));
   }
   if (!code || code.discover === 1) {
-    if (req.token === void 0) a.lookupRate(call.ip, "hit");
+    if (req.token === void 0) {
+      a.lookupRate(call.ip, "hit");
+      if (device) deviceHit(a, device, call.ip);
+    }
     fail("not_found", "no such code");
   }
   return code;
@@ -22222,32 +22303,32 @@ async function lookup(a, call) {
   const code = await findCode(a, call, req);
   const org = a.org();
   const reason = closedReason(a, code);
-  const out4 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
-  if (reason) out4.reason = reason;
+  const out5 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
+  if (reason) out5.reason = reason;
   if (code.scope === "space") {
     const space = a.env.sql.one(Q.spaceGet, code.space_id);
-    out4.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
-    out4.mode = space.join_mode;
+    out5.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
+    out5.mode = space.join_mode;
   } else if (code.scope === "notebook") {
     const nb = a.env.sql.one(Q.notebookGet, code.notebook_id);
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
-    out4.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
-    out4.level = code.level;
-    out4.mode = code.mode ?? "approve";
+    out5.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
+    out5.level = code.level;
+    out5.mode = code.mode ?? "approve";
   } else if (code.scope === "staff") {
-    out4.mode = a.setting("join.staffApproval") ? "approve" : "open";
+    out5.mode = a.setting("join.staffApproval") ? "approve" : "open";
   } else {
-    out4.mode = "open";
+    out5.mode = "open";
     const p = code.person_id ? a.env.sql.one(Q.personGet, code.person_id) : void 0;
-    if (p) out4.as = p.name;
+    if (p) out5.as = p.name;
   }
   const needsId = code.scope === "space" && a.setting("join.requireMemberId");
   const pattern = a.setting("join.memberIdPattern");
-  out4.needs = {
+  out5.needs = {
     memberId: needsId ? { pattern: pattern || "^.{1,64}$", example: "" } : null,
     email: code.scope === "space" && a.setting("join.requireEmail")
   };
-  return json(out4);
+  return json(out5);
 }
 async function join(a, req, call) {
   a.requireActive();
@@ -22343,13 +22424,13 @@ function safeTest(pattern, value) {
   }
 }
 function joinAnswer(a, r) {
-  const out4 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
-  if (r.as_person) out4.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
+  const out5 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
+  if (r.as_person) out5.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
   if (r.replaces_device && r.state === "pending") {
     const d = a.env.sql.one(Q.deviceGet, r.replaces_device);
-    if (d) out4.replaces = { device: d.id, label: d.label };
+    if (d) out5.replaces = { device: d.id, label: d.label };
   }
-  return out4;
+  return out5;
 }
 function approve(a, requestId, by) {
   const sql = a.env.sql;
@@ -22591,9 +22672,9 @@ function paramsOf(route, path8) {
   const names = [];
   const re = new RegExp("^" + template.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:([a-zA-Z]+)/g, (_m, n) => (names.push(n), "([^/]+)")) + "$");
   const m = re.exec(path8);
-  const out4 = {};
-  names.forEach((n, i) => out4[n] = decodeURIComponent(m?.[i + 1] ?? ""));
-  return out4;
+  const out5 = {};
+  names.forEach((n, i) => out5[n] = decodeURIComponent(m?.[i + 1] ?? ""));
+  return out5;
 }
 
 // packages/core/src/org/manage.ts
@@ -22946,12 +23027,12 @@ function audit(a, call) {
 function settingsGet(a, call) {
   requireAdmin(call.who);
   const kind = a.org().kind;
-  const out4 = {};
+  const out5 = {};
   for (const [key, def] of Object.entries(SETTINGS)) {
     const value = setting(a.env.sql, kind, key);
-    out4[key] = { value, default: def[kind], changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
+    out5[key] = { value, default: def[kind], changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
   }
-  return json(out4);
+  return json(out5);
 }
 function settingsPatch(a, call) {
   const w = call.who;
@@ -23653,9 +23734,9 @@ async function setupFinish(a, req, call) {
   const { w, lang } = wordsOf(a, req);
   return done(req, lang, a.org().name, call.origin, made.shown, made.link, made.row, w.doneTitle, w.step3Day, w, null);
 }
-function done(req, lang, brand, origin, code, link, row2, title, step3, w, newRecovery) {
+function done(req, lang, brand, origin, code, link, row3, title, step3, w, newRecovery) {
   if ((req.headers.get("Accept") ?? "").includes("application/json")) {
-    return json({ address: origin, code, link, expires: row2.expires_at, ...newRecovery ? { recoveryCode: newRecovery } : {} }, 201);
+    return json({ address: origin, code, link, expires: row3.expires_at, ...newRecovery ? { recoveryCode: newRecovery } : {} }, 201);
   }
   return page(
     lang,
@@ -23698,29 +23779,29 @@ async function joinLink(a, req, call, token) {
   const { w, lang } = wordsOf(a, req);
   const short = normaliseShortCode(token);
   if (short) a.lookupRate(call.ip, "check");
-  let row2;
-  if (short) row2 = a.env.sql.one(Q.codeByShort, short);
-  else if (/^[A-Za-z0-9_-]{43}$/.test(token)) row2 = a.env.sql.one(Q.codeByTokenHash, await sha256(token));
-  if (short && (!row2 || row2.discover === 1) && couldBeCode(a, short)) a.lookupRate(call.ip, "hit");
-  if (row2?.discover === 1) row2 = void 0;
+  let row3;
+  if (short) row3 = a.env.sql.one(Q.codeByShort, short);
+  else if (/^[A-Za-z0-9_-]{43}$/.test(token)) row3 = a.env.sql.one(Q.codeByTokenHash, await sha256(token));
+  if (short && (!row3 || row3.discover === 1) && couldBeCode(a, short)) a.lookupRate(call.ip, "hit");
+  if (row3?.discover === 1) row3 = void 0;
   const org = a.org().name;
-  if (!row2 || row2.state !== "active" || row2.expires_at !== null && row2.expires_at <= a.env.clock.now()) {
+  if (!row3 || row3.state !== "active" || row3.expires_at !== null && row3.expires_at <= a.env.clock.now()) {
     return page(lang, org, org, `<p class="lead">${esc(w.badLink)}</p>`, 404, true);
   }
   let what = org;
   let who = null;
-  if (row2.scope === "notebook" && row2.notebook_id) {
-    const nb = a.env.sql.one(Q.notebookGet, row2.notebook_id);
+  if (row3.scope === "notebook" && row3.notebook_id) {
+    const nb = a.env.sql.one(Q.notebookGet, row3.notebook_id);
     if (nb?.title) what = nb.title;
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
     who = owner?.name ?? null;
-  } else if (row2.scope === "space" && row2.space_id) {
-    const space = a.env.sql.one(Q.spaceGet, row2.space_id);
+  } else if (row3.scope === "space" && row3.space_id) {
+    const space = a.env.sql.one(Q.spaceGet, row3.space_id);
     if (space?.name) what = space.name;
-    who = a.env.sql.all(Q.spaceLeadNames, row2.space_id)[0]?.name ?? null;
+    who = a.env.sql.all(Q.spaceLeadNames, row3.space_id)[0]?.name ?? null;
   }
-  const shown = showShortCode(row2.short);
-  const openLink = `openote://join?server=${encodeURIComponent(call.origin)}&code=${row2.short}`;
+  const shown = showShortCode(row3.short);
+  const openLink = `openote://join?server=${encodeURIComponent(call.origin)}&code=${row3.short}`;
   const from = [what === org ? null : org, who].filter((x) => !!x).join(" \xB7 ");
   return page(
     lang,
@@ -23869,12 +23950,12 @@ async function callback(a, req, call) {
   if (!c) return fail_("provider");
   const code = call.url.searchParams.get("code");
   if (call.url.searchParams.get("error") || !code || code.length > 2048) return fail_("cancelled");
-  const net3 = http(a);
+  const net4 = http(a);
   let claims;
   try {
-    const d = await discover(net3.fetch, issuerOf(a, c), net3.allowHttp);
-    const token = await exchange(net3.fetch, d, { clientId: c.client_id, clientSecret: c.client_secret, redirect: redirectOf(call.origin), code, verifier: attempt.verifier });
-    claims = await verifyIdToken(net3.fetch, d, token, { provider: c.provider, tenant: c.tenant, clientId: c.client_id, nonce: attempt.nonce, now: a.env.clock.now() }, net3.allowHttp);
+    const d = await discover(net4.fetch, issuerOf(a, c), net4.allowHttp);
+    const token = await exchange(net4.fetch, d, { clientId: c.client_id, clientSecret: c.client_secret, redirect: redirectOf(call.origin), code, verifier: attempt.verifier });
+    claims = await verifyIdToken(net4.fetch, d, token, { provider: c.provider, tenant: c.tenant, clientId: c.client_id, nonce: attempt.nonce, now: a.env.clock.now() }, net4.allowHttp);
   } catch (e) {
     return fail_(e instanceof OidcError ? e.reason : "provider");
   }
@@ -23882,8 +23963,7 @@ async function callback(a, req, call) {
   return signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), at: Number(attempt.created_at), label: ownName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one(Q.personGet, attempt.person_id)?.name ?? "" : "" });
 }
 var ownName = (at) => {
-  const t = (at.label ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
-  return t || null;
+  return oneLine(at.label) || null;
 };
 var deviceName = (at) => ({ windows: "A Windows device", macos: "A Mac", linux: "A Linux device", android: "An Android device", ios: "An iPhone or iPad", web: "A browser" })[at.platform] || "A device";
 async function confirm2(a, req, call) {
@@ -23957,12 +24037,12 @@ async function poll(a, call, id) {
     const shown = call.url.searchParams.get("secret") ?? "";
     if (shown.length > 100 || b64url(await sha256(shown)) !== at.secret_hash) return json({ state: "waiting" });
   }
-  const out4 = { state: "done", as: at.as_name };
+  const out5 = { state: "done", as: at.as_name };
   if (at.code) {
-    out4.code = at.code;
+    out5.code = at.code;
     a.env.sql.run(Q.attemptUsed, at.id);
   }
-  return json(out4);
+  return json(out5);
 }
 
 // packages/core/src/org/discover.ts
@@ -24055,14 +24135,14 @@ function shareable(a, nb) {
 }
 function peopleOf(a, nb) {
   const sql = a.env.sql;
-  const out4 = [];
+  const out5 = [];
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     if (!g.subject.startsWith("person:")) continue;
     const p = sql.one(Q.personGet, g.subject.slice("person:".length));
     if (!p || p.status === "erased") continue;
-    out4.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at });
+    out5.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at });
   }
-  return out4.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
+  return out5.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
 }
 function sharing(a, call, id) {
   const nb = managed(a, call, id);
@@ -24274,10 +24354,10 @@ var Sha256 = class {
     view.setUint32(pad.length - 8, Math.floor(bits / 4294967296));
     view.setUint32(pad.length - 4, bits >>> 0);
     this.update(pad);
-    const out4 = new Uint8Array(32);
-    const ov = new DataView(out4.buffer);
+    const out5 = new Uint8Array(32);
+    const ov = new DataView(out5.buffer);
     for (let i = 0; i < 8; i++) ov.setUint32(i * 4, this.h[i]);
-    return out4;
+    return out5;
   }
   compress(b, at) {
     const w = this.w;
@@ -24567,10 +24647,10 @@ async function keyFor(code, id) {
   );
 }
 var aad = (id, n, last) => utf8(`${id}:${n}:${last ? 1 : 0}`);
-async function lockPage(code, id, n, last, plain) {
+async function lockPage(code, id, n, last, plain2) {
   const key = await keyFor(code, id);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad(id, n, last) }, key, utf8(JSON.stringify(plain))));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad(id, n, last) }, key, utf8(JSON.stringify(plain2))));
   return { openote_archive: ARCHIVE_FORMAT, id, n, last, iv: b64url(iv), ct: b64url(ct) };
 }
 async function openPage(code, line) {
@@ -24583,8 +24663,8 @@ async function openPage(code, line) {
   if (!iv || iv.length !== 12 || !ct || ct.length < 16) fail("bad_request", "This archive is damaged.");
   const key = await keyFor(code, l.id);
   try {
-    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad(l.id, l.n, l.last) }, key, ct);
-    const obj = JSON.parse(fromUtf8(new Uint8Array(plain)));
+    const plain2 = await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad(l.id, l.n, l.last) }, key, ct);
+    const obj = JSON.parse(fromUtf8(new Uint8Array(plain2)));
     return { id: l.id, n: l.n, last: l.last, plain: obj };
   } catch {
     fail("bad_request", "That archive key does not open this archive, or the archive was changed.", { field: "key" });
@@ -24720,7 +24800,7 @@ CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
 var PAGE_BYTES = 512 * 1024;
 var CHUNK = 256 * 1024;
 var MAX_BLOB = 64 * 1024 ** 3;
-var ORG_SKIP = /* @__PURE__ */ new Set(["schema_version", "schema_step", "challenge", "seen_signature", "rate_limit", "server_update", "release_event", "backup_event", "offsite"]);
+var ORG_SKIP = /* @__PURE__ */ new Set(["schema_version", "schema_step", "challenge", "seen_signature", "rate_limit", "server_update", "release_event", "backup_event", "offsite", "mail", "mail_queue"]);
 var NB_SKIP = /* @__PURE__ */ new Set(["schema_version", "schema_step", "seen_signature", "upload", "upload_part"]);
 var WHERE = { file: "state = 'ready'", secret_hash: "name IN ('recovery', 'org-key')" };
 function tablesOf(sql, who) {
@@ -24751,17 +24831,17 @@ function dumpRows(sql, tables, cur, budget) {
       r = 0;
       continue;
     }
-    const out4 = [];
-    for (const row2 of rows) {
-      const { _r, ...rest } = row2;
+    const out5 = [];
+    for (const row3 of rows) {
+      const { _r, ...rest } = row3;
       const enc4 = {};
       for (const [k, v] of Object.entries(rest)) enc4[k] = encodeValue(v);
-      out4.push(enc4);
+      out5.push(enc4);
       r = Number(_r);
       used += JSON.stringify(enc4).length;
       if (used >= budget) break;
     }
-    records.push({ t: "rows", table: table2, rows: out4 });
+    records.push({ t: "rows", table: table2, rows: out5 });
     if (used >= budget) return { records, next: { t, r } };
   }
   return { records, next: null };
@@ -24769,11 +24849,11 @@ function dumpRows(sql, tables, cur, budget) {
 function loadRows(sql, who, table2, rows) {
   if (typeof table2 !== "string" || !IDENT.test(table2) || !tablesOf(sql, who).includes(table2) || !Array.isArray(rows)) fail("bad_request", "This archive is damaged.");
   const cols = new Set(sql.all(`PRAGMA table_info(${q(table2)})`).map((c) => c.name));
-  for (const row2 of rows) {
-    if (typeof row2 !== "object" || row2 === null) fail("bad_request", "This archive is damaged.");
-    const keys = Object.keys(row2).filter((k) => cols.has(k));
+  for (const row3 of rows) {
+    if (typeof row3 !== "object" || row3 === null) fail("bad_request", "This archive is damaged.");
+    const keys = Object.keys(row3).filter((k) => cols.has(k));
     if (keys.length === 0) continue;
-    sql.run(`INSERT OR REPLACE INTO ${q(table2)} (${keys.map(q).join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`, ...keys.map((k) => decodeValue(row2[k])));
+    sql.run(`INSERT OR REPLACE INTO ${q(table2)} (${keys.map(q).join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`, ...keys.map((k) => decodeValue(row3[k])));
   }
 }
 function wipe(sql, who, except = []) {
@@ -24790,13 +24870,13 @@ async function readAll(body3) {
     parts2.push(value);
     n += value.length;
   }
-  const out4 = new Uint8Array(new ArrayBuffer(n));
+  const out5 = new Uint8Array(new ArrayBuffer(n));
   let at = 0;
   for (const p of parts2) {
-    out4.set(p, at);
+    out5.set(p, at);
     at += p.length;
   }
-  return out4;
+  return out5;
 }
 async function exportNotebook(env, cursor) {
   if (cursor !== null) checkNbCursor(env.id, cursor);
@@ -25063,8 +25143,8 @@ async function signV4(i) {
 
 // packages/core/src/offsite/target.ts
 var TargetError = class extends Error {
-  constructor(code, message2) {
-    super(message2);
+  constructor(code, message3) {
+    super(message3);
     this.code = code;
   }
   code;
@@ -25126,7 +25206,7 @@ var S3 = class {
     if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`);
   }
   async list(prefix) {
-    const out4 = [];
+    const out5 = [];
     let token = null;
     const root = pathOf(this.c.path, prefix);
     for (let i = 0; i < 100; i++) {
@@ -25134,12 +25214,12 @@ var S3 = class {
       const res = await this.call("GET", `${this.c.url.replace(/\/+$/, "")}/${encodePath(this.c.bucket)}${q2}`);
       if (!res.ok) throw new TargetError("bad_answer", `list ${res.status}`);
       const xml = await res.text();
-      for (const m of xml.matchAll(/<Key>([^<]*)<\/Key>/g)) out4.push(unxml(m[1]).slice(this.c.path ? this.c.path.length + 1 : 0));
+      for (const m of xml.matchAll(/<Key>([^<]*)<\/Key>/g)) out5.push(unxml(m[1]).slice(this.c.path ? this.c.path.length + 1 : 0));
       const next = /<NextContinuationToken>([^<]*)<\/NextContinuationToken>/.exec(xml);
       if (!next) break;
       token = unxml(next[1]);
     }
-    return out4;
+    return out5;
   }
   async remove(names) {
     for (const n of names) {
@@ -25182,7 +25262,7 @@ var WebDav = class {
     if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`);
   }
   async list(prefix) {
-    const out4 = [];
+    const out5 = [];
     const walk = async (dir, depth) => {
       const res = await this.call("PROPFIND", this.url(dir), { headers: { Depth: "1" } });
       if (res.status === 404) return;
@@ -25198,11 +25278,11 @@ var WebDav = class {
         const name = pathOf(dir, rel);
         if (p.endsWith("/")) {
           if (depth < 3) await walk(name, depth + 1);
-        } else out4.push(name);
+        } else out5.push(name);
       }
     };
     await walk(prefix.replace(/\/+$/, ""), 0);
-    return out4;
+    return out5;
   }
   async remove(names) {
     for (const n of names) {
@@ -25382,6 +25462,509 @@ async function prune(a, r, t) {
   for (const s of drop2) await t.remove([...sets.get(s) ?? []].sort().reverse());
 }
 
+// packages/core/src/mail/smtp.ts
+var MailError = class extends Error {
+  constructor(code, message3) {
+    super(message3);
+    this.code = code;
+  }
+  code;
+};
+var MAIL_PORTS = [465, 587, 2525];
+var STEP_MS2 = 2e4;
+var REPLY_MAX = 16384;
+var isAddress = (s) => s.length <= 254 && /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(s);
+var b64 = (b) => {
+  let s = "";
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s);
+};
+var lines76 = (s) => s.replace(/.{76}(?=.)/g, "$&\r\n");
+function headerText(text) {
+  const words = [];
+  let part2 = "";
+  for (const ch of text) {
+    if (utf8(part2 + ch).length > 42) {
+      words.push(part2);
+      part2 = "";
+    }
+    part2 += ch;
+  }
+  words.push(part2);
+  return words.map((w) => `=?UTF-8?B?${b64(utf8(w))}?=`).join("\r\n ");
+}
+function message(from, to, subject, body3, now3) {
+  return [
+    `From: Openote <${from}>`,
+    `To: ${to.join(",\r\n ")}`,
+    `Subject: ${headerText(subject)}`,
+    `Date: ${new Date(now3).toUTCString().replace("GMT", "+0000")}`,
+    `Message-ID: <${b64url(randomBytes(18))}@${from.split("@")[1]}>`,
+    "Auto-Submitted: auto-generated",
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=utf-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    lines76(b64(utf8(body3.replace(/\r?\n/g, "\r\n")))),
+    ""
+  ].join("\r\n");
+}
+var Talk = class {
+  constructor(sock) {
+    this.sock = sock;
+  }
+  sock;
+  held = new Uint8Array(0);
+  async timed(p) {
+    let timer = null;
+    try {
+      return await Promise.race([p, new Promise((_, no) => timer = setTimeout(() => no(new MailError("unreachable", "no answer")), STEP_MS2))]);
+    } catch (e) {
+      throw e instanceof MailError ? e : new MailError("unreachable", String(e));
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
+  }
+  /** One reply: its code, and its lines without the code. */
+  async reply() {
+    const lines = [];
+    for (; ; ) {
+      const end = this.held.indexOf(10);
+      if (end < 0) {
+        if (this.held.length > REPLY_MAX) throw new MailError("bad_answer", "reply too long");
+        const more = await this.timed(this.sock.read());
+        if (!more) throw new MailError("unreachable", "closed");
+        this.held = concat(this.held, more);
+        continue;
+      }
+      let line;
+      try {
+        line = fromUtf8(this.held.slice(0, end)).replace(/\r$/, "");
+      } catch {
+        throw new MailError("bad_answer", "not text");
+      }
+      this.held = this.held.slice(end + 1);
+      const m = /^([2-5]\d\d)([ -]?)(.*)$/.exec(line);
+      if (!m || lines.length > 100) throw new MailError("bad_answer", "not a mail server");
+      lines.push(m[3]);
+      if (m[2] !== "-") return { code: Number(m[1]), lines };
+    }
+  }
+  async say(line) {
+    await this.timed(this.sock.write(utf8(`${line}\r
+`)));
+    return this.reply();
+  }
+  async expect(line, ok, problem = "bad_answer") {
+    const r = await this.say(line);
+    if (r.code !== ok) throw new MailError(problem, `${r.code}`);
+    return r.lines;
+  }
+  async startTls() {
+    await this.expect("STARTTLS", 220, "insecure");
+    if (this.held.length) throw new MailError("insecure", "data before encryption");
+    this.sock = await this.timed(this.sock.startTls());
+  }
+  close() {
+    this.sock.close();
+  }
+};
+async function send(dial, box, to, subject, body3, now3) {
+  if (!MAIL_PORTS.includes(box.port) || ![box.from, ...to].every(isAddress) || to.length === 0) throw new MailError("bad_answer", "address");
+  let sock;
+  let late = false;
+  let timer = null;
+  const opening = dial(box.host, box.port, box.port === 465);
+  opening.then((s) => late && s.close(), () => void 0);
+  try {
+    sock = await Promise.race([opening, new Promise((_, no) => timer = setTimeout(() => (late = true, no(new Error("timed out"))), STEP_MS2))]);
+  } catch (e) {
+    throw new MailError("unreachable", String(e));
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+  const t = new Talk(sock);
+  try {
+    if ((await t.reply()).code !== 220) throw new MailError("bad_answer", "greeting");
+    let can = await t.expect("EHLO [127.0.0.1]", 250);
+    if (box.port !== 465) {
+      await t.startTls();
+      can = await t.expect("EHLO [127.0.0.1]", 250);
+    }
+    const ways = can.map((l) => l.toUpperCase()).find((l) => /^AUTH[ =]/.test(l)) ?? "";
+    if (/\bPLAIN\b/.test(ways) || !/\bLOGIN\b/.test(ways)) {
+      await t.expect(`AUTH PLAIN ${b64(utf8(`\0${box.user}\0${box.secret}`))}`, 235, "refused");
+    } else {
+      await t.expect("AUTH LOGIN", 334, "refused");
+      await t.expect(b64(utf8(box.user)), 334, "refused");
+      await t.expect(b64(utf8(box.secret)), 235, "refused");
+    }
+    await t.expect(`MAIL FROM:<${box.from}>`, 250, "refused");
+    for (const x of to) await t.expect(`RCPT TO:<${x}>`, 250, "recipient");
+    await t.expect("DATA", 354);
+    await t.expect(`${message(box.from, to, subject, body3, now3)}\r
+.`, 250);
+    await t.say("QUIT").catch(() => void 0);
+  } finally {
+    t.close();
+  }
+}
+
+// packages/core/src/mail/words.ts
+var en2 = {
+  blocked: "Joining was blocked on {server}",
+  takeover: "Someone tried to take over {server}",
+  recovered: "The recovery code was used on {server}",
+  newAdmin: "New admin on {server}",
+  several: "Security alerts from {server}",
+  test: "Email alerts are on for {server}",
+  testBody: "You will get an email here when wrong codes are blocked, when the recovery code is used, and when someone becomes an admin.",
+  network: "{tries} wrong join codes came from {network}.",
+  all: "{tries} wrong join codes came from several networks.",
+  device: "{tries} wrong join codes came from one device: {device}.",
+  recovery: "{tries} wrong recovery codes came from {network}.",
+  until: "Blocked until {time}.",
+  signedIn: "signed in as {name}",
+  notSignedIn: "not signed in here, from {network}",
+  unnamed: "no name",
+  open: "These let people in without asking, so check who joined: {names}",
+  safe: "Nobody can join without being let in.",
+  staff: "Staff code",
+  usedRecovery: "Someone at {network} used the recovery code to get in as an admin. If that was not one of you, remove them in People now.",
+  usedRecoveryOwner: "Someone at {network} used the recovery code to get in as the owner. If that was not you, sign their device out now.",
+  madeAdmin: "{name} is now an admin. {by} did this.",
+  end: "Activity in Openote has the full list."
+};
+var de2 = {
+  blocked: "Der Beitritt zu {server} wurde gesperrt",
+  takeover: "Jemand wollte {server} \xFCbernehmen",
+  recovered: "Der Wiederherstellungscode wurde auf {server} benutzt",
+  newAdmin: "Neuer Admin auf {server}",
+  several: "Sicherheitshinweise von {server}",
+  test: "E-Mail-Hinweise sind an f\xFCr {server}",
+  testBody: "Du bekommst hier eine E-Mail, wenn falsche Codes gesperrt werden, wenn der Wiederherstellungscode benutzt wird und wenn jemand Admin wird.",
+  network: "{tries} falsche Beitrittscodes kamen von {network}.",
+  all: "{tries} falsche Beitrittscodes kamen aus mehreren Netzwerken.",
+  device: "{tries} falsche Beitrittscodes kamen von einem Ger\xE4t: {device}.",
+  recovery: "{tries} falsche Wiederherstellungscodes kamen von {network}.",
+  until: "Gesperrt bis {time}.",
+  signedIn: "angemeldet als {name}",
+  notSignedIn: "hier nicht angemeldet, von {network}",
+  unnamed: "ohne Namen",
+  open: "Hier kommt man ohne Nachfrage hinein. Pr\xFCfe, wer beigetreten ist: {names}",
+  safe: "Niemand kann beitreten, ohne hereingelassen zu werden.",
+  staff: "Beitrittscode f\xFCr Personal",
+  usedRecovery: "Jemand unter {network} ist mit dem Wiederherstellungscode als Admin hereingekommen. Wenn das niemand von euch war, entferne die Person jetzt unter Personen.",
+  usedRecoveryOwner: "Jemand unter {network} ist mit dem Wiederherstellungscode als Eigent\xFCmer hereingekommen. Wenn du das nicht warst, melde das Ger\xE4t jetzt ab.",
+  madeAdmin: "{name} ist jetzt Admin. Das war {by}.",
+  end: "Die ganze Liste steht in Openote unter Aktivit\xE4t."
+};
+var es2 = {
+  blocked: "Se bloque\xF3 unirse a {server}",
+  takeover: "Alguien intent\xF3 tomar el control de {server}",
+  recovered: "Se us\xF3 el c\xF3digo de recuperaci\xF3n en {server}",
+  newAdmin: "Nuevo administrador en {server}",
+  several: "Avisos de seguridad de {server}",
+  test: "Los avisos por correo est\xE1n activados para {server}",
+  testBody: "Recibir\xE1s un correo aqu\xED cuando se bloqueen c\xF3digos incorrectos, cuando se use el c\xF3digo de recuperaci\xF3n y cuando alguien pase a ser administrador.",
+  network: "Llegaron {tries} c\xF3digos incorrectos desde {network}.",
+  all: "Llegaron {tries} c\xF3digos incorrectos desde varias redes.",
+  device: "Llegaron {tries} c\xF3digos incorrectos desde un dispositivo: {device}.",
+  recovery: "Llegaron {tries} c\xF3digos de recuperaci\xF3n incorrectos desde {network}.",
+  until: "Bloqueado hasta: {time}.",
+  signedIn: "con la sesi\xF3n de {name}",
+  notSignedIn: "sin sesi\xF3n aqu\xED, desde {network}",
+  unnamed: "sin nombre",
+  open: "Aqu\xED se entra sin pedir permiso. Revisa qui\xE9n se uni\xF3: {names}",
+  safe: "Nadie puede unirse sin que lo dejen entrar.",
+  staff: "C\xF3digo para el personal",
+  usedRecovery: "Alguien en {network} us\xF3 el c\xF3digo de recuperaci\xF3n para entrar como administrador. Si no fue ninguno de vosotros, qu\xEDtalo ahora en Personas.",
+  usedRecoveryOwner: "Alguien en {network} us\xF3 el c\xF3digo de recuperaci\xF3n para entrar como propietario. Si no fuiste t\xFA, cierra la sesi\xF3n de su dispositivo ahora.",
+  madeAdmin: "{name} ahora es administrador. Lo hizo {by}.",
+  end: "La lista completa est\xE1 en Actividad, en Openote."
+};
+var fr2 = {
+  blocked: "L\u2019adh\xE9sion \xE0 {server} a \xE9t\xE9 bloqu\xE9e",
+  takeover: "Quelqu\u2019un a tent\xE9 de prendre le contr\xF4le de {server}",
+  recovered: "Le code de r\xE9cup\xE9ration a \xE9t\xE9 utilis\xE9 sur {server}",
+  newAdmin: "Nouvel administrateur sur {server}",
+  several: "Alertes de s\xE9curit\xE9 de {server}",
+  test: "Les alertes par e-mail sont activ\xE9es pour {server}",
+  testBody: "Vous recevrez un e-mail ici quand des codes erron\xE9s sont bloqu\xE9s, quand le code de r\xE9cup\xE9ration est utilis\xE9 et quand quelqu\u2019un devient administrateur.",
+  network: "{tries} codes d\u2019acc\xE8s erron\xE9s sont venus de {network}.",
+  all: "{tries} codes d\u2019acc\xE8s erron\xE9s sont venus de plusieurs r\xE9seaux.",
+  device: "{tries} codes d\u2019acc\xE8s erron\xE9s sont venus d\u2019un seul appareil : {device}.",
+  recovery: "{tries} codes de r\xE9cup\xE9ration erron\xE9s sont venus de {network}.",
+  until: "Bloqu\xE9 jusqu\u2019\xE0 : {time}.",
+  signedIn: "connect\xE9 en tant que {name}",
+  notSignedIn: "non connect\xE9 ici, depuis {network}",
+  unnamed: "sans nom",
+  open: "On y entre sans demander. V\xE9rifiez qui a rejoint : {names}",
+  safe: "Personne ne peut rejoindre sans \xEAtre accept\xE9.",
+  staff: "Code pour le personnel",
+  usedRecovery: "Quelqu\u2019un \xE0 l\u2019adresse {network} a utilis\xE9 le code de r\xE9cup\xE9ration pour entrer comme administrateur. Si ce n\u2019\xE9tait aucun de vous, retirez cette personne maintenant dans Personnes.",
+  usedRecoveryOwner: "Quelqu\u2019un \xE0 l\u2019adresse {network} a utilis\xE9 le code de r\xE9cup\xE9ration pour entrer comme propri\xE9taire. Si ce n\u2019\xE9tait pas vous, d\xE9connectez son appareil maintenant.",
+  madeAdmin: "{name} est maintenant administrateur. Fait par {by}.",
+  end: "La liste compl\xE8te se trouve dans Activit\xE9, dans Openote."
+};
+var it2 = {
+  blocked: "L\u2019adesione a {server} \xE8 stata bloccata",
+  takeover: "Qualcuno ha provato a prendere il controllo di {server}",
+  recovered: "Il codice di recupero \xE8 stato usato su {server}",
+  newAdmin: "Nuovo amministratore su {server}",
+  several: "Avvisi di sicurezza da {server}",
+  test: "Gli avvisi via email sono attivi per {server}",
+  testBody: "Riceverai un\u2019email qui quando vengono bloccati codici errati, quando viene usato il codice di recupero e quando qualcuno diventa amministratore.",
+  network: "{tries} codici errati sono arrivati da {network}.",
+  all: "{tries} codici errati sono arrivati da pi\xF9 reti.",
+  device: "{tries} codici errati sono arrivati da un solo dispositivo: {device}.",
+  recovery: "{tries} codici di recupero errati sono arrivati da {network}.",
+  until: "Bloccato fino a: {time}.",
+  signedIn: "con l\u2019accesso di {name}",
+  notSignedIn: "senza accesso qui, da {network}",
+  unnamed: "senza nome",
+  open: "Qui si entra senza chiedere. Controlla chi si \xE8 unito: {names}",
+  safe: "Nessuno pu\xF2 unirsi senza essere ammesso.",
+  staff: "Codice per il personale",
+  usedRecovery: "Qualcuno da {network} ha usato il codice di recupero per entrare come amministratore. Se non era nessuno di voi, rimuovilo subito in Persone.",
+  usedRecoveryOwner: "Qualcuno da {network} ha usato il codice di recupero per entrare come proprietario. Se non eri tu, disconnetti subito il suo dispositivo.",
+  madeAdmin: "{name} ora \xE8 amministratore. Lo ha fatto {by}.",
+  end: "L\u2019elenco completo \xE8 in Attivit\xE0, in Openote."
+};
+var pt2 = {
+  blocked: "A ades\xE3o a {server} foi bloqueada",
+  takeover: "Algu\xE9m tentou assumir o controlo de {server}",
+  recovered: "O c\xF3digo de recupera\xE7\xE3o foi usado em {server}",
+  newAdmin: "Novo administrador em {server}",
+  several: "Alertas de seguran\xE7a de {server}",
+  test: "Os alertas por e-mail est\xE3o ligados para {server}",
+  testBody: "Vai receber um e-mail aqui quando forem bloqueados c\xF3digos errados, quando o c\xF3digo de recupera\xE7\xE3o for usado e quando algu\xE9m passar a administrador.",
+  network: "Vieram {tries} c\xF3digos errados de {network}.",
+  all: "Vieram {tries} c\xF3digos errados de v\xE1rias redes.",
+  device: "Vieram {tries} c\xF3digos errados de um s\xF3 dispositivo: {device}.",
+  recovery: "Vieram {tries} c\xF3digos de recupera\xE7\xE3o errados de {network}.",
+  until: "Bloqueado at\xE9: {time}.",
+  signedIn: "com a sess\xE3o de {name}",
+  notSignedIn: "sem sess\xE3o aqui, a partir de {network}",
+  unnamed: "sem nome",
+  open: "Aqui entra-se sem pedir. Verifique quem aderiu: {names}",
+  safe: "Ningu\xE9m pode aderir sem ser aceite.",
+  staff: "C\xF3digo para o pessoal",
+  usedRecovery: "Algu\xE9m em {network} usou o c\xF3digo de recupera\xE7\xE3o para entrar como administrador. Se n\xE3o foi nenhum de voc\xEAs, remova essa pessoa j\xE1 em Pessoas.",
+  usedRecoveryOwner: "Algu\xE9m em {network} usou o c\xF3digo de recupera\xE7\xE3o para entrar como propriet\xE1rio. Se n\xE3o foi voc\xEA, termine j\xE1 a sess\xE3o do dispositivo.",
+  madeAdmin: "{name} \xE9 agora administrador. Feito por {by}.",
+  end: "A lista completa est\xE1 em Atividade, no Openote."
+};
+var zh2 = {
+  blocked: "{server} \u7684\u52A0\u5165\u5DF2\u88AB\u963B\u6B62",
+  takeover: "\u6709\u4EBA\u8BD5\u56FE\u63A5\u7BA1 {server}",
+  recovered: "{server} \u7684\u6062\u590D\u4EE3\u7801\u5DF2\u88AB\u4F7F\u7528",
+  newAdmin: "{server} \u6709\u65B0\u7684\u7BA1\u7406\u5458",
+  several: "\u6765\u81EA {server} \u7684\u5B89\u5168\u63D0\u9192",
+  test: "{server} \u7684\u90AE\u4EF6\u63D0\u9192\u5DF2\u5F00\u542F",
+  testBody: "\u5F53\u9519\u8BEF\u4EE3\u7801\u88AB\u963B\u6B62\u3001\u6062\u590D\u4EE3\u7801\u88AB\u4F7F\u7528\uFF0C\u6216\u6709\u4EBA\u6210\u4E3A\u7BA1\u7406\u5458\u65F6\uFF0C\u4F60\u4F1A\u5728\u6B64\u6536\u5230\u90AE\u4EF6\u3002",
+  network: "\u6709 {tries} \u4E2A\u9519\u8BEF\u7684\u52A0\u5165\u4EE3\u7801\u6765\u81EA {network}\u3002",
+  all: "\u6709 {tries} \u4E2A\u9519\u8BEF\u7684\u52A0\u5165\u4EE3\u7801\u6765\u81EA\u591A\u4E2A\u7F51\u7EDC\u3002",
+  device: "\u6709 {tries} \u4E2A\u9519\u8BEF\u7684\u52A0\u5165\u4EE3\u7801\u6765\u81EA\u540C\u4E00\u53F0\u8BBE\u5907\uFF1A{device}\u3002",
+  recovery: "\u6709 {tries} \u4E2A\u9519\u8BEF\u7684\u6062\u590D\u4EE3\u7801\u6765\u81EA {network}\u3002",
+  until: "\u963B\u6B62\u81F3 {time}\u3002",
+  signedIn: "\u767B\u5F55\u8005\uFF1A{name}",
+  notSignedIn: "\u672A\u5728\u6B64\u767B\u5F55\uFF0C\u6765\u81EA {network}",
+  unnamed: "\u65E0\u540D\u79F0",
+  open: "\u4EE5\u4E0B\u65E0\u9700\u6279\u51C6\u5373\u53EF\u52A0\u5165\uFF0C\u8BF7\u68C0\u67E5\u6709\u8C01\u52A0\u5165\u4E86\uFF1A{names}",
+  safe: "\u672A\u7ECF\u5141\u8BB8\uFF0C\u4EFB\u4F55\u4EBA\u90FD\u65E0\u6CD5\u52A0\u5165\u3002",
+  staff: "\u5458\u5DE5\u52A0\u5165\u4EE3\u7801",
+  usedRecovery: "\u6709\u4EBA\u4ECE {network} \u4F7F\u7528\u6062\u590D\u4EE3\u7801\u4EE5\u7BA1\u7406\u5458\u8EAB\u4EFD\u8FDB\u5165\u3002\u5982\u679C\u4E0D\u662F\u4F60\u4EEC\u4E2D\u7684\u4EBA\uFF0C\u8BF7\u7ACB\u5373\u5728\u201C\u4EBA\u5458\u201D\u4E2D\u79FB\u9664\u3002",
+  usedRecoveryOwner: "\u6709\u4EBA\u4ECE {network} \u4F7F\u7528\u6062\u590D\u4EE3\u7801\u4EE5\u6240\u6709\u8005\u8EAB\u4EFD\u8FDB\u5165\u3002\u5982\u679C\u4E0D\u662F\u4F60\uFF0C\u8BF7\u7ACB\u5373\u5C06\u5176\u8BBE\u5907\u9000\u51FA\u767B\u5F55\u3002",
+  madeAdmin: "{name} \u73B0\u5728\u662F\u7BA1\u7406\u5458\u3002\u64CD\u4F5C\u8005\uFF1A{by}\u3002",
+  end: "\u5B8C\u6574\u5217\u8868\u89C1 Openote \u7684\u201C\u6D3B\u52A8\u201D\u3002"
+};
+var MAIL_WORDS = { en: en2, de: de2, es: es2, fr: fr2, it: it2, pt: pt2, zh: zh2 };
+var fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => k in values ? String(values[k]) : m);
+
+// packages/core/src/mail/alerts.ts
+var MINUTE = 6e4;
+var HOUR3 = 60 * MINUTE;
+var DAY3 = 24 * HOUR3;
+var GATHER_MS = HOUR3;
+var RETRY_MS = 5 * MINUTE;
+var RETRY_MAX_MS = 12 * HOUR3;
+var KEEP_MS2 = 3 * DAY3;
+var QUEUE_MAX = 50;
+var TO_MAX = 5;
+var TESTS_PER_HOUR = 20;
+var row2 = (a) => a.env.sql.one("SELECT * FROM mail WHERE id = 1");
+var boxOf = (r) => ({ host: r.host, port: r.port, user: r.user, secret: r.secret, from: r.from_addr });
+function out3(a) {
+  const r = row2(a);
+  if (!r) return { configured: false };
+  return {
+    configured: true,
+    address: r.from_addr,
+    host: r.host,
+    port: r.port,
+    user: r.user,
+    to: JSON.parse(r.to_addrs),
+    last: r.last_at === null ? null : { at: r.last_at, ok: r.last_ok === 1, ...r.last_ok === 1 ? {} : { error: r.last_error } }
+  };
+}
+function mailGet(a, call) {
+  requireAdmin(call.who);
+  return json(out3(a));
+}
+async function test(a, call, box, to, lang) {
+  if (!a.env.dial) fail("bad_request", "this server cannot send email", { field: "host" });
+  a.rate("mail-test", call.who.person.id, "hit", TESTS_PER_HOUR);
+  const w = MAIL_WORDS[lang];
+  try {
+    await send(a.env.dial, box, to, fill(w.test, { server: a.org().name }), w.testBody, a.env.clock.now());
+  } catch (e) {
+    const why = e instanceof MailError ? e.code : "unreachable";
+    fail("bad_request", "the test email could not be sent", { field: why === "refused" ? "secret" : why === "recipient" ? "to" : "host", why });
+  }
+}
+async function mailPut(a, call) {
+  const w = call.who;
+  requireAdmin(w);
+  const b = call.json();
+  const text = (k, max2) => {
+    const v = b[k];
+    if (typeof v !== "string" || !v.trim() || v.length > max2 || /[\u0000-\u001f\u007f]/.test(v)) fail("bad_request", k, { field: k });
+    return v.trim();
+  };
+  const from = text("address", 254);
+  if (!isAddress(from)) fail("bad_request", "address", { field: "address" });
+  const typed = text("host", 253).toLowerCase();
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(typed)) fail("bad_request", "host", { field: "host" });
+  const why = addressProblem(`https://${typed}`, !!a.env.allowPrivateOffsite);
+  if (why) fail("bad_request", why, { field: "host" });
+  const host = new URL(`https://${typed}`).hostname;
+  const port = b.port;
+  if (typeof port !== "number" || !MAIL_PORTS.includes(port)) fail("bad_request", "port", { field: "host", why: "port" });
+  const user = text("user", 254);
+  const to = Array.isArray(b.to) ? [...new Set(b.to.map((x) => typeof x === "string" ? x.trim() : ""))] : [];
+  if (!to.length || to.length > TO_MAX || !to.every(isAddress)) fail("bad_request", "to", { field: "to" });
+  const lang = LANGS.includes(b.lang) ? b.lang : "en";
+  const had = row2(a);
+  const same = had && had.host === host && had.port === port && had.user === user;
+  const secret = b.secret === void 0 && same ? had.secret : text("secret", 500);
+  await test(a, call, { host, port, user, secret, from }, to, lang);
+  const now3 = a.env.clock.now();
+  a.env.sql.run(
+    `INSERT INTO mail (id, host, port, user, secret, from_addr, to_addrs, lang, last_at, last_ok, updated_by, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET host = excluded.host, port = excluded.port, user = excluded.user, secret = excluded.secret, from_addr = excluded.from_addr, to_addrs = excluded.to_addrs,
+       lang = excluded.lang, last_at = excluded.last_at, last_ok = 1, last_error = NULL, fails = 0, next_at = 0, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+    host,
+    port,
+    user,
+    secret,
+    from,
+    JSON.stringify(to),
+    lang,
+    now3,
+    w.person.id,
+    now3
+  );
+  a.audit(w.person, w.device.id, "mail.set", `org:${a.org().id}`, { host });
+  return json(out3(a), 201);
+}
+function mailDelete(a, call) {
+  const w = call.who;
+  requireAdmin(w);
+  a.env.sql.run("DELETE FROM mail");
+  a.env.sql.run("DELETE FROM mail_queue");
+  a.audit(w.person, w.device.id, "mail.off", `org:${a.org().id}`);
+  return json({ configured: false });
+}
+function alertOf(action, detail) {
+  if (action === "join.blocked") return "gather";
+  if (action === "org.recovery" || action === "person.role" && detail.to === "admin") return "now";
+  return null;
+}
+function notice(a, actor, action, target, detail) {
+  const kind = alertOf(action, detail);
+  if (!kind || !row2(a)) return false;
+  const sql = a.env.sql;
+  if (kind === "now") sql.run("UPDATE mail SET next_at = 0 WHERE id = 1");
+  else if (sql.one("SELECT COUNT(*) AS n FROM mail_queue").n >= QUEUE_MAX) return true;
+  sql.run("INSERT INTO mail_queue (at, action, target, detail, actor) VALUES (?, ?, ?, ?, ?)", a.env.clock.now(), action, target, JSON.stringify(detail), actor);
+  return true;
+}
+async function arm2(a) {
+  const r = row2(a);
+  if (!r || !a.env.sql.one("SELECT 1 FROM mail_queue LIMIT 1")) return;
+  const at = Math.max(r.next_at, a.env.clock.now() + 500);
+  const have = await a.env.scheduler.getAlarm();
+  if (have === null || at < have) await a.env.scheduler.setAlarm(at);
+}
+async function onAlarm2(a) {
+  const r = row2(a);
+  const sql = a.env.sql;
+  const now3 = a.env.clock.now();
+  if (!r || !a.env.dial || r.next_at > now3) return;
+  sql.run("DELETE FROM mail_queue WHERE at < ?", now3 - KEEP_MS2);
+  const waiting = sql.all("SELECT * FROM mail_queue ORDER BY id");
+  if (!waiting.length) return;
+  const { subject, body: body3 } = compose(a, waiting, r.lang);
+  try {
+    await send(a.env.dial, boxOf(r), JSON.parse(r.to_addrs), subject, body3, now3);
+    sql.run("DELETE FROM mail_queue WHERE id <= ?", waiting[waiting.length - 1].id);
+    const urgent = sql.all("SELECT * FROM mail_queue").some((q2) => alertOf(q2.action, JSON.parse(q2.detail)) === "now");
+    sql.run("UPDATE mail SET last_at = ?, last_ok = 1, last_error = NULL, fails = 0, next_at = ? WHERE id = 1", now3, urgent ? 0 : now3 + GATHER_MS);
+  } catch (e) {
+    const code = e instanceof MailError ? e.code : "unreachable";
+    sql.run("UPDATE mail SET last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1, next_at = ? WHERE id = 1", now3, code, now3 + Math.min(RETRY_MS * Math.pow(2, r.fails), RETRY_MAX_MS));
+    a.env.log.event("mail.failed", { code });
+  }
+}
+var plain = (s) => oneLine(s).replace(/[./:@\\]+/g, " ").trim();
+var PLATFORM = { windows: "Windows", macos: "Mac", linux: "Linux", android: "Android", ios: "iPhone, iPad", web: "Web" };
+function compose(a, waiting, lang) {
+  const w = MAIL_WORDS[lang] ?? MAIL_WORDS.en;
+  const org = a.org();
+  let when;
+  const style = { dateStyle: "medium", timeStyle: "short" };
+  try {
+    when = new Intl.DateTimeFormat(lang === "en" ? "en-AU" : lang, { ...style, timeZone: org.time_zone });
+  } catch {
+    when = new Intl.DateTimeFormat("en-AU", { ...style, timeZone: "UTC" });
+  }
+  const nameOf = (id) => plain(id && a.env.sql.one(Q.personGet, id)?.name || "") || w.unnamed;
+  const subjects = /* @__PURE__ */ new Set();
+  const parts2 = [];
+  let codes2 = false;
+  for (const q2 of waiting) {
+    const d = JSON.parse(q2.detail);
+    let line;
+    if (q2.action === "join.blocked") {
+      const b = d;
+      const network = b.network ?? "";
+      if (b.what === "device") {
+        const person2 = personOfDevice(a, b.device);
+        const device = [plain(b.label ?? "") && `\u201C${plain(b.label ?? "")}\u201D`, PLATFORM[b.platform ?? ""], person2 ? fill(w.signedIn, { name: plain(person2) }) : fill(w.notSignedIn, { network })].filter(Boolean).join(", ");
+        line = fill(w.device, { tries: b.tries, device });
+      } else line = fill(b.what === "recovery" ? w.recovery : b.network === null ? w.all : w.network, { tries: b.tries, network });
+      line += ` ${fill(w.until, { time: when.format(b.until) })}`;
+      codes2 ||= b.what !== "recovery";
+      subjects.add(b.what === "recovery" ? w.takeover : w.blocked);
+    } else if (q2.action === "org.recovery") {
+      line = fill(d.owner ? w.usedRecoveryOwner : w.usedRecovery, { network: String(d.ip ?? "") });
+      subjects.add(w.recovered);
+    } else {
+      line = fill(w.madeAdmin, { name: nameOf(q2.target.replace(/^person:/, "")), by: nameOf(q2.actor) });
+      subjects.add(w.newAdmin);
+    }
+    parts2.push(`${when.format(q2.at)}
+${line}`);
+  }
+  if (codes2) {
+    const open3 = openCodes(a).map((c) => plain(c.name) || w.staff);
+    parts2.push(open3.length ? fill(w.open, { names: open3.join(", ") }) : w.safe);
+  }
+  parts2.push(w.end);
+  return { subject: fill(subjects.size === 1 ? [...subjects][0] : w.several, { server: org.name }), body: parts2.join("\n\n") };
+}
+
 // packages/core/src/update/release.ts
 var RELEASES = "https://github.com/icmric/openote/releases/latest/download/";
 var SUMS = "SHA256SUMS";
@@ -25466,13 +26049,13 @@ async function download(fetch2, url, max2) {
     }
     parts2.push(value);
   }
-  const out4 = new Uint8Array(size);
+  const out5 = new Uint8Array(size);
   let at = 0;
   for (const p of parts2) {
-    out4.set(p, at);
+    out5.set(p, at);
     at += p.byteLength;
   }
-  return out4;
+  return out5;
 }
 var UpdateProblem = class extends Error {
   constructor(code, detail = "") {
@@ -25505,9 +26088,9 @@ async function releaseFile(fetch2, base, r, name) {
 }
 
 // packages/core/src/org/update.ts
-var MINUTE = 6e4;
-var DAY3 = 864e5;
-var INSTALL_WAIT = 15 * MINUTE;
+var MINUTE2 = 6e4;
+var DAY4 = 864e5;
+var INSTALL_WAIT = 15 * MINUTE2;
 function updateRow(a) {
   a.env.sql.run(Q.updateEnsure);
   return a.env.sql.one(Q.updateGet);
@@ -25530,14 +26113,14 @@ function nextLocalTime(now3, timeZone, hhmm) {
     const at = Date.UTC(today.year, today.month - 1, today.day + d, h, m) - offsetAt(guess);
     if (at > now3) return at;
   }
-  return now3 + DAY3;
+  return now3 + DAY4;
 }
 var isAuto = (a) => a.setting("updates.auto");
 var timeOf = (a) => a.setting("updates.time");
 function spread(a) {
   let h = 0;
   for (const c of a.org().id) h = h * 31 + c.charCodeAt(0) >>> 0;
-  return h % (30 * MINUTE);
+  return h % (30 * MINUTE2);
 }
 function scheduleCheck(a) {
   const at = nextLocalTime(a.env.clock.now(), a.org().time_zone, timeOf(a)) + spread(a);
@@ -25630,7 +26213,7 @@ async function onUpdateAlarm(a) {
     a.env.log.event("update.failed", { why: code, error: String(e) });
   }
 }
-function out3(a) {
+function out4(a) {
   const r = updateRow(a);
   const rows = a.env.sql.all(Q.updateHistory);
   const kinds = { installed: "installed", failed: "failed", "rolled-back": "rolled-back", skipped: "skipped" };
@@ -25652,7 +26235,7 @@ function out3(a) {
 async function updatesGet(a, call) {
   requireAdmin(call.who);
   const u = a.env.updater;
-  const body3 = out3(a);
+  const body3 = out4(a);
   if (u) body3.canInstall = await u.blocked();
   return json(body3);
 }
@@ -25774,7 +26357,7 @@ var routes2 = [
   { method: "POST", path: "/api/v1/org/prove", auth: "open", handle: (a, _r, _p, c) => prove(a, c) },
   { method: "POST", path: "/api/v1/session/challenge", auth: "open", handle: (a, _r, _p, c) => challenge(a, c) },
   { method: "POST", path: "/api/v1/session", auth: "open", handle: (a, _r, _p, c) => session2(a, c) },
-  { method: "POST", path: "/api/v1/join/lookup", auth: "open", handle: (a, _r, _p, c) => lookup(a, c) },
+  { method: "POST", path: "/api/v1/join/lookup", auth: "open+signed", handle: (a, _r, _p, c) => lookup(a, c) },
   { method: "POST", path: "/api/v1/join", auth: "signed", handle: (a, r, _p, c) => join(a, r, c) },
   { method: "GET", path: "/api/v1/join/:id", auth: "signed", handle: (a, _r, p, c) => wait(a, c, p.id) },
   { method: "DELETE", path: "/api/v1/join/:id", auth: "signed", handle: (a, _r, p, c) => withdraw(a, c, p.id) },
@@ -25844,6 +26427,9 @@ var routes2 = [
   { method: "PUT", path: "/api/v1/org/offsite", auth: "session+signed", handle: (a, _r, _p, c) => offsitePut(a, c) },
   { method: "DELETE", path: "/api/v1/org/offsite", auth: "session+signed", handle: (a, _r, _p, c) => offsiteDelete(a, c) },
   { method: "POST", path: "/api/v1/org/offsite/now", auth: "session+signed", handle: (a, _r, _p, c) => offsiteNow(a, c) },
+  { method: "GET", path: "/api/v1/org/mail", auth: "session+signed", handle: (a, _r, _p, c) => mailGet(a, c) },
+  gated({ method: "PUT", path: "/api/v1/org/mail", auth: "session+signed", handle: (a, _r, _p, c) => mailPut(a, c) }, "mail.config"),
+  gated({ method: "DELETE", path: "/api/v1/org/mail", auth: "session+signed", handle: (a, _r, _p, c) => mailDelete(a, c) }, "mail.off"),
   { method: "GET", path: "/api/v1/org/limits", auth: "session+signed", handle: (a, _r, _p, c) => joinBlocks(a, c) },
   { method: "POST", path: "/api/v1/org/limits/clear", auth: "session+signed", handle: (a, _r, _p, c) => clearJoinBlocks(a, c) },
   { method: "GET", path: "/api/v1/org/rollback", auth: "session+signed", handle: (a, _r, _p, c) => rollbackGet(a, c) },
@@ -25857,7 +26443,7 @@ var routes2 = [
   { method: "DELETE", path: "/api/v1/me/devices/:device", auth: "session+signed", handle: (a, _r, p, c) => revoke(a, c, c.who.person.id, p.device) }
 ];
 var router2 = new Router(routes2, gate);
-var DAY4 = 864e5;
+var DAY5 = 864e5;
 var OrgActor = class {
   constructor(env) {
     this.env = env;
@@ -25925,34 +26511,40 @@ var OrgActor = class {
     const res = await router2.handle(this, req, (e) => this.env.log.event("org.error", { error: String(e), stack: e instanceof Error ? e.stack : void 0 }));
     if (!this.updateArmed) this.updateArmed = await ensureUpdateAlarm(this);
     if (this.dirty.size) await flush(this);
+    if (this.mailWaiting) {
+      this.mailWaiting = false;
+      await arm2(this);
+    }
     return res;
   }
   /** The daily clean-up (build plan 12 §5): expired codes, challenges, requests, rate counters, old audit. */
   async alarm() {
     if (this.badStart) return this.refuseBadStart().catch(() => void 0);
     await onUpdateAlarm(this);
+    await onAlarm2(this);
     await onAlarm(this);
     await this.daily();
     await ensureUpdateAlarm(this);
     await arm(this);
+    await arm2(this);
   }
   async daily() {
     const now3 = this.env.clock.now();
     const sql = this.env.sql;
     if (!await retryUnpushed(this)) return;
-    if (this.lastDaily !== null && now3 - this.lastDaily < DAY4 - 6e4) {
-      await this.env.scheduler.setAlarm(this.lastDaily + DAY4);
+    if (this.lastDaily !== null && now3 - this.lastDaily < DAY5 - 6e4) {
+      await this.env.scheduler.setAlarm(this.lastDaily + DAY5);
       return;
     }
     this.lastDaily = now3;
     sql.tx(() => {
       sql.run(Q.codePrune, now3);
       sql.run(Q.challengePrune, now3);
-      sql.run(Q.joinExpire, now3, now3 - 14 * DAY4);
-      sql.run(Q.ratePrune, now3 - DAY4);
+      sql.run(Q.joinExpire, now3, now3 - 14 * DAY5);
+      sql.run(Q.ratePrune, now3 - DAY5);
       sql.run(Q.signaturePrune, now3 - 12e4);
     });
-    await this.env.scheduler.setAlarm(now3 + DAY4);
+    await this.env.scheduler.setAlarm(now3 + DAY5);
   }
   lastDaily = null;
   alarmChecked = false;
@@ -25961,13 +26553,16 @@ var OrgActor = class {
     this.alarmChecked = true;
     await afterStart2(this);
     await afterStart(this);
-    if (await this.env.scheduler.getAlarm() === null) await this.env.scheduler.setAlarm(this.env.clock.now() + DAY4);
+    if (await this.env.scheduler.getAlarm() === null) await this.env.scheduler.setAlarm(this.env.clock.now() + DAY5);
     this.updateArmed = await ensureUpdateAlarm(this);
   }
   updateArmed = false;
   audit(actor, device, action, target, detail = {}) {
     append(this, actor?.id ?? null, device, action, target, JSON.stringify(detail));
+    if (notice(this, actor?.id ?? null, action, target, detail)) this.mailWaiting = true;
   }
+  /** An alert is waiting to be emailed: `fetch` sets the alarm once the answer is made. */
+  mailWaiting = false;
   /**
    * Counts a failure for a purpose and client address; refuses with `rate_limited` once there have
    * been `max` in the hour (10 §3.4). `check` only tests; `hit` also counts.
@@ -25975,10 +26570,10 @@ var OrgActor = class {
   rate(purpose, ip, mode, max2 = 10) {
     const key = `${purpose}:${networkOf(ip)}`;
     const now3 = this.env.clock.now();
-    const row2 = this.env.sql.one(Q.rateGet, key);
-    const fresh = !row2 || now3 - row2.window_start >= 36e5;
-    const count = fresh ? 0 : row2.count;
-    const start2 = fresh ? now3 : row2.window_start;
+    const row3 = this.env.sql.one(Q.rateGet, key);
+    const fresh = !row3 || now3 - row3.window_start >= 36e5;
+    const count = fresh ? 0 : row3.count;
+    const start2 = fresh ? now3 : row3.window_start;
     if (count >= max2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((start2 + 36e5 - now3) / 1e3), ...GUESSES.includes(purpose) ? { reason: "guesses" } : {} });
     if (mode !== "hit") return;
     this.env.sql.run(Q.ratePut, key, start2, count + 1);
@@ -26043,41 +26638,55 @@ function networkOf(ip) {
 }
 function clearJoinBlocks(a, call) {
   requireAdmin(call.who);
-  a.env.sql.run(Q.rateClearLookups);
-  a.audit(call.who.person, call.who.device.id, "server.limits-cleared", `org:${a.org().id}`);
+  const device = call.body.length ? call.json().device : void 0;
+  if (device !== void 0 && (typeof device !== "string" || !/^[0-9a-f]{32}$/.test(device))) fail("bad_request", "device", { field: "device" });
+  if (typeof device === "string") a.env.sql.run(Q.rateClear, guesserKey(device));
+  else a.env.sql.run(Q.rateClearLookups);
+  a.audit(call.who.person, call.who.device.id, "server.limits-cleared", `org:${a.org().id}`, typeof device === "string" ? { device } : {});
   return json({ ok: true });
 }
 function joinBlocks(a, call) {
   requireAdmin(call.who);
   const now3 = a.env.clock.now();
   const here2 = networkOf(call.ip);
-  const blocks = a.env.sql.all(Q.auditBlocks, now3 - 7 * DAY4).map((r) => {
+  const blocks = a.env.sql.all(Q.auditBlocks, now3 - 7 * DAY5).map((r) => {
     const d = JSON.parse(r.detail);
-    const key = d.what === "recovery" ? `recover:${d.network}` : d.network === null ? "lookup-all:*" : `lookup:${d.network}`;
-    const row2 = a.env.sql.one(Q.rateGet, key);
-    return { ...d, at: r.at, here: d.network === here2, active: d.until > now3 && row2?.window_start === d.until - 36e5 && row2.count >= d.tries };
+    const key = d.what === "device" ? guesserKey(d.key) : d.what === "recovery" ? `recover:${d.network}` : d.network === null ? "lookup-all:*" : `lookup:${d.network}`;
+    const row3 = a.env.sql.one(Q.rateGet, key);
+    const { device, ...rest } = d;
+    return {
+      ...rest,
+      ...d.what === "device" ? { person: personOfDevice(a, device) } : {},
+      at: r.at,
+      here: d.network === here2,
+      active: d.until > now3 && row3?.window_start === d.until - (d.what === "device" ? DEVICE_BLOCK_MS : 36e5) && row3.count >= d.tries
+    };
   });
-  const open3 = blocks.some((b) => b.what === "codes") ? a.env.sql.all(Q.codesOpen, now3, a.setting("join.staffApproval") ? 0 : 1).map((c) => ({ scope: c.scope, name: c.space ?? c.notebook ?? "" })) : [];
-  return json({ blocks, open: open3 });
+  return json({ blocks, open: blocks.some((b) => b.what !== "recovery") ? openCodes(a) : [] });
 }
+function personOfDevice(a, device) {
+  const d = device ? a.env.sql.one(Q.deviceGet, device) : void 0;
+  return d && a.env.sql.one(Q.personGet, d.person_id)?.name || null;
+}
+var openCodes = (a) => a.env.sql.all(Q.codesOpen, a.env.clock.now(), a.setting("join.staffApproval") ? 0 : 1).map((c) => ({ scope: c.scope, name: c.space ?? c.notebook ?? "" }));
 
 // packages/core/src/util/frames.ts
 var FRAME_HEADER_LIMIT = 16 * 1024;
 var FRAME_BODY_LIMIT = 1024 * 1024;
 function encodeFrame(header, body3 = new Uint8Array(0)) {
   const h = utf8(JSON.stringify(header));
-  const out4 = new Uint8Array(4 + h.length + body3.length);
-  new DataView(out4.buffer).setUint32(0, h.length);
-  out4.set(h, 4);
-  out4.set(body3, 4 + h.length);
-  return out4;
+  const out5 = new Uint8Array(4 + h.length + body3.length);
+  new DataView(out5.buffer).setUint32(0, h.length);
+  out5.set(h, 4);
+  out5.set(body3, 4 + h.length);
+  return out5;
 }
 function decodeFrames(buf, max2 = Infinity) {
-  const out4 = [];
+  const out5 = [];
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   let at = 0;
   while (at < buf.length) {
-    if (out4.length >= max2) throw new ApiError("bad_request", "too many frames");
+    if (out5.length >= max2) throw new ApiError("bad_request", "too many frames");
     if (buf.length - at < 4) throw new ApiError("bad_request", "short frame");
     const h = view.getUint32(at);
     if (h > FRAME_HEADER_LIMIT) throw new ApiError("too_large", "frame header", { limit: FRAME_HEADER_LIMIT });
@@ -26096,10 +26705,10 @@ function decodeFrames(buf, max2 = Infinity) {
     if (at + size > buf.length) throw new ApiError("bad_request", "body past the end");
     const isBatch = header.t === "push" || header.t === "batch";
     if (isBatch !== size > 0) throw new ApiError("bad_request", "body on a non-batch frame, or none on a batch");
-    out4.push({ header, body: buf.slice(at, at + size) });
+    out5.push({ header, body: buf.slice(at, at + size) });
     at += size;
   }
-  return out4;
+  return out5;
 }
 var SEGMENT_MAGIC = new Uint8Array([79, 83, 69, 71, 0, 0, 0, 1]);
 
@@ -26325,8 +26934,8 @@ function callerOf(a, s) {
     s.close(4401, "token");
     return null;
   }
-  const row2 = a.env.sql.one(Q2.accessOfDevice, at.d);
-  if (!row2 || row2.person_id !== at.p) {
+  const row3 = a.env.sql.one(Q2.accessOfDevice, at.d);
+  if (!row3 || row3.person_id !== at.p) {
     drop(a, s, 4403, { t: "access", level: "none" });
     return null;
   }
@@ -26334,7 +26943,7 @@ function callerOf(a, s) {
     drop(a, s, 4401, { t: "bye", reason: "revoked" });
     return null;
   }
-  return { device: at.d, person: at.p, level: row2.level, role: row2.role, gen: at.g };
+  return { device: at.d, person: at.p, level: row3.level, role: row3.role, gen: at.g };
 }
 function drop(a, s, code, last) {
   const at = att(s);
@@ -26348,7 +26957,7 @@ function drop(a, s, code, last) {
     s.attach({ ...at, ready: false, here: null });
   }
 }
-async function message(a, s, data) {
+async function message2(a, s, data) {
   const c = callerOf(a, s);
   if (!c) return;
   const at = { ...att(s), seen: a.env.clock.now() };
@@ -26442,8 +27051,8 @@ function here(a, s, c, at, m) {
   for (const o of a.env.live.sockets()) {
     const oa = att(o);
     if (!oa || oa.s === at.s || !oa.ready || !oa.live) continue;
-    const row2 = a.env.sql.one(Q2.accessOfDevice, oa.d);
-    if (row2 && a.visibleTo({ person: oa.p, role: row2.role })(c.person)) sendJson(o, { ...mine, device: c.device });
+    const row3 = a.env.sql.one(Q2.accessOfDevice, oa.d);
+    if (row3 && a.visibleTo({ person: oa.p, role: row3.role })(c.person)) sendJson(o, { ...mine, device: c.device });
   }
   if (first) void ensureSweep(a);
 }
@@ -26451,8 +27060,8 @@ function tellGone(a, gone) {
   for (const o of a.env.live.sockets()) {
     const oa = att(o);
     if (!oa || oa.s === gone.s || !oa.ready || !oa.live) continue;
-    const row2 = a.env.sql.one(Q2.accessOfDevice, oa.d);
-    if (row2 && a.visibleTo({ person: oa.p, role: row2.role })(gone.p)) sendJson(o, { t: "gone", device: gone.d });
+    const row3 = a.env.sql.one(Q2.accessOfDevice, oa.d);
+    if (row3 && a.visibleTo({ person: oa.p, role: row3.role })(gone.p)) sendJson(o, { t: "gone", device: gone.d });
   }
 }
 async function ensureSweep(a) {
@@ -26519,7 +27128,7 @@ var SINGLE_LIMIT = 50 * 1024 * 1024;
 var MAX_OPEN_UPLOADS = 8;
 var UPLOAD_KEEP_MS = 3 * 864e5;
 var LET_GO_MS = 30 * 864e5;
-var RETRY_MS = 10 * 6e4;
+var RETRY_MS2 = 10 * 6e4;
 var PART_SIZE = 8 * 1024 * 1024;
 var BLOB_ID = /^[0-9a-f]{64}$/;
 var MEDIA_ID = /^[A-Za-z0-9._-]{1,128}$/;
@@ -26816,7 +27425,7 @@ async function pruneLetGo(a) {
     const all = sql.all(Q2.letGoDue, now3 - LET_GO_MS).map((r) => r.id);
     const due = all.filter((id) => !m.storing.has(id));
     if (!due.length) {
-      if (all.length) return wantAlarm(a, now3 + RETRY_MS);
+      if (all.length) return wantAlarm(a, now3 + RETRY_MS2);
       break;
     }
     for (const id of due) m.removing.add(id);
@@ -26827,7 +27436,7 @@ async function pruneLetGo(a) {
       });
     } catch (e) {
       a.env.log.event("notebook.let-go-prune-failed", { notebook: a.env.id, error: String(e) });
-      return wantAlarm(a, now3 + RETRY_MS);
+      return wantAlarm(a, now3 + RETRY_MS2);
     } finally {
       for (const id of due) m.removing.delete(id);
     }
@@ -27044,9 +27653,9 @@ var NotebookActor = class {
     if (!keys) throw new Error("SESSION_KEY is not set");
     const t = await readToken(keys, token, this.env.clock.now());
     if (!t || t.g < meta.generation) fail("unauthorised", "bad token");
-    const row2 = this.env.sql.one(Q2.accessOfDevice, t.d);
-    if (!row2 || row2.person_id !== t.p) fail("not_found");
-    return { device: t.d, person: row2.person_id, level: row2.level, role: row2.role, gen: t.g };
+    const row3 = this.env.sql.one(Q2.accessOfDevice, t.d);
+    if (!row3 || row3.person_id !== t.p) fail("not_found");
+    return { device: t.d, person: row3.person_id, level: row3.level, role: row3.role, gen: t.g };
   }
   /** Applies an access copy from the Org actor, only if newer (02 §4.2). Makes the notebook on the first one. */
   async putAccess(req) {
@@ -27227,7 +27836,7 @@ var NotebookActor = class {
     const sql = this.env.sql;
     const now3 = this.env.clock.now();
     let stored = 0;
-    const out4 = sql.tx(() => {
+    const out5 = sql.tx(() => {
       const same = sql.one(Q2.batchSame, h.log, h.firstSeq, h.lastSeq, digest);
       if (same) return { t: "ack", ref, pos: same.pos };
       let log = sql.one(Q2.logGet, h.log);
@@ -27252,7 +27861,7 @@ var NotebookActor = class {
       const b = sql.all(Q2.batchesAfter, stored - 1, 1)[0];
       relay(this, { pos: stored, header: batchHeader(b), body: b.bytes }, c.device);
     }
-    return out4;
+    return out5;
   }
   /**
    * Whether the caller's device may carry on the imported log `logId` with live pushes from its next
@@ -27283,7 +27892,7 @@ var NotebookActor = class {
   }
   // ------------------------------------------------------------ live connections (step 5)
   liveMessage(socket, data) {
-    return message(this, socket, data);
+    return message2(this, socket, data);
   }
   liveClose(socket) {
     closed(this, socket);
@@ -27357,13 +27966,13 @@ function batchHeader(b) {
   };
 }
 function concatAll(parts2) {
-  const out4 = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
+  const out5 = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts2) {
-    out4.set(p, at);
+    out5.set(p, at);
     at += p.length;
   }
-  return out4;
+  return out5;
 }
 function plainBatch(body3) {
   let text;
@@ -27512,7 +28121,7 @@ function callActor(socketPath, kind, id, request) {
     headers[KIND] = kind;
     headers[ID] = id;
     headers[TARGET] = request.url;
-    const out4 = http2.request({ socketPath, method: request.method, path: "/", headers }, (res) => {
+    const out5 = http2.request({ socketPath, method: request.method, path: "/", headers }, (res) => {
       const h = new Headers();
       for (let i = 0; i < res.rawHeaders.length; i += 2) {
         const k = res.rawHeaders[i];
@@ -27523,12 +28132,12 @@ function callActor(socketPath, kind, id, request) {
       if (none) res.resume();
       resolve2(new Response(none ? null : Readable2.toWeb(res), { status: status2, headers: h }));
     });
-    out4.on("error", reject);
+    out5.on("error", reject);
     if (request.body) {
       const body3 = Readable2.fromWeb(request.body);
-      body3.on("error", (e) => out4.destroy(e));
-      body3.pipe(out4);
-    } else out4.end();
+      body3.on("error", (e) => out5.destroy(e));
+      body3.pipe(out5);
+    } else out5.end();
   });
 }
 async function listenLocal(server, socketPath) {
@@ -27616,6 +28225,10 @@ import fs4 from "node:fs";
 import http3 from "node:http";
 import os from "node:os";
 
+// packages/host-node/src/dial.ts
+import net3 from "node:net";
+import tls from "node:tls";
+
 // packages/host-node/src/guarded-fetch.ts
 import dns from "node:dns";
 import https from "node:https";
@@ -27672,8 +28285,8 @@ function guardedFetch(lookup2 = guardedLookup()) {
     const headers = {};
     new Headers(init.headers).forEach((v, k) => headers[k] = v);
     const req = https.request(u, { method: init.method ?? "GET", headers, lookup: lookup2, timeout: 6e4 }, (res) => {
-      const out4 = new Headers();
-      for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === void 0 ? [] : [v]) out4.append(k, x);
+      const out5 = new Headers();
+      for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === void 0 ? [] : [v]) out5.append(k, x);
       const status2 = res.statusCode ?? 502;
       const bodyless = status2 === 204 || status2 === 304 || status2 >= 100 && status2 < 200;
       if (status2 >= 300 && status2 < 400 && init.redirect === "error") {
@@ -27689,7 +28302,7 @@ function guardedFetch(lookup2 = guardedLookup()) {
         cancel() {
           res.destroy();
         }
-      }), { status: status2, headers: out4 }));
+      }), { status: status2, headers: out5 }));
     });
     req.on("timeout", () => req.destroy(new Error("timed out")));
     req.on("error", reject);
@@ -27702,6 +28315,65 @@ function guardedFetch(lookup2 = guardedLookup()) {
       reject(new TypeError("unsupported body"));
     }
   });
+}
+
+// packages/host-node/src/dial.ts
+function nodeDial(o = {}) {
+  const secure = (host, socket) => new Promise((resolve2, reject) => {
+    const s = tls.connect({ socket, ...net3.isIP(host) ? {} : { servername: host }, ...o.ca ? { ca: o.ca } : {} });
+    s.once("error", reject);
+    s.once("secureConnect", () => {
+      s.off("error", reject);
+      resolve2(s);
+    });
+  });
+  return async (host, port, encrypted) => {
+    if (net3.isIP(host) && !o.allowPrivate && isPrivateAddress(host)) throw new Error("private address");
+    const socket = await new Promise((resolve2, reject) => {
+      const s = net3.connect({ host, port, ...o.allowPrivate ? {} : { lookup: guardedLookup() } });
+      s.once("error", reject);
+      s.once("connect", () => {
+        s.off("error", reject);
+        resolve2(s);
+      });
+    });
+    const quit = (e) => {
+      socket.destroy();
+      throw e;
+    };
+    return wrap(host, encrypted ? await secure(host, socket).catch(quit) : socket, (h, s) => secure(h, s).catch(quit));
+  };
+}
+function wrap(host, s, secure) {
+  const once = () => new Promise((resolve2, reject) => {
+    const have = s.read();
+    if (have) return resolve2(new Uint8Array(have));
+    if (s.readableEnded || s.destroyed) return resolve2(null);
+    const done2 = (f) => () => {
+      s.off("readable", ready2);
+      s.off("end", end);
+      s.off("close", end);
+      s.off("error", bad);
+      f();
+    };
+    const ready2 = done2(() => resolve2(once()));
+    const end = done2(() => resolve2(null));
+    const bad = (e) => done2(() => reject(e))();
+    s.once("readable", ready2);
+    s.once("end", end);
+    s.once("close", end);
+    s.once("error", bad);
+  });
+  s.on("error", () => void 0);
+  return {
+    read: once,
+    write: (b) => new Promise((resolve2, reject) => s.write(b, (e) => e ? reject(e) : resolve2())),
+    startTls: async () => {
+      s.removeAllListeners("readable");
+      return wrap(host, await secure(host, s), secure);
+    },
+    close: () => s.destroy()
+  };
 }
 
 // packages/host-node/src/actors.ts
@@ -27744,9 +28416,9 @@ var NodeSql = class {
     this.db.exec("BEGIN IMMEDIATE");
     this.depth++;
     try {
-      const out4 = fn();
+      const out5 = fn();
       this.db.exec("COMMIT");
-      return out4;
+      return out5;
     } catch (e) {
       this.db.exec("ROLLBACK");
       throw e;
@@ -27924,7 +28596,8 @@ var LocalActors = class {
       live,
       ...kind === "org" && this.o.updater ? { updater: this.o.updater } : {},
       ...kind === "org" && this.o.backups ? { backups: this.o.backups } : {},
-      ...kind === "org" && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut }
+      ...kind === "org" && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut },
+      ...kind === "org" ? { dial: nodeDial({ allowPrivate: this.o.allowPrivateOffsite ?? false }) } : {}
     };
     const s = { kind, id, sql, live, busy: 0, used: this.o.clock.now(), actor: null };
     s.actor = kind === "org" ? new OrgActor(env) : new NotebookActor(env);
@@ -28086,23 +28759,23 @@ var FolderBlobs = class {
     const tmp = `${file}.${randomUUID()}.tmp`;
     const hash = createHash2("sha256");
     let total = 0;
-    const out4 = await fs3.open(tmp, "wx", 384);
+    const out5 = await fs3.open(tmp, "wx", 384);
     try {
       const chunks = body3 instanceof Uint8Array ? [body3] : Readable3.fromWeb(body3);
       for await (const c of chunks) {
         total += c.byteLength;
         if (total > size) throw new Error("file store: more bytes than the size given");
         hash.update(c);
-        await out4.write(c);
+        await out5.write(c);
       }
       if (total !== size) throw new Error("file store: size does not match");
-      await out4.sync();
+      await out5.sync();
     } catch (e) {
-      await out4.close();
+      await out5.close();
       await fs3.rm(tmp, { force: true });
       throw e;
     }
-    await out4.close();
+    await out5.close();
     const ver = randomUUID();
     const old = await this.meta(file);
     await fs3.rename(tmp, `${file}.${ver}`);
@@ -28395,7 +29068,7 @@ var publicOf = (raw) => crypto4.createPublicKey({ key: Buffer.concat([SPKI_X2551
 function kekFor(shared, eph, pub) {
   return Buffer.from(crypto4.hkdfSync("sha256", shared, Buffer.concat([eph, pub]), "openote-backup-wrap-v1", 32));
 }
-function wrap(pub, dk) {
+function wrap2(pub, dk) {
   const e = crypto4.generateKeyPairSync("x25519");
   const ephRaw = e.publicKey.export({ format: "der", type: "spki" }).subarray(-32);
   const shared = crypto4.diffieHellman({ privateKey: e.privateKey, publicKey: publicOf(pub) });
@@ -28419,7 +29092,7 @@ function unwrap(code, w) {
 function makeKeyFile(code, previous, now3) {
   const dk = previous ? Buffer.from(previous.dk, "base64") : crypto4.randomBytes(32);
   const { pub } = pairFrom(code);
-  return { format: 1, dk: dk.toString("base64"), pub: pub.toString("base64"), wrapped: wrap(pub, dk), createdAt: now3 };
+  return { format: 1, dk: dk.toString("base64"), pub: pub.toString("base64"), wrapped: wrap2(pub, dk), createdAt: now3 };
 }
 var backupKeyFile = (k) => ({ format: 1, pub: k.pub, wrapped: k.wrapped });
 var openDataKey = (code, f) => unwrap(code, f.wrapped);
@@ -28643,32 +29316,32 @@ function expectLocked(data, dir, key, allowUnlocked) {
   return false;
 }
 function sqliteFiles(dir) {
-  const out4 = [];
+  const out5 = [];
   const walk = (d) => {
     for (const e of fs7.readdirSync(d, { withFileTypes: true })) {
       const p = path6.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".sqlite")) out4.push(p);
+      else if (e.name.endsWith(".sqlite")) out5.push(p);
     }
   };
   if (fs7.existsSync(dir)) walk(dir);
-  return out4;
+  return out5;
 }
 function copyDatabase(from, to, dk) {
   fs7.mkdirSync(path6.dirname(to), { recursive: true, mode: 448 });
-  const plain = dk ? `${to}.plain` : to;
+  const plain2 = dk ? `${to}.plain` : to;
   const db = new DatabaseSync2(from);
   try {
     db.exec("PRAGMA busy_timeout = 10000");
-    db.exec(`VACUUM INTO '${plain.replace(/'/g, "''")}'`);
+    db.exec(`VACUUM INTO '${plain2.replace(/'/g, "''")}'`);
   } finally {
     db.close();
   }
   if (dk) {
     try {
-      encryptFile(plain, to, dk);
+      encryptFile(plain2, to, dk);
     } finally {
-      fs7.rmSync(plain, { force: true });
+      fs7.rmSync(plain2, { force: true });
     }
   }
 }
@@ -28682,7 +29355,7 @@ function sizeOf(dir) {
 }
 function checkBackup(data, name) {
   const dir = path6.join(backupsDir(data), name);
-  const out4 = { ok: true, databases: 0, files: 0 };
+  const out5 = { ok: true, databases: 0, files: 0 };
   const tmp = path6.join(backupsDir(data), `${name}.check`);
   try {
     let dk = null;
@@ -28696,19 +29369,19 @@ function checkBackup(data, name) {
     fs7.mkdirSync(tmp, { recursive: true, mode: 448 });
     const databases = [...sqliteFiles(path6.join(dir, "org")), ...sqliteFiles(path6.join(dir, "notebooks")), ...fs7.existsSync(path6.join(dir, "alarms.sqlite")) ? [path6.join(dir, "alarms.sqlite")] : []];
     for (const f of databases) {
-      let plain = f;
+      let plain2 = f;
       if (dk) {
-        plain = path6.join(tmp, "db.sqlite");
-        decryptFile(f, plain, dk);
+        plain2 = path6.join(tmp, "db.sqlite");
+        decryptFile(f, plain2, dk);
       }
-      const db = new DatabaseSync2(plain, { readOnly: true });
+      const db = new DatabaseSync2(plain2, { readOnly: true });
       try {
         const r = db.prepare("PRAGMA quick_check").get();
         if (r.quick_check !== "ok") throw new Error(`${path6.relative(dir, f)} is damaged.`);
       } finally {
         db.close();
       }
-      out4.databases++;
+      out5.databases++;
     }
     const secrets = path6.join(dir, "secrets.json");
     if (fs7.existsSync(secrets)) {
@@ -28721,18 +29394,18 @@ function checkBackup(data, name) {
         if (e.isDirectory()) walk(p);
         else if (fs7.statSync(p).nlink === 1 || !dk) {
           if (dk) verifyFile(p, dk);
-          out4.files++;
+          out5.files++;
         }
       }
     };
     if (fs7.existsSync(path6.join(dir, "files"))) walk(path6.join(dir, "files"));
   } catch (e) {
-    out4.ok = false;
-    out4.error = e instanceof Error ? e.message : String(e);
+    out5.ok = false;
+    out5.error = e instanceof Error ? e.message : String(e);
   } finally {
     fs7.rmSync(tmp, { recursive: true, force: true });
   }
-  return out4;
+  return out5;
 }
 function backUpNow(data, now3 = Date.now(), keep = 14) {
   const name = `nightly-${stamp2(now3)}`;
@@ -28872,16 +29545,16 @@ function backupsFor(data, env = {}, restartToRestore = () => false) {
 }
 function scheduleBackups(data, env, log) {
   let timer;
-  const arm2 = () => {
+  const arm3 = () => {
     timer = setTimeout(() => {
       const { keep } = backupSettings(data, env);
       const r = backUpNow(data, Date.now(), keep);
       log.event(r.ok ? "backup.done" : "backup.failed", { name: r.name, bytes: r.bytes, error: r.error });
-      arm2();
+      arm3();
     }, untilNext(backupSettings(data, env).time));
     timer.unref();
   };
-  arm2();
+  arm3();
   return () => clearTimeout(timer);
 }
 function copyTree(from, to, dk) {

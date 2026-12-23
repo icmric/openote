@@ -3,6 +3,7 @@
 // one thing at a time, so a rule with no `await` between reading and writing is never interleaved
 // (build plan 12 §9). Idle notebooks are closed and opened again when needed; alarms are kept in a
 // small shared index so they survive a restart without opening every notebook.
+import { nodeDial } from './dial.js';
 import { guardedFetch } from './guarded-fetch.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -112,6 +113,7 @@ export class LocalActors implements ActorHost {
       ...(kind === 'org' && this.o.updater ? { updater: this.o.updater } : {}),
       ...(kind === 'org' && this.o.backups ? { backups: this.o.backups } : {}),
       ...(kind === 'org' && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut }),
+      ...(kind === 'org' ? { dial: nodeDial({ allowPrivate: this.o.allowPrivateOffsite ?? false }) } : {}),
     };
     const s: Slot = { kind, id, sql, live, busy: 0, used: this.o.clock.now(), actor: null as unknown as OrgActor };
     s.actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);

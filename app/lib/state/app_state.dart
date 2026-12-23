@@ -1744,7 +1744,7 @@ class AppState extends ChangeNotifier
   Future<bool> liftBlocks(BlockAlert a) async {
     try {
       await a.account
-          .manage('POST', '/api/v1/org/limits/clear', body: const {});
+          .manage('POST', '/api/v1/org/limits/clear', body: a.block.liftBody);
     } on ServerProblem {
       return false;
     }
@@ -2056,6 +2056,15 @@ class AppState extends ChangeNotifier
     _serverAccounts[a.org] = a;
     return a;
   }
+
+  /// **What does [code] join** at the server at [address]? [only] when no
+  /// other server is tried with it (see [ServerAccount.lookup]).
+  Future<ServerLookup> lookupServerCode(String address, String code,
+          {bool only = true}) =>
+      ServerAccount.lookup(
+          address: address,
+          code: code,
+          device: only ? localDeviceId() : null);
 
   /// **Sign in with Google or Microsoft** on the server at [address]: starts
   /// it for this device. The caller opens [ServerSignIn.url], asks

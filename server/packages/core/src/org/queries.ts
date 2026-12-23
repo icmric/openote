@@ -59,6 +59,7 @@ export const Q = {
     ORDER BY c.created_at DESC LIMIT 20`,
   auditBlocks: "SELECT at, detail FROM audit WHERE action = 'join.blocked' AND at > ? ORDER BY id DESC LIMIT 20",
   rateClearLookups: "DELETE FROM rate_limit WHERE key LIKE 'lookup:%'",
+  rateClear: 'DELETE FROM rate_limit WHERE key = ?',
   ratePrune: 'DELETE FROM rate_limit WHERE window_start < ?',
   secretHashGet: 'SELECT hash FROM secret_hash WHERE name = ?',
   secretHashPut: 'INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at',

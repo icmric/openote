@@ -19,6 +19,7 @@ import {
   mayStart,
   notStarted,
 } from '@openote/core';
+import { cloudflareDial } from './dial.js';
 import { DurableSql } from './sql.js';
 import { NoBlobs, R2Blobs } from './r2.js';
 import { FileObject, ObjectBlobs } from './objects.js';
@@ -148,6 +149,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
       actors: actorsOf(this.env),
       live: this.hasLive ? liveOf(this.ctx) : null,
       history: historyOf(this.ctx),
+      ...(this.kind === 'org' ? { dial: cloudflareDial } : {}),
       ...(this.updater() ? { updater: this.updater()! } : {}),
     });
     return this.actor;

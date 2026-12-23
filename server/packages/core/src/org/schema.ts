@@ -448,4 +448,32 @@ CREATE TABLE admin_request (
 );
 CREATE INDEX admin_request_state ON admin_request(state, created_at);
 `,
+  /* 13: emails to the admins through the owner's own mailbox (docs/server/25). One row of settings; the
+        password is never sent back out, and neither table is in an archive. */ `-- additive
+CREATE TABLE mail (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  host TEXT NOT NULL,
+  port INTEGER NOT NULL,
+  user TEXT NOT NULL,
+  secret TEXT NOT NULL,
+  from_addr TEXT NOT NULL,
+  to_addrs TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  next_at INTEGER NOT NULL DEFAULT 0,
+  fails INTEGER NOT NULL DEFAULT 0,
+  last_at INTEGER,
+  last_ok INTEGER,
+  last_error TEXT,
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE mail_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  action TEXT NOT NULL,
+  target TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  actor TEXT
+);
+`,
 ];

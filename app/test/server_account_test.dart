@@ -29,6 +29,8 @@ class _Stand {
   int sessions = 0;
   bool badSignatures = false;
   final Map<String, ({int status, Object body})> override = {};
+  ({int status, Object body}) Function(String? signature, Map<String, dynamic>)?
+      onLookup;
 
   Future<void> start() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -59,6 +61,11 @@ class _Stand {
       r.response.close();
     }
 
+    if (path == '/api/v1/join/lookup' && onLookup != null) {
+      final a = onLookup!(r.headers.value('openote-signature'),
+          jsonDecode(utf8.decode(body)) as Map<String, dynamic>);
+      return send(a.status, a.body);
+    }
     final o = override[path];
     if (o != null) return send(o.status, o.body);
     Map<String, dynamic> j() => jsonDecode(utf8.decode(body)) as Map<String, dynamic>;
@@ -278,6 +285,34 @@ void main() {
     // Nothing was sent that names this device.
     expect(stand.seen, ['POST /api/v1/join/lookup']);
     expect(stand.publicKey, isNull);
+  });
+
+  test('a try can be signed, with the key and platform and no name, and an '
+      'odd key does not stop a good code', () async {
+    final heard = <Map<String, dynamic>>[];
+    var refuse = false;
+    final signs = <String?>[];
+    stand.onLookup = (h, b) {
+      signs.add(h);
+      heard.add(b);
+      return refuse && h != null
+          ? (status: 401, body: {'error': 'bad_signature'})
+          : (
+              status: 200,
+              body: {'scope': 'staff', 'org': 'Riverside', 'mode': 'open',
+                'needs': {'memberId': null, 'email': false}, 'open': true}
+            );
+    };
+    const me = '0198f3c2-0000-7000-8000-00000000d00a';
+    await ServerAccount.lookup(
+        address: stand.origin, code: 'KQ7M2XHP', device: me);
+    expect(signs.single, contains('d=$me'));
+    expect(heard.single.keys, unorderedEquals(['code', 'publicKey', 'platform']));
+    refuse = true;
+    final f = await ServerAccount.lookup(
+        address: stand.origin, code: 'KQ7M2XHP', device: me);
+    expect(f.title, 'Riverside');
+    expect(signs.last, isNull);
   });
 
   test('a staff code joins the organisation; a closed code is refused before '

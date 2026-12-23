@@ -19,7 +19,8 @@ import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
-import 'alert_popup.dart' show blockText, blockWhen;
+import 'alert_popup.dart'
+    show UnblockButton, blockText, blockWhen, unblockedText;
 import 'compact_choice.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
@@ -371,12 +372,12 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
       () => widget
           .call('POST', '/api/v1/org/codes', body: const {'scope': 'staff'}));
 
-  Future<void> _unblockJoin() async {
+  Future<void> _unblock(ServerBlock b) async {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
     await _act('unblock', () async {
-      await widget.call('POST', '/api/v1/org/limits/clear', body: const {});
-      m?.showToast(SnackBar(content: Text(l.serverUnblockedJoin)));
+      await widget.call('POST', '/api/v1/org/limits/clear', body: b.liftBody);
+      m?.showToast(SnackBar(content: Text(unblockedText(l, b))));
     });
   }
 
@@ -539,15 +540,10 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                 for (final b in list.blocks)
                   _row(blockText(l, b), blockWhen(context, b), [
                     if (b.canLift)
-                      Tooltip(
-                        message: l.serverUnblockJoinTip,
-                        child: OutlinedButton.icon(
-                            onPressed:
-                                _busy.contains('unblock') ? null : _unblockJoin,
-                            icon:
-                                const Icon(Icons.lock_open, size: OnoteIcon.sm),
-                            label: Text(l.serverUnblockJoin)),
-                      ),
+                      UnblockButton(b,
+                          onPressed: _busy.contains('unblock')
+                              ? null
+                              : () => _unblock(b)),
                   ]),
                 _heading(l.sharePeople),
                 ...list.people.map((p) => _person(l, p)),

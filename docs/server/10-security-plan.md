@@ -79,11 +79,18 @@ nothing: a million codes are still possible. It means one wrong digit or two swa
 of any other mistake, are caught in the app and never counted, so honest typing does not reach the limit.
 Links carry a token nobody can guess, so they are not limited and still work while typed codes are blocked.
 
+**A device that keeps guessing.** The app signs its look-ups, so the server stops that device alone after 10
+wrong codes in a day, for a day from the last one, and tells the admins which device and, when it is signed in,
+whose. It is known by its key and not its id, so nobody can get another device blocked. Its later tries count
+for nothing, so its network is not used up. The rest of its syncing goes on. A guesser who does not use the app
+signs nothing and meets the network limit instead. When the app tries one code at several servers it signs
+none of them, since the code is wrong at all but one.
+
 **When a limit is reached**, it is written once to the log (`join.blocked`: what was tried, from which
 network, until when), and every admin's app shows it (`GET /api/v1/org/limits`), for a week. A wrong code
 matches nothing, so nobody can say which class it was meant for; admins are told instead which codes let
-people straight in without approval, since only those are at risk. An admin can lift the per-network blocks
-(`POST /api/v1/org/limits/clear`, logged as `server.limits-cleared`); the server-wide count stays, so
+people straight in without approval, since only those are at risk. The server can also email them (25). An admin can lift the per-network blocks
+(`POST /api/v1/org/limits/clear`, logged as `server.limits-cleared`), or one device's (`{"device": "<key>"}`); the server-wide count stays, so
 guessing is no easier.
 
 A guessed class code still only asks to join a class that, by default, needs a teacher's approval. Where

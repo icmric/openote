@@ -14086,6 +14086,198 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{who} unblocked joining'**
   String serverActUnblocked(String who);
+
+  /// Joining: this device is blocked because too many wrong codes were tried on it.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes were tried on this device. It can use a code again in {hours, plural, one{1 hour} other{{hours} hours}}.'**
+  String serverErrGuessesDevice(int hours);
+
+  /// Card for admins: one device was blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'A device was blocked on {server}'**
+  String serverBlockDeviceTitle(String server);
+
+  /// Card for admins: which signed-in device tried wrong codes.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from {device}, signed in as {person}.'**
+  String serverBlockDevice(int tries, String device, String person);
+
+  /// Card for admins: a device that is not signed in tried wrong codes.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from one device at {network}. It is not signed in here.'**
+  String serverBlockDeviceUnknown(int tries, String network);
+
+  /// Button: lets one blocked device use codes again.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock device'**
+  String get serverUnblockDevice;
+
+  /// Tooltip of Unblock device.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets this device use a code again'**
+  String get serverUnblockDeviceTip;
+
+  /// Toast after Unblock device.
+  ///
+  /// In en, this message translates to:
+  /// **'Device unblocked'**
+  String get serverUnblockedDevice;
+
+  /// Activity: the server blocked one device.
+  ///
+  /// In en, this message translates to:
+  /// **'A device was blocked after too many wrong codes'**
+  String get serverActBlockedDevice;
+
+  /// Activity.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} unblocked a device'**
+  String serverActUnblockedDevice(String who);
+
+  /// Activity.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed the email alerts'**
+  String serverActMail(String who);
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the email alerts'**
+  String get serverApprovalMailConfig;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the email alerts'**
+  String get serverApprovalMailOff;
+
+  /// Activity window: button and title of the window that sets up emails to the admins.
+  ///
+  /// In en, this message translates to:
+  /// **'Email alerts'**
+  String get serverMailButton;
+
+  /// Tooltip of Email alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Get an email when someone attacks this server'**
+  String get serverMailTip;
+
+  /// Email alerts window: what is sent and how.
+  ///
+  /// In en, this message translates to:
+  /// **'The server emails you from your own mailbox when it blocks wrong codes, when the recovery code is used, and when someone becomes an admin.'**
+  String get serverMailBody;
+
+  /// Email alerts window: the address the emails are sent from.
+  ///
+  /// In en, this message translates to:
+  /// **'Send from'**
+  String get serverMailAddress;
+
+  /// Email alerts window: the mail server field, as smtp.example.com:465.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail server'**
+  String get serverMailServer;
+
+  /// Email alerts window: the user name at the mail server.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get serverMailUser;
+
+  /// Email alerts window: the mailbox password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get serverMailPassword;
+
+  /// Email alerts window: under the password field, for Gmail, iCloud, Yahoo and Fastmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an app password from your email account'**
+  String get serverMailPasswordHint;
+
+  /// Email alerts window: under the password field when one is kept already.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to keep it'**
+  String get serverMailPasswordKept;
+
+  /// Email alerts window: the addresses that get the emails.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to'**
+  String get serverMailTo;
+
+  /// Toast: the test email was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test email sent to {to}'**
+  String serverMailSent(String to);
+
+  /// Email alerts window: when the last email was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last email: {when}'**
+  String serverMailLast(String when);
+
+  /// Email alerts window: the last email could not be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'The email on {when} could not be sent. It is tried again.'**
+  String serverMailFailed(String when);
+
+  /// Email alerts window: button that turns them off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get serverMailOff;
+
+  /// Email alerts window: the mail server refused the sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'The mail server refused that password.'**
+  String get serverMailErrRefused;
+
+  /// Email alerts window: the mail server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'The mail server could not be reached.'**
+  String get serverMailErrReach;
+
+  /// Email alerts window: the mail server offers no encryption.
+  ///
+  /// In en, this message translates to:
+  /// **'That mail server has no secure connection, so the password was not sent.'**
+  String get serverMailErrInsecure;
+
+  /// Email alerts window: the mail server refused an address in Send to.
+  ///
+  /// In en, this message translates to:
+  /// **'The mail server refused an address in Send to.'**
+  String get serverMailErrTo;
+
+  /// Email alerts window: the port typed after the mail server is not one mail is sent on.
+  ///
+  /// In en, this message translates to:
+  /// **'Use port 465, 587 or 2525 for the mail server.'**
+  String get serverMailErrPort;
+
+  /// Email alerts window: this server is too old for email alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the server first. This version cannot send emails.'**
+  String get serverMailErrOld;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

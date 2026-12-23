@@ -9,7 +9,7 @@ import { ORG_MIGRATIONS } from './schema.js';
 import { Q } from './queries.js';
 import { gate, type Call } from './gate.js';
 import { setting } from './settings.js';
-import type { PersonRow } from './rows.js';
+import type { DeviceRow, PersonRow } from './rows.js';
 import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '../version.js';
 import * as signin from './signin.js';
 import * as discover from './discover.js';
@@ -22,12 +22,14 @@ import * as usage from './usage.js';
 import { flush, retryUnpushed } from './access.js';
 import * as rollback from './rollback.js';
 import * as offsite from '../offsite/run.js';
+import * as mail from '../mail/alerts.js';
 import * as update from './update.js';
 import { orgPublicKey, prove } from './orgkey.js';
 import * as archive from '../archive/org.js';
 import * as auditLog from './audit.js';
 import * as approvals from './approvals.js';
 import { gated } from './approvals.js';
+import { DEVICE_BLOCK_MS, guesserKey } from './guessers.js';
 import { append as appendAudit } from './audit.js';
 
 export interface OrgRow {
@@ -81,7 +83,7 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/session/challenge', auth: 'open', handle: (a, _r, _p, c) => identity.challenge(a, c) },
   { method: 'POST', path: '/api/v1/session', auth: 'open', handle: (a, _r, _p, c) => identity.session(a, c) },
 
-  { method: 'POST', path: '/api/v1/join/lookup', auth: 'open', handle: (a, _r, _p, c) => identity.lookup(a, c) },
+  { method: 'POST', path: '/api/v1/join/lookup', auth: 'open+signed', handle: (a, _r, _p, c) => identity.lookup(a, c) },
   { method: 'POST', path: '/api/v1/join', auth: 'signed', handle: (a, r, _p, c) => identity.join(a, r, c) },
   { method: 'GET', path: '/api/v1/join/:id', auth: 'signed', handle: (a, _r, p, c) => identity.wait(a, c, p.id!) },
   { method: 'DELETE', path: '/api/v1/join/:id', auth: 'signed', handle: (a, _r, p, c) => identity.withdraw(a, c, p.id!) },
@@ -152,6 +154,9 @@ const routes: R[] = [
   { method: 'PUT', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsitePut(a, c) },
   { method: 'DELETE', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteDelete(a, c) },
   { method: 'POST', path: '/api/v1/org/offsite/now', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteNow(a, c) },
+  { method: 'GET', path: '/api/v1/org/mail', auth: 'session+signed', handle: (a, _r, _p, c) => mail.mailGet(a, c) },
+  gated({ method: 'PUT', path: '/api/v1/org/mail', auth: 'session+signed', handle: (a, _r, _p, c) => mail.mailPut(a, c) }, 'mail.config'),
+  gated({ method: 'DELETE', path: '/api/v1/org/mail', auth: 'session+signed', handle: (a, _r, _p, c) => mail.mailDelete(a, c) }, 'mail.off'),
   { method: 'GET', path: '/api/v1/org/limits', auth: 'session+signed', handle: (a, _r, _p, c) => joinBlocks(a, c) },
   { method: 'POST', path: '/api/v1/org/limits/clear', auth: 'session+signed', handle: (a, _r, _p, c) => clearJoinBlocks(a, c) },
   { method: 'GET', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackGet(a, c) },
@@ -245,6 +250,10 @@ export class OrgActor {
     if (!this.updateArmed) this.updateArmed = await update.ensureUpdateAlarm(this);
     // Changes to who may use a notebook are in force before the answer (04 §5).
     if (this.dirty.size) await flush(this);
+    if (this.mailWaiting) {
+      this.mailWaiting = false;
+      await mail.arm(this);
+    }
     return res;
   }
 
@@ -252,10 +261,12 @@ export class OrgActor {
   async alarm(): Promise<void> {
     if (this.badStart) return this.refuseBadStart().catch(() => undefined);
     await update.onUpdateAlarm(this);
+    await mail.onAlarm(this);
     await offsite.onAlarm(this);
     await this.daily();
     await update.ensureUpdateAlarm(this);
     await offsite.arm(this);
+    await mail.arm(this);
   }
 
   private async daily(): Promise<void> {
@@ -272,7 +283,7 @@ export class OrgActor {
       sql.run(Q.codePrune, now);
       sql.run(Q.challengePrune, now);
       sql.run(Q.joinExpire, now, now - 14 * DAY);
-      sql.run(Q.ratePrune, now - DAY);
+      sql.run(Q.ratePrune, now - DAY); // a blocked device's row starts at its block, so it lasts the day
       sql.run(Q.signaturePrune, now - 120_000);
     });
     await this.env.scheduler.setAlarm(now + DAY);
@@ -293,7 +304,10 @@ export class OrgActor {
 
   audit(actor: PersonRow | null, device: string | null, action: string, target: string, detail: Record<string, unknown> = {}): void {
     appendAudit(this, actor?.id ?? null, device, action, target, JSON.stringify(detail));
+    if (mail.notice(this, actor?.id ?? null, action, target, detail)) this.mailWaiting = true;
   }
+  /** An alert is waiting to be emailed: `fetch` sets the alarm once the answer is made. */
+  private mailWaiting = false;
 
   /**
    * Counts a failure for a purpose and client address; refuses with `rate_limited` once there have
@@ -387,12 +401,16 @@ export function networkOf(ip: string): string {
 /**
  * `POST /api/v1/org/limits/clear`: an admin lifts the wrong-code blocks on every network, e.g. a school
  * where one class's typos blocked the rest. The server-wide count stays, so guessing is no easier:
- * the same number of wrong guesses is still all the server will take in an hour.
+ * the same number of wrong guesses is still all the server will take in an hour. With `{device}` (the
+ * `key` of a block) it lifts that one device's block and nothing else.
  */
 function clearJoinBlocks(a: OrgActor, call: Call): Response {
   manage.requireAdmin(call.who!);
-  a.env.sql.run(Q.rateClearLookups);
-  a.audit(call.who!.person, call.who!.device.id, 'server.limits-cleared', `org:${a.org().id}`);
+  const device = call.body.length ? call.json<{ device?: unknown }>().device : undefined;
+  if (device !== undefined && (typeof device !== 'string' || !/^[0-9a-f]{32}$/.test(device))) fail('bad_request', 'device', { field: 'device' });
+  if (typeof device === 'string') a.env.sql.run(Q.rateClear, guesserKey(device));
+  else a.env.sql.run(Q.rateClearLookups);
+  a.audit(call.who!.person, call.who!.device.id, 'server.limits-cleared', `org:${a.org().id}`, typeof device === 'string' ? { device } : {});
   return json({ ok: true });
 }
 
@@ -407,13 +425,43 @@ function joinBlocks(a: OrgActor, call: Call): Response {
   const now = a.env.clock.now();
   const here = networkOf(call.ip);
   const blocks = a.env.sql.all<{ at: number; detail: string }>(Q.auditBlocks, now - 7 * DAY).map((r) => {
-    const d = JSON.parse(r.detail) as { what: 'codes' | 'recovery'; network: string | null; tries: number; until: number };
-    const key = d.what === 'recovery' ? `recover:${d.network}` : d.network === null ? 'lookup-all:*' : `lookup:${d.network}`;
+    const d = JSON.parse(r.detail) as Block;
+    const key = d.what === 'device' ? guesserKey(d.key!) : d.what === 'recovery' ? `recover:${d.network}` : d.network === null ? 'lookup-all:*' : `lookup:${d.network}`;
     const row = a.env.sql.one<{ window_start: number; count: number }>(Q.rateGet, key);
-    return { ...d, at: r.at, here: d.network === here, active: d.until > now && row?.window_start === d.until - 3_600_000 && row.count >= d.tries };
+    const { device, ...rest } = d;
+    return {
+      ...rest,
+      ...(d.what === 'device' ? { person: personOfDevice(a, device) } : {}),
+      at: r.at,
+      here: d.network === here,
+      active: d.until > now && row?.window_start === d.until - (d.what === 'device' ? DEVICE_BLOCK_MS : 3_600_000) && row.count >= d.tries,
+    };
   });
-  const open = blocks.some((b) => b.what === 'codes')
-    ? a.env.sql.all<{ scope: string; space: string | null; notebook: string | null }>(Q.codesOpen, now, a.setting<boolean>('join.staffApproval') ? 0 : 1).map((c) => ({ scope: c.scope, name: c.space ?? c.notebook ?? '' }))
-    : [];
-  return json({ blocks, open });
+  return json({ blocks, open: blocks.some((b) => b.what !== 'recovery') ? openCodes(a) : [] });
 }
+
+/** What a `join.blocked` entry says. */
+export interface Block {
+  what: 'codes' | 'recovery' | 'device';
+  /** Null when the whole server reached its limit. */
+  network: string | null;
+  tries: number;
+  until: number;
+  /** A device's block only (guessers.ts). */
+  key?: string;
+  device?: string | null;
+  label?: string;
+  platform?: string | null;
+}
+
+/** The name of the person signed in on a device, or null. */
+export function personOfDevice(a: OrgActor, device: string | null | undefined): string | null {
+  const d = device ? a.env.sql.one<DeviceRow>(Q.deviceGet, device) : undefined;
+  return (d && a.env.sql.one<PersonRow>(Q.personGet, d.person_id)?.name) || null;
+}
+
+/** The codes that let a person straight in with no one approving; an empty name is the staff code's. */
+export const openCodes = (a: OrgActor): { scope: string; name: string }[] =>
+  a.env.sql
+    .all<{ scope: string; space: string | null; notebook: string | null }>(Q.codesOpen, a.env.clock.now(), a.setting<boolean>('join.staffApproval') ? 0 : 1)
+    .map((c) => ({ scope: c.scope, name: c.space ?? c.notebook ?? '' }));

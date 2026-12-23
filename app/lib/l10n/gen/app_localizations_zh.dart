@@ -8655,4 +8655,123 @@ class LZh extends L {
   String serverActUnblocked(String who) {
     return '$who 解除了加入限制';
   }
+
+  @override
+  String serverErrGuessesDevice(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours 小时',
+    );
+    return '此设备输错代码的次数过多。$_temp0后可以再次使用代码。';
+  }
+
+  @override
+  String serverBlockDeviceTitle(String server) {
+    return '$server 已阻止一台设备';
+  }
+
+  @override
+  String serverBlockDevice(int tries, String device, String person) {
+    return '有 $tries 个错误的加入代码来自 $device，登录者：$person。';
+  }
+
+  @override
+  String serverBlockDeviceUnknown(int tries, String network) {
+    return '有 $tries 个错误的加入代码来自 $network 的一台设备。它未在此登录。';
+  }
+
+  @override
+  String get serverUnblockDevice => '解除设备限制';
+
+  @override
+  String get serverUnblockDeviceTip => '让此设备可以再次使用代码';
+
+  @override
+  String get serverUnblockedDevice => '已解除设备限制';
+
+  @override
+  String get serverActBlockedDevice => '错误代码过多，一台设备已被阻止';
+
+  @override
+  String serverActUnblockedDevice(String who) {
+    return '$who 解除了一台设备的限制';
+  }
+
+  @override
+  String serverActMail(String who) {
+    return '$who 更改了邮件提醒';
+  }
+
+  @override
+  String get serverApprovalMailConfig => '更改邮件提醒';
+
+  @override
+  String get serverApprovalMailOff => '关闭邮件提醒';
+
+  @override
+  String get serverMailButton => '邮件提醒';
+
+  @override
+  String get serverMailTip => '有人攻击此服务器时收到邮件';
+
+  @override
+  String get serverMailBody => '当服务器阻止错误代码、恢复代码被使用，或有人成为管理员时，它会通过你自己的邮箱给你发邮件。';
+
+  @override
+  String get serverMailAddress => '发件邮箱';
+
+  @override
+  String get serverMailServer => '邮件服务器';
+
+  @override
+  String get serverMailUser => '用户名';
+
+  @override
+  String get serverMailPassword => '密码';
+
+  @override
+  String get serverMailPasswordHint => '请使用邮箱账户中的应用专用密码';
+
+  @override
+  String get serverMailPasswordKept => '留空则保持不变';
+
+  @override
+  String get serverMailTo => '收件邮箱';
+
+  @override
+  String serverMailSent(String to) {
+    return '测试邮件已发送至 $to';
+  }
+
+  @override
+  String serverMailLast(String when) {
+    return '上次邮件：$when';
+  }
+
+  @override
+  String serverMailFailed(String when) {
+    return '$when 的邮件未能发送，将会重试。';
+  }
+
+  @override
+  String get serverMailOff => '关闭';
+
+  @override
+  String get serverMailErrRefused => '邮件服务器拒绝了该密码。';
+
+  @override
+  String get serverMailErrReach => '无法连接到邮件服务器。';
+
+  @override
+  String get serverMailErrInsecure => '该邮件服务器没有安全连接，因此未发送密码。';
+
+  @override
+  String get serverMailErrTo => '邮件服务器拒绝了“收件邮箱”中的某个地址。';
+
+  @override
+  String get serverMailErrPort => '邮件服务器请使用端口 465、587 或 2525。';
+
+  @override
+  String get serverMailErrOld => '请先更新服务器。此版本无法发送邮件。';
 }

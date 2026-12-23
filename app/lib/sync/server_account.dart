@@ -307,18 +307,50 @@ class ServerAccount {
   /// **What does [code] join?** Asked of the server at [address] before
   /// joining. Throws [ServerProblem]: `bad_address`, `bad_code`,
   /// `code_closed` when the code cannot be used now, or the server's own.
+  ///
+  /// With [device], this device's id, the try is signed. Leave it out when
+  /// one code is tried at several servers: it is wrong at all but one of
+  /// them, and none may take this device for one that guesses.
   static Future<ServerLookup> lookup({
     required String address,
     required String code,
+    String? device,
     ServerClient Function(String origin)? clientFor,
   }) async {
     final origin = serverOrigin(address);
     if (origin == null) throw ServerProblem('bad_address');
     final c = normaliseCode(code);
     if (c == null) throw ServerProblem('bad_code');
-    final answer = await (clientFor ?? ServerClient.new)(origin).lookup(c);
+    final client = (clientFor ?? ServerClient.new)(origin);
+    final as = device == null ? null : await _lookupIdentity(client, device);
+    Map<String, dynamic> answer;
+    try {
+      answer = await client.lookup(c, as: as);
+    } on ServerProblem catch (e) {
+      // The server knows this device by another key: the code still works.
+      if (as == null || e.code != 'bad_signature') rethrow;
+      answer = await client.lookup(c);
+    }
     if (answer['open'] != true) throw ServerProblem('code_closed');
     return ServerLookup.fromAnswer(origin, answer);
+  }
+
+  /// This device as [client]'s server will know it, or null when its key
+  /// cannot be made or kept: the code is then looked up unsigned.
+  static Future<ServerIdentity?> _lookupIdentity(
+      ServerClient client, String device) async {
+    try {
+      final org = (await client.discover())['org'];
+      if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
+        return null;
+      }
+      await _ensureKey(org);
+      return ServerIdentity(
+          device, DeviceKey.fromSeed(unb64url(SecretStore.read(keyName(org))!)));
+    } on ServerProblem catch (e) {
+      if (e.code == 'offline') rethrow;
+      return null;
+    }
   }
 
   /// One key per server, made the first time and kept in the credential

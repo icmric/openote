@@ -1199,9 +1199,18 @@ codes, its admins see a card in the same corner, above every other card: a
 the classes and notebooks whose code lets people in without asking (or *Nobody
 can join without being let in*). **Unblock joining** (Standard) shows only for
 one network's join codes; **Activity** (Quiet) opens the log. Wrong recovery
-codes read *Someone tried to take over SERVER*. The card stays until closed,
+codes read *Someone tried to take over SERVER*. One device blocked by itself reads
+*A device was blocked on SERVER*, with its name and person when it is signed in,
+and its button is **Unblock device**. The card stays until closed,
 also across restarts, and is told for a week. The People window lists the
 blocks that still hold.
+
+**Email alerts** *(added 24 December; docs/server/25)* is a Quiet button in
+Activity. The window has one line of prose, then the fields in `ui`: *Send
+from*, *Password* and *Send to*. *Mail server* and *User name* appear only when
+the address is not one the app knows. **Save and test** is Primary; **Turn off**
+is Quiet and shows only when it is on. A failed email is one `danger` line
+under the prose.
 
 **Joining with a share code** uses the Join with a code dialog (§7j)
 unchanged. The summary row shows the notebook mark in the default notebook

@@ -22,6 +22,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
+import 'server_mail_dialog.dart' show showServerMailDialog;
 import 'toast.dart';
 
 Future<void> showServerActivityDialog(
@@ -41,6 +42,8 @@ String approvalText(L l, String code) => switch (code) {
       'signin.config' => l.serverApprovalSigninConfig,
       'signin.off' => l.serverApprovalSigninOff,
       'limits' => l.serverApprovalLimits,
+      'mail.config' => l.serverApprovalMailConfig,
+      'mail.off' => l.serverApprovalMailOff,
       _ => l.serverApprovalOther,
     };
 
@@ -88,7 +91,11 @@ String activityText(L l, AuditEntry e, Map<String, String> names) {
     'admin.trust' => l.serverActTrust(who),
     'org.settings' => l.serverActSettings(who),
     'join.blocked' when d['what'] == 'recovery' => l.serverActBlockedRecovery,
+    'join.blocked' when d['what'] == 'device' => l.serverActBlockedDevice,
     'join.blocked' => l.serverActBlocked,
+    'server.limits-cleared' when d['device'] != null =>
+      l.serverActUnblockedDevice(who),
+    'mail.set' || 'mail.off' => l.serverActMail(who),
     'server.limits-cleared' => l.serverActUnblocked(who),
     _ => l.serverActOther(who),
   };
@@ -257,6 +264,14 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
         ]),
       ),
       actions: [
+        Tooltip(
+          message: l.serverMailTip,
+          child: TextButton(
+              onPressed: widget.account == null
+                  ? () {}
+                  : () => showServerMailDialog(context, widget.account!),
+              child: Text(l.serverMailButton)),
+        ),
         OutlinedButton(
             onPressed: _saving ? null : _save,
             child: Text(l.serverActivitySave)),

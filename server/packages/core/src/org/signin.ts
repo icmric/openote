@@ -12,6 +12,7 @@
 //   2. the provider sends the person's browser to `/auth/callback`;
 //   3. the server checks the id_token, decides who signed in, and keeps the answer for the app;
 //   4. the app, asking again with the same device key, gets the code.
+import { oneLine } from '../util/one-line.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { validate } from '@openote/protocol';
@@ -222,10 +223,9 @@ export async function callback(a: OrgActor, req: Request, call: Call): Promise<R
   return pages.signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), at: Number(attempt.created_at), label: ownName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one<PersonRow>(Q.personGet, attempt.person_id)?.name ?? '' : '' });
 }
 
-/** What the device calls itself: one short line, nothing that can break the page or pose as an instruction. */
+/** What the device calls itself, made safe to show. */
 const ownName = (at: AttemptRow): string | null => {
-  const t = ((at.label as string | null) ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
-  return t || null;
+  return oneLine(at.label as string | null) || null;
 };
 /** The kind of device, from a fixed list: the platform it says is used only to pick a name from here. */
 const deviceName = (at: AttemptRow): string => ({ windows: 'A Windows device', macos: 'A Mac', linux: 'A Linux device', android: 'An Android device', ios: 'An iPhone or iPad', web: 'A browser' } as Record<string, string>)[at.platform as string] || 'A device';

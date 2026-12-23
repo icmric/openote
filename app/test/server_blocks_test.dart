@@ -41,6 +41,27 @@ void main() {
     expect(b(active: false).canLift, isFalse);
   });
 
+  test('a blocked device: who is on it when known, and lifted alone', () {
+    final l = LEn();
+    ServerBlock read(Map<String, dynamic> more) => ServerBlocks.fromJson({
+          'blocks': [
+            {
+              'at': 1797000000000, 'until': 1797086400000, 'tries': 10,
+              'what': 'device', 'network': '203.0.113.5', 'key': 'ab12',
+              'active': true, 'person': null, 'label': '', ...more,
+            }
+          ]
+        }).blocks.single;
+    expect(read({}).canLift, isTrue);
+    expect(read({}).liftBody, {'device': 'ab12'});
+    expect(blockText(l, read({})),
+        l.serverBlockDeviceUnknown(10, '203.0.113.5'));
+    expect(blockText(l, read({'person': 'Sam', 'label': 'Lab PC 4'})),
+        l.serverBlockDevice(10, 'Lab PC 4', 'Sam'));
+    expect(ServerBlock(at: DateTime(2026), until: DateTime(2026), tries: 40,
+        network: 'n').liftBody, isEmpty);
+  });
+
   test('says where they came from', () {
     final l = LEn();
     final at = DateTime(2026, 12, 24, 9);

@@ -72,6 +72,7 @@ import 'package:openote/ui/server_signin_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
 import 'package:openote/sync/server_audit.dart';
 import 'package:openote/ui/server_activity_dialog.dart';
+import 'package:openote/ui/server_mail_dialog.dart';
 import 'package:openote/ui/server_people_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
@@ -384,9 +385,13 @@ void main() {
 
   // **Someone guessed at a server's codes until it blocked them** (style
   // guide §7k): the card its admins see.
-  for (final b in Brightness.values) {
-    testWidgets('server block ${b.name}', (t) async {
-      await run(t, 'server_block_${b.name}', brightness: b, arrange: (app) {
+  for (final (b, device) in [
+    for (final b in Brightness.values)
+      for (final device in [false, true]) (b, device)
+  ]) {
+    final name = device ? 'server_block_device' : 'server_block';
+    testWidgets('${name.replaceAll('_', ' ')} ${b.name}', (t) async {
+      await run(t, '${name}_${b.name}', brightness: b, arrange: (app) {
         final ws = Directory.systemTemp.createTempSync('onote_shot_block_');
         addTearDown(() => ws.deleteSync(recursive: true));
         const org = '0198f3c2-0000-7000-8000-00000000e001';
@@ -408,8 +413,11 @@ void main() {
               ServerBlock(
                   at: now,
                   until: DateTime(now.year, now.month, now.day, 15, 40),
-                  tries: 40,
+                  tries: device ? 10 : 40,
                   network: '203.0.113.5',
+                  device: device ? 'ab12' : null,
+                  deviceName: device ? 'Lab PC 4' : '',
+                  person: device ? 'Sam Lee' : null,
                   active: true),
               const ['Year 10 Physics', 'Chess club']),
         ];
@@ -1520,6 +1528,28 @@ void main() {
               'p5': 'Dev Rao'
             },
             debugCheck: const AuditCheck.ok(5, 0)))),
+    'server-mail': (t, app, c) async {
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => ServerMailDialog(
+              (m, p, {body}) async => {'configured': false})));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).first, 'office@gmail.com');
+    },
+    'server-mail-other': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerMailDialog((m, p, {body}) async => {
+              'configured': true,
+              'address': 'office@riverside.example',
+              'host': 'smtp.riverside.example',
+              'port': 587,
+              'user': 'office',
+              'to': ['alex@riverside.example', 'it@riverside.example'],
+              'last': {
+                'at': DateTime(2026, 12, 23, 9).millisecondsSinceEpoch,
+                'ok': false
+              },
+            }))),
     'server-updates': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerUpdatesDialog(

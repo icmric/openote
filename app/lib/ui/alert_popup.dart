@@ -448,12 +448,43 @@ class _JoinAskCardState extends State<_JoinAskCard> {
 
 /// Where the wrong codes came from, in words.
 String blockText(L l, ServerBlock b) => switch (b) {
+      ServerBlock(device: _?, person: final person?) => l.serverBlockDevice(
+          b.tries, b.deviceName.isEmpty ? b.network ?? '' : b.deviceName,
+          person),
+      ServerBlock(device: _?) =>
+        l.serverBlockDeviceUnknown(b.tries, b.network ?? ''),
       ServerBlock(recovery: true) =>
         l.serverBlockRecovery(b.tries, b.network ?? ''),
       ServerBlock(network: null) => l.serverBlockAll(b.tries),
       ServerBlock(here: true) => l.serverBlockHere(b.tries),
       _ => l.serverBlockNetwork(b.tries, b.network!),
     };
+
+/// What to say once [b] is lifted.
+String unblockedText(L l, ServerBlock b) =>
+    b.device != null ? l.serverUnblockedDevice : l.serverUnblockedJoin;
+
+/// Lifts one block, for the card and the People window.
+class UnblockButton extends StatelessWidget {
+  const UnblockButton(this.block, {super.key, required this.onPressed});
+
+  final ServerBlock block;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final one = block.device != null;
+    return Tooltip(
+      message: one ? l.serverUnblockDeviceTip : l.serverUnblockJoinTip,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.lock_open, size: OnoteIcon.sm),
+        label: Text(one ? l.serverUnblockDevice : l.serverUnblockJoin),
+      ),
+    );
+  }
+}
 
 /// How long it is blocked, or that it is over.
 String blockWhen(BuildContext context, ServerBlock b) {
@@ -483,11 +514,12 @@ class _BlockCardState extends State<_BlockCard> {
   Future<void> _lift() async {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
+    final b = widget.alert.block;
     setState(() => _busy = true);
     final ok = await widget.app.liftBlocks(widget.alert);
     if (mounted) setState(() => _busy = false);
     m?.showToast(
-        SnackBar(content: Text(ok ? l.serverUnblockedJoin : l.joinAskFailed)));
+        SnackBar(content: Text(ok ? unblockedText(l, b) : l.joinAskFailed)));
   }
 
   @override
@@ -530,7 +562,9 @@ class _BlockCardState extends State<_BlockCard> {
                     Text(
                         b.recovery
                             ? l.serverBlockRecoveryTitle(server)
-                            : l.serverBlockTitle(server),
+                            : b.device != null
+                                ? l.serverBlockDeviceTitle(server)
+                                : l.serverBlockTitle(server),
                         style:
                             OnoteType.uiStrong.copyWith(color: s.textPrimary)),
                     const SizedBox(height: OnoteSpace.x1),
@@ -561,14 +595,7 @@ class _BlockCardState extends State<_BlockCard> {
             const SizedBox(height: OnoteSpace.x3),
             Row(children: [
               if (b.canLift)
-                Tooltip(
-                  message: l.serverUnblockJoinTip,
-                  child: OutlinedButton.icon(
-                    onPressed: _busy ? null : _lift,
-                    icon: const Icon(Icons.lock_open, size: OnoteIcon.sm),
-                    label: Text(l.serverUnblockJoin),
-                  ),
-                ),
+                UnblockButton(b, onPressed: _busy ? null : _lift),
               const Spacer(),
               TextButton(
                 onPressed: () =>

@@ -11,6 +11,7 @@ import { PROTOCOL_MAX } from '../version.js';
 import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { memberAdded } from './spaces.js';
 import type { OrgActor } from './actor.js';
+import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
 import { Q } from './queries.js';
@@ -99,6 +100,10 @@ export const couldBeCode = (a: OrgActor, short: string): boolean => short.length
 async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: string }): Promise<CodeRow> {
   // A link's token is 256 random bits, so nobody can guess one: links are never limited, and still let
   // people in while typed codes are blocked.
+  // The app signs its tries, so a device that keeps guessing is stopped by itself and not the network it
+  // shares with everyone else. Nothing makes a guesser use the app: the network limit is for the rest.
+  const device = req.token === undefined && call.signer ? await guesser(a, call) : null;
+  if (device) deviceCheck(a, device);
   if (req.token === undefined) a.lookupRate(call.ip, 'check');
   let code: CodeRow | undefined;
   if (req.code !== undefined) {
@@ -114,7 +119,10 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
   // A discover code is used only by people already on the server (POST /notebooks/:id/join), so
   // typed or linked it does not exist.
   if (!code || code.discover === 1) {
-    if (req.token === undefined) a.lookupRate(call.ip, 'hit');
+    if (req.token === undefined) {
+      a.lookupRate(call.ip, 'hit');
+      if (device) deviceHit(a, device, call.ip);
+    }
     fail('not_found', 'no such code');
   }
   return code!;

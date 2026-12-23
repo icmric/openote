@@ -213,6 +213,10 @@ token>"}`:
 - `open: false` comes with `reason`: `paused`, `replaced`, `closed`, `full`, `expired`.
 - A link is `https://<host>/j/<token>`, `<token>` 32 random bytes in base64url. Opening it in a browser
   shows a page offering to open the app; the app takes the host and token from it.
+- A client SHOULD sign a look-up by code, with its `publicKey` and `platform` in the body unless it is a
+  registered device. A signature that is given must be right (`bad_signature`). After 10 wrong codes in a
+  day the server refuses that key's codes for a day: `rate_limited` with `reason: "device"`. A client that
+  tries one code at several servers sends it unsigned.
 
 ### 5.2 Ask to join
 
@@ -576,7 +580,7 @@ pending action another admin must approve (`POST /api/v1/org/pending/<id>/approv
 **New admins (docs/server/23).** An admin made within the last 7 days, and not trusted by an
 established admin, is never blocked: a big action (`notebook.delete` of someone else's notebook,
 `space.archive`, `backup.restore`, `backup.key`, `server.export`, `server.update`,
-`server.updates-settings`, `signin.config`, `signin.off`, `limits`) answers `202 {"request": "<id>",
+`server.updates-settings`, `signin.config`, `signin.off`, `mail.config`, `mail.off`, `limits`) answers `202 {"request": "<id>",
 "state": "open"}` and waits for an established admin. `GET /api/v1/org/approvals` lists what waits
 (`items[]`: `id`, `by`, `person`, `label` (the code above), `target`, `created`, `mine`, `state`;
 `canApprove`), `POST /api/v1/org/approvals/<id>/approve` (`{"trust": true}` also ends the asking for

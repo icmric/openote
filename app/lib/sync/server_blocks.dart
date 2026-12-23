@@ -5,7 +5,8 @@ library;
 
 import 'server_account.dart';
 
-/// One time the server blocked a network, or everyone, for wrong codes.
+/// One time the server blocked a network, a device, or everyone, for wrong
+/// codes.
 class ServerBlock {
   const ServerBlock({
     required this.at,
@@ -15,6 +16,9 @@ class ServerBlock {
     this.network,
     this.here = false,
     this.active = false,
+    this.device,
+    this.deviceName = '',
+    this.person,
   });
 
   final DateTime at;
@@ -35,9 +39,25 @@ class ServerBlock {
   /// It still holds.
   final bool active;
 
-  /// An admin can lift it: one network's, for join codes. The server-wide
-  /// count is what keeps codes safe, so it only ends with the hour.
-  bool get canLift => active && !recovery && network != null;
+  /// One device was blocked, and not the network it is on: what the server
+  /// knows it by. Null for every other block.
+  final String? device;
+
+  /// What the device is called, or empty when it has not said (it says so
+  /// only when it joins).
+  final String deviceName;
+
+  /// Who is signed in on the device, or null.
+  final String? person;
+
+  /// An admin can lift it: one device's, or one network's for join codes. The
+  /// server-wide count is what keeps codes safe, so it only ends with the
+  /// hour.
+  bool get canLift =>
+      active && !recovery && (device != null || network != null);
+
+  /// What to send to lift it: the one device, or every network.
+  Map<String, dynamic> get liftBody => {if (device != null) 'device': device};
 
   static ServerBlock? fromJson(Object? j) {
     if (j is! Map) return null;
@@ -51,6 +71,9 @@ class ServerBlock {
       network: j['network'] as String?,
       here: j['here'] == true,
       active: j['active'] == true,
+      device: j['what'] == 'device' ? j['key'] as String? : null,
+      deviceName: j['label'] is String ? j['label'] as String : '',
+      person: j['person'] as String?,
     );
   }
 }

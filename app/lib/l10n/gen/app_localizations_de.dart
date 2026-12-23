@@ -9162,4 +9162,134 @@ class LDe extends L {
   String serverActUnblocked(String who) {
     return '$who hat den Beitritt freigegeben';
   }
+
+  @override
+  String serverErrGuessesDevice(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours Stunden',
+      one: '1 Stunde',
+    );
+    return 'Auf diesem Gerät wurden zu viele falsche Codes versucht. Es kann in $_temp0 wieder einen Code benutzen.';
+  }
+
+  @override
+  String serverBlockDeviceTitle(String server) {
+    return 'Ein Gerät wurde auf $server gesperrt';
+  }
+
+  @override
+  String serverBlockDevice(int tries, String device, String person) {
+    return '$tries falsche Beitrittscodes kamen von $device, angemeldet als $person.';
+  }
+
+  @override
+  String serverBlockDeviceUnknown(int tries, String network) {
+    return '$tries falsche Beitrittscodes kamen von einem Gerät unter $network. Es ist hier nicht angemeldet.';
+  }
+
+  @override
+  String get serverUnblockDevice => 'Gerät freigeben';
+
+  @override
+  String get serverUnblockDeviceTip =>
+      'Lässt dieses Gerät wieder einen Code benutzen';
+
+  @override
+  String get serverUnblockedDevice => 'Gerät freigegeben';
+
+  @override
+  String get serverActBlockedDevice =>
+      'Ein Gerät wurde nach zu vielen falschen Codes gesperrt';
+
+  @override
+  String serverActUnblockedDevice(String who) {
+    return '$who hat ein Gerät freigegeben';
+  }
+
+  @override
+  String serverActMail(String who) {
+    return '$who hat die E-Mail-Hinweise geändert';
+  }
+
+  @override
+  String get serverApprovalMailConfig => 'Die E-Mail-Hinweise ändern';
+
+  @override
+  String get serverApprovalMailOff => 'Die E-Mail-Hinweise ausschalten';
+
+  @override
+  String get serverMailButton => 'E-Mail-Hinweise';
+
+  @override
+  String get serverMailTip =>
+      'Eine E-Mail bekommen, wenn jemand diesen Server angreift';
+
+  @override
+  String get serverMailBody =>
+      'Der Server schreibt dir über dein eigenes Postfach, wenn er falsche Codes sperrt, wenn der Wiederherstellungscode benutzt wird und wenn jemand Admin wird.';
+
+  @override
+  String get serverMailAddress => 'Senden von';
+
+  @override
+  String get serverMailServer => 'Mailserver';
+
+  @override
+  String get serverMailUser => 'Benutzername';
+
+  @override
+  String get serverMailPassword => 'Passwort';
+
+  @override
+  String get serverMailPasswordHint =>
+      'Nimm ein App-Passwort aus deinem E-Mail-Konto';
+
+  @override
+  String get serverMailPasswordKept => 'Leer lassen, um es zu behalten';
+
+  @override
+  String get serverMailTo => 'Senden an';
+
+  @override
+  String serverMailSent(String to) {
+    return 'Test-E-Mail gesendet an $to';
+  }
+
+  @override
+  String serverMailLast(String when) {
+    return 'Letzte E-Mail: $when';
+  }
+
+  @override
+  String serverMailFailed(String when) {
+    return 'Die E-Mail vom $when konnte nicht gesendet werden. Sie wird erneut versucht.';
+  }
+
+  @override
+  String get serverMailOff => 'Ausschalten';
+
+  @override
+  String get serverMailErrRefused =>
+      'Der Mailserver hat dieses Passwort abgelehnt.';
+
+  @override
+  String get serverMailErrReach => 'Der Mailserver ist nicht erreichbar.';
+
+  @override
+  String get serverMailErrInsecure =>
+      'Dieser Mailserver hat keine sichere Verbindung. Das Passwort wurde nicht gesendet.';
+
+  @override
+  String get serverMailErrTo =>
+      'Der Mailserver hat eine Adresse in „Senden an“ abgelehnt.';
+
+  @override
+  String get serverMailErrPort =>
+      'Nimm Port 465, 587 oder 2525 für den Mailserver.';
+
+  @override
+  String get serverMailErrOld =>
+      'Aktualisiere zuerst den Server. Diese Version kann keine E-Mails senden.';
 }

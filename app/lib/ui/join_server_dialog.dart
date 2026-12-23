@@ -170,6 +170,8 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'unknown_device' => l.serverErrUnknownDevice,
       'rate_limited' when e.extra['reason'] == 'guesses' =>
         l.serverErrGuesses(((e.retryAfter ?? 3600) / 60).ceil()),
+      'rate_limited' when e.extra['reason'] == 'device' =>
+        l.serverErrGuessesDevice(((e.retryAfter ?? 86400) / 3600).ceil()),
       'rate_limited' || 'busy' => l.serverErrBusy,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
@@ -380,7 +382,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         // any Add one of my devices code.
         await _run(() async {
           final found =
-              await ServerAccount.lookup(address: s.origin, code: r.code!);
+              await widget.app.lookupServerCode(s.origin, r.code!);
           _code.text = r.code!;
           if (!mounted) return;
           setState(() {
@@ -427,15 +429,16 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     await _run(() async {
       ServerLookup? found;
       if (_showAddress || _knownOrigins.isEmpty) {
-        found = await ServerAccount.lookup(
-            address: _address.text, code: _code.text);
+        found =
+            await widget.app.lookupServerCode(_address.text, _code.text);
       } else {
         // The code is tried on each server this device is on, newest first.
         ServerProblem? last;
         for (final origin in _knownOrigins) {
           try {
             found =
-                await ServerAccount.lookup(address: origin, code: _code.text);
+                await widget.app.lookupServerCode(origin, _code.text,
+                    only: _knownOrigins.length == 1);
             break;
           } on ServerProblem catch (e) {
             last = e;

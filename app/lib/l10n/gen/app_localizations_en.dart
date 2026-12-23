@@ -9051,4 +9051,131 @@ class LEn extends L {
   String serverActUnblocked(String who) {
     return '$who unblocked joining';
   }
+
+  @override
+  String serverErrGuessesDevice(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'Too many wrong codes were tried on this device. It can use a code again in $_temp0.';
+  }
+
+  @override
+  String serverBlockDeviceTitle(String server) {
+    return 'A device was blocked on $server';
+  }
+
+  @override
+  String serverBlockDevice(int tries, String device, String person) {
+    return '$tries wrong join codes came from $device, signed in as $person.';
+  }
+
+  @override
+  String serverBlockDeviceUnknown(int tries, String network) {
+    return '$tries wrong join codes came from one device at $network. It is not signed in here.';
+  }
+
+  @override
+  String get serverUnblockDevice => 'Unblock device';
+
+  @override
+  String get serverUnblockDeviceTip => 'Lets this device use a code again';
+
+  @override
+  String get serverUnblockedDevice => 'Device unblocked';
+
+  @override
+  String get serverActBlockedDevice =>
+      'A device was blocked after too many wrong codes';
+
+  @override
+  String serverActUnblockedDevice(String who) {
+    return '$who unblocked a device';
+  }
+
+  @override
+  String serverActMail(String who) {
+    return '$who changed the email alerts';
+  }
+
+  @override
+  String get serverApprovalMailConfig => 'Change the email alerts';
+
+  @override
+  String get serverApprovalMailOff => 'Turn off the email alerts';
+
+  @override
+  String get serverMailButton => 'Email alerts';
+
+  @override
+  String get serverMailTip => 'Get an email when someone attacks this server';
+
+  @override
+  String get serverMailBody =>
+      'The server emails you from your own mailbox when it blocks wrong codes, when the recovery code is used, and when someone becomes an admin.';
+
+  @override
+  String get serverMailAddress => 'Send from';
+
+  @override
+  String get serverMailServer => 'Mail server';
+
+  @override
+  String get serverMailUser => 'User name';
+
+  @override
+  String get serverMailPassword => 'Password';
+
+  @override
+  String get serverMailPasswordHint =>
+      'Use an app password from your email account';
+
+  @override
+  String get serverMailPasswordKept => 'Leave empty to keep it';
+
+  @override
+  String get serverMailTo => 'Send to';
+
+  @override
+  String serverMailSent(String to) {
+    return 'Test email sent to $to';
+  }
+
+  @override
+  String serverMailLast(String when) {
+    return 'Last email: $when';
+  }
+
+  @override
+  String serverMailFailed(String when) {
+    return 'The email on $when could not be sent. It is tried again.';
+  }
+
+  @override
+  String get serverMailOff => 'Turn off';
+
+  @override
+  String get serverMailErrRefused => 'The mail server refused that password.';
+
+  @override
+  String get serverMailErrReach => 'The mail server could not be reached.';
+
+  @override
+  String get serverMailErrInsecure =>
+      'That mail server has no secure connection, so the password was not sent.';
+
+  @override
+  String get serverMailErrTo =>
+      'The mail server refused an address in Send to.';
+
+  @override
+  String get serverMailErrPort =>
+      'Use port 465, 587 or 2525 for the mail server.';
+
+  @override
+  String get serverMailErrOld =>
+      'Update the server first. This version cannot send emails.';
 }

@@ -1,5 +1,6 @@
 // The eight ports (server design 09 §1.2). Everything host-specific is behind these; the core uses
 // only web-standard APIs besides them. A host implements these and nothing else.
+import type { Dial } from './mail/smtp.js';
 import type { Issuers, OidcFetch } from './auth/oidc.js';
 import type { ReleaseManifest } from './update/release.js';
 
@@ -130,6 +131,8 @@ export interface ActorEnv {
   history?: History;
   /** Tests only: where the off-server copy's calls go. Hosts leave it out and the standard `fetch` is used. */
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  /** The Org actor only: opens a connection to a mail server, for the admins' email alerts (docs/server/25). */
+  dial?: Dial;
   /** Tests only: let the copy go to an http or private address. */
   allowPrivateOffsite?: boolean;
 }

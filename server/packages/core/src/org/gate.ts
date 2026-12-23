@@ -1,5 +1,5 @@
 // The auth gate for the Org actor (spec 15 §2.4, §3.2, §4.3; 04 §5; build plan 12 §9 item 7).
-// One function decides `open`, `signed`, `session` and `session+signed`, so no route can forget a check.
+// One function decides `open`, `open+signed`, `signed`, `session` and `session+signed`, so no route can forget a check.
 import type { Auth } from '../http/router.js';
 import { ApiError, fail } from '../http/errors.js';
 import { readBytes, JSON_LIMIT } from '../http/respond.js';
@@ -27,7 +27,7 @@ export interface Call {
   json<T = Record<string, unknown>>(): T;
   /** Set for `session` and `session+signed`. */
   who: Who | null;
-  /** Set for `signed` and `session+signed`: the device that signed, and the key that verified. */
+  /** Set for `signed` and `session+signed`, and for `open+signed` when the client signed: the device that signed, and the key that verified. */
   signer: { device: string; publicKey: Uint8Array } | null;
   /** Set only when an established admin has approved this very request (org/approvals.ts); the handler then runs as asked. */
   approved?: string;
@@ -71,6 +71,10 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<C
       return call;
     case 'session':
       call.who = await session(actor, req);
+      return call;
+    case 'open+signed':
+      // Open to anyone; a request that is signed must be signed properly, and then says which device it is.
+      if (req.headers.has('Openote-Signature')) call.signer = await signed(actor, req, call, null);
       return call;
     case 'signed':
       call.signer = await signed(actor, req, call, null);

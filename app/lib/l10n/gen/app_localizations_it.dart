@@ -9144,4 +9144,134 @@ class LIt extends L {
   String serverActUnblocked(String who) {
     return '$who ha sbloccato l’adesione';
   }
+
+  @override
+  String serverErrGuessesDevice(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ore',
+      one: '1 ora',
+    );
+    return 'Su questo dispositivo sono stati provati troppi codici errati. Potrà usare un codice tra $_temp0.';
+  }
+
+  @override
+  String serverBlockDeviceTitle(String server) {
+    return 'Un dispositivo è stato bloccato su $server';
+  }
+
+  @override
+  String serverBlockDevice(int tries, String device, String person) {
+    return '$tries codici errati sono arrivati da $device, con l’accesso di $person.';
+  }
+
+  @override
+  String serverBlockDeviceUnknown(int tries, String network) {
+    return '$tries codici errati sono arrivati da un dispositivo su $network. Non ha effettuato l’accesso qui.';
+  }
+
+  @override
+  String get serverUnblockDevice => 'Sblocca dispositivo';
+
+  @override
+  String get serverUnblockDeviceTip =>
+      'Permette a questo dispositivo di usare di nuovo un codice';
+
+  @override
+  String get serverUnblockedDevice => 'Dispositivo sbloccato';
+
+  @override
+  String get serverActBlockedDevice =>
+      'Un dispositivo è stato bloccato dopo troppi codici errati';
+
+  @override
+  String serverActUnblockedDevice(String who) {
+    return '$who ha sbloccato un dispositivo';
+  }
+
+  @override
+  String serverActMail(String who) {
+    return '$who ha cambiato gli avvisi via email';
+  }
+
+  @override
+  String get serverApprovalMailConfig => 'Cambiare gli avvisi via email';
+
+  @override
+  String get serverApprovalMailOff => 'Disattivare gli avvisi via email';
+
+  @override
+  String get serverMailButton => 'Avvisi via email';
+
+  @override
+  String get serverMailTip =>
+      'Ricevi un’email quando qualcuno attacca questo server';
+
+  @override
+  String get serverMailBody =>
+      'Il server ti scrive dalla tua casella di posta quando blocca codici errati, quando viene usato il codice di recupero e quando qualcuno diventa amministratore.';
+
+  @override
+  String get serverMailAddress => 'Invia da';
+
+  @override
+  String get serverMailServer => 'Server di posta';
+
+  @override
+  String get serverMailUser => 'Nome utente';
+
+  @override
+  String get serverMailPassword => 'Password';
+
+  @override
+  String get serverMailPasswordHint =>
+      'Usa una password per le app del tuo account email';
+
+  @override
+  String get serverMailPasswordKept => 'Lascia vuoto per mantenerla';
+
+  @override
+  String get serverMailTo => 'Invia a';
+
+  @override
+  String serverMailSent(String to) {
+    return 'Email di prova inviata a $to';
+  }
+
+  @override
+  String serverMailLast(String when) {
+    return 'Ultima email: $when';
+  }
+
+  @override
+  String serverMailFailed(String when) {
+    return 'Non è stato possibile inviare l’email del $when. Si riproverà.';
+  }
+
+  @override
+  String get serverMailOff => 'Disattiva';
+
+  @override
+  String get serverMailErrRefused =>
+      'Il server di posta ha rifiutato quella password.';
+
+  @override
+  String get serverMailErrReach => 'Il server di posta non è raggiungibile.';
+
+  @override
+  String get serverMailErrInsecure =>
+      'Quel server di posta non ha una connessione sicura, quindi la password non è stata inviata.';
+
+  @override
+  String get serverMailErrTo =>
+      'Il server di posta ha rifiutato un indirizzo in «Invia a».';
+
+  @override
+  String get serverMailErrPort =>
+      'Usa la porta 465, 587 o 2525 per il server di posta.';
+
+  @override
+  String get serverMailErrOld =>
+      'Aggiorna prima il server. Questa versione non può inviare email.';
 }

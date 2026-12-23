@@ -406,9 +406,19 @@ class ServerClient {
           session: false,
           timeout: const Duration(minutes: 5));
 
-  Future<Map<String, dynamic>> lookup(String code) =>
+  /// What [code] joins. Signed when [as] is given, so that a device trying
+  /// wrong codes over and over is stopped by itself and not the network it
+  /// shares (docs/server/10 §3.4). Only the key and platform go with it: the
+  /// device's name is sent when it joins, not before.
+  Future<Map<String, dynamic>> lookup(String code, {ServerIdentity? as}) =>
       _json('POST', '/api/v1/join/lookup',
-          body: {'code': code}, session: false);
+          body: {
+            'code': code,
+            if (as != null) 'publicKey': b64url(as.key.publicKey),
+            if (as != null) 'platform': platform,
+          },
+          signAs: as,
+          session: false);
 
   /// Ask to join with [code]. Signed with the new key, whose public half is
   /// in the body (spec 15 §5.2).
