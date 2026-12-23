@@ -219,10 +219,16 @@ export async function callback(a: OrgActor, req: Request, call: Call): Promise<R
   // The provider vouches for who this is. Before anything is decided, the person is shown which device
   // is asking and chooses (confirm below), so a link someone else sent cannot let in a device quietly.
   a.env.sql.run(Q.attemptVerified, JSON.stringify(claims), attempt.id);
-  return pages.signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one<PersonRow>(Q.personGet, attempt.person_id)?.name ?? '' : '' });
+  return pages.signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), at: Number(attempt.created_at), label: ownName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one<PersonRow>(Q.personGet, attempt.person_id)?.name ?? '' : '' });
 }
 
-const deviceName = (at: AttemptRow): string => (at.label as string | null) || ({ windows: 'A Windows device', macos: 'A Mac', linux: 'A Linux device', android: 'An Android device', ios: 'An iPhone or iPad', web: 'A browser' } as Record<string, string>)[at.platform as string] || 'A device';
+/** What the device calls itself: one short line, nothing that can break the page or pose as an instruction. */
+const ownName = (at: AttemptRow): string | null => {
+  const t = ((at.label as string | null) ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return t || null;
+};
+/** The kind of device, from a fixed list: the platform it says is used only to pick a name from here. */
+const deviceName = (at: AttemptRow): string => ({ windows: 'A Windows device', macos: 'A Mac', linux: 'A Linux device', android: 'An Android device', ios: 'An iPhone or iPad', web: 'A browser' } as Record<string, string>)[at.platform as string] || 'A device';
 
 /** The person's answer on the page: let the device in, or cancel. */
 export async function confirm(a: OrgActor, req: Request, call: Call): Promise<Response> {
