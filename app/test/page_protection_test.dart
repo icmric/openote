@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
+import 'package:openote/state/notebook_search.dart';
 import 'package:openote/state/page_protection.dart';
 import 'package:openote/store/repository.dart';
 
@@ -323,7 +324,7 @@ void main() {
 
     test('a locked page is not findable by its TITLE either', () {
       // The sidebar's search box has two halves — titles matched against
-      // app.nodes, content matched through searchContent — and only the second
+      // app.nodes, content matched through NotebookSearch — and only the second
       // consulted the gate. A page called "Therapy" leaks the thing that made
       // it worth locking, so both halves have to agree.
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -357,17 +358,21 @@ void main() {
       app.markDirty();
       await app.flushSave();
 
-      expect(app.searchContent('pumpernickel').map((h) => h.pageId),
-          contains(page.id),
+      Future<Iterable<String>> found() async {
+        var hits = const <NotebookHits>[];
+        await app.search.find('pumpernickel', const {}, (f) => hits = f);
+        return [for (final n in hits) for (final h in n.hits) h.node.id];
+      }
+
+      expect(await found(), contains(page.id),
           reason: 'precondition: findable while unprotected');
 
       app.protectNode(section.id, 'pw', UnlockPolicy.session);
-      expect(app.searchContent('pumpernickel'), isEmpty,
+      expect(await found(), isEmpty,
           reason: 'a locked page must not surface through search');
 
       app.unlockNode(page.id, 'pw');
-      expect(app.searchContent('pumpernickel').map((h) => h.pageId),
-          contains(page.id), reason: 'and comes back once unlocked');
+      expect(await found(), contains(page.id), reason: 'and comes back once unlocked');
     });
   });
 }

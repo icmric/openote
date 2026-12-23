@@ -582,7 +582,7 @@ browsing never loses your place, and the rail.
 
 **Anatomy (top to bottom).**
 1. **Notebook bar** — current notebook name + switcher; opens the notebook menu (switch · rename · delete · new · imports · recycle bin). Right-click the bar *or any notebook row in the menu* for that notebook's actions **without switching to it first**.
-2. **Search / quick-jump** — filters sections and pages by title; a result opens the page (or focuses the section) and clears the query.
+2. **Search** — every notebook shown in the sidebar, by name and by what is on the page (§7b-4); a result opens the page (or focuses the section) and clears the query.
 3. **Columns** — left: **Home**, then section groups → sections (groups indent their sections behind a guide rail; colours user-assignable). Right: the active section's pages and subpages, indented by level, collapsible per branch.
 4. **Footer** — new section · new page/section group · recycle bin.
 
@@ -605,7 +605,7 @@ notebook to reorder (a line shows where; below the last puts it last), a
 section or group to another notebook, onto a specific row there, above or
 below, with Ctrl+Z to undo the move. Folded groups stay as you left them when
 you switch notebook. The notebook menu: *Rename · New section · New section
-group · Sync and storage · Export · Hide from sidebar · Move to recycle bin*
+group · Icon and colour · Manage · Export · Hide from sidebar · Move to recycle bin*
 (red, last, after a divider). Under the tree, one row opens the notebook
 manager: **Manage** (longer is cut off at the usual width).
 
@@ -651,6 +651,35 @@ adds no level. The person's own notebooks come first; classes follow.
   room. The right-click and long-press menus are unchanged.
 - **Width:** the notebooks column widens to 168 px the first time a class
   appears, unless the person has set their own width.
+
+### 7b-4. Icons, colours and search *(added 23 December, issue #117 — normative)*
+
+**Every notebook, section and page has a mark and a colour**, and one panel
+changes both: *Icon and colour* in its right-click menu
+(`ui/icon_colour_panel.dart`). No words in the panel, no button to confirm: a
+click applies at once and the sidebar behind it shows the result.
+
+- **Colour row:** the section colours, with *No colour* (an empty ring) first
+  where the thing may have none. The one in use has a tick.
+- **Icon grid, six wide:** the thing's usual icon first, which is the way back,
+  then the built-in set (`theme/item_icons.dart`, Material outlined icons), and
+  last a **+**. The + opens a field for any emoji and a short row of common ones.
+  Its name is a tooltip only.
+- The grid is drawn in the colour picked, so the two choices are seen together.
+  The icon in use has the tint an open row has.
+- **Nothing changes until someone picks.** Notebooks keep their book, sections
+  their ring, pages their sheet.
+- Marks are drawn by `ui/item_marks.dart` everywhere (sidebar, phone drawer,
+  Manage, search). Do not draw one by hand.
+- **Sidebar icons** in Settings ▸ Appearance turns them off. A coloured line then
+  carries the colour, so it is never lost.
+
+**Search** covers the open notebook first, then every other one not hidden from
+the sidebar. There are no filters to choose. Results sit under their notebook's
+mark and name; each wears its page's own mark, with the words found in bold. A
+small icon in front of the line says when it was an equation (drawn, not its
+code), a tag, code or a file. Locked pages are never found, by name or by
+content.
 
 ## 7c. Side panels *(added 2026-08-05 — normative)*
 
@@ -1361,6 +1390,8 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Subpage** | A page tucked under another (up to two deep) | sub-page |
 | **Page and subpages** | A page together with the ones under it, as in Export | page group |
 | **Favourite** | A page you chose to keep in the favourites list | |
+| **Icon and colour** | How a notebook, section or page looks in the sidebar; one menu item for both | appearance, customise |
+| **Manage** | The screen for every notebook: where each is kept and shared. Under the tree and in a notebook's menu | sync and storage, notebook details |
 | **Recent** | Pages opened lately; in the code language picker, languages picked lately | |
 | **Passcode** | The code that hides a page or section inside Openote. Verbs: **Lock**, **Unlock** | password |
 

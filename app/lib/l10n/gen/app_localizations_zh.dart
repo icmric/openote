@@ -701,9 +701,6 @@ class LZh extends L {
   String get navRecentTip => '最近的页面和收藏';
 
   @override
-  String get navInPageContent => '页面内容';
-
-  @override
   String get navLinkCopied => '链接已复制。';
 
   @override
@@ -3643,9 +3640,6 @@ class LZh extends L {
 
   @override
   String get navNotebooksHeader => '笔记本';
-
-  @override
-  String get navNotebookDetails => '同步与存储';
 
   @override
   String navFoldNotebook(String name) {
@@ -8298,4 +8292,85 @@ class LZh extends L {
 
   @override
   String get cfDifferentToken => '使用另一个令牌';
+
+  @override
+  String get navIconAndColour => '图标和颜色';
+
+  @override
+  String get settingsSidebarIcons => '侧边栏图标';
+
+  @override
+  String get iconOwn => '默认图标';
+
+  @override
+  String get iconEmoji => '表情符号';
+
+  @override
+  String get iconNoColour => '无颜色';
+
+  @override
+  String get iconBook => '书';
+
+  @override
+  String get iconSchool => '学校';
+
+  @override
+  String get iconScience => '科学';
+
+  @override
+  String get iconBiology => '生物';
+
+  @override
+  String get iconMaths => '数学';
+
+  @override
+  String get iconFunction => '求和';
+
+  @override
+  String get iconCode => '代码';
+
+  @override
+  String get iconGlobe => '地球';
+
+  @override
+  String get iconLaw => '法律';
+
+  @override
+  String get iconArt => '艺术';
+
+  @override
+  String get iconMusic => '音乐';
+
+  @override
+  String get iconFilm => '电影';
+
+  @override
+  String get iconSport => '体育';
+
+  @override
+  String get iconFood => '美食';
+
+  @override
+  String get iconTravel => '旅行';
+
+  @override
+  String get iconWork => '工作';
+
+  @override
+  String get iconHome => '家';
+
+  @override
+  String get iconMoney => '钱';
+
+  @override
+  String get iconHeart => '心';
+
+  @override
+  String get iconNature => '自然';
+
+  @override
+  String get iconIdea => '想法';
+
+  @override
+  String get iconStar => '星';
 }

@@ -55,6 +55,27 @@ describe('single uploads (spec §9.1)', () => {
     expect(sha(new Uint8Array(await got.arrayBuffer()))).toBe(id);
   });
 
+  // Issue #117: a teacher hands out a Word worksheet the way it is, never a copy turned into something else.
+  it.each([
+    ['Word', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+    ['PowerPoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+    ['PDF', 'application/pdf'],
+    ['a type nobody has heard of', 'application/x-something.new+zip'],
+  ])('hands out %s byte for byte, with its type, to a student who may only read', async (_name, mime) => {
+    const { sam, teacher, material } = await setUp();
+    const b = new Uint8Array([0x50, 0x4b, 3, 4, ...bytes(40_000, 9)]);
+    const id = sha(b);
+    expect((await teacher.putFile(material, id, b, { mime })).status).toBe(201);
+    const got = await sam.getFile(material, id);
+    expect(got.status).toBe(200);
+    expect(got.headers.get('Content-Type')).toBe(mime);
+    expect(got.headers.get('Content-Disposition')).toBe('attachment');
+    expect(Buffer.from(await got.arrayBuffer()).equals(Buffer.from(b))).toBe(true);
+    // A student cannot swap the worksheet for another file.
+    const other = bytes(100, 4);
+    expect((await sam.putFile(material, sha(other), other, { mime })).status).toBe(403);
+  });
+
   it('refuses a blob whose bytes do not match its id, and keeps nothing', async () => {
     const { sam, part, s } = await setUp();
     const id = sha(bytes(100));

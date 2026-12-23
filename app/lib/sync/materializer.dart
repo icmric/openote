@@ -50,6 +50,9 @@ class MatNode {
   String title = '';
   String position = 'a0';
   String? color;
+
+  /// See [TreeNode.icon]. Empty: taken off again.
+  String? icon;
   int level = 0;
   int createdAt = 0;
   int updatedAt = 0;
@@ -70,6 +73,7 @@ class MatNode {
     ..title = title
     ..position = position
     ..color = color
+    ..icon = icon
     ..level = level
     ..createdAt = createdAt
     ..updatedAt = updatedAt
@@ -83,6 +87,8 @@ class MatNode {
         'title': title,
         'position': position,
         'color': color,
+        // Only when there is one: a log from before icons keeps its digest.
+        if (icon case final i? when i.isNotEmpty) 'icon': i,
         'level': level,
         'createdAt': createdAt,
         'updatedAt': updatedAt,
@@ -784,6 +790,9 @@ class Materializer {
         n.title = d['title'] as String? ?? n.title;
         n.position = d['position'] as String? ?? n.position;
         n.color = d.containsKey('color') ? d['color'] as String? : n.color;
+        // Absent from every op by a build before icons, so such a device
+        // renaming a page leaves its icon alone.
+        if (d['icon'] case final String i) n.icon = i;
         n.level = (d['level'] as num?)?.toInt() ?? n.level;
         n.createdAt = (d['createdAt'] as num?)?.toInt() ?? n.createdAt;
         n.updatedAt = (d['updatedAt'] as num?)?.toInt() ?? n.updatedAt;

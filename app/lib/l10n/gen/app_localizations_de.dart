@@ -745,9 +745,6 @@ class LDe extends L {
   String get navRecentTip => 'Zuletzt geöffnete Seiten und Favoriten';
 
   @override
-  String get navInPageContent => 'In Seiten';
-
-  @override
   String get navLinkCopied => 'Link kopiert.';
 
   @override
@@ -3831,9 +3828,6 @@ class LDe extends L {
 
   @override
   String get navNotebooksHeader => 'Notizbücher';
-
-  @override
-  String get navNotebookDetails => 'Synchronisierung und Speicher';
 
   @override
   String navFoldNotebook(String name) {
@@ -8787,4 +8781,85 @@ class LDe extends L {
 
   @override
   String get cfDifferentToken => 'Anderes Token verwenden';
+
+  @override
+  String get navIconAndColour => 'Symbol und Farbe';
+
+  @override
+  String get settingsSidebarIcons => 'Symbole in der Seitenleiste';
+
+  @override
+  String get iconOwn => 'Übliches Symbol';
+
+  @override
+  String get iconEmoji => 'Emoji';
+
+  @override
+  String get iconNoColour => 'Keine Farbe';
+
+  @override
+  String get iconBook => 'Buch';
+
+  @override
+  String get iconSchool => 'Schule';
+
+  @override
+  String get iconScience => 'Naturwissenschaft';
+
+  @override
+  String get iconBiology => 'Biologie';
+
+  @override
+  String get iconMaths => 'Mathe';
+
+  @override
+  String get iconFunction => 'Summe';
+
+  @override
+  String get iconCode => 'Code';
+
+  @override
+  String get iconGlobe => 'Globus';
+
+  @override
+  String get iconLaw => 'Recht';
+
+  @override
+  String get iconArt => 'Kunst';
+
+  @override
+  String get iconMusic => 'Musik';
+
+  @override
+  String get iconFilm => 'Film';
+
+  @override
+  String get iconSport => 'Sport';
+
+  @override
+  String get iconFood => 'Essen';
+
+  @override
+  String get iconTravel => 'Reisen';
+
+  @override
+  String get iconWork => 'Arbeit';
+
+  @override
+  String get iconHome => 'Zuhause';
+
+  @override
+  String get iconMoney => 'Geld';
+
+  @override
+  String get iconHeart => 'Herz';
+
+  @override
+  String get iconNature => 'Natur';
+
+  @override
+  String get iconIdea => 'Idee';
+
+  @override
+  String get iconStar => 'Stern';
 }

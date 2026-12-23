@@ -1211,12 +1211,6 @@ abstract class L {
   /// **'Recent pages and favourites'**
   String get navRecentTip;
 
-  /// Heading over search results found in the words ON pages, as opposed to in page titles.
-  ///
-  /// In en, this message translates to:
-  /// **'Inside pages'**
-  String get navInPageContent;
-
   /// Confirmation after copying a link to a page.
   ///
   /// In en, this message translates to:
@@ -6040,12 +6034,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Notebooks'**
   String get navNotebooksHeader;
-
-  /// Item in a notebook's menu in the navigator: opens that notebook in the notebook manager.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync and storage'**
-  String get navNotebookDetails;
 
   /// Read out for the arrow that folds a notebook's sections away in the navigator.
   ///
@@ -13444,6 +13432,168 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Use a different token'**
   String get cfDifferentToken;
+
+  /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon and colour'**
+  String get navIconAndColour;
+
+  /// Settings switch: show icons beside the names in the sidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sidebar icons'**
+  String get settingsSidebarIcons;
+
+  /// Read aloud for the button that goes back to the icon the item had before one was picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual icon'**
+  String get iconOwn;
+
+  /// Read aloud for the plus button, and the hint in the field: use an emoji as the icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get iconEmoji;
+
+  /// Read aloud for the button that takes a page's colour off.
+  ///
+  /// In en, this message translates to:
+  /// **'No colour'**
+  String get iconNoColour;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get iconBook;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get iconSchool;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Science'**
+  String get iconScience;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Biology'**
+  String get iconBiology;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maths'**
+  String get iconMaths;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sum'**
+  String get iconFunction;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get iconCode;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe'**
+  String get iconGlobe;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Law'**
+  String get iconLaw;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Art'**
+  String get iconArt;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get iconMusic;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Film'**
+  String get iconFilm;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sport'**
+  String get iconSport;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get iconFood;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get iconTravel;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get iconWork;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get iconHome;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get iconMoney;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart'**
+  String get iconHeart;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Nature'**
+  String get iconNature;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get iconIdea;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get iconStar;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
