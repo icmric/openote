@@ -1887,6 +1887,47 @@ class LEn extends L {
       'Select plain words, or click inside a link to edit it.';
 
   @override
+  String fileLinkTitle(String name) {
+    return 'Open “$name”?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'From $folder on this device';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '“$name” isn’t on this device.';
+  }
+
+  @override
+  String get fileLinkRuns => 'Links can’t open programs or scripts.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Choose something on this device, not on a network.';
+
+  @override
+  String get settingsKeepRunning => 'Keep running when I close the window';
+
+  @override
+  String get settingsKeepRunningHint => 'Sync and reminders carry on.';
+
+  @override
+  String get backgroundTitle => 'Openote is still syncing';
+
+  @override
+  String get backgroundBody =>
+      'It stays open quietly so your notes and reminders keep working.';
+
+  @override
+  String get backgroundCloseCompletely => 'Close completely';
+
+  @override
+  String get backgroundQuit => 'Quit';
+
+  @override
   String get alertsTitle => 'Event alerts';
 
   @override
@@ -8700,6 +8741,15 @@ class LEn extends L {
 
   @override
   String get navIconAndColour => 'Icon and colour';
+
+  @override
+  String get navAddDivider => 'Add divider';
+
+  @override
+  String get navDivider => 'Divider';
+
+  @override
+  String get navAddLabel => 'Add label';
 
   @override
   String get settingsSidebarIcons => 'Sidebar icons';

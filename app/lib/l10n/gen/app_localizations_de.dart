@@ -1905,6 +1905,50 @@ class LDe extends L {
       'Wähle einfache Wörter aus oder klicke in einen Link, um ihn zu bearbeiten.';
 
   @override
+  String fileLinkTitle(String name) {
+    return '„$name“ öffnen?';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return 'Aus $folder auf diesem Gerät';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '„$name“ ist nicht auf diesem Gerät.';
+  }
+
+  @override
+  String get fileLinkRuns =>
+      'Links können keine Programme oder Skripte öffnen.';
+
+  @override
+  String get fileLinkNetwork =>
+      'Wähle etwas auf diesem Gerät, nicht in einem Netzwerk.';
+
+  @override
+  String get settingsKeepRunning =>
+      'Nach dem Schließen des Fensters weiterlaufen';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'Synchronisierung und Erinnerungen laufen weiter.';
+
+  @override
+  String get backgroundTitle => 'Openote synchronisiert weiter';
+
+  @override
+  String get backgroundBody =>
+      'Es bleibt im Hintergrund geöffnet, damit deine Notizen und Erinnerungen weiter funktionieren.';
+
+  @override
+  String get backgroundCloseCompletely => 'Ganz schließen';
+
+  @override
+  String get backgroundQuit => 'Beenden';
+
+  @override
   String get alertsTitle => 'Terminhinweise';
 
   @override
@@ -8805,6 +8849,15 @@ class LDe extends L {
 
   @override
   String get navIconAndColour => 'Symbol und Farbe';
+
+  @override
+  String get navAddDivider => 'Trennlinie hinzufügen';
+
+  @override
+  String get navDivider => 'Trennlinie';
+
+  @override
+  String get navAddLabel => 'Beschriften';
 
   @override
   String get settingsSidebarIcons => 'Symbole in der Seitenleiste';

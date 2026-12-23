@@ -17,6 +17,10 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:file_selector/file_selector.dart'
+    show getDirectoryPath, openFile;
+
+import '../core/file_link.dart';
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../editor/live_markdown_controller.dart';
@@ -108,7 +112,12 @@ class _LinkDialog extends StatefulWidget {
 
 class _LinkDialogState extends State<_LinkDialog> {
   late final _address = TextEditingController(
-      text: widget.wiki ? '' : (widget.target ?? ''));
+      text: widget.wiki || _file != null ? '' : (widget.target ?? ''));
+  /// The file or folder chosen, in place of an address. Never typed: what is
+  /// linked is something the person has pointed at on this device.
+  late FileLink? _file = widget.target == null || !FileLink.supported
+      ? null
+      : FileLink.parse(widget.target!);
   late final _words = TextEditingController(text: widget.label);
   late final _addressFocus = FocusNode();
   late final _wordsFocus = FocusNode();
@@ -148,12 +157,38 @@ class _LinkDialogState extends State<_LinkDialog> {
       setState(() => _error = L.of(context).linkNeedWords);
       return;
     }
-    final url = normaliseLinkTarget(_address.text);
+    // A file link made on another kind of device is kept as it is.
+    final kept = widget.target;
+    final url = _file?.url ??
+        (kept != null && !widget.wiki && _address.text == kept
+            ? kept
+            : normaliseLinkTarget(_address.text));
     if (url == null) {
       setState(() => _error = L.of(context).linkBadAddress);
       return;
     }
     Navigator.pop(context, LinkChoice.url(words, url));
+  }
+
+  Future<void> _choose({required bool folder}) async {
+    final l = L.of(context);
+    final path =
+        folder ? await getDirectoryPath() : (await openFile())?.path;
+    if (path == null || !mounted) return;
+    final link = FileLink.ofPath(path);
+    final state = link?.look();
+    setState(() {
+      switch (state) {
+        case FileLinkState.file || FileLinkState.folder:
+          _error = null;
+          _file = link;
+          if (_words.text.trim().isEmpty) _words.text = link!.name;
+        case FileLinkState.runs:
+          _error = l.fileLinkRuns;
+        case _:
+          _error = l.fileLinkNetwork;
+      }
+    });
   }
 
   void _pickPage(LinkablePage p) {
@@ -191,6 +226,22 @@ class _LinkDialogState extends State<_LinkDialog> {
                 onSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: 12),
+              if (_file case final file?)
+                InputDecorator(
+                  decoration: InputDecoration(
+                    isDense: true,
+                    labelText: l.linkAddress,
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.close, size: 16),
+                      tooltip: l.colourRemove,
+                      onPressed: () => setState(() => _file = null),
+                    ),
+                  ),
+                  child: Text(file.path,
+                      style: const TextStyle(fontSize: 13),
+                      overflow: TextOverflow.ellipsis),
+                )
+              else
               TextField(
                 controller: _address,
                 focusNode: _addressFocus,
@@ -205,6 +256,21 @@ class _LinkDialogState extends State<_LinkDialog> {
                 ),
                 onSubmitted: (_) => _submit(),
               ),
+              if (FileLink.supported && _file == null) ...[
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, children: [
+                  TextButton.icon(
+                    icon: const Icon(Icons.insert_drive_file_outlined, size: 16),
+                    label: Text(l.onboardingOneNoteAction),
+                    onPressed: () => _choose(folder: false),
+                  ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.folder_outlined, size: 16),
+                    label: Text(l.openFolderChoose),
+                    onPressed: () => _choose(folder: true),
+                  ),
+                ]),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: 10),
                 Text(_error!,

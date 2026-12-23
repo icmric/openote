@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/background_run.dart';
 import '../core/platform_open.dart';
 import '../core/pen_buttons.dart';
 import '../l10n/l10n.dart';
@@ -484,6 +485,10 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 hint: l.settingsTouchDrawingHint),
           ],
         _Group.connections => [
+            if (BackgroundRun.supported)
+              _row(l.settingsKeepRunning,
+                  _toggle(app.keepRunning, app.setKeepRunning),
+                  hint: l.settingsKeepRunningHint),
             // Where each notebook lives and syncs is in the notebook
             // manager now, on that notebook's details.
             _door(
