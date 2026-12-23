@@ -8987,4 +8987,116 @@ class LFr extends L {
 
   @override
   String get serverUnblockedJoin => 'Adhésion débloquée';
+
+  @override
+  String get serverArchiveAutoTip =>
+      'Si Google Drive, OneDrive ou SharePoint synchronise le dossier, les copies sont aussi conservées hors de cet appareil';
+
+  @override
+  String get serverOffsiteHow =>
+      'Chaque copie est verrouillée. Pour la restaurer, choisis toutes ses pages numérotées lors de la configuration d’un nouveau serveur.';
+
+  @override
+  String get serverOffsiteS3Hint => 'Amazon S3, Cloudflare R2, Backblaze B2';
+
+  @override
+  String get serverOffsiteDavHint => 'Nextcloud et autres';
+
+  @override
+  String get serverWhereDockerHint =>
+      'Sur un appareil qui vous appartient. Gratuit';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing =>
+      'Docker fait tourner le serveur. Installez-le et ouvrez-le. Cet écran continue tout seul.';
+
+  @override
+  String get dkLooking => 'Recherche de Docker.';
+
+  @override
+  String get dkStarting =>
+      'Openote ouvre Docker. Le premier démarrage peut prendre une minute.';
+
+  @override
+  String get dkLookingLine => 'Recherche de Docker';
+
+  @override
+  String get dkFoundLine => 'Docker trouvé';
+
+  @override
+  String get dkRunningLine => 'Docker en marche';
+
+  @override
+  String get dkGet => 'Obtenir Docker';
+
+  @override
+  String get dkPickAddress => 'Choisissez une adresse';
+
+  @override
+  String get dkAddressName => 'Nom';
+
+  @override
+  String get dkAddressZone => 'Adresse web';
+
+  @override
+  String get dkNoZones =>
+      'Ce compte n’a pas encore d’adresse web. Ajoutez-en une dans Cloudflare, puis collez de nouveau le jeton.';
+
+  @override
+  String get dkKeyNote => 'Utilisée une fois. Non conservée sur cet appareil.';
+
+  @override
+  String get dkStepDocker => 'Docker en marche';
+
+  @override
+  String get dkStepDownload => 'Serveur téléchargé';
+
+  @override
+  String get dkStepServer => 'Serveur démarré';
+
+  @override
+  String get dkStepTunnel => 'Adresse créée';
+
+  @override
+  String get dkStepReady => 'Testé depuis l’extérieur';
+
+  @override
+  String get dkErrPull =>
+      'Docker n’a pas pu télécharger le serveur. Vérifiez que cet appareil est en ligne.';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name est déjà utilisé par autre chose. Rien n’a été modifié.';
+  }
+
+  @override
+  String get dkErrNotReady =>
+      'Le serveur n’a pas répondu depuis l’extérieur. Réessayez dans une minute.';
+
+  @override
+  String get dkErrFiles =>
+      'Openote n’a pas pu enregistrer le serveur sur cet appareil.';
+
+  @override
+  String get dkErrOff => 'Docker s’est arrêté. Ouvrez-le et réessayez.';
+
+  @override
+  String get dkErrRun => 'Docker n’a pas pu démarrer le serveur.';
+
+  @override
+  String get dkChangeAddress => 'Changer l’adresse';
+
+  @override
+  String get dkDeviceOn =>
+      'Les autres ne peuvent l’atteindre que lorsque cet appareil est allumé.';
+
+  @override
+  String get dkErrNoRights =>
+      'Ce jeton ne peut pas créer l’adresse. Créez-en un nouveau avec Ouvrir Cloudflare, qui coche ce qu’il faut.';
+
+  @override
+  String get serverFinishTitle => 'Terminer un serveur';
 }

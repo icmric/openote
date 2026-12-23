@@ -12,6 +12,8 @@ services:
     restart: unless-stopped
     environment:
       OPENOTE_ADDRESS: ${OPENOTE_ADDRESS:?Put OPENOTE_ADDRESS in .env}
+      # Caddy in front adds the client's address; trusted only because nothing else can reach port 8080.
+      OPENOTE_TRUST_PROXY: "true"
       # On a big server: one process per core you give it, e.g.
       # OPENOTE_PROCESSES: 8
     volumes:

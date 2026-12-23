@@ -8957,4 +8957,116 @@ class LIt extends L {
 
   @override
   String get serverUnblockedJoin => 'Adesione sbloccata';
+
+  @override
+  String get serverArchiveAutoTip =>
+      'Se Google Drive, OneDrive o SharePoint sincronizza la cartella, le copie restano anche fuori da questo dispositivo';
+
+  @override
+  String get serverOffsiteHow =>
+      'Ogni copia è bloccata. Per ripristinarla, scegli tutte le sue pagine numerate quando configuri un nuovo server.';
+
+  @override
+  String get serverOffsiteS3Hint => 'Amazon S3, Cloudflare R2, Backblaze B2';
+
+  @override
+  String get serverOffsiteDavHint => 'Nextcloud e altri';
+
+  @override
+  String get serverWhereDockerHint => 'Su un dispositivo tuo. Gratis';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing =>
+      'Docker esegue il server. Installalo e aprilo. Questa schermata prosegue da sola.';
+
+  @override
+  String get dkLooking => 'Cerco Docker.';
+
+  @override
+  String get dkStarting =>
+      'Openote sta aprendo Docker. Il primo avvio può richiedere un minuto.';
+
+  @override
+  String get dkLookingLine => 'Cerco Docker';
+
+  @override
+  String get dkFoundLine => 'Docker trovato';
+
+  @override
+  String get dkRunningLine => 'Docker in esecuzione';
+
+  @override
+  String get dkGet => 'Scarica Docker';
+
+  @override
+  String get dkPickAddress => 'Scegli un indirizzo';
+
+  @override
+  String get dkAddressName => 'Nome';
+
+  @override
+  String get dkAddressZone => 'Indirizzo web';
+
+  @override
+  String get dkNoZones =>
+      'Questo account non ha ancora un indirizzo web. Aggiungine uno in Cloudflare, poi incolla di nuovo il token.';
+
+  @override
+  String get dkKeyNote =>
+      'Usata una volta. Non conservata su questo dispositivo.';
+
+  @override
+  String get dkStepDocker => 'Docker in esecuzione';
+
+  @override
+  String get dkStepDownload => 'Server scaricato';
+
+  @override
+  String get dkStepServer => 'Server avviato';
+
+  @override
+  String get dkStepTunnel => 'Indirizzo creato';
+
+  @override
+  String get dkStepReady => 'Provato dall’esterno';
+
+  @override
+  String get dkErrPull =>
+      'Docker non è riuscito a scaricare il server. Controlla che questo dispositivo sia online.';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name è già usato da qualcos’altro. Non è stato cambiato nulla.';
+  }
+
+  @override
+  String get dkErrNotReady =>
+      'Il server non ha risposto dall’esterno. Riprova tra un minuto.';
+
+  @override
+  String get dkErrFiles =>
+      'Openote non è riuscito a salvare il server su questo dispositivo.';
+
+  @override
+  String get dkErrOff => 'Docker si è fermato. Aprilo e riprova.';
+
+  @override
+  String get dkErrRun => 'Docker non è riuscito ad avviare il server.';
+
+  @override
+  String get dkChangeAddress => 'Cambia indirizzo';
+
+  @override
+  String get dkDeviceOn =>
+      'Gli altri possono raggiungerlo solo finché questo dispositivo è acceso.';
+
+  @override
+  String get dkErrNoRights =>
+      'Quel token non può creare l’indirizzo. Creane uno nuovo con Apri Cloudflare, che spunta ciò che serve.';
+
+  @override
+  String get serverFinishTitle => 'Completa un server';
 }

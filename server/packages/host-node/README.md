@@ -27,7 +27,7 @@ Build the image alone, from `server/`: `docker build -f packages/host-node/Docke
 | `OPENOTE_DATA` | `/data` | |
 | `OPENOTE_PROCESSES` | one per core | 1 is a single process. Set it to the cores the container may use: Node sees the machine's cores, not a CPU quota. |
 | `OPENOTE_MAX_OPEN_NOTEBOOKS` | from memory | Notebooks held open at once (about 2 MB each), shared between the notebook processes. Reads the container's memory limit. |
-| `OPENOTE_TRUST_PROXY` | true | Read the client address from the last `X-Forwarded-For` entry (rate limits). Set false when nothing is in front. |
+| `OPENOTE_TRUST_PROXY` | false | Read the client address from the last `X-Forwarded-For` entry (rate limits). Set true only when a proxy you run is in front and nothing else can reach the port (compose.yaml does). |
 | `OPENOTE_TIME_ZONE` / `TZ` | none | Offered at setup. |
 | `OPENOTE_SESSION_KEY`, `OPENOTE_SETUP_TOKEN` | made once | Otherwise made on first start and kept in `/data/secrets.json` (0600). |
 

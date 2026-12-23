@@ -10261,7 +10261,10 @@
   "@serverRestoreDone": {
     "description": "Restore window: finished, and what people do next.",
     "placeholders": {
-      "name": {"type": "String", "example": "Riverside High School"}
+      "name": {
+        "type": "String",
+        "example": "Riverside High School"
+      }
     }
   },
   "serverArchiveErrKey": "That key does not open this archive.",
@@ -10292,7 +10295,10 @@
   "@serverBackupRestoreType": {
     "description": "Restore a backup window: asks for the server name to be typed.",
     "placeholders": {
-      "name": {"type": "String", "example": "Riverside High School"}
+      "name": {
+        "type": "String",
+        "example": "Riverside High School"
+      }
     }
   },
   "serverBackupRestoreStarted": "Restoring. The server restarts in a moment, then sign in again if asked.",
@@ -10359,22 +10365,34 @@
   "@serverRollbackBody": {
     "description": "Server window: what going back does, and who can bring back what it replaced.",
     "placeholders": {
-      "days": {"type": "int", "example": "30"}
+      "days": {
+        "type": "int",
+        "example": "30"
+      }
     }
   },
   "serverRollbackLast": "Last put back to {when}, asked by {who}.",
   "@serverRollbackLast": {
     "description": "Server window: the last time the server was put back, and who asked.",
     "placeholders": {
-      "when": {"type": "String", "example": "22 Dec, 2:00 am"},
-      "who": {"type": "String", "example": "Eric"}
+      "when": {
+        "type": "String",
+        "example": "22 Dec, 2:00 am"
+      },
+      "who": {
+        "type": "String",
+        "example": "Eric"
+      }
     }
   },
   "serverRollbackKept": "How it was before is kept until {until}. Only the setup code from the hosting account and the recovery code can bring it back, not anyone signed in here.",
   "@serverRollbackKept": {
     "description": "Server window: the state from before the last go-back is kept, and who can use it.",
     "placeholders": {
-      "until": {"type": "String", "example": "22 Jan"}
+      "until": {
+        "type": "String",
+        "example": "22 Jan"
+      }
     }
   },
   "serverRollbackButton": "Go back",
@@ -10397,7 +10415,10 @@
   "@serverRollbackAt": {
     "description": "Go back window: the time chosen, shown as a line.",
     "placeholders": {
-      "when": {"type": "String", "example": "22 Dec, 2:00 am"}
+      "when": {
+        "type": "String",
+        "example": "22 Dec, 2:00 am"
+      }
     }
   },
   "serverRollbackTime": "Time",
@@ -10420,14 +10441,20 @@
   "@serverArchiveAutoOn": {
     "description": "Server window, Archive: copies are being saved to a folder.",
     "placeholders": {
-      "folder": {"type": "String", "example": "C:\\Backups"}
+      "folder": {
+        "type": "String",
+        "example": "C:\\Backups"
+      }
     }
   },
   "serverArchiveAutoLast": "Last copy {when}.",
   "@serverArchiveAutoLast": {
     "description": "Server window, Archive: when the last copy in the folder was saved.",
     "placeholders": {
-      "when": {"type": "String", "example": "22 Dec, 2:00 am"}
+      "when": {
+        "type": "String",
+        "example": "22 Dec, 2:00 am"
+      }
     }
   },
   "serverArchiveAutoNone": "No copy saved yet.",
@@ -10498,14 +10525,20 @@
   "@serverOffsiteWhere": {
     "description": "Server window, Archive: where copies are going.",
     "placeholders": {
-      "where": {"type": "String", "example": "dav.example.com/openote"}
+      "where": {
+        "type": "String",
+        "example": "dav.example.com/openote"
+      }
     }
   },
   "serverOffsiteFailed": "The copy on {when} did not work. It tries again later.",
   "@serverOffsiteFailed": {
     "description": "Server window, Archive: the last copy to another place did not work.",
     "placeholders": {
-      "when": {"type": "String", "example": "22 Dec, 2:00 am"}
+      "when": {
+        "type": "String",
+        "example": "22 Dec, 2:00 am"
+      }
     }
   },
   "serverOffsiteRunning": "Copying now.",
@@ -11111,189 +11144,522 @@
     }
   },
   "serverErrNeedsApproval": "This waits for an established admin to agree. They have been asked.",
-  "@serverErrNeedsApproval": {"description": "Shown when a newly added admin presses a big action: it became a request."},
+  "@serverErrNeedsApproval": {
+    "description": "Shown when a newly added admin presses a big action: it became a request."
+  },
   "serverApprovalsHeading": "Big changes waiting",
-  "@serverApprovalsHeading": {"description": "Heading of the list of big actions a new admin asked for."},
+  "@serverApprovalsHeading": {
+    "description": "Heading of the list of big actions a new admin asked for."
+  },
   "serverApprovalNotebookDelete": "Delete a notebook",
-  "@serverApprovalNotebookDelete": {"description": "A big action waiting for approval."},
+  "@serverApprovalNotebookDelete": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalSpaceArchive": "Archive a class",
-  "@serverApprovalSpaceArchive": {"description": "A big action waiting for approval."},
+  "@serverApprovalSpaceArchive": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalBackupRestore": "Restore a backup",
-  "@serverApprovalBackupRestore": {"description": "A big action waiting for approval."},
+  "@serverApprovalBackupRestore": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalBackupKey": "Change the backup key",
-  "@serverApprovalBackupKey": {"description": "A big action waiting for approval."},
+  "@serverApprovalBackupKey": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalServerExport": "Save a copy of the whole server",
-  "@serverApprovalServerExport": {"description": "A big action waiting for approval."},
+  "@serverApprovalServerExport": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalServerUpdate": "Update the server",
-  "@serverApprovalServerUpdate": {"description": "A big action waiting for approval."},
+  "@serverApprovalServerUpdate": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalUpdatesSettings": "Change automatic updates",
-  "@serverApprovalUpdatesSettings": {"description": "A big action waiting for approval."},
+  "@serverApprovalUpdatesSettings": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalSigninConfig": "Change who can sign in with Google or Microsoft",
-  "@serverApprovalSigninConfig": {"description": "A big action waiting for approval."},
+  "@serverApprovalSigninConfig": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalSigninOff": "Turn off Google or Microsoft sign-in",
-  "@serverApprovalSigninOff": {"description": "A big action waiting for approval."},
+  "@serverApprovalSigninOff": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalLimits": "Lower a limit",
-  "@serverApprovalLimits": {"description": "A big action waiting for approval."},
+  "@serverApprovalLimits": {
+    "description": "A big action waiting for approval."
+  },
   "serverApprovalOther": "A big change",
-  "@serverApprovalOther": {"description": "A big action the app has no name for."},
+  "@serverApprovalOther": {
+    "description": "A big action the app has no name for."
+  },
   "serverApprovalAgreeTrust": "Agree and trust",
-  "@serverApprovalAgreeTrust": {"description": "Button: agrees, and ends the asking for that admin."},
+  "@serverApprovalAgreeTrust": {
+    "description": "Button: agrees, and ends the asking for that admin."
+  },
   "serverApprovalAgreeTrustTip": "Agree, and stop asking about {name} from now on",
-  "@serverApprovalAgreeTrustTip": {"description": "Tooltip of Agree and trust.", "placeholders": {"name": {"type": "String"}}},
+  "@serverApprovalAgreeTrustTip": {
+    "description": "Tooltip of Agree and trust.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "serverNewAdminUntil": "New admin until {date}. Big changes wait for another admin.",
-  "@serverNewAdminUntil": {"description": "Line under a new admin in People.", "placeholders": {"date": {"type": "String"}}},
+  "@serverNewAdminUntil": {
+    "description": "Line under a new admin in People.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "serverTrust": "Trust",
-  "@serverTrust": {"description": "Button in People: a new admin no longer needs to ask."},
+  "@serverTrust": {
+    "description": "Button in People: a new admin no longer needs to ask."
+  },
   "serverTrustTip": "Stops the asking for this admin",
-  "@serverTrustTip": {"description": "Tooltip of Trust."},
+  "@serverTrustTip": {
+    "description": "Tooltip of Trust."
+  },
   "serverActivityButton": "Activity",
-  "@serverActivityButton": {"description": "Button in the server window: opens the admin log."},
+  "@serverActivityButton": {
+    "description": "Button in the server window: opens the admin log."
+  },
   "serverActivityTip": "Who did what on this server",
-  "@serverActivityTip": {"description": "Tooltip of Activity."},
+  "@serverActivityTip": {
+    "description": "Tooltip of Activity."
+  },
   "serverActivityTitle": "Activity",
-  "@serverActivityTitle": {"description": "Title of the admin log window."},
+  "@serverActivityTitle": {
+    "description": "Title of the admin log window."
+  },
   "serverActivityIntact": "The log is complete. Checked up to entry {n}.",
-  "@serverActivityIntact": {"description": "Shown when the audit log checks out.", "placeholders": {"n": {"type": "String"}}},
+  "@serverActivityIntact": {
+    "description": "Shown when the audit log checks out.",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "serverActivityCut": "The log is shorter or different from when this device last saw it. Tell the other admins.",
-  "@serverActivityCut": {"description": "Shown when the audit log was cut or rolled back."},
+  "@serverActivityCut": {
+    "description": "Shown when the audit log was cut or rolled back."
+  },
   "serverActivityChanged": "An entry in the log was changed. Tell the other admins.",
-  "@serverActivityChanged": {"description": "Shown when an audit log entry does not match its hash."},
+  "@serverActivityChanged": {
+    "description": "Shown when an audit log entry does not match its hash."
+  },
   "serverActivitySignature": "The log is not signed by this server’s own key. Tell the other admins.",
-  "@serverActivitySignature": {"description": "Shown when the audit log head signature is wrong."},
+  "@serverActivitySignature": {
+    "description": "Shown when the audit log head signature is wrong."
+  },
   "serverActivitySave": "Save a copy of the log",
-  "@serverActivitySave": {"description": "Button: saves the whole audit log to a file."},
+  "@serverActivitySave": {
+    "description": "Button: saves the whole audit log to a file."
+  },
   "serverActivitySaved": "Saved.",
-  "@serverActivitySaved": {"description": "Toast after saving the log."},
+  "@serverActivitySaved": {
+    "description": "Toast after saving the log."
+  },
   "serverActivityEmpty": "Nothing yet.",
-  "@serverActivityEmpty": {"description": "Empty activity list."},
+  "@serverActivityEmpty": {
+    "description": "Empty activity list."
+  },
   "serverActivityChecking": "Checking the log",
-  "@serverActivityChecking": {"description": "Shown while the audit log is checked."},
+  "@serverActivityChecking": {
+    "description": "Shown while the audit log is checked."
+  },
   "serverActNotebookCreate": "{who} created the notebook {name}",
-  "@serverActNotebookCreate": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}, "name": {"type": "String"}}},
+  "@serverActNotebookCreate": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "serverActNotebookDelete": "{who} deleted the notebook {name}",
-  "@serverActNotebookDelete": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}, "name": {"type": "String"}}},
+  "@serverActNotebookDelete": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "serverActRole": "{who} changed someone’s role",
-  "@serverActRole": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActRole": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActSuspend": "{who} suspended someone",
-  "@serverActSuspend": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActSuspend": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActResume": "{who} let someone back in",
-  "@serverActResume": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActResume": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActJoin": "{who} let someone in",
-  "@serverActJoin": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActJoin": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActCode": "{who} made a code",
-  "@serverActCode": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActCode": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActDevice": "{who} signed a device out",
-  "@serverActDevice": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActDevice": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActUpdate": "{who} updated the server",
-  "@serverActUpdate": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActUpdate": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActBackup": "{who} backed up the server",
-  "@serverActBackup": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActBackup": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActRestore": "{who} restored a backup",
-  "@serverActRestore": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActRestore": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActBackupKey": "{who} changed the backup key",
-  "@serverActBackupKey": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActBackupKey": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActExport": "{who} saved a copy of the whole server",
-  "@serverActExport": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActExport": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActSignin": "{who} changed Google or Microsoft sign-in",
-  "@serverActSignin": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActSignin": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActRequest": "{who} asked: {what}",
-  "@serverActRequest": {"description": "An activity line: a new admin asked for a big action.", "placeholders": {"who": {"type": "String"}, "what": {"type": "String"}}},
+  "@serverActRequest": {
+    "description": "An activity line: a new admin asked for a big action.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
   "serverActAgreed": "{who} agreed to a request",
-  "@serverActAgreed": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActAgreed": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActDeclined": "{who} declined a request",
-  "@serverActDeclined": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActDeclined": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActTrust": "{who} trusted an admin",
-  "@serverActTrust": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActTrust": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActSettings": "{who} changed a setting",
-  "@serverActSettings": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActSettings": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActSignedOutAll": "{who} signed everyone out",
-  "@serverActSignedOutAll": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActSignedOutAll": {
+    "description": "An activity line.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActOther": "{who} changed something on this server",
-  "@serverActOther": {"description": "An activity line for anything without its own words.", "placeholders": {"who": {"type": "String"}}},
+  "@serverActOther": {
+    "description": "An activity line for anything without its own words.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "serverActServer": "The server",
-  "@serverActServer": {"description": "Who, when nobody did it (the server itself)."},
+  "@serverActServer": {
+    "description": "Who, when nobody did it (the server itself)."
+  },
   "cfErrTaken": "This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it.",
-  "@cfErrTaken": {"description": "Error: the account already has a Worker with the name Openote uses, and it isn't an Openote server.", "placeholders": {"name": {"type": "String"}}},
+  "@cfErrTaken": {
+    "description": "Error: the account already has a Worker with the name Openote uses, and it isn't an Openote server.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cfErrNameBad": "Use letters, numbers and hyphens only. It can’t start or end with a hyphen.",
-  "@cfErrNameBad": {"description": "Error under the address name field: characters a Cloudflare name can't have."},
+  "@cfErrNameBad": {
+    "description": "Error under the address name field: characters a Cloudflare name can't have."
+  },
   "cfErrNameTaken": "This account already has something called “{name}”.",
-  "@cfErrNameTaken": {"description": "Error under the address name field: the name is already used in the account.", "placeholders": {"name": {"type": "String"}}},
+  "@cfErrNameTaken": {
+    "description": "Error under the address name field: the name is already used in the account.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cfServerTitle": "Servers on this account",
-  "@cfServerTitle": {"description": "Title: the Cloudflare account already has Openote servers; choose to update one or make a new one."},
+  "@cfServerTitle": {
+    "description": "Title: the Cloudflare account already has Openote servers; choose to update one or make a new one."
+  },
   "cfServerBody": "This Cloudflare account already has an Openote server. Make another, or update one of them.",
-  "@cfServerBody": {"description": "Body of the choice between making a new server and updating one on a Cloudflare account."},
+  "@cfServerBody": {
+    "description": "Body of the choice between making a new server and updating one on a Cloudflare account."
+  },
   "cfMakeNewServer": "Make a new server",
-  "@cfMakeNewServer": {"description": "Choice: make another server on the Cloudflare account."},
+  "@cfMakeNewServer": {
+    "description": "Choice: make another server on the Cloudflare account."
+  },
   "cfMakeNewHint": "Its own address, notebooks and people. The others aren’t changed.",
-  "@cfMakeNewHint": {"description": "One line under Make a new server."},
+  "@cfMakeNewHint": {
+    "description": "One line under Make a new server."
+  },
   "cfUpdateServer": "Update “{name}”",
-  "@cfUpdateServer": {"description": "Choice: update the Openote server with this name on the Cloudflare account.", "placeholders": {"name": {"type": "String"}}},
+  "@cfUpdateServer": {
+    "description": "Choice: update the Openote server with this name on the Cloudflare account.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cfAddressName": "Address name",
-  "@cfAddressName": {"description": "Field: the first part of the new server's web address (its Cloudflare Worker's name)."},
+  "@cfAddressName": {
+    "description": "Field: the first part of the new server's web address (its Cloudflare Worker's name)."
+  },
   "cfAddressIs": "Its address will be {address}",
-  "@cfAddressIs": {"description": "Under the address name field: the full web address that results.", "placeholders": {"address": {"type": "String"}}},
+  "@cfAddressIs": {
+    "description": "Under the address name field: the full web address that results.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
   "cfSameTokenNote": "This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.",
-  "@cfSameTokenNote": {"description": "Note when making a second server: the API token reaches every server on the account."},
+  "@cfSameTokenNote": {
+    "description": "Note when making a second server: the API token reaches every server on the account."
+  },
   "cfDifferentToken": "Use a different token",
-  "@cfDifferentToken": {"description": "Quiet button: go back and paste another API token for the new server."},
+  "@cfDifferentToken": {
+    "description": "Quiet button: go back and paste another API token for the new server."
+  },
   "serverMoveChoose": "Choose which server to put it on.",
-  "@serverMoveChoose": {"description": "Move to my server: shown above the list when this person has more than one Just me server."},
+  "@serverMoveChoose": {
+    "description": "Move to my server: shown above the list when this person has more than one Just me server."
+  },
   "cfForgetToken": "Forget the saved token",
-  "@cfForgetToken": {"description": "Quiet button under the API token field when one is saved on this device: forgets it."},
+  "@cfForgetToken": {
+    "description": "Quiet button under the API token field when one is saved on this device: forgets it."
+  },
   "navIconAndColour": "Icon and colour",
-  "@navIconAndColour": {"description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."},
+  "@navIconAndColour": {
+    "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."
+  },
   "settingsSidebarIcons": "Sidebar icons",
-  "@settingsSidebarIcons": {"description": "Settings switch: show icons beside the names in the sidebar."},
+  "@settingsSidebarIcons": {
+    "description": "Settings switch: show icons beside the names in the sidebar."
+  },
   "iconOwn": "Usual icon",
-  "@iconOwn": {"description": "Read aloud for the button that goes back to the icon the item had before one was picked."},
+  "@iconOwn": {
+    "description": "Read aloud for the button that goes back to the icon the item had before one was picked."
+  },
   "iconEmoji": "Emoji",
-  "@iconEmoji": {"description": "Read aloud for the plus button, and the hint in the field: use an emoji as the icon."},
+  "@iconEmoji": {
+    "description": "Read aloud for the plus button, and the hint in the field: use an emoji as the icon."
+  },
   "iconNoColour": "No colour",
-  "@iconNoColour": {"description": "Read aloud for the button that takes a page's colour off."},
+  "@iconNoColour": {
+    "description": "Read aloud for the button that takes a page's colour off."
+  },
   "iconBook": "Book",
-  "@iconBook": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconBook": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconSchool": "School",
-  "@iconSchool": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconSchool": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconScience": "Science",
-  "@iconScience": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconScience": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconBiology": "Biology",
-  "@iconBiology": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconBiology": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconMaths": "Maths",
-  "@iconMaths": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconMaths": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconFunction": "Sum",
-  "@iconFunction": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconFunction": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconCode": "Code",
-  "@iconCode": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconCode": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconGlobe": "Globe",
-  "@iconGlobe": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconGlobe": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconLaw": "Law",
-  "@iconLaw": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconLaw": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconArt": "Art",
-  "@iconArt": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconArt": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconMusic": "Music",
-  "@iconMusic": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconMusic": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconFilm": "Film",
-  "@iconFilm": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconFilm": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconSport": "Sport",
-  "@iconSport": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconSport": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconFood": "Food",
-  "@iconFood": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconFood": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconTravel": "Travel",
-  "@iconTravel": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconTravel": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconWork": "Work",
-  "@iconWork": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconWork": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconHome": "Home",
-  "@iconHome": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconHome": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconMoney": "Money",
-  "@iconMoney": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconMoney": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconHeart": "Heart",
-  "@iconHeart": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconHeart": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconNature": "Nature",
-  "@iconNature": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconNature": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconIdea": "Idea",
-  "@iconIdea": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconIdea": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "iconStar": "Star",
-  "@iconStar": {"description": "Read aloud for an icon in the icon panel."},
+  "@iconStar": {
+    "description": "Read aloud for an icon in the icon panel."
+  },
   "insertFlowchart": "Flowchart",
   "@insertFlowchart": {
     "description": "Insert button: puts down the first shape of a flowchart."
@@ -11442,5 +11808,142 @@
   "serverUnblockedJoin": "Joining unblocked",
   "@serverUnblockedJoin": {
     "description": "Toast after joining is unblocked."
+  },
+  "serverArchiveAutoTip": "If Google Drive, OneDrive or SharePoint syncs the folder, the copies are kept off this device too",
+  "@serverArchiveAutoTip": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverOffsiteHow": "Every copy is locked. To restore one, choose all its numbered pages when setting up a new server.",
+  "@serverOffsiteHow": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverOffsiteS3Hint": "Amazon S3, Cloudflare R2, Backblaze B2",
+  "@serverOffsiteS3Hint": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverOffsiteDavHint": "Nextcloud and others",
+  "@serverOffsiteDavHint": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverWhereDockerHint": "On a device you own. Free",
+  "@serverWhereDockerHint": {
+    "description": "Caption under the Docker choice in Set up a server. Docker is a program's name and stays as it is."
+  },
+  "dkTitle": "Docker",
+  "@dkTitle": {
+    "description": "Title of the step that waits for Docker. Docker is a program's name."
+  },
+  "dkMissing": "Docker runs the server. Install it and open it. This screen carries on by itself.",
+  "@dkMissing": {
+    "description": "Docker is not on this device: what to do. The screen watches for Docker and moves on by itself."
+  },
+  "dkLooking": "Looking for Docker.",
+  "@dkLooking": {
+    "description": "Shown while Openote looks for Docker on this device."
+  },
+  "dkStarting": "Openote is opening Docker. The first start can take a minute.",
+  "@dkStarting": {
+    "description": "Docker is installed but not running; Openote opens it."
+  },
+  "dkLookingLine": "Looking for Docker",
+  "@dkLookingLine": {
+    "description": "A line of the Docker step while it is still looking."
+  },
+  "dkFoundLine": "Docker found",
+  "@dkFoundLine": {
+    "description": "A line of the Docker step once Docker is found."
+  },
+  "dkRunningLine": "Docker running",
+  "@dkRunningLine": {
+    "description": "A line of the Docker step: waiting for it to run."
+  },
+  "dkGet": "Get Docker",
+  "@dkGet": {
+    "description": "Button: open Docker's download page."
+  },
+  "dkPickAddress": "Pick an address",
+  "@dkPickAddress": {
+    "description": "Step heading: choose the server's web address."
+  },
+  "dkAddressName": "Name",
+  "@dkAddressName": {
+    "description": "Field label: the first part of the server's web address, such as notes."
+  },
+  "dkAddressZone": "Web address",
+  "@dkAddressZone": {
+    "description": "Field label: which of the person's web addresses in Cloudflare the server goes under."
+  },
+  "dkNoZones": "This account has no web address yet. Add one to Cloudflare, then paste the token again.",
+  "@dkNoZones": {
+    "description": "The Cloudflare account has no web address (zone) to put the server under."
+  },
+  "dkKeyNote": "Used once. Not kept on this device.",
+  "@dkKeyNote": {
+    "description": "Small print under the Cloudflare key for a Docker server."
+  },
+  "dkStepDocker": "Docker running",
+  "@dkStepDocker": {
+    "description": "A step of setting up on Docker."
+  },
+  "dkStepDownload": "Server downloaded",
+  "@dkStepDownload": {
+    "description": "A step of setting up on Docker."
+  },
+  "dkStepServer": "Server started",
+  "@dkStepServer": {
+    "description": "A step of setting up on Docker."
+  },
+  "dkStepTunnel": "Address made",
+  "@dkStepTunnel": {
+    "description": "A step of setting up on Docker: the web address is made in Cloudflare."
+  },
+  "dkStepReady": "Tested from outside",
+  "@dkStepReady": {
+    "description": "A step of setting up on Docker: the server answers from outside this network."
+  },
+  "dkErrPull": "Docker couldn’t download the server. Check this device is online.",
+  "@dkErrPull": {
+    "description": "Error while setting up on Docker."
+  },
+  "dkErrTaken": "{name} is already used by something else. Nothing was changed.",
+  "@dkErrTaken": {
+    "description": "Error: a container or web address of this name is not Openote's own, so it is left alone.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dkErrNotReady": "The server didn’t answer from outside. Try again in a minute.",
+  "@dkErrNotReady": {
+    "description": "Error: the new server did not answer from outside in time."
+  },
+  "dkErrFiles": "Openote couldn’t save the server on this device.",
+  "@dkErrFiles": {
+    "description": "Error while setting up on Docker."
+  },
+  "dkErrOff": "Docker stopped. Open it and try again.",
+  "@dkErrOff": {
+    "description": "Error: Docker is no longer running."
+  },
+  "dkErrRun": "Docker couldn’t start the server.",
+  "@dkErrRun": {
+    "description": "Error while setting up on Docker."
+  },
+  "dkChangeAddress": "Change address",
+  "@dkChangeAddress": {
+    "description": "Button: go back and choose another web address."
+  },
+  "dkDeviceOn": "Others can only reach it while this device is on.",
+  "@dkDeviceOn": {
+    "description": "Warning on the ready screen of a server running on this device."
+  },
+  "dkErrNoRights": "That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.",
+  "@dkErrNoRights": {
+    "description": "Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address."
+  },
+  "serverFinishTitle": "Finish a server",
+  "@serverFinishTitle": {
+    "description": "Button on the Servers list and title of its dialog: finishes a server that is running and waiting for its setup code."
   }
 }
