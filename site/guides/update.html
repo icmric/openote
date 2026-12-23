@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Update your Openote server · Openote</title>
+<meta name="description" content="Keep your Openote server up to date with one button, on Cloudflare or Docker. See when the newest version came out. Your notebooks and people stay.">
+<link rel="canonical" href="https://openote.org/guides/update">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Update your Openote server">
+<meta property="og:description" content="Keep your Openote server up to date with one button, on Cloudflare or Docker. See when the newest version came out. Your notebooks and people stay.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://openote.org/guides/update">
+<meta property="og:image" content="https://openote.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Update your Openote server", "item": "https://openote.org/guides/update"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Update your Openote server", "description": "Keep your Openote server up to date with one button, on Cloudflare or Docker. See when the newest version came out. Your notebooks and people stay.", "inLanguage": "en-AU", "url": "https://openote.org/guides/update", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
+  <nav><a href="/guides/">Guides</a></nav>
+  <a class="btn" href="/#download">Download</a>
+</div></div>
+<main><div class="wrap">
+<p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
+<h1>Update your Openote server</h1>
+<p class="answer">A server on Cloudflare updates itself by default. You can also check and update it from Openote.</p>
+<ol class="steps">
+<li><b>Open the server’s updates</b><p>You need to be an admin of the server (on a <span class="ui">Just me</span> server, that’s you). Open <span class="ui">Settings</span>, then <span class="ui">Servers</span>, and choose <span class="ui">Updates</span>.</p></li>
+<li><b>See what’s new</b><p>The window says which version the server runs and whether a newer one is ready, and when it came out. Choose <span class="ui">Check for updates</span> to look now.</p></li>
+<li><b>Update</b><p>Choose <span class="ui">Update now</span>. The server makes a backup, then restarts on the new version. Notebooks pause for a moment and reconnect by themselves. If the new version doesn’t start, the server goes back to the old one by itself.</p></li>
+</ol>
+<h2>Updating by itself</h2>
+<p><span class="ui">Update the server automatically</span> is ticked when you set a server up. Turn it off in the same window if you’d rather choose when. Security fixes then wait for you too.</p>
+<h2>A Docker server</h2>
+<p>A server you run yourself with Docker can’t install its own update where it runs. Update it there instead: see <a href="/guides/docker">Run your own Openote server with Docker</a>.</p>
+<p>The same window has the <span class="ui">Backups</span> part: see <a href="/guides/back-up-restore-move">Back up, restore or move your server</a>.</p>
+<h2>If something goes wrong</h2>
+<dl class="fixes">
+<dt>The last update didn’t install, so the server stayed on its old version.</dt><dd>Nothing was lost. Choose <span class="ui">Update now</span> to try again.</dd>
+<dt>This server was set up before servers could update themselves.</dt><dd>Choose <span class="ui">Set up again</span>, or use <span class="ui">Set up a server</span> once more with the same Cloudflare account. Its notebooks and people stay.</dd>
+</dl>
+<div class="next"><h2>Next</h2><ul><li><a href="/guides/sync">Sync your notes between your devices</a></li><li><a href="/guides/cloudflare">Set up a free Openote server on Cloudflare</a></li></ul></div>
+</main>
+<footer><div class="wrap">
+  <a href="/">Openote</a>
+  <a href="/guides/">Guides</a>
+  <a href="https://github.com/icmric/openote">Source on GitHub</a>
+  <a href="https://github.com/icmric/openote/issues">Report a problem</a>
+  <a href="/privacy">Privacy</a>
+</div></footer>
+</body>
+</html>

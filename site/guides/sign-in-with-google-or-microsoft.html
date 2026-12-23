@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let people sign in with Google or Microsoft · Openote</title>
+<meta name="description" content="Let people sign in to your Openote server with their Google or Microsoft account instead of typing a code. Setup for schools, teams and personal servers.">
+<link rel="canonical" href="https://openote.org/guides/sign-in-with-google-or-microsoft">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Let people sign in with Google or Microsoft">
+<meta property="og:description" content="Let people sign in to your Openote server with their Google or Microsoft account instead of typing a code. Setup for schools, teams and personal servers.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://openote.org/guides/sign-in-with-google-or-microsoft">
+<meta property="og:image" content="https://openote.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Let people sign in with Google or Microsoft", "item": "https://openote.org/guides/sign-in-with-google-or-microsoft"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Let people sign in with Google or Microsoft", "description": "Let people sign in to your Openote server with their Google or Microsoft account instead of typing a code. Setup for schools, teams and personal servers.", "inLanguage": "en-AU", "url": "https://openote.org/guides/sign-in-with-google-or-microsoft", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+</head>
+<body>
+<div class="bar"><div class="wrap">
+  <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
+  <nav><a href="/guides/">Guides</a></nav>
+  <a class="btn" href="/#download">Download</a>
+</div></div>
+<main><div class="wrap">
+<p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
+<h1>Let people sign in with Google or Microsoft</h1>
+<p class="answer">Register your server with Google or Microsoft once, paste two values into Openote, and people can sign in on a new device with their account.</p>
+<p>You need to be an admin of the server. Each device still has its own key, and codes keep working. This only adds a second way in. You will register one address with Google or Microsoft: your server’s address with <code>/auth/callback</code> on the end. Openote shows it in the window, with a button to copy it.</p>
+<div class="before"><h2>Before you start</h2><ul>
+<li>Your server’s address, such as <code>https://notes.example.org</code>.</li>
+<li>For a school or business, the email domains that may sign in, such as <code>school.example</code>.</li>
+<li>If the address ever changes, register the new one.</li>
+</ul></div>
+
+<h2>Google</h2>
+<ol class="steps">
+<li><b>Open the Google Cloud console</b><p>Go to console.cloud.google.com and choose or make a project.</p></li>
+<li><b>Set up the consent screen</b><p>Under <i>APIs &amp; Services</i>, then <i>OAuth consent screen</i>, name it Openote. For a school or business on Google Workspace choose <i>Internal</i>, so only its own accounts can sign in. For one person’s own server choose <i>External</i>. It can stay in <i>Testing</i> with you added as a test user.</p></li>
+<li><b>Make a client</b><p>Under <i>Credentials</i>, choose <i>Create credentials</i>, then <i>OAuth client ID</i>. Choose <i>Web application</i>. Under <i>Authorised redirect URIs</i> add your server’s address followed by <code>/auth/callback</code>.</p></li>
+<li><b>Copy two values</b><p>Copy the <i>Client ID</i> and the <i>Client secret</i>.</p></li>
+</ol>
+
+<h2>Microsoft</h2>
+<ol class="steps">
+<li><b>Open Microsoft Entra</b><p>Go to entra.microsoft.com, then <i>Identity</i>, <i>App registrations</i>, <i>New registration</i>. Name it Openote.</p></li>
+<li><b>Choose who can sign in</b><p>For <i>Supported account types</i> choose <i>Accounts in this organizational directory only</i>.</p></li>
+<li><b>Add the redirect address</b><p>Choose the platform <i>Web</i> and type your server’s address followed by <code>/auth/callback</code>.</p></li>
+<li><b>Copy two ids</b><p>On the Overview page copy the <i>Application (client) ID</i> and the <i>Directory (tenant) ID</i>.</p></li>
+<li><b>Make a secret</b><p>Under <i>Certificates &amp; secrets</i>, choose <i>New client secret</i> and copy its <i>Value</i> straight away, not its ID. It expires after at most 24 months. When it does, make a new one and paste it in again.</p></li>
+</ol>
+
+<h2>In Openote</h2>
+<ol class="steps">
+<li><b>Open Account sign-in</b><p>Open <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">Account sign-in</span>. Only admins see the settings part.</p><img class="shot" src="/guides/img/sign-in-settings-light.webp" width="506" height="644" loading="lazy" decoding="async" alt="Sign in with Google or Microsoft, with Google chosen and the address to register"></li>
+<li><b>Paste the values</b><p>Choose Google or Microsoft, then paste the <span class="ui">Client ID</span> and the <span class="ui">Client secret</span>. For Microsoft, also type the directory in <span class="ui">Microsoft directory</span>. The secret is saved on your server and never shown again. Leave it empty later to keep it.</p></li>
+<li><b>Say who may sign in</b><p>In <span class="ui">Email domains that may sign in</span>, type the domains, separated by commas. Anyone with one of them can sign in and gets an account. On a <span class="ui">Just me</span> server, leave it empty so that only accounts you link can get in.</p></li>
+<li><b>Link your own account</b><p>Choose <span class="ui">Link my account</span> so you can sign in with it on your other devices. Then choose <span class="ui">Save</span>.</p></li>
+</ol>
+<p>Turn on <span class="ui">New people must sign in this way</span> only after you have signed in once yourself on another device. Then a code alone no longer lets a new person in. People already on the server, and codes made for one person, are not affected.</p>
+
+<h2>What people see</h2>
+<p>On a new device, choose <span class="ui">Join with a code</span>, then <span class="ui">Sign in with Google</span> or <span class="ui">Sign in with Microsoft</span>. Openote opens the browser. When they agree there, the server shows which device is asking and which account is signing it in. Only when they choose to let it in does the device join. The browser and Openote must be on the same device.</p>
+
+<h2>If something goes wrong</h2>
+<dl class="fixes">
+<dt>That account is not one this server accepts.</dt><dd>Add its email domain, or link the account first.</dd>
+<dt>This server does not know that account.</dt><dd>Ask an admin to let you in, or to add your domain.</dd>
+<dt>That account’s email address has not been verified.</dt><dd>Verify the email with Google, then try again.</dd>
+<dt>That account is already linked to someone else here.</dt><dd>Each account belongs to one person on a server. Unlink it from the other person first.</dd>
+<dt>Signing in took too long.</dt><dd>Try again. It waits ten minutes.</dd>
+<dt>Google or Microsoft did not answer properly.</dt><dd>Check the client ID, secret and redirect address, then try again.</dd>
+</dl>
+<div class="next"><h2>Next</h2><ul><li><a href="/guides/add-a-device">Use Openote on another device</a></li><li><a href="/guides/share">Share a notebook to view or edit</a></li></ul></div>
+</main>
+<footer><div class="wrap">
+  <a href="/">Openote</a>
+  <a href="/guides/">Guides</a>
+  <a href="https://github.com/icmric/openote">Source on GitHub</a>
+  <a href="https://github.com/icmric/openote/issues">Report a problem</a>
+  <a href="/privacy">Privacy</a>
+</div></footer>
+</body>
+</html>
