@@ -112,6 +112,7 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/n/:id/push', auth: 'session', handle: (a, req, _p, c) => a.pushHttp(req, c!) },
   { method: 'GET', path: '/api/v1/n/:id/seg/:seg', auth: 'session', handle: (a, _req, p) => a.segmentFile(p.seg!) },
   { method: 'POST', path: '/api/v1/n/:id/files/missing', auth: 'session', handle: (a, req, _p, c) => files.missing(a, req, c!) },
+  { method: 'POST', path: '/api/v1/n/:id/files/let-go', auth: 'session', handle: (a, req, _p, c) => files.letGo(a, req, c!) },
   { method: 'PUT', path: '/api/v1/n/:id/files/:file', auth: 'session', handle: (a, req, p, c) => files.putFile(a, req, c!, p.file!) },
   { method: 'GET', path: '/api/v1/n/:id/files/:file', auth: 'session', handle: (a, req, p) => files.download(a, req, p.file!) },
   { method: 'POST', path: '/api/v1/n/:id/files/:file/upload', auth: 'session', handle: (a, req, p, c) => files.startUpload(a, req, c!, p.file!) },
@@ -442,6 +443,7 @@ export class NotebookActor {
       sql.run(Q.batchInsert, pos, h.log, h.firstSeq, h.lastSeq, h.codec, h.keyId, null, body.length, digest, JSON.stringify(h.refs), now, body);
       sql.run(Q.logAdvance, h.lastSeq, body.length, h.log);
       for (const f of h.refs) sql.run(Q.fileRefInsert, f, h.log);
+      files.takeBack(this, h.refs);
       stored = pos;
       return { t: 'ack', ref, pos };
     });
@@ -501,6 +503,7 @@ export class NotebookActor {
     await seal.sealDue(this);
     await quota.reportDue(this);
     await files.pruneUploads(this);
+    await files.pruneLetGo(this);
   }
 
   /** `GET …/seg/<id>` (spec §8): a sealed segment, immutable. */

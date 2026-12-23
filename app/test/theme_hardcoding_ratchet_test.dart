@@ -44,10 +44,9 @@ const _baseline = <String, (int, int, int)>{
   'ui/app_shell.dart': (1, 0, 0),
   'ui/color_picker.dart': (0, 1, 5),
   'ui/command_bar.dart': (3, 1, 2),
-  'ui/phone_shell.dart': (1, 0, 0),
   'ui/shortcut_overlay.dart': (1, 0, 0),
   'ui/side_panel.dart': (1, 1, 0),
-  'ui/sidebar.dart': (6, 3, 0),
+  'ui/sidebar.dart': (4, 3, 0),
   'ui/study_panel.dart': (1, 0, 0),
   'ui/theme_gallery.dart': (3, 0, 0),
 };

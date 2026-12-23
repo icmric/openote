@@ -350,7 +350,7 @@ void _ensureSchema(CommonDatabase db) {
       parent_id TEXT REFERENCES nodes(id) ON DELETE CASCADE,
       title TEXT NOT NULL DEFAULT '',
       position TEXT NOT NULL,
-      color TEXT, level INTEGER NOT NULL DEFAULT 0,
+      color TEXT, icon TEXT, level INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
       deleted_at INTEGER);
     CREATE INDEX IF NOT EXISTS idx_nodes_parent ON nodes(parent_id, position);
@@ -433,6 +433,14 @@ void _ensureSchema(CommonDatabase db) {
       pins TEXT NOT NULL,
       PRIMARY KEY (device, seq));
   ''');
+  // `icon` came after the first notebooks did. Not a format bump: a build from
+  // before it names its columns in every statement, so it neither sees nor
+  // clears this one.
+  if (!db
+      .select('PRAGMA table_info(nodes);')
+      .any((r) => r['name'] == 'icon')) {
+    db.execute('ALTER TABLE nodes ADD COLUMN icon TEXT;');
+  }
   // `fts_pages` is likewise not created. It was created on every open and then
   // never written to or queried — sidebar search is a Dart `contains()` scan —
   // so its presence advertised a search index that held nothing. Notebook-wide

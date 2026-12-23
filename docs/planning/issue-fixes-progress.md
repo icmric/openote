@@ -356,3 +356,33 @@ Not sync. Commit `8cb6bc7` (already in v1.0.4): the bulk save of a page that is 
 # #109 `.one` import dedupe (done, owner decision 5 Dec)
 
 Boxes byte-for-byte identical and at the exact same position are one bug: the first is kept, the rest dropped (`drop_identical_boxes` in `onenote.rs`). The same content at a different position is kept. The old 20-character floor is gone because position now guards short labels. Boxes with no content are never compared. Not measured on the real notebook (the owner can no longer test from the laptop); covered by `identical_boxes_dedupe_only_at_the_same_position`, and `cargo test onenote` passes (70).
+
+# #117 sidebar wishlist: icons, colours, wider search, Manage (branch `claude/sidebar-icons-search`)
+
+**Built (owner approved the design 23 Dec).** Icon and colour for notebooks, sections and pages; a *Sidebar icons* switch; search over every shown notebook, including tags, equations, code and file names; *Manage* in the notebook menu. Style guide §7b-4.
+
+**Format.** `node.upsert` and the manifest gain an optional `icon`, and `nodes` a nullable `icon` column. Not a format bump: a notebook where nobody picks an icon writes exactly the bytes it did before. An older build ignores the key, and an op without it leaves the icon as it was, so a rename on an older build does not drop it.
+
+**Search.** The old one matched the page's stored JSON, so it could find words nobody wrote. The new one takes the words out first, off the main isolate, and keeps them per page until the page changes.
+
+**Not built.** Dividers, file links, the tray, and pages that are Word files (waits for the Word editing branch).
+
+**Fixed after.** A notebook's own colour and icon live in its manifest, which a server does not carry. On a server notebook they now also go in the log as `notebook.meta` (an op that already existed, two more keys). One picked before that is written once, by a device whose person manages the notebook.
+
+# One file too big for the server stopped the whole notebook (branch `claude/server-file-gaps`)
+
+**Cause.** Files go up before the changes that name them, and any refusal stopped sending altogether, so one file over the largest size (or over the room left) held back every word typed after it.
+
+**Fix.** The bridge holds just that file (`ServerNotebookState.held`, kept in `server.json`), sends the rest, and tries it again every half hour and at each start. The sync dot goes amber and its tooltip names the page. A notebook with such a file cannot be removed from the device or binned as "sent", because this is the only copy. Moving a notebook to a server still refuses as a whole, as before.
+
+**Tests.** `server_bridge_test` (two), `server_e2e_test` "set up, join" and "my other device" against a real server.
+
+# Old versions of an edited file filled a person's limit (branch `claude/server-old-file-versions`)
+
+**Owner decision (23 Dec).** Versions replaced over 30 days ago are deleted; the current file always stays (ADR-0007, last section).
+
+**Built: the server's half** (server 1.1.1, spec 15 §9.4). `POST …/files/let-go` moves a file's row to `file_let_go` (notebook migration 4), so it no longer counts. Any push whose `refs` list it takes it back, on every version of the app. The alarm removes its bytes 30 days later. No change to the op format.
+
+**Not built: the app's half**, with Word pages. No file can be edited in place yet, so nothing makes old versions today. It must: keep each version's hash and replaced time with the page; ask only after applying everything up to `pos`, and never for a hash another page or the recycle bin still uses; and make fewer versions (one when editing stops, not one per save).
+
+**Tests.** `core/test/let-go.test.ts`. With each guard removed in turn (unseen edits, whose file, taking back, sending again during removal), a test fails.

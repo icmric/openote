@@ -1,7 +1,7 @@
 # 20. A server's own updates
 
 How an Openote Server moves to a newer version in place, with nothing lost. Built 18 December 2026 on
-`v1.0.4`. The server's version was 1.0.0 at launch (owner, 19 Dec 2026), 1.1.0 since the code review work; it moves on its own, not
+`v1.0.4`. The server's version was 1.0.0 at launch (owner, 19 Dec 2026), 1.1.0 since the code review work, 1.1.1 since; it moves on its own, not
 with the app's version. Servers built before it (0.1.0, and 0.2.0 from `v1.0.4`) count as older. The owner's decisions: only an admin can update; updates are automatic by
 default, with a tick box at setup and a switch in the app to turn them off; nothing is installed that
 Openote did not sign; content must never be lost.
@@ -74,7 +74,7 @@ build of the 1.0.0 line kept its number while its code moved on, and updates cou
 `tools/fingerprint.mjs` hashes the server's source; `release-fingerprints.json` keeps the hash of each
 released version (record one with `node tools/fingerprint.mjs --record` when it goes out); a core test
 fails if a released version's code differs, and `release-manifest.mjs` refuses to build a release whose
-version is not recorded. The server was 1.1.0 from the code review work.
+version is not recorded. The server was 1.1.0 from the code review work, and 1.1.1 from letting go of replaced file versions.
 
 **Proof that an update keeps everything (22 Dec 2026).** `tools/upgrade-check.sh node|cloudflare [ref]`
 builds the server from the 1.0.0 launch commit, fills it in (a person with two devices, a second person

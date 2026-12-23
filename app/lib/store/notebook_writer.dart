@@ -36,7 +36,7 @@ class NotebookWriter {
 
   List<TreeNode> loadNodes() {
     final rows = db.select(
-        'SELECT id,kind,parent_id,title,position,color,level,created_at,updated_at '
+        'SELECT id,kind,parent_id,title,position,color,icon,level,created_at,updated_at '
         'FROM nodes WHERE deleted_at IS NULL ORDER BY position');
     return [
       for (final r in rows)
@@ -51,6 +51,7 @@ class NotebookWriter {
           title: r['title'] as String,
           position: r['position'] as String,
           color: r['color'] as String?,
+          icon: r['icon'] as String?,
           level: r['level'] as int,
           createdAt: r['created_at'] as int,
         )..updatedAt = r['updated_at'] as int
@@ -60,10 +61,10 @@ class NotebookWriter {
   TreeNode upsertNode(TreeNode n) {
     n.updatedAt = nowMs();
     db.execute(
-      'INSERT INTO nodes(id,kind,parent_id,title,position,color,level,created_at,updated_at) '
-      'VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET '
+      'INSERT INTO nodes(id,kind,parent_id,title,position,color,icon,level,created_at,updated_at) '
+      'VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET '
       'parent_id=excluded.parent_id,title=excluded.title,position=excluded.position,'
-      'color=excluded.color,level=excluded.level,updated_at=excluded.updated_at',
+      'color=excluded.color,icon=excluded.icon,level=excluded.level,updated_at=excluded.updated_at',
       [
         n.id,
         switch (n.kind) {
@@ -75,6 +76,7 @@ class NotebookWriter {
         n.title,
         n.position,
         n.color,
+        n.icon,
         n.level,
         n.createdAt,
         n.updatedAt,

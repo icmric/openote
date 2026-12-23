@@ -996,10 +996,6 @@
   "@navRecentTip": {
     "description": "Tooltip on the Recent button in the collapsed navigator."
   },
-  "navInPageContent": "Inside pages",
-  "@navInPageContent": {
-    "description": "Heading over search results found in the words ON pages, as opposed to in page titles."
-  },
   "navLinkCopied": "Link copied.",
   "@navLinkCopied": {
     "description": "Confirmation after copying a link to a page."
@@ -5158,10 +5154,6 @@
   "navNotebooksHeader": "Notebooks",
   "@navNotebooksHeader": {
     "description": "Heading over the tree of notebooks and their sections in the navigator."
-  },
-  "navNotebookDetails": "Sync and storage",
-  "@navNotebookDetails": {
-    "description": "Item in a notebook's menu in the navigator: opens that notebook in the notebook manager."
   },
   "navFoldNotebook": "Collapse {name}",
   "@navFoldNotebook": {
@@ -9376,6 +9368,15 @@
   "@serverWhyFull": {
     "description": "Reason: a storage limit on the server is reached."
   },
+  "serverFileHeld": "A file on “{page}” is too big for the space on the server. It stays on this device, and everything else syncs.",
+  "@serverFileHeld": {
+    "description": "Sync dot tooltip: one file is too big for the server (or for the room left there), so it is only on this device; everything else syncs. {page} is the page it is on.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
   "serverWhyNoAccess": "You no longer have access to this notebook. What is on this device stays here.",
   "@serverWhyNoAccess": {
     "description": "Reason: access to the notebook was taken away."
@@ -11242,5 +11243,59 @@
   "serverMoveChoose": "Choose which server to put it on.",
   "@serverMoveChoose": {"description": "Move to my server: shown above the list when this person has more than one Just me server."},
   "cfForgetToken": "Forget the saved token",
-  "@cfForgetToken": {"description": "Quiet button under the API token field when one is saved on this device: forgets it."}
+  "@cfForgetToken": {"description": "Quiet button under the API token field when one is saved on this device: forgets it."},
+  "navIconAndColour": "Icon and colour",
+  "@navIconAndColour": {"description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."},
+  "settingsSidebarIcons": "Sidebar icons",
+  "@settingsSidebarIcons": {"description": "Settings switch: show icons beside the names in the sidebar."},
+  "iconOwn": "Usual icon",
+  "@iconOwn": {"description": "Read aloud for the button that goes back to the icon the item had before one was picked."},
+  "iconEmoji": "Emoji",
+  "@iconEmoji": {"description": "Read aloud for the plus button, and the hint in the field: use an emoji as the icon."},
+  "iconNoColour": "No colour",
+  "@iconNoColour": {"description": "Read aloud for the button that takes a page's colour off."},
+  "iconBook": "Book",
+  "@iconBook": {"description": "Read aloud for an icon in the icon panel."},
+  "iconSchool": "School",
+  "@iconSchool": {"description": "Read aloud for an icon in the icon panel."},
+  "iconScience": "Science",
+  "@iconScience": {"description": "Read aloud for an icon in the icon panel."},
+  "iconBiology": "Biology",
+  "@iconBiology": {"description": "Read aloud for an icon in the icon panel."},
+  "iconMaths": "Maths",
+  "@iconMaths": {"description": "Read aloud for an icon in the icon panel."},
+  "iconFunction": "Sum",
+  "@iconFunction": {"description": "Read aloud for an icon in the icon panel."},
+  "iconCode": "Code",
+  "@iconCode": {"description": "Read aloud for an icon in the icon panel."},
+  "iconGlobe": "Globe",
+  "@iconGlobe": {"description": "Read aloud for an icon in the icon panel."},
+  "iconLaw": "Law",
+  "@iconLaw": {"description": "Read aloud for an icon in the icon panel."},
+  "iconArt": "Art",
+  "@iconArt": {"description": "Read aloud for an icon in the icon panel."},
+  "iconMusic": "Music",
+  "@iconMusic": {"description": "Read aloud for an icon in the icon panel."},
+  "iconFilm": "Film",
+  "@iconFilm": {"description": "Read aloud for an icon in the icon panel."},
+  "iconSport": "Sport",
+  "@iconSport": {"description": "Read aloud for an icon in the icon panel."},
+  "iconFood": "Food",
+  "@iconFood": {"description": "Read aloud for an icon in the icon panel."},
+  "iconTravel": "Travel",
+  "@iconTravel": {"description": "Read aloud for an icon in the icon panel."},
+  "iconWork": "Work",
+  "@iconWork": {"description": "Read aloud for an icon in the icon panel."},
+  "iconHome": "Home",
+  "@iconHome": {"description": "Read aloud for an icon in the icon panel."},
+  "iconMoney": "Money",
+  "@iconMoney": {"description": "Read aloud for an icon in the icon panel."},
+  "iconHeart": "Heart",
+  "@iconHeart": {"description": "Read aloud for an icon in the icon panel."},
+  "iconNature": "Nature",
+  "@iconNature": {"description": "Read aloud for an icon in the icon panel."},
+  "iconIdea": "Idea",
+  "@iconIdea": {"description": "Read aloud for an icon in the icon panel."},
+  "iconStar": "Star",
+  "@iconStar": {"description": "Read aloud for an icon in the icon panel."}
 }

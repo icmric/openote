@@ -742,9 +742,6 @@ class LEs extends L {
   String get navRecentTip => 'Páginas recientes y favoritas';
 
   @override
-  String get navInPageContent => 'Dentro de las páginas';
-
-  @override
   String get navLinkCopied => 'Enlace copiado.';
 
   @override
@@ -3818,9 +3815,6 @@ class LEs extends L {
 
   @override
   String get navNotebooksHeader => 'Cuadernos';
-
-  @override
-  String get navNotebookDetails => 'Sincronización y almacenamiento';
 
   @override
   String navFoldNotebook(String name) {
@@ -7210,6 +7204,11 @@ class LEs extends L {
       'Se alcanzó el límite de almacenamiento del servidor. Los cambios se guardan aquí.';
 
   @override
+  String serverFileHeld(String page) {
+    return 'Un archivo de «$page» es demasiado grande para el espacio del servidor. Se queda en este dispositivo y todo lo demás se sincroniza.';
+  }
+
+  @override
   String get serverWhyNoAccess =>
       'Ya no tienes acceso a este cuaderno. Lo que hay en este dispositivo se queda aquí.';
 
@@ -8769,4 +8768,85 @@ class LEs extends L {
 
   @override
   String get cfForgetToken => 'Olvidar el token guardado';
+
+  @override
+  String get navIconAndColour => 'Icono y color';
+
+  @override
+  String get settingsSidebarIcons => 'Iconos de la barra lateral';
+
+  @override
+  String get iconOwn => 'Icono habitual';
+
+  @override
+  String get iconEmoji => 'Emoji';
+
+  @override
+  String get iconNoColour => 'Sin color';
+
+  @override
+  String get iconBook => 'Libro';
+
+  @override
+  String get iconSchool => 'Escuela';
+
+  @override
+  String get iconScience => 'Ciencia';
+
+  @override
+  String get iconBiology => 'Biología';
+
+  @override
+  String get iconMaths => 'Matemáticas';
+
+  @override
+  String get iconFunction => 'Suma';
+
+  @override
+  String get iconCode => 'Código';
+
+  @override
+  String get iconGlobe => 'Globo';
+
+  @override
+  String get iconLaw => 'Derecho';
+
+  @override
+  String get iconArt => 'Arte';
+
+  @override
+  String get iconMusic => 'Música';
+
+  @override
+  String get iconFilm => 'Cine';
+
+  @override
+  String get iconSport => 'Deporte';
+
+  @override
+  String get iconFood => 'Comida';
+
+  @override
+  String get iconTravel => 'Viajes';
+
+  @override
+  String get iconWork => 'Trabajo';
+
+  @override
+  String get iconHome => 'Casa';
+
+  @override
+  String get iconMoney => 'Dinero';
+
+  @override
+  String get iconHeart => 'Corazón';
+
+  @override
+  String get iconNature => 'Naturaleza';
+
+  @override
+  String get iconIdea => 'Idea';
+
+  @override
+  String get iconStar => 'Estrella';
 }

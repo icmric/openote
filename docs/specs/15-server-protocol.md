@@ -403,7 +403,8 @@ Header:
 
 - `ref` is the client's own number for matching the answer, unique per connection.
 - `log` MUST be the sending device's own id, except during an import (§11).
-- `refs` lists file ids the ops in this batch refer to and this log has not referred to before.
+- `refs` lists the file ids the ops in this batch refer to. A file let go (§9.4) is taken back by a batch
+  that lists it, so a client MUST list every one, also those its log referred to before.
 - A server MUST store the batch and only then send `ack`. It MUST then relay it.
 
 **Rules a server MUST apply to a non-import push:**
@@ -482,6 +483,7 @@ before any frame sent after the `segment` message. A server MUST NOT seal the ne
 | `GET …/upload/<upload>` → `{"parts": [1, 2, 4]}` | write | What has arrived |
 | `POST …/upload/<upload>/done` | write | Finish |
 | `GET /api/v1/n/<id>/files/<file id>` with optional `Range` | read | Download |
+| `POST /api/v1/n/<id>/files/let-go` `{"ids": [...], "epoch": "…", "pos": n}` → `{"letGo": [...]}` | write | Replaced versions of a file, no longer needed (§9.4) |
 
 A server MUST check a blob's SHA-256 against its id while blobs are not encrypted, and refuse a
 mismatch (`digest_mismatch`). Uploading an id that exists is not an error and changes nothing.
@@ -496,6 +498,25 @@ origin.
 
 Before an upload starts, a server MUST refuse `file_too_large` (over the organisation's largest file)
 or `over_limit` (the person's storage would pass their limit), each with `limit` and `used` in bytes.
+
+### 9.4 Letting go of replaced files
+
+A file that is edited in place (a Word page) leaves its old version behind on every save. A client asks
+the server to let go of versions replaced more than 30 days ago. It MUST first have applied everything up
+to `pos` in history `epoch`, and MUST NOT name a file that anything in the notebook still uses: a page, the
+recycle bin, or an edit it has not sent yet.
+
+The server lets go of an id only if it was stored at least 30 days ago, the caller uploaded it or has
+`manage`, `epoch` is the notebook's own, and no batch after `pos` lists it in `refs`. The rest are left
+alone, without an error; `letGo` names those that were let go.
+
+- It stops counting toward the person's limit at once.
+- Its bytes stay for 30 days more, longer than a server can go back in time, and it can still be downloaded.
+- A batch that lists it in `refs` in that time takes it back, whatever the limit is. `missing` does not name it,
+  except on its last day, so that it is sent again before it could go.
+- After that its bytes are removed for good and `missing` names it like any file the server never had.
+
+An older server answers `not_found`, and the client carries on without it.
 
 ## 10. Presence
 
