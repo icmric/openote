@@ -331,7 +331,19 @@ enum BlockType {
   // An equation with a value plugged into it, and the result — the graph's
   // sibling for a single point rather than a curve. Same `rawType` safety.
   substitute,
+  // A flowchart's shape, and an arrow between two of them (model/flowchart.dart).
+  // Same `rawType` safety.
+  shape,
+  connector,
   unknown
+}
+
+/// Is this a piece of a flowchart?
+extension FlowBlockType on BlockType {
+  bool get isFlow => this == BlockType.shape || this == BlockType.connector;
+
+  /// Is its writing the ordinary text editor's, kept in `content['text']`?
+  bool get holdsText => this == BlockType.text || isFlow;
 }
 
 BlockType blockTypeFrom(String s) =>

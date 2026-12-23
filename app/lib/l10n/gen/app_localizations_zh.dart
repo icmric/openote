@@ -6888,9 +6888,6 @@ class LZh extends L {
   String get serverMoveFailed => '笔记本没有移动，此设备上没有任何更改。';
 
   @override
-  String get serverErrNotWhole => '此设备上的笔记本历史有缺口，因此无法移动。';
-
-  @override
   String get shareButton => '共享';
 
   @override
@@ -8385,4 +8382,97 @@ class LZh extends L {
 
   @override
   String get iconStar => '星';
+
+  @override
+  String get insertFlowchart => '流程图';
+
+  @override
+  String get flowShape => '形状';
+
+  @override
+  String get flowStart => '开始或结束';
+
+  @override
+  String get flowStep => '步骤';
+
+  @override
+  String get flowDecision => '判断';
+
+  @override
+  String get flowInput => '输入或输出';
+
+  @override
+  String get flowDocument => '文档';
+
+  @override
+  String get flowData => '存储的数据';
+
+  @override
+  String get flowSub => '另一个流程图';
+
+  @override
+  String get flowJump => '跳转';
+
+  @override
+  String get flowRoute => '路径';
+
+  @override
+  String get flowRouteElbow => '折线';
+
+  @override
+  String get flowRouteStraight => '直线';
+
+  @override
+  String get flowRouteCurve => '曲线';
+
+  @override
+  String get flowHeads => '箭头';
+
+  @override
+  String get flowHeadsEnd => '末端';
+
+  @override
+  String get flowHeadsBoth => '两端';
+
+  @override
+  String get flowHeadsNone => '无箭头';
+
+  @override
+  String get flowLine => '线条';
+
+  @override
+  String get flowLineSolid => '实线';
+
+  @override
+  String get flowLineDashed => '虚线';
+
+  @override
+  String get flowColourNone => '无颜色';
+
+  @override
+  String flowAdd(String keys) {
+    return '下一个形状（$keys）';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape：$text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return '从 $from 到 $to 的箭头';
+  }
+
+  @override
+  String get a11yFlowNothing => '空';
+
+  @override
+  String get kmFlowNext => '朝该方向添加下一个形状';
+
+  @override
+  String get flowYes => '是';
+
+  @override
+  String get flowNo => '否';
 }

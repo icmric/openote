@@ -9,6 +9,8 @@ import '../canvas/portal_view.dart';
 import '../media/pdf_pages.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../state/flowchart_ops.dart';
+import 'flow_choices.dart';
 import '../theme/tokens.dart';
 import 'color_picker.dart';
 import 'insert_catalog.dart';
@@ -278,6 +280,10 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
     position: RelativeRect.fromLTRB(
         globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
     items: [
+      if (b.type.isFlow && app.flowSelection.isNotEmpty) ...[
+        FlowMenuEntry(flowChoices(context, app, app.flowSelection)),
+        const PopupMenuDivider(),
+      ],
       // **No "Edit".** The owner: *"Please remove the edit button in the
       // right click menu as thats accesable by left clicking the boxes."*
       // Quite so — a left click has opened a box for editing since the
@@ -310,7 +316,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // The box itself gets attributes, starting with a fill. The picker
       // returns RRGGBBAA, so transparency comes with it — a translucent
       // highlight over a diagram is half of why anyone tints a box.
-      _item('bg', Icons.format_color_fill, l.menuBackgroundColour),
+      if (!b.type.isFlow)
+        _item('bg', Icons.format_color_fill, l.menuBackgroundColour),
       if (b.content['bg'] != null)
         _item('bg-clear', Icons.format_color_reset_outlined,
             l.menuRemoveBackground),

@@ -7289,10 +7289,6 @@ class LFr extends L {
       'Le bloc-notes n’a pas été déplacé, et rien n’a changé sur cet appareil.';
 
   @override
-  String get serverErrNotWhole =>
-      'L’historique du bloc-notes sur cet appareil a un trou, il ne peut donc pas être déplacé.';
-
-  @override
   String get shareButton => 'Partager';
 
   @override
@@ -8888,4 +8884,97 @@ class LFr extends L {
 
   @override
   String get iconStar => 'Étoile';
+
+  @override
+  String get insertFlowchart => 'Organigramme';
+
+  @override
+  String get flowShape => 'Forme';
+
+  @override
+  String get flowStart => 'Début ou fin';
+
+  @override
+  String get flowStep => 'Étape';
+
+  @override
+  String get flowDecision => 'Décision';
+
+  @override
+  String get flowInput => 'Entrée ou sortie';
+
+  @override
+  String get flowDocument => 'Document';
+
+  @override
+  String get flowData => 'Données enregistrées';
+
+  @override
+  String get flowSub => 'Autre organigramme';
+
+  @override
+  String get flowJump => 'Renvoi';
+
+  @override
+  String get flowRoute => 'Tracé';
+
+  @override
+  String get flowRouteElbow => 'À angles droits';
+
+  @override
+  String get flowRouteStraight => 'Droit';
+
+  @override
+  String get flowRouteCurve => 'Courbe';
+
+  @override
+  String get flowHeads => 'Pointes de flèche';
+
+  @override
+  String get flowHeadsEnd => 'À la fin';
+
+  @override
+  String get flowHeadsBoth => 'Aux deux bouts';
+
+  @override
+  String get flowHeadsNone => 'Sans pointe';
+
+  @override
+  String get flowLine => 'Trait';
+
+  @override
+  String get flowLineSolid => 'Plein';
+
+  @override
+  String get flowLineDashed => 'Tirets';
+
+  @override
+  String get flowColourNone => 'Aucune couleur';
+
+  @override
+  String flowAdd(String keys) {
+    return 'Forme suivante ($keys)';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape : $text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return 'Flèche de $from à $to';
+  }
+
+  @override
+  String get a11yFlowNothing => 'rien';
+
+  @override
+  String get kmFlowNext => 'Ajouter la forme suivante de ce côté';
+
+  @override
+  String get flowYes => 'Oui';
+
+  @override
+  String get flowNo => 'Non';
 }

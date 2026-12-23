@@ -226,7 +226,7 @@ class NotebookWriter {
       // Maintain the refs index (links & embeds) for backlinks (TEXT-8).
       db.execute('DELETE FROM refs WHERE src_page_id=?', [pageId]);
       for (final b in blocks) {
-        if (b.type == BlockType.text) {
+        if (b.type.holdsText) {
           final txt = b.content['text'] as String? ?? '';
           var idx = 0;
           for (final m in _linkRe.allMatches(txt)) {

@@ -74,7 +74,7 @@ const _baseline = <String, int>{
   'editor/live_markdown_controller.dart': 1,
   'export/open_export.dart': 1,
   'model/card_upgrade.dart': 1,
-  'model/history.dart': 13,
+  'model/history.dart': 11,
   'model/inline_atom.dart': 1,
   'model/models.dart': 3,
   'onenote/unfinished_import.dart': 1,
