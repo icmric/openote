@@ -214,7 +214,7 @@ export async function importNotebook(env: ActorEnv, records: unknown): Promise<v
       const off = Number(rec.off);
       const total = Number(rec.total);
       const bytes = fromB64url(rec.b as string);
-      if (!bytes || !Number.isSafeInteger(off) || !Number.isSafeInteger(total) || off < 0 || off + bytes.length > total) fail('bad_request', 'This archive is damaged.');
+      if (!bytes || !Number.isSafeInteger(off) || !Number.isSafeInteger(total) || off < 0 || total > MAX_BLOB || off + bytes.length > total) fail('bad_request', 'This archive is damaged.');
       if (off === 0 && bytes!.length === total) {
         await env.blobs.put(key, bytes!, total);
       } else if (off + bytes!.length < total) {

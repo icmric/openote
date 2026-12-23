@@ -402,6 +402,9 @@ export class NotebookActor {
     const h = header as unknown as { log: string; firstSeq: number; lastSeq: number; size: number; codec: string; digest: string; refs: string[]; keyId: string | null; nonce: string | null; import?: boolean };
     if (h.size !== body.length) return nack('bad_request');
     if (h.codec === 'jsonl+deflate+xchacha20poly1305') return nack('bad_request'); // reserved (spec §7.1)
+    // A plain batch is lines of JSON: refuse anything else, so one bad batch cannot sit in the log and
+    // trip every device that catches up.
+    if (h.codec === 'jsonl' && h.keyId === null && !plainBatch(body)) return nack('bad_request');
     const meta0 = this.meta()!;
     const importing = h.import === true;
     if (importing && !(meta0.importing && meta0.import_device === c.device)) return nack('forbidden');
@@ -584,4 +587,25 @@ function concatAll(parts: Uint8Array[]): Uint8Array {
     at += p.length;
   }
   return out;
+}
+
+/** True when the bytes are UTF-8 text of one or more lines, each a JSON value. */
+function plainBatch(body: Uint8Array): boolean {
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(body);
+  } catch {
+    return false;
+  }
+  const lines = text.split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  if (lines.length === 0) return false;
+  for (const l of lines) {
+    try {
+      JSON.parse(l);
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
