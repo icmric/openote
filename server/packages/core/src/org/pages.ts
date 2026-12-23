@@ -315,15 +315,18 @@ export function signinResult(a: OrgActor, req: Request, ok: boolean, back?: stri
  * (or which account is being linked). A link sent to someone, that has them agree at Google or Microsoft
  * for a device they do not know, is stopped here by the person reading it and choosing Cancel.
  */
-export function signinConfirm(a: OrgActor, req: Request, p: { state: string; purpose: 'in' | 'link'; device: string; email: string; name: string }): Response {
+export function signinConfirm(a: OrgActor, req: Request, p: { state: string; purpose: 'in' | 'link'; device: string; email: string; name: string; at?: number; label?: string | null }): Response {
   const { w, lang } = wordsOf(a, req);
   const org = a.org().name || 'Openote';
   const ask = p.purpose === 'in' ? w.signinConfirmIn.replace('{device}', p.device).replace('{email}', p.email) : w.signinConfirmLink.replace('{email}', p.email).replace('{name}', p.name);
+  // What the server knows (the kind of device, when it asked) comes first. The name a device gives itself is
+  // anything it likes, so it is shown after, marked as the device's own, never as the one asking.
+  const facts = [p.at !== undefined ? w.signinAskedAt.replace('{time}', new Date(p.at).toISOString().slice(11, 16)) : '', p.label ? w.signinLabelNote.replace('{label}', p.label) : ''].filter(Boolean).join(' ');
   return page(
     lang,
     org,
     org,
-    `<h1>${esc(p.purpose === 'in' ? w.signinConfirmTitle : w.signinConfirmLinkTitle)}</h1><p class="lead">${esc(ask)}</p><p class="hint">${esc(w.signinConfirmHint)}</p>
+    `<h1>${esc(p.purpose === 'in' ? w.signinConfirmTitle : w.signinConfirmLinkTitle)}</h1><p class="lead">${esc(ask)}</p>${p.purpose === 'in' && facts ? `<p class="hint">${esc(facts)}</p>` : ''}<p class="hint">${esc(w.signinConfirmHint)}</p>
 <form method="post" action="/auth/confirm"><input type="hidden" name="state" value="${esc(p.state)}"><div class="stack"><button type="submit" name="choice" value="allow">${esc(w.signinAllow)}</button><button type="submit" name="choice" value="cancel" class="outlined">${esc(w.signinCancel)}</button></div></form>`,
     200,
     true,
