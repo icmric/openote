@@ -552,6 +552,27 @@ removing the server, ending all sessions.
 **Two admins.** Moving or removing the server, where the organisation has two or more admins, makes a
 pending action another admin must approve (`POST /api/v1/org/pending/<id>/approve`) within 24 hours.
 
+**New admins (docs/server/23).** An admin made within the last 7 days, and not trusted by an
+established admin, is never blocked: a big action (`notebook.delete` of someone else's notebook,
+`space.archive`, `backup.restore`, `backup.key`, `server.export`, `server.update`,
+`server.updates-settings`, `signin.config`, `signin.off`, `limits`) answers `202 {"request": "<id>",
+"state": "open"}` and waits for an established admin. `GET /api/v1/org/approvals` lists what waits
+(`items[]`: `id`, `by`, `person`, `label` (the code above), `target`, `created`, `mine`, `state`;
+`canApprove`), `POST /api/v1/org/approvals/<id>/approve` (`{"trust": true}` also ends the asking for
+that person) and `…/decline` (the asker's own decline withdraws it) decide it, and `POST
+/api/v1/org/people/<id>/trust` ends the asking early. A person row carries `askUntil` (a time, or
+null). Requests expire after 3 days, and at most 20 are open. Removing or suspending a new admin
+needs one established admin and no second agreement.
+
+**The admin log.** `GET /api/v1/org/audit` lists entries newest first (id, at, actor, action,
+target, detail). `GET /api/v1/org/audit/chain?after=<n>&limit=<k>` (admins) lists them oldest first
+with `prev` and `hash`, and the head `{n, hash, at, key, signature}`. The hash of an entry is the
+SHA-256 (hex) of `prev`, `id`, `at`, `actor` (empty if none), `device` (empty if none), `action`,
+`target` and `detail` (the stored JSON text), one to a line; the first `prev` is 64 zeros. The head
+signature is the organisation key's Ed25519 signature over `openote-audit-v1\n<n>\n<hash>\n<at>`.
+Entries are never deleted or changed, a restore never rolls the log back (it is carried across it),
+and backups hold it.
+
 ## 13. Errors
 
 Every error answer is `{"error": "<code>", "message": "<English, for logs only>", ...}`. A client MUST
