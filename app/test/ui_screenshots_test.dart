@@ -1534,7 +1534,11 @@ void main() {
           builder: (_) => ServerMailDialog(
               (m, p, {body}) async => {'configured': false})));
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField).first, 'office@gmail.com');
+      await t.enterText(
+          find.descendant(
+              of: find.byType(ServerMailDialog),
+              matching: find.byType(TextField)).first,
+          'office@gmail.com');
     },
     'server-mail-other': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
