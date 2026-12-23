@@ -505,7 +505,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   }
 
   String _dkText(L l, Object e) {
-    if (e is CloudflareProblem) return _cfText(l, e);
+    if (e is CloudflareProblem) {
+      return e.code == 'no_rights' ? l.dkErrNoRights : _cfText(l, e);
+    }
     return switch ((e as DockerProblem).code) {
       'pull' => l.dkErrPull,
       'taken' => l.dkErrTaken(e.detail),
@@ -552,6 +554,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final cf = _cf!;
     try {
       final z = await cf.api.zones(cf.account!.id);
+      if (z.isNotEmpty) {
+        await cf.api.checkTunnelRights(cf.account!.id, z.first.id);
+      }
       if (mounted) {
         setState(() {
           _dkZones = z;
@@ -613,7 +618,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       if (e is DockerProblem || e is CloudflareProblem) {
         setState(() {
           _dkFailed = dk.running ?? DockerStep.ready;
-          _dkFailCode = e is DockerProblem ? e.code : '';
+          _dkFailCode =
+              e is DockerProblem ? e.code : (e as CloudflareProblem).code;
           _error = _dkText(l, e);
         });
       } else if (e is ServerProblem) {
@@ -1178,16 +1184,23 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                 onPressed: () => Navigator.pop(context),
                 child: Text(l.commonCancel)),
             FilledButton(
-                onPressed: _dkFailCode == 'taken'
+                onPressed: _dkFailCode == 'taken' || _dkFailCode == 'no_rights'
                     ? () => setState(() {
                           _dk = null;
                           _dkFailed = null;
                           _error = null;
+                          if (_dkFailCode == 'no_rights') {
+                            _key.clear();
+                            _cf = null;
+                          }
                           _step = _Step.dkKey;
                         })
                     : _runDocker,
-                child: Text(
-                    _dkFailCode == 'taken' ? l.dkChangeAddress : l.cfTryAgain)),
+                child: Text(_dkFailCode == 'taken'
+                    ? l.dkChangeAddress
+                    : _dkFailCode == 'no_rights'
+                        ? l.cfDifferentToken
+                        : l.cfTryAgain)),
           ],
         ];
       case _Step.code:

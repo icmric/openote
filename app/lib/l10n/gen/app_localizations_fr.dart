@@ -8924,7 +8924,7 @@ class LFr extends L {
 
   @override
   String get dkNoZones =>
-      'Ce compte n’a pas encore d’adresse web. Ajoutez-en une dans Cloudflare (gratuit), puis collez de nouveau la clé.';
+      'Ce compte n’a pas encore d’adresse web. Ajoutez-en une dans Cloudflare (gratuit), puis collez de nouveau le jeton.';
 
   @override
   String get dkKeyNote => 'Utilisée une fois. Non conservée sur cet appareil.';
@@ -8973,4 +8973,8 @@ class LFr extends L {
   @override
   String get dkDeviceOn =>
       'Les autres ne peuvent l’atteindre que lorsque cet appareil est allumé.';
+
+  @override
+  String get dkErrNoRights =>
+      'Ce jeton ne peut pas créer l’adresse. Créez-en un nouveau avec Ouvrir Cloudflare, qui coche ce qu’il faut.';
 }

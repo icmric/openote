@@ -11318,7 +11318,7 @@
   "@dkAddressName": {"description": "Field label: the first part of the server's web address, such as notes."},
   "dkAddressZone": "Web address",
   "@dkAddressZone": {"description": "Field label: which of the person's web addresses in Cloudflare the server goes under."},
-  "dkNoZones": "This account has no web address yet. Add one in Cloudflare (free), then paste the key again.",
+  "dkNoZones": "This account has no web address yet. Add one in Cloudflare (free), then paste the token again.",
   "@dkNoZones": {"description": "The Cloudflare account has no web address (zone) to put the server under."},
   "dkKeyNote": "Used once. Not kept on this device.",
   "@dkKeyNote": {"description": "Small print under the Cloudflare key for a Docker server."},
@@ -11347,5 +11347,7 @@
   "dkChangeAddress": "Change address",
   "@dkChangeAddress": {"description": "Button: go back and choose another web address."},
   "dkDeviceOn": "Others can only reach it while this device is on.",
-  "@dkDeviceOn": {"description": "Warning on the ready screen of a server running on this device."}
+  "@dkDeviceOn": {"description": "Warning on the ready screen of a server running on this device."},
+  "dkErrNoRights": "That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.",
+  "@dkErrNoRights": {"description": "Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address."}
 }

@@ -85,6 +85,7 @@ class _FakeCloudflare {
   final dns = <String, String>{}; // host -> content
   final routes = <String, String>{}; // tunnel id -> body
   String? clashingHost;
+  bool noTunnelRights = false;
 
   String get base => 'http://127.0.0.1:${server.port}/client/v4';
 
@@ -119,6 +120,7 @@ class _FakeCloudflare {
       ]);
     }
     if (path == '/accounts/$_acct/cfd_tunnel') {
+      if (noTunnelRights) return _reply(r, null, status: 403);
       if (r.method == 'GET') {
         final n = r.uri.queryParameters['name'];
         return _reply(r, [
@@ -139,7 +141,7 @@ class _FakeCloudflare {
     }
     if (path == '/zones/$_zone/dns_records') {
       if (r.method == 'GET') {
-        final h = r.uri.queryParameters['name']!;
+        final h = r.uri.queryParameters['name'] ?? '';
         final have = dns[h] ?? (h == clashingHost ? 'somewhere-else' : null);
         return _reply(r, [
           if (have != null) {'name': h, 'content': have}
@@ -342,6 +344,20 @@ void main() {
             .having((e) => e.code, 'code', 'not_ready')
             .having((e) => e.detail, 'detail', contains('listening'))));
     expect(s.done.contains(DockerStep.tunnel), isTrue);
+  });
+
+  test(
+      'a token that cannot make tunnels is said when it is pasted, changing nothing',
+      () async {
+    final api = CloudflareApi('k', base: cf.base);
+    await api.checkTunnelRights(_acct, _zone);
+    expect(cf.tunnels, isEmpty);
+    cf.noTunnelRights = true;
+    await expectLater(
+        api.checkTunnelRights(_acct, _zone),
+        throwsA(isA<CloudflareProblem>()
+            .having((e) => e.code, 'code', 'no_rights')));
+    expect(cf.dns, isEmpty);
   });
 
   test('the pinned Node image is the one the Dockerfile uses', () {

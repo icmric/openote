@@ -8909,7 +8909,7 @@ class LDe extends L {
 
   @override
   String get dkNoZones =>
-      'Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu (kostenlos) und füge den Schlüssel dann erneut ein.';
+      'Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu (kostenlos) und füge das Token dann erneut ein.';
 
   @override
   String get dkKeyNote =>
@@ -8960,4 +8960,8 @@ class LDe extends L {
   @override
   String get dkDeviceOn =>
       'Andere erreichen ihn nur, solange dieses Gerät eingeschaltet ist.';
+
+  @override
+  String get dkErrNoRights =>
+      'Mit diesem Token lässt sich die Adresse nicht erstellen. Erstelle mit Cloudflare öffnen ein neues, dort ist alles Nötige angehakt.';
 }

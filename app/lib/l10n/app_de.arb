@@ -2261,7 +2261,7 @@
   "dkPickAddress": "Adresse wählen",
   "dkAddressName": "Name",
   "dkAddressZone": "Webadresse",
-  "dkNoZones": "Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu (kostenlos) und füge den Schlüssel dann erneut ein.",
+  "dkNoZones": "Dieses Konto hat noch keine Webadresse. Füge in Cloudflare eine hinzu (kostenlos) und füge das Token dann erneut ein.",
   "dkKeyNote": "Wird einmal verwendet. Nicht auf diesem Gerät gespeichert.",
   "dkStepDocker": "Docker läuft",
   "dkStepDownload": "Server heruntergeladen",
@@ -2275,5 +2275,6 @@
   "dkErrOff": "Docker wurde beendet. Öffne es und versuche es erneut.",
   "dkErrRun": "Docker konnte den Server nicht starten.",
   "dkChangeAddress": "Adresse ändern",
-  "dkDeviceOn": "Andere erreichen ihn nur, solange dieses Gerät eingeschaltet ist."
+  "dkDeviceOn": "Andere erreichen ihn nur, solange dieses Gerät eingeschaltet ist.",
+  "dkErrNoRights": "Mit diesem Token lässt sich die Adresse nicht erstellen. Erstelle mit Cloudflare öffnen ein neues, dort ist alles Nötige angehakt."
 }

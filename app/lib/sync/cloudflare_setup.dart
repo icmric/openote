@@ -249,6 +249,15 @@ class CloudflareApi {
     ]..sort((a, b) => a.name.compareTo(b.name));
   }
 
+  /// Throws `no_rights` when the key cannot make tunnels or read the web
+  /// address's records: said when the key is pasted, not halfway through.
+  /// Changes nothing.
+  Future<void> checkTunnelRights(String account, String zone) async {
+    await tunnelId(account, 'openote-rights-check');
+    final r = await _call('GET', '/zones/$zone/dns_records?per_page=1');
+    if (r is! List) throw CloudflareProblem('bad_answer');
+  }
+
   /// The tunnel called [name] (not deleted), or null.
   Future<String?> tunnelId(String account, String name) async {
     final r = await _call('GET',

@@ -8884,7 +8884,7 @@ class LEs extends L {
 
   @override
   String get dkNoZones =>
-      'Esta cuenta aún no tiene una dirección web. Añade una en Cloudflare (gratis) y pega la clave de nuevo.';
+      'Esta cuenta aún no tiene una dirección web. Añade una en Cloudflare (gratis) y pega el token de nuevo.';
 
   @override
   String get dkKeyNote => 'Se usa una vez. No se guarda en este dispositivo.';
@@ -8933,4 +8933,8 @@ class LEs extends L {
   @override
   String get dkDeviceOn =>
       'Los demás solo pueden llegar a él mientras este dispositivo esté encendido.';
+
+  @override
+  String get dkErrNoRights =>
+      'Ese token no puede crear la dirección. Crea uno nuevo con Abrir Cloudflare, que marca lo necesario.';
 }

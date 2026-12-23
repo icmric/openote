@@ -2261,7 +2261,7 @@
   "dkPickAddress": "选择地址",
   "dkAddressName": "名称",
   "dkAddressZone": "网址",
-  "dkNoZones": "此账户还没有网址。请在 Cloudflare 添加一个（免费），然后重新粘贴密钥。",
+  "dkNoZones": "此账户还没有网址。请在 Cloudflare 添加一个（免费），然后重新粘贴令牌。",
   "dkKeyNote": "只使用一次，不会保存在此设备上。",
   "dkStepDocker": "Docker 已运行",
   "dkStepDownload": "服务器已下载",
@@ -2275,5 +2275,6 @@
   "dkErrOff": "Docker 已停止。请打开它后重试。",
   "dkErrRun": "Docker 无法启动服务器。",
   "dkChangeAddress": "更改地址",
-  "dkDeviceOn": "只有在此设备开机时，其他人才能连接到它。"
+  "dkDeviceOn": "只有在此设备开机时，其他人才能连接到它。",
+  "dkErrNoRights": "该令牌无法创建地址。请用“打开 Cloudflare”新建一个，它会勾选所需权限。"
 }

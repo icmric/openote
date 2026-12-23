@@ -8893,7 +8893,7 @@ class LIt extends L {
 
   @override
   String get dkNoZones =>
-      'Questo account non ha ancora un indirizzo web. Aggiungine uno in Cloudflare (gratis), poi incolla di nuovo la chiave.';
+      'Questo account non ha ancora un indirizzo web. Aggiungine uno in Cloudflare (gratis), poi incolla di nuovo il token.';
 
   @override
   String get dkKeyNote =>
@@ -8943,4 +8943,8 @@ class LIt extends L {
   @override
   String get dkDeviceOn =>
       'Gli altri possono raggiungerlo solo finché questo dispositivo è acceso.';
+
+  @override
+  String get dkErrNoRights =>
+      'Quel token non può creare l’indirizzo. Creane uno nuovo con Apri Cloudflare, che spunta ciò che serve.';
 }

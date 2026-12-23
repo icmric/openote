@@ -8803,7 +8803,7 @@ class LEn extends L {
 
   @override
   String get dkNoZones =>
-      'This account has no web address yet. Add one in Cloudflare (free), then paste the key again.';
+      'This account has no web address yet. Add one in Cloudflare (free), then paste the token again.';
 
   @override
   String get dkKeyNote => 'Used once. Not kept on this device.';
@@ -8850,4 +8850,8 @@ class LEn extends L {
 
   @override
   String get dkDeviceOn => 'Others can only reach it while this device is on.';
+
+  @override
+  String get dkErrNoRights =>
+      'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.';
 }

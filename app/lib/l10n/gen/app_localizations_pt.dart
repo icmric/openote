@@ -8875,7 +8875,7 @@ class LPt extends L {
 
   @override
   String get dkNoZones =>
-      'Esta conta ainda não tem um endereço web. Adicione um no Cloudflare (grátis) e cole a chave outra vez.';
+      'Esta conta ainda não tem um endereço web. Adicione um no Cloudflare (grátis) e cole o token outra vez.';
 
   @override
   String get dkKeyNote => 'Usada uma vez. Não fica guardada neste dispositivo.';
@@ -8924,4 +8924,8 @@ class LPt extends L {
   @override
   String get dkDeviceOn =>
       'Os outros só o conseguem alcançar enquanto este dispositivo estiver ligado.';
+
+  @override
+  String get dkErrNoRights =>
+      'Esse token não consegue criar o endereço. Crie um novo com Abrir a Cloudflare, que marca o necessário.';
 }

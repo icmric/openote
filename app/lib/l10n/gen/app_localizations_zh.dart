@@ -8416,7 +8416,7 @@ class LZh extends L {
   String get dkAddressZone => '网址';
 
   @override
-  String get dkNoZones => '此账户还没有网址。请在 Cloudflare 添加一个（免费），然后重新粘贴密钥。';
+  String get dkNoZones => '此账户还没有网址。请在 Cloudflare 添加一个（免费），然后重新粘贴令牌。';
 
   @override
   String get dkKeyNote => '只使用一次，不会保存在此设备上。';
@@ -8461,4 +8461,7 @@ class LZh extends L {
 
   @override
   String get dkDeviceOn => '只有在此设备开机时，其他人才能连接到它。';
+
+  @override
+  String get dkErrNoRights => '该令牌无法创建地址。请用“打开 Cloudflare”新建一个，它会勾选所需权限。';
 }

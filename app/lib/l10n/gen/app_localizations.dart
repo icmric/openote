@@ -13676,7 +13676,7 @@ abstract class L {
   /// The Cloudflare account has no web address (zone) to put the server under.
   ///
   /// In en, this message translates to:
-  /// **'This account has no web address yet. Add one in Cloudflare (free), then paste the key again.'**
+  /// **'This account has no web address yet. Add one in Cloudflare (free), then paste the token again.'**
   String get dkNoZones;
 
   /// Small print under the Cloudflare key for a Docker server.
@@ -13762,6 +13762,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Others can only reach it while this device is on.'**
   String get dkDeviceOn;
+
+  /// Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address.
+  ///
+  /// In en, this message translates to:
+  /// **'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.'**
+  String get dkErrNoRights;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
