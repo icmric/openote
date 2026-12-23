@@ -42,4 +42,3 @@ Screens: `docker-setup/` in the project files (v3). Code: `app/lib/sync/docker_s
 - Finishing the setup of a server someone else started: its entry point moved out of this list (Eric, 23 Dec);
   it still needs a home in the Servers list.
 - More than one Docker server on a device (the name is fixed `openote`).
-- The website's Docker guide still says to choose *A server I already have*.
