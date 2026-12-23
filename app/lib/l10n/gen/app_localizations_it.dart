@@ -8909,7 +8909,7 @@ class LIt extends L {
 
   @override
   String get dkNoZones =>
-      'Questo account non ha ancora un indirizzo web. Aggiungine uno in Cloudflare (gratis), poi incolla di nuovo il token.';
+      'Questo account non ha ancora un indirizzo web. Aggiungine uno in Cloudflare, poi incolla di nuovo il token.';
 
   @override
   String get dkKeyNote =>
@@ -9056,4 +9056,7 @@ class LIt extends L {
 
   @override
   String get flowNo => 'No';
+
+  @override
+  String get serverFinishTitle => 'Completa un server';
 }

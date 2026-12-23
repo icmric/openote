@@ -4044,7 +4044,8 @@ var INTERNAL_PREFIX = "openote-internal-";
 function mayStart(kind, req) {
   return kind === "org" || req.headers.get(`${INTERNAL_PREFIX}caller`) === "org";
 }
-function notStarted() {
+function notStarted(req) {
+  if (req && !req.headers.get("Authorization")?.startsWith("Bearer ") && !/\/(live|_[a-z]+)$/.test(new URL(req.url).pathname)) return errorResponse(new ApiError("unauthorised", "no token"));
   return errorResponse(new ApiError("not_found"));
 }
 var routes = [
@@ -22965,7 +22966,7 @@ var en = {
   version: "Version",
   setupTitle: "Finish setting up",
   setupLead: "This page works once. Whoever finishes it becomes the first admin.",
-  setupApp: "Easier: in Openote, choose Add notebook, then Set up a server, and type this address and the setup code.",
+  setupApp: "Easier: in Openote, choose Add notebook, then Finish a server, and type this address and the setup code.",
   kind: "What is it for?",
   personal: "Just me",
   personalHint: "Your own notebooks, and the people you share them with",
@@ -23013,6 +23014,8 @@ var en = {
   signinFailed: "Sign-in did not work. Go back to Openote and try again.",
   signinConfirmTitle: "Let this device sign in?",
   signinConfirmIn: "{device} is asking to sign in with {email}.",
+  signinAskedAt: "Asked at {time} UTC.",
+  signinLabelNote: "It calls itself \u201C{label}\u201D. That name comes from the device, not from this server.",
   signinConfirmLinkTitle: "Link this account?",
   signinConfirmLink: "Link {email} to {name}, so you can sign in with it on other devices.",
   signinConfirmHint: "Only continue if you started this yourself, on that device.",
@@ -23035,7 +23038,7 @@ var de = {
   version: "Version",
   setupTitle: "Einrichtung abschlie\xDFen",
   setupLead: "Diese Seite funktioniert einmal. Wer sie abschlie\xDFt, wird erster Admin.",
-  setupApp: "Einfacher: W\xE4hle in Openote Notizbuch hinzuf\xFCgen, dann Server einrichten, und gib diese Adresse und den Einrichtungscode ein.",
+  setupApp: "Einfacher: W\xE4hle in Openote Notizbuch hinzuf\xFCgen, dann Server fertigstellen, und gib diese Adresse und den Einrichtungscode ein.",
   kind: "Wof\xFCr ist er?",
   personal: "Nur ich",
   personalHint: "Deine eigenen Notizb\xFCcher und die Personen, mit denen du sie teilst",
@@ -23083,6 +23086,8 @@ var de = {
   signinFailed: "Die Anmeldung hat nicht geklappt. Geh zur\xFCck zu Openote und versuche es noch einmal.",
   signinConfirmTitle: "Dieses Ger\xE4t anmelden?",
   signinConfirmIn: "{device} m\xF6chte sich mit {email} anmelden.",
+  signinAskedAt: "Angefragt um {time} UTC.",
+  signinLabelNote: "Es nennt sich \u201E{label}\u201C. Dieser Name stammt vom Ger\xE4t, nicht von diesem Server.",
   signinConfirmLinkTitle: "Dieses Konto verkn\xFCpfen?",
   signinConfirmLink: "{email} mit {name} verkn\xFCpfen, damit du dich damit auf anderen Ger\xE4ten anmelden kannst.",
   signinConfirmHint: "Fahre nur fort, wenn du das selbst auf diesem Ger\xE4t gestartet hast.",
@@ -23105,7 +23110,7 @@ var es = {
   version: "Versi\xF3n",
   setupTitle: "Terminar la configuraci\xF3n",
   setupLead: "Esta p\xE1gina funciona una vez. Quien la termine ser\xE1 el primer administrador.",
-  setupApp: "M\xE1s f\xE1cil: en Openote, elige A\xF1adir cuaderno, luego Configurar un servidor, y escribe esta direcci\xF3n y el c\xF3digo de configuraci\xF3n.",
+  setupApp: "M\xE1s f\xE1cil: en Openote, elige A\xF1adir cuaderno, luego Terminar un servidor, y escribe esta direcci\xF3n y el c\xF3digo de configuraci\xF3n.",
   kind: "\xBFPara qu\xE9 es?",
   personal: "Solo yo",
   personalHint: "Tus propios cuadernos y las personas con quienes los compartes",
@@ -23153,6 +23158,8 @@ var es = {
   signinFailed: "No se pudo iniciar sesi\xF3n. Vuelve a Openote e int\xE9ntalo de nuevo.",
   signinConfirmTitle: "\xBFDejar que este dispositivo inicie sesi\xF3n?",
   signinConfirmIn: "{device} quiere iniciar sesi\xF3n con {email}.",
+  signinAskedAt: "Solicitado a las {time} UTC.",
+  signinLabelNote: "Se llama a s\xED mismo \xAB{label}\xBB. Ese nombre viene del dispositivo, no de este servidor.",
   signinConfirmLinkTitle: "\xBFVincular esta cuenta?",
   signinConfirmLink: "Vincular {email} con {name}, para que puedas iniciar sesi\xF3n con ella en otros dispositivos.",
   signinConfirmHint: "Contin\xFAa solo si lo iniciaste t\xFA, en ese dispositivo.",
@@ -23175,7 +23182,7 @@ var fr = {
   version: "Version",
   setupTitle: "Terminer la configuration",
   setupLead: "Cette page ne fonctionne qu\u2019une fois. La personne qui la termine devient le premier admin.",
-  setupApp: "Plus simple : dans Openote, choisissez Ajouter un carnet, puis Configurer un serveur, et saisissez cette adresse et le code de configuration.",
+  setupApp: "Plus simple : dans Openote, choisissez Ajouter un carnet, puis Terminer un serveur, et saisissez cette adresse et le code de configuration.",
   kind: "\xC0 quoi sert-il ?",
   personal: "Juste moi",
   personalHint: "Vos propres carnets, et les personnes avec qui vous les partagez",
@@ -23223,6 +23230,8 @@ var fr = {
   signinFailed: "La connexion a \xE9chou\xE9. Retournez dans Openote et r\xE9essayez.",
   signinConfirmTitle: "Autoriser cet appareil \xE0 se connecter ?",
   signinConfirmIn: "{device} demande \xE0 se connecter avec {email}.",
+  signinAskedAt: "Demand\xE9 \xE0 {time} UTC.",
+  signinLabelNote: "Il se nomme \xAB {label} \xBB. Ce nom vient de l\u2019appareil, pas de ce serveur.",
   signinConfirmLinkTitle: "Lier ce compte ?",
   signinConfirmLink: "Lier {email} \xE0 {name}, pour vous connecter avec sur d\u2019autres appareils.",
   signinConfirmHint: "Continuez seulement si vous l\u2019avez lanc\xE9 vous-m\xEAme, sur cet appareil.",
@@ -23245,7 +23254,7 @@ var it = {
   version: "Versione",
   setupTitle: "Completa la configurazione",
   setupLead: "Questa pagina funziona una volta. Chi la completa diventa il primo amministratore.",
-  setupApp: "Pi\xF9 semplice: in Openote scegli Aggiungi quaderno, poi Configura un server, e inserisci questo indirizzo e il codice di configurazione.",
+  setupApp: "Pi\xF9 semplice: in Openote scegli Aggiungi quaderno, poi Completa un server, e inserisci questo indirizzo e il codice di configurazione.",
   kind: "A cosa serve?",
   personal: "Solo io",
   personalHint: "I tuoi quaderni, e le persone con cui li condividi",
@@ -23293,6 +23302,8 @@ var it = {
   signinFailed: "L\u2019accesso non \xE8 riuscito. Torna a Openote e riprova.",
   signinConfirmTitle: "Far accedere questo dispositivo?",
   signinConfirmIn: "{device} chiede di accedere con {email}.",
+  signinAskedAt: "Richiesto alle {time} UTC.",
+  signinLabelNote: "Si chiama \xAB{label}\xBB. Quel nome viene dal dispositivo, non da questo server.",
   signinConfirmLinkTitle: "Collegare questo account?",
   signinConfirmLink: "Collega {email} a {name}, per accedere con esso su altri dispositivi.",
   signinConfirmHint: "Continua solo se l\u2019hai avviato tu, su quel dispositivo.",
@@ -23315,7 +23326,7 @@ var pt = {
   version: "Vers\xE3o",
   setupTitle: "Concluir a configura\xE7\xE3o",
   setupLead: "Esta p\xE1gina funciona uma vez. Quem a concluir torna-se o primeiro administrador.",
-  setupApp: "Mais f\xE1cil: no Openote, escolha Adicionar caderno, depois Configurar um servidor, e escreva este endere\xE7o e o c\xF3digo de configura\xE7\xE3o.",
+  setupApp: "Mais f\xE1cil: no Openote, escolha Adicionar caderno, depois Concluir um servidor, e escreva este endere\xE7o e o c\xF3digo de configura\xE7\xE3o.",
   kind: "Para que \xE9?",
   personal: "S\xF3 eu",
   personalHint: "Os seus cadernos, e as pessoas com quem os partilha",
@@ -23363,6 +23374,8 @@ var pt = {
   signinFailed: "O in\xEDcio de sess\xE3o n\xE3o funcionou. Volte ao Openote e tente de novo.",
   signinConfirmTitle: "Deixar este dispositivo iniciar sess\xE3o?",
   signinConfirmIn: "{device} quer iniciar sess\xE3o com {email}.",
+  signinAskedAt: "Pedido \xE0s {time} UTC.",
+  signinLabelNote: "Chama-se a si pr\xF3prio \xAB{label}\xBB. Esse nome vem do dispositivo, n\xE3o deste servidor.",
   signinConfirmLinkTitle: "Ligar esta conta?",
   signinConfirmLink: "Ligar {email} a {name}, para iniciar sess\xE3o com ela noutros dispositivos.",
   signinConfirmHint: "Continue s\xF3 se foi voc\xEA a iniciar isto, nesse dispositivo.",
@@ -23385,7 +23398,7 @@ var zh = {
   version: "\u7248\u672C",
   setupTitle: "\u5B8C\u6210\u8BBE\u7F6E",
   setupLead: "\u6B64\u9875\u9762\u53EA\u80FD\u4F7F\u7528\u4E00\u6B21\u3002\u5B8C\u6210\u8BBE\u7F6E\u7684\u4EBA\u5C06\u6210\u4E3A\u7B2C\u4E00\u4F4D\u7BA1\u7406\u5458\u3002",
-  setupApp: "\u66F4\u7B80\u5355\u7684\u65B9\u6CD5\uFF1A\u5728 Openote \u4E2D\u9009\u62E9\u201C\u6DFB\u52A0\u7B14\u8BB0\u672C\u201D\uFF0C\u7136\u540E\u9009\u62E9\u201C\u8BBE\u7F6E\u670D\u52A1\u5668\u201D\uFF0C\u5E76\u8F93\u5165\u6B64\u5730\u5740\u548C\u8BBE\u7F6E\u7801\u3002",
+  setupApp: "\u66F4\u7B80\u5355\u7684\u65B9\u6CD5\uFF1A\u5728 Openote \u4E2D\u9009\u62E9\u201C\u6DFB\u52A0\u7B14\u8BB0\u672C\u201D\uFF0C\u7136\u540E\u9009\u62E9\u201C\u5B8C\u6210\u670D\u52A1\u5668\u8BBE\u7F6E\u201D\uFF0C\u5E76\u8F93\u5165\u6B64\u5730\u5740\u548C\u8BBE\u7F6E\u7801\u3002",
   kind: "\u7528\u9014\u662F\u4EC0\u4E48\uFF1F",
   personal: "\u4EC5\u6211\u81EA\u5DF1",
   personalHint: "\u4F60\u81EA\u5DF1\u7684\u7B14\u8BB0\u672C\uFF0C\u4EE5\u53CA\u4F60\u4E0E\u4E4B\u5171\u4EAB\u7684\u4EBA",
@@ -23433,6 +23446,8 @@ var zh = {
   signinFailed: "\u767B\u5F55\u6CA1\u6709\u6210\u529F\u3002\u8BF7\u56DE\u5230 Openote \u518D\u8BD5\u4E00\u6B21\u3002",
   signinConfirmTitle: "\u5141\u8BB8\u6B64\u8BBE\u5907\u767B\u5F55\u5417\uFF1F",
   signinConfirmIn: "{device} \u8BF7\u6C42\u4F7F\u7528 {email} \u767B\u5F55\u3002",
+  signinAskedAt: "\u8BF7\u6C42\u65F6\u95F4 {time} UTC\u3002",
+  signinLabelNote: "\u5B83\u81EA\u79F0\u201C{label}\u201D\u3002\u8FD9\u4E2A\u540D\u79F0\u6765\u81EA\u8BBE\u5907\uFF0C\u800C\u4E0D\u662F\u6B64\u670D\u52A1\u5668\u3002",
   signinConfirmLinkTitle: "\u5173\u8054\u6B64\u8D26\u6237\u5417\uFF1F",
   signinConfirmLink: "\u5C06 {email} \u5173\u8054\u5230 {name}\uFF0C\u8FD9\u6837\u4F60\u53EF\u4EE5\u5728\u5176\u4ED6\u8BBE\u5907\u4E0A\u7528\u5B83\u767B\u5F55\u3002",
   signinConfirmHint: "\u53EA\u6709\u5728\u4F60\u81EA\u5DF1\u5728\u8BE5\u8BBE\u5907\u4E0A\u53D1\u8D77\u65F6\u624D\u7EE7\u7EED\u3002",
@@ -23709,11 +23724,12 @@ function signinConfirm(a, req, p) {
   const { w, lang } = wordsOf(a, req);
   const org = a.org().name || "Openote";
   const ask2 = p.purpose === "in" ? w.signinConfirmIn.replace("{device}", p.device).replace("{email}", p.email) : w.signinConfirmLink.replace("{email}", p.email).replace("{name}", p.name);
+  const facts = [p.at !== void 0 ? w.signinAskedAt.replace("{time}", new Date(p.at).toISOString().slice(11, 16)) : "", p.label ? w.signinLabelNote.replace("{label}", p.label) : ""].filter(Boolean).join(" ");
   return page(
     lang,
     org,
     org,
-    `<h1>${esc(p.purpose === "in" ? w.signinConfirmTitle : w.signinConfirmLinkTitle)}</h1><p class="lead">${esc(ask2)}</p><p class="hint">${esc(w.signinConfirmHint)}</p>
+    `<h1>${esc(p.purpose === "in" ? w.signinConfirmTitle : w.signinConfirmLinkTitle)}</h1><p class="lead">${esc(ask2)}</p>${p.purpose === "in" && facts ? `<p class="hint">${esc(facts)}</p>` : ""}<p class="hint">${esc(w.signinConfirmHint)}</p>
 <form method="post" action="/auth/confirm"><input type="hidden" name="state" value="${esc(p.state)}"><div class="stack"><button type="submit" name="choice" value="allow">${esc(w.signinAllow)}</button><button type="submit" name="choice" value="cancel" class="outlined">${esc(w.signinCancel)}</button></div></form>`,
     200,
     true
@@ -23845,9 +23861,13 @@ async function callback(a, req, call) {
     return fail_(e instanceof OidcError ? e.reason : "provider");
   }
   a.env.sql.run(Q.attemptVerified, JSON.stringify(claims), attempt.id);
-  return signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one(Q.personGet, attempt.person_id)?.name ?? "" : "" });
+  return signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), at: Number(attempt.created_at), label: ownName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one(Q.personGet, attempt.person_id)?.name ?? "" : "" });
 }
-var deviceName = (at) => at.label || { windows: "A Windows device", macos: "A Mac", linux: "A Linux device", android: "An Android device", ios: "An iPhone or iPad", web: "A browser" }[at.platform] || "A device";
+var ownName = (at) => {
+  const t = (at.label ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+  return t || null;
+};
+var deviceName = (at) => ({ windows: "A Windows device", macos: "A Mac", linux: "A Linux device", android: "An Android device", ios: "An iPhone or iPad", web: "A browser" })[at.platform] || "A device";
 async function confirm2(a, req, call) {
   a.rate("signin-callback", call.ip, "hit", 600);
   const f = await formOrJson(req, call);
@@ -24845,7 +24865,7 @@ async function importNotebook(env, records) {
       const off = Number(rec.off);
       const total = Number(rec.total);
       const bytes = fromB64url(rec.b);
-      if (!bytes || !Number.isSafeInteger(off) || !Number.isSafeInteger(total) || off < 0 || off + bytes.length > total) fail("bad_request", "This archive is damaged.");
+      if (!bytes || !Number.isSafeInteger(off) || !Number.isSafeInteger(total) || off < 0 || total > MAX_BLOB || off + bytes.length > total) fail("bad_request", "This archive is damaged.");
       if (off === 0 && bytes.length === total) {
         await env.blobs.put(key, bytes, total);
       } else if (off + bytes.length < total) {
@@ -26217,6 +26237,7 @@ function recent(store2, a, key, windowMs, max2) {
   m.set(key, list2);
   return true;
 }
+var MAX_SOCKETS_PER_DEVICE = 4;
 var att = (s) => s.attachment();
 var sendJson = (s, m) => s.send(JSON.stringify(m));
 function sendItem(s, item) {
@@ -26242,6 +26263,10 @@ async function open2(a, req) {
   }
   const meta = a.meta();
   const attachment = caller ? { s: crypto.randomUUID(), d: caller.device, p: caller.person, g: caller.gen, level: caller.level, state: meta.state, ready: false, live: false, here: null, seen: a.env.clock.now() } : null;
+  if (caller) {
+    const mine = a.env.live.sockets().filter((x) => att(x)?.d === caller.device).sort((x, y) => att(x).seen - att(y).seen);
+    for (const old of mine.slice(0, Math.max(0, mine.length - (MAX_SOCKETS_PER_DEVICE - 1)))) drop(a, old, 1e3, { t: "bye", reason: "replaced" });
+  }
   const { response, socket } = a.env.live.accept(req, attachment);
   if (code) socket.close(code, code === 4401 ? "token" : code === 4404 ? "no such notebook" : "no access");
   else if (meta.importing && caller.device !== meta.import_device) drop(a, socket, 1e3, { t: "bye", reason: "busy", retryAfter: 60 });
@@ -27136,6 +27161,7 @@ var NotebookActor = class {
     const h = header;
     if (h.size !== body3.length) return nack("bad_request");
     if (h.codec === "jsonl+deflate+xchacha20poly1305") return nack("bad_request");
+    if (h.codec === "jsonl" && h.keyId === null && !plainBatch(body3)) return nack("bad_request");
     const meta0 = this.meta();
     const importing = h.import === true;
     if (importing && !(meta0.importing && meta0.import_device === c.device)) return nack("forbidden");
@@ -27291,6 +27317,25 @@ function concatAll(parts2) {
     at += p.length;
   }
   return out4;
+}
+function plainBatch(body3) {
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body3);
+  } catch {
+    return false;
+  }
+  const lines = text.split("\n");
+  if (lines[lines.length - 1] === "") lines.pop();
+  if (lines.length === 0) return false;
+  for (const l of lines) {
+    try {
+      JSON.parse(l);
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 // packages/host-node/src/cluster.ts
@@ -27842,7 +27887,7 @@ var LocalActors = class {
   }
   call(kind, id, request) {
     if (this.stopped) return Promise.reject(new Error("server stopping"));
-    if (!this.slots.has(keyOf2(kind, id)) && !mayStart(kind, request) && !fs2.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted());
+    if (!this.slots.has(keyOf2(kind, id)) && !mayStart(kind, request) && !fs2.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted(request));
     const s = this.slot(kind, id);
     s.busy++;
     s.used = this.o.clock.now();
@@ -28534,11 +28579,21 @@ function listBackups(data) {
   }
 }
 function isEncrypted(dir) {
+  if (fs7.existsSync(path6.join(dir, "key.json"))) return true;
   try {
     return JSON.parse(fs7.readFileSync(path6.join(dir, "backup.json"), "utf8")).encrypted === true;
   } catch {
     return false;
   }
+}
+var NotLocked = class extends Error {
+};
+function expectLocked(data, dir, key, allowUnlocked) {
+  const locked = isEncrypted(dir);
+  if (locked) return true;
+  if (allowUnlocked && !key) return false;
+  if (key || readKeyFile(data)) throw new NotLocked("This backup is not locked, but this server locks its backups. It was changed, or made before backups were locked, so it is not restored.");
+  return false;
 }
 function sqliteFiles(dir) {
   const out4 = [];
@@ -28588,6 +28643,8 @@ function checkBackup(data, name) {
       const k = readKeyFile(data);
       if (!k) throw new Error("This server no longer holds the data key for a locked backup.");
       dk = Buffer.from(k.dk, "base64");
+    } else if (readKeyFile(data)) {
+      throw new NotLocked("This backup is not locked, but this server locks its backups.");
     }
     fs7.mkdirSync(tmp, { recursive: true, mode: 448 });
     const databases = [...sqliteFiles(path6.join(dir, "org")), ...sqliteFiles(path6.join(dir, "notebooks")), ...fs7.existsSync(path6.join(dir, "alarms.sqlite")) ? [path6.join(dir, "alarms.sqlite")] : []];
@@ -28796,15 +28853,15 @@ function backupDir(data, name) {
   if (NAME2.test(path6.basename(dir))) return dir;
   throw new Error(`"${name}" is not a backup (they look like nightly-20261222-020000).`);
 }
-function restore(data, name, key, now3 = Date.now()) {
-  return swapIn(data, stageRestore(data, name, key, now3), now3);
+function restore(data, name, key, now3 = Date.now(), allowUnlocked = false) {
+  return swapIn(data, stageRestore(data, name, key, now3, allowUnlocked), now3);
 }
-function stageRestore(data, name, key, now3) {
+function stageRestore(data, name, key, now3, allowUnlocked = false) {
   const from = backupDir(data, name);
   if (!fs7.existsSync(path6.join(from, "backup.json"))) throw new Error(`There is no complete backup at ${from}.`);
   let dk = null;
   let lock = null;
-  if (isEncrypted(from)) {
+  if (expectLocked(data, from, key, allowUnlocked)) {
     if (!key) throw new WrongKey("This backup is locked. Give its backup key.");
     lock = JSON.parse(fs7.readFileSync(path6.join(from, "key.json"), "utf8"));
     dk = openDataKey(key, lock);
@@ -29097,11 +29154,12 @@ function backupCommand(args, env) {
     const name = args[1];
     if (!name) {
       const all = listBackups(data);
-      say(all.length ? "Backups, newest first:\n  " + all.join("\n  ") + "\nStop the server, then run: restore <name> [backup key]. For a backup copied from another machine, give the path of its folder." : "There are no backups yet.");
+      say(all.length ? "Backups, newest first:\n  " + all.join("\n  ") + "\nStop the server, then run: restore <name> [backup key] [--allow-unlocked, for a backup made before backups were locked]. For a backup copied from another machine, give the path of its folder." : "There are no backups yet.");
       process.exit(0);
     }
     try {
-      const r = restore(data, name, args[2] ?? env.OPENOTE_BACKUP_KEY);
+      const allow = args.includes("--allow-unlocked");
+      const r = restore(data, name, args.slice(2).find((a) => a !== "--allow-unlocked") ?? env.OPENOTE_BACKUP_KEY, Date.now(), allow);
       say(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
       process.exit(0);
     } catch (e) {

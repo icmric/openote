@@ -2266,7 +2266,7 @@
   "dkPickAddress": "选择地址",
   "dkAddressName": "名称",
   "dkAddressZone": "网址",
-  "dkNoZones": "此账户还没有网址。请在 Cloudflare 添加一个（免费），然后重新粘贴令牌。",
+  "dkNoZones": "此账户还没有网址。请在 Cloudflare 添加一个，然后重新粘贴令牌。",
   "dkKeyNote": "只使用一次，不会保存在此设备上。",
   "dkStepDocker": "Docker 已运行",
   "dkStepDownload": "服务器已下载",
@@ -2310,5 +2310,6 @@
   "a11yFlowNothing": "空",
   "kmFlowNext": "朝该方向添加下一个形状",
   "flowYes": "是",
-  "flowNo": "否"
+  "flowNo": "否",
+  "serverFinishTitle": "完成服务器设置"
 }

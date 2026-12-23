@@ -8940,7 +8940,7 @@ class LFr extends L {
 
   @override
   String get dkNoZones =>
-      'Ce compte n’a pas encore d’adresse web. Ajoutez-en une dans Cloudflare (gratuit), puis collez de nouveau le jeton.';
+      'Ce compte n’a pas encore d’adresse web. Ajoutez-en une dans Cloudflare, puis collez de nouveau le jeton.';
 
   @override
   String get dkKeyNote => 'Utilisée une fois. Non conservée sur cet appareil.';
@@ -9086,4 +9086,7 @@ class LFr extends L {
 
   @override
   String get flowNo => 'Non';
+
+  @override
+  String get serverFinishTitle => 'Terminer un serveur';
 }

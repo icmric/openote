@@ -11334,7 +11334,7 @@
   "@dkAddressName": {"description": "Field label: the first part of the server's web address, such as notes."},
   "dkAddressZone": "Web address",
   "@dkAddressZone": {"description": "Field label: which of the person's web addresses in Cloudflare the server goes under."},
-  "dkNoZones": "This account has no web address yet. Add one in Cloudflare (free), then paste the token again.",
+  "dkNoZones": "This account has no web address yet. Add one to Cloudflare, then paste the token again.",
   "@dkNoZones": {"description": "The Cloudflare account has no web address (zone) to put the server under."},
   "dkKeyNote": "Used once. Not kept on this device.",
   "@dkKeyNote": {"description": "Small print under the Cloudflare key for a Docker server."},
@@ -11502,5 +11502,7 @@
   "flowNo": "No",
   "@flowNo": {
     "description": "Written on the second arrow out of a Decision in a flowchart."
-  }
+  },
+  "serverFinishTitle": "Finish a server",
+  "@serverFinishTitle": {"description": "Button on the Servers list and title of its dialog: finishes a server that is running and waiting for its setup code."}
 }

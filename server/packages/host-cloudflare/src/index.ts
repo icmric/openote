@@ -155,7 +155,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
 
   override fetch(request: Request): Promise<Response> {
     // A notebook with no storage yet is made only by the org, so a made-up id writes nothing.
-    if (!this.actor && !mayStart(this.kind, request) && !this.started()) return Promise.resolve(notStarted());
+    if (!this.actor && !mayStart(this.kind, request) && !this.started()) return Promise.resolve(notStarted(request));
     return this.actorFor(request.headers.get(ID_HEADER)).fetch(request);
   }
 

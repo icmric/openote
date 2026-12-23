@@ -2266,7 +2266,7 @@
   "dkPickAddress": "Escolha um endereço",
   "dkAddressName": "Nome",
   "dkAddressZone": "Endereço web",
-  "dkNoZones": "Esta conta ainda não tem um endereço web. Adicione um no Cloudflare (grátis) e cole o token outra vez.",
+  "dkNoZones": "Esta conta ainda não tem um endereço web. Adicione um no Cloudflare e cole o token outra vez.",
   "dkKeyNote": "Usada uma vez. Não fica guardada neste dispositivo.",
   "dkStepDocker": "Docker em execução",
   "dkStepDownload": "Servidor transferido",
@@ -2310,5 +2310,6 @@
   "a11yFlowNothing": "nada",
   "kmFlowNext": "Adicionar a próxima forma nessa direção",
   "flowYes": "Sim",
-  "flowNo": "Não"
+  "flowNo": "Não",
+  "serverFinishTitle": "Concluir um servidor"
 }
