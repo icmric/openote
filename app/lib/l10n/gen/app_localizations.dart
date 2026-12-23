@@ -13631,6 +13631,174 @@ abstract class L {
   /// **'Star'**
   String get iconStar;
 
+  /// Caption under the Docker choice in Set up a server. Docker is a program's name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'On a device you own. Free'**
+  String get serverWhereDockerHint;
+
+  /// Title of the step that waits for Docker. Docker is a program's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker'**
+  String get dkTitle;
+
+  /// Docker is not on this device: what to do. The screen watches for Docker and moves on by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker runs the server. Install it and open it. This screen carries on by itself.'**
+  String get dkMissing;
+
+  /// Shown while Openote looks for Docker on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for Docker.'**
+  String get dkLooking;
+
+  /// Docker is installed but not running; Openote opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote is opening Docker. The first start can take a minute.'**
+  String get dkStarting;
+
+  /// A line of the Docker step while it is still looking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for Docker'**
+  String get dkLookingLine;
+
+  /// A line of the Docker step once Docker is found.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker found'**
+  String get dkFoundLine;
+
+  /// A line of the Docker step: waiting for it to run.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker running'**
+  String get dkRunningLine;
+
+  /// Button: open Docker's download page.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Docker'**
+  String get dkGet;
+
+  /// Step heading: choose the server's web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an address'**
+  String get dkPickAddress;
+
+  /// Field label: the first part of the server's web address, such as notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get dkAddressName;
+
+  /// Field label: which of the person's web addresses in Cloudflare the server goes under.
+  ///
+  /// In en, this message translates to:
+  /// **'Web address'**
+  String get dkAddressZone;
+
+  /// The Cloudflare account has no web address (zone) to put the server under.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has no web address yet. Add one in Cloudflare (free), then paste the token again.'**
+  String get dkNoZones;
+
+  /// Small print under the Cloudflare key for a Docker server.
+  ///
+  /// In en, this message translates to:
+  /// **'Used once. Not kept on this device.'**
+  String get dkKeyNote;
+
+  /// A step of setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker running'**
+  String get dkStepDocker;
+
+  /// A step of setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Server downloaded'**
+  String get dkStepDownload;
+
+  /// A step of setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Server started'**
+  String get dkStepServer;
+
+  /// A step of setting up on Docker: the web address is made in Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Address made'**
+  String get dkStepTunnel;
+
+  /// A step of setting up on Docker: the server answers from outside this network.
+  ///
+  /// In en, this message translates to:
+  /// **'Tested from outside'**
+  String get dkStepReady;
+
+  /// Error while setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker couldn’t download the server. Check this device is online.'**
+  String get dkErrPull;
+
+  /// Error: a container or web address of this name is not Openote's own, so it is left alone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already used by something else. Nothing was changed.'**
+  String dkErrTaken(String name);
+
+  /// Error: the new server did not answer from outside in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn’t answer from outside. Try again in a minute.'**
+  String get dkErrNotReady;
+
+  /// Error while setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t save the server on this device.'**
+  String get dkErrFiles;
+
+  /// Error: Docker is no longer running.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker stopped. Open it and try again.'**
+  String get dkErrOff;
+
+  /// Error while setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker couldn’t start the server.'**
+  String get dkErrRun;
+
+  /// Button: go back and choose another web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Change address'**
+  String get dkChangeAddress;
+
+  /// Warning on the ready screen of a server running on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Others can only reach it while this device is on.'**
+  String get dkDeviceOn;
+
+  /// Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address.
+  ///
+  /// In en, this message translates to:
+  /// **'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.'**
+  String get dkErrNoRights;
+
   /// Insert button: puts down the first shape of a flowchart.
   ///
   /// In en, this message translates to:
