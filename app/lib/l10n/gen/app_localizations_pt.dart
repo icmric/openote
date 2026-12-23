@@ -7958,7 +7958,8 @@ class LPt extends L {
   String get serverRollbackTitle => 'Voltar a um momento anterior';
 
   @override
-  String get serverRollbackWarn => 'Tudo neste servidor, pessoas, dispositivos, cadernos e definições, volta a como estava no momento escolhido. O que foi escrito desde então é retirado do servidor, e os dispositivos enviam de novo as suas cópias. Como está agora fica guardado à parte durante 30 dias, fora do alcance de quem tem sessão iniciada.';
+  String get serverRollbackWarn =>
+      'Tudo neste servidor, pessoas, dispositivos, cadernos e definições, volta a como estava no momento escolhido. O que foi escrito desde então é retirado do servidor, e os dispositivos enviam de novo as suas cópias. Como está agora fica guardado à parte durante 30 dias, fora do alcance de quem tem sessão iniciada.';
 
   @override
   String get serverRollbackDay => 'Dia';
@@ -7972,13 +7973,16 @@ class LPt extends L {
   String get serverRollbackTime => 'Hora';
 
   @override
-  String get serverRollbackStarted => 'A voltar atrás. O servidor recupera dentro de momentos; inicie sessão de novo se for pedido.';
+  String get serverRollbackStarted =>
+      'A voltar atrás. O servidor recupera dentro de momentos; inicie sessão de novo se for pedido.';
 
   @override
-  String get serverRollbackErr => 'Esse momento não pode ser usado. Escolha outro.';
+  String get serverRollbackErr =>
+      'Esse momento não pode ser usado. Escolha outro.';
 
   @override
-  String get serverArchiveAutoBody => 'Ou guarde uma cópia numa pasta deste dispositivo, cerca de uma por dia enquanto o Openote estiver aberto. Escolha uma pasta que o Google Drive, o OneDrive ou o SharePoint mantenha sincronizada e as cópias ficam também fora deste dispositivo. Cada cópia está bloqueada, por isso quem aloja a pasta não lê nada.';
+  String get serverArchiveAutoBody =>
+      'Ou guarde uma cópia numa pasta deste dispositivo, cerca de uma por dia enquanto o Openote estiver aberto. Escolha uma pasta que o Google Drive, o OneDrive ou o SharePoint mantenha sincronizada e as cópias ficam também fora deste dispositivo. Cada cópia está bloqueada, por isso quem aloja a pasta não lê nada.';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -7994,7 +7998,8 @@ class LPt extends L {
   String get serverArchiveAutoNone => 'Ainda não foi guardada nenhuma cópia.';
 
   @override
-  String get serverArchiveAutoProblem => 'A última tentativa não funcionou. Verifique se a pasta ainda existe e se o servidor está acessível.';
+  String get serverArchiveAutoProblem =>
+      'A última tentativa não funcionou. Verifique se a pasta ainda existe e se o servidor está acessível.';
 
   @override
   String get serverArchiveAutoStart => 'Guardar cópias numa pasta';
@@ -8003,10 +8008,12 @@ class LPt extends L {
   String get serverArchiveAutoStop => 'Parar';
 
   @override
-  String get serverArchiveAutoKeyBody => 'Cada cópia guardada na pasta está bloqueada com esta chave. Guarde-a num local seguro que não seja este dispositivo: sem ela não é possível abrir nenhuma cópia. Este dispositivo também a guarda, apenas para poder fazer cada nova cópia.';
+  String get serverArchiveAutoKeyBody =>
+      'Cada cópia guardada na pasta está bloqueada com esta chave. Guarde-a num local seguro que não seja este dispositivo: sem ela não é possível abrir nenhuma cópia. Este dispositivo também a guarda, apenas para poder fazer cada nova cópia.';
 
   @override
-  String get serverOffsiteBody => 'O servidor também pode guardar todos os dias uma cópia bloqueada de si próprio noutro local: um armazenamento compatível com S3 (Amazon S3, Cloudflare R2, Backblaze B2) ou uma pasta WebDAV (Nextcloud e outros). O local não lê nada. Cada cópia é uma pasta de páginas numeradas; para a restaurar, escolha todas as suas páginas ao configurar um servidor novo.';
+  String get serverOffsiteBody =>
+      'O servidor também pode guardar todos os dias uma cópia bloqueada de si próprio noutro local: um armazenamento compatível com S3 (Amazon S3, Cloudflare R2, Backblaze B2) ou uma pasta WebDAV (Nextcloud e outros). O local não lê nada. Cada cópia é uma pasta de páginas numeradas; para a restaurar, escolha todas as suas páginas ao configurar um servidor novo.';
 
   @override
   String get serverOffsiteButton => 'Copiar para outro local';
@@ -8058,13 +8065,16 @@ class LPt extends L {
   String get serverOffsiteNow => 'Copiar agora';
 
   @override
-  String get serverOffsiteKeyBody => 'Cada cópia que o servidor guarda está bloqueada com esta chave. Guarde-a num local seguro que não seja este servidor: sem ela não é possível abrir nenhuma cópia. O servidor também a guarda, apenas para bloquear cada cópia.';
+  String get serverOffsiteKeyBody =>
+      'Cada cópia que o servidor guarda está bloqueada com esta chave. Guarde-a num local seguro que não seja este servidor: sem ela não é possível abrir nenhuma cópia. O servidor também a guarda, apenas para bloquear cada cópia.';
 
   @override
-  String get serverOffsiteErrUrl => 'Esse endereço não pode ser usado. Tem de começar por https e não estar numa rede privada.';
+  String get serverOffsiteErrUrl =>
+      'Esse endereço não pode ser usado. Tem de começar por https e não estar numa rede privada.';
 
   @override
-  String get serverOffsiteErrRefused => 'O local recusou esse início de sessão.';
+  String get serverOffsiteErrRefused =>
+      'O local recusou esse início de sessão.';
 
   @override
   String get serverOffsiteErrReach => 'Não foi possível chegar ao local.';

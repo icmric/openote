@@ -7964,7 +7964,8 @@ class LEs extends L {
   String get serverRollbackTitle => 'Volver a un momento anterior';
 
   @override
-  String get serverRollbackWarn => 'Todo en este servidor, personas, dispositivos, cuadernos y ajustes, vuelve a como estaba en el momento que elijas. Lo escrito desde entonces se quita del servidor, y los dispositivos envían de nuevo sus propias copias. Cómo está ahora se guarda aparte durante 30 días, fuera del alcance de quien haya iniciado sesión.';
+  String get serverRollbackWarn =>
+      'Todo en este servidor, personas, dispositivos, cuadernos y ajustes, vuelve a como estaba en el momento que elijas. Lo escrito desde entonces se quita del servidor, y los dispositivos envían de nuevo sus propias copias. Cómo está ahora se guarda aparte durante 30 días, fuera del alcance de quien haya iniciado sesión.';
 
   @override
   String get serverRollbackDay => 'Día';
@@ -7978,13 +7979,15 @@ class LEs extends L {
   String get serverRollbackTime => 'Hora';
 
   @override
-  String get serverRollbackStarted => 'Volviendo atrás. El servidor se recupera en un momento; inicia sesión de nuevo si se pide.';
+  String get serverRollbackStarted =>
+      'Volviendo atrás. El servidor se recupera en un momento; inicia sesión de nuevo si se pide.';
 
   @override
   String get serverRollbackErr => 'Ese momento no se puede usar. Elige otro.';
 
   @override
-  String get serverArchiveAutoBody => 'O guarda una copia en una carpeta de este dispositivo, una al día más o menos mientras Openote esté abierto. Elige una carpeta que Google Drive, OneDrive o SharePoint mantenga sincronizada y las copias quedarán también fuera de este dispositivo. Cada copia está bloqueada, así que quien aloja la carpeta no lee nada.';
+  String get serverArchiveAutoBody =>
+      'O guarda una copia en una carpeta de este dispositivo, una al día más o menos mientras Openote esté abierto. Elige una carpeta que Google Drive, OneDrive o SharePoint mantenga sincronizada y las copias quedarán también fuera de este dispositivo. Cada copia está bloqueada, así que quien aloja la carpeta no lee nada.';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -8000,7 +8003,8 @@ class LEs extends L {
   String get serverArchiveAutoNone => 'Aún no se ha guardado ninguna copia.';
 
   @override
-  String get serverArchiveAutoProblem => 'El último intento no funcionó. Comprueba que la carpeta sigue ahí y que se puede llegar al servidor.';
+  String get serverArchiveAutoProblem =>
+      'El último intento no funcionó. Comprueba que la carpeta sigue ahí y que se puede llegar al servidor.';
 
   @override
   String get serverArchiveAutoStart => 'Guardar copias en una carpeta';
@@ -8009,10 +8013,12 @@ class LEs extends L {
   String get serverArchiveAutoStop => 'Detener';
 
   @override
-  String get serverArchiveAutoKeyBody => 'Cada copia guardada en la carpeta está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este dispositivo: sin ella no se puede abrir ninguna copia. Este dispositivo también la conserva, solo para poder hacer cada copia nueva.';
+  String get serverArchiveAutoKeyBody =>
+      'Cada copia guardada en la carpeta está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este dispositivo: sin ella no se puede abrir ninguna copia. Este dispositivo también la conserva, solo para poder hacer cada copia nueva.';
 
   @override
-  String get serverOffsiteBody => 'El servidor también puede guardar cada día una copia bloqueada de sí mismo en otro lugar: un almacén compatible con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una carpeta WebDAV (Nextcloud y otros). El lugar no lee nada. Cada copia es una carpeta de páginas numeradas; para restaurarla, elige todas sus páginas al configurar un servidor nuevo.';
+  String get serverOffsiteBody =>
+      'El servidor también puede guardar cada día una copia bloqueada de sí mismo en otro lugar: un almacén compatible con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una carpeta WebDAV (Nextcloud y otros). El lugar no lee nada. Cada copia es una carpeta de páginas numeradas; para restaurarla, elige todas sus páginas al configurar un servidor nuevo.';
 
   @override
   String get serverOffsiteButton => 'Copiar a otro lugar';
@@ -8064,13 +8070,16 @@ class LEs extends L {
   String get serverOffsiteNow => 'Copiar ahora';
 
   @override
-  String get serverOffsiteKeyBody => 'Cada copia que guarda el servidor está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este servidor: sin ella no se puede abrir ninguna copia. El servidor también la conserva, solo para bloquear cada copia.';
+  String get serverOffsiteKeyBody =>
+      'Cada copia que guarda el servidor está bloqueada con esta clave. Guárdala en un lugar seguro que no sea este servidor: sin ella no se puede abrir ninguna copia. El servidor también la conserva, solo para bloquear cada copia.';
 
   @override
-  String get serverOffsiteErrUrl => 'Esa dirección no se puede usar. Debe empezar por https y no estar en una red privada.';
+  String get serverOffsiteErrUrl =>
+      'Esa dirección no se puede usar. Debe empezar por https y no estar en una red privada.';
 
   @override
-  String get serverOffsiteErrRefused => 'El lugar rechazó ese inicio de sesión.';
+  String get serverOffsiteErrRefused =>
+      'El lugar rechazó ese inicio de sesión.';
 
   @override
   String get serverOffsiteErrReach => 'No se pudo llegar al lugar.';

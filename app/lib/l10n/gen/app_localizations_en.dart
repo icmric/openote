@@ -7897,7 +7897,8 @@ class LEn extends L {
   String get serverRollbackTitle => 'Go back to an earlier time';
 
   @override
-  String get serverRollbackWarn => 'Everything on this server, people, devices, notebooks and settings, is put back as it was at the time you choose. Anything written since is taken off the server, and devices send their own copies again. How it is now is kept aside for 30 days, out of reach of everyone signed in.';
+  String get serverRollbackWarn =>
+      'Everything on this server, people, devices, notebooks and settings, is put back as it was at the time you choose. Anything written since is taken off the server, and devices send their own copies again. How it is now is kept aside for 30 days, out of reach of everyone signed in.';
 
   @override
   String get serverRollbackDay => 'Day';
@@ -7911,13 +7912,15 @@ class LEn extends L {
   String get serverRollbackTime => 'Time';
 
   @override
-  String get serverRollbackStarted => 'Going back. The server picks itself up again in a moment; sign in again if asked.';
+  String get serverRollbackStarted =>
+      'Going back. The server picks itself up again in a moment; sign in again if asked.';
 
   @override
   String get serverRollbackErr => 'That time can’t be used. Choose another.';
 
   @override
-  String get serverArchiveAutoBody => 'Or keep a copy in a folder on this device, about one a day while Openote is open. Choose a folder that Google Drive, OneDrive or SharePoint keeps in sync and the copies are kept off this device too. Each copy is locked, so the folder’s host reads nothing.';
+  String get serverArchiveAutoBody =>
+      'Or keep a copy in a folder on this device, about one a day while Openote is open. Choose a folder that Google Drive, OneDrive or SharePoint keeps in sync and the copies are kept off this device too. Each copy is locked, so the folder’s host reads nothing.';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -7933,7 +7936,8 @@ class LEn extends L {
   String get serverArchiveAutoNone => 'No copy saved yet.';
 
   @override
-  String get serverArchiveAutoProblem => 'The last try did not work. Check that the folder is still there and the server can be reached.';
+  String get serverArchiveAutoProblem =>
+      'The last try did not work. Check that the folder is still there and the server can be reached.';
 
   @override
   String get serverArchiveAutoStart => 'Keep copies in a folder';
@@ -7942,10 +7946,12 @@ class LEn extends L {
   String get serverArchiveAutoStop => 'Stop';
 
   @override
-  String get serverArchiveAutoKeyBody => 'Every copy saved in the folder is locked with this key. Keep it somewhere safe that is not this device: a copy cannot be opened without it. This device keeps it too, only so each new copy can be made.';
+  String get serverArchiveAutoKeyBody =>
+      'Every copy saved in the folder is locked with this key. Keep it somewhere safe that is not this device: a copy cannot be opened without it. This device keeps it too, only so each new copy can be made.';
 
   @override
-  String get serverOffsiteBody => 'The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.';
+  String get serverOffsiteBody =>
+      'The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.';
 
   @override
   String get serverOffsiteButton => 'Copy to another place';
@@ -7997,10 +8003,12 @@ class LEn extends L {
   String get serverOffsiteNow => 'Copy now';
 
   @override
-  String get serverOffsiteKeyBody => 'Every copy the server saves is locked with this key. Keep it somewhere safe that is not this server: without it, no copy can be opened. The server keeps it too, only to lock each copy.';
+  String get serverOffsiteKeyBody =>
+      'Every copy the server saves is locked with this key. Keep it somewhere safe that is not this server: without it, no copy can be opened. The server keeps it too, only to lock each copy.';
 
   @override
-  String get serverOffsiteErrUrl => 'That address can’t be used. It must start with https and not be on a private network.';
+  String get serverOffsiteErrUrl =>
+      'That address can’t be used. It must start with https and not be on a private network.';
 
   @override
   String get serverOffsiteErrRefused => 'The place refused that sign-in.';

@@ -8000,7 +8000,8 @@ class LFr extends L {
   String get serverRollbackTitle => 'Revenir à un moment précédent';
 
   @override
-  String get serverRollbackWarn => 'Tout sur ce serveur, personnes, appareils, carnets et réglages, revient à l’état du moment choisi. Ce qui a été écrit depuis est retiré du serveur, et les appareils renvoient leurs propres copies. L’état actuel est conservé à part pendant 30 jours, hors de portée de toute personne connectée.';
+  String get serverRollbackWarn =>
+      'Tout sur ce serveur, personnes, appareils, carnets et réglages, revient à l’état du moment choisi. Ce qui a été écrit depuis est retiré du serveur, et les appareils renvoient leurs propres copies. L’état actuel est conservé à part pendant 30 jours, hors de portée de toute personne connectée.';
 
   @override
   String get serverRollbackDay => 'Jour';
@@ -8014,13 +8015,16 @@ class LFr extends L {
   String get serverRollbackTime => 'Heure';
 
   @override
-  String get serverRollbackStarted => 'Retour en cours. Le serveur se remet en route dans un instant, puis reconnecte-toi si besoin.';
+  String get serverRollbackStarted =>
+      'Retour en cours. Le serveur se remet en route dans un instant, puis reconnecte-toi si besoin.';
 
   @override
-  String get serverRollbackErr => 'Ce moment est inutilisable. Choisis-en un autre.';
+  String get serverRollbackErr =>
+      'Ce moment est inutilisable. Choisis-en un autre.';
 
   @override
-  String get serverArchiveAutoBody => 'Ou garde une copie dans un dossier de cet appareil, environ une par jour tant qu’Openote est ouvert. Choisis un dossier que Google Drive, OneDrive ou SharePoint synchronise et les copies sont aussi conservées hors de cet appareil. Chaque copie est verrouillée, l’hébergeur du dossier ne lit donc rien.';
+  String get serverArchiveAutoBody =>
+      'Ou garde une copie dans un dossier de cet appareil, environ une par jour tant qu’Openote est ouvert. Choisis un dossier que Google Drive, OneDrive ou SharePoint synchronise et les copies sont aussi conservées hors de cet appareil. Chaque copie est verrouillée, l’hébergeur du dossier ne lit donc rien.';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -8033,10 +8037,12 @@ class LFr extends L {
   }
 
   @override
-  String get serverArchiveAutoNone => 'Aucune copie enregistrée pour l’instant.';
+  String get serverArchiveAutoNone =>
+      'Aucune copie enregistrée pour l’instant.';
 
   @override
-  String get serverArchiveAutoProblem => 'La dernière tentative a échoué. Vérifie que le dossier existe toujours et que le serveur est joignable.';
+  String get serverArchiveAutoProblem =>
+      'La dernière tentative a échoué. Vérifie que le dossier existe toujours et que le serveur est joignable.';
 
   @override
   String get serverArchiveAutoStart => 'Garder des copies dans un dossier';
@@ -8045,10 +8051,12 @@ class LFr extends L {
   String get serverArchiveAutoStop => 'Arrêter';
 
   @override
-  String get serverArchiveAutoKeyBody => 'Chaque copie enregistrée dans le dossier est verrouillée avec cette clé. Garde-la en lieu sûr, ailleurs que sur cet appareil : sans elle, aucune copie ne peut s’ouvrir. Cet appareil la garde aussi, uniquement pour pouvoir faire chaque nouvelle copie.';
+  String get serverArchiveAutoKeyBody =>
+      'Chaque copie enregistrée dans le dossier est verrouillée avec cette clé. Garde-la en lieu sûr, ailleurs que sur cet appareil : sans elle, aucune copie ne peut s’ouvrir. Cet appareil la garde aussi, uniquement pour pouvoir faire chaque nouvelle copie.';
 
   @override
-  String get serverOffsiteBody => 'Le serveur peut aussi enregistrer chaque jour une copie verrouillée de lui-même ailleurs : un stockage compatible S3 (Amazon S3, Cloudflare R2, Backblaze B2) ou un dossier WebDAV (Nextcloud et autres). Cet endroit ne lit rien. Chaque copie est un dossier de pages numérotées ; pour la restaurer, choisis toutes ses pages lors de la configuration d’un nouveau serveur.';
+  String get serverOffsiteBody =>
+      'Le serveur peut aussi enregistrer chaque jour une copie verrouillée de lui-même ailleurs : un stockage compatible S3 (Amazon S3, Cloudflare R2, Backblaze B2) ou un dossier WebDAV (Nextcloud et autres). Cet endroit ne lit rien. Chaque copie est un dossier de pages numérotées ; pour la restaurer, choisis toutes ses pages lors de la configuration d’un nouveau serveur.';
 
   @override
   String get serverOffsiteButton => 'Copier ailleurs';
@@ -8100,10 +8108,12 @@ class LFr extends L {
   String get serverOffsiteNow => 'Copier maintenant';
 
   @override
-  String get serverOffsiteKeyBody => 'Chaque copie enregistrée par le serveur est verrouillée avec cette clé. Garde-la en lieu sûr, ailleurs que sur ce serveur : sans elle, aucune copie ne peut s’ouvrir. Le serveur la garde aussi, uniquement pour verrouiller chaque copie.';
+  String get serverOffsiteKeyBody =>
+      'Chaque copie enregistrée par le serveur est verrouillée avec cette clé. Garde-la en lieu sûr, ailleurs que sur ce serveur : sans elle, aucune copie ne peut s’ouvrir. Le serveur la garde aussi, uniquement pour verrouiller chaque copie.';
 
   @override
-  String get serverOffsiteErrUrl => 'Cette adresse est inutilisable. Elle doit commencer par https et ne pas être sur un réseau privé.';
+  String get serverOffsiteErrUrl =>
+      'Cette adresse est inutilisable. Elle doit commencer par https et ne pas être sur un réseau privé.';
 
   @override
   String get serverOffsiteErrRefused => 'Cet endroit a refusé cette connexion.';

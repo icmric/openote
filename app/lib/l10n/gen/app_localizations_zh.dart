@@ -7552,7 +7552,8 @@ class LZh extends L {
   String get serverRollbackTitle => '回到较早的时间';
 
   @override
-  String get serverRollbackWarn => '此服务器上的一切，包括成员、设备、笔记本和设置，都会恢复到你选择的时间。之后写入的内容会从服务器移除，设备会重新发送各自的副本。现在的状态会单独保留 30 天，已登录的任何人都无法接触。';
+  String get serverRollbackWarn =>
+      '此服务器上的一切，包括成员、设备、笔记本和设置，都会恢复到你选择的时间。之后写入的内容会从服务器移除，设备会重新发送各自的副本。现在的状态会单独保留 30 天，已登录的任何人都无法接触。';
 
   @override
   String get serverRollbackDay => '日期';
@@ -7572,7 +7573,8 @@ class LZh extends L {
   String get serverRollbackErr => '无法使用该时间。请选择另一个。';
 
   @override
-  String get serverArchiveAutoBody => '或者在此设备的文件夹里保存副本，Openote 打开期间大约每天一份。选择由 Google Drive、OneDrive 或 SharePoint 同步的文件夹，副本也会保存在此设备之外。每份副本都已加密，文件夹的托管方什么也读不到。';
+  String get serverArchiveAutoBody =>
+      '或者在此设备的文件夹里保存副本，Openote 打开期间大约每天一份。选择由 Google Drive、OneDrive 或 SharePoint 同步的文件夹，副本也会保存在此设备之外。每份副本都已加密，文件夹的托管方什么也读不到。';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -7597,10 +7599,12 @@ class LZh extends L {
   String get serverArchiveAutoStop => '停止';
 
   @override
-  String get serverArchiveAutoKeyBody => '保存在文件夹中的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此设备上：没有它就无法打开任何副本。此设备也会保存它，只是为了能制作每份新副本。';
+  String get serverArchiveAutoKeyBody =>
+      '保存在文件夹中的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此设备上：没有它就无法打开任何副本。此设备也会保存它，只是为了能制作每份新副本。';
 
   @override
-  String get serverOffsiteBody => '服务器也可以每天把自己的加密副本保存到别处：兼容 S3 的存储（Amazon S3、Cloudflare R2、Backblaze B2）或 WebDAV 文件夹（Nextcloud 等）。对方什么也读不到。每份副本是一个带编号页面的文件夹；恢复时，在设置新服务器时选择它的所有页面。';
+  String get serverOffsiteBody =>
+      '服务器也可以每天把自己的加密副本保存到别处：兼容 S3 的存储（Amazon S3、Cloudflare R2、Backblaze B2）或 WebDAV 文件夹（Nextcloud 等）。对方什么也读不到。每份副本是一个带编号页面的文件夹；恢复时，在设置新服务器时选择它的所有页面。';
 
   @override
   String get serverOffsiteButton => '复制到别处';
@@ -7652,7 +7656,8 @@ class LZh extends L {
   String get serverOffsiteNow => '立即复制';
 
   @override
-  String get serverOffsiteKeyBody => '服务器保存的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此服务器上：没有它就无法打开任何副本。服务器也会保存它，只是为了给每份副本加密。';
+  String get serverOffsiteKeyBody =>
+      '服务器保存的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此服务器上：没有它就无法打开任何副本。服务器也会保存它，只是为了给每份副本加密。';
 
   @override
   String get serverOffsiteErrUrl => '无法使用该地址。它必须以 https 开头，且不能在专用网络上。';

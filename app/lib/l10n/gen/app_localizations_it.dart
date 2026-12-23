@@ -7978,7 +7978,8 @@ class LIt extends L {
   String get serverRollbackTitle => 'Torna a un momento precedente';
 
   @override
-  String get serverRollbackWarn => 'Tutto su questo server, persone, dispositivi, quaderni e impostazioni, torna com’era nel momento scelto. Ciò che è stato scritto da allora viene tolto dal server, e i dispositivi inviano di nuovo le proprie copie. Lo stato attuale viene messo da parte per 30 giorni, fuori dalla portata di chiunque sia connesso.';
+  String get serverRollbackWarn =>
+      'Tutto su questo server, persone, dispositivi, quaderni e impostazioni, torna com’era nel momento scelto. Ciò che è stato scritto da allora viene tolto dal server, e i dispositivi inviano di nuovo le proprie copie. Lo stato attuale viene messo da parte per 30 giorni, fuori dalla portata di chiunque sia connesso.';
 
   @override
   String get serverRollbackDay => 'Giorno';
@@ -7992,13 +7993,16 @@ class LIt extends L {
   String get serverRollbackTime => 'Ora';
 
   @override
-  String get serverRollbackStarted => 'Ritorno in corso. Il server riparte tra un momento; accedi di nuovo se richiesto.';
+  String get serverRollbackStarted =>
+      'Ritorno in corso. Il server riparte tra un momento; accedi di nuovo se richiesto.';
 
   @override
-  String get serverRollbackErr => 'Questo momento non è utilizzabile. Scegline un altro.';
+  String get serverRollbackErr =>
+      'Questo momento non è utilizzabile. Scegline un altro.';
 
   @override
-  String get serverArchiveAutoBody => 'Oppure tieni una copia in una cartella di questo dispositivo, circa una al giorno finché Openote è aperto. Scegli una cartella che Google Drive, OneDrive o SharePoint tiene sincronizzata e le copie restano anche fuori da questo dispositivo. Ogni copia è protetta da chiave, quindi chi ospita la cartella non legge nulla.';
+  String get serverArchiveAutoBody =>
+      'Oppure tieni una copia in una cartella di questo dispositivo, circa una al giorno finché Openote è aperto. Scegli una cartella che Google Drive, OneDrive o SharePoint tiene sincronizzata e le copie restano anche fuori da questo dispositivo. Ogni copia è protetta da chiave, quindi chi ospita la cartella non legge nulla.';
 
   @override
   String serverArchiveAutoOn(String folder) {
@@ -8014,7 +8018,8 @@ class LIt extends L {
   String get serverArchiveAutoNone => 'Nessuna copia salvata finora.';
 
   @override
-  String get serverArchiveAutoProblem => 'L’ultimo tentativo non è riuscito. Controlla che la cartella esista ancora e che il server sia raggiungibile.';
+  String get serverArchiveAutoProblem =>
+      'L’ultimo tentativo non è riuscito. Controlla che la cartella esista ancora e che il server sia raggiungibile.';
 
   @override
   String get serverArchiveAutoStart => 'Tieni copie in una cartella';
@@ -8023,10 +8028,12 @@ class LIt extends L {
   String get serverArchiveAutoStop => 'Interrompi';
 
   @override
-  String get serverArchiveAutoKeyBody => 'Ogni copia salvata nella cartella è protetta con questa chiave. Conservala in un posto sicuro che non sia questo dispositivo: senza di essa nessuna copia può essere aperta. Anche questo dispositivo la tiene, solo per poter fare ogni nuova copia.';
+  String get serverArchiveAutoKeyBody =>
+      'Ogni copia salvata nella cartella è protetta con questa chiave. Conservala in un posto sicuro che non sia questo dispositivo: senza di essa nessuna copia può essere aperta. Anche questo dispositivo la tiene, solo per poter fare ogni nuova copia.';
 
   @override
-  String get serverOffsiteBody => 'Il server può anche salvare ogni giorno una copia protetta di sé in un altro posto: uno spazio compatibile con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una cartella WebDAV (Nextcloud e altri). Il posto non legge nulla. Ogni copia è una cartella di pagine numerate; per ripristinarla, scegli tutte le sue pagine quando configuri un nuovo server.';
+  String get serverOffsiteBody =>
+      'Il server può anche salvare ogni giorno una copia protetta di sé in un altro posto: uno spazio compatibile con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una cartella WebDAV (Nextcloud e altri). Il posto non legge nulla. Ogni copia è una cartella di pagine numerate; per ripristinarla, scegli tutte le sue pagine quando configuri un nuovo server.';
 
   @override
   String get serverOffsiteButton => 'Copia in un altro posto';
@@ -8078,10 +8085,12 @@ class LIt extends L {
   String get serverOffsiteNow => 'Copia ora';
 
   @override
-  String get serverOffsiteKeyBody => 'Ogni copia salvata dal server è protetta con questa chiave. Conservala in un posto sicuro che non sia questo server: senza di essa nessuna copia può essere aperta. Anche il server la tiene, solo per proteggere ogni copia.';
+  String get serverOffsiteKeyBody =>
+      'Ogni copia salvata dal server è protetta con questa chiave. Conservala in un posto sicuro che non sia questo server: senza di essa nessuna copia può essere aperta. Anche il server la tiene, solo per proteggere ogni copia.';
 
   @override
-  String get serverOffsiteErrUrl => 'Questo indirizzo non è utilizzabile. Deve iniziare con https e non essere in una rete privata.';
+  String get serverOffsiteErrUrl =>
+      'Questo indirizzo non è utilizzabile. Deve iniziare con https e non essere in una rete privata.';
 
   @override
   String get serverOffsiteErrRefused => 'Il posto ha rifiutato questo accesso.';
