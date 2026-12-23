@@ -65,6 +65,18 @@ describe('opening (spec §6.2)', () => {
     expect(all.slice(-4).every((c) => c.closed === null)).toBe(true);
   });
 
+  it('counts per notebook: one device with every notebook open keeps them all', async () => {
+    const { student } = await aClass();
+    const sam = await student('Sam Lee');
+    const mine = await notebooks(sam);
+    const open: LiveClient[] = [];
+    // Two rounds, as a reconnecting app does: no notebook's connection may close another's.
+    for (let round = 0; round < 2; round++) for (const n of mine) open.push((await joined(sam, n.id)).c);
+    await new Promise((r) => setTimeout(r, 50));
+    const perNotebook = mine.length;
+    expect(open.slice(-perNotebook).every((c) => c.closed === null)).toBe(true);
+  });
+
   it('refuses a plain batch that is not lines of JSON, and takes the next good one', async () => {
     const { student } = await aClass();
     const sam = await student('Sam Lee');
