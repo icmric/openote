@@ -397,7 +397,33 @@ CREATE TABLE signin_attempt (
   expires_at INTEGER NOT NULL
 );
 `,
-  /* 11: a newly added admin asks an established admin before the big actions (docs/server/23), and the
+  /* 11: a copy of the server kept somewhere else, S3-compatible or WebDAV (docs/server/05 §8c). One row; the
+        credentials and the archive key are never sent back out. */ `-- additive
+CREATE TABLE offsite (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  kind TEXT NOT NULL CHECK (kind IN ('s3','webdav')),
+  url TEXT NOT NULL,
+  bucket TEXT NOT NULL DEFAULT '',
+  region TEXT NOT NULL DEFAULT '',
+  path TEXT NOT NULL DEFAULT '',
+  user TEXT NOT NULL,
+  secret TEXT NOT NULL,
+  archive_key TEXT NOT NULL,
+  keep INTEGER NOT NULL DEFAULT 7,
+  last_at INTEGER,
+  last_ok INTEGER,
+  last_error TEXT,
+  last_pages INTEGER,
+  run_set TEXT,
+  run_cursor TEXT,
+  run_pages INTEGER NOT NULL DEFAULT 0,
+  run_started INTEGER,
+  fails INTEGER NOT NULL DEFAULT 0,
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+`,
+  /* 12: a newly added admin asks an established admin before the big actions (docs/server/23), and the
         audit log is chained so that a change or a cut shows (each entry holds the hash of the one before). */ `-- additive
 ALTER TABLE person ADD COLUMN admin_since INTEGER;
 ALTER TABLE person ADD COLUMN trusted INTEGER NOT NULL DEFAULT 0;

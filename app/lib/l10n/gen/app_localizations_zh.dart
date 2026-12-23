@@ -7528,6 +7528,145 @@ class LZh extends L {
   String get serverErrUnknownDevice => '该地址上的服务器不认识此设备。请用新代码重新加入。';
 
   @override
+  String get serverRollbackHeading => '回到过去';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'Cloudflare 会保留此服务器 $days 天的历史记录。你可以把一切恢复到较早的时间点。';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return '上次回到 $when，由 $who 操作。';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return '之前的状态会保留到 $until。只有托管账户的设置码和恢复码可以恢复它，在这里登录的人都不行。';
+  }
+
+  @override
+  String get serverRollbackButton => '回退';
+
+  @override
+  String get serverRollbackTitle => '回到较早的时间';
+
+  @override
+  String get serverRollbackWarn => '此服务器上的一切，包括成员、设备、笔记本和设置，都会恢复到你选择的时间。之后写入的内容会从服务器移除，设备会重新发送各自的副本。现在的状态会单独保留 30 天，已登录的任何人都无法接触。';
+
+  @override
+  String get serverRollbackDay => '日期';
+
+  @override
+  String serverRollbackAt(String when) {
+    return '回到 $when';
+  }
+
+  @override
+  String get serverRollbackTime => '时间';
+
+  @override
+  String get serverRollbackStarted => '正在回退。服务器稍后会恢复，如有需要请重新登录。';
+
+  @override
+  String get serverRollbackErr => '无法使用该时间。请选择另一个。';
+
+  @override
+  String get serverArchiveAutoBody => '或者在此设备的文件夹里保存副本，Openote 打开期间大约每天一份。选择由 Google Drive、OneDrive 或 SharePoint 同步的文件夹，副本也会保存在此设备之外。每份副本都已加密，文件夹的托管方什么也读不到。';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return '大约每天向 $folder 保存一份副本。';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return '上次副本 $when。';
+  }
+
+  @override
+  String get serverArchiveAutoNone => '尚未保存副本。';
+
+  @override
+  String get serverArchiveAutoProblem => '上次尝试没有成功。请检查文件夹是否还在，以及能否连接到服务器。';
+
+  @override
+  String get serverArchiveAutoStart => '在文件夹中保存副本';
+
+  @override
+  String get serverArchiveAutoStop => '停止';
+
+  @override
+  String get serverArchiveAutoKeyBody => '保存在文件夹中的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此设备上：没有它就无法打开任何副本。此设备也会保存它，只是为了能制作每份新副本。';
+
+  @override
+  String get serverOffsiteBody => '服务器也可以每天把自己的加密副本保存到别处：兼容 S3 的存储（Amazon S3、Cloudflare R2、Backblaze B2）或 WebDAV 文件夹（Nextcloud 等）。对方什么也读不到。每份副本是一个带编号页面的文件夹；恢复时，在设置新服务器时选择它的所有页面。';
+
+  @override
+  String get serverOffsiteButton => '复制到别处';
+
+  @override
+  String get serverOffsiteKindS3 => '兼容 S3';
+
+  @override
+  String get serverOffsiteKindDav => 'WebDAV';
+
+  @override
+  String get serverOffsiteAddress => '地址';
+
+  @override
+  String get serverOffsiteBucket => '存储桶';
+
+  @override
+  String get serverOffsiteRegion => '区域（可选）';
+
+  @override
+  String get serverOffsiteFolder => '文件夹（可选）';
+
+  @override
+  String get serverOffsiteUser => '访问密钥或用户名';
+
+  @override
+  String get serverOffsiteSecret => '密钥或密码';
+
+  @override
+  String get serverOffsiteSave => '保存并测试';
+
+  @override
+  String serverOffsiteWhere(String where) {
+    return '正在复制到 $where。';
+  }
+
+  @override
+  String serverOffsiteFailed(String when) {
+    return '$when 的复制没有成功，稍后会再试。';
+  }
+
+  @override
+  String get serverOffsiteRunning => '正在复制。';
+
+  @override
+  String get serverOffsiteNone => '尚未复制任何内容。';
+
+  @override
+  String get serverOffsiteNow => '立即复制';
+
+  @override
+  String get serverOffsiteKeyBody => '服务器保存的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此服务器上：没有它就无法打开任何副本。服务器也会保存它，只是为了给每份副本加密。';
+
+  @override
+  String get serverOffsiteErrUrl => '无法使用该地址。它必须以 https 开头，且不能在专用网络上。';
+
+  @override
+  String get serverOffsiteErrRefused => '对方拒绝了该登录信息。';
+
+  @override
+  String get serverOffsiteErrReach => '无法连接到对方。';
+
+  @override
+  String get serverOffsiteErrField => '请检查信息后重试。';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return '正在安装 $version 版。完成后笔记本会自动重新连接。';
   }

@@ -45,7 +45,9 @@ class RestoreArchiveDialog extends StatefulWidget {
 
 class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
   final _key = TextEditingController();
-  XFile? _file;
+  /// One archive file, or the numbered page files an off-server copy leaves
+  /// (docs/server/05 §8c), taken in the order of their names.
+  List<XFile> _files = const [];
   bool _busy = false;
   String? _error;
   String? _done;
@@ -57,8 +59,10 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
   }
 
   Future<void> _choose() async {
-    final f = await openFile();
-    if (f != null && mounted) setState(() => _file = f);
+    final f = await openFiles();
+    if (f.isNotEmpty && mounted) {
+      setState(() => _files = [...f]..sort((a, b) => a.name.compareTo(b.name)));
+    }
   }
 
   String _text(L l, ServerProblem e) {
@@ -80,7 +84,7 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
     });
     try {
       final name = await restoreArchive(
-          file: File(_file!.path),
+          files: [for (final f in _files) File(f.path)],
           send: (line) => widget.setup.client
               .archiveImport(code: widget.code, key: key, line: line));
       if (mounted) setState(() => _done = name);
@@ -117,7 +121,7 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
                         child: Text(l.serverRestoreChoose)),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(_file?.name ?? '',
+                      child: Text(_files.map((f) => f.name).join(', '),
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 13)),
                     ),
@@ -159,7 +163,7 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
                   onPressed: _busy ? null : () => Navigator.pop(context, false),
                   child: Text(l.commonCancel)),
               FilledButton(
-                  onPressed: _busy || _file == null || _key.text.trim().isEmpty
+                  onPressed: _busy || _files.isEmpty || _key.text.trim().isEmpty
                       ? null
                       : _run,
                   child: Text(l.serverRestoreButton)),

@@ -7954,6 +7954,145 @@ class LIt extends L {
       'Il server a quell’indirizzo non conosce questo dispositivo. Unisciti di nuovo con un nuovo codice.';
 
   @override
+  String get serverRollbackHeading => 'Torna indietro nel tempo';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'Cloudflare conserva la cronologia di questo server per $days giorni. Puoi riportare tutto com’era in un momento precedente.';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return 'Ultimo ripristino a $when, richiesto da $who.';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return 'Lo stato precedente resta disponibile fino al $until. Solo il codice di configurazione dell’account di hosting e il codice di recupero possono ripristinarlo, non chi ha eseguito l’accesso qui.';
+  }
+
+  @override
+  String get serverRollbackButton => 'Torna indietro';
+
+  @override
+  String get serverRollbackTitle => 'Torna a un momento precedente';
+
+  @override
+  String get serverRollbackWarn => 'Tutto su questo server, persone, dispositivi, quaderni e impostazioni, torna com’era nel momento scelto. Ciò che è stato scritto da allora viene tolto dal server, e i dispositivi inviano di nuovo le proprie copie. Lo stato attuale viene messo da parte per 30 giorni, fuori dalla portata di chiunque sia connesso.';
+
+  @override
+  String get serverRollbackDay => 'Giorno';
+
+  @override
+  String serverRollbackAt(String when) {
+    return 'Torna a $when';
+  }
+
+  @override
+  String get serverRollbackTime => 'Ora';
+
+  @override
+  String get serverRollbackStarted => 'Ritorno in corso. Il server riparte tra un momento; accedi di nuovo se richiesto.';
+
+  @override
+  String get serverRollbackErr => 'Questo momento non è utilizzabile. Scegline un altro.';
+
+  @override
+  String get serverArchiveAutoBody => 'Oppure tieni una copia in una cartella di questo dispositivo, circa una al giorno finché Openote è aperto. Scegli una cartella che Google Drive, OneDrive o SharePoint tiene sincronizzata e le copie restano anche fuori da questo dispositivo. Ogni copia è protetta da chiave, quindi chi ospita la cartella non legge nulla.';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return 'Una copia viene salvata circa una volta al giorno in $folder.';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return 'Ultima copia $when.';
+  }
+
+  @override
+  String get serverArchiveAutoNone => 'Nessuna copia salvata finora.';
+
+  @override
+  String get serverArchiveAutoProblem => 'L’ultimo tentativo non è riuscito. Controlla che la cartella esista ancora e che il server sia raggiungibile.';
+
+  @override
+  String get serverArchiveAutoStart => 'Tieni copie in una cartella';
+
+  @override
+  String get serverArchiveAutoStop => 'Interrompi';
+
+  @override
+  String get serverArchiveAutoKeyBody => 'Ogni copia salvata nella cartella è protetta con questa chiave. Conservala in un posto sicuro che non sia questo dispositivo: senza di essa nessuna copia può essere aperta. Anche questo dispositivo la tiene, solo per poter fare ogni nuova copia.';
+
+  @override
+  String get serverOffsiteBody => 'Il server può anche salvare ogni giorno una copia protetta di sé in un altro posto: uno spazio compatibile con S3 (Amazon S3, Cloudflare R2, Backblaze B2) o una cartella WebDAV (Nextcloud e altri). Il posto non legge nulla. Ogni copia è una cartella di pagine numerate; per ripristinarla, scegli tutte le sue pagine quando configuri un nuovo server.';
+
+  @override
+  String get serverOffsiteButton => 'Copia in un altro posto';
+
+  @override
+  String get serverOffsiteKindS3 => 'Compatibile con S3';
+
+  @override
+  String get serverOffsiteKindDav => 'WebDAV';
+
+  @override
+  String get serverOffsiteAddress => 'Indirizzo';
+
+  @override
+  String get serverOffsiteBucket => 'Bucket';
+
+  @override
+  String get serverOffsiteRegion => 'Regione (facoltativa)';
+
+  @override
+  String get serverOffsiteFolder => 'Cartella (facoltativa)';
+
+  @override
+  String get serverOffsiteUser => 'Chiave di accesso o nome utente';
+
+  @override
+  String get serverOffsiteSecret => 'Chiave segreta o password';
+
+  @override
+  String get serverOffsiteSave => 'Salva e prova';
+
+  @override
+  String serverOffsiteWhere(String where) {
+    return 'Copia verso $where.';
+  }
+
+  @override
+  String serverOffsiteFailed(String when) {
+    return 'La copia del $when non è riuscita. Riproverà più tardi.';
+  }
+
+  @override
+  String get serverOffsiteRunning => 'Copia in corso.';
+
+  @override
+  String get serverOffsiteNone => 'Ancora nulla copiato.';
+
+  @override
+  String get serverOffsiteNow => 'Copia ora';
+
+  @override
+  String get serverOffsiteKeyBody => 'Ogni copia salvata dal server è protetta con questa chiave. Conservala in un posto sicuro che non sia questo server: senza di essa nessuna copia può essere aperta. Anche il server la tiene, solo per proteggere ogni copia.';
+
+  @override
+  String get serverOffsiteErrUrl => 'Questo indirizzo non è utilizzabile. Deve iniziare con https e non essere in una rete privata.';
+
+  @override
+  String get serverOffsiteErrRefused => 'Il posto ha rifiutato questo accesso.';
+
+  @override
+  String get serverOffsiteErrReach => 'Il posto non è raggiungibile.';
+
+  @override
+  String get serverOffsiteErrField => 'Controlla i dati e riprova.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Installazione della versione $version. I blocchi appunti si riconnettono da soli al termine.';
   }

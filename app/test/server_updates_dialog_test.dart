@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/l10n/l10n.dart';
+import 'package:openote/sync/server_archive_auto.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 
 import 'support/app.dart';
@@ -41,7 +42,20 @@ void main() {
   late List<String> backupCalls;
 
   Map<String, dynamic> backups = {'supported': false};
+  Map<String, dynamic> rollback = {'available': false};
+  final rollbackCalls = <(String, Object?)>[];
+  Map<String, dynamic> offsite = {'configured': false};
+  final offsiteCalls = <(String, String, Object?)>[];
   Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
+    if (p.startsWith('/api/v1/org/offsite')) {
+      offsiteCalls.add((m, p, body));
+      if (m == 'PUT') return {'configured': true, 'key': 'K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'};
+      return offsite;
+    }
+    if (p == '/api/v1/org/rollback') {
+      rollbackCalls.add((m, body));
+      return m == 'GET' ? rollback : {'ok': true};
+    }
     if (p.startsWith('/api/v1/org/backups')) {
       backupCalls.add('$m $p');
       if (p.endsWith('/key')) return {'key': 'K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'};
@@ -65,6 +79,7 @@ void main() {
     calls = [];
     answers = [];
     backupCalls = [];
+    offsiteCalls.clear();
     backups = {'supported': false};
   });
 
@@ -257,6 +272,103 @@ void main() {
     await tester.pumpAndSettle();
     expect(backupCalls.last, 'POST /api/v1/org/backups/restore');
     expect(find.text(l.serverBackupRestoreManual), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a Cloudflare server offers to go back, says what is replaced, and sends the time only once the name is typed', (tester) async {
+    rollback = {
+      'available': true,
+      'earliest': DateTime(2026, 11, 25).millisecondsSinceEpoch,
+      'latest': DateTime(2026, 12, 22, 12).millisecondsSinceEpoch,
+      'last': null,
+    };
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverRollbackButton));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverRollbackWarn), findsOneWidget);
+    final go = find.widgetWithText(FilledButton, l.serverRollbackButton);
+    expect(tester.widget<FilledButton>(go).onPressed, isNull);
+    await tester.enterText(find.widgetWithText(TextField, l.serverBackupRestoreType('Riverside High School')), 'Riverside High School');
+    await tester.pump();
+    await tester.tap(go);
+    await tester.pumpAndSettle();
+    final post = rollbackCalls.last;
+    expect(post.$1, 'POST');
+    final sent = post.$2 as Map;
+    expect(sent['confirm'], 'Riverside High School');
+    expect(sent['at'], isA<int>());
+    expect(find.text(l.serverRollbackStarted), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a host that keeps no history shows no Go back', (tester) async {
+    rollback = {'available': false};
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverRollbackHeading), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the archive part offers copies in a folder and shows how the last one went', (tester) async {
+    var on = false;
+    await tester.pumpWidget(testApp(Scaffold(
+        body: ServerUpdatesDialog(
+            orgName: 'Riverside High School',
+            origin: 'https://notes.example',
+            call: call,
+            copies: ArchiveCopies(
+                current: () => on
+                    ? ArchiveAuto(folder: '/Drive/Openote', key: 'K', lastAt: DateTime(2026, 12, 22, 2).millisecondsSinceEpoch)
+                    : null,
+                start: (_) async => 'K',
+                stop: () => on = false)))));
+    await tester.pumpAndSettle();
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.widgetWithText(OutlinedButton, l.serverArchiveAutoStart), findsOneWidget);
+    on = true;
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('copy to another place: the form waits for the details and the typed name, then shows the key once', (tester) async {
+    offsite = {'configured': false};
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    await tester.ensureVisible(find.widgetWithText(OutlinedButton, l.serverOffsiteButton));
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverOffsiteButton));
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, l.serverOffsiteSave);
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    await tester.enterText(find.widgetWithText(TextField, l.serverOffsiteAddress), 'https://s3.example.com');
+    await tester.enterText(find.widgetWithText(TextField, l.serverOffsiteBucket), 'backups');
+    await tester.enterText(find.widgetWithText(TextField, l.serverOffsiteUser), 'AKIA');
+    await tester.enterText(find.widgetWithText(TextField, l.serverOffsiteSecret), 'shh');
+    await tester.enterText(find.widgetWithText(TextField, l.serverBackupRestoreType('Riverside High School')), 'Riverside High School');
+    await tester.pump();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final put = offsiteCalls.firstWhere((c) => c.$1 == 'PUT');
+    expect((put.$3 as Map)['bucket'], 'backups');
+    expect((put.$3 as Map)['confirm'], 'Riverside High School');
+    expect(find.text('K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('copy to another place: a place that is set shows where and how the last copy went, and can be stopped', (tester) async {
+    offsite = {
+      'configured': true,
+      'where': 'dav.example.com/openote',
+      'running': false,
+      'last': {'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch, 'ok': false, 'error': 'unreachable'},
+    };
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverOffsiteWhere('dav.example.com/openote')), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, l.serverOffsiteNow), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(TextButton, l.serverArchiveAutoStop));
+    await tester.tap(find.widgetWithText(TextButton, l.serverArchiveAutoStop));
+    await tester.pumpAndSettle();
+    expect(offsiteCalls.any((c) => c.$1 == 'DELETE'), isTrue);
     await tester.pumpWidget(const SizedBox());
   });
 }

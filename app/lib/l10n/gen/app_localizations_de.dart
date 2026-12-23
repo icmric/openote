@@ -7967,6 +7967,145 @@ class LDe extends L {
       'Der Server unter dieser Adresse kennt dieses Gerät nicht. Tritt mit einem neuen Code erneut bei.';
 
   @override
+  String get serverRollbackHeading => 'In der Zeit zurückgehen';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'Cloudflare bewahrt den Verlauf dieses Servers $days Tage lang auf. Du kannst alles auf einen früheren Zeitpunkt zurücksetzen.';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return 'Zuletzt auf $when zurückgesetzt, von $who.';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return 'Der Stand davor bleibt bis $until erhalten. Nur der Einrichtungscode des Hosting-Kontos und der Wiederherstellungscode können ihn zurückbringen, niemand, der hier angemeldet ist.';
+  }
+
+  @override
+  String get serverRollbackButton => 'Zurückgehen';
+
+  @override
+  String get serverRollbackTitle => 'Auf einen früheren Zeitpunkt zurückgehen';
+
+  @override
+  String get serverRollbackWarn => 'Alles auf diesem Server, Personen, Geräte, Notizbücher und Einstellungen, wird auf den gewählten Zeitpunkt zurückgesetzt. Was seitdem geschrieben wurde, wird vom Server genommen, und die Geräte senden ihre eigenen Kopien erneut. Der jetzige Stand wird 30 Tage lang beiseitegelegt, unerreichbar für alle Angemeldeten.';
+
+  @override
+  String get serverRollbackDay => 'Tag';
+
+  @override
+  String serverRollbackAt(String when) {
+    return 'Zurück auf $when';
+  }
+
+  @override
+  String get serverRollbackTime => 'Uhrzeit';
+
+  @override
+  String get serverRollbackStarted => 'Wird zurückgesetzt. Der Server fängt sich gleich wieder, melde dich bei Bedarf neu an.';
+
+  @override
+  String get serverRollbackErr => 'Dieser Zeitpunkt kann nicht verwendet werden. Wähle einen anderen.';
+
+  @override
+  String get serverArchiveAutoBody => 'Oder lege etwa einmal am Tag, solange Openote geöffnet ist, eine Kopie in einem Ordner auf diesem Gerät ab. Wähle einen Ordner, den Google Drive, OneDrive oder SharePoint synchronisiert, dann liegen die Kopien auch außerhalb dieses Geräts. Jede Kopie ist verschlüsselt, der Anbieter des Ordners liest also nichts.';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return 'Etwa einmal am Tag wird eine Kopie in $folder gespeichert.';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return 'Letzte Kopie $when.';
+  }
+
+  @override
+  String get serverArchiveAutoNone => 'Noch keine Kopie gespeichert.';
+
+  @override
+  String get serverArchiveAutoProblem => 'Der letzte Versuch hat nicht funktioniert. Prüfe, ob der Ordner noch da ist und der Server erreichbar ist.';
+
+  @override
+  String get serverArchiveAutoStart => 'Kopien in einem Ordner ablegen';
+
+  @override
+  String get serverArchiveAutoStop => 'Beenden';
+
+  @override
+  String get serverArchiveAutoKeyBody => 'Jede im Ordner gespeicherte Kopie ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieses Gerät ist: Ohne ihn lässt sich keine Kopie öffnen. Dieses Gerät behält ihn ebenfalls, nur damit jede neue Kopie erstellt werden kann.';
+
+  @override
+  String get serverOffsiteBody => 'Der Server kann auch täglich eine verschlüsselte Kopie von sich an einem anderen Ort ablegen: in einem S3-kompatiblen Speicher (Amazon S3, Cloudflare R2, Backblaze B2) oder einem WebDAV-Ordner (Nextcloud und andere). Der Ort liest nichts. Jede Kopie ist ein Ordner mit nummerierten Seiten; zum Wiederherstellen wählst du beim Einrichten eines neuen Servers alle Seiten aus.';
+
+  @override
+  String get serverOffsiteButton => 'An einen anderen Ort kopieren';
+
+  @override
+  String get serverOffsiteKindS3 => 'S3-kompatibel';
+
+  @override
+  String get serverOffsiteKindDav => 'WebDAV';
+
+  @override
+  String get serverOffsiteAddress => 'Adresse';
+
+  @override
+  String get serverOffsiteBucket => 'Bucket';
+
+  @override
+  String get serverOffsiteRegion => 'Region (optional)';
+
+  @override
+  String get serverOffsiteFolder => 'Ordner (optional)';
+
+  @override
+  String get serverOffsiteUser => 'Zugriffsschlüssel oder Benutzername';
+
+  @override
+  String get serverOffsiteSecret => 'Geheimer Schlüssel oder Passwort';
+
+  @override
+  String get serverOffsiteSave => 'Speichern und testen';
+
+  @override
+  String serverOffsiteWhere(String where) {
+    return 'Kopiert nach $where.';
+  }
+
+  @override
+  String serverOffsiteFailed(String when) {
+    return 'Die Kopie vom $when hat nicht funktioniert. Es wird später erneut versucht.';
+  }
+
+  @override
+  String get serverOffsiteRunning => 'Wird gerade kopiert.';
+
+  @override
+  String get serverOffsiteNone => 'Noch nichts kopiert.';
+
+  @override
+  String get serverOffsiteNow => 'Jetzt kopieren';
+
+  @override
+  String get serverOffsiteKeyBody => 'Jede Kopie, die der Server ablegt, ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieser Server ist: Ohne ihn lässt sich keine Kopie öffnen. Der Server behält ihn ebenfalls, nur um jede Kopie zu verschlüsseln.';
+
+  @override
+  String get serverOffsiteErrUrl => 'Diese Adresse kann nicht verwendet werden. Sie muss mit https beginnen und darf nicht in einem privaten Netzwerk liegen.';
+
+  @override
+  String get serverOffsiteErrRefused => 'Der Ort hat diese Anmeldung abgelehnt.';
+
+  @override
+  String get serverOffsiteErrReach => 'Der Ort ist nicht erreichbar.';
+
+  @override
+  String get serverOffsiteErrField => 'Prüfe die Angaben und versuche es erneut.';
+
+  @override
   String serverUpdatesInstalling(String version) {
     return 'Version $version wird installiert. Notizbücher verbinden sich danach von selbst wieder.';
   }

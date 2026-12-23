@@ -12131,6 +12131,252 @@ abstract class L {
   /// **'The server at that address doesn’t know this device. Join again with a new code.'**
   String get serverErrUnknownDevice;
 
+  /// Server window, Cloudflare servers: heading of the part that goes back to an earlier time.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back in time'**
+  String get serverRollbackHeading;
+
+  /// Server window: what going back does, and who can bring back what it replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare keeps this server’s history for {days} days. You can put everything back as it was at an earlier time.'**
+  String serverRollbackBody(int days);
+
+  /// Server window: the last time the server was put back, and who asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last put back to {when}, asked by {who}.'**
+  String serverRollbackLast(String when, String who);
+
+  /// Server window: the state from before the last go-back is kept, and who can use it.
+  ///
+  /// In en, this message translates to:
+  /// **'How it was before is kept until {until}. Only the setup code from the hosting account and the recovery code can bring it back, not anyone signed in here.'**
+  String serverRollbackKept(String until);
+
+  /// Server window: the button that opens the go-back window.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get serverRollbackButton;
+
+  /// Go back window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to an earlier time'**
+  String get serverRollbackTitle;
+
+  /// Go back window: what is replaced, said before anything happens.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this server, people, devices, notebooks and settings, is put back as it was at the time you choose. Anything written since is taken off the server, and devices send their own copies again. How it is now is kept aside for 30 days, out of reach of everyone signed in.'**
+  String get serverRollbackWarn;
+
+  /// Go back window: button that picks the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get serverRollbackDay;
+
+  /// Go back window: the time chosen, shown as a line.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {when}'**
+  String serverRollbackAt(String when);
+
+  /// Go back window: button that picks the time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get serverRollbackTime;
+
+  /// Go back window: it has started.
+  ///
+  /// In en, this message translates to:
+  /// **'Going back. The server picks itself up again in a moment; sign in again if asked.'**
+  String get serverRollbackStarted;
+
+  /// Go back window: that time cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'That time can’t be used. Choose another.'**
+  String get serverRollbackErr;
+
+  /// Server window, Archive: explains keeping copies in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Or keep a copy in a folder on this device, about one a day while Openote is open. Choose a folder that Google Drive, OneDrive or SharePoint keeps in sync and the copies are kept off this device too. Each copy is locked, so the folder’s host reads nothing.'**
+  String get serverArchiveAutoBody;
+
+  /// Server window, Archive: copies are being saved to a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving a copy about once a day to {folder}.'**
+  String serverArchiveAutoOn(String folder);
+
+  /// Server window, Archive: when the last copy in the folder was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Last copy {when}.'**
+  String serverArchiveAutoLast(String when);
+
+  /// Server window, Archive: no copy has been saved to the folder yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No copy saved yet.'**
+  String get serverArchiveAutoNone;
+
+  /// Server window, Archive: the last try to save a copy to the folder did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'The last try did not work. Check that the folder is still there and the server can be reached.'**
+  String get serverArchiveAutoProblem;
+
+  /// Server window, Archive: button that turns on copies in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep copies in a folder'**
+  String get serverArchiveAutoStart;
+
+  /// Server window, Archive: button that turns off copies in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get serverArchiveAutoStop;
+
+  /// Key window for the copies in a folder: what the key is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Every copy saved in the folder is locked with this key. Keep it somewhere safe that is not this device: a copy cannot be opened without it. This device keeps it too, only so each new copy can be made.'**
+  String get serverArchiveAutoKeyBody;
+
+  /// Server window, Archive: the server can copy itself to another place each day.
+  ///
+  /// In en, this message translates to:
+  /// **'The server can also save a locked copy of itself to another place each day: an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2) or a WebDAV folder (Nextcloud and others). The place reads nothing. Each copy is a folder of numbered pages; to restore one, choose all its pages when setting up a new server.'**
+  String get serverOffsiteBody;
+
+  /// Server window, Archive: button that opens the copy-to-another-place window.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to another place'**
+  String get serverOffsiteButton;
+
+  /// Copy to another place window: the S3-compatible choice.
+  ///
+  /// In en, this message translates to:
+  /// **'S3-compatible'**
+  String get serverOffsiteKindS3;
+
+  /// Copy to another place window: the WebDAV choice.
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV'**
+  String get serverOffsiteKindDav;
+
+  /// Copy to another place window: address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get serverOffsiteAddress;
+
+  /// Copy to another place window: S3 bucket field.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket'**
+  String get serverOffsiteBucket;
+
+  /// Copy to another place window: S3 region field, optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Region (optional)'**
+  String get serverOffsiteRegion;
+
+  /// Copy to another place window: folder field, optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder (optional)'**
+  String get serverOffsiteFolder;
+
+  /// Copy to another place window: access key or user name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key or user name'**
+  String get serverOffsiteUser;
+
+  /// Copy to another place window: secret key or password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret key or password'**
+  String get serverOffsiteSecret;
+
+  /// Copy to another place window: saves the place after trying it.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and test'**
+  String get serverOffsiteSave;
+
+  /// Server window, Archive: where copies are going.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying to {where}.'**
+  String serverOffsiteWhere(String where);
+
+  /// Server window, Archive: the last copy to another place did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy on {when} did not work. It tries again later.'**
+  String serverOffsiteFailed(String when);
+
+  /// Server window, Archive: a copy to another place is being made now.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying now.'**
+  String get serverOffsiteRunning;
+
+  /// Server window, Archive: nothing has been copied to the other place yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing copied yet.'**
+  String get serverOffsiteNone;
+
+  /// Server window, Archive: starts a copy to the other place now.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy now'**
+  String get serverOffsiteNow;
+
+  /// Key window for the copy to another place: what the key is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Every copy the server saves is locked with this key. Keep it somewhere safe that is not this server: without it, no copy can be opened. The server keeps it too, only to lock each copy.'**
+  String get serverOffsiteKeyBody;
+
+  /// Copy to another place window: the address cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'That address can’t be used. It must start with https and not be on a private network.'**
+  String get serverOffsiteErrUrl;
+
+  /// Copy to another place window: the place refused the sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'The place refused that sign-in.'**
+  String get serverOffsiteErrRefused;
+
+  /// Copy to another place window: the place could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'The place could not be reached.'**
+  String get serverOffsiteErrReach;
+
+  /// Copy to another place window: a field is not right.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the details and try again.'**
+  String get serverOffsiteErrField;
+
   /// Server updates: the server is installing a version now.
   ///
   /// In en, this message translates to:

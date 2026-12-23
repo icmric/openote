@@ -80,4 +80,18 @@ void main() {
         throwsA(isA<ServerProblem>()
             .having((e) => e.code, 'code', 'bad_request')));
   });
+
+  test('sends the pages of several files in the order given (an off-server copy is a folder of pages)', () async {
+    final a = File('${dir.path}/000001.jsonl')..writeAsStringSync('{"n":1}\n');
+    final b = File('${dir.path}/000002.jsonl')..writeAsStringSync('{"n":2,"last":true}\n');
+    final seen = <int>[];
+    final name = await restoreArchive(
+        files: [a, b],
+        send: (line) async {
+          seen.add(line['n'] as int);
+          return {'last': line['last'] == true, 'name': 'Riverside'};
+        });
+    expect(seen, [1, 2]);
+    expect(name, 'Riverside');
+  });
 }

@@ -26,7 +26,7 @@ import 'onote_dialog.dart';
 import 'server_activity_dialog.dart';
 import 'server_people_dialog.dart' show showServerPeopleDialog;
 import 'server_signin_dialog.dart' show showServerSignInDialog;
-import 'server_updates_dialog.dart' show showServerUpdatesDialog;
+import 'server_updates_dialog.dart' show ArchiveCopies, showServerUpdatesDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'servers_dialog.dart' show AddDeviceDialog, serverRoleName, shownAddress;
 import 'toast.dart';
@@ -527,7 +527,12 @@ class _ServerWindowState extends State<ServerWindow> {
             child: TextButton(
                 onPressed: () => showServerUpdatesDialog(context, _a,
                     onSetUpAgain: () =>
-                        showSetupServerDialog(context, widget.app)),
+                        showSetupServerDialog(context, widget.app),
+                    copies: ArchiveCopies(
+                        current: () => widget.app.archiveAuto(_a.org),
+                        start: (folder) =>
+                            widget.app.startArchiveCopies(_a, folder),
+                        stop: () => widget.app.stopArchiveCopies(_a.org))),
                 child: Text(l.serverUpdatesButton)),
           ),
         if (_a.isAdmin || _signIn != null)
