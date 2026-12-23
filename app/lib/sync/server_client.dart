@@ -480,10 +480,19 @@ class ServerClient {
   }
 
   /// A management call (spec 15 §11, §12): session and signed.
+  ///
+  /// A big action by a newly added admin is not done: the server keeps it as
+  /// a request for an established admin to approve, and this throws
+  /// `needs_approval` so every screen can say so (docs/server/23).
   Future<Map<String, dynamic>> manage(
-          String method, String path, ServerIdentity as,
-          {Object? body}) =>
-      _json(method, path, body: body, signAs: as);
+      String method, String path, ServerIdentity as,
+      {Object? body}) async {
+    final r = await _json(method, path, body: body, signAs: as);
+    if (r['state'] == 'open' && r['request'] is String) {
+      throw ServerProblem('needs_approval', status: 202);
+    }
+    return r;
+  }
 
   // ── A notebook (spec 15 §6.6, §9) ─────────────────────────────────────────
 

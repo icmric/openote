@@ -902,6 +902,9 @@
     "auditEntry": {
       "type": "object",
       "properties": {
+        "id": {
+          "type": "integer"
+        },
         "at": {
           "$ref": "common.schema.json#/$defs/time"
         },

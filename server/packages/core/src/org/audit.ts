@@ -13,7 +13,7 @@ import { requireAdmin } from './manage.js';
 import { orgPublicKey, signText } from './orgkey.js';
 import { Q } from './queries.js';
 
-/** What an entry's hash covers: all of its fields, in this order, and the hash of the entry before. */
+/** What an entry's hash covers: the hash of the entry before, then all of its fields, one to a line, in this order. */
 export interface AuditRow {
   [k: string]: string | number | null;
   id: number;
@@ -31,7 +31,8 @@ export const GENESIS = '0'.repeat(64);
 
 /** The hash of one entry (hex). The same text is rebuilt by the app, so it must never change. */
 export function entryHash(prev: string, r: Pick<AuditRow, 'id' | 'at' | 'actor' | 'device' | 'action' | 'target' | 'detail'>): string {
-  const text = `${prev}\n${JSON.stringify([r.id, r.at, r.actor, r.device, r.action, r.target, r.detail])}`;
+  // Plain lines, so that the app rebuilds exactly the same text (detail is JSON text with no raw line break).
+  const text = [prev, r.id, r.at, r.actor ?? '', r.device ?? '', r.action, r.target, r.detail].join('\n');
   return hex(new Sha256().update(utf8(text)).digest());
 }
 

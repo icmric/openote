@@ -8371,4 +8371,213 @@ class LIt extends L {
   String serverSpaceEach(int gb) {
     return '$gb GB';
   }
+
+  @override
+  String get serverErrNeedsApproval =>
+      'Questo aspetta il consenso di un amministratore già affermato. È stato interpellato.';
+
+  @override
+  String get serverApprovalsHeading => 'Grandi modifiche in attesa';
+
+  @override
+  String get serverApprovalNotebookDelete => 'Eliminare un quaderno';
+
+  @override
+  String get serverApprovalSpaceArchive => 'Archiviare una classe';
+
+  @override
+  String get serverApprovalBackupRestore => 'Ripristinare un backup';
+
+  @override
+  String get serverApprovalBackupKey => 'Cambiare la chiave dei backup';
+
+  @override
+  String get serverApprovalServerExport =>
+      'Salvare una copia di tutto il server';
+
+  @override
+  String get serverApprovalServerUpdate => 'Aggiornare il server';
+
+  @override
+  String get serverApprovalUpdatesSettings =>
+      'Cambiare gli aggiornamenti automatici';
+
+  @override
+  String get serverApprovalSigninConfig =>
+      'Cambiare chi può accedere con Google o Microsoft';
+
+  @override
+  String get serverApprovalSigninOff =>
+      'Disattivare l’accesso con Google o Microsoft';
+
+  @override
+  String get serverApprovalLimits => 'Abbassare un limite';
+
+  @override
+  String get serverApprovalOther => 'Una modifica importante';
+
+  @override
+  String get serverApprovalAgreeTrust => 'Accettare e fidarsi';
+
+  @override
+  String serverApprovalAgreeTrustTip(String name) {
+    return 'Accettare e non chiedere più per $name d’ora in poi';
+  }
+
+  @override
+  String serverNewAdminUntil(String date) {
+    return 'Nuovo amministratore fino al $date. Le modifiche importanti aspettano un altro amministratore.';
+  }
+
+  @override
+  String get serverTrust => 'Fidarsi';
+
+  @override
+  String get serverTrustTip => 'Smette di chiedere per questo amministratore';
+
+  @override
+  String get serverActivityButton => 'Attività';
+
+  @override
+  String get serverActivityTip => 'Chi ha fatto cosa su questo server';
+
+  @override
+  String get serverActivityTitle => 'Attività';
+
+  @override
+  String serverActivityIntact(String n) {
+    return 'Il registro è completo. Controllato fino alla voce $n.';
+  }
+
+  @override
+  String get serverActivityCut =>
+      'Il registro è più corto o diverso dall’ultima volta che questo dispositivo lo ha visto. Avvisa gli altri amministratori.';
+
+  @override
+  String get serverActivityChanged =>
+      'Una voce del registro è stata modificata. Avvisa gli altri amministratori.';
+
+  @override
+  String get serverActivitySignature =>
+      'Il registro non è firmato con la chiave di questo server. Avvisa gli altri amministratori.';
+
+  @override
+  String get serverActivitySave => 'Salvare una copia del registro';
+
+  @override
+  String get serverActivitySaved => 'Salvato.';
+
+  @override
+  String get serverActivityEmpty => 'Ancora niente.';
+
+  @override
+  String get serverActivityChecking => 'Controllo del registro';
+
+  @override
+  String serverActNotebookCreate(String who, String name) {
+    return '$who ha creato il quaderno $name';
+  }
+
+  @override
+  String serverActNotebookDelete(String who, String name) {
+    return '$who ha eliminato il quaderno $name';
+  }
+
+  @override
+  String serverActRole(String who) {
+    return '$who ha cambiato il ruolo di qualcuno';
+  }
+
+  @override
+  String serverActSuspend(String who) {
+    return '$who ha sospeso qualcuno';
+  }
+
+  @override
+  String serverActResume(String who) {
+    return '$who ha riammesso qualcuno';
+  }
+
+  @override
+  String serverActJoin(String who) {
+    return '$who ha fatto entrare qualcuno';
+  }
+
+  @override
+  String serverActCode(String who) {
+    return '$who ha creato un codice';
+  }
+
+  @override
+  String serverActDevice(String who) {
+    return '$who ha disconnesso un dispositivo';
+  }
+
+  @override
+  String serverActUpdate(String who) {
+    return '$who ha aggiornato il server';
+  }
+
+  @override
+  String serverActBackup(String who) {
+    return '$who ha fatto il backup del server';
+  }
+
+  @override
+  String serverActRestore(String who) {
+    return '$who ha ripristinato un backup';
+  }
+
+  @override
+  String serverActBackupKey(String who) {
+    return '$who ha cambiato la chiave dei backup';
+  }
+
+  @override
+  String serverActExport(String who) {
+    return '$who ha salvato una copia di tutto il server';
+  }
+
+  @override
+  String serverActSignin(String who) {
+    return '$who ha cambiato l’accesso con Google o Microsoft';
+  }
+
+  @override
+  String serverActRequest(String who, String what) {
+    return '$who ha chiesto: $what';
+  }
+
+  @override
+  String serverActAgreed(String who) {
+    return '$who ha accettato una richiesta';
+  }
+
+  @override
+  String serverActDeclined(String who) {
+    return '$who ha rifiutato una richiesta';
+  }
+
+  @override
+  String serverActTrust(String who) {
+    return '$who si è fidato di un amministratore';
+  }
+
+  @override
+  String serverActSettings(String who) {
+    return '$who ha cambiato un’impostazione';
+  }
+
+  @override
+  String serverActSignedOutAll(String who) {
+    return '$who ha disconnesso tutti';
+  }
+
+  @override
+  String serverActOther(String who) {
+    return '$who ha cambiato qualcosa su questo server';
+  }
+
+  @override
+  String get serverActServer => 'Il server';
 }

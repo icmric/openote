@@ -164,6 +164,7 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'not_whole' => l.serverErrNotWhole,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
+      'needs_approval' => l.serverErrNeedsApproval,
       'forbidden' when e.extra['reason'] == 'sign_in_required' =>
         l.serverErrSignInRequired,
       _ => l.serverErrGeneric,

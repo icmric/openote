@@ -7912,4 +7912,205 @@ class LZh extends L {
   String serverSpaceEach(int gb) {
     return '$gb GB';
   }
+
+  @override
+  String get serverErrNeedsApproval => '这需要一位资深管理员同意，已经通知他们。';
+
+  @override
+  String get serverApprovalsHeading => '等待中的重要更改';
+
+  @override
+  String get serverApprovalNotebookDelete => '删除笔记本';
+
+  @override
+  String get serverApprovalSpaceArchive => '归档班级';
+
+  @override
+  String get serverApprovalBackupRestore => '恢复备份';
+
+  @override
+  String get serverApprovalBackupKey => '更改备份密钥';
+
+  @override
+  String get serverApprovalServerExport => '保存整个服务器的副本';
+
+  @override
+  String get serverApprovalServerUpdate => '更新服务器';
+
+  @override
+  String get serverApprovalUpdatesSettings => '更改自动更新';
+
+  @override
+  String get serverApprovalSigninConfig => '更改谁可以用 Google 或 Microsoft 登录';
+
+  @override
+  String get serverApprovalSigninOff => '关闭 Google 或 Microsoft 登录';
+
+  @override
+  String get serverApprovalLimits => '调低限额';
+
+  @override
+  String get serverApprovalOther => '一项重要更改';
+
+  @override
+  String get serverApprovalAgreeTrust => '同意并信任';
+
+  @override
+  String serverApprovalAgreeTrustTip(String name) {
+    return '同意，并且今后不再对 $name 询问';
+  }
+
+  @override
+  String serverNewAdminUntil(String date) {
+    return '新管理员，至 $date。重要更改需等其他管理员同意。';
+  }
+
+  @override
+  String get serverTrust => '信任';
+
+  @override
+  String get serverTrustTip => '不再对这位管理员进行询问';
+
+  @override
+  String get serverActivityButton => '活动';
+
+  @override
+  String get serverActivityTip => '谁在这个服务器上做了什么';
+
+  @override
+  String get serverActivityTitle => '活动';
+
+  @override
+  String serverActivityIntact(String n) {
+    return '日志完整。已检查到第 $n 条。';
+  }
+
+  @override
+  String get serverActivityCut => '日志比这台设备上次看到时更短或不同。请告知其他管理员。';
+
+  @override
+  String get serverActivityChanged => '日志中的一条记录被改动。请告知其他管理员。';
+
+  @override
+  String get serverActivitySignature => '日志没有用这个服务器自己的密钥签名。请告知其他管理员。';
+
+  @override
+  String get serverActivitySave => '保存日志副本';
+
+  @override
+  String get serverActivitySaved => '已保存。';
+
+  @override
+  String get serverActivityEmpty => '暂时没有。';
+
+  @override
+  String get serverActivityChecking => '正在检查日志';
+
+  @override
+  String serverActNotebookCreate(String who, String name) {
+    return '$who 创建了笔记本 $name';
+  }
+
+  @override
+  String serverActNotebookDelete(String who, String name) {
+    return '$who 删除了笔记本 $name';
+  }
+
+  @override
+  String serverActRole(String who) {
+    return '$who 更改了某人的角色';
+  }
+
+  @override
+  String serverActSuspend(String who) {
+    return '$who 暂停了某人';
+  }
+
+  @override
+  String serverActResume(String who) {
+    return '$who 让某人重新加入';
+  }
+
+  @override
+  String serverActJoin(String who) {
+    return '$who 让某人加入';
+  }
+
+  @override
+  String serverActCode(String who) {
+    return '$who 生成了一个代码';
+  }
+
+  @override
+  String serverActDevice(String who) {
+    return '$who 让一台设备退出登录';
+  }
+
+  @override
+  String serverActUpdate(String who) {
+    return '$who 更新了服务器';
+  }
+
+  @override
+  String serverActBackup(String who) {
+    return '$who 备份了服务器';
+  }
+
+  @override
+  String serverActRestore(String who) {
+    return '$who 恢复了一个备份';
+  }
+
+  @override
+  String serverActBackupKey(String who) {
+    return '$who 更改了备份密钥';
+  }
+
+  @override
+  String serverActExport(String who) {
+    return '$who 保存了整个服务器的副本';
+  }
+
+  @override
+  String serverActSignin(String who) {
+    return '$who 更改了 Google 或 Microsoft 登录';
+  }
+
+  @override
+  String serverActRequest(String who, String what) {
+    return '$who 请求：$what';
+  }
+
+  @override
+  String serverActAgreed(String who) {
+    return '$who 同意了一项请求';
+  }
+
+  @override
+  String serverActDeclined(String who) {
+    return '$who 拒绝了一项请求';
+  }
+
+  @override
+  String serverActTrust(String who) {
+    return '$who 信任了一位管理员';
+  }
+
+  @override
+  String serverActSettings(String who) {
+    return '$who 更改了一项设置';
+  }
+
+  @override
+  String serverActSignedOutAll(String who) {
+    return '$who 让所有人退出登录';
+  }
+
+  @override
+  String serverActOther(String who) {
+    return '$who 更改了这个服务器上的内容';
+  }
+
+  @override
+  String get serverActServer => '服务器';
 }

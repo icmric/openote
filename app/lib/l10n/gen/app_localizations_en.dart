@@ -8285,4 +8285,210 @@ class LEn extends L {
   String serverSpaceEach(int gb) {
     return '$gb GB';
   }
+
+  @override
+  String get serverErrNeedsApproval =>
+      'This waits for an established admin to agree. They have been asked.';
+
+  @override
+  String get serverApprovalsHeading => 'Big changes waiting';
+
+  @override
+  String get serverApprovalNotebookDelete => 'Delete a notebook';
+
+  @override
+  String get serverApprovalSpaceArchive => 'Archive a class';
+
+  @override
+  String get serverApprovalBackupRestore => 'Restore a backup';
+
+  @override
+  String get serverApprovalBackupKey => 'Change the backup key';
+
+  @override
+  String get serverApprovalServerExport => 'Save a copy of the whole server';
+
+  @override
+  String get serverApprovalServerUpdate => 'Update the server';
+
+  @override
+  String get serverApprovalUpdatesSettings => 'Change automatic updates';
+
+  @override
+  String get serverApprovalSigninConfig =>
+      'Change who can sign in with Google or Microsoft';
+
+  @override
+  String get serverApprovalSigninOff => 'Turn off Google or Microsoft sign-in';
+
+  @override
+  String get serverApprovalLimits => 'Lower a limit';
+
+  @override
+  String get serverApprovalOther => 'A big change';
+
+  @override
+  String get serverApprovalAgreeTrust => 'Agree and trust';
+
+  @override
+  String serverApprovalAgreeTrustTip(String name) {
+    return 'Agree, and stop asking about $name from now on';
+  }
+
+  @override
+  String serverNewAdminUntil(String date) {
+    return 'New admin until $date. Big changes wait for another admin.';
+  }
+
+  @override
+  String get serverTrust => 'Trust';
+
+  @override
+  String get serverTrustTip => 'Stops the asking for this admin';
+
+  @override
+  String get serverActivityButton => 'Activity';
+
+  @override
+  String get serverActivityTip => 'Who did what on this server';
+
+  @override
+  String get serverActivityTitle => 'Activity';
+
+  @override
+  String serverActivityIntact(String n) {
+    return 'The log is complete. Checked up to entry $n.';
+  }
+
+  @override
+  String get serverActivityCut =>
+      'The log is shorter or different from when this device last saw it. Tell the other admins.';
+
+  @override
+  String get serverActivityChanged =>
+      'An entry in the log was changed. Tell the other admins.';
+
+  @override
+  String get serverActivitySignature =>
+      'The log is not signed by this server’s own key. Tell the other admins.';
+
+  @override
+  String get serverActivitySave => 'Save a copy of the log';
+
+  @override
+  String get serverActivitySaved => 'Saved.';
+
+  @override
+  String get serverActivityEmpty => 'Nothing yet.';
+
+  @override
+  String get serverActivityChecking => 'Checking the log';
+
+  @override
+  String serverActNotebookCreate(String who, String name) {
+    return '$who created the notebook $name';
+  }
+
+  @override
+  String serverActNotebookDelete(String who, String name) {
+    return '$who deleted the notebook $name';
+  }
+
+  @override
+  String serverActRole(String who) {
+    return '$who changed someone’s role';
+  }
+
+  @override
+  String serverActSuspend(String who) {
+    return '$who suspended someone';
+  }
+
+  @override
+  String serverActResume(String who) {
+    return '$who let someone back in';
+  }
+
+  @override
+  String serverActJoin(String who) {
+    return '$who let someone in';
+  }
+
+  @override
+  String serverActCode(String who) {
+    return '$who made a code';
+  }
+
+  @override
+  String serverActDevice(String who) {
+    return '$who signed a device out';
+  }
+
+  @override
+  String serverActUpdate(String who) {
+    return '$who updated the server';
+  }
+
+  @override
+  String serverActBackup(String who) {
+    return '$who backed up the server';
+  }
+
+  @override
+  String serverActRestore(String who) {
+    return '$who restored a backup';
+  }
+
+  @override
+  String serverActBackupKey(String who) {
+    return '$who changed the backup key';
+  }
+
+  @override
+  String serverActExport(String who) {
+    return '$who saved a copy of the whole server';
+  }
+
+  @override
+  String serverActSignin(String who) {
+    return '$who changed Google or Microsoft sign-in';
+  }
+
+  @override
+  String serverActRequest(String who, String what) {
+    return '$who asked: $what';
+  }
+
+  @override
+  String serverActAgreed(String who) {
+    return '$who agreed to a request';
+  }
+
+  @override
+  String serverActDeclined(String who) {
+    return '$who declined a request';
+  }
+
+  @override
+  String serverActTrust(String who) {
+    return '$who trusted an admin';
+  }
+
+  @override
+  String serverActSettings(String who) {
+    return '$who changed a setting';
+  }
+
+  @override
+  String serverActSignedOutAll(String who) {
+    return '$who signed everyone out';
+  }
+
+  @override
+  String serverActOther(String who) {
+    return '$who changed something on this server';
+  }
+
+  @override
+  String get serverActServer => 'The server';
 }

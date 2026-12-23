@@ -8352,4 +8352,213 @@ class LPt extends L {
   String serverSpaceEach(int gb) {
     return '$gb GB';
   }
+
+  @override
+  String get serverErrNeedsApproval =>
+      'Isto aguarda a concordância de um administrador já estabelecido. Ele foi consultado.';
+
+  @override
+  String get serverApprovalsHeading => 'Grandes alterações em espera';
+
+  @override
+  String get serverApprovalNotebookDelete => 'Eliminar um caderno';
+
+  @override
+  String get serverApprovalSpaceArchive => 'Arquivar uma turma';
+
+  @override
+  String get serverApprovalBackupRestore => 'Restaurar uma cópia de segurança';
+
+  @override
+  String get serverApprovalBackupKey => 'Alterar a chave das cópias';
+
+  @override
+  String get serverApprovalServerExport =>
+      'Guardar uma cópia de todo o servidor';
+
+  @override
+  String get serverApprovalServerUpdate => 'Atualizar o servidor';
+
+  @override
+  String get serverApprovalUpdatesSettings =>
+      'Alterar as atualizações automáticas';
+
+  @override
+  String get serverApprovalSigninConfig =>
+      'Alterar quem pode iniciar sessão com Google ou Microsoft';
+
+  @override
+  String get serverApprovalSigninOff =>
+      'Desativar o início de sessão com Google ou Microsoft';
+
+  @override
+  String get serverApprovalLimits => 'Baixar um limite';
+
+  @override
+  String get serverApprovalOther => 'Uma alteração importante';
+
+  @override
+  String get serverApprovalAgreeTrust => 'Concordar e confiar';
+
+  @override
+  String serverApprovalAgreeTrustTip(String name) {
+    return 'Concordar e deixar de perguntar por $name a partir de agora';
+  }
+
+  @override
+  String serverNewAdminUntil(String date) {
+    return 'Administrador novo até $date. As alterações importantes aguardam outro administrador.';
+  }
+
+  @override
+  String get serverTrust => 'Confiar';
+
+  @override
+  String get serverTrustTip => 'Deixa de perguntar por este administrador';
+
+  @override
+  String get serverActivityButton => 'Atividade';
+
+  @override
+  String get serverActivityTip => 'Quem fez o quê neste servidor';
+
+  @override
+  String get serverActivityTitle => 'Atividade';
+
+  @override
+  String serverActivityIntact(String n) {
+    return 'O registo está completo. Verificado até à entrada $n.';
+  }
+
+  @override
+  String get serverActivityCut =>
+      'O registo está mais curto ou diferente da última vez que este dispositivo o viu. Avise os outros administradores.';
+
+  @override
+  String get serverActivityChanged =>
+      'Uma entrada do registo foi alterada. Avise os outros administradores.';
+
+  @override
+  String get serverActivitySignature =>
+      'O registo não está assinado com a chave deste servidor. Avise os outros administradores.';
+
+  @override
+  String get serverActivitySave => 'Guardar uma cópia do registo';
+
+  @override
+  String get serverActivitySaved => 'Guardado.';
+
+  @override
+  String get serverActivityEmpty => 'Ainda nada.';
+
+  @override
+  String get serverActivityChecking => 'A verificar o registo';
+
+  @override
+  String serverActNotebookCreate(String who, String name) {
+    return '$who criou o caderno $name';
+  }
+
+  @override
+  String serverActNotebookDelete(String who, String name) {
+    return '$who eliminou o caderno $name';
+  }
+
+  @override
+  String serverActRole(String who) {
+    return '$who alterou a função de alguém';
+  }
+
+  @override
+  String serverActSuspend(String who) {
+    return '$who suspendeu alguém';
+  }
+
+  @override
+  String serverActResume(String who) {
+    return '$who voltou a deixar alguém entrar';
+  }
+
+  @override
+  String serverActJoin(String who) {
+    return '$who deixou alguém entrar';
+  }
+
+  @override
+  String serverActCode(String who) {
+    return '$who criou um código';
+  }
+
+  @override
+  String serverActDevice(String who) {
+    return '$who terminou a sessão de um dispositivo';
+  }
+
+  @override
+  String serverActUpdate(String who) {
+    return '$who atualizou o servidor';
+  }
+
+  @override
+  String serverActBackup(String who) {
+    return '$who fez uma cópia de segurança do servidor';
+  }
+
+  @override
+  String serverActRestore(String who) {
+    return '$who restaurou uma cópia de segurança';
+  }
+
+  @override
+  String serverActBackupKey(String who) {
+    return '$who alterou a chave das cópias';
+  }
+
+  @override
+  String serverActExport(String who) {
+    return '$who guardou uma cópia de todo o servidor';
+  }
+
+  @override
+  String serverActSignin(String who) {
+    return '$who alterou o início de sessão com Google ou Microsoft';
+  }
+
+  @override
+  String serverActRequest(String who, String what) {
+    return '$who pediu: $what';
+  }
+
+  @override
+  String serverActAgreed(String who) {
+    return '$who concordou com um pedido';
+  }
+
+  @override
+  String serverActDeclined(String who) {
+    return '$who recusou um pedido';
+  }
+
+  @override
+  String serverActTrust(String who) {
+    return '$who confiou num administrador';
+  }
+
+  @override
+  String serverActSettings(String who) {
+    return '$who alterou uma definição';
+  }
+
+  @override
+  String serverActSignedOutAll(String who) {
+    return '$who terminou a sessão de todos';
+  }
+
+  @override
+  String serverActOther(String who) {
+    return '$who alterou algo neste servidor';
+  }
+
+  @override
+  String get serverActServer => 'O servidor';
 }

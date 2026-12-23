@@ -66,6 +66,8 @@ import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
 import 'package:openote/ui/server_signin_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/sync/server_audit.dart';
+import 'package:openote/ui/server_activity_dialog.dart';
 import 'package:openote/ui/server_people_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
@@ -1282,15 +1284,56 @@ void main() {
             origin: 'https://notes.riverside.example',
             me: 'me',
             call: (m, p, {body}) async => throw UnimplementedError(),
-            debugListing: const PeopleListing(people: [
+            debugListing: PeopleListing(people: [
               {'id': 'me', 'name': 'Ms Patel', 'role': 'admin', 'status': 'active'},
               {'id': 'p2', 'name': 'Mr Okafor', 'role': 'lead', 'status': 'active'},
               {'id': 'p3', 'name': 'Sam Lee', 'role': 'member', 'status': 'active'},
               {'id': 'p4', 'name': 'Kim Nguyen', 'role': 'member', 'status': 'suspended'},
-            ], requests: [
+              {
+                'id': 'p5',
+                'name': 'Dev Rao',
+                'role': 'admin',
+                'status': 'active',
+                'askUntil': DateTime(2026, 12, 30).millisecondsSinceEpoch
+              },
+            ], approvals: [
+              {
+                'id': 'a1',
+                'by': 'Dev Rao',
+                'label': 'notebook.delete',
+                'target': 'Year 9 maths',
+                'mine': false
+              },
+            ], canApprove: true, requests: [
               {'id': 'r1', 'scope': 'staff', 'name': 'Lou Brown'},
               {'id': 'r2', 'scope': 'space', 'name': 'Ari Chen'},
             ], staffCode: 'K7QM-2XPA')))),
+    'server-activity': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerActivityDialog(null,
+            debugEntries: [
+              for (final (i, e) in [
+                ('p5', 'admin.request', '{"what":"notebook.delete"}'),
+                ('p2', 'notebook.create', '{"title":"Year 9 science"}'),
+                ('me', 'person.suspend', '{}'),
+                ('me', 'server.backup', '{}'),
+                ('p2', 'notebook.delete', '{"title":"Old drafts"}'),
+              ].indexed)
+                AuditEntry({
+                  'id': 5 - i,
+                  'at': DateTime(2026, 12, 23, 9 - i).millisecondsSinceEpoch,
+                  'actor': e.$1,
+                  'action': e.$2,
+                  'target': 't',
+                  'detail': e.$3,
+                })
+            ],
+            debugNames: const {
+              'me': 'Ms Patel',
+              'p2': 'Mr Okafor',
+              'p5': 'Dev Rao'
+            },
+            debugCheck: const AuditCheck.ok(5, 0)))),
     'server-updates': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerUpdatesDialog(
