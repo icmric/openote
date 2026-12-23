@@ -110,6 +110,6 @@ export function uploadMetadata(m: ReleaseManifest, have: readonly { name: string
           },
         }
       : {}),
-    observability: { enabled: true },
+    observability: { enabled: true, redact_query_string: true },
   };
 }

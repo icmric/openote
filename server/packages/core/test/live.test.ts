@@ -49,6 +49,46 @@ describe('opening (spec §6.2)', () => {
     expect(await (await kim.live(kimPart, { origin: 'https://evil.example' })).closedWith()).toMatchObject({ code: 4403 });
   });
 
+  it('keeps a device to a few live connections: a new one closes the oldest', async () => {
+    const { student } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const all: LiveClient[] = [];
+    for (let i = 0; i < 7; i++) {
+      const c = await sam.live(part);
+      c.json({ t: 'hello', have: 0, epoch: null, live: false });
+      await c.until('caughtUp');
+      all.push(c);
+    }
+    await new Promise((r) => setTimeout(r, 50));
+    expect(all.filter((c) => c.closed === null)).toHaveLength(4);
+    expect(all.slice(-4).every((c) => c.closed === null)).toBe(true);
+  });
+
+  it('refuses a plain batch that is not lines of JSON, and takes the next good one', async () => {
+    const { student } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const j = async (r: Response) => ((await r.json()) as { t: string; error?: string });
+    const enc = (t: string) => new TextEncoder().encode(t);
+    for (const junk of ['not json\n', '{"op":"a"}\n{oops\n', '\n', '{"op":"a"']) expect(await j(await sam.push(part, enc(junk), { firstSeq: 1 }))).toMatchObject({ error: 'bad_request' });
+    expect(await j(await sam.push(part, new Uint8Array([0xff, 0xfe, 0x0a]), { firstSeq: 1 }))).toMatchObject({ error: 'bad_request' });
+    expect((await j(await sam.push(part, lines('a'), { firstSeq: 1 }))).t).toBe('ack');
+  });
+
+  it('answers a notebook that exists and one that does not the same way when no token is sent', async () => {
+    const { s, student } = await aClass();
+    const sam = await student('Sam Lee');
+    const part = await idOf(sam, 'part');
+    const fake = '0198f3c2-0000-7000-8000-00000000dead';
+    const ask = async (id: string, path: string) => {
+      const r = await s.fetch(`/api/v1/n/${id}${path}`);
+      return { status: r.status, body: await r.text() };
+    };
+    for (const path of ['/since?pos=0', '/files/a.bin', '/seg/1']) expect(await ask(part, path)).toEqual(await ask(fake, path));
+    expect((await ask(part, '/since?pos=0')).status).toBe(401);
+  });
+
   it('answers ping, ignores unknown types, refuses a push before hello', async () => {
     const { student } = await aClass();
     const sam = await student('Sam Lee');

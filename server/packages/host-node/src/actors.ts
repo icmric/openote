@@ -119,7 +119,7 @@ export class LocalActors implements ActorHost {
   call(kind: ActorKind, id: string, request: Request): Promise<Response> {
     if (this.stopped) return Promise.reject(new Error('server stopping'));
     // A notebook with no file yet is made only by the org, so a made-up id creates no file.
-    if (!this.slots.has(keyOf(kind, id)) && !mayStart(kind, request) && !fs.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted());
+    if (!this.slots.has(keyOf(kind, id)) && !mayStart(kind, request) && !fs.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted(request));
     const s = this.slot(kind, id);
     s.busy++;
     s.used = this.o.clock.now();
