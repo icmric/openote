@@ -8627,6 +8627,9 @@ class LZh extends L {
   String get serverFinishTitle => '完成服务器设置';
 
   @override
+  String get serverRecoveryFile => 'Openote 恢复码';
+
+  @override
   String get serverCodeMistyped => '这个代码有输入错误。请逐位检查。';
 
   @override

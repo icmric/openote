@@ -12,12 +12,10 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 
 /// The class the Flutter Windows runner registers for its top-level window
-/// (`windows/runner/win32_window.cpp`), and the title `wWinMain` gives it
-/// (`windows/runner/main.cpp`). Matched together: the class alone would find
-/// ANY Flutter desktop app's window, and raising somebody else's app is a
-/// worse bug than not raising ours.
+/// (`windows/runner/win32_window.cpp`). Every Flutter desktop app has it, so
+/// it is only ever matched together with the process the window belongs to:
+/// raising somebody else's app is a worse bug than not raising ours.
 const _windowClass = 'FLUTTER_RUNNER_WIN32_WINDOW';
-const _windowTitles = ['openote', 'Openote'];
 
 const int _swRestore = 9;
 const int _swShow = 5;
@@ -60,20 +58,21 @@ bool platformRaiseSelf() {
   }
 }
 
+/// THIS process's window, shown or not. By process, not by title: a second launch has made its own hidden window, on top of ours, by
+/// the time it hands over, so the first match is that one, which is about to
+/// go away.
 int _findOpenoteWindow() {
   final cls = _windowClass.toNativeUtf16();
+  final owner = calloc<Uint32>();
   try {
-    for (final title in _windowTitles) {
-      final name = title.toNativeUtf16();
-      try {
-        final hwnd = _findWindowW(cls, name);
-        if (hwnd != 0) return hwnd;
-      } finally {
-        calloc.free(name);
-      }
+    var hwnd = 0;
+    while ((hwnd = _findWindowExW(0, hwnd, cls, nullptr)) != 0) {
+      _getWindowThreadProcessId(hwnd, owner);
+      if (owner.value == pid) return hwnd;
     }
     return 0;
   } finally {
+    calloc.free(owner);
     calloc.free(cls);
   }
 }
@@ -83,9 +82,13 @@ int _findOpenoteWindow() {
 // in this library is touched.
 DynamicLibrary get _user32 => DynamicLibrary.open('user32.dll');
 
-final _findWindowW = _user32.lookupFunction<
-    IntPtr Function(Pointer<Utf16>, Pointer<Utf16>),
-    int Function(Pointer<Utf16>, Pointer<Utf16>)>('FindWindowW');
+final _findWindowExW = _user32.lookupFunction<
+    IntPtr Function(IntPtr, IntPtr, Pointer<Utf16>, Pointer<Utf16>),
+    int Function(int, int, Pointer<Utf16>, Pointer<Utf16>)>('FindWindowExW');
+
+final _getWindowThreadProcessId = _user32.lookupFunction<
+    Uint32 Function(IntPtr, Pointer<Uint32>),
+    int Function(int, Pointer<Uint32>)>('GetWindowThreadProcessId');
 
 final _setForegroundWindow = _user32
     .lookupFunction<Int32 Function(IntPtr), int Function(int)>(

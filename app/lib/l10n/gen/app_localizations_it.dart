@@ -9114,6 +9114,9 @@ class LIt extends L {
   String get serverFinishTitle => 'Completa un server';
 
   @override
+  String get serverRecoveryFile => 'Codice di recupero Openote';
+
+  @override
   String get serverCodeMistyped =>
       'C’è un errore di battitura in questo codice. Controlla ogni cifra.';
 

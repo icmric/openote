@@ -9019,6 +9019,9 @@ class LEn extends L {
   String get serverFinishTitle => 'Finish a server';
 
   @override
+  String get serverRecoveryFile => 'Openote recovery code';
+
+  @override
   String get serverCodeMistyped =>
       'There’s a typing mistake in this code. Check each digit.';
 

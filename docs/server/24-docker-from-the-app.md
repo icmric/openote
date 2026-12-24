@@ -21,6 +21,8 @@ Screens: `docker-setup/` in the project files (v3). Code: `app/lib/sync/docker_s
    data in a Docker volume and starts again with Docker. Nothing is published on a port. A Cloudflare tunnel
    program runs beside it; the web address is made in the person's Cloudflare account and goes through it, so no
    router setting is needed. The app then tests the address from outside.
+   It first waits until Cloudflare's own DNS knows the new name (`addressKnown`): a name looked up too early is
+   remembered as missing by the person's DNS for up to 30 minutes, which failed the first real run (24 Dec).
 4. The usual name, kind and recovery code steps, then this device joins as first admin.
 
 ## Safety rules
@@ -39,7 +41,6 @@ Screens: `docker-setup/` in the project files (v3). Code: `app/lib/sync/docker_s
 - **Only on this network** (invite carries the server's key; screens L1 to L3): later, after an independent check.
 - **Tailscale and own address** as other ways to be reached from outside (T1 to T3), and **another device** (one
   pasted line): the screens are drawn; only Cloudflare is built.
-- Finishing the setup of a server someone else started: its entry point moved out of this list (Eric, 23 Dec);
-  it still needs a home in the Servers list.
+- The website's Docker guide still says to choose *A server I already have* (a rewrite is under way). Finishing a
+  server someone else started is now **Finish a server**, in the Servers list and the notebook manager.
 - More than one Docker server on a device (the name is fixed `openote`).
-- The website's Docker guide still says to choose *A server I already have*.

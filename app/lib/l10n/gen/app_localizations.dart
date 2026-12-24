@@ -14069,6 +14069,12 @@ abstract class L {
   /// **'Finish a server'**
   String get serverFinishTitle;
 
+  /// Name of the text file the recovery code is saved in, without .txt. A file name: no : / or quotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote recovery code'**
+  String get serverRecoveryFile;
+
   /// Join box: the check digit shows a digit is wrong.
   ///
   /// In en, this message translates to:

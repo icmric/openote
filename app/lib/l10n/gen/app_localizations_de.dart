@@ -9132,6 +9132,9 @@ class LDe extends L {
   String get serverFinishTitle => 'Server fertigstellen';
 
   @override
+  String get serverRecoveryFile => 'Openote Wiederherstellungscode';
+
+  @override
   String get serverCodeMistyped =>
       'In diesem Code ist ein Tippfehler. Prüfe jede Ziffer.';
 

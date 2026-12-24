@@ -11537,6 +11537,8 @@
   },
   "serverFinishTitle": "Finish a server",
   "@serverFinishTitle": {"description": "Button on the Servers list and title of its dialog: finishes a server that is running and waiting for its setup code."},
+  "serverRecoveryFile": "Openote recovery code",
+  "@serverRecoveryFile": {"description": "Name of the text file the recovery code is saved in, without .txt. A file name: no : / or quotes."},
   "serverCodeMistyped": "There’s a typing mistake in this code. Check each digit.",
   "@serverCodeMistyped": {"description": "Join box: the check digit shows a digit is wrong."},
   "serverErrGuesses": "Too many wrong codes were tried. Joining with a code works again in {minutes, plural, one{1 minute} other{{minutes} minutes}}.",

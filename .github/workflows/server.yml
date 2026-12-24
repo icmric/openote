@@ -126,6 +126,8 @@ jobs:
       - name: It runs as a user that is not root, with three processes
         run: |
           test "$(docker exec openote id -u)" != "0"
+          # The first process says the server is up without waiting for the other two.
+          for i in $(seq 1 60); do [ "$(docker exec openote sh -c 'ls /data/run/*.sock | wc -l')" = "5" ] && break; sleep 1; done
           test "$(docker exec openote sh -c 'ls /data/run/*.sock | wc -l')" = "5"
           ! docker exec openote touch /app/x 2>/dev/null
       - name: It reports healthy

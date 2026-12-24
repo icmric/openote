@@ -69,6 +69,29 @@ class ServerSetup {
     return ServerSetup._(c);
   }
 
+  /// [at] and [checkCode] for a server only just put at a new address. Such
+  /// an address answers from some places before others for its first moments,
+  /// so one good answer can be followed by none (seen on a real tunnel):
+  /// not reaching it, or an error page from what stands in front of it, is
+  /// tried again for [wait]. Any other answer is taken at its word at once.
+  static Future<ServerSetup> atNew(String address, String code,
+      {ServerClient Function(String origin)? clientFor,
+      Duration wait = const Duration(minutes: 1),
+      Duration every = const Duration(seconds: 2)}) async {
+    final end = DateTime.now().add(wait);
+    while (true) {
+      try {
+        final s = await at(address, clientFor: clientFor);
+        await s.checkCode(code);
+        return s;
+      } on ServerProblem catch (e) {
+        final notYet = e.offline || e.code == 'busy';
+        if (!notYet || DateTime.now().isAfter(end)) rethrow;
+      }
+      await Future<void>.delayed(every);
+    }
+  }
+
   final ServerClient client;
   String get origin => client.origin;
 

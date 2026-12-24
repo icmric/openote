@@ -9104,6 +9104,9 @@ class LEs extends L {
   String get serverFinishTitle => 'Terminar un servidor';
 
   @override
+  String get serverRecoveryFile => 'Código de recuperación de Openote';
+
+  @override
   String get serverCodeMistyped =>
       'Hay un error al escribir este código. Revisa cada dígito.';
 

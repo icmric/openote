@@ -9094,6 +9094,9 @@ class LPt extends L {
   String get serverFinishTitle => 'Concluir um servidor';
 
   @override
+  String get serverRecoveryFile => 'Código de recuperação do Openote';
+
+  @override
   String get serverCodeMistyped =>
       'Há um erro de digitação neste código. Verifique cada dígito.';
 
