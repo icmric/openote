@@ -189,6 +189,10 @@ export class TestServer implements ActorHost {
    * from the bookmark chosen, with no alarm set (whether Cloudflare puts the alarm back is not documented).
    */
   keepsHistory = false;
+  /** How long after a change the history has it, as on Cloudflare (about two minutes). */
+  historyLag = 0;
+  /** The actor whose bookmark for a time turns out to be from before it held anything. */
+  empties = '';
   /** How many more requests an actor told to restart still answers, as Cloudflare ends it a moment later. */
   restartAfter = 0;
   /** Makes a restore fail for the actors it names. */
@@ -218,7 +222,9 @@ export class TestServer implements ActorHost {
         if (time < this.clock.now() - 30 * day) throw new Error('outside the history');
         const past = this.pasts.get(key) ?? [];
         let i = -1;
-        while (i + 1 < past.length && past[i + 1]!.t <= time) i++;
+        while (i + 1 < past.length && past[i + 1]!.t + this.historyLag <= time) i++;
+        if (this.empties === key) return `${key}#none`;
+        if (i < 0) throw new Error('Requested time is before this database existed.');
         return `${key}#${i}`;
       },
       restoreOnNextStart: async (bookmark) => {
@@ -230,6 +236,11 @@ export class TestServer implements ActorHost {
       },
       restart: () => void this.ending.set(key, this.restartAfter),
     };
+  }
+
+  /** Loses what an actor's history held so far. */
+  forget(kind: ActorKind, id: string): void {
+    this.pasts.set(`${kind}:${id}`, []);
   }
 
   /** Ends the run of an actor told to restart, once it has answered as many more requests as it may. */

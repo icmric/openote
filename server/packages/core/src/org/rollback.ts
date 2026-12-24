@@ -27,6 +27,7 @@ import { append as appendAudit, carryIn, type AuditRow as AuditChainRow } from '
 import { Q } from './queries.js';
 import type { OrgActor } from './actor.js';
 import type { Call } from './gate.js';
+import { SETTLE_MS } from '../util/history.js';
 import { touch } from './access.js';
 
 const DAY = 86_400_000;
@@ -62,6 +63,8 @@ interface Record_ {
   /** Which run of each notebook was told to restart, so a new epoch is given only to the one after it. */
   runs: Record<string, string>;
   tries: number;
+  /** Notebooks found empty after going back, and put where they were. Once each. */
+  returned?: string[];
   /** Set when a stop interrupted `move`: a notebook still in `left` may already have gone. */
   resumed?: boolean;
   /** The time that was gone back to. */
@@ -107,6 +110,12 @@ async function lastDone(a: OrgActor): Promise<{ key: string; r: Record_ } | null
   return r ? { key: newest, r } : null;
 }
 
+/** The oldest time that can be chosen: inside the history, and after this server was set up or restored from an archive. */
+function earliest(a: OrgActor, now: number): number {
+  const ready = a.env.sql.one<{ at: number | null }>("SELECT MAX(at) AS at FROM audit WHERE action IN ('org.setup', 'org.restored')")?.at;
+  return Math.max(a.env.history!.earliest(now), Number(ready ?? a.org().created_at) + SETTLE_MS);
+}
+
 /** `GET /api/v1/org/rollback`: whether this server can go back, how far, and whether an earlier state is being kept. */
 export async function rollbackGet(a: OrgActor, call: Call): Promise<Response> {
   requireAdmin(call.who!);
@@ -114,11 +123,11 @@ export async function rollbackGet(a: OrgActor, call: Call): Promise<Response> {
   const now = a.env.clock.now();
   const last = h ? await lastDone(a) : null;
   const going = running.get(a);
-  const created = Number(a.org().created_at);
+  const first = h ? earliest(a, now) : 0;
   return json({
-    available: !!h,
+    available: !!h && first < now,
     running: !!going && going.phase !== 'renew',
-    ...(h ? { earliest: Math.max(h.earliest(now), created), latest: now } : {}),
+    ...(h && first < now ? { earliest: first, latest: now } : {}),
     last: last
       ? { to: last.r.to, at: last!.r.at, by: last.r.by.name, kept: last.r.until > now, keptUntil: last.r.until }
       : null,
@@ -128,7 +137,7 @@ export async function rollbackGet(a: OrgActor, call: Call): Promise<Response> {
 interface Answer {
   undo?: string;
   run?: string;
-  /** This notebook never held anything, so there is nothing to put back. */
+  /** This notebook holds nothing, or is too new to have an earlier state: it is left as it is. */
   empty?: boolean;
   /** The run that was to end is still going. */
   same?: boolean;
@@ -313,7 +322,7 @@ export async function rollbackStart(a: OrgActor, call: Call): Promise<Response> 
   const to = body.at as number;
   const h = a.env.history!;
   const now = a.env.clock.now();
-  if (!Number.isFinite(to) || to >= now || to < Math.max(h.earliest(now), Number(a.org().created_at))) fail('bad_request', 'at', { field: 'at' });
+  if (!Number.isFinite(to) || to >= now || to < earliest(a, now)) fail('bad_request', 'at', { field: 'at' });
   await notRunning(a);
   let orgMark = '';
   try {
@@ -365,6 +374,18 @@ export async function afterStart(a: OrgActor): Promise<void> {
   running.set(a, rec);
   if (rec.phase === 'org') {
     const sql = a.env.sql;
+    const org = a.org() as ReturnType<OrgActor['org']> | undefined;
+    if (!org || org.state === 'setup') {
+      // The time chosen turns out to be before there was a server here. Never left like that: forward again, and
+      // the next start finds an organisation that did not go back.
+      a.env.log.event('rollback.org-empty', { to: rec.to });
+      rec.orgMark = rec.undo.org;
+      rec.tries = 3;
+      await writeRecord(a, PENDING, rec);
+      await h.restoreOnNextStart(rec.undo.org);
+      h.restart();
+      return;
+    }
     // Only once the storage really is the earlier one: until then the log still holds everything the record carries.
     const lastId = sql.one<{ id: number }>(Q.auditLast)?.id ?? 0;
     if (lastId >= (rec.audit[rec.audit.length - 1]?.id ?? 0)) {
@@ -407,6 +428,13 @@ export async function onAlarm(a: OrgActor): Promise<void> {
     try {
       const r = await askNotebook(a, id, { renew: rec.runs[id] ?? '' });
       if (r.same) return void waiting.push(id);
+      if (r.empty && rec.undo.notebooks[id] && !rec.returned?.includes(id)) {
+        // The organisation knows it, but its own earlier state is from before it held anything: back where it was.
+        (rec.returned ??= []).push(id);
+        const f = await askNotebook(a, id, { bookmark: rec.undo.notebooks[id] });
+        rec.runs[id] = f.run!;
+        return void waiting.push(id);
+      }
       // The notebook's list of who may use it can be newer than the organisation's idea of it: sent again, above both.
       const have = a.env.sql.one<{ access_version: number }>('SELECT access_version FROM notebook WHERE id = ?', id);
       if (have) {

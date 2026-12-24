@@ -31,12 +31,18 @@ interface State {
   cursor?: unknown;
   pages: number;
   at?: number;
+  /** Made less than a minute before the time gone back to: the history has it only later. */
+  young?: string;
+  /** Deleted after the time gone back to. */
+  gone?: string;
 }
 
 const ORIGIN = 'https://check.example';
 const RECOVERY = 'ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2';
 const BOOKS = 12;
 const WAIT = 100_000;
+/** A server cannot go back to its own first ten minutes (core util/history.ts). */
+const SETTLE = 630_000;
 const line = (n: number | string) => new TextEncoder().encode(`{"n":"${n}"}\n`);
 const picture = () => new Uint8Array(700_000).map((_, i) => (i * 7 + (i >> 9)) & 255);
 const hex = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b as Uint8Array<ArrayBuffer>))].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -96,6 +102,9 @@ export class Driver extends DurableObject<Env> {
         await this.ok(d.req('POST', '/api/v1/notebooks', { id, title: `Book ${id.slice(0, 4)}`, kind: 'personal' }), 201, 'notebook');
         await this.ok(d.push(id, line(1), { firstSeq: 1 }), 200, 'edit');
       }
+      s.gone = crypto.randomUUID();
+      await this.ok(d.req('POST', '/api/v1/notebooks', { id: s.gone, title: 'Gone', kind: 'personal' }), 201, 'the one to delete');
+      await this.ok(d.push(s.gone, line('gone'), { firstSeq: 1 }), 200, 'its edit');
       const b = picture();
       s.file = await hex(b);
       await this.ok(d.putFile(s.ids[0]!, s.file, b), 201, 'file');
@@ -109,18 +118,28 @@ export class Driver extends DurableObject<Env> {
       return `${BOOKS} notebooks`;
     }],
     ['a time to go back to', async (s) => {
-      if (Date.now() - s.at! < WAIT) throw new Later('waiting');
+      if (Date.now() - s.at! < SETTLE) throw new Later('waiting');
+      if (!s.young) {
+        const d = await this.device(s.sam!);
+        const id = crypto.randomUUID();
+        await this.ok(d.req('POST', '/api/v1/notebooks', { id, title: 'Young', kind: 'personal' }), 201, 'young notebook');
+        await this.ok(d.push(id, line(1), { firstSeq: 1 }), 200, 'its first edit');
+        s.young = id;
+        throw new Later('waiting');
+      }
       s.to = Date.now();
       return new Date(s.to).toISOString();
     }],
     ['work after it', async (s) => {
-      if (Date.now() - s.to! < WAIT) throw new Later('waiting');
+      if (Date.now() - s.to! < 3 * WAIT) throw new Later('waiting');
       const d = await this.device(s.sam!);
       for (const id of s.ids) await this.ok(d.push(id, line(2), { firstSeq: 2 }), 200, 'edit 2');
       const id = crypto.randomUUID();
       await this.ok(d.req('POST', '/api/v1/notebooks', { id, title: 'Later', kind: 'personal' }), 201, 'later notebook');
       await this.ok(d.push(id, line('late'), { firstSeq: 1 }), 200, 'later edit');
       s.ids.push(id);
+      await this.ok(d.push(s.young!, line(2), { firstSeq: 2 }), 200, 'the young one, later');
+      must((await d.req('DELETE', `/api/v1/notebooks/${s.gone}`, { confirm: 'Gone' })).ok, 'one deleted');
       return 'done';
     }],
     ['archive', async (s) => {
@@ -157,6 +176,9 @@ export class Driver extends DurableObject<Env> {
       must((await this.epoch(d, s.ids[0]!)) !== s.epoch, 'a new epoch');
       const list = JSON.stringify((await this.ok(d.signIn(), 200, 'list')).notebooks);
       must(!list.includes('Later'), 'the later notebook is not there');
+      must(list.includes('Gone') && (await this.texts(d, s.gone!)) === 'gone', 'the deleted notebook is back');
+      const young = list.includes('Young') ? await this.texts(d, s.young!) : 'not listed';
+      must(young === '1' || young === 'not listed', `the young notebook: ${young}`);
       const got = await d.getFile(s.ids[0]!, s.file!);
       must((await hex(new Uint8Array(await got.arrayBuffer()))) === s.file, 'the file');
       await this.ok(d.push(s.ids[0]!, line('again'), { firstSeq: 2 }), 200, 'writes again');
@@ -168,7 +190,7 @@ export class Driver extends DurableObject<Env> {
       const who = people.find((p: { name: string }) => p.name === 'Kim').person;
       must((await d.req('DELETE', `/api/v1/notebooks/${s.ids[0]}/people/${who}`)).status === 200, 'Kim removed');
       must((await k.push(s.ids[0]!, line('no'), { firstSeq: 2 })).status !== 200, 'Kim is out');
-      return `after ${Math.round((Date.now() - s.at!) / 1000)} s`;
+      return `after ${Math.round((Date.now() - s.at!) / 1000)} s; the young notebook: ${young}`;
     }],
     ['undo', async (s) => {
       if (Date.now() - s.at! < WAIT) throw new Later('waiting');
@@ -181,6 +203,8 @@ export class Driver extends DurableObject<Env> {
       if ((await this.ok(d.req('GET', '/api/v1/org/rollback'), 200, 'state')).running) throw new Later('running');
       for (const id of s.ids.slice(0, BOOKS)) must((await this.texts(d, id)) === '1,2', `notebook ${id}: ${await this.texts(d, id)}`);
       must((await this.texts(d, s.ids[BOOKS]!)) === 'late', 'the later notebook is back');
+      must((await this.texts(d, s.young!)) === '1,2', 'the young notebook is whole');
+      must(!JSON.stringify((await this.ok(d.signIn(), 200, 'list')).notebooks).includes('Gone'), 'the deleted notebook is deleted again');
       await this.ok(d.push(s.ids[0]!, line(3), { firstSeq: 3 }), 200, 'writes on');
       return `after ${Math.round((Date.now() - s.at!) / 1000)} s`;
     }],

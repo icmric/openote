@@ -25071,6 +25071,33 @@ function carryIn(a, carried) {
   a.audit(null, null, "audit.carried", `org:${a.org().id}`, { from: have, to: rows.length ? rows[rows.length - 1].id : have });
 }
 
+// packages/core/src/util/history.ts
+var SETTLE_MS = 10 * 6e4;
+async function bookmarkFor(h, to, now3) {
+  try {
+    return await h.at(to);
+  } catch (e) {
+    let hi = Math.min(to + SETTLE_MS, now3);
+    let mark;
+    try {
+      mark = await h.at(hi);
+    } catch {
+      if (hi === now3) return null;
+      throw e;
+    }
+    for (let lo = to; hi - lo > 1e3; ) {
+      const mid = Math.floor((lo + hi) / 2);
+      try {
+        mark = await h.at(mid);
+        hi = mid;
+      } catch {
+        lo = mid;
+      }
+    }
+    return mark;
+  }
+}
+
 // packages/core/src/org/rollback.ts
 var DAY2 = 864e5;
 var KEEP_MS = 29 * DAY2;
@@ -25105,17 +25132,21 @@ async function lastDone(a) {
   const r = await readRecord(a, newest);
   return r ? { key: newest, r } : null;
 }
+function earliest(a, now3) {
+  const ready2 = a.env.sql.one("SELECT MAX(at) AS at FROM audit WHERE action IN ('org.setup', 'org.restored')")?.at;
+  return Math.max(a.env.history.earliest(now3), Number(ready2 ?? a.org().created_at) + SETTLE_MS);
+}
 async function rollbackGet(a, call) {
   requireAdmin(call.who);
   const h = a.env.history;
   const now3 = a.env.clock.now();
   const last = h ? await lastDone(a) : null;
   const going = running.get(a);
-  const created = Number(a.org().created_at);
+  const first = h ? earliest(a, now3) : 0;
   return json({
-    available: !!h,
+    available: !!h && first < now3,
     running: !!going && going.phase !== "renew",
-    ...h ? { earliest: Math.max(h.earliest(now3), created), latest: now3 } : {},
+    ...h && first < now3 ? { earliest: first, latest: now3 } : {},
     last: last ? { to: last.r.to, at: last.r.at, by: last.r.by.name, kept: last.r.until > now3, keptUntil: last.r.until } : null
   });
 }
@@ -25271,7 +25302,7 @@ async function rollbackStart(a, call) {
   const to = body3.at;
   const h = a.env.history;
   const now3 = a.env.clock.now();
-  if (!Number.isFinite(to) || to >= now3 || to < Math.max(h.earliest(now3), Number(a.org().created_at))) fail("bad_request", "at", { field: "at" });
+  if (!Number.isFinite(to) || to >= now3 || to < earliest(a, now3)) fail("bad_request", "at", { field: "at" });
   await notRunning(a);
   let orgMark = "";
   try {
@@ -25312,6 +25343,16 @@ async function afterStart(a) {
   running.set(a, rec);
   if (rec.phase === "org") {
     const sql = a.env.sql;
+    const org = a.org();
+    if (!org || org.state === "setup") {
+      a.env.log.event("rollback.org-empty", { to: rec.to });
+      rec.orgMark = rec.undo.org;
+      rec.tries = 3;
+      await writeRecord(a, PENDING, rec);
+      await h.restoreOnNextStart(rec.undo.org);
+      h.restart();
+      return;
+    }
     const lastId = sql.one(Q.auditLast)?.id ?? 0;
     if (lastId >= (rec.audit[rec.audit.length - 1]?.id ?? 0)) {
       rec.tries++;
@@ -25348,6 +25389,12 @@ async function onAlarm(a) {
     try {
       const r = await askNotebook2(a, id, { renew: rec.runs[id] ?? "" });
       if (r.same) return void waiting.push(id);
+      if (r.empty && rec.undo.notebooks[id] && !rec.returned?.includes(id)) {
+        (rec.returned ??= []).push(id);
+        const f = await askNotebook2(a, id, { bookmark: rec.undo.notebooks[id] });
+        rec.runs[id] = f.run;
+        return void waiting.push(id);
+      }
       const have = a.env.sql.one("SELECT access_version FROM notebook WHERE id = ?", id);
       if (have) {
         if ((r.aclVersion ?? 0) > have.access_version) a.env.sql.run("UPDATE notebook SET access_version = ? WHERE id = ?", r.aclVersion, id);
@@ -28263,11 +28310,12 @@ var routes3 = [
         a.env.sql.run("UPDATE meta SET epoch = ?", crypto.randomUUID());
         closeAll(a, { t: "bye", reason: "busy", retryAfter: 0 });
       }
-      return json({ aclVersion: a.meta()?.acl_version ?? 0 });
+      return json(a.meta() ? { aclVersion: a.meta().acl_version } : { empty: true });
     }
     if (!a.meta() && typeof b.bookmark !== "string") return json({ empty: true });
-    const mark = typeof b.bookmark === "string" ? b.bookmark : typeof b.to === "number" ? await h.at(b.to) : null;
-    if (!mark) return json({ error: "bad_request" }, 400);
+    if (typeof b.bookmark !== "string" && typeof b.to !== "number") return json({ error: "bad_request" }, 400);
+    const mark = typeof b.bookmark === "string" ? b.bookmark : await bookmarkFor(h, b.to, a.env.clock.now());
+    if (!mark) return json({ empty: true });
     if (b.check) return json({ undo: await h.current() });
     const undo = await h.restoreOnNextStart(mark);
     h.restart();

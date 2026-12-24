@@ -10,6 +10,7 @@ import { INTERNAL_PREFIX } from '../internal.js';
 import { b64url, fromB64url, sha256 } from '../auth/bytes.js';
 import { parseSessionKeys, readToken } from '../auth/token.js';
 import { decodeFrames, encodeFrame, FRAME_BODY_LIMIT, FRAME_HEADER_LIMIT } from '../util/frames.js';
+import { bookmarkFor } from '../util/history.js';
 import { migrate } from '../util/migrate.js';
 import { validate } from '@openote/protocol';
 import { NOTEBOOK_MIGRATIONS } from './schema.js';
@@ -107,11 +108,12 @@ const routes: R[] = [
           a.env.sql.run('UPDATE meta SET epoch = ?', crypto.randomUUID());
           live.closeAll(a, { t: 'bye', reason: 'busy', retryAfter: 0 });
         }
-        return json({ aclVersion: a.meta()?.acl_version ?? 0 });
+        return json(a.meta() ? { aclVersion: a.meta()!.acl_version } : { empty: true });
       }
       if (!a.meta() && typeof b.bookmark !== 'string') return json({ empty: true });
-      const mark = typeof b.bookmark === 'string' ? b.bookmark : typeof b.to === 'number' ? await h.at(b.to) : null;
-      if (!mark) return json({ error: 'bad_request' }, 400);
+      if (typeof b.bookmark !== 'string' && typeof b.to !== 'number') return json({ error: 'bad_request' }, 400);
+      const mark = typeof b.bookmark === 'string' ? b.bookmark : await bookmarkFor(h, b.to!, a.env.clock.now());
+      if (!mark) return json({ empty: true });
       if (b.check) return json({ undo: await h.current() });
       const undo = await h.restoreOnNextStart(mark);
       h.restart();

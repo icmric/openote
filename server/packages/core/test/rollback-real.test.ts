@@ -14,6 +14,8 @@ async function server(notebooks = 1) {
   const s = new TestServer();
   s.keepsHistory = true;
   const { admin, recoveryCode } = await s.setUp('Eric', 'Notes', 'personal');
+  s.clock.advance(15 * 60_000); // past its own beginning, which cannot be gone back to
+  await admin.signIn();
   const ids: string[] = [];
   for (let i = 0; i < notebooks; i++) {
     const id = crypto.randomUUID();
@@ -249,6 +251,123 @@ describe('going back, for real', () => {
       await admin.signIn();
       for (const nb of ids) expect(await texts(admin, nb)).toEqual(['one', 'two']);
     }
+  });
+
+  // As on Cloudflare itself (tried there 24 Dec 2026): what is written is in the history about two minutes later.
+  describe('a history that is written down late', () => {
+    const MIN = 60_000;
+    async function late() {
+      const s = new TestServer();
+      s.keepsHistory = true;
+      s.historyLag = 2 * MIN;
+      const { admin, recoveryCode } = await s.setUp('Eric', 'Notes', 'personal');
+      const make = async () => {
+        const id = crypto.randomUUID();
+        expect((await admin.req('POST', '/api/v1/notebooks', { id, title: 'N', kind: 'personal' })).status).toBe(201);
+        return id;
+      };
+      const wait = async (min: number) => {
+        s.clock.advance(min * MIN);
+        await admin.signIn();
+      };
+      return { s, admin, recoveryCode, make, wait };
+    }
+
+    it('a notebook made just before the time does not stop it, and keeps its first moments', async () => {
+      const { s, admin, make, wait } = await late();
+      await wait(15);
+      const old = await make();
+      await write(admin, old, 1, 'one');
+      await wait(5);
+      const young = await make();
+      await write(admin, young, 1, 'first');
+      await wait(1);
+      const to = s.clock.now();
+      await wait(9);
+      await write(admin, old, 2, 'two');
+      await write(admin, young, 2, 'second');
+      await wait(5);
+      expect(await back({ s, admin }, to)).toMatchObject({ status: 202, body: { notebooks: 2 } });
+      await settle(s);
+      await admin.signIn();
+      expect(await texts(admin, old)).toEqual(['one']);
+      expect(await texts(admin, young)).toEqual(['first']);
+    });
+
+    it('a notebook only minutes old is left as it is', async () => {
+      const { s, admin, make, wait } = await late();
+      await wait(15);
+      const old = await make();
+      await write(admin, old, 1, 'one');
+      await wait(5);
+      const young = await make();
+      await write(admin, young, 1, 'first');
+      s.clock.advance(20_000);
+      const to = s.clock.now();
+      s.clock.advance(20_000);
+      expect(await back({ s, admin }, to)).toMatchObject({ status: 202, body: { notebooks: 1 } });
+      await settle(s);
+      expect(s.sqlOf('notebook', young).one<{ n: number }>('SELECT COUNT(*) AS n FROM batch')!.n).toBe(1);
+    });
+
+    it('a notebook whose history is really missing still stops it', async () => {
+      const { s, admin, make, wait } = await late();
+      await wait(15);
+      const id = await make();
+      await wait(5);
+      const to = s.clock.now();
+      await wait(60);
+      s.forget('notebook', id);
+      expect((await back({ s, admin }, to)).status).toBe(503);
+      expect(pending(s)).toBe(false);
+    });
+
+    it('cannot be chosen near its own beginning', async () => {
+      const { s, admin, wait } = await late();
+      await wait(9);
+      expect((await j(await admin.req('GET', '/api/v1/org/rollback'))).body.available).toBe(false);
+      const early = s.clock.now();
+      await wait(30);
+      const g = (await j(await admin.req('GET', '/api/v1/org/rollback'))).body;
+      expect(g.available).toBe(true);
+      expect(g.earliest).toBeGreaterThan(early);
+      expect((await back({ s, admin }, early)).status).toBe(400);
+    });
+
+    it('an organisation found empty afterwards goes forward again, with everything', async () => {
+      const { s, admin, make, wait } = await late();
+      await wait(15);
+      const id = await make();
+      await write(admin, id, 1, 'one');
+      await wait(20);
+      const to = s.clock.now() - 60_000;
+      await write(admin, id, 2, 'two');
+      s.historyLag = 1000;
+      s.empties = 'org:org'; // the bookmark is from before it was set up, whatever the times say
+      await wait(1);
+      await back({ s, admin }, to);
+      await settle(s);
+      await admin.signIn();
+      expect(await texts(admin, id)).toEqual(['one', 'two']);
+      expect(actions(s)).toContain('server.rollback-failed');
+      expect(actions(s)).not.toContain('server.rollback');
+    });
+
+    it('a notebook found empty afterwards is put back where it was', async () => {
+      const { s, admin, make, wait } = await late();
+      await wait(15);
+      const id = await make();
+      await write(admin, id, 1, 'one');
+      await wait(20);
+      const to = s.clock.now();
+      await wait(10);
+      s.empties = `notebook:${id}`;
+      expect((await back({ s, admin }, to)).status).toBe(202);
+      await settle(s);
+      await admin.signIn();
+      expect(await texts(admin, id)).toEqual(['one']);
+      expect(actions(s)).toContain('server.rollback');
+    });
   });
 
   it('a new admin asks first', async () => {
