@@ -3,34 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Back up, restore or move your Openote server · Openote</title>
+<title>How to back up, restore or move an Openote server · Openote guides</title>
 <meta name="description" content="Back up your Openote server, restore it, or move it to a new machine or host without losing anyone’s notebooks. Docker and Cloudflare.">
 <link rel="canonical" href="https://openote.org/guides/back-up-restore-move">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
-<meta property="og:title" content="Back up, restore or move your Openote server">
+<meta property="og:title" content="How to back up, restore or move an Openote server · Openote guides">
 <meta property="og:description" content="Back up your Openote server, restore it, or move it to a new machine or host without losing anyone’s notebooks. Docker and Cloudflare.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://openote.org/guides/back-up-restore-move">
 <meta property="og:image" content="https://openote.org/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/guides/guides.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Back up, restore or move your Openote server", "item": "https://openote.org/guides/back-up-restore-move"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Back up, restore or move your Openote server", "description": "Back up your Openote server, restore it, or move it to a new machine or host without losing anyone’s notebooks. Docker and Cloudflare.", "inLanguage": "en-AU", "url": "https://openote.org/guides/back-up-restore-move", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+<script src="/guides/search.js" defer></script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Back up, restore or move your Openote server", "item": "https://openote.org/guides/back-up-restore-move"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Back up, restore or move your Openote server", "description": "Back up your Openote server, restore it, or move it to a new machine or host without losing anyone’s notebooks. Docker and Cloudflare.", "inLanguage": "en-AU", "url": "https://openote.org/guides/back-up-restore-move", "dateModified": "2026-12-24", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
 </head>
 <body>
-<div class="bar"><div class="wrap">
+<header class="bar"><div class="in">
   <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
-  <nav><a href="/guides/">Guides</a></nav>
+  <a class="here" href="/guides/">Guides</a>
+  <form class="find" role="search" action="/guides/" onsubmit="return false">
+    <input type="search" id="gs" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off">
+    <ul id="gr" hidden></ul>
+  </form>
   <a class="btn" href="/#download">Download</a>
-</div></div>
-<main><div class="wrap">
-<p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
+</div></header>
+<div class="layout">
+<nav class="side" aria-label="Guides">
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move" aria-current="page">Back up, restore or move</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</nav>
+<main>
+<details class="mobile-menu"><summary>All guides</summary>
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move" aria-current="page">Back up, restore or move</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</details>
+<article>
+<p class="crumbs"><a href="/guides/">Guides</a> › Run a server</p>
 <h1>Back up, restore or move your Openote server</h1>
-<p class="answer">Your devices each keep their own copy of your notebooks. A backup or an archive covers the server itself.</p>
-<ul class="facts"><li>For admins</li><li>Docker and Cloudflare</li></ul>
+<p class="lede">Your devices each keep their own copy of your notebooks. A backup or an archive covers the server itself.</p>
 <p>You need to be an admin of the server. On a <span class="ui">Just me</span> server, that’s you. Every step below is in <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">Updates</span>.</p>
-<picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-updates-dark.webp"><img class="shot" src="/guides/img/server-updates-light.webp" width="486" height="422" decoding="async" alt="Server updates on Cloudflare, with Go back, Save an archive, Keep copies in a folder and Copy to another place"></picture>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-updates-dark.webp"><img class="shot" src="/guides/img/server-updates-light.webp" width="486" height="422" loading="lazy" decoding="async" alt="Server updates on Cloudflare, with Go back, Save an archive, Keep copies in a folder and Copy to another place"></picture></figure>
 
 <h2>Back up</h2>
 <p><b>Docker.</b> The server copies everything into <code>/data/backups/</code> every night and keeps the last 14. The <span class="ui">Backups</span> part of the window shows when the last one worked and how big it is. Choose <span class="ui">Back up now</span> for one straight away.</p>
@@ -80,7 +142,7 @@ docker compose run --rm -e OPENOTE_BACKUP_KEY openote node /app/openote-server.m
 <p>If the new server uses the same address, people sign in again on the devices they already use. Nobody joins again.</p>
 <h3>A new address</h3>
 <p>An admin signs in first with the recovery code. Then everyone joins again with a new code. If the old server is still answering, each person can instead choose <span class="ui">Change address</span> for the server and type the new one. Openote first checks that the new address holds the same server, and anything not yet sent stays on the device until it’s connected.</p>
-<picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/change-address-dark.webp"><img class="shot" src="/guides/img/change-address-light.webp" width="486" height="274" loading="lazy" decoding="async" alt="Change address, with a box for the new address"></picture>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/change-address-dark.webp"><img class="shot" src="/guides/img/change-address-light.webp" width="486" height="274" loading="lazy" decoding="async" alt="Change address, with a box for the new address"></picture></figure>
 
 <h2>If something goes wrong</h2>
 <dl class="fixes">
@@ -90,9 +152,14 @@ docker compose run --rm -e OPENOTE_BACKUP_KEY openote node /app/openote-server.m
 <dt>That backup key does not open this backup.</dt><dd>Use the key made when backups were first locked. Openote can’t show it again.</dd>
 <dt>The server at that address doesn’t know this device.</dt><dd>Join again with a new code.</dd>
 </dl>
-<div class="next"><h2>Next</h2><ul><li><a href="/guides/update">Update your Openote server</a></li><li><a href="/guides/docker">Set up an Openote server on your own device with Docker</a></li></ul></div>
+<div class="next"><h2>Next</h2><ul><li><a href="/guides/update">Update your Openote server</a></li><li><a href="/guides/docker">Set up an Openote server on your own device with Docker</a></li></ul>
+<p class="help">Something wrong or missing? <a href="https://github.com/icmric/openote/issues">Tell us</a>. Last checked 2026-12-24.</p>
+</article>
+<nav class="pn" aria-label="Neighbouring guides"><a class="prev" href="/guides/update"><small>Before</small>Update your Openote server</a><a class="next" href="/guides/recovery-code"><small>After</small>Lost every device: get back into your server</a></nav>
+
 </main>
-<footer><div class="wrap">
+</div>
+<footer><div class="in">
   <a href="/">Openote</a>
   <a href="/guides/">Guides</a>
   <a href="https://github.com/icmric/openote">Source on GitHub</a>

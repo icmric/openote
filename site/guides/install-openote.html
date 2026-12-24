@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to install Openote on Windows, macOS or Linux · Openote guides</title>
+<meta name="description" content="Download Openote for Windows, macOS or Linux, and get past the first-launch warning. Free, no account.">
+<link rel="canonical" href="https://openote.org/guides/install-openote">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="How to install Openote on Windows, macOS or Linux · Openote guides">
+<meta property="og:description" content="Download Openote for Windows, macOS or Linux, and get past the first-launch warning. Free, no account.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://openote.org/guides/install-openote">
+<meta property="og:image" content="https://openote.org/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script src="/guides/search.js" defer></script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Install Openote", "item": "https://openote.org/guides/install-openote"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Install Openote", "description": "Download Openote for Windows, macOS or Linux, and get past the first-launch warning. Free, no account.", "inLanguage": "en-AU", "url": "https://openote.org/guides/install-openote", "dateModified": "2026-12-24", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
+  <a class="here" href="/guides/">Guides</a>
+  <form class="find" role="search" action="/guides/" onsubmit="return false">
+    <input type="search" id="gs" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off">
+    <ul id="gr" hidden></ul>
+  </form>
+  <a class="btn" href="/#download">Download</a>
+</div></header>
+<div class="layout">
+<nav class="side" aria-label="Guides">
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote" aria-current="page">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</nav>
+<main>
+<details class="mobile-menu"><summary>All guides</summary>
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote" aria-current="page">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</details>
+<article>
+<p class="crumbs"><a href="/guides/">Guides</a> › Using Openote</p>
+<h1>Install Openote</h1>
+<p class="lede">Download it, open it once, and click past the first-launch warning.</p>
+<p class="meta">Free. No account.</p>
+<p>Get the file for your system from <a href="/#download">openote.org</a>. You don’t need an account.</p>
+<h2>Windows</h2>
+<ol class="steps">
+<li><b>Run the installer</b><p>It installs just for you, so it never asks for an administrator password.</p></li>
+<li><b>If Windows warns you</b><p>You’ll see <i>Windows protected your PC</i>. Choose <i>More info</i>, then <i>Run anyway</i>. Windows shows this for programs it hasn’t seen many times.</p></li>
+</ol>
+<h2>macOS</h2>
+<ol class="steps">
+<li><b>Drag Openote to Applications</b><p>Needs macOS 10.15 (Catalina) or later, on Apple Silicon or Intel.</p></li>
+<li><b>Try to open it once</b><p>If macOS says it can’t be opened, open <i>System Settings</i>, then <i>Privacy &amp; Security</i>. Scroll down and choose <i>Open Anyway</i> next to Openote. You only do this once.</p></li>
+<li><b>No Open Anyway button?</b><p>Run this once in Terminal, then open Openote again:</p><pre><code>xattr -cr /Applications/openote.app</code></pre></li>
+</ol>
+<h2>Linux</h2>
+<p>Double-click the package and it installs like any other program. Or from a terminal:</p>
+<pre><code>sudo apt install ./openote-*-linux-amd64.deb     # Ubuntu, Debian, Mint
+sudo dnf install ./openote-*-linux-x86_64.rpm    # Fedora, RHEL, openSUSE</code></pre>
+<p>On another distribution, take the <code>.tar.gz</code>, extract it anywhere and run <code>./openote</code> inside. That needs no install and no root, and adds no menu entry.</p>
+<h2>Why the warning</h2>
+<p>Windows and macOS warn about apps without a paid signing certificate, and Openote doesn’t have one. Every download is built from the public source code by a public workflow, so you can see how it was made.</p>
+<aside class="related"><h2>Next</h2><ul><li><a href="/guides/bring-in-onenote">Bring your notebooks in from OneNote</a></li><li><a href="/guides/sync">Sync your notes between your devices, free</a></li></ul></aside>
+<p class="help">Something wrong or missing? <a href="https://github.com/icmric/openote/issues">Tell us</a>. Last checked 2026-12-24.</p>
+</article>
+<nav class="pn" aria-label="Neighbouring guides"><span></span><a class="next" href="/guides/export-a-page-as-pdf"><small>After</small>Export a page as a PDF</a></nav>
+
+</main>
+</div>
+<footer><div class="in">
+  <a href="/">Openote</a>
+  <a href="/guides/">Guides</a>
+  <a href="https://github.com/icmric/openote">Source on GitHub</a>
+  <a href="https://github.com/icmric/openote/issues">Report a problem</a>
+  <a href="/privacy">Privacy</a>
+</div></footer>
+</body>
+</html>

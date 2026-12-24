@@ -1,0 +1,17 @@
+<p class="lede">A server on Cloudflare updates itself by default. You can also check and update it from Openote.</p>
+<ol class="steps">
+<li><b>Open the server’s updates</b><p>You need to be an admin of the server (on a [[Just me]] server, that’s you). Open [[Settings]], then [[Servers]], and choose [[Updates]].</p></li>
+<li><b>See what’s new</b><p>The window says which version the server runs and whether a newer one is ready, and when it came out. Choose [[Check for updates]] to look now.</p></li>
+<li><b>Update</b><p>Choose [[Update now]]. The server makes a backup, then restarts on the new version. Notebooks pause for a moment and reconnect by themselves. If the new version doesn’t start, the server goes back to the old one by itself.</p></li>
+</ol>
+<h2>Updating by itself</h2>
+<p>[[Update the server automatically]] is ticked when you set a server up. Turn it off in the same window if you’d rather choose when. Security fixes then wait for you too.</p>
+<h2>A Docker server</h2>
+<p>A server you run yourself with Docker can’t install its own update where it runs. Update it there instead: see <a href="/guides/docker">a server Openote set up on your device</a>, or <a href="/guides/docker-server">one on a Linux machine</a>.</p>
+<p>The same window has the [[Backups]] part: see <a href="/guides/back-up-restore-move">Back up, restore or move your server</a>.</p>
+<h2>If something goes wrong</h2>
+<dl class="fixes">
+<dt>The last update didn’t install, so the server stayed on its old version.</dt><dd>Nothing was lost. Choose [[Update now]] to try again.</dd>
+<dt>This server was set up before servers could update themselves.</dt><dd>Choose [[Set up again]], or use [[Set up a server]] once more with the same Cloudflare account. Its notebooks and people stay.</dd>
+</dl>
+<div class="next"><h2>Next</h2><ul><li><a href="/guides/sync">Sync your notes between your devices</a></li><li><a href="/guides/cloudflare">Set up a free Openote server on Cloudflare</a></li></ul>

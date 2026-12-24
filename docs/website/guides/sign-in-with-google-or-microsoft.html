@@ -1,0 +1,47 @@
+<p class="lede">Register your server with Google or Microsoft once, paste two values into Openote, and people can sign in on a new device with their account.</p>
+<p>You need to be an admin of the server. Each device still has its own key, and codes keep working. This only adds a second way in. You will register one address with Google or Microsoft: your server’s address with <code>/auth/callback</code> on the end. Openote shows it in the window, with a button to copy it.</p>
+<div class="before"><h2>Before you start</h2><ul>
+<li>Your server’s address, such as <code>https://notes.example.org</code>.</li>
+<li>For a school or business, the email domains that may sign in, such as <code>school.example</code>.</li>
+<li>If the address ever changes, register the new one.</li>
+</ul></div>
+
+<h2>Google</h2>
+<ol class="steps">
+<li><b>Open the Google Cloud console</b><p>Go to console.cloud.google.com and choose or make a project.</p></li>
+<li><b>Set up the consent screen</b><p>Under <i>APIs &amp; Services</i>, then <i>OAuth consent screen</i>, name it Openote. For a school or business on Google Workspace choose <i>Internal</i>, so only its own accounts can sign in. For one person’s own server choose <i>External</i>. It can stay in <i>Testing</i> with you added as a test user.</p></li>
+<li><b>Make a client</b><p>Under <i>Credentials</i>, choose <i>Create credentials</i>, then <i>OAuth client ID</i>. Choose <i>Web application</i>. Under <i>Authorised redirect URIs</i> add your server’s address followed by <code>/auth/callback</code>.</p></li>
+<li><b>Copy two values</b><p>Copy the <i>Client ID</i> and the <i>Client secret</i>.</p></li>
+</ol>
+
+<h2>Microsoft</h2>
+<ol class="steps">
+<li><b>Open Microsoft Entra</b><p>Go to entra.microsoft.com, then <i>Identity</i>, <i>App registrations</i>, <i>New registration</i>. Name it Openote.</p></li>
+<li><b>Choose who can sign in</b><p>For <i>Supported account types</i> choose <i>Accounts in this organizational directory only</i>.</p></li>
+<li><b>Add the redirect address</b><p>Choose the platform <i>Web</i> and type your server’s address followed by <code>/auth/callback</code>.</p></li>
+<li><b>Copy two ids</b><p>On the Overview page copy the <i>Application (client) ID</i> and the <i>Directory (tenant) ID</i>.</p></li>
+<li><b>Make a secret</b><p>Under <i>Certificates &amp; secrets</i>, choose <i>New client secret</i> and copy its <i>Value</i> straight away, not its ID. It expires after at most 24 months. When it does, make a new one and paste it in again.</p></li>
+</ol>
+
+<h2>In Openote</h2>
+<ol class="steps">
+<li><b>Open Account sign-in</b><p>Open [[Settings]], then [[Servers]], your server, then [[Account sign-in]]. Only admins see the settings part.</p>{{img sign-in-settings "Sign in with Google or Microsoft, with Google chosen and the address to register"}}</li>
+<li><b>Paste the values</b><p>Choose Google or Microsoft, then paste the [[Client ID]] and the [[Client secret]]. For Microsoft, also type the directory in [[Microsoft directory]]. The secret is saved on your server and never shown again. Leave it empty later to keep it.</p></li>
+<li><b>Say who may sign in</b><p>In [[Email domains that may sign in]], type the domains, separated by commas. Anyone with one of them can sign in and gets an account. On a [[Just me]] server, leave it empty so that only accounts you link can get in.</p></li>
+<li><b>Link your own account</b><p>Choose [[Link my account]] so you can sign in with it on your other devices. Then choose [[Save]].</p></li>
+</ol>
+<p>Turn on [[New people must sign in this way]] only after you have signed in once yourself on another device. Then a code alone no longer lets a new person in. People already on the server, and codes made for one person, are not affected.</p>
+
+<h2>What people see</h2>
+<p>On a new device, choose [[Join with a code]], then [[Sign in with Google]] or [[Sign in with Microsoft]]. Openote opens the browser. When they agree there, the server shows which device is asking and which account is signing it in. Only when they choose to let it in does the device join. The browser and Openote must be on the same device.</p>
+
+<h2>If something goes wrong</h2>
+<dl class="fixes">
+<dt>That account is not one this server accepts.</dt><dd>Add its email domain, or link the account first.</dd>
+<dt>This server does not know that account.</dt><dd>Ask an admin to let you in, or to add your domain.</dd>
+<dt>That account’s email address has not been verified.</dt><dd>Verify the email with Google, then try again.</dd>
+<dt>That account is already linked to someone else here.</dt><dd>Each account belongs to one person on a server. Unlink it from the other person first.</dd>
+<dt>Signing in took too long.</dt><dd>Try again. It waits ten minutes.</dd>
+<dt>Google or Microsoft did not answer properly.</dt><dd>Check the client ID, secret and redirect address, then try again.</dd>
+</dl>
+<div class="next"><h2>Next</h2><ul><li><a href="/guides/add-a-device">Use Openote on another device</a></li><li><a href="/guides/share">Share a notebook to view or edit</a></li></ul>

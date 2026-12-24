@@ -1,0 +1,47 @@
+<p class="lede">For a machine you look after yourself, at home, at a school or at a university. You start the server with one command, then finish setting it up in Openote.</p>
+<div class="before"><h2>Before you start</h2><ul>
+<li>A Linux machine with <a href="https://docs.docker.com/engine/install/">Docker</a>, open to the internet on ports 80 and 443.</li>
+<li>A web address for it, such as <code>notes.example.org</code>, pointing at that machine.</li>
+<li>The latest Openote on Windows, macOS or Linux.</li>
+</ul></div>
+<p>Just want a server on your own device? <a href="/guides/docker-server">Openote can set that up for you</a>.</p>
+<h2>Steps</h2>
+<ol class="steps">
+<li><b>Get the server</b><p>On the machine, download Openote and go to the server’s folder.</p>
+<pre><code>git clone https://github.com/icmric/openote.git
+cd openote/server/packages/host-node</code></pre></li>
+<li><b>Say its address</b><p>Make a file called <code>.env</code> in that folder with your address in it.</p>
+<pre><code>echo "OPENOTE_ADDRESS=https://notes.example.org" &gt; .env</code></pre></li>
+<li><b>Start it</b><p>This builds the server and starts it, with Caddy in front to get the HTTPS certificate. The first time takes a few minutes.</p>
+<pre><code>docker compose up -d</code></pre></li>
+<li><b>Find the setup code</b><p>The server prints one line while it waits to be set up. The setup code is the part after <code>code=</code>. Whoever uses it becomes the first admin, so don’t share it.</p>
+<pre><code>docker compose logs openote | grep setup</code></pre></li>
+<li><b>Finish it in Openote</b><p>Choose [[Manage]] at the bottom of the sidebar, then [[Add notebook]], then [[Finish a server]]. Put your address in [[Server address]] and the code in [[Setup code]], then choose [[Next]].</p></li>
+<li><b>Say what it is for</b><p>Choose [[Just me]] for your own notebooks and the people you share them with, [[School]] for classes, or [[Business]] for teams. Give the server a name, and type your name.</p>{{img server-setup-about "About your server, with Just me chosen"}}</li>
+<li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick [[I’ve saved it]], then choose [[Set up]].</p>{{img server-setup-recovery "Your recovery code"}}</li>
+</ol>
+<p>That’s it. This device is now on your server. Next, <a href="/guides/sync">move a notebook to it</a>.</p>
+<h2>A bigger server</h2>
+<p>The server uses every core the machine has, so a school or university server can hold many people at once. To give it fewer, remove the <code>#</code> before <code>OPENOTE_PROCESSES</code> in <code>compose.yaml</code>, set the number, and run <code>docker compose up -d</code> again. Everything is kept in one Docker volume, <code>openote-data</code>.</p>
+<h2>Updating</h2>
+<p>A Docker server doesn’t install its own updates. To update it, run these in the same folder:</p>
+<pre><code>git pull
+docker compose up -d --build</code></pre>
+<h2>Backups and restoring</h2>
+<p>The short version is below. For the whole story, including moving to a new machine, see <a href="/guides/back-up-restore-move">Back up, restore or move your server</a>.</p>
+<p>The server copies everything it holds into <code>/data/backups/</code> every night at 02:00 and keeps the last 14. Choose the time and how many to keep in the server’s window in Openote, under Updates. Make a backup key there too: backups are locked with it, and you need it to restore. A copy that stays on the same machine doesn’t protect you if the machine fails, so copy that folder somewhere else too.</p>
+<p>To back up right now, and to see the copies there are:</p>
+<pre><code>docker compose exec openote node /app/openote-server.mjs backup
+docker compose run --rm openote node /app/openote-server.mjs restore</code></pre>
+<p>To put one back, stop the server, name the copy, and start it again. Set the backup key first with <code>read -rs OPENOTE_BACKUP_KEY; export OPENOTE_BACKUP_KEY</code> and add <code>-e OPENOTE_BACKUP_KEY</code> after <code>run --rm</code>, so it isn’t saved in your shell’s history. You can also restore from the same window in Openote.</p>
+<pre><code>docker compose stop openote
+docker compose run --rm openote node /app/openote-server.mjs restore nightly-20261222-020000
+docker compose start openote</code></pre>
+<p>What was there before is kept in <code>backups/replaced-…</code>. A wrong key or damaged file stops it before anything is changed. Devices send again anything the restored copy was missing, so their notes aren’t lost.</p>
+<h2>If something goes wrong</h2>
+<dl class="fixes">
+<dt>Put OPENOTE_ADDRESS in .env</dt><dd>The <code>.env</code> file is missing or in another folder. Make it in the same folder as <code>compose.yaml</code>.</dd>
+<dt>OPENOTE_ADDRESS must start with https://.</dt><dd>Write the whole address, starting with <code>https://</code>, with nothing after the name.</dd>
+<dt>The page doesn’t open, or says the certificate isn’t valid.</dt><dd>Check that the address points at this machine and that ports 80 and 443 are open. Caddy tries again on its own.</dd>
+<dt>There is no setup line.</dt><dd>The server is set up already. Join it from another device with a code instead.</dd>
+</dl>

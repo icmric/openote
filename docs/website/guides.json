@@ -1,0 +1,268 @@
+{
+ "updated": "2026-12-24",
+ "index_desc": "Short, plain guides to using Openote: syncing, sharing, and running your own free server.",
+ "sections": [
+  {
+   "id": "basics",
+   "title": "Using Openote",
+   "pages": [
+    "install-openote",
+    "export-a-page-as-pdf",
+    "bring-in-onenote",
+    "earlier-versions",
+    "get-back-a-deleted-page",
+    "back-up-your-notebooks"
+   ],
+   "blurb": "The everyday things that are easy once you know where to look."
+  },
+  {
+   "id": "sync",
+   "title": "Sync and share",
+   "pages": [
+    "sync",
+    "add-a-device",
+    "share",
+    "join",
+    "forget-or-remove",
+    "privacy-and-cost"
+   ],
+   "blurb": "Keep your notebooks the same on every device, and work on them with other people."
+  },
+  {
+   "id": "server",
+   "title": "Run a server",
+   "pages": [
+    "cloudflare",
+    "docker",
+    "docker-server",
+    "update",
+    "back-up-restore-move",
+    "recovery-code",
+    "admins",
+    "sign-in-with-google-or-microsoft"
+   ],
+   "blurb": "For people who run the server: yourself, or for a school or team."
+  }
+ ],
+ "pages": {
+  "sync": {
+   "title": "Sync your notes between your devices, free",
+   "desc": "Keep your Openote notebooks in step on every device with your own free server. No subscription, no Openote account, and your notes stay in files you own.",
+   "next": [
+    "add-a-device",
+    "share"
+   ],
+   "label": "Sync your devices",
+   "summary": "Keep your notebooks the same on every device, free.",
+   "keywords": "sync between devices phone laptop cloud",
+   "meta": "Free. No account.",
+   "seo_title": "How to sync Openote between your devices"
+  },
+  "add-a-device": {
+   "title": "Use Openote on another device",
+   "desc": "Put your Openote notebooks on a second device with a one-time code from the first. No approval and no password needed.",
+   "next": [
+    "share",
+    "update"
+   ],
+   "label": "Add a device",
+   "summary": "Put your notebooks on a second device with a code.",
+   "keywords": "second device new laptop",
+   "meta": "The code works once, for 15 minutes."
+  },
+  "share": {
+   "title": "Share a notebook to view or edit",
+   "desc": "Share a whole Openote notebook with other people, so they can view it or edit it with you. You let each person in, and you can stop sharing at any time.",
+   "next": [
+    "join"
+   ],
+   "label": "Share a notebook",
+   "summary": "Let people view or edit a notebook with you.",
+   "keywords": "collaborate invite permissions view edit",
+   "seo_title": "How to share an Openote notebook"
+  },
+  "join": {
+   "title": "Open a notebook someone shared with you",
+   "desc": "Someone shared an Openote notebook with you? Get Openote free, open their link or choose Join with a code, and type the code they sent.",
+   "next": [
+    "sync"
+   ],
+   "label": "Open a shared notebook",
+   "summary": "Join a notebook someone sent you.",
+   "keywords": "invite link code join",
+   "meta": "Free. No account."
+  },
+  "forget-or-remove": {
+   "title": "Stop using a server",
+   "desc": "Stop syncing an Openote notebook or leave a server. Your notebooks stay on your device as ordinary notebooks. Nothing is deleted.",
+   "next": [],
+   "label": "Stop using a server",
+   "summary": "Leave a server. Your notebooks stay.",
+   "keywords": "disconnect leave delete server"
+  },
+  "privacy-and-cost": {
+   "title": "Is it free, and who can see my notes?",
+   "desc": "Openote servers run on Cloudflare’s free plan and never bill. Openote itself has no central server and sees nothing. Here is who can read what.",
+   "next": [],
+   "label": "Cost and privacy",
+   "summary": "What it costs and who can read your notes.",
+   "keywords": "free price pricing privacy who can see"
+  },
+  "cloudflare": {
+   "title": "Set up a free Openote server on Cloudflare",
+   "desc": "Make your own Openote server on Cloudflare’s free plan, from inside the app. No card, no command line, about five minutes. Sync your devices and share notebooks.",
+   "next": [
+    "sync",
+    "update",
+    "share"
+   ],
+   "label": "Set up on Cloudflare",
+   "summary": "Make your own free server from inside Openote.",
+   "keywords": "cloudflare worker server setup free",
+   "meta": "About five minutes. Free, no card.",
+   "seo_title": "How to set up a free Openote server on Cloudflare"
+  },
+  "docker": {
+   "title": "Set up an Openote server on your own device with Docker",
+   "desc": "Run your own Openote server on a device you own. Openote sets up Docker and the web address for you, from inside the app, in a few minutes.",
+   "next": [
+    "sync",
+    "share",
+    "docker-server"
+   ],
+   "label": "Set up with Docker, in the app",
+   "summary": "Openote sets up Docker on a device you own.",
+   "keywords": "docker home server raspberry pi"
+  },
+  "docker-server": {
+   "title": "Run Openote on a Linux server with Docker Compose",
+   "desc": "Run an Openote server on your own Linux machine, a school server or a university one. One file to fill in, one command, then finish in Openote.",
+   "next": [
+    "sync",
+    "share"
+   ],
+   "label": "Docker on a Linux server",
+   "summary": "For a machine you look after yourself.",
+   "keywords": "docker compose linux school university server"
+  },
+  "update": {
+   "title": "Update your Openote server",
+   "desc": "Keep your Openote server up to date with one button, on Cloudflare or Docker. See when the newest version came out. Your notebooks and people stay.",
+   "next": [],
+   "label": "Update a server",
+   "summary": "One button. Your notebooks and people stay.",
+   "keywords": "upgrade version server update"
+  },
+  "back-up-restore-move": {
+   "title": "Back up, restore or move your Openote server",
+   "desc": "Back up your Openote server, restore it, or move it to a new machine or host without losing anyone’s notebooks. Docker and Cloudflare.",
+   "next": [],
+   "label": "Back up, restore or move",
+   "summary": "Keep the server safe, or move it to a new machine.",
+   "keywords": "backup archive migrate move restore key",
+   "seo_title": "How to back up, restore or move an Openote server"
+  },
+  "recovery-code": {
+   "title": "Lost every device: get back into your server",
+   "desc": "Lost every device that was on your Openote server? Your recovery code gets you back in. Here is how to use it.",
+   "next": [],
+   "label": "Lost every device",
+   "summary": "Use your recovery code to get back in.",
+   "keywords": "recover locked out lost phone laptop"
+  },
+  "admins": {
+   "title": "Run a server with other admins",
+   "desc": "Add another admin to your Openote school or business server, agree to their big changes, and see who did what in the server’s activity log.",
+   "next": [
+    "sign-in-with-google-or-microsoft",
+    "back-up-restore-move"
+   ],
+   "label": "Run it with other admins",
+   "summary": "Add admins and see what they did.",
+   "keywords": "admin roles teacher it activity log"
+  },
+  "sign-in-with-google-or-microsoft": {
+   "title": "Let people sign in with Google or Microsoft",
+   "desc": "Let people sign in to your Openote server with their Google or Microsoft account instead of typing a code. Setup for schools, teams and personal servers.",
+   "next": [],
+   "label": "Google and Microsoft sign-in",
+   "summary": "Let people sign in with their school or work account.",
+   "keywords": "oauth sso google workspace microsoft entra oidc",
+   "seo_title": "How to let people sign in to Openote with Google or Microsoft"
+  },
+  "install-openote": {
+   "title": "Install Openote",
+   "seo_title": "How to install Openote on Windows, macOS or Linux",
+   "label": "Install Openote",
+   "desc": "Download Openote for Windows, macOS or Linux, and get past the first-launch warning. Free, no account.",
+   "summary": "Windows, macOS and Linux, and the first-launch warning.",
+   "keywords": "download setup windows protected your pc macos open anyway linux deb rpm",
+   "meta": "Free. No account.",
+   "next": [
+    "bring-in-onenote",
+    "sync"
+   ]
+  },
+  "export-a-page-as-pdf": {
+   "title": "Export a page as a PDF",
+   "seo_title": "How to export a page as a PDF in Openote",
+   "label": "Export a page as a PDF",
+   "desc": "Export a page, section or notebook from Openote as a PDF, Markdown or an Openote file, or print it. Four short steps.",
+   "summary": "Or a section, or the whole notebook.",
+   "keywords": "save print markdown share download",
+   "next": [
+    "earlier-versions",
+    "back-up-your-notebooks"
+   ]
+  },
+  "bring-in-onenote": {
+   "title": "Bring your notebooks in from OneNote",
+   "seo_title": "How to import a OneNote notebook into Openote",
+   "label": "Bring in OneNote notebooks",
+   "desc": "Import OneNote notebooks into Openote from an exported file or by signing in to Microsoft. Bring several at once, free.",
+   "summary": "From an exported file, or by signing in to Microsoft.",
+   "keywords": "import migrate microsoft onenote onepkg switch",
+   "meta": "Your OneNote notebooks aren’t changed.",
+   "next": [
+    "export-a-page-as-pdf",
+    "sync"
+   ]
+  },
+  "earlier-versions": {
+   "title": "See and restore an earlier version of a page",
+   "seo_title": "How to restore an earlier version of a page in Openote",
+   "label": "Restore an earlier version",
+   "desc": "See a page as it was yesterday or last week, then restore all of it, a copy, or just one box. Works for sections too.",
+   "summary": "See a page as it was, then bring back all or part of it.",
+   "keywords": "history undo version previous changes revert restore",
+   "next": [
+    "get-back-a-deleted-page",
+    "back-up-your-notebooks"
+   ]
+  },
+  "get-back-a-deleted-page": {
+   "title": "Get back a deleted page",
+   "seo_title": "How to recover a deleted page in Openote",
+   "label": "Get back a deleted page",
+   "desc": "Deleted a page, section or notebook by mistake? Open the recycle bin and restore it. How long items stay, and what to do if it’s gone.",
+   "summary": "Open the recycle bin and choose Restore.",
+   "keywords": "recycle bin undelete recover trash deleted",
+   "next": [
+    "earlier-versions",
+    "back-up-your-notebooks"
+   ]
+  },
+  "back-up-your-notebooks": {
+   "title": "Back up your notebooks",
+   "seo_title": "How to back up an Openote notebook",
+   "label": "Back up your notebooks",
+   "desc": "Add a backup to an Openote notebook for dated copies on a timer, and restore one as a new notebook. Notebooks are plain folders.",
+   "summary": "Dated copies on a timer, and how to restore one.",
+   "keywords": "backup copies folder restore safe export",
+   "next": [
+    "get-back-a-deleted-page",
+    "earlier-versions"
+   ]
+  }
+ }
+}

@@ -1,0 +1,32 @@
+<p class="lede">Openote sets the server up for you. You only make an API token on Cloudflare and paste it in.</p>
+<div class="before"><h2>Before you start</h2><ul>
+<li>The latest Openote on Windows, macOS or Linux.</li>
+<li>A Cloudflare account. It’s free, and you don’t need a card: <a href="https://dash.cloudflare.com/sign-up">sign up here</a>.</li>
+</ul></div>
+<h2>Steps</h2>
+<ol class="steps">
+<li><b>Open Set up a server</b><p>In Openote, choose [[Manage]] at the bottom of the sidebar, then [[Add notebook]], then [[Set up a server]] at the bottom of the list.</p></li>
+<li><b>Choose Cloudflare</b><p>Leave [[Cloudflare]] chosen and choose [[Next]].</p>{{img server-setup-where "Set up a server, with Cloudflare chosen"}}</li>
+<li><b>Make an API token</b><p>Choose [[Open Cloudflare]]. Cloudflare opens with the two permissions Openote needs already ticked: <i>Workers Scripts: Edit</i> and <i>Account Settings: Read</i>. Choose your account if asked, then <i>Create</i>, and copy the token.</p></li>
+<li><b>Paste the token</b><p>Paste it into [[API token]]. Openote checks it straight away and says which account it works with. Then choose [[Set up]].</p>{{img server-setup-cf-key "Connect your Cloudflare account, with a token that works"}}</li>
+<li><b>Wait about a minute</b><p>Openote uploads the server, turns on its web address and waits for it to answer. If a step stops, [[Try again]] carries on from there.</p>{{img server-setup-cf-working "Setting up your server, part way through"}}</li>
+<li><b>Say what it is for</b><p>Choose [[Just me]] for your own notebooks on all your devices, and the people you share them with. Give the server a name, and type your name. Leave [[Update the server automatically]] ticked and it looks after its own updates.</p>{{img server-setup-about "About your server, with Just me chosen"}}</li>
+<li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick [[I’ve saved it]], then choose [[Set up]].</p>{{img server-setup-recovery "Your recovery code"}}</li>
+</ol>
+<p>That’s it. This device is now on your server. Next, move a notebook to it.</p>
+<h2>Is it really free?</h2>
+<p>Yes. Openote uses only Cloudflare’s free features. On the free plan, if a daily limit is reached the server pauses until the next day. It never bills, even if your account has a card on it.</p>
+<p>Openote uses the token to set the server up and gives it to the server for its own updates. Your device keeps it too, in its own password storage, so you don’t paste it again. To remove it from there, choose [[Forget the saved token]] where you paste the token.</p>
+<h2>More than one server</h2>
+<p>One Cloudflare account can hold several Openote servers, such as one for you and one for a club. Go through the steps again with the same account. Openote finds the server already there and asks: choose [[Make a new server]] and give it an [[Address name]]. Each server has its own address, notebooks and people.</p>
+<p>A token can change every server on its account. If other people will run the new server, choose [[Use a different token]].</p>
+
+<h2>If something goes wrong</h2>
+<dl class="fixes">
+<dt>That token doesn’t work.</dt><dd>Make a new token with [[Open Cloudflare]] and paste it again. Copy the whole token.</dd>
+<dt>That token is missing a permission.</dt><dd>Make a new token with [[Open Cloudflare]], which ticks both permissions for you.</dd>
+<dt>This account already has something called “openote” that isn’t an Openote server.</dt><dd>Openote won’t change it. Choose another [[Address name]], or rename it in the Cloudflare dashboard and try again.</dd>
+<dt>The server didn’t answer in time.</dt><dd>A new address can take a few minutes to start. Wait a minute and choose [[Try again]].</dd>
+<dt>This server already runs a newer version than this app carries.</dt><dd>Nothing was changed. Update Openote, then try again.</dd>
+<dt>Openote couldn’t reach Cloudflare.</dt><dd>Check your internet connection and choose [[Try again]].</dd>
+</dl>

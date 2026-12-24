@@ -40,6 +40,7 @@ import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/core/secret_store.dart';
+import 'package:openote/ui/export_dialog.dart';
 import 'package:openote/ui/file_link_dialog.dart';
 import 'package:openote/ui/first_close_note.dart';
 import 'package:openote/ui/link_dialog.dart';
@@ -1380,6 +1381,17 @@ void main() {
       await t.ensureVisible(find.text(app.strings.syncGhConnect));
     },
     // Earlier versions of the open page: one box reworded since, one removed.
+    // Guide pictures: Export, and the recycle bin with a deleted page in it.
+    'guide-export': (t, app, c) async => unawaited(showExportDialog(c, app)),
+    'guide-bin': (t, app, c) async {
+      final pages = app.nodes.where((n) => n.kind == NodeKind.page).toList();
+      await t.runAsync(() => app.deleteNode(pages.last.id));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.navRecycleBin));
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
+    },
     'versions-page': (t, app, c) async {
       final pid = app.pageId!;
       final view = await t.runAsync(() async {
@@ -2107,6 +2119,16 @@ void main() {
     }
   }
 
+  for (final k in const ['guide-export','guide-bin','versions-page','add-notebook-import','onenote','sync-backup','restore-backup']) {
+    testWidgets('guidepic $k', (t) async {
+      if (!_enabled) return markTestSkipped('x');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      for (final b in Brightness.values) {
+        await device(t, 'guidepic_${k}_${b.name}', const Size(1366, 768), b: b,
+            touch: false, act: dialogs[k], more: const []);
+      }
+    });
+  }
   // The server screens on a phone (390 x 844, touch): they must fit and not
   // overflow. Pictures in goldens/dialog_<name>_phone.png.
   for (final d in dialogs.entries.where((d) =>

@@ -1,0 +1,20 @@
+<p class="lede">Download it, open it once, and click past the first-launch warning.</p>
+<p>Get the file for your system from <a href="/#download">openote.org</a>. You don’t need an account.</p>
+<h2>Windows</h2>
+<ol class="steps">
+<li><b>Run the installer</b><p>It installs just for you, so it never asks for an administrator password.</p></li>
+<li><b>If Windows warns you</b><p>You’ll see <i>Windows protected your PC</i>. Choose <i>More info</i>, then <i>Run anyway</i>. Windows shows this for programs it hasn’t seen many times.</p></li>
+</ol>
+<h2>macOS</h2>
+<ol class="steps">
+<li><b>Drag Openote to Applications</b><p>Needs macOS 10.15 (Catalina) or later, on Apple Silicon or Intel.</p></li>
+<li><b>Try to open it once</b><p>If macOS says it can’t be opened, open <i>System Settings</i>, then <i>Privacy &amp; Security</i>. Scroll down and choose <i>Open Anyway</i> next to Openote. You only do this once.</p></li>
+<li><b>No Open Anyway button?</b><p>Run this once in Terminal, then open Openote again:</p><pre><code>xattr -cr /Applications/openote.app</code></pre></li>
+</ol>
+<h2>Linux</h2>
+<p>Double-click the package and it installs like any other program. Or from a terminal:</p>
+<pre><code>sudo apt install ./openote-*-linux-amd64.deb     # Ubuntu, Debian, Mint
+sudo dnf install ./openote-*-linux-x86_64.rpm    # Fedora, RHEL, openSUSE</code></pre>
+<p>On another distribution, take the <code>.tar.gz</code>, extract it anywhere and run <code>./openote</code> inside. That needs no install and no root, and adds no menu entry.</p>
+<h2>Why the warning</h2>
+<p>Windows and macOS warn about apps without a paid signing certificate, and Openote doesn’t have one. Every download is built from the public source code by a public workflow, so you can see how it was made.</p>

@@ -24,6 +24,27 @@ void main() {
             '^${(e.value as String).split(RegExp(r'\{\w+\}')).map(RegExp.escape).join('.+')}\$')
   ];
 
+  test('the pages are the ones tools/build_guides.py makes from docs/website',
+      () async {
+    // The guides are written in docs/website and built into site/guides, so
+    // a hand edit to a built page, or a source changed without building,
+    // shows here. Skipped where Python (with Pillow) isn't on the path.
+    for (final py in ['python3', 'python']) {
+      try {
+        final r = await Process.run(py, ['../tools/build_guides.py', '--check']);
+        if (r.exitCode == 0) return;
+        if ('${r.stderr}'.contains('No module named')) {
+          markTestSkipped('Pillow is not installed');
+          return;
+        }
+        fail('${r.stdout}${r.stderr}');
+      } on ProcessException {
+        continue;
+      }
+    }
+    markTestSkipped('Python is not installed');
+  });
+
   test('there are guides', () => expect(pages.length, greaterThan(3)));
 
   for (final f in pages) {

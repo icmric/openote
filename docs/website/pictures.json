@@ -1,0 +1,147 @@
+{
+ "pictures": [
+  {
+   "name": "server-setup-where",
+   "golden": "server-setup-where",
+   "box": "auto"
+  },
+  {
+   "name": "server-setup-cf-key",
+   "golden": "server-setup-cf-key",
+   "box": "auto"
+  },
+  {
+   "name": "server-setup-cf-working",
+   "golden": "server-setup-cf-working",
+   "box": "auto"
+  },
+  {
+   "name": "server-setup-about",
+   "golden": "server-setup-about",
+   "box": "auto"
+  },
+  {
+   "name": "server-setup-recovery",
+   "golden": "server-setup-recovery",
+   "box": "auto"
+  },
+  {
+   "name": "change-address",
+   "golden": "server-address",
+   "box": "auto"
+  },
+  {
+   "name": "server-updates",
+   "golden": "server-updates",
+   "box": "auto"
+  },
+  {
+   "name": "sign-in-settings",
+   "golden": "server-signin-settings",
+   "box": "auto"
+  },
+  {
+   "name": "export-dialog",
+   "golden": "guide-export",
+   "box": "auto",
+   "marks": [
+    {
+     "n": 2,
+     "x": 24,
+     "y": 64
+    },
+    {
+     "n": 3,
+     "x": 532,
+     "y": 192
+    },
+    {
+     "n": 4,
+     "x": 546,
+     "y": 468
+    }
+   ]
+  },
+  {
+   "name": "earlier-versions",
+   "golden": "versions-page",
+   "box": "auto",
+   "marks": [
+    {
+     "n": 2,
+     "x": 248,
+     "y": 136
+    },
+    {
+     "n": 3,
+     "x": 652,
+     "y": 668
+    }
+   ]
+  },
+  {
+   "name": "onenote-import",
+   "golden": "onenote",
+   "box": "auto",
+   "marks": [
+    {
+     "n": 2,
+     "x": 26,
+     "y": 62
+    },
+    {
+     "n": 2,
+     "x": 26,
+     "y": 148
+    }
+   ]
+  },
+  {
+   "name": "notebook-backups",
+   "golden": "sync-backup",
+   "box": "auto",
+   "marks": [
+    {
+     "n": 2,
+     "x": 560,
+     "y": 431
+    },
+    {
+     "n": 3,
+     "x": 622,
+     "y": 398
+    }
+   ]
+  },
+  {
+   "name": "recycle-bin",
+   "golden": "guide-bin",
+   "box": [
+    11,
+    571,
+    309,
+    711
+   ],
+   "round": 10,
+   "marks": [
+    {
+     "n": 2,
+     "x": 238,
+     "y": 90
+    }
+   ]
+  },
+  {
+   "name": "restore-backup-dates",
+   "golden": "restore-backup",
+   "box": "auto",
+   "marks": [
+    {
+     "n": 2,
+     "x": 470,
+     "y": 122
+    }
+   ]
+  }
+ ]
+}

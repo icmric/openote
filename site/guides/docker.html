@@ -3,32 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Set up an Openote server on your own device with Docker · Openote</title>
+<title>Set up an Openote server on your own device with Docker · Openote guides</title>
 <meta name="description" content="Run your own Openote server on a device you own. Openote sets up Docker and the web address for you, from inside the app, in a few minutes.">
 <link rel="canonical" href="https://openote.org/guides/docker">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
-<meta property="og:title" content="Set up an Openote server on your own device with Docker">
+<meta property="og:title" content="Set up an Openote server on your own device with Docker · Openote guides">
 <meta property="og:description" content="Run your own Openote server on a device you own. Openote sets up Docker and the web address for you, from inside the app, in a few minutes.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://openote.org/guides/docker">
 <meta property="og:image" content="https://openote.org/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/guides/guides.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Set up an Openote server on your own device with Docker", "item": "https://openote.org/guides/docker"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Set up an Openote server on your own device with Docker", "description": "Run your own Openote server on a device you own. Openote sets up Docker and the web address for you, from inside the app, in a few minutes.", "inLanguage": "en-AU", "url": "https://openote.org/guides/docker", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+<script src="/guides/search.js" defer></script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Set up an Openote server on your own device with Docker", "item": "https://openote.org/guides/docker"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Set up an Openote server on your own device with Docker", "description": "Run your own Openote server on a device you own. Openote sets up Docker and the web address for you, from inside the app, in a few minutes.", "inLanguage": "en-AU", "url": "https://openote.org/guides/docker", "dateModified": "2026-12-24", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
 </head>
 <body>
-<div class="bar"><div class="wrap">
+<header class="bar"><div class="in">
   <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
-  <nav><a href="/guides/">Guides</a></nav>
+  <a class="here" href="/guides/">Guides</a>
+  <form class="find" role="search" action="/guides/" onsubmit="return false">
+    <input type="search" id="gs" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off">
+    <ul id="gr" hidden></ul>
+  </form>
   <a class="btn" href="/#download">Download</a>
-</div></div>
-<main><div class="wrap">
-<p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
+</div></header>
+<div class="layout">
+<nav class="side" aria-label="Guides">
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker" aria-current="page">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</nav>
+<main>
+<details class="mobile-menu"><summary>All guides</summary>
+<p class="side-h">Using Openote</p><ul>
+<li><a href="/guides/install-openote">Install Openote</a></li>
+<li><a href="/guides/export-a-page-as-pdf">Export a page as a PDF</a></li>
+<li><a href="/guides/bring-in-onenote">Bring in OneNote notebooks</a></li>
+<li><a href="/guides/earlier-versions">Restore an earlier version</a></li>
+<li><a href="/guides/get-back-a-deleted-page">Get back a deleted page</a></li>
+<li><a href="/guides/back-up-your-notebooks">Back up your notebooks</a></li>
+</ul>
+<p class="side-h">Sync and share</p><ul>
+<li><a href="/guides/sync">Sync your devices</a></li>
+<li><a href="/guides/add-a-device">Add a device</a></li>
+<li><a href="/guides/share">Share a notebook</a></li>
+<li><a href="/guides/join">Open a shared notebook</a></li>
+<li><a href="/guides/forget-or-remove">Stop using a server</a></li>
+<li><a href="/guides/privacy-and-cost">Cost and privacy</a></li>
+</ul>
+<p class="side-h">Run a server</p><ul>
+<li><a href="/guides/cloudflare">Set up on Cloudflare</a></li>
+<li><a href="/guides/docker" aria-current="page">Set up with Docker, in the app</a></li>
+<li><a href="/guides/docker-server">Docker on a Linux server</a></li>
+<li><a href="/guides/update">Update a server</a></li>
+<li><a href="/guides/back-up-restore-move">Back up, restore or move</a></li>
+<li><a href="/guides/recovery-code">Lost every device</a></li>
+<li><a href="/guides/admins">Run it with other admins</a></li>
+<li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
+</ul>
+</details>
+<article>
+<p class="crumbs"><a href="/guides/">Guides</a> › Run a server</p>
 <h1>Set up an Openote server on your own device with Docker</h1>
-<p class="answer">Openote starts the server in Docker and gives it a web address. There is nothing to type in a terminal.</p>
-<ul class="facts"><li>A Linux machine</li><li>Docker</li><li>Your own web address</li></ul>
+<p class="lede">Openote starts the server in Docker and gives it a web address. There is nothing to type in a terminal.</p>
 <div class="before"><h2>Before you start</h2><ul>
 <li>The latest Openote on Windows, macOS or Linux.</li>
 <li>A device that stays on. Others can only reach the server while it is.</li>
@@ -42,8 +104,8 @@
 <li><b>Make an API token</b><p>Choose <span class="ui">Open Cloudflare</span>. The permissions Openote needs are already ticked. Choose <b>Create</b>, copy the token and paste it into <span class="ui">API token</span>. This token is used once and not kept.</p></li>
 <li><b>Pick an address</b><p>Type a <span class="ui">Name</span> and choose your <span class="ui">Web address</span>. With <code>notes</code> and <code>example.org</code>, the server is at <code>notes.example.org</code>. Then choose <span class="ui">Set up</span>.</p></li>
 <li><b>Wait a few minutes</b><p>Openote downloads the server, starts it, makes the address and tests it from outside. You don’t have to change anything on your router. If a step stops, <span class="ui">Try again</span> carries on from there.</p></li>
-<li><b>Say what it is for</b><p>Choose <span class="ui">Just me</span> for your own notebooks and the people you share them with, <span class="ui">School</span> for classes, or <span class="ui">Business</span> for teams. Give the server a name, and type your name.</p><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-setup-about-dark.webp"><img class="shot" src="/guides/img/server-setup-about-light.webp" width="486" height="590" loading="lazy" decoding="async" alt="About your server, with Just me chosen"></picture></li>
-<li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick <span class="ui">I’ve saved it</span>, then choose <span class="ui">Set up</span>.</p><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-setup-recovery-dark.webp"><img class="shot" src="/guides/img/server-setup-recovery-light.webp" width="486" height="366" loading="lazy" decoding="async" alt="Your recovery code"></picture></li>
+<li><b>Say what it is for</b><p>Choose <span class="ui">Just me</span> for your own notebooks and the people you share them with, <span class="ui">School</span> for classes, or <span class="ui">Business</span> for teams. Give the server a name, and type your name.</p><figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-setup-about-dark.webp"><img class="shot" src="/guides/img/server-setup-about-light.webp" width="486" height="590" loading="lazy" decoding="async" alt="About your server, with Just me chosen"></picture></figure></li>
+<li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick <span class="ui">I’ve saved it</span>, then choose <span class="ui">Set up</span>.</p><figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-setup-recovery-dark.webp"><img class="shot" src="/guides/img/server-setup-recovery-light.webp" width="486" height="366" loading="lazy" decoding="async" alt="Your recovery code"></picture></figure></li>
 </ol>
 <p>That’s it. This device is now on your server. Next, <a href="/guides/sync">move a notebook to it</a>.</p>
 <h2>Keep it running</h2>
@@ -61,9 +123,14 @@
 <dt>The server didn’t answer from outside.</dt><dd>A new address can take a few minutes to start. Wait a minute and choose <span class="ui">Try again</span>.</dd>
 <dt>Docker stopped.</dt><dd>Open Docker, wait until it’s running, then choose <span class="ui">Try again</span>.</dd>
 </dl>
-<div class="next"><h2>Next</h2><ul><li><a href="/guides/sync">Sync your notes between your devices</a></li><li><a href="/guides/share">Share a notebook to view or edit</a></li><li><a href="/guides/docker-server">Run Openote on a Linux server with Docker Compose</a></li></ul></div>
-</div></main>
-<footer><div class="wrap">
+<aside class="related"><h2>Next</h2><ul><li><a href="/guides/sync">Sync your notes between your devices, free</a></li><li><a href="/guides/share">Share a notebook to view or edit</a></li><li><a href="/guides/docker-server">Run Openote on a Linux server with Docker Compose</a></li></ul></aside>
+<p class="help">Something wrong or missing? <a href="https://github.com/icmric/openote/issues">Tell us</a>. Last checked 2026-12-24.</p>
+</article>
+<nav class="pn" aria-label="Neighbouring guides"><a class="prev" href="/guides/cloudflare"><small>Before</small>Set up a free Openote server on Cloudflare</a><a class="next" href="/guides/docker-server"><small>After</small>Run Openote on a Linux server with Docker Compose</a></nav>
+
+</main>
+</div>
+<footer><div class="in">
   <a href="/">Openote</a>
   <a href="/guides/">Guides</a>
   <a href="https://github.com/icmric/openote">Source on GitHub</a>
