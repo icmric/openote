@@ -8,9 +8,17 @@
 library;
 
 import 'dart:convert';
-import 'dart:io' hide Directory, File, FileMode, FileStat,
-    FileSystemEntity, FileSystemEntityType, FileSystemException,
-    OSError, RandomAccessFile;
+import 'dart:io'
+    hide
+        Directory,
+        File,
+        FileMode,
+        FileStat,
+        FileSystemEntity,
+        FileSystemEntityType,
+        FileSystemException,
+        OSError,
+        RandomAccessFile;
 
 import 'package:crypto/crypto.dart';
 

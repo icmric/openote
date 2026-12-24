@@ -10,7 +10,11 @@ import 'dart:typed_data';
 import 'server_client.dart' show LiveChannel;
 
 /// One answer: the status, a few headers (lower-cased names), the body.
-typedef HttpAnswer = ({int status, Map<String, String> headers, Uint8List body});
+typedef HttpAnswer = ({
+  int status,
+  Map<String, String> headers,
+  Uint8List body
+});
 
 abstract interface class ServerHttp {
   /// The name this device gives the server (`windows`, `macos`, `linux`,

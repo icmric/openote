@@ -8,9 +8,17 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' hide Directory, File, FileMode, FileStat,
-    FileSystemEntity, FileSystemEntityType, FileSystemException,
-    OSError, RandomAccessFile;
+import 'dart:io'
+    hide
+        Directory,
+        File,
+        FileMode,
+        FileStat,
+        FileSystemEntity,
+        FileSystemEntityType,
+        FileSystemException,
+        OSError,
+        RandomAccessFile;
 import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;

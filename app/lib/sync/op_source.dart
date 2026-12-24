@@ -219,7 +219,8 @@ class LogDirOpSource implements OpSource {
       }
       if (r.ops.isNotEmpty) {
         final last = r.ops.last;
-        _next[name] = (offset: r.ends.last, seq: last.seq, lamport: last.lamport);
+        _next[name] =
+            (offset: r.ends.last, seq: last.seq, lamport: last.lamport);
       } else if (hint != null) {
         _next[name] = hint;
       }

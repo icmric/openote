@@ -36,9 +36,10 @@ class FoundNotebook {
   final String? root;
 }
 
-String _nameOf(String folderName) => folderName.toLowerCase().endsWith('.onotebook')
-    ? folderName.substring(0, folderName.length - '.onotebook'.length)
-    : folderName;
+String _nameOf(String folderName) =>
+    folderName.toLowerCase().endsWith('.onotebook')
+        ? folderName.substring(0, folderName.length - '.onotebook'.length)
+        : folderName;
 
 bool _skipName(String name) => name.startsWith('.') || name.startsWith(r'$');
 
@@ -123,7 +124,8 @@ Future<List<FoundNotebook>> findNotebooksInFolder(FolderApi folder,
       final kids = await list(dir.id);
       if (kids == null) return out;
       if (kids.any((e) => e.dir && e.name == 'ops')) {
-        out.add(FoundNotebook(name: _nameOf(dir.name), path: dir.name, root: dir.id));
+        out.add(FoundNotebook(
+            name: _nameOf(dir.name), path: dir.name, root: dir.id));
       } else if (d + 1 < depth) {
         next.addAll(kids.where((e) => e.dir && !_skipName(e.name)));
       }

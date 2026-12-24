@@ -844,9 +844,40 @@ jobs:
           path: server-update/*
           if-no-files-found: error
 
+  # The web viewer (docs/server/27): the browser page each server serves under
+  # /web/. It is about 40 MB, so the installers do not carry it: it is one
+  # signed download, and the app puts it on a server when it sets one up.
+  viewer:
+    name: web viewer
+    needs: version
+    if: github.event_name == 'push' || inputs.only == 'everything'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+      - run: flutter pub get
+        working-directory: app
+      - run: bash tools/build_viewer.sh "$RUNNER_TEMP/viewer"
+      - name: Zip it (the files at the top level, as the server serves them)
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p viewer-zip
+          (cd "$RUNNER_TEMP/viewer" && zip -qr -9 "$GITHUB_WORKSPACE/viewer-zip/openote-viewer-$VERSION.zip" .)
+          ls -l viewer-zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viewer
+          path: viewer-zip/*
+          if-no-files-found: error
+
   release:
     name: draft release
-    needs: [version, windows, linux, macos, server]
+    needs: [version, windows, linux, macos, server, viewer]
     # A dry run stops here: the artifacts are on the run page for inspection
     # and nothing reaches the Releases tab.
     if: github.event_name == 'push'
@@ -905,6 +936,7 @@ jobs:
           openote-$v-windows-x64-setup.exe
           openote-portable-$v-linux-x64.tar.gz
           openote-portable-$v-windows-x64.zip
+          openote-viewer-$v.zip
           sha256-openote-$v-windows-x64-setup.exe.sha256
           update-server-cloudflare.js
           update-server-docker.mjs

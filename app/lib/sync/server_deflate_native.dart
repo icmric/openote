@@ -22,7 +22,8 @@ Uint8List rawInflateCapped(Uint8List body, int limit) {
   } on WireError {
     rethrow;
   } catch (e) {
-    throw WireError('bad_request', 'body does not inflate: $e'); // stays-english: a protocol error, not for the reader
+    throw WireError('bad_request',
+        'body does not inflate: $e'); // stays-english: a protocol error, not for the reader
   }
   return sink.bytes();
 }

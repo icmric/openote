@@ -16,7 +16,8 @@ Uint8List rawInflateCapped(Uint8List body, int limit) {
   try {
     out = Uint8List.fromList(Inflate(body).getBytes());
   } catch (e) {
-    throw WireError('bad_request', 'body does not inflate: $e'); // stays-english: a protocol error, not for the reader
+    throw WireError('bad_request',
+        'body does not inflate: $e'); // stays-english: a protocol error, not for the reader
   }
   if (out.length > limit) {
     throw const WireError('too_large', 'batch over 64 MiB');

@@ -24,9 +24,17 @@
 library;
 
 import 'dart:convert';
-import 'dart:io' hide Directory, File, FileMode, FileStat,
-    FileSystemEntity, FileSystemEntityType, FileSystemException,
-    OSError, RandomAccessFile;
+import 'dart:io'
+    hide
+        Directory,
+        File,
+        FileMode,
+        FileStat,
+        FileSystemEntity,
+        FileSystemEntityType,
+        FileSystemException,
+        OSError,
+        RandomAccessFile;
 
 import '../store/fs.dart';
 import 'dart:math' as math;
@@ -677,7 +685,8 @@ class OpLogStore {
   /// age test alone answered "0 devices" for a notebook that was open.
   List<String> activeDeviceIds(
       {Duration within = const Duration(days: 30), String? alsoCount}) {
-    final cutoff = DateTime.now().millisecondsSinceEpoch - within.inMilliseconds;
+    final cutoff =
+        DateTime.now().millisecondsSinceEpoch - within.inMilliseconds;
     final out = <String>{
       for (final d in deviceIds())
         if ((lastWriteAt(d) ?? cutoff) >= cutoff) d
@@ -779,14 +788,16 @@ class OpLogStore {
       String device, int from,
       {bool withEnds = false}) async {
     final f = logFor(device);
-    if (!f.existsSync()) return (ops: const <Op>[], next: 0, ends: const <int>[]);
+    if (!f.existsSync())
+      return (ops: const <Op>[], next: 0, ends: const <int>[]);
     final len = f.lengthSync();
     // A file that SHRANK is not the file we had an offset into — a fresh
     // clone, a restore, a compaction. Start over rather than read from a
     // meaningless position.
     final start = (from > 0 && from <= len) ? from : 0;
     // The overwhelmingly common pull: nothing new. No read, no yield, no cost.
-    if (start >= len) return (ops: const <Op>[], next: len, ends: const <int>[]);
+    if (start >= len)
+      return (ops: const <Op>[], next: len, ends: const <int>[]);
 
     final ops = <Op>[];
     final ends = <int>[];

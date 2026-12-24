@@ -124,4 +124,3 @@ class LiveSocket implements LiveChannel {
     }
   }
 }
-

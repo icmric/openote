@@ -111,8 +111,8 @@ class PollingChannel implements LiveChannel {
     // are live-only and a viewer needs none of it.
     if (message['t'] != 'hello' || _started) return;
     _started = true;
-    unawaited(_run((message['have'] as num?)?.toInt() ?? 0,
-        message['epoch'] as String?));
+    unawaited(_run(
+        (message['have'] as num?)?.toInt() ?? 0, message['epoch'] as String?));
   }
 
   @override
@@ -132,7 +132,8 @@ class PollingChannel implements LiveChannel {
             epoch = f.header['epoch'] as String? ?? epoch;
             if (!first) continue;
           }
-          if (f.type == 'caughtUp') pos = (f.header['pos'] as num?)?.toInt() ?? pos;
+          if (f.type == 'caughtUp')
+            pos = (f.header['pos'] as num?)?.toInt() ?? pos;
           _in.add(f);
         }
         first = false;
@@ -146,7 +147,13 @@ class PollingChannel implements LiveChannel {
         }
       }
     } on ServerProblem catch (e) {
-      await _end(e.status == 401 ? 4401 : e.status == 403 ? 4403 : e.status == 404 ? 4404 : 1006);
+      await _end(e.status == 401
+          ? 4401
+          : e.status == 403
+              ? 4403
+              : e.status == 404
+                  ? 4404
+                  : 1006);
     } on Object catch (e) {
       if (!_closed && !_in.isClosed) _in.addError(e);
       await _end(1006);

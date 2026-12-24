@@ -42,8 +42,7 @@ class WireError implements Exception {
 
 // ── base64url, no padding (spec 15 §2.1) ────────────────────────────────────
 
-String b64url(List<int> bytes) =>
-    base64Url.encode(bytes).replaceAll('=', '');
+String b64url(List<int> bytes) => base64Url.encode(bytes).replaceAll('=', '');
 
 Uint8List unb64url(String s) {
   final pad = (4 - s.length % 4) % 4;
@@ -111,7 +110,8 @@ List<Frame> decodeFrames(Uint8List bytes, {int from = 0}) {
     }
     final start = at + 4 + h;
     if (start + size > bytes.length) {
-      throw const WireError('bad_request', 'size says more bytes than there are');
+      throw const WireError(
+          'bad_request', 'size says more bytes than there are');
     }
     out.add(Frame(header, Uint8List.sublistView(bytes, start, start + size)));
     at = start + size;
@@ -126,8 +126,7 @@ const codecDeflate = 'jsonl+deflate';
 
 /// A batch body ready to send.
 class EncodedBatch {
-  EncodedBatch(this.body, this.codec)
-      : digest = b64url(sha256Bytes(body));
+  EncodedBatch(this.body, this.codec) : digest = b64url(sha256Bytes(body));
   final Uint8List body;
   final String codec;
 
@@ -148,9 +147,7 @@ EncodedBatch encodeBatch(List<String> lines, {bool deflate = true}) {
   }
   final raw = Uint8List.fromList(utf8.encode(text.toString()));
   if (!deflate) return EncodedBatch(raw, codecJsonl);
-  return EncodedBatch(
-      rawDeflate(raw),
-      codecDeflate);
+  return EncodedBatch(rawDeflate(raw), codecDeflate);
 }
 
 /// The lines of a received batch body. Inflates within [limit] bytes and
@@ -192,7 +189,8 @@ const _segMagic = [0x4f, 0x53, 0x45, 0x47, 0x00, 0x00, 0x00, 0x01];
 /// positions only go up.
 List<Frame> decodeSegment(Uint8List file, String digest) {
   if (b64url(sha256Bytes(file)) != digest) {
-    throw const WireError('digest_mismatch', 'segment does not match its digest');
+    throw const WireError(
+        'digest_mismatch', 'segment does not match its digest');
   }
   if (file.length < 8) throw const WireError('bad_request', 'not a segment');
   for (var i = 0; i < 8; i++) {
@@ -225,11 +223,10 @@ class DeviceKey {
   final SigningKey _key;
 
   Uint8List get seed => Uint8List.fromList(_key.seed);
-  Uint8List get publicKey =>
-      Uint8List.fromList(_key.verifyKey);
+  Uint8List get publicKey => Uint8List.fromList(_key.verifyKey);
 
-  Uint8List sign(List<int> message) => Uint8List.fromList(
-      _key.sign(Uint8List.fromList(message)).signature);
+  Uint8List sign(List<int> message) =>
+      Uint8List.fromList(_key.sign(Uint8List.fromList(message)).signature);
 
   static bool verify(Uint8List publicKey, List<int> message, Uint8List sig) {
     try {
@@ -250,8 +247,8 @@ String signedRequestText(String origin, String method, String pathAndQuery,
 /// The `Openote-Signature` header for one request.
 String signatureHeader(DeviceKey key, String device, String origin,
     String method, String pathAndQuery, int time, List<int> body) {
-  final s = key.sign(utf8.encode(
-      signedRequestText(origin, method, pathAndQuery, time, body)));
+  final s = key.sign(
+      utf8.encode(signedRequestText(origin, method, pathAndQuery, time, body)));
   return 't=$time,d=$device,s=${b64url(s)}';
 }
 
@@ -308,8 +305,8 @@ String? serverOrigin(String typed) {
 bool plainHttpAllowed(String host) {
   if (host == 'localhost' || host.endsWith('.local')) return true;
   // A whole dotted-quad address, so `10.example.com` is not taken for one.
-  final m = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$')
-      .firstMatch(host);
+  final m =
+      RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$').firstMatch(host);
   if (m == null) return false;
   final p = [for (var i = 1; i <= 4; i++) int.parse(m.group(i)!)];
   if (p.any((n) => n > 255)) return false;
@@ -339,7 +336,8 @@ bool codeDigitsPass(String digits) {
 /// (spec 15 §2.1). Null also when the check digit is wrong.
 String? normaliseCode(String typed) {
   final up = typed.trim().toUpperCase();
-  if (!RegExp(r'^(\d{3}[- ]?\d{3,4}|[A-Z0-9]{4}[- ]?[A-Z0-9]{4})$').hasMatch(up)) {
+  if (!RegExp(r'^(\d{3}[- ]?\d{3,4}|[A-Z0-9]{4}[- ]?[A-Z0-9]{4})$')
+      .hasMatch(up)) {
     return null;
   }
   final t = up.replaceFirst(RegExp(r'[- ]'), '');

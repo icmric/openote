@@ -48,8 +48,7 @@ class GitHubApi {
   /// `repo` and nothing else. It is broad — GitHub's classic tokens have no
   /// narrower scope that can still create a repository — and the description
   /// says so rather than hoping nobody looks.
-  static const tokenPage =
-      'https://github.com/settings/tokens/new'
+  static const tokenPage = 'https://github.com/settings/tokens/new'
       '?scopes=repo&description=Openote%20notebook%20sync';
 
   Future<GitHubResult> _send(
