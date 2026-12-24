@@ -35,6 +35,8 @@ import 'canvas_controller.dart';
 import 'ink_ops.dart';
 import 'ink_shapes.dart';
 import 'media_drop.dart';
+import '../ink/sketch.dart';
+import '../state/sketch_ops.dart';
 import 'ink_painter.dart';
 import 'page_title_view.dart';
 import 'portal_view.dart';
@@ -60,6 +62,16 @@ const kHoldToEraseDelay = Duration(milliseconds: 800);
 /// How far, in screen pixels, a held pen may drift and still count as still.
 /// A hand resting a pen on glass wobbles by a pixel or two.
 const kHoldToEraseSlop = 4.0;
+
+/// How long the pen, mouse or finger rests at the end of a stroke before the
+/// stroke becomes the neat shape it is nearest to ([AppState.holdForShape]).
+/// Shorter than [kHoldToEraseDelay], and never in its way: that one is only
+/// for a pen that has not moved.
+const kHoldForShapeDelay = Duration(milliseconds: 500);
+
+/// How far, in screen pixels, a neat shape's edge is pulled before it takes a
+/// new size, so that a hand letting go does not change it.
+const kShapePullSlop = 8.0;
 
 class PageCanvas extends StatefulWidget {
   /// **How long after its last signal a pen still counts as in range.**
@@ -509,6 +521,7 @@ class _PageCanvasState extends State<PageCanvas> {
   /// finger lands, turning what looked like a draw into a pinch. Without this
   /// the first finger of every two-finger gesture would leave a stray mark.
   void _cancelWetStroke() {
+    _forgetNeat();
     if (_wet != null) setState(() => _wet = null);
   }
 
@@ -548,6 +561,7 @@ class _PageCanvasState extends State<PageCanvas> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_noteSpace);
+    _shapeTimer?.cancel();
     PenButtons.bits.removeListener(_penBitsChanged);
     _eraserAt.dispose();
     _wetTick.dispose();
@@ -726,6 +740,7 @@ class _PageCanvasState extends State<PageCanvas> {
     if (!mounted || _wet == null) return;
     // The dot written so far is dropped, not kept: nothing has been committed
     // yet (a stroke is only written on the lift), so this loses nothing.
+    _forgetNeat();
     setState(() {
       _wet = null;
       _shape = null;
@@ -736,7 +751,88 @@ class _PageCanvasState extends State<PageCanvas> {
     _eraseAt(controller.screenToPage(localPos));
   }
 
+  // ── Hold still at the end of a stroke for a neat shape ──────────────────
+
+  Timer? _shapeTimer;
+
+  /// Where the pen was when the wait last began again.
+  Offset? _shapeRest;
+
+  /// The stroke as it was drawn, the shape it became while still held, and
+  /// where on the page the pen was. [pulled] once it is being given a size.
+  ({Stroke drawn, SketchShape shape, Offset at, bool pulled})? _neat;
+
+  void _forgetNeat() {
+    _shapeTimer?.cancel();
+    _shapeTimer = null;
+    _shapeRest = null;
+    _neat = null;
+    _pulled = null;
+  }
+
+  /// The pen is at [screen]. The wait starts again whenever it has moved.
+  void _waitForShape(Offset screen) {
+    final rest = _shapeRest;
+    if (rest != null && (screen - rest).distance <= kHoldToEraseSlop) return;
+    _shapeRest = screen;
+    _shapeTimer?.cancel();
+    // A press that has gone nowhere is the start of a stroke, not the end.
+    _shapeTimer = !app.holdForShape || rest == null
+        ? null
+        : Timer(kHoldForShapeDelay, () {
+            final w = _wet;
+            if (!mounted || w == null || _shape != null) return;
+            final shape = _readWet(w);
+            if (shape == null) return;
+            _neat = (
+              drawn: w,
+              shape: shape,
+              at: controller.screenToPage(screen),
+              pulled: false
+            );
+            setState(() => _wet = strokeInShape(w, shape));
+            _wetTick.value++;
+          });
+  }
+
+  /// What [w] is, read at the size it is on the screen.
+  SketchShape? _readWet(Stroke w) {
+    final by = controller.scale;
+    return readStroke([
+      for (var i = 0; i < w.x.length; i++) Offset(w.x[i], w.y[i]) * by
+    ])?.scaled(1 / by);
+  }
+
+  /// A neat shape still held is pulled to size: a line by its end, anything
+  /// else about its middle.
+  void _pullNeat(Offset pt) {
+    final n = _neat!;
+    if (!n.pulled &&
+        (pt - n.at).distance * controller.scale < kShapePullSlop) {
+      return;
+    }
+    final SketchShape shape;
+    if (n.shape.isLine) {
+      shape = n.shape.endingAt(straightened(n.shape.corners.first, pt));
+    } else {
+      final c = n.shape.bounds.center;
+      final was = (n.at - c).distance;
+      if (was == 0) return;
+      final least = 12 / controller.scale / n.shape.bounds.longestSide;
+      shape = n.shape.scaled(math.max(least, (pt - c).distance / was), c);
+    }
+    if (!n.pulled) {
+      _neat = (drawn: n.drawn, shape: n.shape, at: n.at, pulled: true);
+    }
+    _pulled = shape;
+    _wet = strokeInShape(n.drawn, shape);
+  }
+
+  /// The size [_neat] has been pulled to.
+  SketchShape? _pulled;
+
   void _inkDown(PointerDownEvent e) {
+    _forgetNeat();
     app.claimedPointers.remove(e.pointer); // keep the claim set tidy
     _inkPointer = e.pointer;
     _inkPointerAt = e.localPosition;
@@ -790,6 +886,7 @@ class _PageCanvasState extends State<PageCanvas> {
       final s = app.inkShape;
       _shape = s == null ? null : (from: pt, kind: s);
     });
+    if (app.inkShape == null) _waitForShape(e.localPosition);
     // A pen, writing freehand: held still, it becomes the eraser.
     if (app.holdToErase &&
         e.kind == PointerDeviceKind.stylus &&
@@ -853,10 +950,15 @@ class _PageCanvasState extends State<PageCanvas> {
     // Repaint-only: grow the stroke and nudge the ink painter. No setState —
     // rebuilding every visible block per point made inking sluggish.
     final pt = _clampToPagePoint(controller.screenToPage(e.localPosition));
-    if (_shape != null) {
+    if (_neat != null) {
+      // The painter holds the stroke it was built with, so a new one is a
+      // rebuild and not only a repaint.
+      setState(() => _pullNeat(pt));
+    } else if (_shape != null) {
       _reshapeWet(pt);
     } else {
       _addPoint(e, pt);
+      _waitForShape(e.localPosition);
     }
     _wetTick.value++;
   }
@@ -936,9 +1038,12 @@ class _PageCanvasState extends State<PageCanvas> {
       setState(() => _penButtonHeld = false);
       app.setPenErasing(false);
     }
-    final w = _wet;
+    final held = _neat;
+    final w = held?.drawn ?? _wet;
     final wasShape = _shape != null;
     _shape = null;
+    final neat = held == null ? null : _pulled ?? held.shape;
+    _forgetNeat();
     if (w == null || w.x.length < 2) {
       setState(() => _wet = null);
       return;
@@ -963,7 +1068,10 @@ class _PageCanvasState extends State<PageCanvas> {
     // **Scribble to erase** (#53): a zigzag over existing writing rubs out
     // the strokes it crosses and is not kept. A scribble over nothing stays
     // as ink, so shading in an empty place still works.
-    if (!wasShape && app.scribbleToErase && app.tool == Tool.pen) {
+    if (!wasShape &&
+        neat == null &&
+        app.scribbleToErase &&
+        app.tool == Tool.pen) {
       final sc = controller.scale;
       final screen = [
         for (var i = 0; i < w.x.length; i++) Offset(w.x[i] * sc, w.y[i] * sc)
@@ -994,6 +1102,16 @@ class _PageCanvasState extends State<PageCanvas> {
     (target.content[kStrokesKey] as List).add(w.toJson());
     refitInkBounds(target);
     app.updateBlock(target);
+    // The stroke first and the shape after it, so one undo gives back what was
+    // drawn and the next takes it away.
+    if (neat != null) {
+      app.neatenDrawn(target, neat);
+    } else if (app.autoShapes && !wasShape) {
+      final shape = _readWet(w);
+      final small =
+          shape != null && shape.bounds.longestSide * controller.scale < 40;
+      app.neatenDrawn(target, small ? null : shape);
+    }
     setState(() => _wet = null);
   }
 

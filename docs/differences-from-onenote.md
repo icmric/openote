@@ -26,6 +26,7 @@ Started 1 December 2026 (owner: *"it's actually its own thing and has features O
 | 11 | **Merge two notebooks into one**, and import several OneNote notebooks at once, kept separate or merged. *(check: OneNote can move sections, but has no merge.)* | `ui/merge_dialog.dart` | Merge "Biology" and "Bio notes". |
 | 12 | **Backups on this device, with Restore**: a switch per notebook and five copies a day, shown on the same restore screen. | `sync/mirrors.dart`, `ui/backups_dialog.dart` | Turn backups on, then restore yesterday's copy. |
 | 13 | **Hold the pen still to erase.** No button and no flipping the pen. | `page_canvas.dart` `kHoldToEraseDelay` | Write a word, hold the pen on it, rub it out. |
+| 13b | **Draw a shape and hold still: it is neat, and part of the diagram.** A rough box beside a diagram becomes the next shape in it, in the pen's colour, and a rough arrow joins two. OneNote neatens shapes, but they stay loose. | `ink/sketch.dart`, `state/sketch_ops.dart` | Draw a box under a diagram's shape, hold, then draw an arrow between them. |
 | 14 | **Review writing**: every spelling, grammar and punctuation suggestion on the page in one panel, with Fix all as one undo step. The marks are safe for colour-blindness by default, and every kind also has its own line style. | `spell/writing_review.dart`, `ui/review_panel.dart` | Paste a rough paragraph and fix it all with one click. |
 | 15 | **A marker under a word the app corrected.** One click puts back what you typed. | `editor/fix_notice.dart` | Type "teh" and put it back. |
 

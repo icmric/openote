@@ -6528,6 +6528,23 @@ class LIt extends L {
   String get drawShapes => 'Forme';
 
   @override
+  String get drawAutoShapes => 'Forme auto';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Rende precise le forme mentre disegni. Se è disattivato, resta fermo alla fine di una forma.';
+
+  @override
+  String get menuMakeShapes => 'Converti in forme';
+
+  @override
+  String get settingsHoldForShape => 'Tieni ferma per una forma precisa';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Disegna una linea, un rettangolo o un cerchio e resta fermo alla fine.';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,

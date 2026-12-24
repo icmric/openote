@@ -12,6 +12,7 @@ import '../model/diagram_walk.dart' show waysOn;
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../state/flowchart_ops.dart';
+import '../state/sketch_ops.dart';
 import 'flow_choices.dart';
 import '../theme/tokens.dart';
 import 'color_picker.dart';
@@ -302,6 +303,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
           shortcut: 'Ctrl+D'),
       if (draw != null)
         _item('diagram', Icons.schema_outlined, l.insertDiagram),
+      if (b.type == BlockType.ink && app.canMakeShapes)
+        _item('make-shapes', Icons.category_outlined, l.menuMakeShapes),
       // An imported PDF slide is locked so the pen can't shove it around.
       // Without a way back out, "won't move" reads as a broken control rather
       // than a state — and the slides now land on the user's own page.
@@ -466,6 +469,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       app.duplicateBlock(b.id);
     case 'walk':
       app.walkDiagram([now], from: now);
+    case 'make-shapes':
+      app.makeShapes();
     case 'tidy':
       app.tidyDiagram(app.flowSelection);
     case 'group':

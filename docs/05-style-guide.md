@@ -1430,6 +1430,28 @@ mouse as it was, where a pen changes what the mouse does.
 - Handles and the bar are screen-sized at any zoom, and are not drawn while
   a shape is being dragged.
 
+### 7n.2c Drawn by hand
+
+Any one of three ways makes a rough shape neat. None needs another (owner,
+24 December: *"far too many steps"* if they did).
+
+- **Hold still** at the end of a stroke, for half a second, with a pen, mouse
+  or finger. No setting up. Still held, a pull sizes it. *Settings, Pen and
+  touch* turns it off.
+- **Auto shapes**, a command beside the shapes on the Draw tab, lit while on.
+  It neatens each shape as it is drawn. Off until chosen, then remembered.
+- **Make shapes**, in the right-click menu of drawings that hold a rough
+  shape. The row is not there when there is nothing to do.
+- **The pen's colour goes with it.** A neat stroke keeps the pen's colour,
+  size and strength. In a diagram the shape or arrow takes the colour. The pen
+  that follows the theme gives none.
+- **It becomes part of a diagram** when it is a box, diamond or oval drawn
+  beside one of its shapes, or an arrow to or from one. Make shapes also makes
+  one of boxes joined by a line. Anything over something on the page, or round
+  a shape, stays a drawing: a diagram's shape is filled in and would cover it.
+- **Not sure means nothing happens.** No message, no choice to make. One undo
+  gives the drawing back as it was.
+
 ### 7n.3 Step through
 
 - Everything but the way taken fades, and **a card at the foot of the page**
@@ -1583,6 +1605,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Step through** | Following a diagram one shape at a time | play, present, walk |
 | **Shape** | One step, decision or other piece of a diagram. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump*, *Oval*, *List with a heading*, *Text*, *Frame* | node, symbol, container |
 | **Arrow** | The line joining two shapes | connector, edge |
+| **Auto shapes**, **Make shapes** | Rough drawings made neat: as they are drawn, or from what is chosen. Not *Snap*, which is the page's grid | ink to shape, recognise, convert |
 | **Card** | One item on a board. Nothing else is called a card | |
 | **Flashcard** | A question and an answer to study | card |
 | **Window** | A live view of part of another page | page window, portal |

@@ -6458,6 +6458,23 @@ class LEn extends L {
   String get drawShapes => 'Shapes';
 
   @override
+  String get drawAutoShapes => 'Auto shapes';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Neatens shapes as you draw them. With this off, hold still at the end of one.';
+
+  @override
+  String get menuMakeShapes => 'Make shapes';
+
+  @override
+  String get settingsHoldForShape => 'Hold still for a neat shape';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Draw a line, box or circle and hold still at the end.';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,
