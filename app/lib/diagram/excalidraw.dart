@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import '../canvas/drawing_view.dart' show measureWords;
+import '../core/picture_bytes.dart' show looksWhole;
 import '../model/block_metrics.dart'
     show kFlowFontPx, kFlowLabelWidth, kFlowLineHeight;
 import '../model/diagram_plan.dart';
@@ -202,7 +203,13 @@ DiagramPlan? readExcalidraw(String text) {
         }
       case 'text':
         final of = e['containerId'];
-        if (of is String && all.containsKey(of)) continue;
+        // What is in it says it, unless it is of a kind that says nothing.
+        if (of is String &&
+            all.containsKey(of) &&
+            !const {'image', 'line', 'freedraw', 'text', 'frame', 'magicframe'}
+                .contains(all[of]!['type'])) {
+          continue;
+        }
         if (wordsOf(e).isEmpty) continue;
         final r = at(e);
         if (_asSaved(e, all, e) case final own?) {
@@ -236,22 +243,12 @@ DiagramPlan? readExcalidraw(String text) {
         }
         boxes.add(b);
       case 'image':
-        final data = files[e['fileId']];
-        final url = data is Map ? '${data['dataURL'] ?? ''}' : '';
-        final comma = url.indexOf(',');
-        if (comma < 0) continue;
-        try {
-          final bytes = url.substring(0, comma).contains('base64')
-              ? base64.decode(base64.normalize(url.substring(comma + 1)))
-              : Uint8List.fromList(
-                  utf8.encode(Uri.decodeComponent(url.substring(comma + 1))));
-          if (bytes.isEmpty) continue;
-          final r = at(e);
-          boxes.add(LooseBox(id, FlowShape.words, r,
-              picture: (bytes: bytes, size: r.size), order: order));
-        } on FormatException {
-          continue;
-        }
+        final data = files[e['fileId']], r = at(e);
+        final bytes = _picture(data is Map ? '${data['dataURL'] ?? ''}' : '');
+        boxes.add(bytes == null
+            ? missingPicture(id, r, order: order)
+            : LooseBox(id, FlowShape.words, r,
+                picture: (bytes: bytes, size: r.size), order: order));
       case 'arrow':
         final p = points(e);
         if (p.length < 2) continue;
@@ -352,12 +349,34 @@ DiagramPlan? readExcalidraw(String text) {
           // It draws a pen as wide as four of its lines, thinner as it goes.
           width: (width(e) * 3.6).clamp(1, 40).toDouble(),
         ));
+      case 'selection' || 'laser':
+        continue; // Never part of the drawing.
+      default:
+        // Something newer than this. It is where it was, and says what it did.
+        if (said[id] != null || at(e).shortestSide > 4) box(FlowShape.step, radius: 0);
     }
   }
   final state = j['appState'];
   return planOf(boxes, arrows,
       lines: ink,
       page: state is Map ? hexOf('${state['viewBackgroundColor'] ?? ''}') : null);
+}
+
+/// The picture in [url], when it is there and is one.
+Uint8List? _picture(String url) {
+  final comma = url.indexOf(',');
+  if (comma < 0 || !url.startsWith('data:')) return null;
+  final data = url.substring(comma + 1);
+  try {
+    final bytes = url.substring(0, comma).contains('base64')
+        ? base64.decode(base64.normalize(data))
+        : utf8.encode(Uri.decodeComponent(data));
+    return looksWhole(bytes) ? bytes : null;
+  } on FormatException {
+    return null;
+  } on ArgumentError {
+    return null; // A `%` with nothing after it.
+  }
 }
 
 FlowTip _tip(String name) => switch (name) {

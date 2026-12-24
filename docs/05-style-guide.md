@@ -1429,6 +1429,11 @@ mouse as it was, where a pen changes what the mouse does.
   outlines, words and arrow ends (`flow_look.dart`). On a dark page fills
   stay, and a line or words that would be lost there are drawn lighter.
   Picking a colour or another shape makes it one of Openote's.
+- **What cannot be shown has a stand-in**, never a gap: a picture that is
+  missing or broken is a thin grey frame of the same size with a small
+  landscape in it (`missingPictureLines`), and no words. An icon whose name is
+  known is a box that says it. A font Openote has not got is Inter, or
+  JetBrains Mono for code, made smaller where the words would not fit.
 - **Words on an arrow never cover another arrow's**: shapes stand far enough
   apart for them, and two arrows between the same shapes run side by side.
 - **One to many** ends in three prongs in place of an arrowhead.

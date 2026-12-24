@@ -10,7 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart' show SvgBytesLoader, vg;
 
 import '../canvas/drawing_view.dart';
 import '../canvas/flow_view.dart' show flowWords;
-import '../core/picture_bytes.dart' show looksLikeSvg, svgToDraw;
+import '../core/picture_bytes.dart' show looksLikeSvg, missingPictureLines, svgToDraw;
 import '../diagram/saved.dart' show flowLinesOf;
 import '../editor/chart_block_view.dart' show chartDrawing;
 import '../ink/ink_storage.dart';
@@ -193,14 +193,16 @@ Future<(Rect, List<Mark>)> _words(AppState app, Block b, double room,
       return Rect.fromLTWH(all.center.dx - s.width / 2,
           all.top + shown.height, s.width, s.height);
     }).then((w) => words = w.$2);
+    final at = Rect.fromLTWH(all.center.dx - shown.width / 2, all.top,
+        shown.width, shown.height);
     return (
       all,
       [
         if (png != null)
-          PictureMark(
-              png,
-              Rect.fromLTWH(all.center.dx - shown.width / 2, all.top,
-                  shown.width, shown.height)),
+          PictureMark(png, at)
+        else
+          for (final run in missingPictureLines(at))
+            PathMark(Path()..addPolygon(run, true), stroke: '9E9E9E', width: 1),
         ...words,
       ]
     );

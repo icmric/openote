@@ -12,11 +12,13 @@ import 'package:openote/canvas/media_drop.dart';
 import 'package:openote/diagram/diagram_file.dart';
 import 'package:openote/diagram/drawio.dart';
 import 'package:openote/diagram/mermaid.dart';
+import 'package:openote/export/diagram_drawing.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/chart.dart';
 import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/diagram_layout.dart';
 import 'package:openote/model/diagram_plan.dart';
+import 'package:openote/model/drawing.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -503,6 +505,19 @@ flowchart LR
       final has = {for (final b in inFrame(named('Team'), app.blocks)) b.content['text']};
       expect(has, {'a', 'b'});
       expect(flowRectOf(named('c')).overlaps(flowRectOf(named('Team'))), isFalse);
+    }, skip: !initSqliteForTests());
+
+    test('a picture that will not open is still there when it is saved', () async {
+      app.insertPlan(
+          DiagramPlan([
+            PlanShape(FlowShape.words, '',
+                box: const Rect.fromLTWH(0, 0, 80, 60),
+                picture: (bytes: Uint8List.fromList(List.filled(40, 7)), size: const Size(80, 60))),
+          ], const []),
+          const Offset(100, 100));
+      final d = await diagramDrawing(app, app.blocks, l);
+      expect(d!.marks.whereType<PictureMark>(), isEmpty);
+      expect(d.marks.whereType<PathMark>().length, greaterThanOrEqualTo(3));
     }, skip: !initSqliteForTests());
 
     test('what is saved is all that is joined, with its frame', () {

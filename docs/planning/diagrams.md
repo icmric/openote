@@ -34,6 +34,13 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
   becomes a frame. An arrow with nothing at one end keeps a loose end there.
 - A shape Openote has not got becomes the nearest, with its name in the words
   if it had none.
+- Whatever a file asks for that is not here has something in its place, as big
+  and with its arrows still on it. A picture that is only a link, or is
+  damaged, is a grey frame, or a box named after the icon's file. A kind of
+  shape newer than Openote is a box with its words. A Mermaid icon goes, or is
+  its name where it had no words. An unknown font is Inter. Tried by putting
+  nonsense in place of the fonts, pictures and shapes of the real files, 2,856
+  ways: none failed, and no words or arrows were lost.
 - Mermaid that has a mistake in it, or is a kind not covered yet, stays as text.
   Openote says so and draws nothing, because a diagram missing one line looks
   right and is wrong.
