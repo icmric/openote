@@ -97,6 +97,7 @@ def head(title, desc, slug, ld):
 <link rel="icon" type="image/png" sizes="32x32" href="{ICON}">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
+<meta property="og:site_name" content="Openote">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:type" content="article">
@@ -111,11 +112,12 @@ def head(title, desc, slug, ld):
 
 
 BAR = f'''<body>
+<a class="skip" href="#top">Skip to the guide</a>
 <header class="bar"><div class="in">
   <a class="home" href="/"><img src="{ICON}" width="28" height="28" alt="">Openote</a>
   <a class="here" href="/guides/">Guides</a>
   <form class="find" role="search" action="/guides/" onsubmit="return false">
-    <input type="search" id="gs" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off">
+    <input type="search" id="gs" placeholder="Search guides" aria-label="Search the guides" autocomplete="off">
     <ul id="gr" hidden></ul>
   </form>
   <a class="btn" href="/#download">Download</a>
@@ -140,7 +142,7 @@ def shell(current, inner):
 <nav class="side" aria-label="Guides">
 {nav}
 </nav>
-<main>
+<main id="top">
 <details class="mobile-menu"><summary>All guides</summary>
 {nav}
 </details>
@@ -156,7 +158,7 @@ def page(slug):
     frag = (DOCS / 'guides' / f'{slug}.html').read_text(encoding='utf-8')
     frag = expand(frag)
     title = p.get('seo_title') or p['title']
-    full_title = f'{title} · Openote guides'
+    full_title = title if 'Openote' in title else f'{title} · Openote'
     meta = f'<p class="meta">{esc(p["meta"])}</p>\n' if p.get('meta') else ''
     # The lede comes first in the fragment; the meta line goes under it.
     m = re.match(r'(<p class="lede">.*?</p>\n)(.*)', frag, re.S)

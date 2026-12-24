@@ -40,6 +40,9 @@ pre {
 }
 pre code { background:none; padding:0; font-size:inherit; }
 
+.skip { position:absolute; left:-9999px; top:8px; background:var(--surface); padding:8px 14px; border-radius:6px; z-index:20; }
+.skip:focus { left:8px; }
+
 /* The bar: the mark, Guides, the search, the one filled button. */
 .bar { position:sticky; top:0; z-index:10; background:var(--bg); border-bottom:1px solid var(--border); }
 .in { max-width:1080px; margin:0 auto; padding:0 20px; }
@@ -48,7 +51,7 @@ pre code { background:none; padding:0; font-size:inherit; }
 .home img { border-radius:6px; }
 .here { color:var(--text-2); text-decoration:none; font-size:15px; }
 .here:hover { color:var(--text); }
-.find { position:relative; flex:1; max-width:340px; margin-left:auto; }
+.find { position:relative; flex:1; min-width:0; max-width:340px; margin-left:auto; }
 .find input {
   width:100%; font:inherit; font-size:15px; color:var(--text); background:var(--surface);
   border:1px solid var(--border); border-radius:6px; padding:7px 12px;

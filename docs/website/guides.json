@@ -53,7 +53,7 @@
     "share"
    ],
    "label": "Sync your devices",
-   "summary": "Keep your notebooks the same on every device, free.",
+   "summary": "Set up a server once, then add each device.",
    "keywords": "sync between devices phone laptop cloud",
    "meta": "Free. No account.",
    "seo_title": "How to sync Openote between your devices"
@@ -188,7 +188,7 @@
    "label": "Google and Microsoft sign-in",
    "summary": "Let people sign in with their school or work account.",
    "keywords": "oauth sso google workspace microsoft entra oidc",
-   "seo_title": "How to let people sign in to Openote with Google or Microsoft"
+   "seo_title": "How to sign in to Openote with Google or Microsoft"
   },
   "install-openote": {
    "title": "Install Openote",

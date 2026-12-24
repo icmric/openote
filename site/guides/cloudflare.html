@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to set up a free Openote server on Cloudflare · Openote guides</title>
+<title>How to set up a free Openote server on Cloudflare</title>
 <meta name="description" content="Make your own Openote server on Cloudflare’s free plan, from inside the app. No card, no command line, about five minutes. Sync your devices and share notebooks.">
 <link rel="canonical" href="https://openote.org/guides/cloudflare">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
-<meta property="og:title" content="How to set up a free Openote server on Cloudflare · Openote guides">
+<meta property="og:site_name" content="Openote">
+<meta property="og:title" content="How to set up a free Openote server on Cloudflare">
 <meta property="og:description" content="Make your own Openote server on Cloudflare’s free plan, from inside the app. No card, no command line, about five minutes. Sync your devices and share notebooks.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://openote.org/guides/cloudflare">
@@ -20,11 +21,12 @@
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Set up a free Openote server on Cloudflare", "item": "https://openote.org/guides/cloudflare"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Set up a free Openote server on Cloudflare", "description": "Make your own Openote server on Cloudflare’s free plan, from inside the app. No card, no command line, about five minutes. Sync your devices and share notebooks.", "inLanguage": "en-AU", "url": "https://openote.org/guides/cloudflare", "dateModified": "2026-12-24", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
 </head>
 <body>
+<a class="skip" href="#top">Skip to the guide</a>
 <header class="bar"><div class="in">
   <a class="home" href="/"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==" width="28" height="28" alt="">Openote</a>
   <a class="here" href="/guides/">Guides</a>
   <form class="find" role="search" action="/guides/" onsubmit="return false">
-    <input type="search" id="gs" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off">
+    <input type="search" id="gs" placeholder="Search guides" aria-label="Search the guides" autocomplete="off">
     <ul id="gr" hidden></ul>
   </form>
   <a class="btn" href="/#download">Download</a>
@@ -58,7 +60,7 @@
 <li><a href="/guides/sign-in-with-google-or-microsoft">Google and Microsoft sign-in</a></li>
 </ul>
 </nav>
-<main>
+<main id="top">
 <details class="mobile-menu"><summary>All guides</summary>
 <p class="side-h">Using Openote</p><ul>
 <li><a href="/guides/install-openote">Install Openote</a></li>
@@ -106,7 +108,7 @@
 <li><b>Say what it is for</b><p>Choose <span class="ui">Just me</span> for your own notebooks on all your devices, and the people you share them with. Give the server a name, and type your name. Leave <span class="ui">Update the server automatically</span> ticked and it looks after its own updates.</p><figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-setup-about-dark.webp"><img class="shot" src="/guides/img/server-setup-about-light.webp" width="486" height="590" loading="lazy" decoding="async" alt="About your server, with Just me chosen"></picture></figure></li>
 <li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick <span class="ui">I’ve saved it</span>, then choose <span class="ui">Set up</span>.</p><figure><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-setup-recovery-dark.webp"><img class="shot" src="/guides/img/server-setup-recovery-light.webp" width="486" height="366" loading="lazy" decoding="async" alt="Your recovery code"></picture></figure></li>
 </ol>
-<p>That’s it. This device is now on your server. Next, move a notebook to it.</p>
+<p>That’s it. This device is now on your server. Next, <a href="/guides/sync">move a notebook to it</a>.</p>
 <h2>Is it really free?</h2>
 <p>Yes. Openote uses only Cloudflare’s free features. On the free plan, if a daily limit is reached the server pauses until the next day. It never bills, even if your account has a card on it.</p>
 <p>Openote uses the token to set the server up and gives it to the server for its own updates. Your device keeps it too, in its own password storage, so you don’t paste it again. To remove it from there, choose <span class="ui">Forget the saved token</span> where you paste the token.</p>
