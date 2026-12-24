@@ -76,8 +76,10 @@ export async function exportPage(a: OrgActor, key: string, from: Cursor | null, 
     }
   } else {
     const nb = cur.nb;
-    if (typeof nb !== 'string' || !UUID.test(nb) || !sql.one("SELECT 1 AS x FROM notebook WHERE id = ? AND state != 'deleted'", nb)) fail('bad_request', 'cursor', { field: 'cursor' });
-    const got = (await askNotebook(a, nb!, '_export', { cursor: cur.c ?? null })) as { records: Rec[]; next: NbCursor | null };
+    const row = typeof nb === 'string' && UUID.test(nb) ? sql.one<{ state: string }>('SELECT state FROM notebook WHERE id = ?', nb) : undefined;
+    if (!row) fail('bad_request', 'cursor', { field: 'cursor' });
+    // Deleted since the last page: the rest of it is left out, and the last page says it is deleted.
+    const got = row!.state === 'deleted' ? { records: [], next: null } : ((await askNotebook(a, nb!, '_export', { cursor: cur.c ?? null })) as { records: Rec[]; next: NbCursor | null });
     records.push(...got.records);
     if (got.next) next = { id: cur.id, n: cur.n + 1, stage: 'n', nb: nb!, c: got.next };
     else {
@@ -85,7 +87,12 @@ export async function exportPage(a: OrgActor, key: string, from: Cursor | null, 
       next = following ? { id: cur.id, n: cur.n + 1, stage: 'n', nb: following, c: null } : null;
     }
   }
-  if (next === null) onLast();
+  if (next === null) {
+    // One deleted after its row went in must not come back.
+    const deleted = dumpRows(sql, ['notebook'], { t: 0, r: 0 }, Number.MAX_SAFE_INTEGER, { notebook: "state = 'deleted'" });
+    records.push(...deleted.records);
+    onLast();
+  }
   const line = await lockPage(key, cur.id, cur.n, next === null, { records });
   return { line, next };
 }
@@ -137,6 +144,8 @@ export async function archiveImport(a: OrgActor, call: Call): Promise<Response> 
       fail('bad_request', 'This archive is damaged.');
     }
   }
+  // A notebook made while the archive was being taken has pages but may have no row: it is not in this archive.
+  for (const id of [...forNotebooks.keys()]) if (!sql.one('SELECT 1 AS x FROM notebook WHERE id = ?', id)) forNotebooks.delete(id);
   for (const [id, records] of forNotebooks) await askNotebook(a, id, '_import', { records });
   if (page.last) {
     if (sql.one<{ n: number }>(Q.countActiveAdmins)!.n < 1) fail('bad_request', 'This archive has no admin who can sign in.');
