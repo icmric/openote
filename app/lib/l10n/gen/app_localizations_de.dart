@@ -7003,10 +7003,7 @@ class LDe extends L {
   String get serverSettingsTip => 'Servereinstellungen';
 
   @override
-  String get serverOtherServer => 'Ein anderer Server';
-
-  @override
-  String get serverOtherServerLine => 'Du gibst seine Adresse ein';
+  String get serverOtherServer => 'Anderer Server';
 
   @override
   String get serverCodeFrom => 'Für welchen Server ist der Code?';
@@ -7036,21 +7033,10 @@ class LDe extends L {
   String get serverJoinTitle => 'Mit Code beitreten';
 
   @override
-  String get serverJoinBody =>
-      'Gib ein, was du von deiner Lehrkraft oder Organisation bekommen hast.';
-
-  @override
   String get serverAddress => 'Serveradresse';
 
   @override
-  String get serverAddressHelp =>
-      'Nur beim ersten Mal. Danach merkt Openote sie sich';
-
-  @override
   String get serverCode => 'Beitrittscode';
-
-  @override
-  String get serverCodeHelp => '7 Ziffern oder 8 Buchstaben und Ziffern';
 
   @override
   String get serverCodeBadLetters =>

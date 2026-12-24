@@ -1259,6 +1259,31 @@ void main() {
       _twoServers(app, first: 'pending');
       unawaited(showJoinServerDialog(c, app));
     },
+    // The same with a server chosen, and with more servers than fit.
+    'server-join-chosen': (t, app, c) async {
+      _twoServers(app, first: 'pending');
+      unawaited(showJoinServerDialog(c, app));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('join-code')), '4829167');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Riverside High School'));
+    },
+    'server-join-many': (t, app, c) async {
+      for (var i = 1; i <= 12; i++) {
+        File('${app.workspacePath}/servers/org-$i/account.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode({
+            'origin': 'https://notes$i.example',
+            'org': 'org-$i',
+            'orgName': i < 3 ? 'Chess club' : 'Class server $i',
+            'kind': 'school',
+            'device': 'dev',
+            'name': 'Eric',
+            'state': 'pending',
+          }));
+      }
+      unawaited(showJoinServerDialog(c, app));
+    },
     'server-join-details': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) =>

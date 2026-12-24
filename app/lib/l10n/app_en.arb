@@ -9066,17 +9066,13 @@
   "@serverSettingsTip": {
     "description": "Tooltip on the gear beside a notebook's server name, shown to server admins: opens that server's settings."
   },
-  "serverOtherServer": "A different server",
+  "serverOtherServer": "Another server",
   "@serverOtherServer": {
-    "description": "Last choice under Which server is the code for, in Join with a code: a server not in the list."
-  },
-  "serverOtherServerLine": "You’ll type its address",
-  "@serverOtherServerLine": {
-    "description": "Line under the choice A different server: the address box appears when it is chosen."
+    "description": "Last tile in Join with a code, after the servers this device is on: tapping it shows the address box."
   },
   "serverCodeFrom": "Which server is the code for?",
   "@serverCodeFrom": {
-    "description": "Heading in Join with a code above the servers this device is on: choose the one the join code is for."
+    "description": "Read out by screen readers for the server tiles in Join with a code; not shown."
   },
   "serverProposalsHeading": "Waiting for another admin",
   "serverProposalBy": "Asked by {name}",
@@ -9111,25 +9107,13 @@
   "@serverJoinTitle": {
     "description": "Menu item and dialog title: join an Openote Server with a code."
   },
-  "serverJoinBody": "Type what your teacher or organisation gave you.",
-  "@serverJoinBody": {
-    "description": "One line of prose at the top of the join dialog."
-  },
   "serverAddress": "Server address",
   "@serverAddress": {
     "description": "Field label: the server address."
   },
-  "serverAddressHelp": "Only the first time. After that Openote remembers it",
-  "@serverAddressHelp": {
-    "description": "Helper text under the server address field."
-  },
   "serverCode": "Join code",
   "@serverCode": {
     "description": "Field label: the join code."
-  },
-  "serverCodeHelp": "7 digits, or 8 letters and numbers",
-  "@serverCodeHelp": {
-    "description": "Helper text under the join code field."
   },
   "serverCodeBadLetters": "Codes never use I, L, O, 0 or 1. Check the code again.",
   "@serverCodeBadLetters": {

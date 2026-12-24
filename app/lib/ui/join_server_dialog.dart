@@ -22,9 +22,9 @@ import '../sync/server_wire.dart' show codeDigitsPass, normaliseCode, serverOrig
 import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
-import 'choice_card.dart';
 import 'onote_dialog.dart';
 import 'server_window.dart' show showServerWindow;
+import 'server_tiles.dart';
 import 'servers_dialog.dart' show forgetServer;
 import 'toast.dart';
 
@@ -232,7 +232,11 @@ class JoinServerDialog extends StatefulWidget {
 }
 
 class _JoinServerDialogState extends State<JoinServerDialog> {
+  static final _codeStyle =
+      OnoteType.mono.copyWith(fontSize: 26, height: 1.2, letterSpacing: 4);
+
   final _address = TextEditingController();
+  final _addressFocus = FocusNode();
   final _code = TextEditingController();
   final _name = TextEditingController();
   final _member = TextEditingController();
@@ -252,7 +256,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   Timer? _optionsTimer;
   ServerSignIn? _signIn;
 
-  /// The servers this device is on, newest first. The person says which one
+  /// The servers this device is on, by name. The person says which one
   /// the code is for, or types another's address. A code goes to that server
   /// and no other: elsewhere it is a wrong guess, and that server's owner
   /// could read it and use it.
@@ -262,6 +266,9 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   /// until something is chosen.
   String? _server;
   static const _another = '';
+
+  static String _nameOf(ServerAccount a) =>
+      a.orgName.isEmpty ? Uri.parse(a.origin).host : a.orgName;
 
   bool get _showAddress => _known.isEmpty || _server == _another;
 
@@ -286,7 +293,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       _error = null;
       _errorCode = null;
     });
-    if (server != _another && widget.debugProvider == null) {
+    if (server == _another) {
+      // Its address is typed next, once the box is there.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _addressFocus.requestFocus();
+      });
+    } else if (widget.debugProvider == null) {
       unawaited(_askOptions(server));
     }
   }
@@ -299,7 +311,10 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     _known = [
       for (final a in widget.app.serverAccounts().reversed)
         if (origins.add(a.origin)) a
-    ];
+    ]..sort((a, b) {
+        final n = _nameOf(a).toLowerCase().compareTo(_nameOf(b).toLowerCase());
+        return n != 0 ? n : a.origin.compareTo(b.origin);
+      });
     if (widget.startAddress != null && widget.startCode != null) {
       _useAddress(widget.startAddress!);
       _code.text = widget.startCode!;
@@ -355,6 +370,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     _closed = true;
     _optionsTimer?.cancel();
     unawaited(_signIn?.close());
+    _addressFocus.dispose();
     for (final c in [_address, _code, _name, _member, _email]) {
       c.dispose();
     }
@@ -574,74 +590,75 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       case _Step.code:
         title = l.serverJoinTitle;
         body = [
-          Text(l.serverJoinBody, style: prose),
-          const SizedBox(height: 16),
-          if (_known.isNotEmpty) ...[
-            Text(l.serverCodeFrom, style: OnoteType.uiStrong),
-            const SizedBox(height: 8),
-            RadioGroup<String>(
-              groupValue: _server,
-              onChanged: _choose,
-              child: Column(children: [
-                for (final a in _known)
-                  ChoiceCard<String>(
-                      value: a.origin,
-                      selected: _server == a.origin,
-                      title: a.orgName.isEmpty
-                          ? Uri.parse(a.origin).host
-                          : a.orgName,
-                      line: Uri.parse(a.origin).authority),
-                ChoiceCard<String>(
-                    value: _another,
-                    selected: _server == _another,
-                    title: l.serverOtherServer,
-                    line: l.serverOtherServerLine),
-              ]),
+          Semantics(
+            label: l.serverCode,
+            child: TextField(
+              key: const ValueKey('join-code'),
+              controller: _code,
+              enabled: !_busy,
+              autofocus: true,
+              textAlign: TextAlign.center,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              inputFormatters: const [JoinCodeFormatter()],
+              style: _codeStyle,
+              decoration: InputDecoration(
+                  // stays-english: the shape of a code
+                  hintText: '000 0000',
+                  hintStyle: _codeStyle.copyWith(color: s.textDisabled),
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 14),
+                  errorMaxLines: 3,
+                  errorText: switch (joinCodeProblem(_code.text)) {
+                    JoinCodeProblem.badLetters => l.serverCodeBadLetters,
+                    JoinCodeProblem.tooLong => l.serverCodeTooLong,
+                    JoinCodeProblem.mistyped => l.serverCodeMistyped,
+                    null => null,
+                  }),
+              onChanged: _pasted,
+              onSubmitted: (_) => _busy || !_ready ? null : _next(),
             ),
-            const SizedBox(height: 10),
+          ),
+          if (_known.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            ServerTiles(
+              label: l.serverCodeFrom,
+              chosen: _server,
+              onChoose: _busy ? null : _choose,
+              tiles: [
+                for (final a in _known)
+                  ServerTile(
+                      value: a.origin,
+                      name: _nameOf(a),
+                      address: Uri.parse(a.origin).authority),
+                ServerTile(
+                    value: _another,
+                    name: l.serverOtherServer,
+                    address: '',
+                    icon: Icons.add),
+              ],
+            ),
           ],
           if (_showAddress) ...[
+            const SizedBox(height: 16),
             TextField(
+              key: const ValueKey('join-address'),
               controller: _address,
               enabled: !_busy,
-              autofocus: _address.text.isEmpty,
+              focusNode: _addressFocus,
               style: OnoteType.mono.copyWith(fontSize: 13),
               decoration: InputDecoration(
                   isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 12),
                   labelText: l.serverAddress,
-                  helperText: l.serverAddressHelp,
-                  helperMaxLines: 3,
                   // stays-english: an example address
                   hintText: 'notes.school.example'),
               onChanged: _pasted,
+              onSubmitted: (_) => _busy || !_ready ? null : _next(),
             ),
-            const SizedBox(height: 16),
           ],
-          TextField(
-            controller: _code,
-            enabled: !_busy,
-            autofocus: !_showAddress || _address.text.isNotEmpty,
-            textAlign: TextAlign.center,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            enableSuggestions: false,
-            inputFormatters: const [JoinCodeFormatter()],
-            style: OnoteType.mono.copyWith(fontSize: 20, letterSpacing: 3),
-            decoration: InputDecoration(
-                isDense: true,
-                labelText: l.serverCode,
-                helperText: l.serverCodeHelp,
-                helperMaxLines: 3,
-                errorText: switch (joinCodeProblem(_code.text)) {
-                  JoinCodeProblem.badLetters => l.serverCodeBadLetters,
-                  JoinCodeProblem.tooLong => l.serverCodeTooLong,
-                  JoinCodeProblem.mistyped => l.serverCodeMistyped,
-                  null => null,
-                }),
-            onChanged: _pasted,
-            onSubmitted: (_) =>
-                _busy || !_ready ? null : _next(),
-          ),
           if (_provider != null) ...[
             const SizedBox(height: 20),
             Text(l.serverSignInOffered, style: help),

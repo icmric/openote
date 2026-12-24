@@ -7007,10 +7007,7 @@ class LFr extends L {
   String get serverSettingsTip => 'Réglages du serveur';
 
   @override
-  String get serverOtherServer => 'Un autre serveur';
-
-  @override
-  String get serverOtherServerLine => 'Vous saisirez son adresse';
+  String get serverOtherServer => 'Autre serveur';
 
   @override
   String get serverCodeFrom => 'De quel serveur vient le code ?';
@@ -7040,21 +7037,10 @@ class LFr extends L {
   String get serverJoinTitle => 'Rejoindre avec un code';
 
   @override
-  String get serverJoinBody =>
-      'Saisissez ce que votre enseignant ou votre organisation vous a donné.';
-
-  @override
   String get serverAddress => 'Adresse du serveur';
 
   @override
-  String get serverAddressHelp =>
-      'Seulement la première fois. Ensuite, Openote s’en souvient';
-
-  @override
   String get serverCode => 'Code d’accès';
-
-  @override
-  String get serverCodeHelp => '7 chiffres, ou 8 lettres et chiffres';
 
   @override
   String get serverCodeBadLetters =>

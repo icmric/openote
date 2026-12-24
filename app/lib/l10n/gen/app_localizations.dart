@@ -10583,19 +10583,13 @@ abstract class L {
   /// **'Server settings'**
   String get serverSettingsTip;
 
-  /// Last choice under Which server is the code for, in Join with a code: a server not in the list.
+  /// Last tile in Join with a code, after the servers this device is on: tapping it shows the address box.
   ///
   /// In en, this message translates to:
-  /// **'A different server'**
+  /// **'Another server'**
   String get serverOtherServer;
 
-  /// Line under the choice A different server: the address box appears when it is chosen.
-  ///
-  /// In en, this message translates to:
-  /// **'You’ll type its address'**
-  String get serverOtherServerLine;
-
-  /// Heading in Join with a code above the servers this device is on: choose the one the join code is for.
+  /// Read out by screen readers for the server tiles in Join with a code; not shown.
   ///
   /// In en, this message translates to:
   /// **'Which server is the code for?'**
@@ -10643,35 +10637,17 @@ abstract class L {
   /// **'Join with a code'**
   String get serverJoinTitle;
 
-  /// One line of prose at the top of the join dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'Type what your teacher or organisation gave you.'**
-  String get serverJoinBody;
-
   /// Field label: the server address.
   ///
   /// In en, this message translates to:
   /// **'Server address'**
   String get serverAddress;
 
-  /// Helper text under the server address field.
-  ///
-  /// In en, this message translates to:
-  /// **'Only the first time. After that Openote remembers it'**
-  String get serverAddressHelp;
-
   /// Field label: the join code.
   ///
   /// In en, this message translates to:
   /// **'Join code'**
   String get serverCode;
-
-  /// Helper text under the join code field.
-  ///
-  /// In en, this message translates to:
-  /// **'7 digits, or 8 letters and numbers'**
-  String get serverCodeHelp;
 
   /// Under the join code field when it holds a letter or number that no code uses.
   ///

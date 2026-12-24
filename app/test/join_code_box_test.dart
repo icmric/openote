@@ -219,10 +219,10 @@ void main() {
       final l = L.of(tester.element(find.byType(JoinServerDialog)));
       FilledButton next() => tester.widget<FilledButton>(
           find.widgetWithText(FilledButton, l.commonNext));
-      final fields = find.byType(TextField);
-      final code = fields.at(1);
+      final fields = find.byKey(const ValueKey('join-address'));
+      final code = find.byKey(const ValueKey('join-code'));
 
-      await tester.enterText(fields.at(0), 'https://notes.example');
+      await tester.enterText(fields, 'https://notes.example');
       await tester.pump();
       expect(next().onPressed, isNull, reason: 'no code yet');
 
@@ -277,11 +277,12 @@ void main() {
       final l = L.of(tester.element(find.byType(JoinServerDialog)));
       FilledButton next() => tester.widget<FilledButton>(
           find.widgetWithText(FilledButton, l.commonNext));
-      Finder box(String label) => find.widgetWithText(TextField, label);
+      final code = find.byKey(const ValueKey('join-code'));
+      final address = find.byKey(const ValueKey('join-address'));
       const good = '4829167';
 
-      expect(box(l.serverAddress), findsNothing);
-      await tester.enterText(box(l.serverCode), good);
+      expect(address, findsNothing);
+      await tester.enterText(code, good);
       await tester.pumpAndSettle();
       expect(next().onPressed, isNull, reason: 'no server chosen');
       expect(app.asked, isEmpty);
@@ -289,17 +290,18 @@ void main() {
       await tester.tap(find.text('School'));
       await tester.pumpAndSettle();
       expect(app.asked, isEmpty, reason: 'a wrong tap sends nothing');
-      await tester.enterText(box(l.serverCode), '482916');
+      await tester.enterText(code, '482916');
       await tester.pumpAndSettle();
       expect(app.asked, isEmpty, reason: 'one digit to come');
-      await tester.enterText(box(l.serverCode), good);
+      await tester.enterText(code, good);
       await tester.pumpAndSettle();
       expect(app.asked, ['https://org-b.example']);
 
       await tester.tap(find.text(l.serverOtherServer));
       await tester.pumpAndSettle();
       expect(next().onPressed, isNull, reason: 'no address yet');
-      await tester.enterText(box(l.serverAddress), 'new.example');
+      expect(tester.widget<TextField>(address).focusNode!.hasFocus, isTrue);
+      await tester.enterText(address, 'new.example');
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text(l.commonNext));
       if (app.asked.length == 1) {

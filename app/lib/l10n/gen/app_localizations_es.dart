@@ -6981,9 +6981,6 @@ class LEs extends L {
   String get serverOtherServer => 'Otro servidor';
 
   @override
-  String get serverOtherServerLine => 'Escribirás su dirección';
-
-  @override
   String get serverCodeFrom => '¿De qué servidor es el código?';
 
   @override
@@ -7010,21 +7007,10 @@ class LEs extends L {
   String get serverJoinTitle => 'Unirse con un código';
 
   @override
-  String get serverJoinBody =>
-      'Escribe lo que te dio tu docente u organización.';
-
-  @override
   String get serverAddress => 'Dirección del servidor';
 
   @override
-  String get serverAddressHelp =>
-      'Solo la primera vez. Después Openote la recuerda';
-
-  @override
   String get serverCode => 'Código para unirse';
-
-  @override
-  String get serverCodeHelp => '7 dígitos, o 8 letras y números';
 
   @override
   String get serverCodeBadLetters =>

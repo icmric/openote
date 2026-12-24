@@ -6640,9 +6640,6 @@ class LZh extends L {
   String get serverOtherServer => '其他服务器';
 
   @override
-  String get serverOtherServerLine => '需要输入它的地址';
-
-  @override
   String get serverCodeFrom => '这个代码属于哪个服务器？';
 
   @override
@@ -6669,19 +6666,10 @@ class LZh extends L {
   String get serverJoinTitle => '用代码加入';
 
   @override
-  String get serverJoinBody => '输入老师或组织给你的内容。';
-
-  @override
   String get serverAddress => '服务器地址';
 
   @override
-  String get serverAddressHelp => '只需第一次填写，之后 Openote 会记住';
-
-  @override
   String get serverCode => '加入代码';
-
-  @override
-  String get serverCodeHelp => '7 位数字，或 8 位字母和数字';
 
   @override
   String get serverCodeBadLetters => '代码中不会出现 I、L、O、0 或 1。请再检查一下代码。';

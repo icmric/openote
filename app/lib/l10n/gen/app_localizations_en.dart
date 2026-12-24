@@ -6921,10 +6921,7 @@ class LEn extends L {
   String get serverSettingsTip => 'Server settings';
 
   @override
-  String get serverOtherServer => 'A different server';
-
-  @override
-  String get serverOtherServerLine => 'You’ll type its address';
+  String get serverOtherServer => 'Another server';
 
   @override
   String get serverCodeFrom => 'Which server is the code for?';
@@ -6953,21 +6950,10 @@ class LEn extends L {
   String get serverJoinTitle => 'Join with a code';
 
   @override
-  String get serverJoinBody =>
-      'Type what your teacher or organisation gave you.';
-
-  @override
   String get serverAddress => 'Server address';
 
   @override
-  String get serverAddressHelp =>
-      'Only the first time. After that Openote remembers it';
-
-  @override
   String get serverCode => 'Join code';
-
-  @override
-  String get serverCodeHelp => '7 digits, or 8 letters and numbers';
 
   @override
   String get serverCodeBadLetters =>

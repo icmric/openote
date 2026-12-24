@@ -546,6 +546,7 @@ sure", as its confirm. Red is for loss and failure; it is never decoration.
 - Enter = confirm/primary, Esc = cancel, focus starts in the search field where present.
 - **Colour picker standard** (built 30 Nov; `ui/color_picker.dart`, board *Colour picker*): a **panel that drops under the button** that opened it (a sheet from the bottom under 600 px wide), not a dialog. Top to bottom: the way back (*Automatic* for text and pen, *No highlight*, *No background*), **Suggested** (Openote's own colours for the job: the pen colours, or the highlighter's), one grid of ten hues in a pale, full and dark shade plus six greys, **My colours** (made on the wheel, newest first, sixteen at most, each with a × on hover and *Remove* on right-click or long press, Undo in the panel, ending in a dashed + that opens the wheel), and **More colours**: a wheel, one Brightness slider, the colour shown as it will look, the hex code, and one primary button, **Use**, which applies the colour and keeps it in My colours. One click on a swatch applies and closes; with the wheel open a swatch loads it and a second click uses it. No RGB or transparency sliders; a stored `RRGGBBAA` colour still reads and writes.
 - **One of several, explained: a choice card** (`ui/choice_card.dart`). A bordered card with a radio, a name and one line saying what it means; the chosen one is outlined in the ink hue on a faint tint. Used by Export's formats, a merge's *Each as a group* / *As loose sections*, and the OneNote import's *Separate notebooks* / *One notebook*. Not for two words that need no line under them (use a segmented control).
+- **Which server: server tiles** (`ui/server_tiles.dart`, owner's pick, 24 Dec). 84 px tiles, three to a row and two when narrow: icon, then name in `small`, on up to two lines. The chosen one has a 2 px ink outline on a faint tint. The address is the tooltip, and shows under the name only when two servers share a name. Past three rows the tiles scroll on their own with part of the next row showing. For choosing by name alone; a choice that needs explaining is a choice card.
 - **Choose what to keep** (built 3 Dec; `ui/two_versions_dialog.dart`, golden `dialog_two-versions_*`): opened from the status bar's *Choose a version*, which shows in the warning colour, in the save chip's shape (icon and words, click cursor), only while a box has two versions. One sentence on what happened, then per box a heading *On “page”* and three choice cards: **Keep both** first and chosen, so the primary button never loses anything; **This version** and **The other version**, whose line is a preview of the box (its words, or what kind of box it is, or *Deleted in this version.*). **Keep** (primary) and **Later** (quiet), which closes and leaves the link. No technical words: not *log*, *copy* or *conflict*.
 - **Merge notebooks** (built 1 Dec; `ui/merge_dialog.dart`, board *Merging notebooks*): **Bring in** (tick boxes; a notebook that cannot take part is greyed with the reason, never hidden), **Into** (*A new notebook* with a name field, or a notebook not ticked), **Arrange** (choice cards, *Each as a group* first), then two sentences only when they apply: a cloud folder's sections leave it on the other devices (warning colour), and the old notebooks go to the recycle bin (always, before Merge). Then a bar. **Done is not a screen** (owner, 1 Dec: "no reason they should have to click through so many screens"): the dialog closes, the merged notebook opens, and a notice says *Merged into …* with **Undo**. Only when nothing moved does the dialog stay, as *Nothing was merged* with the reason and *Back*, because then there is something to do.
 
@@ -981,14 +982,13 @@ server** (`Icons.dns_outlined`).
 `ui` prose at 1.45, fields, then the actions. Done is not a step: the dialog
 closes and a toast says *Joined “Year 10 Physics”*.
 
-1. **Join with a code.** One line of prose (*Type what your teacher or
-   organisation gave you.*), then *Server address* (in `mono`, with the helper
-   line *Only the first time. After that Openote remembers it*), then *Join
-   code*: `mono`, 20 px, letter-spaced, centred, with the helper *8 letters and
-   numbers. Capitals don't matter*. Actions: *Cancel* (Quiet), **Next**
-   (Primary). Once this device is on a server, *Which server is the code for?*
-   comes first, as choice cards (§7a): each server's name with its address
-   under it, then **A different server**, which shows the address box. None is
+1. **Join with a code.** The *Join code* box first, with nothing above it: `mono`,
+   26 px, letter-spaced, centred, *000 0000* as its hint. Under it, once this
+   device is on a server, **server tiles** (§7a) for which server the code is
+   for, then **Another server** (plus icon), which shows *Server address*
+   (`mono`). A device on no server shows the address box straight away. No
+   prose and no helper lines (owner, 24 Dec); what is wrong with a code shows
+   under its box. Actions: *Cancel* (Quiet), **Next** (Primary). No server is
    chosen beforehand and **Next** stays off until one is, because a code must
    never go to a server it is not for. A pasted invite or a link chooses it.
 2. **Join “name”.** A summary row says what the code joins, so nobody joins the

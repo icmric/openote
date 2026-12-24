@@ -6992,10 +6992,7 @@ class LIt extends L {
   String get serverSettingsTip => 'Impostazioni del server';
 
   @override
-  String get serverOtherServer => 'Un altro server';
-
-  @override
-  String get serverOtherServerLine => 'Scriverai il suo indirizzo';
+  String get serverOtherServer => 'Altro server';
 
   @override
   String get serverCodeFrom => 'Di quale server è il codice?';
@@ -7025,20 +7022,10 @@ class LIt extends L {
   String get serverJoinTitle => 'Unisciti con un codice';
 
   @override
-  String get serverJoinBody =>
-      'Scrivi quello che ti ha dato il tuo insegnante o la tua organizzazione.';
-
-  @override
   String get serverAddress => 'Indirizzo del server';
 
   @override
-  String get serverAddressHelp => 'Solo la prima volta. Poi Openote lo ricorda';
-
-  @override
   String get serverCode => 'Codice di accesso';
-
-  @override
-  String get serverCodeHelp => '7 cifre, oppure 8 lettere e numeri';
 
   @override
   String get serverCodeBadLetters =>

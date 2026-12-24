@@ -6977,9 +6977,6 @@ class LPt extends L {
   String get serverOtherServer => 'Outro servidor';
 
   @override
-  String get serverOtherServerLine => 'Vai escrever o endereço';
-
-  @override
   String get serverCodeFrom => 'De que servidor é o código?';
 
   @override
@@ -7007,21 +7004,10 @@ class LPt extends L {
   String get serverJoinTitle => 'Entrar com um código';
 
   @override
-  String get serverJoinBody =>
-      'Escreva o que o seu professor ou a sua organização lhe deu.';
-
-  @override
   String get serverAddress => 'Endereço do servidor';
 
   @override
-  String get serverAddressHelp =>
-      'Só da primeira vez. Depois o Openote lembra-se dele';
-
-  @override
   String get serverCode => 'Código de entrada';
-
-  @override
-  String get serverCodeHelp => '7 dígitos, ou 8 letras e números';
 
   @override
   String get serverCodeBadLetters =>
