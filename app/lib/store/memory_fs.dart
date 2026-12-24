@@ -44,6 +44,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show IOSink;
 import 'dart:typed_data';
 
 /// Every file in the world, by normalised absolute path.
@@ -221,6 +222,15 @@ class File extends FileSystemEntity {
   final String path;
 
   File get absolute => File(_key);
+
+  /// Streaming reads and writes are for files too big to hold, which a tab's
+  /// memory does not have: a feature that copies one (saving a recording) is
+  /// not offered in the browser, and reaching these says so.
+  Stream<List<int>> openRead([int? start, int? end]) =>
+      throw UnimplementedError('openRead: not in the browser demo');
+
+  IOSink openWrite({FileMode mode = FileMode.write, Encoding encoding = utf8}) =>
+      throw UnimplementedError('openWrite: not in the browser demo');
 
   @override
   bool existsSync() => _files.containsKey(_key);
