@@ -11,6 +11,16 @@ export default defineConfig({
       miniflare: {
         bindings: { SESSION_KEY: 'k1:' + 'A'.repeat(43), SETUP_TOKEN: 'test-setup-token-not-secret', FILE_STORE: 'objects' },
         r2Buckets: ['FILES'],
+        // What the tests' outgoing calls reach (outbound.test.ts): made-up places, never the network.
+        outboundService: (request) => {
+          const u = new URL(request.url);
+          if (u.hostname === 'moved.test') return new Response(null, { status: 302, headers: { Location: 'https://place.test/followed' } });
+          if (u.hostname !== 'place.test') return new Response('no such place', { status: 530 });
+          if (u.pathname.endsWith('/openid-configuration')) {
+            return Response.json({ issuer: 'https://place.test', authorization_endpoint: 'https://place.test/a', token_endpoint: 'https://place.test/t', jwks_uri: 'https://place.test/k' });
+          }
+          return new Response(null, { status: request.method === 'DELETE' ? 204 : 200 });
+        },
       },
     }),
   ],

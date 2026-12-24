@@ -129,7 +129,10 @@ export interface ActorEnv {
   backups?: Backups;
   /** On a host that keeps this actor's own history (Cloudflare: 30 days), so it can be put back to an earlier time. */
   history?: History;
-  /** Tests only: where the off-server copy's calls go. Hosts leave it out and the standard `fetch` is used. */
+  /**
+   * Where the off-server copy's calls go. A host inside someone's network (Docker) gives one that refuses
+   * private places by where a name really points. Cloudflare leaves it out: its own `fetch` already does.
+   */
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
   /** The Org actor only: opens a connection to a mail server, for the admins' email alerts (docs/server/25). */
   dial?: Dial;

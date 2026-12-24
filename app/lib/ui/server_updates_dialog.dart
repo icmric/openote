@@ -1208,12 +1208,12 @@ class _OffsiteDialogState extends State<_OffsiteDialog> {
     } on ServerProblem catch (e) {
       if (mounted) {
         setState(() => _error = e.code == 'bad_request'
-            ? (e.extra['field'] == 'url'
-                ? (e.extra['why'] == 'unreachable'
-                    ? l.serverOffsiteErrReach
-                    : l.serverOffsiteErrUrl)
-                : e.extra['why'] == 'refused'
-                    ? l.serverOffsiteErrRefused
+            // `why` is set when the place was tried. It does not say what
+            // went wrong there, on purpose.
+            ? (e.extra['why'] != null
+                ? l.serverOffsiteErrReach
+                : e.extra['field'] == 'url'
+                    ? l.serverOffsiteErrUrl
                     : l.serverOffsiteErrField)
             : serverProblemText(l, e));
       }

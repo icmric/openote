@@ -12419,16 +12419,10 @@ abstract class L {
   /// **'That address can’t be used. It must start with https and not be on a private network.'**
   String get serverOffsiteErrUrl;
 
-  /// Copy to another place window: the place refused the sign-in.
-  ///
-  /// In en, this message translates to:
-  /// **'The place refused that sign-in.'**
-  String get serverOffsiteErrRefused;
-
   /// Copy to another place window: the place could not be reached.
   ///
   /// In en, this message translates to:
-  /// **'The place could not be reached.'**
+  /// **'That did not work. Check the address and the sign-in.'**
   String get serverOffsiteErrReach;
 
   /// Copy to another place window: a field is not right.

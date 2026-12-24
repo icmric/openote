@@ -8146,11 +8146,8 @@ class LDe extends L {
       'Diese Adresse kann nicht verwendet werden. Sie muss mit https beginnen und darf nicht in einem privaten Netzwerk liegen.';
 
   @override
-  String get serverOffsiteErrRefused =>
-      'Der Ort hat diese Anmeldung abgelehnt.';
-
-  @override
-  String get serverOffsiteErrReach => 'Der Ort ist nicht erreichbar.';
+  String get serverOffsiteErrReach =>
+      'Das hat nicht geklappt. Prüfe die Adresse und die Anmeldung.';
 
   @override
   String get serverOffsiteErrField =>

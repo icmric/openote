@@ -8132,10 +8132,8 @@ class LIt extends L {
       'Questo indirizzo non è utilizzabile. Deve iniziare con https e non essere in una rete privata.';
 
   @override
-  String get serverOffsiteErrRefused => 'Il posto ha rifiutato questo accesso.';
-
-  @override
-  String get serverOffsiteErrReach => 'Il posto non è raggiungibile.';
+  String get serverOffsiteErrReach =>
+      'Non ha funzionato. Controlla l’indirizzo e l’accesso.';
 
   @override
   String get serverOffsiteErrField => 'Controlla i dati e riprova.';

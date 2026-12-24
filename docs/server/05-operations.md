@@ -161,11 +161,13 @@ WebDAV folder (Nextcloud and most others), the server's name typed to confirm. T
 small file before it keeps it, makes an archive key (shown once, kept by the server only to lock each page) and
 from then on puts a locked archive there about once a day. A copy is a folder `openote-archive-<date>-<time>/`
 of numbered pages (`000001.jsonl` …) and, last, `DONE`; a run is spread over alarms, a few pages at a time, so
-one run never holds the server up, and a failed run says why and is tried again after an hour, doubling to a
-day. Only finished copies of its own name are dropped beyond the number kept (7); anything else in the place is
+one run never holds the server up, and a failed run is tried again after an hour, doubling to a
+day. A place that does not work gives one answer whatever went wrong there, so it cannot be used to find out
+what is listening where; the reason is in the server's own log. Only finished copies of its own name are dropped beyond the number kept (7); anything else in the place is
 left alone. Restoring: choose all the pages of one copy when setting up a new server (the app sorts them by
 name). Credentials and the key are never sent back to anyone. The address must be https and not a private
-network (a rogue admin cannot aim the server at its own network); a Docker server on a private network sets
+network (a rogue admin cannot aim the server at its own network), judged by where the name really points: Docker
+checks as it connects (`guarded-fetch.ts`), Cloudflare's own `fetch` refuses them. Redirects are never followed; a Docker server on a private network sets
 `OPENOTE_OFFSITE_PRIVATE=1` to allow http and private addresses. Google Drive and OneDrive need a sign-in per
 provider and are not built yet: until then, the device folder (§8b) reaches them through their sync folders.
 

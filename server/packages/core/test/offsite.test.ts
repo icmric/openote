@@ -16,9 +16,12 @@ class Place {
   readonly dirs = new Set<string>(['']);
   calls: string[] = [];
   down = false;
+  /** Set to answer every call this way instead. */
+  always: (() => Promise<Response>) | null = null;
   constructor(readonly kind: 's3' | 'webdav', readonly user = 'AKIA', readonly secret = 'shh') {}
   fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
     if (this.down) throw new Error('down');
+    if (this.always) return this.always();
     const u = new URL(url);
     const method = init.method ?? 'GET';
     const h = new Headers(init.headers);
@@ -107,6 +110,14 @@ describe.each([['s3', s3], ['webdav', dav]] as const)('a copy on %s', (kind, cfg
     // A wrong secret is refused and nothing is kept.
     const wrong = await j(await admin.req('PUT', '/api/v1/org/offsite', { ...cfg, user: 'WRONG' }));
     expect(wrong.status).toBe(400);
+    // A refused sign-in, a wrong answer and no answer all look the same, so this cannot map a network.
+    for (const answer of [() => Promise.resolve(new Response('', { status: 500 })), () => Promise.resolve(new Response('', { status: 302 })), () => Promise.reject(new Error('ECONNREFUSED'))]) {
+      place.always = answer;
+      s.clock.advance(1);
+      expect(await j(await admin.req('PUT', '/api/v1/org/offsite', cfg))).toEqual(wrong);
+    }
+    place.always = null;
+    s.clock.advance(1);
     expect((await j(await admin.req('GET', '/api/v1/org/offsite'))).body.configured).toBe(false);
     // The name is typed.
     expect((await j(await admin.req('PUT', '/api/v1/org/offsite', { ...cfg, confirm: 'x' }))).body.error).toBe('confirm_required');

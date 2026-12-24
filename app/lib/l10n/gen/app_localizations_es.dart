@@ -8117,11 +8117,8 @@ class LEs extends L {
       'Esa dirección no se puede usar. Debe empezar por https y no estar en una red privada.';
 
   @override
-  String get serverOffsiteErrRefused =>
-      'El lugar rechazó ese inicio de sesión.';
-
-  @override
-  String get serverOffsiteErrReach => 'No se pudo llegar al lugar.';
+  String get serverOffsiteErrReach =>
+      'No ha funcionado. Revisa la dirección y el inicio de sesión.';
 
   @override
   String get serverOffsiteErrField => 'Revisa los datos e inténtalo de nuevo.';
