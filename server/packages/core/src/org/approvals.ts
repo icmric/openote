@@ -126,6 +126,26 @@ export async function approve(a: OrgActor, call: Call, id: string, req: Request)
   requireAdmin(w);
   const r = open(a, id);
   if (r.by_person === w.person.id) fail('forbidden', 'another admin must approve');
+  // A request that waits on outside work (an update, an export, a restore) is claimed first, so a second admin's approval at the same moment cannot run it again.
+  const running = runningOf(a);
+  if (running.has(r.id)) fail('busy', 'this request is already being approved', { retryAfter: 5 });
+  running.add(r.id);
+  try {
+    return await decide(a, call, r, req);
+  } finally {
+    running.delete(r.id);
+  }
+}
+
+const inFlight = new WeakMap<OrgActor, Set<string>>();
+const runningOf = (a: OrgActor): Set<string> => {
+  let s = inFlight.get(a);
+  if (!s) inFlight.set(a, (s = new Set()));
+  return s;
+};
+
+async function decide(a: OrgActor, call: Call, r: RequestRow, req: Request): Promise<Response> {
+  const w = call.who!;
   if (!established(a).some((p) => p.id === w.person.id)) fail('forbidden', 'only an established admin can approve');
   const asker = a.env.sql.one<PersonRow>(Q.personGet, r.by_person);
   const device = a.env.sql.one<DeviceRow>(Q.deviceGet, r.by_device);
