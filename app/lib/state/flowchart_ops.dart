@@ -20,6 +20,9 @@ import 'diagram_blocks.dart';
 /// Between a shape and the next one made from it.
 const double kFlowGap = 56;
 
+/// And with a word on the arrow, so that some of the line still shows.
+const double _kFlowSaidGap = 92;
+
 extension FlowchartOps on AppState {
   /// A new diagram with its top-left at [at], its first shape ready to type
   /// in. One step of undo.
@@ -142,7 +145,10 @@ extension FlowchartOps on AppState {
     final at = beside != null
         ? _roomBeside(kind, blockRect(beside), along!)
         : centre == null
-        ? _roomFor(kind, blockRect(from), side)
+        ? _roomFor(kind, blockRect(from), side,
+            gap: side.out.dx != 0 && _answerOf(from).isNotEmpty
+                ? _kFlowSaidGap
+                : kFlowGap)
         : _onPage(kind, Rect.fromCenter(
             center: centre, width: kind.size.width, height: kind.size.height));
     final next = flowShapeBlock(kind, at);
@@ -420,11 +426,12 @@ extension FlowchartOps on AppState {
 
   /// Straight out from [side] if there is room, else the nearest place beside
   /// that. A chart grows without anybody clearing space for it first.
-  Rect _roomFor(FlowShape kind, Rect from, FlowSide side) {
+  Rect _roomFor(FlowShape kind, Rect from, FlowSide side,
+      {double gap = kFlowGap}) {
     final size = kind.size, out = side.out;
     final centre = from.center +
-        Offset(out.dx * (from.width / 2 + kFlowGap + size.width / 2),
-            out.dy * (from.height / 2 + kFlowGap + size.height / 2));
+        Offset(out.dx * (from.width / 2 + gap + size.width / 2),
+            out.dy * (from.height / 2 + gap + size.height / 2));
     final step = Offset(out.dy.abs() * (size.width + 40),
         out.dx.abs() * (size.height + 40));
     return _firstFree(kind, [
