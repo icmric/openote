@@ -30,11 +30,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:path/path.dart' as p;
+import 'package:openote/core/file_link.dart';
 import 'package:openote/editor/code_language_picker.dart';
 import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/core/secret_store.dart';
+import 'package:openote/ui/file_link_dialog.dart';
+import 'package:openote/ui/first_close_note.dart';
+import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
 import 'package:openote/ui/onenote_cloud_dialog.dart';
 import 'package:openote/ui/merge_dialog.dart';
@@ -472,7 +477,8 @@ void main() {
 
   // **Icons, colours and search across notebooks** (issue #117, 23 December).
   for (final b in Brightness.values) {
-    for (final what in ['icons', 'plain', 'panel', 'emoji', 'search']) {
+    for (final what in
+        ['icons', 'plain', 'panel', 'emoji', 'search', 'dividers']) {
       testWidgets('sidebar $what ${b.name}', (t) async {
         if (!_enabled) {
           return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
@@ -492,9 +498,20 @@ void main() {
           app.setNodeColor(pages.first.id, 'rose');
           if (pages.length > 1) app.setNodeIcon(pages[1].id, 'e:🧪');
           app.setSidebarIcons(what != 'plain');
+          if (what == 'dividers') {
+            app.addNotebookDivider(nbs[1].id);
+            app.addNotebookDivider(nbs[2].id);
+            app.labelNotebookDivider(
+                app.notebookRows.firstWhere(AppState.isNotebookDivider),
+                'Home');
+            app.setPageDivider(pages.last.id, 'Assignments');
+            if (pages.length > 1) app.setPageDivider(pages[1].id, '');
+          }
         });
         final name = 'sidebar_${what}_${b.name}';
-        if (what == 'icons' || what == 'plain') return shot(t, app, b, name);
+        if (what == 'icons' || what == 'plain' || what == 'dividers') {
+          return shot(t, app, b, name);
+        }
         await shot(t, app, b, 'sidebar_icons_${b.name}');
         if (what == 'search') {
           await t.enterText(
@@ -1575,6 +1592,21 @@ void main() {
               'state': {'phase': 'idle'},
               'canInstall': null,
             }))),
+    // A link to a file on this device: making one, and the question a click
+    // asks (issue #117).
+    for (final (name, open) in <(String, void Function(BuildContext))>[
+      ('first-close', showFirstCloseNote),
+      ('link', (c) => showLinkDialog(c, label: 'slides')),
+      ('link-file', (c) => showLinkDialog(c,
+          label: 'slides', target: 'file:///home/sam/Uni/Slides/week1.pdf')),
+      ('link-file-open', (c) => openFileLink(
+          c, Uri.file(p.absolute('pubspec.yaml')).toString())),
+    ])
+      name: (t, app, c) async {
+        FileLink.debugSupported = true;
+        addTearDown(() => FileLink.debugSupported = null);
+        open(c);
+      },
     // Cloudflare's server: its history to go back to, and the copy elsewhere.
     'server-go-back': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
@@ -1677,6 +1709,14 @@ void main() {
               MoveTarget(
                   name: "Eric's notebooks",
                   address: 'openote-2.alex.workers.dev',
+                  move: (_) async => null),
+              MoveTarget(
+                  name: 'Riverside High School',
+                  address: 'riverside.example.org',
+                  move: (_) async => null),
+              MoveTarget(
+                  name: 'Chess club',
+                  address: 'chess.example.org',
                   move: (_) async => null),
             ]))),
     'move-to-server-cloud': (t, app, c) async => unawaited(showOnoteDialog<void>(

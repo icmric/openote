@@ -57,6 +57,7 @@ class TreeNode {
     this.position = 'a0',
     this.color,
     this.icon,
+    this.divider,
     this.level = 0,
     int? createdAt,
   })  : id = id ?? newId(),
@@ -76,6 +77,30 @@ class TreeNode {
   /// too. Null is not written at all, so a notebook nobody customised has the
   /// log it always had, and builds from before icons ignore the key.
   String? icon;
+
+  /// The divider drawn above this page in the sidebar (issue #117), as stored:
+  /// null when there never was one, **empty when it was taken off again** (the
+  /// rule [icon] has, for the same reason), otherwise [dividerMark] and then
+  /// its label, which may be nothing. It is a key on the page below the line,
+  /// not a row of its own, so a device from before dividers ignores it instead
+  /// of showing an empty untitled page. Read it with [dividerLabel].
+  String? divider;
+
+  static const dividerMark = '-';
+
+  /// [divider]'s stored form of [label] (empty for a plain line), or of no
+  /// divider when null.
+  static String dividerOf(String? label) =>
+      label == null ? '' : '$dividerMark${label.trim()}';
+
+  /// What the divider above this page says: empty for a plain line, null when
+  /// there is none. A value some later build wrote differently is no divider
+  /// here, and stays as it is.
+  String? get dividerLabel {
+    final d = divider;
+    return d != null && d.startsWith(dividerMark) ? d.substring(1) : null;
+  }
+
   int level; // subpage indent for pages (0..2)
   final int createdAt;
   int updatedAt;

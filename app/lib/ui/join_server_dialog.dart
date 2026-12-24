@@ -24,7 +24,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'server_window.dart' show showServerWindow;
-import 'server_tiles.dart';
+import 'server_tile.dart';
 import 'servers_dialog.dart' show forgetServer;
 import 'toast.dart';
 
@@ -622,22 +622,30 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
           ),
           if (_known.isNotEmpty) ...[
             const SizedBox(height: 14),
-            ServerTiles(
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
               label: l.serverCodeFrom,
-              chosen: _server,
-              onChoose: _busy ? null : _choose,
-              tiles: [
+              // Three rows and part of the next, so it shows there is more.
+              child: ServerTiles(maxHeight: 310, tiles: [
                 for (final a in _known)
                   ServerTile(
-                      value: a.origin,
-                      name: _nameOf(a),
-                      address: Uri.parse(a.origin).authority),
+                      label: _nameOf(a),
+                      address: Uri.parse(a.origin).authority,
+                      detail: _known
+                                  .where((o) => _nameOf(o) == _nameOf(a))
+                                  .length >
+                              1
+                          ? Uri.parse(a.origin).authority
+                          : null,
+                      selected: _server == a.origin,
+                      onTap: _busy ? null : () => _choose(a.origin)),
                 ServerTile(
-                    value: _another,
-                    name: l.serverOtherServer,
-                    address: '',
-                    icon: Icons.add),
-              ],
+                    label: l.serverOtherServer,
+                    icon: Icons.add,
+                    selected: _server == _another,
+                    onTap: _busy ? null : () => _choose(_another)),
+              ]),
             ),
           ],
           if (_showAddress) ...[

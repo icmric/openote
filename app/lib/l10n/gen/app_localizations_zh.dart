@@ -1813,6 +1813,45 @@ class LZh extends L {
   String get linkNested => '请选择无格式的文字，或点进链接里编辑它。';
 
   @override
+  String fileLinkTitle(String name) {
+    return '打开“$name”？';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return '位于此设备的 $folder';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '此设备上没有“$name”。';
+  }
+
+  @override
+  String get fileLinkRuns => '链接不能打开程序或脚本。';
+
+  @override
+  String get fileLinkNetwork => '请选择此设备上的内容，而不是网络上的。';
+
+  @override
+  String get settingsKeepRunning => '关闭窗口后继续运行';
+
+  @override
+  String get settingsKeepRunningHint => '同步和提醒会继续。';
+
+  @override
+  String get backgroundTitle => 'Openote 仍在同步';
+
+  @override
+  String get backgroundBody => '它会在后台保持打开，让你的笔记和提醒继续工作。';
+
+  @override
+  String get backgroundCloseCompletely => '完全关闭';
+
+  @override
+  String get backgroundQuit => '退出';
+
+  @override
   String get alertsTitle => '事件提醒';
 
   @override
@@ -8308,6 +8347,15 @@ class LZh extends L {
 
   @override
   String get navIconAndColour => '图标和颜色';
+
+  @override
+  String get navAddDivider => '添加分隔线';
+
+  @override
+  String get navDivider => '分隔线';
+
+  @override
+  String get navAddLabel => '添加标签';
 
   @override
   String get settingsSidebarIcons => '侧边栏图标';

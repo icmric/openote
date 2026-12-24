@@ -343,7 +343,7 @@ void main() {
     final accA = await a.joinServer(
         address: made.address, code: made.code, name: 'Eric');
     expect(accA.kind, 'personal');
-    expect(a.personalServers().map((x) => x.org), [accA.org]);
+    expect(a.moveTargets().map((x) => x.org), [accA.org]);
 
     // A notebook made here before there was a server, with a picture.
     await a.createNotebook('Kitchen');

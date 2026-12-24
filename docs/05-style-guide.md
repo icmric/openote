@@ -546,7 +546,7 @@ sure", as its confirm. Red is for loss and failure; it is never decoration.
 - Enter = confirm/primary, Esc = cancel, focus starts in the search field where present.
 - **Colour picker standard** (built 30 Nov; `ui/color_picker.dart`, board *Colour picker*): a **panel that drops under the button** that opened it (a sheet from the bottom under 600 px wide), not a dialog. Top to bottom: the way back (*Automatic* for text and pen, *No highlight*, *No background*), **Suggested** (Openote's own colours for the job: the pen colours, or the highlighter's), one grid of ten hues in a pale, full and dark shade plus six greys, **My colours** (made on the wheel, newest first, sixteen at most, each with a × on hover and *Remove* on right-click or long press, Undo in the panel, ending in a dashed + that opens the wheel), and **More colours**: a wheel, one Brightness slider, the colour shown as it will look, the hex code, and one primary button, **Use**, which applies the colour and keeps it in My colours. One click on a swatch applies and closes; with the wheel open a swatch loads it and a second click uses it. No RGB or transparency sliders; a stored `RRGGBBAA` colour still reads and writes.
 - **One of several, explained: a choice card** (`ui/choice_card.dart`). A bordered card with a radio, a name and one line saying what it means; the chosen one is outlined in the ink hue on a faint tint. Used by Export's formats, a merge's *Each as a group* / *As loose sections*, and the OneNote import's *Separate notebooks* / *One notebook*. Not for two words that need no line under them (use a segmented control).
-- **Which server: server tiles** (`ui/server_tiles.dart`, owner's pick, 24 Dec). 84 px tiles, three to a row and two when narrow: icon, then name in `small`, on up to two lines. The chosen one has a 2 px ink outline on a faint tint. The address is the tooltip, and shows under the name only when two servers share a name. Past three rows the tiles scroll on their own with part of the next row showing. For choosing by name alone; a choice that needs explaining is a choice card.
+- **Which server: server tiles** (`ui/server_tile.dart`, owner's pick, 24 Dec), in Join with a code and Move to my server. Tiles at least 84 px high, three to a row and two when narrow: icon, then the name on up to two lines. The chosen one has a 2 px ink outline on a faint tint. The address is the tooltip, and shows under the name only when two servers share a name. A long list scrolls on its own, so the buttons stay on screen. For choosing by name alone; a choice that needs explaining is a choice card.
 - **Choose what to keep** (built 3 Dec; `ui/two_versions_dialog.dart`, golden `dialog_two-versions_*`): opened from the status bar's *Choose a version*, which shows in the warning colour, in the save chip's shape (icon and words, click cursor), only while a box has two versions. One sentence on what happened, then per box a heading *On “page”* and three choice cards: **Keep both** first and chosen, so the primary button never loses anything; **This version** and **The other version**, whose line is a preview of the box (its words, or what kind of box it is, or *Deleted in this version.*). **Keep** (primary) and **Later** (quiet), which closes and leaves the link. No technical words: not *log*, *copy* or *conflict*.
 - **Merge notebooks** (built 1 Dec; `ui/merge_dialog.dart`, board *Merging notebooks*): **Bring in** (tick boxes; a notebook that cannot take part is greyed with the reason, never hidden), **Into** (*A new notebook* with a name field, or a notebook not ticked), **Arrange** (choice cards, *Each as a group* first), then two sentences only when they apply: a cloud folder's sections leave it on the other devices (warning colour), and the old notebooks go to the recycle bin (always, before Merge). Then a bar. **Done is not a screen** (owner, 1 Dec: "no reason they should have to click through so many screens"): the dialog closes, the merged notebook opens, and a notice says *Merged into …* with **Undo**. Only when nothing moved does the dialog stay, as *Nothing was merged* with the reason and *Back*, because then there is something to do.
 
@@ -681,6 +681,25 @@ mark and name; each wears its page's own mark, with the words found in bold. A
 small icon in front of the line says when it was an equation (drawn, not its
 code), a tag, code or a file. Locked pages are never found, by name or by
 content.
+
+### 7b-5. Dividers *(added 23 December, issue #117 — normative)*
+
+**Add divider** in a page's or notebook's right-click menu puts a thin line
+above it. The line is `surfaces.border`, 1px, 8px in from each side. It may carry
+a label: `caption` size in the secondary text colour, at the left, with the line
+running on after it.
+
+- Its own right-click menu has two items: *Add label* (*Rename* once it has one)
+  and *Remove*. A double-click opens the label too. Emptying the label leaves a
+  plain line.
+- It is dragged like any row. It is not a heading: it does not fold, search
+  passes over it, and it takes nothing with it.
+- **It stays where it is when the rows around it move,** are sorted, or are
+  deleted. Sorting keeps the pages on each side of it apart.
+- Between pages it is part of the notebook and syncs. Between notebooks it is
+  this device's own, as the order of the notebooks is.
+- Not offered on a subpage, where folding would hide it, or on sections, which
+  have groups.
 
 ## 7c. Side panels *(added 2026-08-05 — normative)*
 
@@ -948,6 +967,20 @@ copy than any other surface, which is exactly why they need rules.
 - **Onboarding never blocks.** The first-run flow offers a way straight to a
   blank page at every step; nothing it asks for is required to start writing.
 - **Paths are selectable text**, never a `Text` a user cannot copy.
+
+**Opening a link to a file or folder** *(added 23 December, issue #117)*. A
+click asks *Open “week1.pdf”?*, with the folder under it, *Cancel* and *Open*. A
+program or script is refused with a notice and never asked about, because the
+note may be somebody else's. The link is made in the Link window with *Choose
+file* or *Choose folder* (Quiet, with an icon, under the address); the path then
+fills the address and can be removed but not typed.
+
+**Closing with *Keep running when I close the window* on** *(Windows; Settings ▸
+Connections, off to begin with)*. The first close shows one note in the bottom
+right corner, *Openote is still syncing*, with *Close completely* (Standard) and
+*OK* (Primary). After that a close is silent. *Close completely* also turns the
+setting off. The icon beside the clock opens the window; its menu is *Open* and
+*Quit*. Never write "tray".
 
 ## 7i. The notebook manager *(added 26 November — normative)*
 
@@ -1459,6 +1492,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Page and subpages** | A page together with the ones under it, as in Export | page group |
 | **Favourite** | A page you chose to keep in the favourites list | |
 | **Icon and colour** | How a notebook, section or page looks in the sidebar; one menu item for both | appearance, customise |
+| **Divider** | A thin line between pages or notebooks in the sidebar, with a **label** if you want one | separator, heading |
 | **Manage** | The screen for every notebook: where each is kept and shared. Under the tree and in a notebook's menu | sync and storage, notebook details |
 | **Recent** | Pages opened lately; in the code language picker, languages picked lately | |
 | **Passcode** | The code that hides a page or section inside Openote. Verbs: **Lock**, **Unlock** | password |
@@ -1485,7 +1519,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Card** | One item on a board. Nothing else is called a card | |
 | **Flashcard** | A question and an answer to study | card |
 | **Window** | A live view of part of another page | page window, portal |
-| **Link** | Clickable words that open a page or web address | |
+| **Link** | Clickable words that open a page, a web address, or a file or folder on this device | |
 | **Drawing** | Pen and highlighter strokes. **Handwriting** only when it is words. **Ink** only as a colour | ink |
 | **PDF** | The heading and item that brings a PDF in | PDF slides |
 | **PDF printout** | A PDF's pages shown on the page | slides |
@@ -1539,7 +1573,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Can view** / **Can edit** | What someone may do with a shared notebook | read-only, viewer, editor |
 | **Let in** / **Decline** | Answering someone who asked to join | approve, accept, reject |
 | **Stop sharing** | Everyone but the owner loses the notebook | unshare |
-| **Move to my server** | A notebook on this device, or in a cloud folder, starts syncing through your "Just me" server, and stays here too | upload, migrate |
+| **Move to my server** | A notebook on this device, or in a cloud folder, starts syncing through one of your servers, and stays here too. With more than one, the servers are **server tiles** (an outlined rounded tile, three to a row, the server's icon over its name; the chosen one outlined in the ink hue on a faint tint; same-named servers show their address under the name; a long list scrolls). None is chosen for you and **Move** stays off until you pick | upload, migrate |
 | **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
 | **API token** | Cloudflare's own name for what Openote needs to set a server up there, so the steps match Cloudflare's page (owner, 17 Dec 2026). Never kept on the device | access key, API key, key |
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |

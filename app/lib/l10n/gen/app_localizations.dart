@@ -3143,6 +3143,72 @@ abstract class L {
   /// **'Select plain words, or click inside a link to edit it.'**
   String get linkNested;
 
+  /// Title of the question asked when a link to a file or folder on this device is clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “{name}”?'**
+  String fileLinkTitle(String name);
+
+  /// Under the question: the folder the linked file is in.
+  ///
+  /// In en, this message translates to:
+  /// **'From {folder} on this device'**
+  String fileLinkFrom(String folder);
+
+  /// Notice when a link to a file is clicked and the file is not there.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” isn’t on this device.'**
+  String fileLinkMissing(String name);
+
+  /// Said when a link to a program or script is chosen or clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Links can’t open programs or scripts.'**
+  String get fileLinkRuns;
+
+  /// Said in the link dialog when the file chosen is on a network share, which links cannot open.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose something on this device, not on a network.'**
+  String get fileLinkNetwork;
+
+  /// Settings switch, Windows: closing the window leaves Openote running.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running when I close the window'**
+  String get settingsKeepRunning;
+
+  /// Under the switch to keep running: what it is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and reminders carry on.'**
+  String get settingsKeepRunningHint;
+
+  /// Title of the note shown once, the first time the window is closed with Keep running on.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote is still syncing'**
+  String get backgroundTitle;
+
+  /// Body of the note shown once, the first time the window is closed with Keep running on.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays open quietly so your notes and reminders keep working.'**
+  String get backgroundBody;
+
+  /// Button on that note: closes Openote and turns Keep running off.
+  ///
+  /// In en, this message translates to:
+  /// **'Close completely'**
+  String get backgroundCloseCompletely;
+
+  /// Item in the menu of Openote’s icon beside the clock: closes Openote completely.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get backgroundQuit;
+
   /// Alerts before calendar events: the menu item and the window’s title.
   ///
   /// In en, this message translates to:
@@ -13462,6 +13528,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Icon and colour'**
   String get navIconAndColour;
+
+  /// Menu item on a page or notebook in the sidebar: puts a thin line above it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add divider'**
+  String get navAddDivider;
+
+  /// The thin line between pages or notebooks in the sidebar, while it is dragged and for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Divider'**
+  String get navDivider;
+
+  /// Menu item on a sidebar divider without a label: type a word to show on the line.
+  ///
+  /// In en, this message translates to:
+  /// **'Add label'**
+  String get navAddLabel;
 
   /// Settings switch: show icons beside the names in the sidebar.
   ///

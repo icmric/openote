@@ -53,6 +53,9 @@ class MatNode {
 
   /// See [TreeNode.icon]. Empty: taken off again.
   String? icon;
+
+  /// See [TreeNode.divider]. Empty: taken off again.
+  String? divider;
   int level = 0;
   int createdAt = 0;
   int updatedAt = 0;
@@ -74,6 +77,7 @@ class MatNode {
     ..position = position
     ..color = color
     ..icon = icon
+    ..divider = divider
     ..level = level
     ..createdAt = createdAt
     ..updatedAt = updatedAt
@@ -89,6 +93,7 @@ class MatNode {
         'color': color,
         // Only when there is one: a log from before icons keeps its digest.
         if (icon case final i? when i.isNotEmpty) 'icon': i,
+        if (divider case final d? when d.isNotEmpty) 'divider': d,
         'level': level,
         'createdAt': createdAt,
         'updatedAt': updatedAt,
@@ -793,6 +798,7 @@ class Materializer {
         // Absent from every op by a build before icons, so such a device
         // renaming a page leaves its icon alone.
         if (d['icon'] case final String i) n.icon = i;
+        if (d['divider'] case final String v) n.divider = v;
         n.level = (d['level'] as num?)?.toInt() ?? n.level;
         n.createdAt = (d['createdAt'] as num?)?.toInt() ?? n.createdAt;
         n.updatedAt = (d['updatedAt'] as num?)?.toInt() ?? n.updatedAt;
