@@ -97,7 +97,7 @@ class _Put {
 
 /// A line across the middle of its box with an arrowhead [wide] by it, and one
 /// at its start too for [both].
-List<List<double>> _axis(double wide, {bool both = false}) {
+List<List<double>> lineWithTip(double wide, {bool both = false}) {
   final tip = 800 / wide;
   return [
     [0, 50, 100, 50],
@@ -132,7 +132,7 @@ DiagramPlan timelineStarter() {
     for (final (i, c) in const ['ink', 'fern', 'brass', 'sky'].indexed)
       p.shape(FlowShape.step, 20.0 + i * 152, i.isEven ? 20 : 182, 140, 48, color: c)
   ];
-  final line = p.symbol(_axis(wide), 0, y - 7, wide, 14);
+  final line = p.symbol(lineWithTip(wide), 0, y - 7, wide, 14);
   for (final (i, b) in boxes.indexed) {
     p.join(b, line,
         out: Offset(.5, i.isEven ? 1 : 0),
@@ -214,7 +214,7 @@ DiagramPlan quadrantStarter() {
   }
   p
     ..symbol(const [[50, 100, 50, 0], [0, 3, 50, 0, 100, 3]], 2, 0, 14, 2 * h + 6, group: 0)
-    ..symbol(_axis(2 * w + 6), 24, 2 * h + 14, 2 * w + 6, 14, group: 0);
+    ..symbol(lineWithTip(2 * w + 6), 24, 2 * h + 14, 2 * w + 6, 14, group: 0);
   for (final (x, y, c) in const [(110.0, 74.0, 'sky'), (320.0, 60.0, 'fern'), (290.0, 214.0, 'brass')]) {
     p.shape(FlowShape.ellipse, x, y, 16, 16, color: c, look: {..._solid, 'fill': c});
   }
@@ -509,7 +509,7 @@ DiagramPlan numberLineStarter() {
   const gap = 64.0, wide = gap * 8;
   double x(int n) => (n + 4) * gap;
   p.symbol([
-    ..._axis(wide, both: true),
+    ...lineWithTip(wide, both: true),
     for (var n = -3; n <= 3; n++) [x(n) / wide * 100, 14, x(n) / wide * 100, 86],
   ], 0, 11, wide, 14, group: 0);
   final a = p.shape(FlowShape.ellipse, x(-1) - 7, 11, 14, 14, look: const {'fill': 'ink'});

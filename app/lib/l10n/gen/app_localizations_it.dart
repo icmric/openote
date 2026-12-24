@@ -9729,11 +9729,11 @@ class LIt extends L {
       'genetica, ereditarietà, tratto, biologia, generazioni';
 
   @override
-  String get diagramPunnett => 'Quadrato di Punnett';
+  String get diagramPunnett => 'Punnett';
 
   @override
   String get diagramPunnettWords =>
-      'genetica, alleli, incrocio, dominante, recessivo, biologia';
+      'quadrato, genetica, alleli, incrocio, dominante, recessivo, biologia';
 
   @override
   String get diagramNumberLine => 'Retta numerica';

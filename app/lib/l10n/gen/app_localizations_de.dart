@@ -9750,11 +9750,11 @@ class LDe extends L {
       'Genetik, Vererbung, Merkmal, Biologie, Generationen';
 
   @override
-  String get diagramPunnett => 'Punnett-Quadrat';
+  String get diagramPunnett => 'Punnett';
 
   @override
   String get diagramPunnettWords =>
-      'Genetik, Allele, Kreuzung, dominant, rezessiv, Biologie';
+      'Quadrat, Genetik, Allele, Kreuzung, dominant, rezessiv, Biologie';
 
   @override
   String get diagramNumberLine => 'Zahlenstrahl';

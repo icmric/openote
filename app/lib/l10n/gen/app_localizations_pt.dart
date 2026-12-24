@@ -9707,11 +9707,11 @@ class LPt extends L {
       'genética, herança, característica, biologia, gerações';
 
   @override
-  String get diagramPunnett => 'Quadro de Punnett';
+  String get diagramPunnett => 'Punnett';
 
   @override
   String get diagramPunnettWords =>
-      'genética, alelos, cruzamento, dominante, recessivo, biologia';
+      'quadro, genética, alelos, cruzamento, dominante, recessivo, biologia';
 
   @override
   String get diagramNumberLine => 'Reta numérica';

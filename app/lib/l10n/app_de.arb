@@ -2501,8 +2501,8 @@
   "diagramEnergyLevelsWords": "Elektronen, Atom, Photon, Emission, Spektrum, Chemie",
   "diagramPedigree": "Stammbaumanalyse",
   "diagramPedigreeWords": "Genetik, Vererbung, Merkmal, Biologie, Generationen",
-  "diagramPunnett": "Punnett-Quadrat",
-  "diagramPunnettWords": "Genetik, Allele, Kreuzung, dominant, rezessiv, Biologie",
+  "diagramPunnett": "Punnett",
+  "diagramPunnettWords": "Quadrat, Genetik, Allele, Kreuzung, dominant, rezessiv, Biologie",
   "diagramNumberLine": "Zahlenstrahl",
   "diagramNumberLineWords": "Mathe, Ungleichung, Intervall, ganze Zahlen"
 }

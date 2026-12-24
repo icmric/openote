@@ -9719,11 +9719,11 @@ class LEs extends L {
       'pedigrí, herencia, rasgo, biología, generaciones';
 
   @override
-  String get diagramPunnett => 'Cuadro de Punnett';
+  String get diagramPunnett => 'Punnett';
 
   @override
   String get diagramPunnettWords =>
-      'genética, alelos, cruce, dominante, recesivo, biología';
+      'cuadro, genética, alelos, cruce, dominante, recesivo, biología';
 
   @override
   String get diagramNumberLine => 'Recta numérica';

@@ -388,13 +388,15 @@ final List<Map<String, Object>> mcpToolDefinitions = [
   {
     'name': 'create_diagram',
     'description': 'Draw a diagram on a page: a flowchart, mind map, org '
-        'chart, family tree, cycle, state, class or database diagram. Give '
+        'chart, family tree, cycle, state, class or database diagram, or with '
+        'mermaid a sequence diagram, timeline or the others it has. Give '
         'either mermaid, or shapes and arrows. Say only what joins what: '
         'Openote places everything, and the result is ordinary shapes the '
         'person can move. mermaid takes flowchart, mindmap, stateDiagram, '
-        'erDiagram, classDiagram, pie, xychart, sankey and radar. For any '
-        'other chart of numbers use append_blocks with a block of type '
-        '"chart". Keep the words in a shape short, and label the arrows out '
+        'erDiagram, classDiagram, sequenceDiagram, gantt, timeline, '
+        'journey, gitGraph, quadrantChart, architecture, C4, block, pie, '
+        'xychart, sankey and radar. For any other chart of numbers use '
+        'append_blocks with a block of type "chart". Keep the words in a shape short, and label the arrows out '
         'of a decision.',
     'inputSchema': {
       'type': 'object',
@@ -1327,7 +1329,9 @@ Map<String, Object?> _createDiagram(
       default:
         throw McpToolError('that Mermaid could not be read. Check it, or use '
             'shapes and arrows. Kinds: flowchart, mindmap, stateDiagram, '
-            'erDiagram, classDiagram, pie, xychart, sankey, radar');
+            'erDiagram, classDiagram, sequenceDiagram, gantt, timeline, '
+            'journey, gitGraph, quadrantChart, architecture, C4, block, pie, '
+            'xychart, sankey, radar');
     }
   } else {
     made = blocksOfPlan(_planArg(args), (all) => _onPage(all, at));

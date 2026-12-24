@@ -16,6 +16,7 @@ import '../l10n/l10n.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../state/diagram_blocks.dart' show isPlaced;
 import '../state/flowchart_ops.dart';
 import 'save_picture.dart';
 
@@ -83,7 +84,10 @@ String? _mermaid(List<Block> of) => of.length == 1 && of.single.type == BlockTyp
     ? chartToMermaid(of.single)
     : of.any((b) => b.type == BlockType.chart)
         ? null
-        : flowToMermaid(of);
+        // Where a thing is means something there, which a flowchart would lose.
+        : of.any(isPlaced)
+            ? sequenceToMermaid(of)
+            : flowToMermaid(of);
 
 /// [of] as a [format] file. Null when there is nothing to draw.
 Future<Uint8List?> diagramAs(

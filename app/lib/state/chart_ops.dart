@@ -2,6 +2,7 @@
 /// follows, and letting it go its own way.
 library;
 
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:ui';
 
@@ -20,8 +21,11 @@ Block chartBlock(ChartKind kind, List<List<String>> cells, Offset at) => Block(
         type: BlockType.chart,
         x: at.dx,
         y: at.dy,
-        w: kChartSize.width,
-        h: kChartSize.height,
+        // A plan of work has a line for each piece of it.
+        w: kind == ChartKind.gantt ? 520 : kChartSize.width,
+        h: kind == ChartKind.gantt
+            ? math.max(kChartSize.height, math.min(cells.length, 60) * 26 + 60)
+            : kChartSize.height,
         content: {
           'kind': kind.name,
           'cells': [for (final r in cells) [...r]],

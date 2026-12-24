@@ -2501,8 +2501,8 @@
   "diagramEnergyLevelsWords": "électrons, atome, photon, émission, spectre, chimie",
   "diagramPedigree": "Arbre génétique",
   "diagramPedigreeWords": "génétique, hérédité, caractère, biologie, générations",
-  "diagramPunnett": "Échiquier de Punnett",
-  "diagramPunnettWords": "génétique, allèles, croisement, dominant, récessif, biologie",
+  "diagramPunnett": "Punnett",
+  "diagramPunnettWords": "échiquier, génétique, allèles, croisement, dominant, récessif, biologie",
   "diagramNumberLine": "Droite graduée",
   "diagramNumberLineWords": "maths, inégalité, intervalle, entiers"
 }

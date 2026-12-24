@@ -603,6 +603,27 @@ void main() {
     }
   }
 
+  // **Added to with the arrow keys**: a timeline, a fishbone and a sequence.
+  for (final b in Brightness.values) {
+    testWidgets('diagrams grown ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.blocks = [];
+      final line = app.insertDiagram(DiagramKind.timeline, const Offset(30, 30));
+      app.addFlowShape(app.addFlowShape(line, FlowSide.right)!, FlowSide.right);
+      app.insertDiagram(DiagramKind.fishbone, const Offset(30, 290));
+      final bone = app.blocks.lastWhere((x) =>
+          x.type == BlockType.shape && x.content['color'] == 'brass');
+      app.addFlowShape(app.addFlowShape(bone, FlowSide.right)!, FlowSide.right);
+      final who = app.insertDiagram(DiagramKind.sequence, const Offset(840, 290));
+      app.addFlowShape(who, FlowSide.bottom)!.content['text'] = 'Ask again';
+      app.addFlowShape(who, FlowSide.right);
+      app.select(null);
+      await shot(t, app, b, 'diagrams_grown_${b.name}');
+    });
+  }
+
   // **Every kind of chart**, as it arrives, and one following a table with its
   // buttons, and one with its numbers open.
   for (final b in Brightness.values) {

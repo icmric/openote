@@ -9764,11 +9764,11 @@ class LFr extends L {
       'génétique, hérédité, caractère, biologie, générations';
 
   @override
-  String get diagramPunnett => 'Échiquier de Punnett';
+  String get diagramPunnett => 'Punnett';
 
   @override
   String get diagramPunnettWords =>
-      'génétique, allèles, croisement, dominant, récessif, biologie';
+      'échiquier, génétique, allèles, croisement, dominant, récessif, biologie';
 
   @override
   String get diagramNumberLine => 'Droite graduée';

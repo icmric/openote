@@ -4,6 +4,7 @@
 /// that puts a diagram on a page.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -139,8 +140,22 @@ class DiagramPlan {
   final bool keep;
 
   /// The same diagram with [title] over it.
-  DiagramPlan titled(String title) => DiagramPlan(shapes, arrows,
-      layout: layout, keep: keep, title: title, lines: lines);
+  DiagramPlan titled(String title) {
+    if (!placed) {
+      return DiagramPlan(shapes, arrows,
+          layout: layout, keep: keep, title: title, lines: lines);
+    }
+    final all = shapes.map((s) => s.box!).reduce((a, b) => a.expandToInclude(b));
+    final wide = math.max(all.width, 240.0);
+    return DiagramPlan([
+      ...shapes,
+      PlanShape(FlowShape.words, title,
+          color: '',
+          box: Rect.fromLTWH(all.center.dx - wide / 2, all.top - 48, wide, 33),
+          asIs: true,
+          extra: const {'layout': 'placed'}),
+    ], arrows, layout: layout, keep: keep, lines: lines);
+  }
 
   /// Every shape says where it stands.
   bool get placed => !isEmpty && shapes.every((s) => s.box != null);

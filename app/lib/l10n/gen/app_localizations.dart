@@ -15117,13 +15117,13 @@ abstract class L {
   /// A diagram: a square of what two parents can pass on.
   ///
   /// In en, this message translates to:
-  /// **'Punnett square'**
+  /// **'Punnett'**
   String get diagramPunnett;
 
   /// Other words somebody may search for this diagram by, with commas between.
   ///
   /// In en, this message translates to:
-  /// **'genetics, alleles, cross, dominant, recessive, biology'**
+  /// **'square, genetics, alleles, cross, dominant, recessive, biology'**
   String get diagramPunnettWords;
 
   /// A diagram: numbers in order along a line, with a part of it marked.

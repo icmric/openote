@@ -149,7 +149,15 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
     }));
   }
   added.addAll(arrows);
-  if (!plan.placed) _toldApart(added, arrows);
+  if (!plan.placed) {
+    // Words can reach further out than any shape.
+    final off = _toldApart(added, arrows);
+    if (off < 0) {
+      for (final b in made) {
+        b.x -= off;
+      }
+    }
+  }
   return added;
 }
 
@@ -176,8 +184,9 @@ Size _labelSize(String words) {
 
 /// Arrows that would lie on one another set side by side, and words that would
 /// be over a shape or other words moved along the arrow they are on, among
-/// [all] the boxes of a diagram that has just been lined up.
-void _toldApart(List<Block> all, List<Block> arrows) {
+/// [all] the boxes of a diagram that has just been lined up. How far off the
+/// page some words are still, or nought.
+double _toldApart(List<Block> all, List<Block> arrows) {
   final same = <Object, List<Block>>{};
   for (final c in arrows) {
     final a = flowFrom(c), b = flowTo(c);
@@ -257,7 +266,7 @@ void _toldApart(List<Block> all, List<Block> arrows) {
   final worded = [
     for (final c in arrows) if ('${c.content['text'] ?? ''}'.trim().isNotEmpty) c
   ];
-  if (worded.isEmpty || worded.length > 400) return;
+  if (worded.isEmpty || worded.length > 400) return 0;
   final scene = flowSceneOf(all);
   final taken = [
     for (final b in shapes.values) if (!isFrame(b)) _rect(b)
@@ -283,6 +292,7 @@ void _toldApart(List<Block> all, List<Block> arrows) {
         center: path.along(best), width: size.width, height: size.height));
     if (best != .5) c.content['label'] = [best, 0, 0];
   }
+  return taken.fold(0.0, (m, r) => math.min(m, r.left - 4));
 }
 
 /// Every shape joined to one of [from], however far off, with the arrows

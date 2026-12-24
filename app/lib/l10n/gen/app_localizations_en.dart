@@ -9629,11 +9629,11 @@ class LEn extends L {
       'genetics, inheritance, trait, biology, generations';
 
   @override
-  String get diagramPunnett => 'Punnett square';
+  String get diagramPunnett => 'Punnett';
 
   @override
   String get diagramPunnettWords =>
-      'genetics, alleles, cross, dominant, recessive, biology';
+      'square, genetics, alleles, cross, dominant, recessive, biology';
 
   @override
   String get diagramNumberLine => 'Number line';

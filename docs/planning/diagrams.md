@@ -47,8 +47,9 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
   Openote says so and draws nothing, because a diagram missing one line looks
   right and is wrong.
 - Tried on 160 public draw.io and Excalidraw files, which all open, and 306
-  Mermaid diagrams. Of the 193 Mermaid diagrams of a kind covered, 186 open and
-  the other 7 have mistakes in them. The files are not in the repository. The
+  Mermaid diagrams. Of the 289 Mermaid diagrams of a kind covered, 280 open and
+  the other 9 have mistakes in them or are only a part of one. The 17 of a kind
+  not covered are `agentflow` and `eventmodeling`. The files are not in the repository. The
   tests use small ones written for them.
 - **Compared side by side with the real apps**, 24 December: how draw.io 33.0.9,
   Excalidraw 0.18.1 and Mermaid 13 draw all of those files, and how draw.io and
@@ -69,6 +70,13 @@ Known limits:
   icon's colour with that name.
 - Mermaid files say what is joined and not where it is, so they get Openote's
   own layout and look, with any colours the file sets.
+- A few kinds of Mermaid say where things go: who says what in which order, or
+  what happened when. `diagram/mermaid_placed.dart` puts each part in its place,
+  as near as it can judge how big the words are. A sequence and a Gantt chart
+  in days can be saved as Mermaid again. The other placed ones cannot, because
+  a flowchart of them would lose what the places mean.
+- A Gantt chart has one colour to a part. What Mermaid calls done has a ✓, and
+  what it calls critical or active looks like the rest.
 - Excalidraw draws its arrowheads, dashes and rounded corners in sizes of its own.
 
 ## By keyboard
@@ -81,8 +89,7 @@ still the diagram's.
 
 ## Next, in order
 
-1. Mermaid text for the kinds drawn from it.
-2. **Run** a flowchart and show its code.
-3. Obsidian canvas and Visio files.
+1. **Run** a flowchart and show its code.
+2. Obsidian canvas and Visio files.
 
 Turning a sketch into shapes is being built apart from this.

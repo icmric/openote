@@ -2501,8 +2501,8 @@
   "diagramEnergyLevelsWords": "electrones, átomo, fotón, emisión, espectro, química",
   "diagramPedigree": "Genealogía genética",
   "diagramPedigreeWords": "pedigrí, herencia, rasgo, biología, generaciones",
-  "diagramPunnett": "Cuadro de Punnett",
-  "diagramPunnettWords": "genética, alelos, cruce, dominante, recesivo, biología",
+  "diagramPunnett": "Punnett",
+  "diagramPunnettWords": "cuadro, genética, alelos, cruce, dominante, recesivo, biología",
   "diagramNumberLine": "Recta numérica",
   "diagramNumberLineWords": "matemáticas, desigualdad, intervalo, enteros"
 }

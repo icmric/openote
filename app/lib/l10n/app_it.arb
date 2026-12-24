@@ -2501,8 +2501,8 @@
   "diagramEnergyLevelsWords": "elettroni, atomo, fotone, emissione, spettro, chimica",
   "diagramPedigree": "Albero genetico",
   "diagramPedigreeWords": "genetica, ereditarietà, tratto, biologia, generazioni",
-  "diagramPunnett": "Quadrato di Punnett",
-  "diagramPunnettWords": "genetica, alleli, incrocio, dominante, recessivo, biologia",
+  "diagramPunnett": "Punnett",
+  "diagramPunnettWords": "quadrato, genetica, alleli, incrocio, dominante, recessivo, biologia",
   "diagramNumberLine": "Retta numerica",
   "diagramNumberLineWords": "matematica, disuguaglianza, intervallo, interi"
 }
