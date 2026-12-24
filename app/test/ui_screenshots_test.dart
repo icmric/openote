@@ -67,6 +67,7 @@ import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/diagram_walk.dart';
+import 'package:openote/diagram/diagram_file.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/state/flowchart_ops.dart';
 import 'package:openote/ui/diagram_picker.dart';
@@ -640,6 +641,36 @@ void main() {
         await shot(t, app, b, 'chart_${what}_${b.name}');
       });
     }
+  }
+
+  // **One from another app**: frames, words on their own, and what it can be
+  // saved as.
+  for (final b in Brightness.values) {
+    testWidgets('diagram from a file ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.blocks = [];
+      app.insertRead(
+          readDiagramText('flowchart LR\n'
+              ' user([Student]) --> web\n'
+              ' subgraph School\n web[Website] --> ok{Signed in?}\n'
+              ' ok -->|Yes| marks[(Marks)]\n ok -->|No| in[Sign in]\n end\n'
+              ' marks -.-> note@{shape: text, label: "Backed up each night"}')!,
+          const Offset(20, 40));
+      app.select(app.blocks.firstWhere((x) => x.content['text'] == 'Website').id);
+      await shot(t, app, b, 'diagram_file_${b.name}');
+      final l = lookupL(const Locale('en'));
+      await t.tapAt(t.getCenter(find.text('Website').first),
+          buttons: kSecondaryButton);
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_file_menu_${b.name}.png'));
+      await t.tap(find.text(l.expSave));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_file_save_${b.name}.png'));
+    });
   }
 
   // **Stepping through one**: a single way on, and a choice.

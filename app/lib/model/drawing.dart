@@ -5,6 +5,7 @@
 /// the screen, and there is one place that decides where a bar goes.
 library;
 
+import 'dart:typed_data';
 import 'dart:ui';
 
 /// A colour by what it is for, so that each theme (and paper) has its own.
@@ -83,4 +84,67 @@ String cutToFit(String words, double room, double size, Measure measure,
   return lo == 0
       ? ''
       : '${String.fromCharCodes(letters.take(lo)).trimRight()}…';
+}
+
+/// A picture of something words alone cannot say, such as an equation, inside
+/// a drawing. [png] is drawn over [at].
+class PictureMark extends Mark {
+  const PictureMark(this.png, this.at);
+  final Uint8List png;
+  final Rect at;
+}
+
+/// [path] as points to be joined with straight lines, close enough that nobody
+/// can tell: for paper and for files, neither of which can be handed a [Path].
+/// Its corners are where they were.
+List<({List<Offset> points, bool closed})> tracedPath(Path path) => [
+      for (final m in path.computeMetrics())
+        (points: _traced(m), closed: m.isClosed)
+    ];
+
+List<Offset> _traced(PathMetric m) {
+  final out = <Offset>[];
+  void add(Offset p) {
+    // A point on the line between its neighbours says nothing.
+    while (out.length > 1) {
+      final a = out[out.length - 2], b = out.last;
+      final along = p - a, off = b - a;
+      final far = along.distance;
+      if (far > 0 &&
+          (along.dx * off.dy - along.dy * off.dx).abs() / far < .02 &&
+          along.dx * off.dx + along.dy * off.dy >= 0 &&
+          far >= off.distance) {
+        out.removeLast();
+      } else {
+        break;
+      }
+    }
+    out.add(p);
+  }
+
+  var was = m.getTangentForOffset(0);
+  if (was == null) return const [];
+  add(was.position);
+  final steps = m.length.ceil().clamp(1, 20000);
+  for (var i = 1; i <= steps; i++) {
+    final now = m.getTangentForOffset(m.length * i / steps)!;
+    final a = was!.vector, b = now.vector;
+    final turn = a.dx * b.dy - a.dy * b.dx;
+    // A corner between two steps is where the two lines meet.
+    if (turn.abs() > .25 || a.dx * b.dx + a.dy * b.dy < 0) {
+      final gap = now.position - was.position;
+      if (turn.abs() > 1e-6) {
+        final t = (gap.dx * b.dy - gap.dy * b.dx) / turn;
+        final meets = was.position + a * t;
+        if (t >= 0 &&
+            (meets - was.position).distance <= 2 * m.length / steps &&
+            (meets - now.position).distance <= 2 * m.length / steps) {
+          add(meets);
+        }
+      }
+    }
+    add(now.position);
+    was = now;
+  }
+  return out;
 }

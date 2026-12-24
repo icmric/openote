@@ -18,14 +18,20 @@ library;
 
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' show Rect;
+import 'dart:ui' show Offset, Rect, Size;
 
 import '../core/ids.dart';
 import '../editor/code_languages.dart';
 import '../export/markdown_export.dart';
 import '../markdown/md_blocks.dart';
 import '../model/block_schema.dart';
+import '../diagram/mermaid.dart';
+import '../model/diagram_layout.dart';
+import '../model/diagram_plan.dart';
 import '../model/flowchart.dart';
+import '../state/chart_ops.dart' show chartBlock;
+import '../state/diagram_blocks.dart';
+import 'diagram_report.dart';
 import '../state/flowchart_ops.dart' show kFlowGap;
 import '../model/card_upgrade.dart' show cardReferenceAlt;
 import '../model/inline_atom.dart';
@@ -134,14 +140,16 @@ final List<Map<String, Object>> mcpToolDefinitions = [
         'same shape append_blocks accepts. format "markdown" returns a '
         'flattened reading-order projection. format "layout" returns just '
         'each block\'s id, type and bounding box plus any overlaps — use it '
-        'to check how a page is laid out after writing.',
+        'to check how a page is laid out after writing. format "diagrams" '
+        'lists only its diagrams and charts, briefly: each shape and arrow '
+        'with its id, and what looks wrong with them.',
     'inputSchema': {
       'type': 'object',
       'properties': {
         'pageId': _pageIdProp,
         'format': {
           'type': 'string',
-          'enum': ['json', 'markdown', 'layout']
+          'enum': ['json', 'markdown', 'layout', 'diagrams']
         },
       },
       'required': ['pageId'],
@@ -378,6 +386,97 @@ final List<Map<String, Object>> mcpToolDefinitions = [
     },
   },
   {
+    'name': 'create_diagram',
+    'description': 'Draw a diagram on a page: a flowchart, mind map, org '
+        'chart, family tree, cycle, state, class or database diagram. Give '
+        'either mermaid, or shapes and arrows. Say only what joins what: '
+        'Openote places everything, and the result is ordinary shapes the '
+        'person can move. mermaid takes flowchart, mindmap, stateDiagram, '
+        'erDiagram, classDiagram, pie, xychart, sankey and radar. For any '
+        'other chart of numbers use append_blocks with a block of type '
+        '"chart". Keep the words in a shape short, and label the arrows out '
+        'of a decision.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'pageId': _pageIdProp,
+        'mermaid': {'type': 'string'},
+        'shapes': {
+          'type': 'array',
+          'items': {
+            'type': 'object',
+            'properties': {
+              'id': {
+                'type': 'string',
+                'description': 'Any name, for the arrows to use.'
+              },
+              'text': {'type': 'string'},
+              'shape': {
+                'type': 'string',
+                'enum': [for (final s in FlowShape.values) s.wire],
+                'description': 'Default step.'
+              },
+              'color': {
+                'type': 'string',
+                'description': 'A section colour or RRGGBB. Leave out for '
+                    'the usual one.'
+              },
+              'in': {
+                'type': 'string',
+                'description': 'The id of the frame it is in.'
+              },
+            },
+            'required': ['id', 'text'],
+          },
+        },
+        'arrows': {
+          'type': 'array',
+          'items': {
+            'type': 'object',
+            'properties': {
+              'from': {'type': 'string'},
+              'to': {'type': 'string'},
+              'text': {'type': 'string'},
+              'heads': {
+                'type': 'string',
+                'enum': [for (final h in FlowHeads.values) h.name]
+              },
+              'dashed': {'type': 'boolean'},
+            },
+            'required': ['from', 'to'],
+          },
+        },
+        'layout': {
+          'type': 'string',
+          'enum': [for (final l in DiagramLayout.values) l.name],
+          'description': 'down (default), up, right, left, mind (one in the '
+              'middle, branches both sides) or ring.'
+        },
+        'x': {'type': 'number'},
+        'y': {
+          'type': 'number',
+          'description': 'Where its top-left goes. Default: below what is '
+              'on the page.'
+        },
+      },
+      'required': ['pageId'],
+    },
+  },
+  {
+    'name': 'tidy_diagram',
+    'description': 'Line up a diagram again after its shapes or arrows '
+        'changed (update_block, append_blocks, delete_blocks). blockId is '
+        'any shape or arrow in it. Pinned shapes stay where they are.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'pageId': _pageIdProp,
+        'blockId': {'type': 'string'},
+      },
+      'required': ['pageId', 'blockId'],
+    },
+  },
+  {
     'name': 'create_flashcards',
     'description': 'Add study flashcards to a page. Each card is '
         '{front, back}; a side may be several lines, and may hold Markdown '
@@ -438,6 +537,12 @@ Future<String> callMcpTool(
         case 'markdown':
           return pageMarkdownOf(app, title, data.blocks,
               withheld: (id) => _coveredAnywhere(app, id));
+        case 'diagrams':
+          return jsonEncode({
+            'pageId': pageId,
+            'title': title,
+            ...describeDiagrams(data.blocks),
+          });
         case 'layout':
           final pw = _PageWrite.read(app, nb, pageId);
           final sorted = [...pw.blocks]..sort((a, b) => a.y.compareTo(b.y));
@@ -639,6 +744,35 @@ Future<String> callMcpTool(
       await app.deleteNodeIn(nb, id);
       _refreshTree(app, nb);
       return jsonEncode({'deleted': id, 'restorable': 'recycle bin'});
+
+    case 'create_diagram':
+      final (nb, pageId) = _pageOf(app, args, pageOnly: true);
+      return jsonEncode(
+          _createDiagram(_PageWrite.open(app, nb, pageId), args));
+
+    case 'tidy_diagram':
+      final (nb, pageId) = _pageOf(app, args, pageOnly: true);
+      final pw = _PageWrite.open(app, nb, pageId);
+      final all = wholeDiagramIn(pw.blocks, pw.find([args['blockId']]));
+      if (!canTidyBlocks(all)) {
+        throw McpToolError('nothing to line up: give a shape or arrow of a '
+            'diagram with at least two joined shapes that are not pinned');
+      }
+      pw.begin();
+      final changed = tidyBlocks(pw.blocks, all,
+          rectOf: pw.rectOf,
+          place: _onPage,
+          move: (b, dx, dy) => _shift(b, dx, dy),
+          settle: (_) {});
+      final scene = flowSceneOf(pw.blocks);
+      for (final b in changed) {
+        if (b.type == BlockType.connector) framedArrow(b, scene.pathOf(b));
+      }
+      pw.commit(changed: changed);
+      return jsonEncode({
+        'blocks': [for (final b in changed) pw.bounds(b)],
+        ..._warningsOf(pw.overlaps(only: {for (final b in changed) b.id})),
+      });
 
     case 'create_flashcards':
       final (nb, pageId) = _pageOf(app, args, pageOnly: true);
@@ -1162,6 +1296,116 @@ bool _isKnownLanguage(String lang) {
       l == kDefaultLanguageId;
 }
 
+// ── Diagrams ─────────────────────────────────────────────────────────────
+
+/// How far to move [boxes] so that they start at [at], on the page.
+Offset _onPage(List<Rect> boxes, Offset at) {
+  final box = boxes.reduce((a, b) => a.expandToInclude(b));
+  return Offset(math.max(0, at.dx), math.max(AppState.contentTop, at.dy)) -
+      box.topLeft;
+}
+
+Map<String, Object?> _createDiagram(
+    _PageWrite pw, Map<String, Object?> args) {
+  final at = Offset(
+      (args['x'] as num?)?.toDouble() ?? AppState.pageLeftMargin,
+      (args['y'] as num?)?.toDouble() ?? pw.nextTop());
+  final mermaid = args['mermaid'], shapes = args['shapes'];
+  if ((mermaid == null) == (shapes == null)) {
+    throw McpToolError('give either mermaid, or shapes and arrows');
+  }
+  final List<Block> made;
+  if (mermaid != null) {
+    final read = readMermaid('$mermaid');
+    switch (read) {
+      case DiagramPlan p:
+        made = blocksOfPlan(p, (all) => _onPage(all, at));
+      case PlanChart c:
+        final b = chartBlock(c.kind, c.cells, _onPage([at & Size.zero], at) + at);
+        if (c.title.isNotEmpty) b.content['title'] = c.title;
+        made = [b];
+      default:
+        throw McpToolError('that Mermaid could not be read. Check it, or use '
+            'shapes and arrows. Kinds: flowchart, mindmap, stateDiagram, '
+            'erDiagram, classDiagram, pie, xychart, sankey, radar');
+    }
+  } else {
+    made = blocksOfPlan(_planArg(args), (all) => _onPage(all, at));
+  }
+  if (made.length > 2000) throw McpToolError('that is too many shapes');
+  pw.stand(made);
+  pw.exact = true;
+  pw.add(made);
+  pw.commit();
+  return _placed(pw, made, const []);
+}
+
+DiagramPlan _planArg(Map<String, Object?> args) {
+  final raw = args['shapes'], joins = args['arrows'] ?? const [];
+  if (raw is! List || raw.isEmpty) {
+    throw McpToolError('shapes must be a non-empty array');
+  }
+  if (joins is! List) throw McpToolError('arrows must be an array');
+  final at = <String, int>{};
+  for (final (i, s) in raw.indexed) {
+    if (s is! Map || s['id'] == null) {
+      throw McpToolError('shapes[$i] needs an id');
+    }
+    if (at.containsKey('${s['id']}')) {
+      throw McpToolError('two shapes have the id "${s['id']}"');
+    }
+    at['${s['id']}'] = i;
+  }
+  int find(Object? id, String where) =>
+      at['$id'] ?? (throw McpToolError('$where: no shape has the id "$id"'));
+  T? named<T extends Enum>(List<T> all, Object? v, String where,
+      [String Function(T)? as]) {
+    if (v == null) return null;
+    for (final e in all) {
+      if ((as ?? (e) => e.name)(e) == v) return e;
+    }
+    throw McpToolError('$where: "$v" is not one of '
+        '${all.map(as ?? (e) => e.name).join(', ')}');
+  }
+
+  final within = {
+    for (final (i, s) in raw.indexed)
+      if ((s as Map)['in'] != null) i: find(s['in'], 'shapes[$i].in')
+  };
+  for (final start in within.keys) {
+    int? f = start;
+    for (var n = 0; f != null; n++) {
+      f = within[f];
+      if (n > raw.length) throw McpToolError('a frame is inside itself');
+    }
+  }
+  return DiagramPlan([
+    for (final (i, s) in raw.cast<Map>().indexed)
+      PlanShape(
+          within.containsValue(i)
+              ? FlowShape.frame
+              : named(FlowShape.values, s['shape'], 'shapes[$i].shape',
+                      (e) => e.wire) ??
+                  FlowShape.step,
+          '${s['text'] ?? ''}',
+          color: s['color'] as String?,
+          within: within[i]),
+  ], [
+    for (final (i, a) in joins.indexed)
+      if (a is Map)
+        PlanArrow(find(a['from'], 'arrows[$i].from'),
+            find(a['to'], 'arrows[$i].to'),
+            words: '${a['text'] ?? ''}',
+            dashed: a['dashed'] == true,
+            heads: named(FlowHeads.values, a['heads'], 'arrows[$i].heads')?.name)
+      else
+        throw McpToolError('arrows[$i] is not an object'),
+  ],
+      layout: named(DiagramLayout.values, args['layout'], 'layout') ??
+          DiagramLayout.down,
+      keep: args['layout'] != null);
+}
+
 // ── Writing a page ───────────────────────────────────────────────────────
 
 /// One page, read for a write — the live editor's blocks when it is on
@@ -1194,6 +1438,9 @@ class _PageWrite {
   late final List<Block> blocks;
   late final PageProps props;
   final List<Block> _added = [];
+
+  /// Put down where they say, not on the nearest line of the grid.
+  bool exact = false;
   bool _began = false;
 
   /// Where a block's height comes from, best first: a stored height, what
@@ -1203,6 +1450,30 @@ class _PageWrite {
     final measured = onScreen ? app.renderSizes[b.id]?.height : null;
     if (measured != null) return (measured, 'measured');
     return (app.estimatedHeight(b), 'estimated');
+  }
+
+  Rect rectOf(Block b) => b.type == BlockType.connector
+      ? _pathOf(b)
+      : Rect.fromLTWH(b.x, b.y, b.w, heightOf(b).$1);
+
+  /// Just below all there is.
+  double nextTop() {
+    var top = AppState.contentTop;
+    for (final b in blocks) {
+      top = math.max(top, bottomOf(b));
+    }
+    return blocks.isEmpty ? top : top + _kGapAfterExisting;
+  }
+
+  /// Give [made] their order from back to front, frames behind everything. On
+  /// screen, adding them does.
+  void stand(List<Block> made) {
+    if (onScreen) return;
+    var top = blocks.fold(0, (z, b) => math.max(z, b.z));
+    var back = blocks.fold(0, (z, b) => math.min(z, b.z));
+    for (final b in made) {
+      b.z = isFrame(b) ? --back : ++top;
+    }
   }
 
   /// Where an arrow runs, which is where its shapes are and not what its box
@@ -1287,7 +1558,7 @@ class _PageWrite {
     begin();
     if (onScreen) {
       for (final b in _added) {
-        app.addBlock(b, recordUndo: false);
+        app.addBlock(b, recordUndo: false, exact: exact);
       }
       // Every block widget is keyed by `docRevision`; a content change made
       // from outside the editor reaches a live text box only by rebuilding it.
@@ -1311,9 +1582,10 @@ class _PageWrite {
   /// involve one of those blocks.
   List<String> overlaps({Set<String>? only}) {
     final all = [
-      for (final b in [...blocks, ..._added])
+      for (final b in {...blocks, ..._added})
         if (b.type != BlockType.ink &&
             b.type != BlockType.frame &&
+            !isFrame(b) &&
             b.type != BlockType.connector)
           b
     ];
@@ -1383,13 +1655,7 @@ Map<String, Object?> _placed(
 /// Below existing content, through the ordinary write paths (spec §4.6).
 Map<String, Object?> _append(
     _PageWrite pw, List<Block> blocks, List<String> warnings) {
-  var top = AppState.contentTop;
-  for (final b in pw.blocks) {
-    final bottom = pw.bottomOf(b);
-    if (bottom > top) top = bottom;
-  }
-  if (pw.blocks.isNotEmpty) top += _kGapAfterExisting;
-  _stack(pw, blocks, top, AppState.pageLeftMargin);
+  _stack(pw, blocks, pw.nextTop(), AppState.pageLeftMargin);
   pw.add(blocks);
   pw.commit();
   return _placed(pw, blocks, warnings);

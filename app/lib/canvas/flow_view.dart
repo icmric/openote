@@ -6,6 +6,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -151,16 +152,22 @@ class _RenderFlowShape extends RenderShiftedBox {
       ..strokeJoin = StrokeJoin.round
       ..color = _w.line;
     final outline = flowOutline(_w.kind, r);
-    context.canvas
-      ..drawPath(outline, Paint()..color = _w.fill)
-      ..drawPath(outline, pen);
+    if (!flowIsHollow(_w.kind)) {
+      context.canvas.drawPath(outline, Paint()..color = _w.fill);
+    }
+    if (flowHasOutline(_w.kind)) context.canvas.drawPath(outline, pen);
     final inner = flowInnerLines(_w.kind, r);
     if (inner != null) context.canvas.drawPath(inner, pen);
     super.paint(context, offset);
   }
 
+  /// A frame is pressed by its edge or its name: what is in it is on top of
+  /// it, or behind it.
   @override
-  bool hitTestSelf(Offset position) => true;
+  bool hitTestSelf(Offset position) =>
+      _w.kind != FlowShape.frame ||
+      position.dy < 30 ||
+      !(Offset.zero & size).deflate(9).contains(position);
 }
 
 /// A shape's icon, for the menus: the shape itself, small.
@@ -193,6 +200,8 @@ class _ShapeIconPainter extends CustomPainter {
       FlowShape.jump => const Rect.fromLTWH(3, 3, 18, 18),
       FlowShape.ellipse => const Rect.fromLTWH(1.5, 5, 21, 14),
       FlowShape.entity => const Rect.fromLTWH(3, 4, 18, 16),
+      FlowShape.words => const Rect.fromLTWH(4, 4, 16, 16),
+      FlowShape.frame => const Rect.fromLTWH(2.5, 3.5, 19, 17),
       FlowShape.step || FlowShape.sub => const Rect.fromLTWH(2.5, 5, 19, 14),
     };
     final pen = Paint()
@@ -200,6 +209,23 @@ class _ShapeIconPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeJoin = StrokeJoin.round;
+    if (kind == FlowShape.words) {
+      // A T.
+      canvas.drawPath(
+          Path()
+            ..addPolygon(const [
+              Offset(5, 8), Offset(5, 5), Offset(19, 5), Offset(19, 8), //
+            ], false)
+            ..moveTo(12, 5)
+            ..lineTo(12, 19)
+            ..moveTo(9, 19)
+            ..lineTo(15, 19),
+          pen);
+      return;
+    }
+    if (kind == FlowShape.frame) {
+      canvas.drawLine(const Offset(6, 8), const Offset(13, 8), pen);
+    }
     canvas.drawPath(flowOutline(kind, r), pen);
     final inner = flowInnerLines(kind, r);
     if (inner != null) canvas.drawPath(inner, pen);
@@ -454,12 +480,14 @@ class _FlowLayerState extends State<FlowLayer> {
 }
 
 /// The words of a shape or an arrow where they can only be read.
-Widget flowWords(BuildContext context, Block b) =>
+Widget flowWords(BuildContext context, Block b,
+        [Uint8List? Function(String src)? picture]) =>
     Padding(
       padding: kCentredInset,
       child: MarkdownView(
           text: '${b.content['text'] ?? ''}',
           baseStyle: flowTextStyle(context, b),
+          imageResolver: picture,
           centred: !flowTextFromTop(FlowShape.ofBlock(b))),
     );
 
@@ -493,4 +521,6 @@ String flowShapeName(L l, FlowShape s) => switch (s) {
       FlowShape.jump => l.flowJump,
       FlowShape.ellipse => l.flowEllipse,
       FlowShape.entity => l.flowEntity,
+      FlowShape.words => l.flowWords,
+      FlowShape.frame => l.flowFrame,
     };

@@ -9451,4 +9451,13 @@ class LEn extends L {
   String a11yChart(String kind, String data) {
     return '$kind chart: $data';
   }
+
+  @override
+  String get flowWords => 'Text';
+
+  @override
+  String get flowFrame => 'Frame';
+
+  @override
+  String get diagramNotRead => 'Something in this Mermaid text cannot be read.';
 }

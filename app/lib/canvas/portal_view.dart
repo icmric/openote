@@ -417,7 +417,7 @@ class PortalContent extends StatelessWidget {
                 container: true,
                 label: flowShapeLabel(L.of(context), b),
                 excludeSemantics: true,
-                child: FlowShapeView(block: b, child: flowWords(context, b))));
+                child: FlowShapeView(block: b, child: flowWords(context, b, app.blob))));
       case BlockType.embed:
         return _nested(context, b);
       default:

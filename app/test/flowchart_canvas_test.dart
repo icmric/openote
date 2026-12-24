@@ -337,10 +337,13 @@ void main() {
     expect(FlowShape.ofBlock(b), FlowShape.step);
     expect(b.content['color'], 'ink');
     // Of the eight a flowchart is drawn with. An oval and a list are for
-    // other diagrams, and there are only eight colours.
+    // other diagrams, and there are only eight colours. Nor has a frame, or words.
     final own = [
       for (final s in FlowShape.values)
-        if (s != FlowShape.ellipse && s != FlowShape.entity) s.color
+        if (!const {
+          FlowShape.ellipse, FlowShape.entity, FlowShape.words, FlowShape.frame //
+        }.contains(s))
+          s.color
     ];
     expect(own.toSet(), hasLength(own.length),
         reason: 'each shape has its own');

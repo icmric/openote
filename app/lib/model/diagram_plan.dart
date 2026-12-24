@@ -4,6 +4,7 @@
 /// that puts a diagram on a page.
 library;
 
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'diagram_kinds.dart';
@@ -11,8 +12,12 @@ import 'diagram_layout.dart';
 import 'flowchart.dart';
 import 'outline.dart';
 
+/// A picture that came with a diagram, and how big it is shown.
+typedef PlanPicture = ({Uint8List bytes, Size size});
+
 class PlanShape {
-  const PlanShape(this.kind, this.words, {this.color, this.box, this.extra});
+  const PlanShape(this.kind, this.words,
+      {this.color, this.box, this.extra, this.picture, this.within, this.align = 0});
   final FlowShape kind;
   final String words;
 
@@ -21,6 +26,16 @@ class PlanShape {
 
   /// Where it stands, for one that has been placed already.
   final Rect? box;
+
+  /// The frame it is in, by its place in [DiagramPlan.shapes].
+  final int? within;
+
+  /// Which edge of [box] words with no outline start from: -1 the left, 1 the
+  /// right. Their box is brought in to fit them, which keeps them there.
+  final int align;
+
+  /// Shown in it, over its words.
+  final PlanPicture? picture;
 
   /// Anything else to keep with it.
   final Map<String, dynamic>? extra;
@@ -34,10 +49,14 @@ class PlanArrow {
       this.heads,
       this.dashed = false,
       this.leaves,
-      this.arrives});
+      this.arrives,
+      this.start,
+      this.end});
 
-  /// Places in [DiagramPlan.shapes].
-  final int from, to;
+  /// Places in [DiagramPlan.shapes]. Null for an end that is on no shape,
+  /// which is then at [start] or [end].
+  final int? from, to;
+  final Offset? start, end;
   final String words;
   final String? color, route, heads;
   final bool dashed;
@@ -46,19 +65,29 @@ class PlanArrow {
   final FlowSide? leaves, arrives;
 }
 
+/// A line drawn freely. [color] is `RRGGBB`, or null for the page's own.
+typedef PlanLine = ({List<Offset> points, String? color, double width});
+
 class DiagramPlan {
   const DiagramPlan(this.shapes, this.arrows,
-      {this.layout = DiagramLayout.down, this.keep = true});
+      {this.layout = DiagramLayout.down,
+      this.keep = true,
+      this.lines = const []});
   final List<PlanShape> shapes;
   final List<PlanArrow> arrows;
   final DiagramLayout layout;
+
+  /// Lines that are nobody's arrow. Put down as ink.
+  final List<PlanLine> lines;
 
   /// Whether Tidy, and what is added later, keep to [layout]. A flowchart does
   /// not: it goes the way its arrows go.
   final bool keep;
 
   /// Every shape says where it stands.
-  bool get placed => shapes.isNotEmpty && shapes.every((s) => s.box != null);
+  bool get placed => !isEmpty && shapes.every((s) => s.box != null);
+
+  bool get isEmpty => shapes.isEmpty && arrows.isEmpty && lines.isEmpty;
 
   /// What [kind] starts as. [yes] and [no] are what its arrows say if it asks
   /// questions.

@@ -9583,4 +9583,13 @@ class LFr extends L {
   String a11yChart(String kind, String data) {
     return 'Graphique $kind : $data';
   }
+
+  @override
+  String get flowWords => 'Texte';
+
+  @override
+  String get flowFrame => 'Cadre';
+
+  @override
+  String get diagramNotRead => 'Une partie de ce texte Mermaid est illisible.';
 }

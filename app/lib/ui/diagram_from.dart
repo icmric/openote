@@ -7,8 +7,11 @@
 library;
 
 import 'package:flutter/rendering.dart' show HitTestResult, RenderMetaData;
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
+import '../diagram/diagram_file.dart';
+import '../diagram/mermaid.dart' show looksLikeMermaid;
+import '../l10n/l10n.dart';
 import '../model/chart.dart';
 import '../model/diagram_kinds.dart';
 import '../model/diagram_plan.dart';
@@ -19,6 +22,7 @@ import '../state/app_state.dart';
 import '../state/chart_ops.dart';
 import '../state/flowchart_ops.dart';
 import 'diagram_picker.dart';
+import 'toast.dart';
 
 /// Whether anything can be drawn from a table of [cells].
 bool tableFits(List<List<String>> cells) => chartsFor([
@@ -28,8 +32,16 @@ bool tableFits(List<List<String>> cells) => chartsFor([
 /// Whether anything can be drawn from the writing [text].
 bool wordsFit(String text) =>
     text.length < 20000 &&
-    text.trim().contains('\n') &&
-    (cellsInText(text) != null || outlineIn(text) != null);
+    (looksLikeMermaid(_inFence(text)) ||
+        text.trim().contains('\n') &&
+            (cellsInText(text) != null || outlineIn(text) != null));
+
+/// What is in the code block that [text] is, or [text] itself.
+String _inFence(String text) =>
+    RegExp(r'^\s*(```+|~~~+)[^\n]*\n(.*?)\n?[ \t]*\1\s*$', dotAll: true)
+        .firstMatch(text)
+        ?.group(2) ??
+    text;
 
 /// What Diagram on the right-click menu of [b] would draw, clicked at [at]
 /// while the box is only being read. Null when nothing fits, and no row is
@@ -59,7 +71,11 @@ Future<void> Function(BuildContext)? diagramForBox(
             diagramFromTable(context, app, (block: b.id, atom: atom), cells)
         : null;
   }
-  final text = b.type == BlockType.text ? '${b.content['text'] ?? ''}' : '';
+  final text = switch (b.type) {
+    BlockType.text => '${b.content['text'] ?? ''}',
+    BlockType.code => '${b.content['source'] ?? ''}',
+    _ => '',
+  };
   return wordsFit(text)
       ? (context) => diagramFromWords(context, app, b.id, text)
       : null;
@@ -78,12 +94,24 @@ Future<void> diagramFromTable(BuildContext context, AppState app,
 /// Pick a diagram for the writing [text] in [block] and put it beside that.
 Future<void> diagramFromWords(
     BuildContext context, AppState app, String block, String text) async {
+  // It says itself what it is.
+  if (readDiagramText(_inFence(text)) case final read?) {
+    app.insertRead(read, app.besideBlock(block));
+    return;
+  }
   final page = app.openKey;
   final cells = cellsInText(text), list = outlineIn(text);
-  final kind = await showDiagramPicker(context, only: [
+  final fits = <AnyDiagram>[
     if (cells != null) ...chartsFor(cells),
     if (list != null) ...DiagramPlan.kindsFor(list),
-  ]);
+  ];
+  if (fits.isEmpty) {
+    // Mermaid by its first line, and something is wrong further down.
+    ScaffoldMessenger.maybeOf(context)?.showToast(
+        SnackBar(content: Text(L.of(context).diagramNotRead)));
+    return;
+  }
+  final kind = await showDiagramPicker(context, only: fits);
   if (kind == null || !app.stillOpen(page)) return;
   final at = app.besideBlock(block);
   switch (kind) {

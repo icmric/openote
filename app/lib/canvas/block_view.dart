@@ -20,6 +20,7 @@ import '../editor/image_block_view.dart';
 import '../editor/math_block_view.dart';
 import '../editor/table_block_view.dart';
 import '../editor/text_block_view.dart';
+import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
@@ -978,7 +979,12 @@ class _BlockViewState extends State<BlockView> {
       PointerDeviceKind.invertedStylus,
     };
 
+    // Only the edge and the name of a frame can be pressed: inside it are the
+    // page and what is on it.
+    final isFrame =
+        isShape && FlowShape.ofBlock(b) == FlowShape.frame && !editing;
     final body = MouseRegion(
+      hitTestBehavior: isFrame ? HitTestBehavior.deferToChild : null,
       onEnter: (_) => _setHover(body: true),
       onExit: (_) => _setHover(body: false),
       // An I-beam over a group nobody is holding would promise a caret that
@@ -993,7 +999,9 @@ class _BlockViewState extends State<BlockView> {
             ? null
             : (p) => showBlockMenu(context, app, b, p),
         child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+        behavior: isFrame
+            ? HitTestBehavior.deferToChild
+            : HitTestBehavior.opaque,
         supportedDevices: devices,
         onTap: editing ? null : _tap,
         onSecondaryTapUp: editing ||

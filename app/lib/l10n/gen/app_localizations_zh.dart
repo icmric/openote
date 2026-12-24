@@ -9040,4 +9040,13 @@ class LZh extends L {
   String a11yChart(String kind, String data) {
     return '$kind：$data';
   }
+
+  @override
+  String get flowWords => '文字';
+
+  @override
+  String get flowFrame => '框架';
+
+  @override
+  String get diagramNotRead => '此 Mermaid 文本中有无法读取的内容。';
 }

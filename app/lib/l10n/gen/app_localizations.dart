@@ -14789,6 +14789,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{kind} chart: {data}'**
   String a11yChart(String kind, String data);
+
+  /// Name of a shape in a diagram that has no outline: only words.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get flowWords;
+
+  /// Name of a shape in a diagram that goes round other shapes, with a name at its top. Moving it moves what is in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame'**
+  String get flowFrame;
+
+  /// Message when Diagram is chosen on a Mermaid diagram with a mistake in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in this Mermaid text cannot be read.'**
+  String get diagramNotRead;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

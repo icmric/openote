@@ -9549,4 +9549,14 @@ class LIt extends L {
   String a11yChart(String kind, String data) {
     return 'Grafico, $kind: $data';
   }
+
+  @override
+  String get flowWords => 'Testo';
+
+  @override
+  String get flowFrame => 'Riquadro';
+
+  @override
+  String get diagramNotRead =>
+      'Qualcosa in questo testo Mermaid non si può leggere.';
 }

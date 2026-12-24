@@ -759,7 +759,7 @@ pw.Widget? _blockWidget(AppState app, Block b, double sheetTop,
   final w = b.w / _pxPerPoint;
 
   final child = switch (b.type) {
-    BlockType.shape => _flowShapeWidget(b, h, maths),
+    BlockType.shape => _flowShapeWidget(app, b, h, maths),
     BlockType.connector => _flowArrowWidget(b, flow.pathOf(b), maths),
     _ => _blockChild(app, b, h, maths),
   };
@@ -1828,30 +1828,27 @@ PdfColor _flowColor(Block b) {
 /// top-left of the widget drawing it, whose box is [height] points tall.
 void _tracePath(
     PdfGraphics canvas, ui.Path path, ui.Offset at, double height, double ppp) {
-  for (final m in path.computeMetrics()) {
-    void go(double d, void Function(double, double) to) {
-      final p = m.getTangentForOffset(d)!.position - at;
-      // PDF's y points up from the bottom-left.
-      to(p.dx / ppp, height - p.dy / ppp);
+  // PDF's y points up from the bottom-left.
+  double x(ui.Offset p) => (p.dx - at.dx) / ppp;
+  double y(ui.Offset p) => height - (p.dy - at.dy) / ppp;
+  for (final (:points, :closed) in tracedPath(path)) {
+    if (points.isEmpty) continue;
+    canvas.moveTo(x(points.first), y(points.first));
+    for (final p in points.skip(1)) {
+      canvas.lineTo(x(p), y(p));
     }
-
-    go(0, canvas.moveTo);
-    for (var d = 1.0; d < m.length; d += 1) {
-      go(d, canvas.lineTo);
-    }
-    if (m.isClosed) {
-      canvas.closePath();
-    } else {
-      go(m.length, canvas.lineTo);
-    }
+    if (closed) canvas.closePath();
   }
 }
 
-pw.Widget _flowShapeWidget(Block b, double h, Map<String, Uint8List> maths) {
+pw.Widget _flowShapeWidget(
+    AppState app, Block b, double h, Map<String, Uint8List> maths) {
   final kind = FlowShape.ofBlock(b), ppp = _pxPerPoint;
   final rect = ui.Rect.fromLTWH(0, 0, b.w, h);
   final line = _flowColor(b);
-  final words = _plainTextWidget(b, maths: maths);
+  final words = flowPictureIn(b) != null
+      ? _textWidget(app, b, maths)
+      : _plainTextWidget(b, maths: maths);
   return pw.SizedBox(
     width: b.w / ppp,
     height: h / ppp,
@@ -1869,8 +1866,9 @@ pw.Widget _flowShapeWidget(Block b, double h, Map<String, Uint8List> maths) {
           ..setStrokeColor(line)
           ..setLineWidth(kFlowLine / ppp)
           ..setLineJoin(PdfLineJoin.round);
+        if (!flowHasOutline(kind)) return;
         _tracePath(canvas, outline, ui.Offset.zero, size.y, ppp);
-        canvas.fillAndStrokePath();
+        flowIsHollow(kind) ? canvas.strokePath() : canvas.fillAndStrokePath();
         if (inner != null) {
           _tracePath(canvas, inner, ui.Offset.zero, size.y, ppp);
           canvas.strokePath();

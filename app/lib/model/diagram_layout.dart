@@ -7,7 +7,8 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui';
+
+import 'package:flutter/painting.dart' show EdgeInsets, Offset, Rect, Size;
 
 /// The way a diagram is laid out. [name] is what a file says (`layout` on a
 /// shape); never change one once released.
@@ -15,8 +16,14 @@ enum DiagramLayout {
   /// Layers, first at the top: a flowchart, an org chart, a tree.
   down,
 
+  /// Layers, first at the bottom: what the arrows point at is over it.
+  up,
+
   /// Layers, first at the left.
   right,
+
+  /// Layers, first at the right.
+  left,
 
   /// One in the middle, with branches out of both sides.
   mind,
@@ -50,6 +57,14 @@ Map<String, Offset> layOutDiagram(Map<String, Size> sizes,
     final at = switch (how) {
       DiagramLayout.down => _layers(mine, own, down: true),
       DiagramLayout.right => _layers(mine, own, down: false),
+      DiagramLayout.up => {
+          for (final e in _layers(mine, own, down: true).entries)
+            e.key: Offset(e.value.dx, -e.value.dy)
+        },
+      DiagramLayout.left => {
+          for (final e in _layers(mine, own, down: false).entries)
+            e.key: Offset(-e.value.dx, e.value.dy)
+        },
       DiagramLayout.mind => _mind(mine, own),
       DiagramLayout.ring => _ring(mine, own),
     };
@@ -60,6 +75,69 @@ Map<String, Offset> layOutDiagram(Map<String, Size> sizes,
     }
     x += box.width + _kLayer;
   }
+  return out;
+}
+
+/// Round what is in a frame, with more at the top for its name.
+const kFrameRoom = EdgeInsets.fromLTRB(20, 44, 20, 20);
+
+/// [layOutDiagram] with frames: [within] says which frame each shape, or
+/// frame, is in. What is in one is lined up by itself and then stands among
+/// the others as one thing, so nothing ends up in a frame it is not in. A
+/// frame comes out as big as it has to be, and [sizes] is the least it is.
+///
+/// The first to start is at the origin.
+Map<String, Rect> layOutFramed(Map<String, Size> sizes,
+    List<(String, String)> edges, DiagramLayout how, Map<String, String> within) {
+  final out = <String, Rect>{};
+  final under = <String?, List<String>>{};
+  for (final id in sizes.keys) {
+    (under[within[id]] ??= []).add(id);
+  }
+  // Which of the things in [frame] has [id] in it, or is it.
+  String? standIn(String id, String? frame) {
+    String? at = id;
+    for (var i = 0; at != null && i <= sizes.length; i++) {
+      if (within[at] == frame) return sizes.containsKey(at) ? at : null;
+      at = within[at];
+    }
+    return null;
+  }
+
+  Size level(String? frame) {
+    final mine = {
+      for (final id in under[frame] ?? const <String>[])
+        id: under.containsKey(id) ? level(id) : sizes[id]!
+    };
+    final at = layOutDiagram(mine, [
+      for (final (a, b) in edges)
+        if ((standIn(a, frame), standIn(b, frame)) case (final a?, final b?)
+            when a != b)
+          (a, b)
+    ], how);
+    final box = _bounds(mine, at);
+    final by = frame == null
+        ? Offset.zero
+        : kFrameRoom.topLeft - box.topLeft;
+    void move(String id, Offset by) {
+      out[id] = out[id]!.shift(by);
+      for (final c in under[id] ?? const <String>[]) {
+        move(c, by);
+      }
+    }
+
+    for (final id in mine.keys) {
+      final s = mine[id]!, to = at[id]! + by - Offset(s.width / 2, s.height / 2);
+      out[id] = Offset.zero & s;
+      move(id, to);
+    }
+    if (frame == null) return box.size;
+    final least = sizes[frame]!;
+    return Size(math.max(least.width, box.width + kFrameRoom.horizontal),
+        box.height + kFrameRoom.vertical);
+  }
+
+  level(null);
   return out;
 }
 

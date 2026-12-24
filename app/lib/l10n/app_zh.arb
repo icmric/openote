@@ -2446,5 +2446,8 @@
   "chartGoToTable": "转到表格",
   "chartUnlink": "与表格分离",
   "chartNothing": "还没有数据",
-  "a11yChart": "{kind}：{data}"
+  "a11yChart": "{kind}：{data}",
+  "flowWords": "文字",
+  "flowFrame": "框架",
+  "diagramNotRead": "此 Mermaid 文本中有无法读取的内容。"
 }

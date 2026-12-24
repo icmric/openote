@@ -75,7 +75,7 @@ List<FlowChoices> flowChoices(
   final own = colour is String && onoteColorFromHex(colour) != null;
   return [
     if (shapes.isNotEmpty)
-      FlowChoices('shape', l.flowShape, columns: 5, [
+      FlowChoices('shape', l.flowShape, columns: 6, [
         for (final k in FlowShape.values)
           FlowChoice(flowShapeName(l, k), FlowShapeIcon(k),
               () => app.setFlowShape(live(shapes), k),
@@ -368,7 +368,7 @@ class _FlowMenuEntryState extends State<FlowMenuEntry> {
             for (final (i, c) in widget.choices.indexed) ...[
               if (i > 0) const SizedBox(height: 6),
               FlowChoiceGrid(c,
-                  columns: 5,
+                  columns: 6,
                   focusable: true,
                   onPicked: () => Navigator.of(context).pop()),
             ],

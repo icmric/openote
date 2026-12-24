@@ -9570,4 +9570,14 @@ class LDe extends L {
   String a11yChart(String kind, String data) {
     return 'Diagramm $kind: $data';
   }
+
+  @override
+  String get flowWords => 'Text';
+
+  @override
+  String get flowFrame => 'Rahmen';
+
+  @override
+  String get diagramNotRead =>
+      'Etwas in diesem Mermaid-Text kann nicht gelesen werden.';
 }

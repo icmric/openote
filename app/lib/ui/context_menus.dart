@@ -17,6 +17,7 @@ import '../theme/tokens.dart';
 import 'color_picker.dart';
 import 'insert_catalog.dart';
 import 'pdf_viewer_dialog.dart';
+import 'save_diagram.dart';
 import 'save_picture.dart';
 import 'toast.dart';
 
@@ -340,6 +341,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // In the right-click menu because that is where every browser and every
       // document editor puts "Save image as…", so it is the first place
       // anybody looks — and it costs the picture no chrome drawn over it.
+      if (b.type.isFlow || b.type == BlockType.chart)
+        _item('save-diagram', Icons.download_outlined, l.expSave),
       if (pictureIn(b) != null)
         _item('save-image', Icons.download_outlined, l.menuSavePicture),
       // **A window onto a page, or a line that points at one.** The owner
@@ -436,6 +439,23 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       }
     case 'save-image':
       if (context.mounted) await _saveImage(context, app, b);
+    case 'save-diagram':
+      if (!context.mounted) return;
+      final as = await showMenu<DiagramFormat>(
+        context: context,
+        position: RelativeRect.fromLTRB(
+            globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
+        items: [
+          for (final f in formatsFor(diagramOf(app)))
+            PopupMenuItem(
+                value: f,
+                height: 36,
+                child: Text(f.label, style: const TextStyle(fontSize: 13))),
+        ],
+      );
+      if (as != null && context.mounted && app.stillOpen(key)) {
+        await saveDiagram(context, app, as);
+      }
     case 'to-link':
       _turnIntoPageLink(app, b);
     case 'copy':

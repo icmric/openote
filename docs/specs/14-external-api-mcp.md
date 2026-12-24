@@ -123,7 +123,7 @@ Content nouns are page JSON (§2). Ids are the stable UUIDs of OPEN-12.
 |---|---|---|---|
 | `list_notebooks` | — | `[{id, title, open}]` | `open` marks the one loaded in the UI |
 | `list_pages` | `notebookId?`, `sectionId?`, `kind?`, `query?`, `maxLevel?`, `offset?`, `limit?` | `{total, offset, nextOffset?, items: [{id, title, kind, parentId, level}]}` in tree order | defaults to the open notebook; `limit` defaults to 100 (max 1000). See §5.5 |
-| `read_page` | `pageId`, `format?: "json"\|"markdown"\|"layout"` | page JSON, the Markdown projection, or each block's box plus overlaps | markdown uses the exporter's flattening (§10's projection caveats apply); layout is the cheap "did that land where I meant" check |
+| `read_page` | `pageId`, `format?: "json"\|"markdown"\|"layout"\|"diagrams"` | page JSON, the Markdown projection, or each block's box plus overlaps; or its diagrams and charts, briefly, with what looks wrong in them | markdown uses the exporter's flattening (§10's projection caveats apply); layout is the cheap "did that land where I meant" check |
 | `search` | `query`, `notebookId?` | `[{pageId, title, snippet}]` | the app's own brute-force search |
 | `describe_block_types` | — | per-type content keys, code language ids, table form, layout constants | served from `model/block_schema.dart` (§2) |
 | `create_page` | `title`, `sectionId?`, `notebookId?`, `afterPageId?`, `level?`, `markdown?`, `blocks?` | `{pageId, added?, blocks?}` | end of the given (or first) section, or after `afterPageId` and its subpages; filled in the same call |
@@ -137,6 +137,8 @@ Content nouns are page JSON (§2). Ids are the stable UUIDs of OPEN-12.
 | `rename_page` | `pageId`, `title` | `{pageId, title}` | also takes a section id |
 | `move_page` | `pageId`, `sectionId?`, `afterPageId?`, `level?` | `{pageId, sectionId, level}` | carries its subpages; same notebook only |
 | `delete_page` | `pageId` | `{deleted}` | soft delete — the recycle bin, undoable on the open notebook |
+| `create_diagram` | `pageId`, `mermaid?` or `shapes: [{id, text, shape?, color?, in?}]` and `arrows: [{from, to, text?, heads?, dashed?}]`, `layout?`, `x?`, `y?` | `{added, blocks}` | the caller says what joins what and Openote places it (`state/diagram_blocks.dart`), with frames round what is `in` them. Ordinary `shape` and `connector` boxes, or a `chart` from Mermaid's numbers |
+| `tidy_diagram` | `pageId`, `blockId` (any shape or arrow in it) | `{blocks}` | the same as Tidy: lines a diagram up after a change, and leaves pinned shapes |
 | `create_flashcards` | `pageId`, `cards: [{front, back}]` | `{added}` | writes `?[front](back)` lines — the study system's own on-page form, so decks/scheduling pick them up with no new machinery |
 
 Errors are JSON-RPC tool errors with human-readable messages (unknown ids

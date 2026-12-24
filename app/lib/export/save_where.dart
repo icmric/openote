@@ -142,6 +142,9 @@ String _mimeFor(String name) => switch (p.extension(name).toLowerCase()) {
       '.gif' => 'image/gif',
       '.webp' => 'image/webp',
       '.svg' => 'image/svg+xml',
+      '.drawio' => 'application/vnd.jgraph.mxfile',
+      '.excalidraw' => 'application/json',
+      '.mmd' => 'text/plain',
       '.zip' => 'application/zip',
       _ => 'application/octet-stream',
     };

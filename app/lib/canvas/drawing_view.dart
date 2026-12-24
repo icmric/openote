@@ -2,6 +2,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -70,7 +71,10 @@ Path dashed(Path line, {double on = 6, double off = 5}) {
   return out;
 }
 
-void paintDrawing(Canvas canvas, Drawing drawing, Color Function(String) tint) {
+/// [pictures] holds each [PictureMark], opened. One that is not there is left
+/// out.
+void paintDrawing(Canvas canvas, Drawing drawing, Color Function(String) tint,
+    {Map<PictureMark, ui.Image> pictures = const {}}) {
   for (final m in drawing.marks) {
     switch (m) {
       case PathMark():
@@ -98,6 +102,14 @@ void paintDrawing(Canvas canvas, Drawing drawing, Color Function(String) tint) {
             Offset(-p.width * (m.align + 1) / 2, -p.height / 2));
         canvas.restore();
         p.dispose();
+      case PictureMark():
+        if (pictures[m] case final i?) {
+          canvas.drawImageRect(
+              i,
+              Rect.fromLTWH(0, 0, i.width.toDouble(), i.height.toDouble()),
+              m.at,
+              Paint()..filterQuality = FilterQuality.medium);
+        }
     }
   }
 }

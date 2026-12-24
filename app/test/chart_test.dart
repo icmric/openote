@@ -216,6 +216,8 @@ void main() {
             final box = (Offset.zero & size).inflate(1);
             for (final m in d.marks) {
               switch (m) {
+                case PictureMark():
+                  fail('$why: a picture');
                 case PathMark():
                   final b = _drawnBounds(m.path);
                   expect(b.isFinite, isTrue, reason: why);

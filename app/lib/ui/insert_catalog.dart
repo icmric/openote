@@ -36,6 +36,7 @@
 /// others) turn into one rule.
 library;
 
+import '../diagram/diagram_file.dart';
 import '../model/chart.dart';
 import '../model/diagram_kinds.dart';
 import '../state/chart_ops.dart';
@@ -599,6 +600,10 @@ Future<void> insertPickedFile(
   if (file == null) return;
   final Uint8List bytes = await file.readAsBytes();
   if (!app.stillOpen(key)) return;
+  if (readDiagram(bytes, file.name) case final read?) {
+    app.insertRead(read, at);
+    return;
+  }
   final hash = app.tryAddBlob(bytes, 'application/octet-stream');
   if (hash == null) return;
   final b = app.addBlock(Block(

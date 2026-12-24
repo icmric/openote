@@ -275,9 +275,10 @@ const List<BlockSchema> blockSchemas = [
           'string',
           'start (or end), step, decision, io (input or output), document, '
               'data (stored data), sub (another flowchart) or jump (carries on '
-              'at the same letter elsewhere), ellipse, or entity (a table or '
+              'at the same letter elsewhere), ellipse, entity (a table or '
               'class: its first line is the name, the rest are listed under '
-              'it). Default step.'),
+              'it), words (no outline) or frame (goes round other shapes, '
+              'its words are its name). Default step.'),
       ContentKey('text', 'string', 'The words in it: Markdown, kept short.'),
       ContentKey(
           'color',
@@ -287,7 +288,7 @@ const List<BlockSchema> blockSchemas = [
       ContentKey(
           'layout',
           'string',
-          'How Tidy lines up the diagram it is in: down, right, mind (a '
+          'How Tidy lines up the diagram it is in: down, up, right, left, mind (a '
               'middle with branches both sides) or ring. Leave out for '
               'whichever way its arrows already go.'),
     ],

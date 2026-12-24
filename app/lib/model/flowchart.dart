@@ -35,13 +35,20 @@ enum FlowShape {
 
   /// A name over a list: a database's table, or a class. The first line of its
   /// words is the name.
-  entity('entity', Size(160, 98), 'sky');
+  entity('entity', Size(160, 98), 'sky'),
+
+  /// No outline: words, or a picture, that arrows can be joined to.
+  words('words', Size(120, 34), ''),
+
+  /// Goes round other shapes, with its name at the top. It stands behind them,
+  /// and moving it moves what is in it.
+  frame('frame', Size(380, 260), 'ink');
 
   const FlowShape(this.wire, this.size, this.color);
   final String wire;
 
   /// The section colour a new one is given, each its own. Written on the
-  /// shape: one with no colour in the file has none.
+  /// shape: one with no colour in the file has none. Empty for none.
   final String color;
 
   /// How big a new one arrives.
@@ -261,9 +268,11 @@ Path flowOutline(FlowShape s, Rect r) {
         ..close();
     case FlowShape.jump || FlowShape.ellipse:
       p.addOval(r);
-    case FlowShape.entity:
+    case FlowShape.entity || FlowShape.frame:
       p.addRRect(RRect.fromRectAndRadius(
           r, Radius.circular(math.min(6, r.shortestSide / 4))));
+    case FlowShape.words:
+      p.addRect(r);
   }
   return p;
 }
@@ -337,7 +346,24 @@ double flowHeightFor(FlowShape s, double textH) => switch (s) {
     };
 
 /// Whether the words start at the shape's top and left, as a list does.
-bool flowTextFromTop(FlowShape s) => s == FlowShape.entity;
+bool flowTextFromTop(FlowShape s) =>
+    s == FlowShape.entity || s == FlowShape.frame;
+
+/// Whether anything is seen of the shape but what is in it.
+bool flowHasOutline(FlowShape s) => s != FlowShape.words;
+
+/// Whether what is behind the shape shows through it.
+bool flowIsHollow(FlowShape s) => s == FlowShape.words || s == FlowShape.frame;
+
+/// What [frame] has in it: every box wholly inside, and the arrows among them.
+Iterable<Block> inFrame(Block frame, Iterable<Block> page) {
+  final r = flowRectOf(frame).inflate(1);
+  return page.where((b) =>
+      b.id != frame.id &&
+      b.type != BlockType.connector &&
+      r.contains(Offset(b.x, b.y)) &&
+      r.contains(Offset(b.x + b.w, b.y + (b.h ?? 0))));
+}
 
 /// How far the words sit from the middle: a document's are above its wave, a
 /// drum's below its lid.
@@ -719,7 +745,11 @@ class FlowScene {
 
   final Map<String, (FlowShape, Rect)> _shapes;
   final Map<String, (Object, FlowPath)> _paths = {};
-  late final List<Rect> _rects = [for (final s in _shapes.values) s.$2];
+  late final List<Rect> _rects = [
+    for (final s in _shapes.values)
+      // An arrow goes in and out of a frame.
+      if (s.$1 != FlowShape.frame) s.$2
+  ];
 
   bool _holdsFor(Iterable<Block> blocks, Rect Function(Block) rectOf) {
     var n = 0;
@@ -803,6 +833,24 @@ List<Block> withFramedArrows(List<Block> blocks) {
 FlowScene flowSceneOf(Iterable<Block> blocks, {FlowScene? was}) =>
     FlowScene.of(blocks, flowRectOf, was: was);
 
+final _pictureFirst =
+    RegExp(r'^\s*!\[[^\]]*\]\(sha256:([0-9a-f]+)(?: =(\d+)x(\d+))?\)');
+
+/// The picture [b] shows over its words, how big, and those words. A size of
+/// null is the picture's own.
+({String hash, Size? size, String words})? flowPictureIn(Block b) {
+  final t = '${b.content['text'] ?? ''}', m = _pictureFirst.firstMatch(t);
+  if (m == null) return null;
+  final w = m.group(2);
+  return (
+    hash: m.group(1)!,
+    size: w == null
+        ? null
+        : Size(double.parse(w), double.parse(m.group(3)!)),
+    words: t.substring(m.end).trim()
+  );
+}
+
 Rect flowRectOf(Block b) => Rect.fromLTWH(
     b.x, b.y, b.w, b.h ?? FlowShape.ofBlock(b).size.height);
 
@@ -843,20 +891,41 @@ String? flowToMermaid(List<Block> blocks) {
   final out = StringBuffer(
       'flowchart ${area.width > area.height * 1.5 ? 'LR' : 'TD'}\n');
   final names = <String, String>{};
-  for (final s in shapes) {
-    final n = names[s.id] = 'n${names.length + 1}';
-    final w = words(s), t = '"${w.isEmpty ? ' ' : w}"';
-    out.writeln('  $n${switch (FlowShape.ofBlock(s)) {
-      FlowShape.start => '([$t])',
-      FlowShape.step || FlowShape.document => '[$t]',
-      FlowShape.decision => '{$t}',
-      FlowShape.io => '[/$t/]',
-      FlowShape.data => '[($t)]',
-      FlowShape.sub => '[[$t]]',
-      FlowShape.jump || FlowShape.ellipse => '(($t))',
-      FlowShape.entity => '[$t]',
-    }}');
+  // What is in a frame is written in it, smallest frame first to claim it.
+  final within = <String, String>{};
+  final frames = [
+    for (final s in shapes) if (FlowShape.ofBlock(s) == FlowShape.frame) s
+  ]..sort((a, b) => (a.w * (a.h ?? 0)).compareTo(b.w * (b.h ?? 0)));
+  for (final f in frames) {
+    for (final b in inFrame(f, shapes)) {
+      within.putIfAbsent(b.id, () => f.id);
+    }
   }
+  void write(String? frame, String gap) {
+    for (final s in shapes) {
+      if (within[s.id] != frame) continue;
+      final n = names[s.id] = 'n${names.length + 1}';
+      final w = words(s), t = '"${w.isEmpty ? ' ' : w}"';
+      if (within.containsValue(s.id)) {
+        out.writeln('${gap}subgraph $n [$t]');
+        write(s.id, '$gap  ');
+        out.writeln('${gap}end');
+        continue;
+      }
+      out.writeln('$gap$n${switch (FlowShape.ofBlock(s)) {
+        FlowShape.start => '([$t])',
+        FlowShape.step || FlowShape.document => '[$t]',
+        FlowShape.decision => '{$t}',
+        FlowShape.io => '[/$t/]',
+        FlowShape.data => '[($t)]',
+        FlowShape.sub => '[[$t]]',
+        FlowShape.jump || FlowShape.ellipse => '(($t))',
+        FlowShape.entity || FlowShape.words || FlowShape.frame => '[$t]',
+      }}');
+    }
+  }
+
+  write(null, '  ');
   var loose = 0;
   for (final c in arrows) {
     String end(FlowEnd e) => names[e.id] ?? 'x${++loose}[" "]';

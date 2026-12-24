@@ -9539,4 +9539,14 @@ class LEs extends L {
   String a11yChart(String kind, String data) {
     return 'Gráfico, $kind: $data';
   }
+
+  @override
+  String get flowWords => 'Texto';
+
+  @override
+  String get flowFrame => 'Marco';
+
+  @override
+  String get diagramNotRead =>
+      'Algo en este texto de Mermaid no se puede leer.';
 }

@@ -16,12 +16,7 @@ const Size kChartSize = Size(400, 280);
 /// Where a table is: a box of its own, or inside the box [block] as [atom].
 typedef TablePlace = ({String block, String? atom});
 
-extension ChartOps on AppState {
-  /// A new chart of [cells] at [at]. With [from] it follows that table, for as
-  /// long as the table is on the page.
-  Block insertChart(ChartKind kind, List<List<String>> cells, Offset at,
-      {TablePlace? from}) {
-    final b = addBlock(Block(
+Block chartBlock(ChartKind kind, List<List<String>> cells, Offset at) => Block(
         type: BlockType.chart,
         x: at.dx,
         y: at.dy,
@@ -30,9 +25,18 @@ extension ChartOps on AppState {
         content: {
           'kind': kind.name,
           'cells': [for (final r in cells) [...r]],
-          if (from != null) 'table': from.block,
-          if (from?.atom != null) 'atom': from!.atom,
-        }));
+        });
+
+extension ChartOps on AppState {
+  /// A new chart of [cells] at [at]. With [from] it follows that table, for as
+  /// long as the table is on the page.
+  Block insertChart(ChartKind kind, List<List<String>> cells, Offset at,
+      {TablePlace? from}) {
+    final b = addBlock(chartBlock(kind, cells, at)
+      ..content.addAll({
+        if (from != null) 'table': from.block,
+        if (from?.atom != null) 'atom': from!.atom,
+      }));
     select(b.id);
     return b;
   }

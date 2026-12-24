@@ -7365,7 +7365,7 @@ class AppState extends ChangeNotifier
   /// composition, a table cell or inline maths inside it, an equation, a
   /// code cell, a card side).
   bool _holdsRemote(Block b) {
-    if (draggingBlock && selectedIds.contains(b.id)) return true;
+    if (draggingBlock && _carried.contains(b.id)) return true;
     if (resizingBlockId == b.id) return true;
     if (editingBlockId != b.id) return false;
     final ed = activeEditor, session = activeSession;
@@ -8741,7 +8741,20 @@ class AppState extends ChangeNotifier
   /// Is [b] carried by the drag in progress? A locked block never is: the
   /// selection moves without it, as it always has.
   bool movesWithDrag(Block b) =>
-      draggingBlock && !b.locked && selectedIds.contains(b.id);
+      draggingBlock && !b.locked && _carried.contains(b.id);
+
+  /// What moves when the selection does: it, and what is in any frame in it.
+  Set<String> _carriedNow() => {
+        ...selectedIds,
+        for (final f in blocks)
+          if (f.type == BlockType.shape &&
+              selectedIds.contains(f.id) &&
+              FlowShape.ofBlock(f) == FlowShape.frame)
+            for (final b in inFrame(f, blocks)) b.id
+      };
+
+  /// [_carriedNow] as it was when the drag in progress began.
+  Set<String> _carried = const {};
 
   /// Where [b] is drawn: its position, plus whatever a drag in progress has
   /// carried it and not yet written.
@@ -8767,8 +8780,8 @@ class AppState extends ChangeNotifier
   bool _commitDrag() {
     final off = dragOffset.value;
     if (off == Offset.zero) return false;
-    for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
-      if (!b.locked) _moveBy(b, off.dx, off.dy);
+    for (final b in blocks.where((b) => _carried.contains(b.id))) {
+      if (!b.locked) moveBy(b, off.dx, off.dy);
     }
     // After the blocks, so the frame that drops the paint-time shift is the
     // frame that has them in their new place.
@@ -8879,6 +8892,7 @@ class AppState extends ChangeNotifier
     // did when every sample was written straight into the blocks.
     if (!v && _commitDrag()) markDirty();
     draggingBlock = v;
+    _carried = v ? _carriedNow() : const {};
     if (!v) _releaseHeldRemote();
     notifyListeners();
   }
@@ -11130,13 +11144,6 @@ class AppState extends ChangeNotifier
     final list = (jsonDecode(raw) as List)
         .map((j) => Block.fromJson((j as Map).cast<String, dynamic>()))
         .toList();
-    // Fresh identities (Data Model §2 rule 3), offset placement. The clone
-    // goes THROUGH toJson/fromJson rather than a hand-picked constructor
-    // call: rebuilding field-by-field silently dropped everything the
-    // hand-picking forgot — rotation, z, frameId, and worst, `rawType` +
-    // `unknownFields`, so pasting a block a NEWER build had written
-    // destroyed its type on the spot (the exact loss Block.rawType exists
-    // to prevent). The format is the copy, the way it is the API.
     // **Where the paste lands.** At [at] when there is one — the pointer — with
     // the group's top-left there, so the move bar sits under the pointer and
     // the paste can be dragged on from where the hand already is. Without one,
@@ -11147,6 +11154,25 @@ class AppState extends ChangeNotifier
     final target = at == null
         ? _pasteDefaultOrigin()
         : Offset(at.dx - pasteGripOffset, at.dy + pasteBarOffset);
+    _putCopies(list, target);
+  }
+
+  /// Put boxes that came from somewhere else on the page, as copies with their
+  /// top-left at [at]. One step of undo.
+  void putCopies(List<Block> list, Offset at) {
+    if (list.isEmpty) return;
+    pushUndo();
+    _putCopies(list, at);
+  }
+
+  void _putCopies(List<Block> list, Offset target) {
+    // Fresh identities (Data Model §2 rule 3), offset placement. The clone
+    // goes THROUGH toJson/fromJson rather than a hand-picked constructor
+    // call: rebuilding field-by-field silently dropped everything the
+    // hand-picking forgot — rotation, z, frameId, and worst, `rawType` +
+    // `unknownFields`, so pasting a block a NEWER build had written
+    // destroyed its type on the spot (the exact loss Block.rawType exists
+    // to prevent). The format is the copy, the way it is the API.
     var minX = double.infinity, minY = double.infinity;
     for (final src in list) {
       if (src.x < minX) minX = src.x;
@@ -13813,7 +13839,7 @@ class AppState extends ChangeNotifier
   /// An arrow moves only by its loose ends. The joined ones follow their
   /// shapes, and writing them would be a change to the arrow that nobody
   /// made: one that could win over somebody else's new label.
-  void _moveBy(Block b, double dx, double dy) {
+  void moveBy(Block b, double dx, double dy) {
     if (b.type == BlockType.connector) {
       if (shiftFlowEnds(b, dx, dy, looseIn: flow)) {
         b.updatedAt = nowMs();
@@ -16354,9 +16380,12 @@ class AppState extends ChangeNotifier
     }
     b
       ..placement = snapToGrid ? 'snapped' : 'free'
-      ..z = (blocks.isEmpty
+      ..z = blocks.isEmpty
           ? 0
-          : blocks.map((e) => e.z).reduce((a, c) => a > c ? a : c) + 1);
+          : b.type == BlockType.shape && FlowShape.ofBlock(b) == FlowShape.frame
+              // Behind what it goes round.
+              ? blocks.map((e) => e.z).reduce(math.min) - 1
+              : blocks.map((e) => e.z).reduce(math.max) + 1;
     clampBlockToPage(b);
     blocks.add(b);
     markDirty(); // which notifies
@@ -16682,8 +16711,9 @@ class AppState extends ChangeNotifier
       dragOffset.value += Offset(dx, dy);
       return;
     }
-    for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
-      if (!b.locked) _moveBy(b, dx, dy);
+    final carried = _carriedNow();
+    for (final b in blocks.where((b) => carried.contains(b.id))) {
+      if (!b.locked) moveBy(b, dx, dy);
     }
     markDirty(); // which notifies
   }

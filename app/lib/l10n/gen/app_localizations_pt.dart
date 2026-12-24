@@ -9529,4 +9529,13 @@ class LPt extends L {
   String a11yChart(String kind, String data) {
     return 'Gráfico, $kind: $data';
   }
+
+  @override
+  String get flowWords => 'Texto';
+
+  @override
+  String get flowFrame => 'Moldura';
+
+  @override
+  String get diagramNotRead => 'Algo neste texto Mermaid não pode ser lido.';
 }

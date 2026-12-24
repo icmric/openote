@@ -2446,5 +2446,8 @@
   "chartGoToTable": "Ir para a tabela",
   "chartUnlink": "Separar da tabela",
   "chartNothing": "Ainda sem números",
-  "a11yChart": "Gráfico, {kind}: {data}"
+  "a11yChart": "Gráfico, {kind}: {data}",
+  "flowWords": "Texto",
+  "flowFrame": "Moldura",
+  "diagramNotRead": "Algo neste texto Mermaid não pode ser lido."
 }
