@@ -9607,4 +9607,28 @@ class LFr extends L {
 
   @override
   String get diagramNotRead => 'Une partie de ce texte Mermaid est illisible.';
+
+  @override
+  String get flowLineThick => 'Épais';
+
+  @override
+  String get flowLineDotted => 'Pointillé';
+
+  @override
+  String get flowHeadsOne => 'Un à un';
+
+  @override
+  String get kmFlowLook => 'Changer sa forme, son trait ou sa couleur';
+
+  @override
+  String get kmFlowGo => 'Aller à la forme ou flèche suivante';
+
+  @override
+  String get kmFlowWords => 'Entrer dans son texte';
+
+  @override
+  String get kmFlowBack => 'Retirer une nouvelle forme vide';
+
+  @override
+  String get kmFlowJoin => 'La relier à une forme existante';
 }

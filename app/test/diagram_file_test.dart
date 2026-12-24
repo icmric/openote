@@ -52,10 +52,11 @@ void main() {
     test('shapes, what is in them and what joins them', () {
       final p = _plan(readDiagram(_bytes(_drawio), 'a.drawio'));
       final by = {for (final s in p.shapes) s.words: s};
-      expect(by.keys, {'Server', '**Start**\nhere', 'Ready?', 'Store', 'Lambda'});
-      expect(by['Server']!.kind, FlowShape.frame);
+      expect(by.keys, {'**Server**', '**Start**\nhere', 'Ready?', 'Store', 'Lambda'});
+      expect(by['**Server**']!.kind, FlowShape.frame);
       expect(by['**Start**\nhere']!.kind, FlowShape.start);
-      expect(by['**Start**\nhere']!.color, '466BA0');
+      final start = by['**Start**\nhere']!;
+      expect((start.color, start.extra!['fill']), ('6C8EBF', 'DAE8FC'));
       expect(by['Ready?']!.kind, FlowShape.decision);
       expect(by['Store']!.kind, FlowShape.data);
       // From its parent's corner, not the page's.
@@ -104,7 +105,7 @@ void main() {
           '</root></mxGraphModel>';
       final p = _plan(readDiagramText(t));
       expect(p.shapes.first.kind, FlowShape.entity);
-      expect(p.shapes.first.words, 'User\nid\nname');
+      expect(p.shapes.first.words, '**User**\nid\nname');
       expect((p.arrows.single.from, p.arrows.single.to), (0, 1));
       expect(p.arrows.single.heads, 'many');
     });
@@ -162,7 +163,9 @@ void main() {
         box('a', 10, 100, 80, 0, 'arrow',
             {'points': [[0, 0], [80, 0]], 'endArrowhead': 'arrow'}),
       ])));
-      expect(p.lines, hasLength(2));
+      // A line is an outline that does not come round.
+      expect(p.shapes.single.extra!['path'], isNotNull);
+      expect(p.lines, hasLength(1));
       expect(p.arrows.single.start, const Offset(10, 100));
       expect(p.arrows.single.end, const Offset(90, 100));
       expect(p.placed, isTrue);
@@ -211,8 +214,8 @@ flowchart LR
         (7, 8, '', null, false),
       ]);
       expect(p.layout, DiagramLayout.right);
-      expect(p.shapes.first.color, '00AA00');
-      expect(p.shapes.last.color, 'CC0000');
+      expect(p.shapes.first.extra!['fill'], '00AA00');
+      expect(p.shapes.last.extra!['fill'], 'CC0000');
     });
 
     test('subgraphs are frames, one in another', () {
@@ -240,7 +243,7 @@ flowchart LR
 
       final db = plan('erDiagram\n USER ||--o{ POST : writes\n'
           ' USER {\n int id PK "the key"\n string name\n }');
-      expect(db.shapes.first.words, 'USER\nid int PK (the key)\nname string');
+      expect(db.shapes.first.words, 'USER\nint id PK (the key)\nstring name');
       expect(db.arrows.single.heads, 'many');
 
       final classes = plan('classDiagram\n Animal <|-- Duck\n Animal : +int age\n'
@@ -248,7 +251,9 @@ flowchart LR
       expect(classes.shapes.first.words, 'Animal\n+int age');
       expect(classes.shapes[1].words, 'Duck «bird»\n+quack()');
       // The arrow is at what it is a kind of.
-      expect((classes.arrows.first.from, classes.arrows.first.to), (1, 0));
+      final kind = classes.arrows.first;
+      expect((kind.from, kind.to), (0, 1));
+      expect(kind.extra!['tips'], ['hollow', 'none']);
       expect(classes.arrows.last.words, '1 : many\nlays');
     });
 
@@ -493,7 +498,7 @@ flowchart LR
           const Offset(100, 100));
       Block named(String s) =>
           app.blocks.singleWhere((b) => b.content['text'] == s);
-      named('b').x += 30;
+      named('b').x += 15;
       app.tidyDiagram([named('a')]);
       final has = {for (final b in inFrame(named('Team'), app.blocks)) b.content['text']};
       expect(has, {'a', 'b'});

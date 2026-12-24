@@ -290,6 +290,10 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
         FlowMenuEntry(flowChoices(context, app, app.flowSelection)),
         const PopupMenuDivider(),
       ],
+      if (b.type == BlockType.chart) ...[
+        FlowMenuEntry([chartChoices(context, app, b).last]),
+        const PopupMenuDivider(),
+      ],
       // **No "Edit".** The owner: *"Please remove the edit button in the
       // right click menu as thats accesable by left clicking the boxes."*
       // Quite so — a left click has opened a box for editing since the

@@ -48,6 +48,15 @@ const List<String> kChartColours = [
   'ink', 'fern', 'orchid', 'brass', 'rose', 'lime', 'sky', 'coral', //
 ];
 
+/// The colours of a chart that starts with [first], in the same order: the
+/// list is a ring, so what is next to what stays the same.
+List<String> chartColours(Object? first) {
+  final i = first is String ? kChartColours.indexOf(first) : -1;
+  return i <= 0
+      ? kChartColours
+      : [...kChartColours.skip(i), ...kChartColours.take(i)];
+}
+
 typedef Series = ({String name, List<double?> values});
 
 /// The numbers in a table, and the words beside them.

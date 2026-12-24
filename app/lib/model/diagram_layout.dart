@@ -41,39 +41,45 @@ const double _kBeside = 36, _kLayer = 56;
 ///
 /// [sizes] is in reading order, which decides what the joins leave open. A
 /// join to something that is not there is passed over. The result starts at
-/// the origin.
+/// the origin. [labels] is how big the words on a join are, which it is given
+/// room for.
 Map<String, Offset> layOutDiagram(Map<String, Size> sizes,
-    List<(String, String)> edges, DiagramLayout how) {
+    List<(String, String)> edges, DiagramLayout how,
+    {Map<(String, String), Size> labels = const {}}) {
   if (sizes.isEmpty) return const {};
   final joins = [
     for (final (a, b) in {...edges})
       if (a != b && sizes.containsKey(a) && sizes.containsKey(b)) (a, b)
   ];
   final out = <String, Offset>{};
-  var x = 0.0;
+  var past = 0.0;
+  // What is joined to nothing goes beside, across the way the rest runs.
+  final stack = how == DiagramLayout.right || how == DiagramLayout.left;
   for (final part in _parts(sizes.keys, joins)) {
     final mine = {for (final id in part) id: sizes[id]!};
     final own = [for (final j in joins) if (mine.containsKey(j.$1)) j];
     final at = switch (how) {
-      DiagramLayout.down => _layers(mine, own, down: true),
-      DiagramLayout.right => _layers(mine, own, down: false),
+      DiagramLayout.down => _layers(mine, own, labels, down: true),
+      DiagramLayout.right => _layers(mine, own, labels, down: false),
       DiagramLayout.up => {
-          for (final e in _layers(mine, own, down: true).entries)
+          for (final e in _layers(mine, own, labels, down: true).entries)
             e.key: Offset(e.value.dx, -e.value.dy)
         },
       DiagramLayout.left => {
-          for (final e in _layers(mine, own, down: false).entries)
+          for (final e in _layers(mine, own, labels, down: false).entries)
             e.key: Offset(-e.value.dx, e.value.dy)
         },
       DiagramLayout.mind => _mind(mine, own),
       DiagramLayout.ring => _ring(mine, own),
     };
     final box = _bounds(mine, at);
-    final by = Offset(x - box.left, -box.top);
+    final by = stack
+        ? Offset(-box.left, past - box.top)
+        : Offset(past - box.left, -box.top);
     for (final e in at.entries) {
       out[e.key] = e.value + by;
     }
-    x += box.width + _kLayer;
+    past += stack ? box.height + _kBeside : box.width + _kLayer;
   }
   return out;
 }
@@ -86,9 +92,12 @@ const kFrameRoom = EdgeInsets.fromLTRB(20, 44, 20, 20);
 /// the others as one thing, so nothing ends up in a frame it is not in. A
 /// frame comes out as big as it has to be, and [sizes] is the least it is.
 ///
-/// The first to start is at the origin.
+/// The first to start is at the origin. [ways] is for the frames whose insides
+/// go another way than [how].
 Map<String, Rect> layOutFramed(Map<String, Size> sizes,
-    List<(String, String)> edges, DiagramLayout how, Map<String, String> within) {
+    List<(String, String)> edges, DiagramLayout how, Map<String, String> within,
+    {Map<(String, String), Size> labels = const {},
+    Map<String, DiagramLayout> ways = const {}}) {
   final out = <String, Rect>{};
   final under = <String?, List<String>>{};
   for (final id in sizes.keys) {
@@ -109,12 +118,19 @@ Map<String, Rect> layOutFramed(Map<String, Size> sizes,
       for (final id in under[frame] ?? const <String>[])
         id: under.containsKey(id) ? level(id) : sizes[id]!
     };
-    final at = layOutDiagram(mine, [
-      for (final (a, b) in edges)
-        if ((standIn(a, frame), standIn(b, frame)) case (final a?, final b?)
-            when a != b)
-          (a, b)
-    ], how);
+    final joins = <(String, String)>[];
+    final said = <(String, String), Size>{};
+    for (final e in edges) {
+      final a = standIn(e.$1, frame), b = standIn(e.$2, frame);
+      if (a == null || b == null || a == b) continue;
+      joins.add((a, b));
+      if (labels[e] case final s?) {
+        final was = said[(a, b)] ?? Size.zero;
+        said[(a, b)] =
+            Size(math.max(was.width, s.width), math.max(was.height, s.height));
+      }
+    }
+    final at = layOutDiagram(mine, joins, ways[frame] ?? how, labels: said);
     final box = _bounds(mine, at);
     final by = frame == null
         ? Offset.zero
@@ -228,6 +244,7 @@ List<(String, String)> _withoutLoops(
 /// Layers, each shape one further than the furthest that leads to it.
 Map<String, Offset> _layers(
     Map<String, Size> sizes, List<(String, String)> given,
+    Map<(String, String), Size> labels,
     {required bool down}) {
   final joins = _withoutLoops(sizes.keys, given);
   final into = <String, List<String>>{for (final id in sizes.keys) id: []};
@@ -316,9 +333,26 @@ Map<String, Offset> _layers(
   // Along each layer: as near as it can be to the middle of its neighbours,
   // never closer than the gap. Ends on the way up, which puts a parent over
   // the middle of its children.
+  final words = {
+    for (final (a, b) in joins)
+      if (labels[(a, b)] ?? labels[(b, a)] case final s?) (a, b): s
+  };
+  final wide = <String, double>{};
+  // Arrows out of one shape are told apart at their far ends, so that is
+  // where the words on them need the room.
+  if (down) {
+    for (final MapEntry(key: (a, b), value: s) in words.entries) {
+      final to = outOf[a]!.length > 1 ? b : into[b]!.length > 1 ? a : null;
+      if (to != null) wide[to] = math.max(wide[to] ?? 0, s.width - _kBeside / 2);
+    }
+  }
   double long(String id) {
     final s = sizes[id];
-    return s == null ? 0 : (down ? s.width : s.height);
+    return s == null
+        ? 0
+        : down
+            ? math.max(s.width, wide[id] ?? 0)
+            : s.height;
   }
 
   double deep(String id) {
@@ -353,8 +387,15 @@ Map<String, Offset> _layers(
   }
 
   final out = <String, Offset>{};
+  final gaps = List.filled(best.length, _kLayer);
+  for (final MapEntry(key: (a, b), value: s) in words.entries) {
+    final l = layer[a]!;
+    // One over several layers has all of them for its words.
+    if (layer[b]! != l + 1) continue;
+    gaps[l] = math.max(gaps[l], down ? s.height * 1.5 + 34 : s.width + 44);
+  }
   var y = 0.0;
-  for (final r in best) {
+  for (final (i, r) in best.indexed) {
     final tall = r.map(deep).fold(0.0, math.max);
     for (final id in r) {
       if (!sizes.containsKey(id)) continue;
@@ -362,7 +403,7 @@ Map<String, Offset> _layers(
           ? Offset(x[id]!, y + tall / 2)
           : Offset(y + tall / 2, x[id]!);
     }
-    y += tall + _kLayer;
+    y += tall + gaps[i];
   }
   return out;
 }
@@ -482,7 +523,7 @@ Map<String, Offset> _mind(
       for (final b in side) (middle, b),
       for (final id in ids.skip(1))
         for (final k in under[id] ?? const <String>[]) (id, k)
-    ], down: false);
+    ], const {}, down: false);
     final m = at[middle]!;
     for (final id in ids.skip(1)) {
       final d = at[id]! - m;

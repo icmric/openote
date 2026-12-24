@@ -14051,7 +14051,7 @@ abstract class L {
   /// **'nothing'**
   String get a11yFlowNothing;
 
-  /// Keyboard shortcuts list: Alt with an arrow key adds a flowchart shape on that side of the chosen one.
+  /// Keyboard shortcuts list: an arrow key adds a shape to a diagram on that side of the chosen one.
   ///
   /// In en, this message translates to:
   /// **'Add the next shape that way'**
@@ -14831,6 +14831,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Something in this Mermaid text cannot be read.'**
   String get diagramNotRead;
+
+  /// A choice of line for an arrow: a thick one.
+  ///
+  /// In en, this message translates to:
+  /// **'Thick'**
+  String get flowLineThick;
+
+  /// A choice of line for an arrow: dots.
+  ///
+  /// In en, this message translates to:
+  /// **'Dotted'**
+  String get flowLineDotted;
+
+  /// How an arrow ends: one thing on this side goes with one on the other, as in a database.
+  ///
+  /// In en, this message translates to:
+  /// **'One to one'**
+  String get flowHeadsOne;
+
+  /// Keyboard shortcuts list: Shift with an arrow key. Left and right change the shape (or an arrow's line, or a chart's kind), up and down the colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Change its shape, line or colour'**
+  String get kmFlowLook;
+
+  /// Keyboard shortcuts list: Alt with an arrow key goes from one shape or arrow of a diagram to the next.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the next shape or arrow'**
+  String get kmFlowGo;
+
+  /// Keyboard shortcuts list: Enter puts the cursor in the words of the chosen shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Go into its words'**
+  String get kmFlowWords;
+
+  /// Keyboard shortcuts list: Backspace in a new shape with nothing written in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Take away a new shape that is empty'**
+  String get kmFlowBack;
+
+  /// Keyboard shortcuts list: Ctrl+J, then the arrow keys pick a shape already there and Enter joins the two.
+  ///
+  /// In en, this message translates to:
+  /// **'Join it to a shape already there'**
+  String get kmFlowJoin;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

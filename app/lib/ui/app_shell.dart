@@ -20,6 +20,7 @@ import '../model/tags.dart';
 import '../core/onote_ffi.dart';
 import '../editor/key_chords.dart';
 import '../state/app_state.dart';
+import '../state/chart_ops.dart';
 import '../state/flowchart_ops.dart';
 import '../store/workspace_fs.dart';
 import '../theme/onote_theme.dart';
@@ -47,6 +48,8 @@ import 'study_panel.dart';
 import 'notebook_manager.dart';
 import 'sync_dot.dart';
 import '../theme/tokens.dart';
+import 'look_strips.dart';
+import 'flow_choices.dart';
 import 'toast.dart';
 import 'click_cursor.dart';
 import 'two_versions_dialog.dart';
@@ -480,6 +483,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   bool _onKey(KeyEvent e) {
+    _held = e is KeyRepeatEvent;
     if (e is! KeyDownEvent) return false;
     final k = e.logicalKey;
     final editable = _editableFocused();
@@ -514,6 +518,10 @@ class _AppShellState extends State<AppShell> {
       // and the HOST decides where the caret lands. Without this gate one
       // Escape both closed the equation AND deselected the block.
       if (_mathFieldFocused()) return false;
+      if (app.flowJoin.value != null) {
+        app.flowJoin.value = null;
+        return true;
+      }
       // Something inside the card's side has the keyboard (a code block):
       // Escape leaves THAT, back to the side, and nothing more.
       if (app.writingInCard &&
@@ -944,15 +952,32 @@ class _AppShellState extends State<AppShell> {
             control: true, shift: true): _NudgeIntent(0, -1, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowDown,
             control: true, shift: true): _NudgeIntent(0, 1, fine: true),
-        // The next shape of a flowchart, that way out of the chosen one.
+        // Drawing a diagram: the arrow keys alone add to it (_SpatialIntent),
+        // Alt goes round it, and Shift changes how what is chosen looks.
         SingleActivator(LogicalKeyboardKey.arrowUp, alt: true):
-            _FlowIntent(FlowSide.top),
+            _GoIntent(FlowSide.top),
+        SingleActivator(LogicalKeyboardKey.arrowUp, shift: true):
+            _LookIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowRight, alt: true):
-            _FlowIntent(FlowSide.right),
+            _GoIntent(FlowSide.right),
+        SingleActivator(LogicalKeyboardKey.arrowRight, shift: true):
+            _LookIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowDown, alt: true):
-            _FlowIntent(FlowSide.bottom),
+            _GoIntent(FlowSide.bottom),
+        SingleActivator(LogicalKeyboardKey.arrowDown, shift: true):
+            _LookIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true):
-            _FlowIntent(FlowSide.left),
+            _GoIntent(FlowSide.left),
+        SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true):
+            _LookIntent(FlowSide.left),
+        SingleActivator(LogicalKeyboardKey.backspace, includeRepeats: false):
+            _TakeBackIntent(),
+        SingleActivator(LogicalKeyboardKey.delete, includeRepeats: false):
+            _TakeBackIntent(),
+        SingleActivator(LogicalKeyboardKey.keyJ,
+            control: true, includeRepeats: false): _JoinIntent(),
+        SingleActivator(LogicalKeyboardKey.keyJ,
+            meta: true, includeRepeats: false): _JoinIntent(),
         // The same with Cmd, which is what Ctrl means on a Mac everywhere else
         // in the app, and what the shortcut list shows there. Control+arrows
         // are taken by macOS for switching desktops.
@@ -985,11 +1010,23 @@ class _AppShellState extends State<AppShell> {
         actions: {
           _TraverseIntent: _CanvasAction<_TraverseIntent>(
               _canvasFocus, (i) => _traverse(i.dir)),
-          _SpatialIntent: _CanvasAction<_SpatialIntent>(
-              _canvasFocus, (i) => _spatial(i.dx, i.dy)),
+          _SpatialIntent: _DrawAction<_SpatialIntent>(
+              () => _drawing || _canvasFocus.hasPrimaryFocus,
+              (i) => _arrow(i.dx, i.dy)),
           _EditIntent:
               _CanvasAction<_EditIntent>(_canvasFocus, (_) => _editSelected()),
-          _FlowIntent: _FlowAction(this),
+          _GoIntent: _DrawAction<_GoIntent>(_canGo, (i) => _go(i.way)),
+          _LookIntent: _DrawAction<_LookIntent>(
+              () => _drawing && _looks() != null, (i) => _look(i.way)),
+          _TakeBackIntent: _DrawAction<_TakeBackIntent>(_canTakeBack, (_) {
+            app.takeBackFlow(_flowOne!);
+            _canvasFocus.requestFocus();
+          }),
+          _JoinIntent: _DrawAction<_JoinIntent>(
+              () => _flowShape != null && _canGo(),
+              (_) {
+            if (app.startFlowJoin(_flowShape!)) _canvasFocus.requestFocus();
+          }),
           _NudgeIntent: _CanvasAction<_NudgeIntent>(
               _canvasFocus,
               (i) => _nudge(i.dx.toDouble(), i.dy.toDouble(), fine: i.fine)),
@@ -1000,8 +1037,14 @@ class _AppShellState extends State<AppShell> {
         // the same gesture wins afterwards — its request is post-frame.
         child: Listener(
           behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) {
-            if (app.editingBlockId == null) _canvasFocus.requestFocus();
+          onPointerDown: (e) {
+            app.flowJoin.value = null;
+            if (app.editingBlockId == null) {
+              _canvasFocus.requestFocus();
+            } else if (_inWords(e.localPosition)) {
+              // Pressed in the words: gone into them.
+              app.flowThroughId = null;
+            }
           },
           child: Focus(
             focusNode: _canvasFocus,
@@ -1290,10 +1333,144 @@ class _AppShellState extends State<AppShell> {
 
   bool _editSelected() {
     if (_routeOnTop) return false;
+    if (app.flowJoin.value != null) {
+      app.finishFlowJoin();
+      return true;
+    }
     final id = app.selectedBlockId;
     if (id == null || app.editingBlockId != null) return false;
+    // A chart that follows a table has its numbers there.
+    if (app.blockById(id) case final b? when app.tableOf(b) != null) {
+      app.goToTable(b);
+      return true;
+    }
     app.select(id, edit: true);
     return true;
+  }
+
+  // ── Drawing a diagram by keyboard (style guide §8.1) ───────────────────
+
+  /// Whether the key now being pressed is one held down.
+  bool _held = false;
+
+  /// Whether the arrow keys are the diagram's: something is chosen and not
+  /// being written in, or is being written in by typing over it. Not while
+  /// letters are being put together, when they pick from a list of words.
+  bool get _drawing {
+    if (_routeOnTop) return false;
+    if (app.editingBlockId == null) return _canvasFocus.hasPrimaryFocus;
+    if (app.flowThroughId != app.editingBlockId) return false;
+    final c = app.activeEditor?.controller.value.composing;
+    return c == null || !c.isValid || c.isCollapsed;
+  }
+
+  /// The one shape or arrow chosen.
+  Block? get _flowOne {
+    if (_routeOnTop || app.selectedIds.length != 1) return null;
+    final b = app.blockById(app.selectedIds.single);
+    return b != null && b.type.isFlow && !b.locked ? b : null;
+  }
+
+  /// An arrow key alone. A held one never draws: it would fill the page.
+  void _arrow(int dx, int dy) {
+    final way = _sideOf(dx, dy);
+    if (app.flowJoin.value != null) return app.aimFlowJoin(way);
+    final b = _flowShape;
+    if (b == null) {
+      _spatial(dx, dy);
+    } else if (!_held) {
+      _show(app.flowNext(b, way));
+    }
+  }
+
+  static FlowSide _sideOf(int dx, int dy) => dx < 0
+      ? FlowSide.left
+      : dx > 0
+          ? FlowSide.right
+          : dy < 0
+              ? FlowSide.top
+              : FlowSide.bottom;
+
+  /// From the words too, except on a Mac: Option with an arrow key walks the
+  /// words there.
+  bool _canGo() =>
+      _drawing ||
+      _flowOne != null &&
+          app.editingBlockId == _flowOne!.id &&
+          defaultTargetPlatform != TargetPlatform.macOS;
+
+  void _go(FlowSide way) {
+    if (app.flowJoin.value != null) return;
+    final from = _flowOne;
+    if (from == null) {
+      _spatial(way.out.dx.round(), way.out.dy.round());
+      return;
+    }
+    final to = app.flowStop(from, way);
+    // With nothing that way it stays, out of the words.
+    app.select((to ?? from).id);
+    _canvasFocus.requestFocus();
+    _show(to);
+  }
+
+  /// Bring [b] into view, with room round it for its handles.
+  void _show(Block? b) {
+    if (b == null) return;
+    final r = b.type == BlockType.connector
+        ? app.flow.pathOf(b).bounds
+        : app.blockRect(b);
+    app.canvas.glideToShow(r.inflate(kFlowGap));
+  }
+
+  /// What Shift with the arrow keys can change now.
+  ({FlowChoices across, FlowChoices down})? _looks({bool undo = true}) {
+    if (app.flowJoin.value != null) return null;
+    final chosen = [
+      for (final b in app.blocks)
+        if (app.selectedIds.contains(b.id)) b
+    ];
+    if (chosen.any((b) => b.locked)) return null;
+    return lookChoices(context, app, chosen, undo: undo);
+  }
+
+  void _look(FlowSide way) {
+    final on = lookKey(app.selectedIds);
+    var was = app.lookKeys.value;
+    if (was?.on != on) was = null;
+    // While the strips are out it is one change, and one step of undo.
+    final looks = _looks(undo: was == null);
+    if (looks == null) return;
+    final by = way == FlowSide.right || way == FlowSide.bottom ? 1 : -1;
+    final across = way.out.dx != 0;
+    final list = (across ? looks.across : looks.down).items;
+    final now = list.indexWhere((c) => c.on);
+    list[now < 0 ? (by > 0 ? 0 : list.length - 1) : (now + by) % list.length]
+        .pick();
+    app.lookKeys.value = (
+      on: on,
+      across: (was?.across ?? 0) + (across ? by : 0),
+      down: (was?.down ?? 0) + (across ? 0 : by),
+    );
+  }
+
+  /// Backspace and Delete in a shape nothing has been written in.
+  bool _canTakeBack() {
+    final b = _flowShape;
+    return b != null &&
+        app.flowThroughId == b.id &&
+        _drawing &&
+        app.canTakeBackFlow(b);
+  }
+
+  /// Whether [at], in the canvas, is in the words being written.
+  bool _inWords(Offset at) {
+    final b = app.blockById(app.flowThroughId ?? '');
+    if (b == null) return false;
+    return (b.type == BlockType.connector
+            ? Rect.fromCenter(
+                center: app.flow.pathOf(b).middle, width: 120, height: 40)
+            : app.blockRect(b))
+        .contains(app.canvas.screenToPage(at));
   }
 
   /// Nearest block in the pressed direction, centre to centre, with drift
@@ -1389,8 +1566,9 @@ class _AppShellState extends State<AppShell> {
         (!b.type.holdsText && b.type != BlockType.code)) {
       return KeyEventResult.ignored;
     }
-    app.select(b.id, edit: true); // no caret token → the editor opens at
-    _typeThrough(b.id, ch, tries: 8); // the end, which is the intent here
+    // No caret token → the editor opens at the end, which is the intent here.
+    b.type.isFlow ? app.writeOver(b) : app.select(b.id, edit: true);
+    _typeThrough(b.id, ch, tries: 8);
     return KeyEventResult.handled;
   }
 
@@ -2811,35 +2989,36 @@ class _EditIntent extends Intent {
   const _EditIntent();
 }
 
-class _FlowIntent extends Intent {
-  const _FlowIntent(this.side);
-  final FlowSide side;
+class _GoIntent extends Intent {
+  const _GoIntent(this.way);
+  final FlowSide way;
 }
 
-/// Adds a flowchart's next shape, from the page or from inside the shape being
-/// typed in, which is where somebody drawing by keyboard always is. On a Mac
-/// Option+arrow walks the words of what is being typed, so there it waits
-/// until the typing is done.
-class _FlowAction extends ContextAction<_FlowIntent> {
-  _FlowAction(this.shell);
-  final _AppShellState shell;
+class _LookIntent extends Intent {
+  const _LookIntent(this.way);
+  final FlowSide way;
+}
+
+class _TakeBackIntent extends Intent {
+  const _TakeBackIntent();
+}
+
+class _JoinIntent extends Intent {
+  const _JoinIntent();
+}
+
+/// An action there only while [on] says so, which can be from inside the words
+/// of a shape. Otherwise the key goes on to whatever is being written in.
+class _DrawAction<T extends Intent> extends CallbackAction<T> {
+  _DrawAction(this.on, void Function(T) run)
+      : super(onInvoke: (i) {
+          run(i);
+          return null;
+        });
+  final bool Function() on;
 
   @override
-  bool isEnabled(_FlowIntent intent, [BuildContext? context]) {
-    final b = shell._flowShape;
-    if (b == null) return false;
-    if (shell.app.editingBlockId != b.id) {
-      return shell._canvasFocus.hasPrimaryFocus;
-    }
-    return defaultTargetPlatform != TargetPlatform.macOS;
-  }
-
-  @override
-  Object? invoke(_FlowIntent intent, [BuildContext? context]) {
-    final b = shell._flowShape;
-    if (b != null) shell.app.addFlowShape(b, intent.side);
-    return null;
-  }
+  bool isEnabled(T intent) => on();
 }
 
 class _NudgeIntent extends Intent {

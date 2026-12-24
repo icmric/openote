@@ -2324,7 +2324,7 @@
   "a11yFlowShape": "{shape}：{text}",
   "a11yFlowArrow": "从 {from} 到 {to} 的箭头",
   "a11yFlowNothing": "空",
-  "kmFlowNext": "朝该方向添加下一个形状",
+  "kmFlowNext": "在该方向添加下一个形状",
   "flowYes": "是",
   "flowNo": "否",
   "serverFinishTitle": "完成服务器设置",
@@ -2453,5 +2453,13 @@
   "a11yChart": "{kind}：{data}",
   "flowWords": "文字",
   "flowFrame": "框架",
-  "diagramNotRead": "此 Mermaid 文本中有无法读取的内容。"
+  "diagramNotRead": "此 Mermaid 文本中有无法读取的内容。",
+  "flowLineThick": "粗线",
+  "flowLineDotted": "点线",
+  "flowHeadsOne": "一对一",
+  "kmFlowLook": "更改形状、线条或颜色",
+  "kmFlowGo": "转到下一个形状或箭头",
+  "kmFlowWords": "进入文字",
+  "kmFlowBack": "移除空的新形状",
+  "kmFlowJoin": "与已有形状连接"
 }

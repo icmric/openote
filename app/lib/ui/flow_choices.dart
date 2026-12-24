@@ -12,13 +12,18 @@ import 'package:flutter/material.dart';
 
 import '../canvas/flow_view.dart';
 import '../l10n/l10n.dart';
+import '../model/chart.dart';
+import '../model/flow_look.dart';
 import '../model/flowchart.dart';
+import '../model/inline_atom.dart' show TableData;
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../state/chart_ops.dart';
 import '../state/flowchart_ops.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'color_picker.dart';
+import 'diagram_picker.dart' show DiagramPicture, diagramNames;
 import 'line_icons.dart';
 import 'notebook_details.dart' show colourName;
 
@@ -46,9 +51,11 @@ class FlowChoices {
 }
 
 /// What can be chosen for [blocks], all shapes and arrows. [context] outlives
-/// whatever shows the choices, because the colour picker opens over it.
+/// whatever shows the choices, because the colour picker opens over it. Without
+/// [undo] a pick joins the step of undo before it.
 List<FlowChoices> flowChoices(
-    BuildContext context, AppState app, List<Block> blocks) {
+    BuildContext context, AppState app, List<Block> blocks,
+    {bool undo = true}) {
   final l = L.of(context);
   final shapes = [for (final b in blocks) if (b.type == BlockType.shape) b];
   final arrows = [for (final b in blocks) if (b.type == BlockType.connector) b];
@@ -67,7 +74,7 @@ List<FlowChoices> flowChoices(
       FlowChoices(id, label, [
         for (final (value, wire, name, glyph) in all)
           FlowChoice(name, LineIcon(glyph),
-              () => app.setFlowStyle(live(arrows), id, wire),
+              () => app.setFlowStyle(live(arrows), id, wire, undo: undo),
               on: shared(arrows, read) == value),
       ]);
 
@@ -78,7 +85,7 @@ List<FlowChoices> flowChoices(
       FlowChoices('shape', l.flowShape, columns: 6, [
         for (final k in FlowShape.values)
           FlowChoice(flowShapeName(l, k), FlowShapeIcon(k),
-              () => app.setFlowShape(live(shapes), k),
+              () => app.setFlowShape(live(shapes), k, undo: undo),
               on: shared(shapes, FlowShape.ofBlock) == k),
       ])
     else ...[
@@ -94,20 +101,22 @@ List<FlowChoices> flowChoices(
         (FlowHeads.none, 'none', l.flowHeadsNone, LineGlyph.lineSolid),
         (FlowHeads.many, 'many', l.flowHeadsMany, LineGlyph.headMany),
       ]),
-      arrow('dash', l.flowLine, (b) => b.content['dash'] == true, [
-        (false, null, l.flowLineSolid, LineGlyph.lineSolid),
-        (true, true, l.flowLineDashed, LineGlyph.lineDashed),
+      FlowChoices('line', l.flowLine, [
+        for (final v in FlowLine.values)
+          FlowChoice(flowLineName(l, v), FlowLineIcon(v),
+              () => app.setFlowLook(live(arrows), v.content, undo: undo),
+              on: shared(arrows, (b) => FlowLine.of(ArrowLook.of(b))) == v),
       ]),
     ],
     FlowChoices('color', l.navColour, columns: 5, [
       FlowChoice(l.flowColourNone, const _Swatch(null),
-          () => app.setFlowStyle(live(blocks), 'color', null),
+          () => app.setFlowStyle(live(blocks), 'color', null, undo: undo),
           on: colour == null),
       for (final h in sectionPalette)
         FlowChoice(
             colourName(l, h.token),
             _Swatch(sectionColorIn(context, h.token)),
-            () => app.setFlowStyle(live(blocks), 'color', h.token),
+            () => app.setFlowStyle(live(blocks), 'color', h.token, undo: undo),
             on: colour == h.token),
       FlowChoice(
           l.colourMore,
@@ -123,6 +132,125 @@ List<FlowChoices> flowChoices(
       }, on: own),
     ]),
   ];
+}
+
+/// What Shift with the arrow keys goes through for [blocks]: left and right,
+/// then up and down. Null when there is nothing of the kind to change.
+({FlowChoices across, FlowChoices down})? lookChoices(
+    BuildContext context, AppState app, List<Block> blocks,
+    {bool undo = true}) {
+  if (blocks.isEmpty) return null;
+  final l = L.of(context);
+  if (blocks.length == 1 && blocks.single.type == BlockType.chart) {
+    final all = chartChoices(context, app, blocks.single, undo: undo);
+    return (across: all.first, down: all.last);
+  }
+  if (!blocks.every((b) => b.type.isFlow)) return null;
+  final all = flowChoices(context, app, blocks, undo: undo);
+  final colours = all.last;
+  // Without the last, which opens a window.
+  final down = FlowChoices(colours.id, colours.label,
+      colours.items.sublist(0, colours.items.length - 1));
+  if (all.first.id == 'shape') return (across: all.first, down: down);
+  final styles = {for (final b in blocks) ArrowStyle.of(ArrowLook.of(b))};
+  bool table(String? id) {
+    final b = app.blockById(id ?? '');
+    return b != null && FlowShape.ofBlock(b) == FlowShape.entity;
+  }
+
+  final data = blocks.any((c) => table(flowFrom(c).id) || table(flowTo(c).id));
+  return (
+    across: FlowChoices('style', l.flowLine, [
+      for (final s in ArrowStyle.values)
+        if (data || !s.forData)
+          FlowChoice(
+              switch (s) {
+                ArrowStyle.plain => l.flowHeadsNone,
+                ArrowStyle.both => l.flowHeadsBoth,
+                ArrowStyle.one => l.flowHeadsOne,
+                ArrowStyle.many => l.flowHeadsMany,
+                _ => flowLineName(l, s.line),
+              },
+              FlowLineIcon(s.line, ends: s.ends),
+              () => app.setFlowLook([
+                    for (final b in blocks)
+                      if (app.blockById(b.id) case final now?) now
+                  ], s.content, undo: undo),
+              on: styles.length == 1 && styles.single == s),
+    ]),
+    down: down
+  );
+}
+
+/// What can be chosen for a chart: the kinds its numbers can be drawn as, and
+/// the colour they start with.
+List<FlowChoices> chartChoices(BuildContext context, AppState app, Block chart,
+    {bool undo = true}) {
+  final l = L.of(context);
+  final fits = chartsFor(TableData.from(chart.content).cells);
+  final kind = ChartKind.of(chart.content['kind']);
+  void change(void Function(Block) by) {
+    if (app.blockById(chart.id) case final now?) by(now);
+  }
+
+  return [
+    FlowChoices('kind', l.chartKind, [
+      for (final k in fits.isEmpty ? ChartKind.values : fits)
+        FlowChoice(
+            diagramNames(l, k).$1,
+            FittedBox(child: DiagramPicture(k)),
+            () => change((b) => app.setChartKind(b, k, undo: undo)),
+            on: k == kind),
+    ]),
+    FlowChoices('color', l.navColour, columns: 4, [
+      for (final t in kChartColours)
+        FlowChoice(colourName(l, t), _Swatch(sectionColorIn(context, t)),
+            () => change((b) => app.setChartColour(b, t, undo: undo)),
+            on: chartColours(chart.content['color']).first == t),
+    ]),
+  ];
+}
+
+String flowLineName(L l, FlowLine v) => switch (v) {
+      FlowLine.solid => l.flowLineSolid,
+      FlowLine.thick => l.flowLineThick,
+      FlowLine.dashed => l.flowLineDashed,
+      FlowLine.dotted => l.flowLineDotted,
+    };
+
+/// A short piece of a line as it is drawn, with [ends] an arrow of it.
+class FlowLineIcon extends StatelessWidget {
+  const FlowLineIcon(this.line, {super.key, this.ends});
+  final FlowLine line;
+  final FlowTips? ends;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = ArrowLook.of(
+        Block(type: BlockType.connector, x: 0, y: 0, content: {...line.content}));
+    final size = Size(ends == null ? 22 : 30, 20), y = size.height / 2;
+    return CustomPaint(
+      size: size,
+      painter: FlowArrowPainter([
+        (
+          path: flowRoute(FlowSpot.at(Offset(1, y)),
+              FlowSpot.at(Offset(size.width - 1, y)), FlowRoute.straight),
+          tips: ends == null
+              ? const FlowTips(FlowTip.none, FlowTip.none)
+              : FlowTips(ends!.start, ends!.end, 7),
+          dash: look.dash == null
+              ? null
+              : line == FlowLine.dotted
+                  ? (.6, 4)
+                  : (4, 4),
+          color: IconTheme.of(context).color ?? context.surfaces.textPrimary,
+          under: context.surfaces.raised,
+          width: line == FlowLine.thick ? 3.4 : 1.8,
+          radius: null,
+        )
+      ]),
+    );
+  }
 }
 
 class _Swatch extends StatelessWidget {

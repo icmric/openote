@@ -421,6 +421,10 @@ enum NotWatchingReason {
   unwatchable,
 }
 
+/// How many steps Shift with the arrow keys has gone, across and down, through
+/// the looks of the things [on].
+typedef LookKeys = ({String on, int across, int down});
+
 /// App-wide state. Deliberately simple (ChangeNotifier) for the MVP; the
 /// domain layer beneath it is what carries forward.
 class AppState extends ChangeNotifier
@@ -7581,6 +7585,19 @@ class AppState extends ChangeNotifier
   /// notifies, so the very first build already sees it; cleared on the
   /// first edit, or when editing ends.
   String? pendingEmptyBlockId;
+
+  /// The shape or arrow being written in by typing over it: the arrow keys
+  /// still draw the diagram and do not move the caret, as in a spreadsheet's
+  /// cell. Enter, or a click in the words, goes into them and ends it.
+  String? flowThroughId;
+
+  /// Where an arrow being joined by keyboard comes from, and the shape it
+  /// would go to if Enter were pressed now.
+  final flowJoin = ValueNotifier<({String from, String to})?>(null);
+
+  /// How far Shift with the arrow keys has gone through the looks of what is
+  /// chosen, for the strips that show it. Null when none are showing.
+  final lookKeys = ValueNotifier<LookKeys?>(null);
 
   /// Move the selected block(s) by a step in one direction — the canvas's
   /// own Ctrl+arrow nudge, reused so a [pendingEmptyBlockId] block's PLAIN
@@ -16678,6 +16695,8 @@ class AppState extends ChangeNotifier
     // that never opens a text editor can't leave it lying around for the next
     // one — which showed up as a caret landing at a point on another block.
     if (!edit) pendingCaretGlobal = null;
+    flowThroughId = null;
+    flowJoin.value = null;
     if (id == null) {
       selectedIds.clear();
       selectedBlockId = null;
@@ -16716,6 +16735,8 @@ class AppState extends ChangeNotifier
   }
 
   void selectMany(Iterable<String> ids) {
+    flowThroughId = null;
+    flowJoin.value = null;
     selectedIds
       ..clear()
       // A marquee that catches half a group takes all of it: the box was
@@ -17719,6 +17740,8 @@ class AppState extends ChangeNotifier
   void dispose() {
     _disposed = true;
     presenceTick.dispose();
+    flowJoin.dispose();
+    lookKeys.dispose();
     _joinAskTimer?.cancel();
     _archiveTimer?.cancel();
     _archiveSoon?.cancel();

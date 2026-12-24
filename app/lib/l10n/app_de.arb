@@ -2324,7 +2324,7 @@
   "a11yFlowShape": "{shape}: {text}",
   "a11yFlowArrow": "Pfeil von {from} nach {to}",
   "a11yFlowNothing": "nichts",
-  "kmFlowNext": "Nächste Form in dieser Richtung hinzufügen",
+  "kmFlowNext": "Nächste Form in diese Richtung hinzufügen",
   "flowYes": "Ja",
   "flowNo": "Nein",
   "serverFinishTitle": "Server fertigstellen",
@@ -2453,5 +2453,13 @@
   "a11yChart": "Diagramm {kind}: {data}",
   "flowWords": "Text",
   "flowFrame": "Rahmen",
-  "diagramNotRead": "Etwas in diesem Mermaid-Text kann nicht gelesen werden."
+  "diagramNotRead": "Etwas in diesem Mermaid-Text kann nicht gelesen werden.",
+  "flowLineThick": "Dick",
+  "flowLineDotted": "Gepunktet",
+  "flowHeadsOne": "Eins zu eins",
+  "kmFlowLook": "Form, Linie oder Farbe ändern",
+  "kmFlowGo": "Zur nächsten Form oder zum nächsten Pfeil",
+  "kmFlowWords": "In den Text gehen",
+  "kmFlowBack": "Neue leere Form entfernen",
+  "kmFlowJoin": "Mit einer vorhandenen Form verbinden"
 }

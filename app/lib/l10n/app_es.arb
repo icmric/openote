@@ -2324,7 +2324,7 @@
   "a11yFlowShape": "{shape}: {text}",
   "a11yFlowArrow": "Flecha de {from} a {to}",
   "a11yFlowNothing": "nada",
-  "kmFlowNext": "Añadir la forma siguiente en esa dirección",
+  "kmFlowNext": "Añadir la siguiente forma en esa dirección",
   "flowYes": "Sí",
   "flowNo": "No",
   "serverFinishTitle": "Terminar un servidor",
@@ -2453,5 +2453,13 @@
   "a11yChart": "Gráfico, {kind}: {data}",
   "flowWords": "Texto",
   "flowFrame": "Marco",
-  "diagramNotRead": "Algo en este texto de Mermaid no se puede leer."
+  "diagramNotRead": "Algo en este texto de Mermaid no se puede leer.",
+  "flowLineThick": "Gruesa",
+  "flowLineDotted": "De puntos",
+  "flowHeadsOne": "Uno a uno",
+  "kmFlowLook": "Cambiar su forma, línea o color",
+  "kmFlowGo": "Ir a la siguiente forma o flecha",
+  "kmFlowWords": "Entrar en su texto",
+  "kmFlowBack": "Quitar una forma nueva vacía",
+  "kmFlowJoin": "Unirla a una forma que ya existe"
 }

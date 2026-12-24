@@ -9,14 +9,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart' show SvgBytesLoader, vg;
 
 import '../canvas/drawing_view.dart';
-import '../canvas/flow_view.dart';
+import '../canvas/flow_view.dart' show flowWords;
 import '../core/picture_bytes.dart' show looksLikeSvg, svgToDraw;
+import '../diagram/saved.dart' show flowLinesOf;
 import '../editor/chart_block_view.dart' show chartDrawing;
 import '../ink/ink_storage.dart';
 import '../l10n/l10n.dart';
-import '../editor/onote_text_editor.dart' show kCentredInset;
 import '../model/block_metrics.dart';
 import '../model/drawing.dart';
+import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
@@ -28,65 +29,43 @@ import 'widget_raster.dart';
 const double _edge = 16;
 
 /// [of] (shapes, arrows and charts) with [_edge] of empty page round them.
-/// Colours are paper's. Null when there is nothing among them to draw.
+/// Colours are paper's, on a [page] of it or on nothing. Null when there is nothing among them to draw.
 Future<Drawing?> diagramDrawing(AppState app, List<Block> of, L l,
-    {double edge = _edge}) async {
+    {double edge = _edge, bool page = true}) async {
   final scene = flowSceneOf(of);
-  final under = <Mark>[], over = <Mark>[];
+  final back = <Mark>[], under = <Mark>[], over = <Mark>[];
   Rect? all;
   void cover(Rect r) => all = all?.expandToInclude(r) ?? r;
 
-  for (final b in of) {
+  for (final b in [...of]..sort((a, b) => a.z.compareTo(b.z))) {
     switch (b.type) {
       case BlockType.connector:
         final path = scene.pathOf(b);
-        final heads = FlowHeads.of(b.content['heads']);
-        final c = _colour(b);
+        final look = ArrowLook.of(b);
         cover(path.bounds.inflate(8));
-        under.add(PathMark(path.line(heads),
-            stroke: c, width: kFlowLine, dash: b.content['dash'] == true));
-        if (path.headLines(heads) case final p?) {
-          under.add(PathMark(p, stroke: c, width: kFlowLine));
-        }
-        if (heads != FlowHeads.none) {
-          under.add(PathMark(path.headShapes(heads), fill: c));
-        }
-        final lines = _wrapped(b, 220);
+        under.addAll(arrowMarks(b, path));
+        final lines = flowLinesOf(b, kFlowLabelWidth);
         if (lines.isEmpty && !_rich(b)) continue;
-        final words = await _words(app, b, 220, (size) {
+        final words = await _words(app, b, kFlowLabelWidth, (size) {
           return Rect.fromCenter(
-              center: path.middle, width: size.width, height: size.height);
+              center: look.labelAt(path), width: size.width, height: size.height);
         });
         cover(words.$1.inflate(6));
         over
-          ..add(PathMark(Path()..addRect(words.$1.inflate(3)), fill: Tint.page))
+          ..add(PathMark(Path()..addRect(words.$1.inflate(3)), fill: look.under))
           ..addAll(words.$2);
       case BlockType.shape:
-        final kind = FlowShape.ofBlock(b), r = flowRectOf(b);
-        cover(r);
-        final inside = r.deflate(kFlowLine / 2);
-        final outline = flowOutline(kind, inside), c = _colour(b);
-        if (!flowIsHollow(kind)) over.add(PathMark(outline, fill: Tint.page));
-        if (!flowIsHollow(kind) && '${b.content['color'] ?? ''}'.isNotEmpty) {
-          over.add(PathMark(outline, fill: c, alpha: .14));
+        final look = FlowLook.of(b), r = flowRectOf(b);
+        cover(r.inflate(look.width / 2));
+        final to = look.kind == FlowShape.frame ? back : over;
+        to.addAll(shapeMarks(b, r));
+        if (look.turned) {
+          to.addAll(_turnedWords(b, look, r));
+          continue;
         }
-        if (flowHasOutline(kind)) {
-          over.add(PathMark(outline, stroke: c, width: kFlowLine));
-        }
-        if (flowInnerLines(kind, inside) case final p?) {
-          over.add(PathMark(p, stroke: c, width: kFlowLine));
-        }
-        final (_, marks) = await _words(app, b, flowTextWidth(kind, r.width), (s) {
-          final shift = flowTextShift(kind, r.width, r.height);
-          return flowTextFromTop(kind)
-              ? Rect.fromLTWH(
-                  r.center.dx - s.width / 2, r.top + 7, s.width, s.height)
-              : Rect.fromCenter(
-                  center: r.center.translate(0, shift),
-                  width: s.width,
-                  height: s.height);
-        });
-        over.addAll(marks);
+        final (_, marks) = await _words(app, b, look.textRoom(r.size),
+            (s) => r.topLeft + look.textAt(r.size, s) & s);
+        to.addAll(marks);
       case BlockType.chart:
         final r = Rect.fromLTWH(b.x, b.y, b.w, b.h ?? kChartSize.height);
         cover(r);
@@ -115,15 +94,11 @@ Future<Drawing?> diagramDrawing(AppState app, List<Block> of, L l,
   final box = all?.inflate(edge);
   if (box == null) return null;
   return Drawing(box.size, [
-    PathMark(Path()..addRect(Offset.zero & box.size), fill: Tint.page),
+    if (page) PathMark(Path()..addRect(Offset.zero & box.size), fill: Tint.page),
+    for (final m in back) _moved(m, -box.topLeft),
     for (final m in under) _moved(m, -box.topLeft),
     for (final m in over) _moved(m, -box.topLeft),
   ]);
-}
-
-String _colour(Block b) {
-  final c = b.content['color'];
-  return c is String && c.isNotEmpty ? c : Tint.soft;
 }
 
 Mark _moved(Mark m, Offset by) => switch (m) {
@@ -147,32 +122,28 @@ String _textOf(Block b) => '${b.content['text'] ?? ''}'.trim();
 /// Whether what it says is more than plain words: bold, a list, an equation.
 bool _rich(Block b) {
   final t = _textOf(b);
+  if (t.isNotEmpty && b.content['font'] != null) return true;
   return t.isNotEmpty && plainTextOf(t).trim() != t;
 }
 
 TextStyle _style(Block b) => TextStyle(
     fontFamily: 'Inter',
     fontSize: (b.content['fontSize'] as num?)?.toDouble() ?? kFlowFontPx,
-    height: kFlowLineHeight);
+    height: (b.content['lineHeight'] as num?)?.toDouble() ?? kFlowLineHeight);
 
-/// The words of [b] in lines no wider than [room].
-List<String> _wrapped(Block b, double room) {
-  final text = plainTextOf(_textOf(b)).trim();
-  if (text.isEmpty) return const [];
-  final p = TextPainter(
-      text: TextSpan(text: text, style: _style(b)),
-      textDirection: TextDirection.ltr)
-    ..layout(maxWidth: room);
-  final out = <String>[];
-  for (var at = 0; at < text.length;) {
-    final r = p.getLineBoundary(TextPosition(offset: at));
-    out.add(text.substring(r.start, r.end).trimRight());
-    // Past the line's own end, which it does not count.
-    at = math.max(r.end, at + 1);
-    if (r.end < text.length && text[r.end] == '\n') at = r.end + 1;
-  }
-  p.dispose();
-  return out;
+/// Words up the page, in the middle of where they go.
+List<Mark> _turnedWords(Block b, FlowLook look, Rect r) {
+  final lines = flowLinesOf(b, look.textRoom(r.size)), style = _style(b);
+  final high = style.fontSize! * style.height!;
+  final middle = r.topLeft + look.textAt(r.size, Size.zero);
+  return [
+    for (final (i, t) in lines.indexed)
+      WordMark(t, middle + Offset(high * (i - (lines.length - 1) / 2), 0),
+          size: style.fontSize!,
+          color: look.text,
+          bold: _textOf(b).startsWith('**'),
+          turn: -math.pi / 2)
+  ];
 }
 
 /// [bytes] as something a canvas draws, or null when it is not a picture: a
@@ -234,7 +205,7 @@ Future<(Rect, List<Mark>)> _words(AppState app, Block b, double room,
       ]
     );
   }
-  final lines = _wrapped(b, room);
+  final lines = flowLinesOf(b, room);
   if (_rich(b)) {
     const sharp = 3.0;
     final png = await rasteriseOffscreen(
@@ -257,12 +228,11 @@ Future<(Rect, List<Mark>)> _words(AppState app, Block b, double room,
     }
   }
   if (lines.isEmpty) return (place(Size.zero), const <Mark>[]);
-  final size = _style(b).fontSize!, high = size * kFlowLineHeight;
-  final fromLeft =
-      b.type == BlockType.shape && flowTextFromTop(FlowShape.ofBlock(b));
+  final style = _style(b), size = style.fontSize!, high = size * style.height!;
+  final side = b.type == BlockType.shape ? FlowLook.of(b).align : 0;
   final wide = lines.fold(
       0.0, (w, t) => math.max(w, measureWords(t, size, false)));
-  final at = place(Size(fromLeft ? room : wide, high * lines.length));
+  final at = place(Size(wide, high * lines.length));
   return (
     at,
     [
@@ -270,10 +240,18 @@ Future<(Rect, List<Mark>)> _words(AppState app, Block b, double room,
         if (t.isNotEmpty)
           WordMark(
               t,
-              Offset(fromLeft ? at.left + kCentredInset.left : at.center.dx,
+              Offset(
+                  switch (side) {
+                    -1 => at.left,
+                    1 => at.right,
+                    _ => at.center.dx,
+                  },
                   at.top + high * (i + .5)),
               size: size,
-              align: fromLeft ? -1 : 0)
+              align: side,
+              color: b.type == BlockType.shape
+                  ? FlowLook.of(b).text
+                  : ArrowLook.of(b).text)
     ]
   );
 }

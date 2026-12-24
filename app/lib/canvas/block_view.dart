@@ -1028,7 +1028,8 @@ class _BlockViewState extends State<BlockView> {
                   b.type == BlockType.chart && editing
               ? null
               : b.h,
-          constraints: const BoxConstraints(minHeight: 36),
+          // A shape says itself how small it can be: an icon is made of parts.
+          constraints: BoxConstraints(minHeight: isShape ? 0 : 36),
           decoration: isShape
               ? null
               : !_pendingEmpty

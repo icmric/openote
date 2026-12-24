@@ -264,6 +264,23 @@ class CanvasController extends ChangeNotifier {
     SchedulerBinding.instance.scheduleFrameCallback(tick);
   }
 
+  /// Slide the view the least that shows all of [page], and not at all where
+  /// it can be seen already.
+  void glideToShow(Rect page) {
+    if (viewport == Size.zero) return;
+    final r = Rect.fromPoints(
+        pageToScreen(page.topLeft), pageToScreen(page.bottomRight));
+    double by(double lo, double hi, double room) => lo < 0
+        ? lo
+        : hi > room
+            ? math.min(hi - room, lo)
+            : 0;
+    final to = Offset(by(r.left, r.right, viewport.width),
+        by(r.top, r.bottom, viewport.height));
+    if (to == Offset.zero) return;
+    glideTo(screenToPage(viewport.center(Offset.zero) + to));
+  }
+
   void _stopFollowing() {
     _glideGen++;
     _following = false;

@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../model/drawing.dart';
+import '../theme/onote_theme.dart' show onoteFontFallback;
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import '../ui/color_picker.dart' show onoteColorFromHex;
@@ -32,13 +33,16 @@ Color paperTint(String t) => switch (t) {
       _ => onoteColorFromHex(t) ?? sectionColorFor(t, false),
     };
 
-const _face = TextStyle(fontFamily: 'Inter', height: 1.2);
+const _face = TextStyle(
+    fontFamily: 'Inter', fontFamilyFallback: onoteFontFallback, height: 1.2);
 
-TextPainter _painted(String words, double size, bool bold, Color? color) =>
+TextPainter _painted(String words, double size, bool bold, Color? color,
+        [bool mono = false]) =>
     TextPainter(
       text: TextSpan(
           text: words,
           style: _face.copyWith(
+              fontFamily: mono ? 'JetBrains Mono' : null,
               fontSize: size,
               color: color,
               fontWeight: bold ? FontWeight.w600 : FontWeight.w400)),
@@ -46,22 +50,25 @@ TextPainter _painted(String words, double size, bool bold, Color? color) =>
       maxLines: 1,
     )..layout();
 
-final _widths = <(String, double, bool), double>{};
+final _widths = <(String, double, bool, bool), double>{};
 
 /// The width words come out at. Remembered: a chart asks for the same ones
 /// every time a number in it changes.
-double measureWords(String words, double size, bool bold) {
+double measureWords(String words, double size, bool bold,
+    {bool mono = false}) {
   if (_widths.length > 4000) _widths.clear();
-  return _widths[(words, size, bold)] ??= () {
-    final p = _painted(words, size, bold, null);
+  return _widths[(words, size, bold, mono)] ??= () {
+    final p = _painted(words, size, bold, null, mono);
     final w = p.width;
     p.dispose();
     return w;
   }();
 }
 
-/// A line of dashes along [line].
-Path dashed(Path line, {double on = 6, double off = 5}) {
+/// [line] in dashes, or as it is for no [dash].
+Path dashed(Path line, Dash? dash) {
+  if (dash == null) return line;
+  final (on, off) = dash;
   final out = Path();
   for (final m in line.computeMetrics()) {
     for (var d = 0.0; d < m.length; d += on + off) {
@@ -84,7 +91,7 @@ void paintDrawing(Canvas canvas, Drawing drawing, Color Function(String) tint,
         }
         if (m.stroke case final s?) {
           canvas.drawPath(
-              m.dash ? dashed(m.path) : m.path,
+              dashed(m.path, m.dash),
               Paint()
                 ..color = tint(s)
                 ..style = PaintingStyle.stroke

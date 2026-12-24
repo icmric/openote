@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../model/flowchart.dart' show kFlowLineEnds;
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../model/inline_atom.dart';
@@ -97,7 +98,8 @@ abstract class OnoteTextEditor {
 /// The room either side of centred words. A field keeps 3 on its right for the
 /// caret, so the same is kept on its left and on both sides when the words are
 /// only read: without it they would step sideways as the typing begins.
-const EdgeInsets kCentredInset = EdgeInsets.symmetric(horizontal: 3);
+const EdgeInsets kCentredInset =
+    EdgeInsets.symmetric(horizontal: kFlowLineEnds);
 
 /// Everything an engine needs to render one text container. Passed per build
 /// rather than held, because theme and per-block metrics can change underneath
@@ -110,7 +112,7 @@ class TextSurface {
     required this.inset,
     required this.dark,
     this.hintText,
-    this.centred = false,
+    this.align = TextAlign.start,
   });
 
   final Block block;
@@ -127,8 +129,8 @@ class TextSurface {
   final bool dark;
   final String? hintText;
 
-  /// Each line in the middle, as in a flowchart's shape.
-  final bool centred;
+  /// Where each line is: in the middle in a flowchart's shape.
+  final TextAlign align;
 }
 
 /// One block's live editing state. Created by [OnoteTextEditor.openSession] and

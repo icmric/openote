@@ -190,9 +190,9 @@ one without losing work.
 | `board` | `{columns: [{title, cards: [string]}]}` | Columns of draggable cards |
 | `graph` | `{latex, view: {x0, x1, y0, y1}, fitY}` | A curve plotted from an equation. §4.2 |
 | `substitute` | `{latex, values: {name: string}, value?}` | An equation with values plugged in. §4.2 |
-| `chart` | `{kind, cells, title?, table?, atom?, colWidths?}` | Numbers drawn as a chart. §4.4 |
-| `shape` | `{shape, text, color?, layout?}` | One shape of a diagram. §4.3 |
-| `connector` | `{from, to, text, route?, heads?, dash?, color?}` | An arrow between shapes. §4.3 |
+| `chart` | `{kind, cells, title?, color?, table?, atom?, colWidths?}` | Numbers drawn as a chart. §4.4 |
+| `shape` | `{shape, text, color?, layout?, …look}` | One shape of a diagram. §4.3 |
+| `connector` | `{from, to, text, route?, heads?, dash?, color?, …look}` | An arrow between shapes. §4.3 |
 | `embed` | `{ref, snapshotBlob?, snapshotAt?, scale}` | A live window onto another page. §7 |
 | `frame` | `{label, background, collapsed}` | **Reserved.** §6 |
 
@@ -262,12 +262,37 @@ that end was when the arrow was last written. `route` is `elbow` (the default),
   be pointed at the copies, and one copied without them loses its `id`s and
   keeps its places.
 
+**How it looks**, for a diagram that was drawn in another app. Every key is
+optional, a shape made in Openote has none of them, and a reader that knows
+none still has the shape, its words and what it is joined to. A colour is
+`RRGGBB`, `page` or `text`; `none` is no fill.
+
+| On | Key | |
+|---|---|---|
+| both | `lineWidth`, `dash`, `dashes` | The line in px, whether it is dashed, and `[on, off]` in px |
+| both | `textColor`, `fontSize`, `lineHeight`, `font` | Its words. `font` is `mono` or nothing |
+| both | `radius` | How round its corners are, in px |
+| both | `exact` | Its colours are not changed for a dark theme |
+| shape | `fill`, `fillAlpha` | An exact fill. With an alpha it is seen through |
+| shape | `path` | Its own outline: runs of `x, y` pairs, from 0 to 100 across and down its box |
+| shape | `band`, `bandFill` | How deep the strip for a frame's name is, and its fill |
+| shape | `align`, `valign`, `pad`, `turn` | Where its words are. `turn: 270` runs them up the side |
+| connector | `tips`, `tipSize` | What is at each end, first and last: `none`, `arrow`, `open`, `hollow`, `diamond`, `hollowDiamond`, `dot`, `hollowDot`, `bar`, `cross`, `one`, `onlyOne`, `many`, `oneMany`, `zeroOne`, `zeroMany`. A writer keeps `heads` the nearest to them |
+| connector | `bends` | The turns it was given. They hold while its ends are as far apart as they were, and are put aside when one moves |
+| connector | `label` | `[t, dx, dy]`: how far along it its words are, and how far from there |
+| connector | `fill` | What is behind its words |
+
+An end's `on` is `[x, y]`, the exact place on its shape, from 0 to 1.
+Giving a shape another colour or kind takes away the keys that say otherwise.
+
 ### 4.4 Charts
 
 A `chart` is one block. `kind` is `bar`, `line`, `pie`, `scatter`, `stacked`,
 `area`, `histogram`, `box`, `radar`, `heatmap`, `treemap`, `sankey`, `pyramid`
 or `funnel`. A reader that meets another draws it as `bar` and keeps the value.
 
+- **`color`** is the section colour its first numbers are drawn in, and the
+  others follow it round the list. Without it the first is `ink`.
 - **`cells` is always the chart's own copy of its numbers**, as rows of strings
   in the shape of a table's (§5.2). `table` names the block whose table it
   follows, and `atom` which table when that block is text. While that table is

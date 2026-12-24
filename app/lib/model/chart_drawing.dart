@@ -14,9 +14,10 @@ const double _words = 11, _corner = 3;
 /// Draw [cells] as [kind] in [size]. [format] writes a number the reader's way.
 Drawing drawChart(ChartKind kind, List<List<String>> cells, Size size,
         {String title = '',
+        String? color,
         required Measure measure,
         required String Function(double) format}) =>
-    _kept(_Chart(kind, cells, size, measure, format).draw(title.trim()), measure);
+    _kept(_Chart(kind, cells, size, measure, format, color).draw(title.trim()), measure);
 
 /// [d] with every word on it: moved in from an edge it would run over, and cut
 /// if it is wider than the whole.
@@ -56,11 +57,15 @@ List<double> chartTicks(double lo, double hi, {int about = 5}) {
   return [for (var i = from; i <= to; i++) i * step];
 }
 
-String _colour(int i) => kChartColours[i % kChartColours.length];
-
 class _Chart {
-  _Chart(this.kind, this.cells, this.size, this.measure, this._format)
-      : d = ChartData.of(cells);
+  _Chart(this.kind, this.cells, this.size, this.measure, this._format,
+      String? color)
+      : d = ChartData.of(cells),
+        _colours = chartColours(color);
+
+  final List<String> _colours;
+  String _colour(int i) => _colours[i % _colours.length];
+
   final ChartKind kind;
   final List<List<String>> cells;
   final Size size;
@@ -92,7 +97,7 @@ class _Chart {
             ..lineTo(b.dx, b.dy),
           stroke: colour,
           width: width,
-          dash: dash));
+          dash: dash ? kDash : null));
 
   void say(Rect r, String words) => spots.add((
         area: Path()..addRect(r),
