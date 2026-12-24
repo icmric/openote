@@ -1622,6 +1622,7 @@ class AppState extends ChangeNotifier
   List<BlockAlert> _blockAlerts = const [];
   Timer? _joinAskTimer;
   Timer? _archiveTimer;
+  Timer? _archiveSoon;
 
   String _archiveKey(String org) => 'serverArchiveAuto.$org';
 
@@ -1652,7 +1653,8 @@ class AppState extends ChangeNotifier
     if (_archiveTimer != null || _disposed) return;
     _archiveTimer = Timer.periodic(
         const Duration(minutes: 30), (_) => unawaited(runArchiveCopies()));
-    Future.delayed(const Duration(minutes: 2), () => runArchiveCopies());
+    _archiveSoon =
+        Timer(const Duration(minutes: 2), () => unawaited(runArchiveCopies()));
   }
 
   bool _archiving = false;
@@ -17638,6 +17640,7 @@ class AppState extends ChangeNotifier
     presenceTick.dispose();
     _joinAskTimer?.cancel();
     _archiveTimer?.cancel();
+    _archiveSoon?.cancel();
     _folderPushTimer?.cancel();
     _folderTicker?.cancel();
     for (final b in _serverBridges.values) {

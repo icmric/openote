@@ -81,6 +81,7 @@ import 'package:openote/ui/server_mail_dialog.dart';
 import 'package:openote/ui/server_people_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
+import 'package:openote/ui/server_notebooks.dart';
 import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
@@ -1088,6 +1089,9 @@ void main() {
       debugTouchPlatform = null;
     }
     app.cancelPendingSave();
+    // An app on an approved server keeps asking it things until it is closed.
+    await t.pumpWidget(const SizedBox());
+    app.dispose();
   }
 
   Future<void> openDrawer(WidgetTester t, AppState app, BuildContext c) async {
@@ -1278,12 +1282,34 @@ void main() {
     },
     // The same with a server chosen, and with more servers than fit.
     'server-join-chosen': (t, app, c) async {
-      _twoServers(app, first: 'pending');
-      unawaited(showJoinServerDialog(c, app));
+      _twoServers(app);
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => JoinServerDialog(
+              app: app,
+              debugProvider: '',
+              debugNotebooks: const (
+                mine: [
+                  ServerNotebook(id: 'n2', title: 'Holidays', level: 'manage'),
+                  ServerNotebook(
+                      id: 'n1', title: 'Recipes', level: 'manage', here: true),
+                ],
+                toJoin: [
+                  ServerNotebook(
+                      id: 'n4',
+                      title: 'Book club',
+                      owner: 'Sam',
+                      joinLevel: 'read',
+                      open: true),
+                  ServerNotebook(
+                      id: 'n5',
+                      title: 'Family history',
+                      owner: 'Lou',
+                      joinLevel: 'write'),
+                ]
+              ))));
       await t.pumpAndSettle();
-      await t.enterText(find.byKey(const ValueKey('join-code')), '4829167');
-      await t.pumpAndSettle();
-      await t.tap(find.text('Riverside High School'));
+      await t.tap(find.text("Eric's notebooks"));
     },
     'server-join-many': (t, app, c) async {
       for (var i = 1; i <= 12; i++) {
@@ -1300,6 +1326,8 @@ void main() {
           }));
       }
       unawaited(showJoinServerDialog(c, app));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Class server 10'));
     },
     'server-join-details': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,

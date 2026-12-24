@@ -24,6 +24,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'server_window.dart' show showServerWindow;
+import 'server_notebooks.dart';
 import 'server_tile.dart';
 import 'servers_dialog.dart' show forgetServer;
 import 'toast.dart';
@@ -209,6 +210,7 @@ class JoinServerDialog extends StatefulWidget {
       this.debugWaiting = false,
       this.debugProvider,
       this.debugSigningIn = false,
+      this.debugNotebooks,
       this.startAddress,
       this.startCode});
   final AppState app;
@@ -226,6 +228,9 @@ class JoinServerDialog extends StatefulWidget {
   /// step while the browser is open, without asking any server.
   final String? debugProvider;
   final bool debugSigningIn;
+
+  /// For the screenshots and tests: what the chosen server's list shows.
+  final ServerNotebooks? debugNotebooks;
 
   @override
   State<JoinServerDialog> createState() => _JoinServerDialogState();
@@ -270,6 +275,19 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   static String _nameOf(ServerAccount a) =>
       a.orgName.isEmpty ? Uri.parse(a.origin).host : a.orgName;
 
+  /// The chosen server, when this device is signed in there: its notebooks
+  /// are listed under the code box.
+  ServerAccount? get _signedIn {
+    final a = _known.where((a) => a.origin == _server).firstOrNull;
+    return a?.state == JoinState.approved ? a : null;
+  }
+
+  /// A notebook was got from the list, so the window has done something and
+  /// is closed rather than cancelled.
+  bool _got = false;
+
+  final _codeFocus = FocusNode();
+
   bool get _showAddress => _known.isEmpty || _server == _another;
 
   /// A whole code, and the server it is for.
@@ -293,12 +311,13 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       _error = null;
       _errorCode = null;
     });
-    if (server == _another) {
-      // Its address is typed next, once the box is there.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _addressFocus.requestFocus();
-      });
-    } else if (widget.debugProvider == null) {
+    // Typed next, once the box is there.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        (server == _another ? _addressFocus : _codeFocus).requestFocus();
+      }
+    });
+    if (server != _another && widget.debugProvider == null) {
       unawaited(_askOptions(server));
     }
   }
@@ -371,6 +390,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     _optionsTimer?.cancel();
     unawaited(_signIn?.close());
     _addressFocus.dispose();
+    _codeFocus.dispose();
     for (final c in [_address, _code, _name, _member, _email]) {
       c.dispose();
     }
@@ -590,44 +610,14 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       case _Step.code:
         title = l.serverJoinTitle;
         body = [
-          Semantics(
-            label: l.serverCode,
-            child: TextField(
-              key: const ValueKey('join-code'),
-              controller: _code,
-              enabled: !_busy,
-              autofocus: true,
-              textAlign: TextAlign.center,
-              textCapitalization: TextCapitalization.characters,
-              autocorrect: false,
-              enableSuggestions: false,
-              inputFormatters: const [JoinCodeFormatter()],
-              style: _codeStyle,
-              decoration: InputDecoration(
-                  // stays-english: the shape of a code
-                  hintText: '000 0000',
-                  hintStyle: _codeStyle.copyWith(color: s.textDisabled),
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 14),
-                  errorMaxLines: 3,
-                  errorText: switch (joinCodeProblem(_code.text)) {
-                    JoinCodeProblem.badLetters => l.serverCodeBadLetters,
-                    JoinCodeProblem.tooLong => l.serverCodeTooLong,
-                    JoinCodeProblem.mistyped => l.serverCodeMistyped,
-                    null => null,
-                  }),
-              onChanged: _pasted,
-              onSubmitted: (_) => _busy || !_ready ? null : _next(),
-            ),
-          ),
           if (_known.isNotEmpty) ...[
-            const SizedBox(height: 14),
             Semantics(
               container: true,
               explicitChildNodes: true,
               label: l.serverCodeFrom,
-              // Three rows and part of the next, so it shows there is more.
-              child: ServerTiles(maxHeight: 310, tiles: [
+              // Whole rows and part of the next, so it shows there is more:
+              // fewer once there are things to show under them.
+              child: ServerTiles(maxHeight: _server == null ? 310 : 218, tiles: [
                 for (final a in _known)
                   ServerTile(
                       label: _nameOf(a),
@@ -647,14 +637,15 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                     onTap: _busy ? null : () => _choose(_another)),
               ]),
             ),
+            if (_server != null) const SizedBox(height: 14),
           ],
           if (_showAddress) ...[
-            const SizedBox(height: 16),
             TextField(
               key: const ValueKey('join-address'),
               controller: _address,
               enabled: !_busy,
               focusNode: _addressFocus,
+              autofocus: _address.text.isEmpty,
               style: OnoteType.mono.copyWith(fontSize: 13),
               decoration: InputDecoration(
                   isDense: true,
@@ -666,8 +657,55 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               onChanged: _pasted,
               onSubmitted: (_) => _busy || !_ready ? null : _next(),
             ),
+            const SizedBox(height: 14),
           ],
-          if (_provider != null) ...[
+          if (_known.isEmpty || _server != null)
+            Semantics(
+              label: l.serverCode,
+              child: TextField(
+                key: const ValueKey('join-code'),
+                controller: _code,
+                enabled: !_busy,
+                focusNode: _codeFocus,
+                textAlign: TextAlign.center,
+                textCapitalization: TextCapitalization.characters,
+                autocorrect: false,
+                enableSuggestions: false,
+                inputFormatters: const [JoinCodeFormatter()],
+                style: _codeStyle,
+                decoration: InputDecoration(
+                    // stays-english: the shape of a code
+                    hintText: '000 0000',
+                    hintStyle: _codeStyle.copyWith(color: s.textDisabled),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 14),
+                    errorMaxLines: 3,
+                    errorText: switch (joinCodeProblem(_code.text)) {
+                      JoinCodeProblem.badLetters => l.serverCodeBadLetters,
+                      JoinCodeProblem.tooLong => l.serverCodeTooLong,
+                      JoinCodeProblem.mistyped => l.serverCodeMistyped,
+                      null => null,
+                    }),
+                onChanged: _pasted,
+                onSubmitted: (_) => _busy || !_ready ? null : _next(),
+              ),
+            ),
+          error(),
+          if (_signedIn case final a?) ...[
+            const SizedBox(height: 10),
+            ServerNotebookList(
+                key: ValueKey(a.org),
+                app: widget.app,
+                account: a,
+                onGot: () {
+                  if (mounted) setState(() => _got = true);
+                },
+                debugNotebooks: widget.debugNotebooks),
+          ],
+          // Not where this device is signed in already.
+          if (_provider != null &&
+              _signedIn == null &&
+              (_known.isEmpty || _server != null)) ...[
             const SizedBox(height: 20),
             Text(l.serverSignInOffered, style: help),
             const SizedBox(height: 8),
@@ -675,12 +713,11 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                 onPressed: _busy ? null : _signInStart,
                 child: Text(signInButtonText(l, _provider!))),
           ],
-          error(),
         ];
         actions = [
           TextButton(
               onPressed: _busy ? null : () => Navigator.pop(context),
-              child: Text(l.commonCancel)),
+              child: Text(_got ? l.commonClose : l.commonCancel)),
           FilledButton(
               // Off until the code is whole and its server is known, so half a
               // code, or one for somewhere else, is never sent.

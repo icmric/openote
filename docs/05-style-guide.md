@@ -1015,15 +1015,19 @@ server** (`Icons.dns_outlined`).
 `ui` prose at 1.45, fields, then the actions. Done is not a step: the dialog
 closes and a toast says *Joined “Year 10 Physics”*.
 
-1. **Join with a code.** The *Join code* box first, with nothing above it: `mono`,
-   26 px, letter-spaced, centred, *000 0000* as its hint. Under it, once this
-   device is on a server, **server tiles** (§7a) for which server the code is
-   for, then **Another server** (plus icon), which shows *Server address*
-   (`mono`). A device on no server shows the address box straight away. No
-   prose and no helper lines (owner, 24 Dec); what is wrong with a code shows
-   under its box. Actions: *Cancel* (Quiet), **Next** (Primary). No server is
-   chosen beforehand and **Next** stays off until one is, because a code must
-   never go to a server it is not for. A pasted invite or a link chooses it.
+1. **Join with a code.** The server first (owner, 24 Dec): **server tiles** (§7a)
+   for the servers this device is on, then **Another server** (plus icon). None
+   is chosen beforehand. Choosing one shows, under the tiles, the *Join code*
+   box (`mono`, 26 px, letter-spaced, centred, *000 0000* as its hint) and, once
+   this device is signed in there, **the notebooks this person can see**: the
+   same rows as the server's own window (book icon, name, owner and level, then
+   *Add to this device*, *Join* or *Ask to join*; the icon alone when narrow),
+   the ones already here last. No heading, and nothing when there are none. A
+   long list scrolls on its own. *Another server*, or a device on no server,
+   shows *Server address* (`mono`) above the code box. No prose and no helper
+   lines. Actions: *Cancel* (Quiet; *Close* once a notebook was added), **Next**
+   (Primary) for the code, off until it is whole. A code never goes to a server
+   it is not for. A pasted invite or a link chooses the server.
 2. **Join “name”.** A summary row says what the code joins, so nobody joins the
    wrong thing: the class mark in the class's colour (§3.8 data colours, never
    grey) or the organisation mark, the name in `ui-strong`, and *School ·

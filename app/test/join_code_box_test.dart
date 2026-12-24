@@ -15,6 +15,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/join_server_dialog.dart';
+import 'package:openote/ui/server_notebooks.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_client.dart' show ServerProblem;
 
@@ -282,13 +283,17 @@ void main() {
       const good = '4829167';
 
       expect(address, findsNothing);
-      await tester.enterText(code, good);
-      await tester.pumpAndSettle();
-      expect(next().onPressed, isNull, reason: 'no server chosen');
-      expect(app.asked, isEmpty);
+      expect(code, findsNothing, reason: 'the server is chosen first');
+      expect(next().onPressed, isNull);
 
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(code).focusNode!.hasFocus, isTrue);
+      await tester.enterText(code, '482 91');
       await tester.tap(find.text('School'));
       await tester.pumpAndSettle();
+      expect(find.byType(ServerNotebookList), findsNothing,
+          reason: 'not signed in there');
       expect(app.asked, isEmpty, reason: 'a wrong tap sends nothing');
       await tester.enterText(code, '482916');
       await tester.pumpAndSettle();
@@ -310,6 +315,64 @@ void main() {
       }
       expect(app.asked.last, 'new.example');
       expect(app.asked, isNot(contains('https://org-a.example')));
+    });
+
+    testWidgets(
+        'a server this device is on also lists its notebooks, got with one '
+        'press and no code', (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await newApp(tester, make: _AskedApp.new) as _AskedApp;
+      File('${app.workspacePath}/servers/org-a/account.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(jsonEncode({
+          'origin': 'https://org-a.example',
+          'org': 'org-a',
+          'orgName': 'Home',
+          'kind': 'personal',
+          'device': 'd',
+          'name': 'Eric',
+          'state': 'approved',
+        }));
+      await tester.pumpWidget(testApp(Scaffold(
+          body: JoinServerDialog(
+              app: app,
+              debugProvider: 'google',
+              debugNotebooks: const (
+            mine: [
+              ServerNotebook(
+                  id: 'h', title: 'Recipes', level: 'manage', here: true),
+              ServerNotebook(id: 'a', title: 'Holidays', level: 'write'),
+            ],
+            toJoin: [
+              ServerNotebook(id: 'j', title: 'Book club', joinLevel: 'read')
+            ]
+          )))));
+      await tester.pumpAndSettle();
+      final l = L.of(tester.element(find.byType(JoinServerDialog)));
+      expect(find.text('Holidays'), findsNothing);
+
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('join-code')), findsOneWidget);
+      double y(String t) => tester.getTopLeft(find.text(t)).dy;
+      expect(y('Holidays') < y('Book club'), isTrue);
+      expect(y('Book club') < y('Recipes'), isTrue, reason: 'here already');
+      expect(find.text(l.serverAsk), findsOneWidget);
+      expect(find.text(l.serverSignInGoogle), findsNothing,
+          reason: 'signed in already');
+
+      expect(find.text(l.commonCancel), findsOneWidget);
+      await tester.ensureVisible(find.text(l.serverAddToDevice));
+      await tester.tap(find.text(l.serverAddToDevice));
+      await tester.pumpAndSettle();
+      expect(app.added, ['a']);
+      expect(app.asked, isEmpty, reason: 'no code was sent');
+      expect(find.text(l.commonClose), findsOneWidget);
+
+      // The app asks an approved server who is waiting, until it is closed.
+      await tester.pumpWidget(const SizedBox());
+      app.dispose();
+      await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 
     testWidgets(
@@ -347,6 +410,16 @@ void main() {
 class _AskedApp extends AppState {
   _AskedApp(super.repo);
   final asked = <String>[];
+  final added = <String>[];
+
+  @override
+  Future<bool> addServerNotebook(ServerAccount account, String serverId) async {
+    added.add(serverId);
+    return true;
+  }
+
+  @override
+  Future<void> refreshJoinAsks() async {}
 
   @override
   Future<ServerLookup> lookupServerCode(String address, String code) async {
