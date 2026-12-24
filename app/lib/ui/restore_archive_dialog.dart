@@ -18,6 +18,7 @@ import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart' show ServerSetup;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'code_from_file.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
 
@@ -58,6 +59,19 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
   void dispose() {
     _key.dispose();
     super.dispose();
+  }
+
+  Future<void> _openKey() async {
+    final code = await openCodeFile();
+    if (code == null || !mounted) return;
+    setState(() {
+      if (code.isEmpty) {
+        _error = L.of(context).serverCodeFileNone;
+      } else {
+        _error = null;
+        _key.text = code;
+      }
+    });
   }
 
   Future<void> _choose() async {
@@ -145,7 +159,13 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
                     style: OnoteType.mono.copyWith(fontSize: 13),
                     decoration: InputDecoration(
                         isDense: true, labelText: l.serverRestoreKey),
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) => setState(() => tidyPastedCode(_key)),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                        onPressed: _busy ? null : _openKey,
+                        child: Text(l.serverCodeOpenFile)),
                   ),
                   if (_busy) ...[
                     const SizedBox(height: 12),

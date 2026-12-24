@@ -9768,4 +9768,13 @@ class LEn extends L {
 
     return 'Still going after $countString steps';
   }
+
+  @override
+  String get serverCodeOpenFile => 'Open a saved file';
+
+  @override
+  String get serverCodeFileNone => 'There’s no code in that file.';
+
+  @override
+  String get serverBackupKeyFile => 'Openote backup key';
 }

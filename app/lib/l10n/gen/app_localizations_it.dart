@@ -9870,4 +9870,13 @@ class LIt extends L {
 
     return 'Ancora in corso dopo $countString passaggi';
   }
+
+  @override
+  String get serverCodeOpenFile => 'Apri un file salvato';
+
+  @override
+  String get serverCodeFileNone => 'Quel file non contiene nessun codice.';
+
+  @override
+  String get serverBackupKeyFile => 'Chiave di backup di Openote';
 }

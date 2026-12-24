@@ -17,10 +17,15 @@
 /// device's own file wins over them.
 ///
 /// **The label is shared.** In a folder-shared notebook the file is synced,
-/// so everyone in the notebook sees this string. That is why the
-/// default is a plain description of the machine and deliberately **not** the
-/// Windows hostname — `DESKTOP-4G7H2K` is jargon by any reasonable reading of
-/// the bar, and it is not the sort of thing anyone chose to publish.
+/// so everyone in the notebook sees this string. The default is the name the
+/// device already goes by (`ideapad`), unless that is a made-up one such as
+/// Windows' `DESKTOP-4G7H2K`, which is jargon: then a plain description of
+/// the machine (*Windows device*). A name nobody chose is marked `auto`, so
+/// it follows the device if it is renamed, or if the notebook's folder is
+/// carried to another machine. A name the person typed is never changed
+/// (owner, 24 December 2026: "the device name should autofill from that if
+/// possible, and if they have never changed their device name, changing it
+/// in there should update it").
 ///
 /// Last-writer-wins on a display string, which is the weakest merge in the
 /// codebase and the right one: the worst outcome is a name that is briefly out
@@ -67,7 +72,8 @@ abstract final class DeviceLabels {
   /// folder, a cloud client holding the file. A name that would not save is
   /// worth reporting to the caller rather than pretending, but it is never
   /// worth failing a save over: the notebook is unaffected either way.
-  static bool set(OpLogStore store, String device, String label) {
+  static bool set(OpLogStore store, String device, String label,
+      {bool auto = false}) {
     // Not a notebook folder (no manifest): nothing to name a device in.
     if (store.readManifest().isEmpty) return false;
     final entry = <String, dynamic>{
@@ -76,32 +82,93 @@ abstract final class DeviceLabels {
     final trimmed = label.trim();
     if (trimmed.isEmpty) {
       entry.remove('label');
+      entry.remove('auto');
     } else {
       // Capped, because it is displayed in a list beside a date and a synced
       // file should not carry a paragraph.
       entry['label'] =
           trimmed.length > 60 ? trimmed.substring(0, 60).trimRight() : trimmed;
+      if (auto) {
+        entry['auto'] = true;
+      } else {
+        entry.remove('auto');
+      }
     }
     return store.writeDeviceFile(device, entry);
   }
 
   /// Name this computer if it has no name yet, so attribution reads sensibly
-  /// on a notebook nobody has ever visited the sync dialog for.
+  /// on a notebook nobody has ever visited the sync dialog for. A name made
+  /// here (`auto`) is brought up to date when the device's own name has
+  /// changed; a name the person typed is left alone.
   ///
   /// Idempotent, and never overwrites a name the user chose.
-  static bool ensureNamed(OpLogStore store, String device, {L? words}) {
-    if (read(store).containsKey(device)) return false;
-    return set(store, device, defaultLabel(words));
+  static bool ensureNamed(OpLogStore store, String device,
+      {L? words, String? host}) {
+    final entry = store.readDeviceFiles()[device];
+    final have = read(store)[device];
+    final fresh = defaultLabel(words, host);
+    if (have == null) return set(store, device, fresh, auto: true);
+    // A name written before names were marked, but equal to what the device
+    // would have been called by default, was never chosen either.
+    final l = words ?? onoteStrings(null);
+    final plain = {
+      l.deviceWindows,
+      l.deviceLinux,
+      l.deviceAndroid,
+      l.deviceApple,
+      l.deviceOther,
+      // stays-english: the machine's own name
+      'Mac',
+    }.contains(have);
+    if ((entry?['auto'] == true || plain) && have != fresh) {
+      return set(store, device, fresh, auto: true);
+    }
+    return false;
+  }
+
+  /// The name a device goes by, as a label: its own name without the
+  /// network part, or null when it has none worth showing (nothing, a
+  /// placeholder like `localhost`, or a made-up one such as Windows'
+  /// `DESKTOP-4G7H2K`).
+  static String? hostLabel(String? host) {
+    var h = (host ?? '').trim();
+    final dot = h.indexOf('.');
+    if (dot > 0) h = h.substring(0, dot);
+    if (h.isEmpty) return null;
+    final lower = h.toLowerCase();
+    if (const {'localhost', 'android', 'unknown', 'ubuntu', 'debian'}
+        .contains(lower)) {
+      return null;
+    }
+    if (RegExp(r'^(desktop|laptop|win|pc|android)-[a-z0-9]{5,}$')
+        .hasMatch(lower)) {
+      return null;
+    }
+    // A made-up name with an id in it (a build machine's) is not a name.
+    if (RegExp(r'[0-9a-f]{8}-[0-9a-f]{4}').hasMatch(lower)) return null;
+    return h.length > 60 ? h.substring(0, 60).trimRight() : h;
+  }
+
+  static String? _ownHost() {
+    try {
+      return Platform.localHostname;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// What this computer is called before anybody says otherwise.
   ///
-  /// Plain words, no hostname, no model number, in [words] (the device's
-  /// language when nothing is passed). Two Windows machines in one notebook
-  /// both start with the same name, which is honest, and the box in Settings is
-  /// one click away for whoever minds.
-  static String defaultLabel([L? words]) {
+  /// The device's own name when it has a real one, otherwise plain words in
+  /// [words] (the device's language when nothing is passed). Two Windows
+  /// machines with made-up names in one notebook both start with the same
+  /// name, which is honest, and the box in Settings is one click away for
+  /// whoever minds.
+  static String defaultLabel([L? words, String? host]) {
     final l = words ?? onoteStrings(null);
+    final named = hostLabel(host ?? _ownHost());
+    if (named != null) return named;
     if (Platform.isWindows) return l.deviceWindows;
     // stays-english: the machine's own name
     if (Platform.isMacOS) return 'Mac';

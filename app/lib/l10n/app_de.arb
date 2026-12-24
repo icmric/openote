@@ -2538,5 +2538,8 @@
   "flowCodeToPage": "Zur Seite hinzufügen",
   "flowNoValue": "{name} hat noch keinen Wert",
   "flowCantWork": "Das lässt sich nicht berechnen",
-  "flowStillGoing": "Läuft nach {count} Schritten noch"
+  "flowStillGoing": "Läuft nach {count} Schritten noch",
+  "serverCodeOpenFile": "Gespeicherte Datei öffnen",
+  "serverCodeFileNone": "In dieser Datei steht kein Code.",
+  "serverBackupKeyFile": "Openote-Sicherungsschlüssel"
 }

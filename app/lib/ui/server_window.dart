@@ -190,6 +190,15 @@ class _ServerWindowState extends State<ServerWindow> {
         return _a.manage('PATCH', '/api/v1/org/settings', body: {key: value});
       });
 
+  /// The person's own name on this server, changed from here.
+  Future<void> _renameMe() async {
+    final l = L.of(context);
+    final v = await promptForText(context,
+        title: l.serverYourName, okLabel: l.navMenuRename, hintText: _a.name);
+    if (v == null || !mounted) return;
+    await _act('name', () => _a.renameMe(v));
+  }
+
   Future<void> _signOut(ServerDevice d) async {
     final l = L.of(context);
     final ok = await confirmAction(context,
@@ -247,8 +256,8 @@ class _ServerWindowState extends State<ServerWindow> {
   Widget _row(ServerNotebook n) => ServerNotebookRow(n,
       onGet: _busy.contains(n.id)
           ? null
-          : () => _act(
-              n.id, () => getServerNotebook(context, widget.app, _a, n)));
+          : () =>
+              _act(n.id, () => getServerNotebook(context, widget.app, _a, n)));
 
   @override
   Widget build(BuildContext context) {
@@ -295,6 +304,15 @@ class _ServerWindowState extends State<ServerWindow> {
                   _heading(l.serverNotebooksToJoin),
                   ...list.toJoin.map(_row),
                 ],
+                _heading(l.serverYourName),
+                Row(children: [
+                  Expanded(
+                      child: Text(_a.name.isEmpty ? '–' : _a.name,
+                          style: const TextStyle(fontSize: 13))),
+                  TextButton(
+                      onPressed: _busy.contains('name') ? null : _renameMe,
+                      child: Text(l.navMenuRename)),
+                ]),
                 if (list.devices.isNotEmpty) ...[
                   _heading(l.serverYourDevices),
                   ...list.devices.map((d) => _device(l, d)),

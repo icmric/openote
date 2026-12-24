@@ -11976,5 +11976,11 @@
   "flowCantWork": "This can’t be worked out",
   "@flowCantWork": {"description": "Shown while running a flowchart: the sum in this step cannot be done."},
   "flowStillGoing": "Still going after {count} steps",
-  "@flowStillGoing": {"description": "Shown while running a flowchart that may never end: it has done this many steps and stopped to let the person decide.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}}
+  "@flowStillGoing": {"description": "Shown while running a flowchart that may never end: it has done this many steps and stopped to let the person decide.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "serverCodeOpenFile": "Open a saved file",
+  "@serverCodeOpenFile": {"description": "Quiet button under a code field: fills it from a saved .txt file."},
+  "serverCodeFileNone": "There’s no code in that file.",
+  "@serverCodeFileNone": {"description": "Error: the file chosen holds no code."},
+  "serverBackupKeyFile": "Openote backup key",
+  "@serverBackupKeyFile": {"description": "File name (without .txt) and first line of the saved backup key."}
 }

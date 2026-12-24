@@ -9903,4 +9903,13 @@ class LFr extends L {
 
     return 'Toujours en cours après $countString étapes';
   }
+
+  @override
+  String get serverCodeOpenFile => 'Ouvrir un fichier enregistré';
+
+  @override
+  String get serverCodeFileNone => 'Ce fichier ne contient aucun code.';
+
+  @override
+  String get serverBackupKeyFile => 'Clé de sauvegarde Openote';
 }

@@ -2538,5 +2538,8 @@
   "flowCodeToPage": "Aggiungi alla pagina",
   "flowNoValue": "{name} non ha ancora un valore",
   "flowCantWork": "Non si può calcolare",
-  "flowStillGoing": "Ancora in corso dopo {count} passaggi"
+  "flowStillGoing": "Ancora in corso dopo {count} passaggi",
+  "serverCodeOpenFile": "Apri un file salvato",
+  "serverCodeFileNone": "Quel file non contiene nessun codice.",
+  "serverBackupKeyFile": "Chiave di backup di Openote"
 }

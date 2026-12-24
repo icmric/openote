@@ -30,6 +30,7 @@ export const Q = {
   requestSet: 'UPDATE admin_request SET state = ?, decided_by = ?, decided_at = ?, result = ?, body = NULL WHERE id = ?',
   requestApproved: "SELECT 1 AS n FROM admin_request WHERE by_person = ? AND route = ? AND state = 'done' AND decided_at > ? LIMIT 1",
   adminsActive: "SELECT * FROM person WHERE role = 'admin' AND status = 'active'",
+  personSetName: 'UPDATE person SET name = ?, updated_at = ? WHERE id = ?',
   personSetStatus: 'UPDATE person SET status = ?, updated_at = ? WHERE id = ?',
   personSeen: 'UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
   personList: 'SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?',

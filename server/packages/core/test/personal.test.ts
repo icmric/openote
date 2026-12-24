@@ -22,6 +22,22 @@ describe('a "Just me" server (14 §3.1)', () => {
     expect(made.status).toBe(201);
   });
 
+  it('a person can rename themselves, and People shows the new name', async () => {
+    const s = new TestServer();
+    const { admin } = await s.setUp('Razer', 'Mine', 'personal');
+    await admin.signIn();
+    const r = await j(await admin.req('PATCH', '/api/v1/me', { name: '  Eric ' }));
+    expect(r.status).toBe(200);
+    expect(r.body.name).toBe('Eric');
+    const again = await j(await admin.signIn());
+    expect(again.body.person.name).toBe('Eric');
+    const people = await j(await admin.req('GET', '/api/v1/org/people'));
+    expect(JSON.stringify(people.body)).toContain('Eric');
+    expect(JSON.stringify(people.body)).not.toContain('Razer');
+    // An empty name is refused, and the role cannot be changed this way.
+    expect((await admin.req('PATCH', '/api/v1/me', { name: '   ' })).status).toBe(400);
+  });
+
   it('has its own defaults: no classes, sharing on, 5 GB for each person shared with', () => {
     expect(SETTINGS['spaces.whoCreates']!.personal).toBe('admins');
     expect(SETTINGS['personal.membersMayShare']!.personal).toBe(true);

@@ -9858,4 +9858,13 @@ class LEs extends L {
 
     return 'Sigue tras $countString pasos';
   }
+
+  @override
+  String get serverCodeOpenFile => 'Abrir un archivo guardado';
+
+  @override
+  String get serverCodeFileNone => 'Ese archivo no contiene ningún código.';
+
+  @override
+  String get serverBackupKeyFile => 'Clave de copia de seguridad de Openote';
 }

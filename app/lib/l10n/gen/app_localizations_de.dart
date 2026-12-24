@@ -9892,4 +9892,13 @@ class LDe extends L {
 
     return 'Läuft nach $countString Schritten noch';
   }
+
+  @override
+  String get serverCodeOpenFile => 'Gespeicherte Datei öffnen';
+
+  @override
+  String get serverCodeFileNone => 'In dieser Datei steht kein Code.';
+
+  @override
+  String get serverBackupKeyFile => 'Openote-Sicherungsschlüssel';
 }

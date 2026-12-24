@@ -1867,13 +1867,16 @@ class AppState extends ChangeNotifier
 
   bool _serverAccountsRead = false;
 
-  /// The name this person gave on a server joined here, to fill in the next
-  /// time a server asks. Empty when no server has one.
+  /// What to fill in when a server asks for a name: this device's own name
+  /// when it has a real one (ideapad), otherwise nothing. A name given on one
+  /// server is not copied to the next: a person may want a different one
+  /// there, and a name from an old device must not follow them around.
   String get serverPersonName {
-    for (final a in serverAccounts().reversed) {
-      if (a.name.trim().isNotEmpty) return a.name.trim();
+    try {
+      return DeviceLabels.hostLabel(Platform.localHostname) ?? '';
+    } catch (_) {
+      return '';
     }
-    return '';
   }
 
   ServerAccount? _serverAccount(String org) {

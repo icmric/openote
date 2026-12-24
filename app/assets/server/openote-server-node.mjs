@@ -4688,6 +4688,7 @@ var Q = {
   requestSet: "UPDATE admin_request SET state = ?, decided_by = ?, decided_at = ?, result = ?, body = NULL WHERE id = ?",
   requestApproved: "SELECT 1 AS n FROM admin_request WHERE by_person = ? AND route = ? AND state = 'done' AND decided_at > ? LIMIT 1",
   adminsActive: "SELECT * FROM person WHERE role = 'admin' AND status = 'active'",
+  personSetName: "UPDATE person SET name = ?, updated_at = ? WHERE id = ?",
   personSetStatus: "UPDATE person SET status = ?, updated_at = ? WHERE id = ?",
   personSeen: "UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
   personList: "SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?",
@@ -22925,6 +22926,20 @@ function patchPerson(a, call, id) {
   }
   return json(personOut(a.env.sql.one(Q.personGet, id), true));
 }
+function renameMe(a, call) {
+  const w = call.who;
+  const b = parsed2(call, "personPatch");
+  const name = typeof b.name === "string" ? b.name.trim() : "";
+  if (!name) fail("bad_request", "name");
+  if (name !== w.person.name) {
+    a.env.sql.tx(() => {
+      a.env.sql.run(Q.personSetName, name, now2(a), w.person.id);
+      touch(a, notebooksOfPerson(a, w.person.id));
+    });
+    a.audit(w.person, w.device.id, "person.rename", `person:${w.person.id}`);
+  }
+  return json(personOut(a.env.sql.one(Q.personGet, w.person.id), false));
+}
 var SUSPEND = "suspend";
 var SIGN_IN = "sign-in";
 function proposeFor(a, w, p, what, action) {
@@ -27184,6 +27199,7 @@ var routes2 = [
   gated({ method: "POST", path: "/api/v1/org/backups/key", auth: "session+signed", handle: (a, _r, _p, c) => backupsKey(a, c) }, "backup.key"),
   gated({ method: "POST", path: "/api/v1/org/archive", auth: "session+signed", handle: (a, _r, _p, c) => archiveExport(a, c) }, "server.export"),
   { method: "POST", path: "/api/v1/org/archive/import", auth: "setup", handle: (a, _r, _p, c) => archiveImport(a, c) },
+  { method: "PATCH", path: "/api/v1/me", auth: "session+signed", handle: (a, r, _p, c) => renameMe(a, c) },
   { method: "GET", path: "/api/v1/me/devices", auth: "session+signed", handle: (a, _r, _p, c) => myDevices(a, c) },
   { method: "POST", path: "/api/v1/me/devices", auth: "session+signed", handle: (a, _r, _p, c) => addDevice(a, c) },
   { method: "DELETE", path: "/api/v1/me/devices/:device", auth: "session+signed", handle: (a, _r, p, c) => revoke(a, c, c.who.person.id, p.device) }
