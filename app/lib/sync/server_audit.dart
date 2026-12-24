@@ -118,6 +118,8 @@ class ServerAudit {
     var n = held.n;
     var hash = held.hash;
     var added = 0;
+    // Whether the chain has begun: this device has held a head, or the first chained entry has been read.
+    var chained = n > 0;
     Map<String, dynamic>? head;
     while (true) {
       final got =
@@ -128,9 +130,20 @@ class ServerAudit {
           if (x is Map) AuditEntry(x.cast<String, dynamic>())
       ];
       for (final e in items) {
-        if (e.hash == null) continue; // from before the log was chained
-        // It must continue from what is held (the server cut or rewrote the start).
-        if (n > 0 && e.id == n + 1 && e.prev != hash) {
+        if (e.hash == null) {
+          // Entries from before the log was chained have no hash, but only
+          // below the first chained one. After that, a blank hash is an edit.
+          if (chained) return const AuditCheck.broken('changed');
+          continue;
+        }
+        if (chained) {
+          // Numbers run on one by one, and each entry holds the hash of the
+          // one before: a gap or a different past means a cut.
+          if (e.id != n + 1 || e.prev != hash) {
+            return const AuditCheck.broken('cut');
+          }
+        } else if (e.prev != genesis) {
+          // The first chained entry starts from nothing.
           return const AuditCheck.broken('cut');
         }
         if (sha256Hex(e.hashed) != e.hash) {
@@ -138,6 +151,7 @@ class ServerAudit {
         }
         n = e.id;
         hash = e.hash!;
+        chained = true;
         added++;
       }
       if (got['more'] != true || items.isEmpty) break;

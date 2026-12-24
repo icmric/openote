@@ -11,11 +11,11 @@ import 'package:openote/sync/server_wire.dart';
 class _Log {
   _Log(this.key);
   final DeviceKey key;
-  final entries = <Map<String, dynamic>>[];
+  final entries = <Map<String, Object?>>[];
 
   void add(String action, {String detail = '{}'}) {
     final prev = entries.isEmpty ? genesis : entries.last['hash'] as String;
-    final e = {
+    final e = <String, Object?>{
       'id': entries.length + 1,
       'at': 1000 + entries.length,
       'actor': 'p1',
@@ -85,6 +85,63 @@ void main() {
     final r = await audit(log).check();
     expect(r.intact, isFalse);
     expect(r.problem, 'changed');
+  });
+
+  test('a row taken out of the middle is found as a cut', () async {
+    final log = _Log(org)
+      ..add('a.b')
+      ..add('c.d')
+      ..add('e.f');
+    log.entries.removeAt(1);
+    final r = await audit(log).check();
+    expect(r.intact, isFalse);
+    expect(r.problem, 'cut');
+  });
+
+  test('an entry with its hash blanked is found as changed', () async {
+    final log = _Log(org)
+      ..add('a.b')
+      ..add('c.d')
+      ..add('e.f');
+    log.entries[1]['hash'] = null;
+    final r = await audit(log).check();
+    expect(r.intact, isFalse);
+    expect(r.problem, 'changed');
+  });
+
+  test('a row missing between what was held and what is new is found',
+      () async {
+    final log = _Log(org)
+      ..add('a.b')
+      ..add('c.d');
+    final a = audit(log);
+    await a.check();
+    log
+      ..add('e.f')
+      ..add('g.h');
+    log.entries.removeAt(2);
+    final r = await a.check();
+    expect(r.intact, isFalse);
+    expect(r.problem, 'cut');
+  });
+
+  test('entries from before the chain started, without hashes, are allowed',
+      () async {
+    final log = _Log(org)..add('a.b');
+    log.entries.insert(0, {
+      'id': 0,
+      'at': 1,
+      'actor': null,
+      'device': null,
+      'action': 'old.entry',
+      'target': 't',
+      'detail': '{}',
+      'prev': null,
+      'hash': null,
+    });
+    final r = await audit(log).check();
+    expect(r.intact, isTrue);
+    expect(r.newEntries, 1);
   });
 
   test('a log cut back to before what this device saw is found', () async {
