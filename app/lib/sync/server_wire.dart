@@ -8,11 +8,12 @@
 library;
 
 import 'dart:convert';
-import 'dart:io' show ZLibDecoder, ZLibEncoder;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as c;
 import 'package:pinenacl/ed25519.dart' show Signature, SigningKey, VerifyKey;
+
+import 'server_deflate.dart';
 
 // ── Limits (spec 15 §2.2) ───────────────────────────────────────────────────
 
@@ -148,7 +149,7 @@ EncodedBatch encodeBatch(List<String> lines, {bool deflate = true}) {
   final raw = Uint8List.fromList(utf8.encode(text.toString()));
   if (!deflate) return EncodedBatch(raw, codecJsonl);
   return EncodedBatch(
-      Uint8List.fromList(ZLibEncoder(raw: true, level: 6).convert(raw)),
+      rawDeflate(raw),
       codecDeflate);
 }
 
@@ -163,7 +164,7 @@ List<String> decodeBatch(String codec, Uint8List body,
     case codecJsonl:
       raw = body;
     case codecDeflate:
-      raw = _inflate(body, limit);
+      raw = rawInflateCapped(body, limit);
     default:
       throw WireError('bad_request', 'codec $codec is not known');
   }
@@ -180,42 +181,6 @@ List<String> decodeBatch(String codec, Uint8List body,
   final lines = text.split('\n');
   lines.removeLast(); // after the final '\n'
   return lines;
-}
-
-Uint8List _inflate(Uint8List body, int limit) {
-  final sink = _Capped(limit);
-  final conv = ZLibDecoder(raw: true).startChunkedConversion(sink);
-  try {
-    // In slices, so a bomb is stopped near the limit rather than after it has
-    // all been inflated.
-    for (var i = 0; i < body.length; i += 64 * 1024) {
-      conv.add(Uint8List.sublistView(
-          body, i, i + 64 * 1024 > body.length ? body.length : i + 64 * 1024));
-    }
-    conv.close();
-  } on WireError {
-    rethrow;
-  } catch (e) {
-    throw WireError('bad_request', 'body does not inflate: $e');
-  }
-  return sink.bytes();
-}
-
-class _Capped implements Sink<List<int>> {
-  _Capped(this.limit);
-  final int limit;
-  final BytesBuilder _b = BytesBuilder(copy: false);
-  @override
-  void add(List<int> data) {
-    if (_b.length + data.length > limit) {
-      throw const WireError('too_large', 'batch over 64 MiB');
-    }
-    _b.add(data);
-  }
-
-  @override
-  void close() {}
-  Uint8List bytes() => _b.takeBytes();
 }
 
 // ── Segments (spec 15 §8) ───────────────────────────────────────────────────
