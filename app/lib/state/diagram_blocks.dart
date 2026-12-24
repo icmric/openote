@@ -585,6 +585,8 @@ Block _fitted(PlanShape s, Block b) {
   final mono = b.content['font'] == 'mono';
   final high = (b.content['lineHeight'] as num?)?.toDouble();
   var font = (b.content['fontSize'] as num?)?.toDouble() ?? kFlowFontPx;
+  // As small as it is made. Smaller than this cannot be read, unless it was.
+  final least = math.min(6.0, font);
   var text = _written(words, font, high, mono)..layout();
   if (s.picture != null) {
     // Its name goes under it.
@@ -596,13 +598,41 @@ Block _fitted(PlanShape s, Block b) {
     text.dispose();
     return b;
   }
+  if (s.wraps && s.extra?['turn'] == null) {
+    final wide = Size(box.width + 100, box.height);
+    final look = FlowLook.of(b), inset = wide.width - look.textRoom(wide);
+    // A little over, so that what fits here is sure to fit there.
+    const over = 6.5;
+    text.layout(maxWidth: box.width);
+    // A line more than there was is letters that are wider than theirs.
+    while (text.height > box.height + 2 && font > least) {
+      font = math.max(least, font - .5);
+      text.dispose();
+      text = _written(words, font, high, mono)..layout(maxWidth: box.width);
+    }
+    final w = box.width + inset + over;
+    // What is kept clear at the edge they are against.
+    final edge = (look.pad?.dx ?? 10) - kFlowLineEnds;
+    b
+      ..content['fontSize'] = font
+      ..x = switch (s.align) {
+        -1 => box.left - edge,
+        1 => box.right - w + edge,
+        _ => box.center.dx - w / 2,
+      }
+      ..w = w
+      ..h = look.heightFor(text.height)
+      ..y = box.top;
+    text.dispose();
+    return b;
+  }
   if (s.kind == FlowShape.words && s.extra?['turn'] == null) {
     final most = math.max(box.width * 1.35, box.width + 16);
     // There was only room for the lines they have, so none of them ran on
     // there: one that would here is in a font a lot wider than the one we lack.
     final lines = words.split('\n').length;
     if (text.width > most && box.height < text.height * (lines + .6) / lines) {
-      font = math.max(6, (font * most / text.width * 10).floor() / 10);
+      font = math.max(least, (font * most / text.width * 10).floor() / 10);
       b.content['fontSize'] = font;
       text.dispose();
       text = _written(words, font, high, mono)..layout();
@@ -636,7 +666,7 @@ Block _fitted(PlanShape s, Block b) {
     final fits = need <= (look.turned ? box.width : box.height) + 1 &&
         word * font <= room &&
         (!whole || text.computeLineMetrics().length <= words.split('\n').length);
-    if (fits || font <= 6) {
+    if (fits || font <= least) {
       if (!fits && !look.turned && need > box.height) {
         b
           ..y = box.center.dy - need / 2
@@ -645,7 +675,7 @@ Block _fitted(PlanShape s, Block b) {
       break;
     }
     text.dispose();
-    font = math.max(6, font - .5);
+    font = math.max(least, font - .5);
     text = _written(words, font, high, mono);
   }
   text.dispose();

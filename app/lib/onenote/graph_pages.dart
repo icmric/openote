@@ -744,7 +744,7 @@ String inlineElement(dom.Element el) {
     case 'code':
       return _mark(inner, '`');
     case 'u':
-      return _mark(inner, '<u>', close: '</u>');
+      return _mark(inner, '++');
     case 'a':
       final href = el.attributes['href'];
       if (href == null || href.isEmpty) return inner;

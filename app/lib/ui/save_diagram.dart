@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../diagram/diagram_file.dart';
 import '../diagram/drawio.dart';
 import '../diagram/excalidraw.dart';
+import '../diagram/json_canvas.dart';
 import '../diagram/mermaid.dart';
 import '../export/diagram_drawing.dart';
 import '../export/drawing_svg.dart';
@@ -28,6 +29,7 @@ enum DiagramFormat {
   drawio('draw.io', 'drawio'),
   excalidraw( // stays-english: names of apps
       'Excalidraw', 'excalidraw'),
+  canvas('Obsidian', 'canvas'), // stays-english
   mermaid( // stays-english
       'Mermaid', 'mmd');
 
@@ -77,7 +79,12 @@ List<Block> diagramOf(AppState app) {
 /// The formats [of] can be saved as.
 List<DiagramFormat> formatsFor(List<Block> of) => [
       for (final f in DiagramFormat.values)
-        if (f != DiagramFormat.mermaid || _mermaid(of) != null) f
+        if (switch (f) {
+          DiagramFormat.mermaid => _mermaid(of) != null,
+          DiagramFormat.canvas => canvasHolds(of),
+          _ => true,
+        })
+          f
     ];
 
 String? _mermaid(List<Block> of) => of.length == 1 && of.single.type == BlockType.chart
@@ -110,7 +117,7 @@ Future<Uint8List?> diagramAs(
     case DiagramFormat.mermaid:
       final t = _mermaid(of);
       return t == null ? null : text(t);
-    case DiagramFormat.drawio || DiagramFormat.excalidraw:
+    case DiagramFormat.drawio || DiagramFormat.excalidraw || DiagramFormat.canvas:
       final pictures = <String, Uint8List>{};
       for (final b in of) {
         // What the other app has nothing like is a picture there.
@@ -123,9 +130,11 @@ Future<Uint8List?> diagramAs(
         final png = d == null ? null : await drawingToPng(d);
         if (png != null) pictures[b.id] = Uint8List.fromList(png);
       }
-      return text(format == DiagramFormat.drawio
-          ? writeDrawio(of, pictures: pictures)
-          : writeExcalidraw(of, pictures: pictures));
+      return text(switch (format) {
+        DiagramFormat.drawio => writeDrawio(of, pictures: pictures),
+        DiagramFormat.canvas => writeJsonCanvas(of, pictures: pictures),
+        _ => writeExcalidraw(of, pictures: pictures),
+      });
   }
 }
 

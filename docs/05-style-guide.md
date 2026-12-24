@@ -1548,10 +1548,11 @@ Approved by the owner from a drawing, 24 December. The mouse is never needed.
 ### 7n.5 Save as
 
 *Save as* on the right-click menu opens a second menu of format names alone:
-*PNG, SVG, draw.io, Excalidraw, Mermaid*. A format that cannot hold the diagram
+*PNG, SVG, draw.io, Excalidraw, Obsidian, Mermaid*. A format that cannot hold the diagram
 is not in it. A PNG and an SVG are drawn as on paper, whatever the theme.
-A saved draw.io or Excalidraw file looks the same there, and comes back into
-Openote exactly as it went unless somebody changed it in between.
+A saved draw.io or Excalidraw file looks the same there. An Obsidian one has the
+same words, colours and arrows on Obsidian's own cards. All three come back into
+Openote exactly as they went unless somebody changed them in between.
 
 ## 8. Canvas interaction guidelines
 

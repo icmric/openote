@@ -26,7 +26,8 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 | Study: a diagram's words as flashcards | `study/flashcards.dart`, `ui/diagram_card.dart` (`card` on a shape) |
 | Charts | `model/chart.dart`, `model/chart_drawing.dart`, `state/chart_ops.dart` |
 | One picture for the page, SVG, PNG and PDF | `model/drawing.dart`, `export/diagram_drawing.dart` |
-| draw.io, Excalidraw and Mermaid, in and out | `diagram/` |
+| draw.io, Excalidraw, Obsidian canvas and Mermaid, in and out | `diagram/` |
+| Visio (`.vsdx`, `.vsdm`), in only, and the metafiles in it | `diagram/visio.dart`, `core/emf.dart` |
 | AI helpers | `api/mcp_tools.dart`, `api/diagram_report.dart` |
 
 ## Rules for reading other tools' files
@@ -52,6 +53,12 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
   the other 9 have mistakes in them or are only a part of one. The 17 of a kind
   not covered are `agentflow` and `eventmodeling`. The files are not in the repository. The
   tests use small ones written for them.
+- 20 public Visio files: 18 open and were compared with how LibreOffice draws
+  them. The other two are damaged on purpose, and are kept as files.
+- **Words from another app are only words.** A `*` that is not a mark there must
+  not become one here, so `plainly` puts something that is not seen beside it.
+  `plainTextOf` leaves that out, so searching and counting never meet it, and
+  `escaped` turns it into a `\` for an app that has those.
 - **Compared side by side with the real apps**, 24 December: how draw.io 33.0.9,
   Excalidraw 0.18.1 and Mermaid 13 draw all of those files, and how draw.io and
   Excalidraw (0.18.1 and the newest build) draw what Openote saves.
@@ -78,6 +85,16 @@ Known limits:
   a flowchart of them would lose what the places mean.
 - A Gantt chart has one colour to a part. What Mermaid calls done has a ✓, and
   what it calls critical or active looks like the rest.
+- Visio pages are put one below another. The old kind of file, `.vsd`, is kept
+  as a file. Shading that fades is one colour, and shadows are left out.
+- An Obsidian canvas has no kinds of shape. They are written the way the
+  Advanced Canvas plugin has them, and are cards without it. How a canvas looks
+  is from the published format, as Obsidian itself could not be run here.
+- A card in a canvas that shows another file has that file's name. The file is
+  not looked for. One with more words than fit, which Obsidian scrolls, has
+  smaller letters.
+- A canvas cannot have an arrow that ends on nothing or a drawing by hand, so
+  it is not offered for a diagram with one.
 - Excalidraw draws its arrowheads, dashes and rounded corners in sizes of its own.
 
 ## By keyboard
@@ -105,8 +122,8 @@ still the diagram's.
   `3` in Openote, and *Input* makes a number of anything that looks like one.
 - There is no AI tool that runs one, and there must not be.
 
-## Next, in order
+## Next
 
-1. Obsidian canvas and Visio files.
+Everything on the list is built.
 
 Turning a sketch into shapes is being built apart from this.

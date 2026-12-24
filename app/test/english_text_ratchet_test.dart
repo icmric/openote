@@ -26,6 +26,7 @@ import 'support/english_scan.dart';
 
 /// Files whose words are not for the reader, or are not words.
 const _englishFiles = <String, String>{
+  'diagram/visio.dart': 'the names of things in a Visio file',
   'api/diagram_report.dart': 'what an AI helper reads about a diagram',
   'api/mcp_server.dart': 'protocol errors, read by programs',
   'api/mcp_tools.dart': 'instructions an AI helper reads',

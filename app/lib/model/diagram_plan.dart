@@ -27,6 +27,7 @@ class PlanShape {
       this.size,
       this.round = false,
       this.asIs = false,
+      this.wraps = false,
       this.inner,
       this.group});
   final FlowShape kind;
@@ -50,6 +51,9 @@ class PlanShape {
 
   /// It was Openote's own: [box] is already as big as its words make it.
   final bool asIs;
+
+  /// Words with no outline that go on to another line where [box] ends.
+  final bool wraps;
 
   /// As tall as it is wide, however long its words are.
   final bool round;

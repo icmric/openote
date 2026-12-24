@@ -8,10 +8,12 @@
 /// could not hold just where they are stay words, picked up with the shape.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
-import '../core/picture_bytes.dart' show missingPictureLines;
+import '../core/picture_bytes.dart' show looksWhole, missingPictureLines;
 import '../model/block_metrics.dart' show kFlowFontPx;
 import '../model/diagram_plan.dart';
 import '../model/drawing.dart' show Dash, kDash;
@@ -37,6 +39,7 @@ class LooseBox {
       this.radius,
       this.path,
       this.open = false,
+      this.wraps = false,
       this.turned = false,
       this.band,
       this.bandFill,
@@ -70,6 +73,10 @@ class LooseBox {
   bool open;
   PlanPicture? picture;
 
+  /// Its words go on to another line where they are too long for it, and are
+  /// not brought onto one.
+  bool wraps;
+
   /// It is where a [missingPicture] would be: words over it stay over it.
   bool standsIn = false;
 
@@ -99,6 +106,23 @@ LooseBox missingPicture(String id, Rect at, {int order = 0, bool bare = false}) 
         ],
         fill: 'FFFFFF', line: '9E9E9E', order: order) // stays-english: colours
       ..standsIn = !bare;
+
+/// The picture in [url], when it is there and is one.
+Uint8List? pictureIn(String url) {
+  final comma = url.indexOf(',');
+  if (comma < 0 || !url.startsWith('data:')) return null;
+  final data = url.substring(comma + 1);
+  try {
+    final bytes = url.substring(0, comma).contains('base64')
+        ? base64.decode(base64.normalize(data))
+        : utf8.encode(Uri.decodeComponent(data));
+    return looksWhole(bytes) ? bytes : null;
+  } on FormatException {
+    return null;
+  } on ArgumentError {
+    return null; // A `%` with nothing after it.
+  }
+}
 
 /// What a picture is of, going by the name of its [file] or of an icon:
 /// `img/azure/Virtual_Machine.svg` is `Virtual machine`. Null when that says
@@ -175,23 +199,39 @@ class LooseArrow {
 }
 
 /// Words another app wrote as they stand, so that nothing in them is taken for
-/// Markdown: a joiner that is not seen goes where a mark would begin.
+/// Markdown: something that is not seen goes where a mark would begin.
 String plainly(String words) => words.split('\n').map((l) {
-      l = l.replaceFirstMapped(
-          RegExp(r'^(\s*(?:#{1,6}|[-*+>]|\d{1,9}[.)]))(?=\s)'),
-          (m) => '${m[1]}$_joiner');
-      if (!l.contains(RegExp(r'[*_`~=^$\[{]'))) return l;
+      if (RegExp(r'^\s*(?:#{1,6}\s|-\s|[*+>]|\d{1,9}[.)]\s)').hasMatch(l)) l = '$_joiner$l';
+      if (!l.contains(RegExp(r'[*_`~=^$\[{]|\+\+'))) return l;
+      // A mark cannot begin with a space after it, which is what this counts
+      // as. Two that are only a mark together are parted by it.
       return l.replaceAllMapped(
-          RegExp(r'(\*+|_+|`+|~+|==|\^|\$+|\[(?=\[)|\{(?=\{))(?=\S)'),
-          (m) => '${m[1]}$_joiner');
+          RegExp(r'[*~^$](?=[^\s\u2060])|(?<!\w)_(?=\S)|=(?==)|\+(?=\+)|\[(?=\[)|\{(?=\{)'),
+          (m) => '${m[0]}$_space');
     }).join('\n');
 
-const _joiner = '\u2060';
+const _joiner = '\u2060', _space = '\ufeff';
+
+/// A mark that is only a letter, for words that say which of theirs are.
+String kept(String mark) => mark == '#' || mark == '-' || mark == '>' || mark == '+'
+    ? '$_joiner$mark'
+    : r'*_`~=^$[{'.contains(mark)
+        ? '$mark$_space'
+        : mark;
+
+/// [words] with a `\\` before what [plainly] keeps from being a mark, for an
+/// app that has it so.
+String escaped(String words) => words
+    .replaceAllMapped(RegExp('(.)$_space'), (m) => '\\${m[1]}')
+    .replaceAllMapped(RegExp('$_joiner(\\d{1,9})?(.)'), (m) => '${m[1] ?? ''}\\${m[2]}');
+
+/// [words] without what [plainly] put in them.
+String unplain(String words) => words.replaceAll(RegExp('[$_joiner$_space]'), '');
 
 /// Words with their marks gone, for an app that has none. Bullets and numbers
 /// stay: they are part of what is read.
 String unmarked(String markdown, String Function(String) plain) =>
-    markdown.replaceAll(_joiner, '').split('\n').map((l) {
+    unplain(markdown).split('\n').map((l) {
       final m = RegExp(r'^\s*(?:([-*+])|(\d{1,9}[.)]))\s+').firstMatch(l);
       final words = plain(m == null ? l : l.substring(m.end)).trim();
       return m == null ? words : '${m[2] ?? '•'} $words';
@@ -434,7 +474,7 @@ DiagramPlan planOf(List<LooseBox> boxes, List<LooseArrow> arrows,
                 when (t - .5).abs() > .01 || off.distance > 1)
               'label': [_n(t), _n(off.dx), _n(off.dy)],
             if (a.font case final f? when (f - kFlowFontPx).abs() >= .5)
-              'fontSize': _n(f.clamp(6, 72).toDouble()),
+              'fontSize': _n(f.clamp(3, 72).toDouble()),
             if (a.text case final t?) 'textColor': t,
           },
           if (under != null) ...{'exact': true, 'fill': under},
@@ -449,6 +489,7 @@ DiagramPlan planOf(List<LooseBox> boxes, List<LooseArrow> arrows,
           box: b.at,
           asIs: b.keep != null,
           picture: b.picture,
+          wraps: b.wraps,
           align: b.align,
           group: b.group == null ? null : groups[b.group!] ??= groups.length,
           extra: b.keep ?? _lookOf(b, behind(b.at.center, b.order))),
@@ -498,7 +539,7 @@ Map<String, dynamic> _lookOf(LooseBox b, String? under) {
       if (b.mono) 'font': 'mono',
     },
     if (b.font case final f? when (f - kFlowFontPx).abs() >= .5)
-      'fontSize': _n(f.clamp(6, 96).toDouble()),
+      'fontSize': _n(f.clamp(3, 96).toDouble()),
   };
 }
 

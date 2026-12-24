@@ -999,7 +999,7 @@ DiagramPlan _classes(List<String> lines) {
         : by == null
             ? s
             : s.substring(0, s.length - 1).trim());
-    if (by != null) t = by == '*' ? '*$t*' : '<u>$t</u>';
+    if (by != null) t = by == '*' ? '*$t*' : '++$t++';
     if (s.contains('(')) {
       (methods[i] ??= []).add(t);
     } else {
