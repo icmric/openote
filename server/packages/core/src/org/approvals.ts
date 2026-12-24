@@ -53,6 +53,9 @@ export function established(a: OrgActor): PersonRow[] {
   return oldest ? [oldest] : [];
 }
 
+/** Whether an established admin has said yes to this very thing in the last day, for one that has to be begun again. */
+export const wasApproved = (a: OrgActor, w: Who, route: string): boolean => !!a.env.sql.one(Q.requestApproved, w.person.id, route, a.env.clock.now() - 86_400_000);
+
 /** Whether what this person asks for must wait for another admin's approval. */
 export const mustAsk = (a: OrgActor, w: Who): boolean => isNew(a, w.person) && established(a).some((p) => p.id !== w.person.id);
 

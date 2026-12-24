@@ -10,6 +10,8 @@
 //   OPENOTE_DURABILITY          "full" (default) waits for the disk on every commit; "normal" is faster on a slow disk
 //   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default false
 //   OPENOTE_TIME_ZONE (or TZ)   the server's time zone, offered at setup
+//   OPENOTE_GOOGLE_DRIVE_APP    your own Google registration for copies to Google Drive, "id secret"; usually not needed
+//   OPENOTE_ONEDRIVE_APP        your own Microsoft registration for copies to OneDrive, the id; usually not needed
 //   OPENOTE_SELF_UPDATE         "off" runs without the supervisor, so the server never updates itself
 //
 // The first process is the supervisor (supervisor.ts): it starts the newest checked build, which

@@ -22,6 +22,7 @@ import {
   type Secrets,
   type Backups,
   type Updater,
+  driveAppsFrom,
 } from '@openote/core';
 import { NodeSql } from './sql.js';
 import { NodeLive, type Upgrades } from './live.js';
@@ -113,7 +114,7 @@ export class LocalActors implements ActorHost {
       ...(kind === 'org' && this.o.updater ? { updater: this.o.updater } : {}),
       ...(kind === 'org' && this.o.backups ? { backups: this.o.backups } : {}),
       ...(kind === 'org' && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut }),
-      ...(kind === 'org' ? { dial: nodeDial({ allowPrivate: this.o.allowPrivateOffsite ?? false }) } : {}),
+      ...(kind === 'org' ? { driveApps: driveAppsFrom(process.env.OPENOTE_GOOGLE_DRIVE_APP, process.env.OPENOTE_ONEDRIVE_APP), dial: nodeDial({ allowPrivate: this.o.allowPrivateOffsite ?? false }) } : {}),
     };
     const s: Slot = { kind, id, sql, live, busy: 0, used: this.o.clock.now(), actor: null as unknown as OrgActor };
     s.actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);

@@ -151,6 +151,9 @@ export class TestServer implements ActorHost {
   history: ((kind: ActorKind, id: string) => History) | undefined;
   /** Tests only: where the off-server copy's requests go instead of the network; set before the first request. */
   offsiteFetch: ActorEnv['fetch'];
+  /** Tests only: this host's limits and registrations for those copies; set before the first request. */
+  outgoing: ActorEnv['outgoing'];
+  driveApps: ActorEnv['driveApps'];
   /** Tests only: the mail server the email alerts go to; set before the first request. */
   mailDial: ActorEnv['dial'];
 
@@ -167,6 +170,8 @@ export class TestServer implements ActorHost {
       if (this.history) env.history = this.history(kind, id);
       if (this.keepsHistory) env.history = this.realHistory(key);
       if (kind === 'org' && this.offsiteFetch) env.fetch = this.offsiteFetch;
+      if (kind === 'org' && this.outgoing) env.outgoing = this.outgoing;
+      if (kind === 'org' && this.driveApps) env.driveApps = this.driveApps;
       if (kind === 'org' && this.mailDial) env.dial = this.mailDial;
       const actor = kind === 'org' ? new OrgActor(env) : new NotebookActor(env);
       s = { actor, sql, scheduler, env };
