@@ -333,9 +333,10 @@ export class OrgActor {
    * The limit on wrong code guesses: per client network, and for the whole server, so a guesser with
    * many addresses still runs out (a code is one in a million, so this is what keeps them safe). Only a
    * well-formed code counts: the check digit has already turned back nearly every typing mistake.
+   * `ip` is null for a device that is signed in here: it has a limit of its own (guessers.ts).
    */
-  lookupRate(ip: string, mode: 'check' | 'hit'): void {
-    this.rate('lookup', ip, mode, LOOKUP_PER_NETWORK_HOUR);
+  lookupRate(ip: string | null, mode: 'check' | 'hit'): void {
+    if (ip !== null) this.rate('lookup', ip, mode, LOOKUP_PER_NETWORK_HOUR);
     this.rate('lookup-all', '*', mode, LOOKUP_ALL_PER_HOUR);
   }
 

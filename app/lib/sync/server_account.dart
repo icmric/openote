@@ -308,9 +308,9 @@ class ServerAccount {
   /// joining. Throws [ServerProblem]: `bad_address`, `bad_code`,
   /// `code_closed` when the code cannot be used now, or the server's own.
   ///
-  /// With [device], this device's id, the try is signed. Leave it out when
-  /// one code is tried at several servers: it is wrong at all but one of
-  /// them, and none may take this device for one that guesses.
+  /// Never try one code at several servers: at the others it counts as a
+  /// wrong guess, and shows their owners a code that works somewhere else.
+  /// With [device], this device's id, the try is signed.
   static Future<ServerLookup> lookup({
     required String address,
     required String code,

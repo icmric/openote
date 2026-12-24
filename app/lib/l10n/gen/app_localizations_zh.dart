@@ -6637,7 +6637,13 @@ class LZh extends L {
   String get serverSettingsTip => '服务器设置';
 
   @override
-  String get serverOtherServer => '使用其他服务器';
+  String get serverOtherServer => '其他服务器';
+
+  @override
+  String get serverOtherServerLine => '需要输入它的地址';
+
+  @override
+  String get serverCodeFrom => '这个代码属于哪个服务器？';
 
   @override
   String get serverProposalsHeading => '等待另一位管理员';
@@ -8613,8 +8619,8 @@ class LZh extends L {
   }
 
   @override
-  String serverBlockHere(int tries) {
-    return '有 $tries 个错误的加入代码来自你自己的网络。';
+  String serverBlockHere(int tries, String network) {
+    return '有 $tries 个错误的加入代码来自你自己的网络 $network。';
   }
 
   @override
@@ -8628,8 +8634,8 @@ class LZh extends L {
   }
 
   @override
-  String serverBlockUntil(String time) {
-    return '阻止至 $time';
+  String serverBlockUntil(String when, String time) {
+    return '$when 开始阻止，$time 结束';
   }
 
   @override
@@ -8672,8 +8678,9 @@ class LZh extends L {
   }
 
   @override
-  String serverBlockDevice(int tries, String device, String person) {
-    return '有 $tries 个错误的加入代码来自 $device，登录者：$person。';
+  String serverBlockDevice(
+      int tries, String device, String network, String person) {
+    return '有 $tries 个错误的加入代码来自 $device（$network），登录者：$person。';
   }
 
   @override

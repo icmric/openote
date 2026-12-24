@@ -6921,7 +6921,13 @@ class LEn extends L {
   String get serverSettingsTip => 'Server settings';
 
   @override
-  String get serverOtherServer => 'Use a different server';
+  String get serverOtherServer => 'A different server';
+
+  @override
+  String get serverOtherServerLine => 'You’ll type its address';
+
+  @override
+  String get serverCodeFrom => 'Which server is the code for?';
 
   @override
   String get serverProposalsHeading => 'Waiting for another admin';
@@ -9007,8 +9013,8 @@ class LEn extends L {
   }
 
   @override
-  String serverBlockHere(int tries) {
-    return '$tries wrong join codes came from your own network.';
+  String serverBlockHere(int tries, String network) {
+    return '$tries wrong join codes came from your own network, $network.';
   }
 
   @override
@@ -9022,8 +9028,8 @@ class LEn extends L {
   }
 
   @override
-  String serverBlockUntil(String time) {
-    return 'Blocked until $time';
+  String serverBlockUntil(String when, String time) {
+    return 'Blocked $when. Ends $time';
   }
 
   @override
@@ -9069,8 +9075,9 @@ class LEn extends L {
   }
 
   @override
-  String serverBlockDevice(int tries, String device, String person) {
-    return '$tries wrong join codes came from $device, signed in as $person.';
+  String serverBlockDevice(
+      int tries, String device, String network, String person) {
+    return '$tries wrong join codes came from $device at $network, signed in as $person.';
   }
 
   @override

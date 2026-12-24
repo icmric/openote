@@ -986,7 +986,11 @@ closes and a toast says *Joined “Year 10 Physics”*.
    line *Only the first time. After that Openote remembers it*), then *Join
    code*: `mono`, 20 px, letter-spaced, centred, with the helper *8 letters and
    numbers. Capitals don't matter*. Actions: *Cancel* (Quiet), **Next**
-   (Primary). A known server is filled in for you.
+   (Primary). Once this device is on a server, *Which server is the code for?*
+   comes first, as choice cards (§7a): each server's name with its address
+   under it, then **A different server**, which shows the address box. None is
+   chosen beforehand and **Next** stays off until one is, because a code must
+   never go to a server it is not for. A pasted invite or a link chooses it.
 2. **Join “name”.** A summary row says what the code joins, so nobody joins the
    wrong thing: the class mark in the class's colour (§3.8 data colours, never
    grey) or the organisation mark, the name in `ui-strong`, and *School ·

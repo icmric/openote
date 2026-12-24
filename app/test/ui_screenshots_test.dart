@@ -1253,6 +1253,12 @@ void main() {
     'open-git': (t, app, c) async => unawaited(showJoinFromGitDialog(c, app)),
     // Joining a server (style guide §7j), its three steps.
     'server-join': (t, app, c) async => unawaited(showJoinServerDialog(c, app)),
+    // On two servers already: which one the code is for.
+    'server-join-known': (t, app, c) async {
+      // Not approved, or the app starts asking it for join requests.
+      _twoServers(app, first: 'pending');
+      unawaited(showJoinServerDialog(c, app));
+    },
     'server-join-details': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) =>
@@ -1380,32 +1386,7 @@ void main() {
     'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
     // Two servers joined: one approved, one still waiting for an answer.
     'servers-joined': (t, app, c) async {
-      final accounts = [
-        {
-          'origin': 'https://notes.example.workers.dev',
-          'org': 'org-a',
-          'orgName': "Eric's notebooks",
-          'kind': 'personal',
-          'device': 'dev-a',
-          'name': 'Eric',
-          'state': 'approved',
-          'role': 'admin',
-        },
-        {
-          'origin': 'https://notes.riverside.example',
-          'org': 'org-b',
-          'orgName': 'Riverside High School',
-          'kind': 'school',
-          'device': 'dev-b',
-          'name': 'Eric',
-          'state': 'pending',
-        },
-      ];
-      for (final a in accounts) {
-        File('${app.workspacePath}/servers/${a['org']}/account.json')
-          ..createSync(recursive: true)
-          ..writeAsStringSync(jsonEncode(a));
-      }
+      _twoServers(app);
       unawaited(showServersDialog(c, app));
     },
     'add-device': (t, app, c) async => unawaited(showOnoteDialog<void>(
@@ -2012,6 +1993,36 @@ class _NoServer implements ShareActions {
   String? get me => 'p0';
   @override
   dynamic noSuchMethod(Invocation i) => throw UnsupportedError('no server');
+}
+
+/// One server joined and one still waiting for an answer.
+void _twoServers(AppState app, {String first = 'approved'}) {
+  final accounts = [
+        {
+          'origin': 'https://notes.example.workers.dev',
+          'org': 'org-a',
+          'orgName': "Eric's notebooks",
+          'kind': 'personal',
+          'device': 'dev-a',
+          'name': 'Eric',
+          'state': first,
+          'role': 'admin',
+        },
+        {
+          'origin': 'https://notes.riverside.example',
+          'org': 'org-b',
+          'orgName': 'Riverside High School',
+          'kind': 'school',
+          'device': 'dev-b',
+          'name': 'Eric',
+          'state': 'pending',
+        },
+      ];
+      for (final a in accounts) {
+        File('${app.workspacePath}/servers/${a['org']}/account.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode(a));
+      }
 }
 
 ServerLookup _physicsLookup() =>

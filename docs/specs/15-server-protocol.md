@@ -215,8 +215,9 @@ token>"}`:
   shows a page offering to open the app; the app takes the host and token from it.
 - A client SHOULD sign a look-up by code, with its `publicKey` and `platform` in the body unless it is a
   registered device. A signature that is given must be right (`bad_signature`). After 10 wrong codes in a
-  day the server refuses that key's codes for a day: `rate_limited` with `reason: "device"`. A client that
-  tries one code at several servers sends it unsigned.
+  day the server refuses that key's codes for a day: `rate_limited` with `reason: "device"`. Wrong
+  codes from a device registered here count for that device and the whole server, not its network. A client
+  MUST NOT try one code at several servers: it sends it only to the server the person says it is for.
 
 ### 5.2 Ask to join
 

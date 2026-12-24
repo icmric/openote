@@ -14,7 +14,7 @@ async function server() {
     s.clock.advance(1); // the same signed request in the same millisecond would be a replay
     return j(await d.req('POST', '/api/v1/join/lookup', { code, publicKey: d.publicKey, label: 'Lab PC 4', platform: 'windows', ...extra }, { session: false }));
   };
-  const plain = (code = '0000000') => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code }), ip: IP });
+  const plain = (code = '0000000', ip = IP) => s.fetch('/api/v1/join/lookup', { method: 'POST', body: JSON.stringify({ code }), ip });
   const blocks = async () => {
     s.clock.advance(1);
     return (await j(await admin.req('GET', '/api/v1/org/limits'))).body.blocks;
@@ -86,6 +86,26 @@ describe('a device that keeps guessing', () => {
     expect(seen).toMatchObject([{ what: 'device', person: 'Sam', label: 'Sam laptop', platform: 'linux' }]);
     expect(seen[0].device).toBeUndefined();
     expect((await d.signIn()).status).toBe(200);
+  });
+  it('is not counted against its network when signed in here, nor stopped by its network', async () => {
+    const { s, admin, good, look, plain } = await server();
+    const ds: TestDevice[] = [];
+    for (let i = 0; i < 5; i++) {
+      const d = await s.device();
+      const asked = await j(await d.join(good, `P${i}`));
+      await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/approve`, {});
+      ds.push(d);
+    }
+    for (const d of ds) for (let i = 0; i < 9; i++) expect((await look(d)).status).toBe(404);
+    // 45 wrong codes from the network these devices share, and a newcomer on it can still join.
+    expect((await look(await s.device(), good)).status).toBe(200);
+    for (let i = 0; i < 40; i++) await plain('0000000', '203.0.113.7');
+    expect((await look(await s.device(), good)).status).toBe(429);
+    expect((await look(ds[0]!, good)).status).toBe(200);
+    // Signed out, it is a stranger again.
+    await ds[1]!.signIn();
+    expect((await ds[1]!.req('DELETE', `/api/v1/me/devices/${ds[1]!.id}`)).status).toBeLessThan(300);
+    expect((await look(ds[1]!, good)).status).toBe(429);
   });
   it('can be let off by an admin alone, without lifting anything else', async () => {
     const { s, admin, good, look, plain, blocks } = await server();

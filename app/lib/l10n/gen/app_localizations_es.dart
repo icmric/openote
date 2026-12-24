@@ -6978,7 +6978,13 @@ class LEs extends L {
   String get serverSettingsTip => 'Ajustes del servidor';
 
   @override
-  String get serverOtherServer => 'Usar otro servidor';
+  String get serverOtherServer => 'Otro servidor';
+
+  @override
+  String get serverOtherServerLine => 'Escribirás su dirección';
+
+  @override
+  String get serverCodeFrom => '¿De qué servidor es el código?';
 
   @override
   String get serverProposalsHeading => 'Esperando a otro administrador';
@@ -9090,8 +9096,8 @@ class LEs extends L {
   }
 
   @override
-  String serverBlockHere(int tries) {
-    return 'Llegaron $tries códigos incorrectos desde tu propia red.';
+  String serverBlockHere(int tries, String network) {
+    return 'Llegaron $tries códigos incorrectos desde tu propia red, $network.';
   }
 
   @override
@@ -9105,8 +9111,8 @@ class LEs extends L {
   }
 
   @override
-  String serverBlockUntil(String time) {
-    return 'Bloqueado hasta: $time';
+  String serverBlockUntil(String when, String time) {
+    return 'Bloqueado: $when. Termina: $time';
   }
 
   @override
@@ -9152,8 +9158,9 @@ class LEs extends L {
   }
 
   @override
-  String serverBlockDevice(int tries, String device, String person) {
-    return 'Llegaron $tries códigos incorrectos desde $device, con la sesión de $person.';
+  String serverBlockDevice(
+      int tries, String device, String network, String person) {
+    return 'Llegaron $tries códigos incorrectos desde $device en $network, con la sesión de $person.';
   }
 
   @override

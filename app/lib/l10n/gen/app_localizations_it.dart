@@ -6992,7 +6992,13 @@ class LIt extends L {
   String get serverSettingsTip => 'Impostazioni del server';
 
   @override
-  String get serverOtherServer => 'Usa un altro server';
+  String get serverOtherServer => 'Un altro server';
+
+  @override
+  String get serverOtherServerLine => 'Scriverai il suo indirizzo';
+
+  @override
+  String get serverCodeFrom => 'Di quale server è il codice?';
 
   @override
   String get serverProposalsHeading => 'In attesa di un altro amministratore';
@@ -9100,8 +9106,8 @@ class LIt extends L {
   }
 
   @override
-  String serverBlockHere(int tries) {
-    return '$tries codici errati sono arrivati dalla tua stessa rete.';
+  String serverBlockHere(int tries, String network) {
+    return '$tries codici errati sono arrivati dalla tua stessa rete, $network.';
   }
 
   @override
@@ -9115,8 +9121,8 @@ class LIt extends L {
   }
 
   @override
-  String serverBlockUntil(String time) {
-    return 'Bloccato fino a: $time';
+  String serverBlockUntil(String when, String time) {
+    return 'Bloccato: $when. Termina: $time';
   }
 
   @override
@@ -9162,8 +9168,9 @@ class LIt extends L {
   }
 
   @override
-  String serverBlockDevice(int tries, String device, String person) {
-    return '$tries codici errati sono arrivati da $device, con l’accesso di $person.';
+  String serverBlockDevice(
+      int tries, String device, String network, String person) {
+    return '$tries codici errati sono arrivati da $device ($network), con l’accesso di $person.';
   }
 
   @override

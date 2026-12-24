@@ -83,8 +83,12 @@ Links carry a token nobody can guess, so they are not limited and still work whi
 wrong codes in a day, for a day from the last one, and tells the admins which device and, when it is signed in,
 whose. It is known by its key and not its id, so nobody can get another device blocked. Its later tries count
 for nothing, so its network is not used up. The rest of its syncing goes on. A guesser who does not use the app
-signs nothing and meets the network limit instead. When the app tries one code at several servers it signs
-none of them, since the code is wrong at all but one.
+signs nothing and meets the network limit instead. A device already signed in here is counted by itself
+and towards the whole server's 200, never against its network, and its network's block does not stop it.
+
+**A code goes only to the server it is for.** The app asks which server when it knows some, and never tries
+a code at each. Elsewhere it would count as a wrong guess (a class of students who also have a server at
+home would use up their school's limit with correct codes) and show that server's owner a working code.
 
 **When a limit is reached**, it is written once to the log (`join.blocked`: what was tried, from which
 network, until when), and every admin's app shows it (`GET /api/v1/org/limits`), for a week. A wrong code

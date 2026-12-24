@@ -7,7 +7,7 @@ import { oneLine } from '../util/one-line.js';
 import { networkOf, type OrgActor } from './actor.js';
 import type { Call } from './gate.js';
 import { Q } from './queries.js';
-import type { DeviceRow } from './rows.js';
+import type { DeviceRow, PersonRow } from './rows.js';
 
 /** Wrong codes one device may try in a day, and how long it is then blocked from the last of them. */
 export const DEVICE_TRIES = 10;
@@ -18,7 +18,7 @@ const PLATFORMS = ['windows', 'macos', 'linux', 'android', 'ios', 'web'];
 export interface Guesser {
   /** From its key: 32 hex digits. */
   key: string;
-  /** The device's id when it is signed in here, so the log can name its person. */
+  /** The device's id when it is signed in here: the log can name its person, and only it is counted, not its network. */
   device: string | null;
   label: string;
   platform: string | null;
@@ -28,7 +28,7 @@ export interface Guesser {
 export async function guesser(a: OrgActor, call: Call): Promise<Guesser> {
   const key = hex(await sha256(call.signer!.publicKey)).slice(0, 32);
   const d = a.env.sql.one<DeviceRow>(Q.deviceGet, call.signer!.device);
-  const mine = d && d.revoked_at === null ? d : null;
+  const mine = d && d.revoked_at === null && a.env.sql.one<PersonRow>(Q.personGet, d.person_id)?.status === 'active' ? d : null;
   const b = call.json<{ label?: unknown; platform?: unknown }>();
   const said = (v: unknown) => (typeof v === 'string' ? v : '');
   const platform = mine ? String(mine.platform) : said(b.platform);

@@ -2057,14 +2057,11 @@ class AppState extends ChangeNotifier
     return a;
   }
 
-  /// **What does [code] join** at the server at [address]? [only] when no
-  /// other server is tried with it (see [ServerAccount.lookup]).
-  Future<ServerLookup> lookupServerCode(String address, String code,
-          {bool only = true}) =>
+  /// **What does [code] join** at the server at [address]? Only ever the
+  /// server the code is for: see [ServerAccount.lookup].
+  Future<ServerLookup> lookupServerCode(String address, String code) =>
       ServerAccount.lookup(
-          address: address,
-          code: code,
-          device: only ? localDeviceId() : null);
+          address: address, code: code, device: localDeviceId());
 
   /// **Sign in with Google or Microsoft** on the server at [address]: starts
   /// it for this device. The caller opens [ServerSignIn.url], asks

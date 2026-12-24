@@ -7007,7 +7007,13 @@ class LFr extends L {
   String get serverSettingsTip => 'Réglages du serveur';
 
   @override
-  String get serverOtherServer => 'Utiliser un autre serveur';
+  String get serverOtherServer => 'Un autre serveur';
+
+  @override
+  String get serverOtherServerLine => 'Vous saisirez son adresse';
+
+  @override
+  String get serverCodeFrom => 'De quel serveur vient le code ?';
 
   @override
   String get serverProposalsHeading => 'En attente d’un autre administrateur';
@@ -9130,8 +9136,8 @@ class LFr extends L {
   }
 
   @override
-  String serverBlockHere(int tries) {
-    return '$tries codes d’accès erronés sont venus de votre propre réseau.';
+  String serverBlockHere(int tries, String network) {
+    return '$tries codes d’accès erronés sont venus de votre propre réseau, $network.';
   }
 
   @override
@@ -9145,8 +9151,8 @@ class LFr extends L {
   }
 
   @override
-  String serverBlockUntil(String time) {
-    return 'Bloqué jusqu’à : $time';
+  String serverBlockUntil(String when, String time) {
+    return 'Bloqué : $when. Fin : $time';
   }
 
   @override
@@ -9192,8 +9198,9 @@ class LFr extends L {
   }
 
   @override
-  String serverBlockDevice(int tries, String device, String person) {
-    return '$tries codes d’accès erronés sont venus de $device, connecté en tant que $person.';
+  String serverBlockDevice(
+      int tries, String device, String network, String person) {
+    return '$tries codes d’accès erronés sont venus de $device ($network), connecté en tant que $person.';
   }
 
   @override

@@ -57,7 +57,7 @@ void main() {
     expect(blockText(l, read({})),
         l.serverBlockDeviceUnknown(10, '203.0.113.5'));
     expect(blockText(l, read({'person': 'Sam', 'label': 'Lab PC 4'})),
-        l.serverBlockDevice(10, 'Lab PC 4', 'Sam'));
+        l.serverBlockDevice(10, 'Lab PC 4', '203.0.113.5', 'Sam'));
     expect(ServerBlock(at: DateTime(2026), until: DateTime(2026), tries: 40,
         network: 'n').liftBody, isEmpty);
   });
@@ -71,7 +71,8 @@ void main() {
             at: at, until: at, tries: 40,
             network: net, recovery: rec, here: here));
     expect(say(net: '203.0.113.5'), contains('203.0.113.5'));
-    expect(say(net: '203.0.113.5', here: true), contains('your own network'));
+    expect(say(net: '203.0.113.5', here: true), 
+        allOf(contains('your own network'), contains('203.0.113.5')));
     expect(say(), contains('several networks'));
     expect(say(net: '203.0.113.5', rec: true), contains('recovery codes'));
   });

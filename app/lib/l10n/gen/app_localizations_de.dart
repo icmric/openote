@@ -7003,7 +7003,13 @@ class LDe extends L {
   String get serverSettingsTip => 'Servereinstellungen';
 
   @override
-  String get serverOtherServer => 'Anderen Server verwenden';
+  String get serverOtherServer => 'Ein anderer Server';
+
+  @override
+  String get serverOtherServerLine => 'Du gibst seine Adresse ein';
+
+  @override
+  String get serverCodeFrom => 'Für welchen Server ist der Code?';
 
   @override
   String get serverProposalsHeading => 'Wartet auf einen anderen Admin';
@@ -9117,8 +9123,8 @@ class LDe extends L {
   }
 
   @override
-  String serverBlockHere(int tries) {
-    return '$tries falsche Beitrittscodes kamen aus deinem eigenen Netzwerk.';
+  String serverBlockHere(int tries, String network) {
+    return '$tries falsche Beitrittscodes kamen aus deinem eigenen Netzwerk, $network.';
   }
 
   @override
@@ -9132,8 +9138,8 @@ class LDe extends L {
   }
 
   @override
-  String serverBlockUntil(String time) {
-    return 'Gesperrt bis $time';
+  String serverBlockUntil(String when, String time) {
+    return 'Gesperrt: $when. Endet: $time';
   }
 
   @override
@@ -9180,8 +9186,9 @@ class LDe extends L {
   }
 
   @override
-  String serverBlockDevice(int tries, String device, String person) {
-    return '$tries falsche Beitrittscodes kamen von $device, angemeldet als $person.';
+  String serverBlockDevice(
+      int tries, String device, String network, String person) {
+    return '$tries falsche Beitrittscodes kamen von $device bei $network, angemeldet als $person.';
   }
 
   @override

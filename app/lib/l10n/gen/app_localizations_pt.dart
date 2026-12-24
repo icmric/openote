@@ -6974,7 +6974,13 @@ class LPt extends L {
   String get serverSettingsTip => 'Definições do servidor';
 
   @override
-  String get serverOtherServer => 'Usar outro servidor';
+  String get serverOtherServer => 'Outro servidor';
+
+  @override
+  String get serverOtherServerLine => 'Vai escrever o endereço';
+
+  @override
+  String get serverCodeFrom => 'De que servidor é o código?';
 
   @override
   String get serverProposalsHeading => 'À espera de outro administrador';
@@ -9081,8 +9087,8 @@ class LPt extends L {
   }
 
   @override
-  String serverBlockHere(int tries) {
-    return 'Vieram $tries códigos errados da sua própria rede.';
+  String serverBlockHere(int tries, String network) {
+    return 'Vieram $tries códigos errados da sua própria rede, $network.';
   }
 
   @override
@@ -9096,8 +9102,8 @@ class LPt extends L {
   }
 
   @override
-  String serverBlockUntil(String time) {
-    return 'Bloqueado até: $time';
+  String serverBlockUntil(String when, String time) {
+    return 'Bloqueado: $when. Termina: $time';
   }
 
   @override
@@ -9143,8 +9149,9 @@ class LPt extends L {
   }
 
   @override
-  String serverBlockDevice(int tries, String device, String person) {
-    return 'Vieram $tries códigos errados de $device, com a sessão de $person.';
+  String serverBlockDevice(
+      int tries, String device, String network, String person) {
+    return 'Vieram $tries códigos errados de $device ($network), com a sessão de $person.';
   }
 
   @override

@@ -9066,9 +9066,17 @@
   "@serverSettingsTip": {
     "description": "Tooltip on the gear beside a notebook's server name, shown to server admins: opens that server's settings."
   },
-  "serverOtherServer": "Use a different server",
+  "serverOtherServer": "A different server",
   "@serverOtherServer": {
-    "description": "Quiet button in Join with a code, shown once a server is known: reveals the server address box."
+    "description": "Last choice under Which server is the code for, in Join with a code: a server not in the list."
+  },
+  "serverOtherServerLine": "You’ll type its address",
+  "@serverOtherServerLine": {
+    "description": "Line under the choice A different server: the address box appears when it is chosen."
+  },
+  "serverCodeFrom": "Which server is the code for?",
+  "@serverCodeFrom": {
+    "description": "Heading in Join with a code above the servers this device is on: choose the one the join code is for."
   },
   "serverProposalsHeading": "Waiting for another admin",
   "serverProposalBy": "Asked by {name}",
@@ -11527,14 +11535,14 @@
   "@serverBlockRecoveryTitle": {"description": "Card for admins: wrong recovery codes were tried.", "placeholders": {"server": {"type": "String"}}},
   "serverBlockNetwork": "{tries} wrong join codes came from {network}.",
   "@serverBlockNetwork": {"description": "Where the wrong codes came from; network is an internet address.", "placeholders": {"tries": {"type": "int"}, "network": {"type": "String"}}},
-  "serverBlockHere": "{tries} wrong join codes came from your own network.",
-  "@serverBlockHere": {"description": "The wrong codes came from the network this admin is on.", "placeholders": {"tries": {"type": "int"}}},
+  "serverBlockHere": "{tries} wrong join codes came from your own network, {network}.",
+  "@serverBlockHere": {"description": "The wrong codes came from the network this admin is on; network is an internet address.", "placeholders": {"tries": {"type": "int"}, "network": {"type": "String"}}},
   "serverBlockAll": "{tries} wrong join codes came from several networks.",
   "@serverBlockAll": {"description": "The whole server reached its limit.", "placeholders": {"tries": {"type": "int"}}},
   "serverBlockRecovery": "{tries} wrong recovery codes came from {network}.",
   "@serverBlockRecovery": {"description": "Wrong recovery codes.", "placeholders": {"tries": {"type": "int"}, "network": {"type": "String"}}},
-  "serverBlockUntil": "Blocked until {time}",
-  "@serverBlockUntil": {"description": "The block still holds; time is a clock time.", "placeholders": {"time": {"type": "String"}}},
+  "serverBlockUntil": "Blocked {when}. Ends {time}",
+  "@serverBlockUntil": {"description": "The block still holds; when it began and when it ends.", "placeholders": {"when": {"type": "String"}, "time": {"type": "String"}}},
   "serverBlockOver": "Blocked {when}. Over now.",
   "@serverBlockOver": {"description": "The block has ended; when is a date and time.", "placeholders": {"when": {"type": "String"}}},
   "serverBlockOpen": "These let people in without asking, so check who joined: {names}",
@@ -11551,8 +11559,8 @@
   "@serverErrGuessesDevice": {"description": "Joining: this device is blocked because too many wrong codes were tried on it.", "placeholders": {"hours": {"type": "int"}}},
   "serverBlockDeviceTitle": "A device was blocked on {server}",
   "@serverBlockDeviceTitle": {"description": "Card for admins: one device was blocked.", "placeholders": {"server": {"type": "String"}}},
-  "serverBlockDevice": "{tries} wrong join codes came from {device}, signed in as {person}.",
-  "@serverBlockDevice": {"description": "Card for admins: which signed-in device tried wrong codes.", "placeholders": {"tries": {"type": "int"}, "device": {"type": "String"}, "person": {"type": "String"}}},
+  "serverBlockDevice": "{tries} wrong join codes came from {device} at {network}, signed in as {person}.",
+  "@serverBlockDevice": {"description": "Card for admins: which signed-in device tried wrong codes.", "placeholders": {"tries": {"type": "int"}, "device": {"type": "String"}, "network": {"type": "String"}, "person": {"type": "String"}}},
   "serverBlockDeviceUnknown": "{tries} wrong join codes came from one device at {network}. It is not signed in here.",
   "@serverBlockDeviceUnknown": {"description": "Card for admins: a device that is not signed in tried wrong codes.", "placeholders": {"tries": {"type": "int"}, "network": {"type": "String"}}},
   "serverUnblockDevice": "Unblock device",

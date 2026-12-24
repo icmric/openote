@@ -449,15 +449,19 @@ class _JoinAskCardState extends State<_JoinAskCard> {
 /// Where the wrong codes came from, in words.
 String blockText(L l, ServerBlock b) => switch (b) {
       ServerBlock(device: _?, person: final person?) => l.serverBlockDevice(
-          b.tries, b.deviceName.isEmpty ? b.network ?? '' : b.deviceName,
+          b.tries,
+          b.deviceName.isEmpty ? person : b.deviceName,
+          b.network ?? '',
           person),
       ServerBlock(device: _?) =>
         l.serverBlockDeviceUnknown(b.tries, b.network ?? ''),
       ServerBlock(recovery: true) =>
         l.serverBlockRecovery(b.tries, b.network ?? ''),
       ServerBlock(network: null) => l.serverBlockAll(b.tries),
-      ServerBlock(here: true) => l.serverBlockHere(b.tries),
-      _ => l.serverBlockNetwork(b.tries, b.network!),
+      ServerBlock(here: true, network: final network?) =>
+        l.serverBlockHere(b.tries, network),
+      ServerBlock(network: final network?) =>
+        l.serverBlockNetwork(b.tries, network),
     };
 
 /// What to say once [b] is lifted.
@@ -486,11 +490,22 @@ class UnblockButton extends StatelessWidget {
   }
 }
 
-/// How long it is blocked, or that it is over.
+/// When it was blocked, and when that ends or that it is over.
 String blockWhen(BuildContext context, ServerBlock b) {
   final l = L.of(context);
-  if (b.active) return l.serverBlockUntil(askedWhen(context, b.until));
-  return l.serverBlockOver(askedWhen(context, b.at));
+  if (b.active) {
+    return l.serverBlockUntil(_clock(context, b.at), _clock(context, b.until));
+  }
+  return l.serverBlockOver(_clock(context, b.at));
+}
+
+/// The time, with the date in front unless it is today: an admin matches it
+/// to what else happened then.
+String _clock(BuildContext context, DateTime t) {
+  final day = askedWhen(context, t);
+  final time = MaterialLocalizations.of(context)
+      .formatTimeOfDay(TimeOfDay.fromDateTime(t));
+  return day == time ? time : '$day, $time';
 }
 
 /// **Someone guessed at a server's codes until it blocked them** (style

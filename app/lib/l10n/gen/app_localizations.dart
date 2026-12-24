@@ -10583,11 +10583,23 @@ abstract class L {
   /// **'Server settings'**
   String get serverSettingsTip;
 
-  /// Quiet button in Join with a code, shown once a server is known: reveals the server address box.
+  /// Last choice under Which server is the code for, in Join with a code: a server not in the list.
   ///
   /// In en, this message translates to:
-  /// **'Use a different server'**
+  /// **'A different server'**
   String get serverOtherServer;
+
+  /// Line under the choice A different server: the address box appears when it is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll type its address'**
+  String get serverOtherServerLine;
+
+  /// Heading in Join with a code above the servers this device is on: choose the one the join code is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Which server is the code for?'**
+  String get serverCodeFrom;
 
   /// People: heading over changes of admin waiting for another admin to agree.
   ///
@@ -14027,11 +14039,11 @@ abstract class L {
   /// **'{tries} wrong join codes came from {network}.'**
   String serverBlockNetwork(int tries, String network);
 
-  /// The wrong codes came from the network this admin is on.
+  /// The wrong codes came from the network this admin is on; network is an internet address.
   ///
   /// In en, this message translates to:
-  /// **'{tries} wrong join codes came from your own network.'**
-  String serverBlockHere(int tries);
+  /// **'{tries} wrong join codes came from your own network, {network}.'**
+  String serverBlockHere(int tries, String network);
 
   /// The whole server reached its limit.
   ///
@@ -14045,11 +14057,11 @@ abstract class L {
   /// **'{tries} wrong recovery codes came from {network}.'**
   String serverBlockRecovery(int tries, String network);
 
-  /// The block still holds; time is a clock time.
+  /// The block still holds; when it began and when it ends.
   ///
   /// In en, this message translates to:
-  /// **'Blocked until {time}'**
-  String serverBlockUntil(String time);
+  /// **'Blocked {when}. Ends {time}'**
+  String serverBlockUntil(String when, String time);
 
   /// The block has ended; when is a date and time.
   ///
@@ -14102,8 +14114,9 @@ abstract class L {
   /// Card for admins: which signed-in device tried wrong codes.
   ///
   /// In en, this message translates to:
-  /// **'{tries} wrong join codes came from {device}, signed in as {person}.'**
-  String serverBlockDevice(int tries, String device, String person);
+  /// **'{tries} wrong join codes came from {device} at {network}, signed in as {person}.'**
+  String serverBlockDevice(
+      int tries, String device, String network, String person);
 
   /// Card for admins: a device that is not signed in tried wrong codes.
   ///

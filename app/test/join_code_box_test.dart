@@ -4,6 +4,7 @@
 // missing or adding a character is never sent, so nobody is told a right
 // code is wrong because of how it was typed.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/sync/server_account.dart';
+import 'package:openote/sync/server_client.dart' show ServerProblem;
 
 import 'support/app.dart';
 import 'support/sqlite.dart';
@@ -184,7 +186,8 @@ void main() {
     var haveSqlite = false;
     setUpAll(() => haveSqlite = initSqliteForTests());
 
-    Future<AppState> newApp(WidgetTester tester) async {
+    Future<AppState> newApp(WidgetTester tester,
+        {AppState Function(Repository) make = AppState.new}) async {
       late AppState app;
       late Repository repo;
       final tmp = Directory.systemTemp.createTempSync('onote_join_code_');
@@ -197,7 +200,7 @@ void main() {
       await tester.runAsync(() async {
         repo = await Repository.openAt(tmp);
         final nb = await repo.createNotebook('Join');
-        app = AppState(repo)..notebookId = nb.id;
+        app = make(repo)..notebookId = nb.id;
         app.reloadNodes();
         await app.selectPage(
             app.nodes.where((n) => n.kind == NodeKind.page).first.id);
@@ -251,6 +254,63 @@ void main() {
     });
 
     testWidgets(
+        'a code goes only to the server chosen for it, and not before the '
+        'last digit', (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await newApp(tester, make: _AskedApp.new) as _AskedApp;
+      for (final (org, name) in [('org-a', 'Home'), ('org-b', 'School')]) {
+        File('${app.workspacePath}/servers/$org/account.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode({
+            'origin': 'https://$org.example',
+            'org': org,
+            'orgName': name,
+            'kind': 'personal',
+            'device': 'd',
+            'name': 'Eric',
+            'state': 'declined',
+          }));
+      }
+      await tester.pumpWidget(testApp(Scaffold(
+          body: JoinServerDialog(app: app, debugProvider: 'google'))));
+      await tester.pumpAndSettle();
+      final l = L.of(tester.element(find.byType(JoinServerDialog)));
+      FilledButton next() => tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, l.commonNext));
+      Finder box(String label) => find.widgetWithText(TextField, label);
+      const good = '4829167';
+
+      expect(box(l.serverAddress), findsNothing);
+      await tester.enterText(box(l.serverCode), good);
+      await tester.pumpAndSettle();
+      expect(next().onPressed, isNull, reason: 'no server chosen');
+      expect(app.asked, isEmpty);
+
+      await tester.tap(find.text('School'));
+      await tester.pumpAndSettle();
+      expect(app.asked, isEmpty, reason: 'a wrong tap sends nothing');
+      await tester.enterText(box(l.serverCode), '482916');
+      await tester.pumpAndSettle();
+      expect(app.asked, isEmpty, reason: 'one digit to come');
+      await tester.enterText(box(l.serverCode), good);
+      await tester.pumpAndSettle();
+      expect(app.asked, ['https://org-b.example']);
+
+      await tester.tap(find.text(l.serverOtherServer));
+      await tester.pumpAndSettle();
+      expect(next().onPressed, isNull, reason: 'no address yet');
+      await tester.enterText(box(l.serverAddress), 'new.example');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(l.commonNext));
+      if (app.asked.length == 1) {
+        await tester.tap(find.text(l.commonNext));
+        await tester.pumpAndSettle();
+      }
+      expect(app.asked.last, 'new.example');
+      expect(app.asked, isNot(contains('https://org-a.example')));
+    });
+
+    testWidgets(
         'a share code says how to add your own device instead; a device '
         'code does not', (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -279,4 +339,16 @@ void main() {
       expect(find.text(l.serverOwnNotebookHint), findsNothing);
     });
   });
+}
+
+/// Notes which server each code is sent to, and knows none of them.
+class _AskedApp extends AppState {
+  _AskedApp(super.repo);
+  final asked = <String>[];
+
+  @override
+  Future<ServerLookup> lookupServerCode(String address, String code) async {
+    asked.add(address);
+    throw ServerProblem('not_found');
+  }
 }

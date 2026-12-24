@@ -102,9 +102,11 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
   // people in while typed codes are blocked.
   // The app signs its tries, so a device that keeps guessing is stopped by itself and not the network it
   // shares with everyone else. Nothing makes a guesser use the app: the network limit is for the rest.
+  // A device signed in here is already known, so its wrong codes are never held against its network.
   const device = req.token === undefined && call.signer ? await guesser(a, call) : null;
   if (device) deviceCheck(a, device);
-  if (req.token === undefined) a.lookupRate(call.ip, 'check');
+  const network = device?.device ? null : call.ip;
+  if (req.token === undefined) a.lookupRate(network, 'check');
   let code: CodeRow | undefined;
   if (req.code !== undefined) {
     const short = normaliseShortCode(req.code);
@@ -120,7 +122,7 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
   // typed or linked it does not exist.
   if (!code || code.discover === 1) {
     if (req.token === undefined) {
-      a.lookupRate(call.ip, 'hit');
+      a.lookupRate(network, 'hit');
       if (device) deviceHit(a, device, call.ip);
     }
     fail('not_found', 'no such code');
