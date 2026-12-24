@@ -22129,7 +22129,7 @@ var PLATFORMS = ["windows", "macos", "linux", "android", "ios", "web"];
 async function guesser(a, call) {
   const key = hex(await sha256(call.signer.publicKey)).slice(0, 32);
   const d = a.env.sql.one(Q.deviceGet, call.signer.device);
-  const mine = d && d.revoked_at === null ? d : null;
+  const mine = d && d.revoked_at === null && a.env.sql.one(Q.personGet, d.person_id)?.status === "active" ? d : null;
   const b = call.json();
   const said = (v) => typeof v === "string" ? v : "";
   const platform = mine ? String(mine.platform) : said(b.platform);
@@ -22211,7 +22211,8 @@ var couldBeCode = (a, short) => short.length !== 6 || !!a.env.sql.one(Q.codeAnyO
 async function findCode(a, call, req) {
   const device = req.token === void 0 && call.signer ? await guesser(a, call) : null;
   if (device) deviceCheck(a, device);
-  if (req.token === void 0) a.lookupRate(call.ip, "check");
+  const network = device?.device ? null : call.ip;
+  if (req.token === void 0) a.lookupRate(network, "check");
   let code;
   if (req.code !== void 0) {
     const short = normaliseShortCode(req.code);
@@ -22224,7 +22225,7 @@ async function findCode(a, call, req) {
   }
   if (!code || code.discover === 1) {
     if (req.token === void 0) {
-      a.lookupRate(call.ip, "hit");
+      a.lookupRate(network, "hit");
       if (device) deviceHit(a, device, call.ip);
     }
     fail("not_found", "no such code");
@@ -26585,9 +26586,10 @@ var OrgActor = class {
    * The limit on wrong code guesses: per client network, and for the whole server, so a guesser with
    * many addresses still runs out (a code is one in a million, so this is what keeps them safe). Only a
    * well-formed code counts: the check digit has already turned back nearly every typing mistake.
+   * `ip` is null for a device that is signed in here: it has a limit of its own (guessers.ts).
    */
   lookupRate(ip, mode) {
-    this.rate("lookup", ip, mode, LOOKUP_PER_NETWORK_HOUR);
+    if (ip !== null) this.rate("lookup", ip, mode, LOOKUP_PER_NETWORK_HOUR);
     this.rate("lookup-all", "*", mode, LOOKUP_ALL_PER_HOUR);
   }
   wake(requestId) {
