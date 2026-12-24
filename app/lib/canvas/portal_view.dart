@@ -20,6 +20,7 @@ import '../editor/onote_text_editor.dart';
 import '../editor/table_block_view.dart';
 import '../editor/text_block_view.dart';
 import '../markdown/md_render.dart';
+import '../model/flow_look.dart' show flowArrowsAt;
 import '../model/flowchart.dart' show withFramedArrows;
 import '../model/models.dart';
 import 'flow_view.dart';
@@ -241,8 +242,7 @@ class PortalContent extends StatelessWidget {
     visible.sort((a, b) => a.z.compareTo(b.z));
 
     // Just under the lowest shape, as on the page itself.
-    final firstShape = visible.indexWhere((b) => b.type == BlockType.shape);
-    final arrowsAt = firstShape < 0 ? visible.length : firstShape;
+    final arrowsAt = flowArrowsAt(visible);
     final arrows = source.blocks.any((b) => b.type == BlockType.connector)
         ? Positioned.fill(
             child: IgnorePointer(

@@ -11,7 +11,7 @@ Asked for by the owner for this version. Graphic design and wireframing tools co
 3. **Click chooses, typing writes.** A click selects a shape, typing goes into it, a second click places the caret. The same for an arrow, whose words sit on its line. A shape drags by its body, as a picture does, so it has no move bar.
 4. A small bar of icons sits by the chosen thing. Shape: shape, colour, delete. Arrow: path, heads, line, colour, delete. No words, only tooltips. The right-click menu has the same.
 5. Grid snapping, alignment guides, groups, copy, undo and the lasso work as for any box.
-6. Keyboard: **Alt+arrow** adds the next shape that way. Esc from writing leaves the shape chosen. Ctrl+arrow already nudges. Tab order and screen reader labels name the shape and what it leads to.
+6. Keyboard: an **arrow key** adds the next shape that way, **Alt+arrow** moves around, **Shift+arrow** changes the look (style guide §7n.2b). Esc from writing leaves the shape chosen. Ctrl+arrow already nudges. Tab order and screen reader labels name the shape and what it leads to.
 7. Deleting a shape deletes its arrows with it. One undo brings all of it back.
 
 Eight shapes: start or end, step, decision, input or output, document, stored data, another flowchart, jump.

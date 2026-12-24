@@ -111,12 +111,11 @@ Future<Uint8List?> diagramAs(
       for (final b in of) {
         // What the other app has nothing like is a picture there.
         if (b.type != BlockType.chart &&
-            !(b.type == BlockType.shape &&
-                FlowShape.ofBlock(b) == FlowShape.words &&
-                flowPictureIn(b) != null)) {
+            !(b.type == BlockType.shape && flowPictureIn(b) != null)) {
           continue;
         }
-        final d = await diagramDrawing(app, [b], l, edge: 0);
+        final d = await diagramDrawing(app, [b], l,
+            edge: 0, page: b.type == BlockType.chart);
         final png = d == null ? null : await drawingToPng(d);
         if (png != null) pictures[b.id] = Uint8List.fromList(png);
       }

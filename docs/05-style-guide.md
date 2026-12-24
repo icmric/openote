@@ -1406,7 +1406,8 @@ mouse as it was, where a pen changes what the mouse does.
   Pressing it adds the next shape. Pulling it joins another shape, or asks
   which shape goes where it was let go.
 - **The bar** above what is chosen holds icons only, on `raised` with a border:
-  shape, colour, then Step through, Tidy and delete; or path, arrowheads, line, colour, then delete.
+  shape, colour, then Step through, Tidy and delete; or path, arrowheads, line
+  (solid, thick, dashed or dotted), colour, then delete.
   Its lists are grids of the choices themselves. The right-click menu has the
   same choices with their names.
 - **Defaults**: a new shape is a Step. Each kind of shape has its own colour
@@ -1424,11 +1425,41 @@ mouse as it was, where a pen changes what the mouse does.
   outline and no fill. Moving it moves what is in it.
 - **A shape can hold a picture**, above its words. That is how another tool's
   icon looks as it did there.
+- **A diagram from another app looks as it did there**: exact colours, lines,
+  outlines, words and arrow ends (`flow_look.dart`). On a dark page fills
+  stay, and a line or words that would be lost there are drawn lighter.
+  Picking a colour or another shape makes it one of Openote's.
+- **Words on an arrow never cover another arrow's**: shapes stand far enough
+  apart for them, and two arrows between the same shapes run side by side.
 - **One to many** ends in three prongs in place of an arrowhead.
 - **Tidy** lines the whole diagram up and keeps to the way it already goes. It
   leaves pinned shapes where they are. One undo takes it all back.
 - Handles and the bar are screen-sized at any zoom, and are not drawn while
   a shape is being dragged.
+
+### 7n.2b By keyboard
+
+Approved by the owner from a drawing, 24 December. The mouse is never needed.
+
+- **The arrow keys add, Alt moves, Shift changes how it looks.** These act on
+  what is chosen, and go on doing so while it is typed over, as in a
+  spreadsheet's cell. **Enter** goes into the words, where the keys move the
+  cursor as anywhere else, and **Esc** comes back out. While letters are being
+  put together (Chinese, Japanese) the arrow keys belong to that.
+- **An arrow key** adds the next shape that way, joined and ready to type in.
+  Holding it down adds one, never a row of them. In a mind map or a tree the
+  key across adds one more beside this one, and the key back goes back.
+- **Alt with an arrow key** stops on arrows as well as shapes. Typing there
+  writes on the arrow.
+- **Shift with an arrow key**: left and right change the shape, or an arrow's
+  line and ends, or a chart's kind. Up and down change the colour.
+- **Two strips come out** where the bar is and beside the shape: five choices,
+  the one in force in the middle on the selection tint. They slide one place
+  for each press (180 ms), stay 1.4 s and fade. With reduced motion they are
+  just there. They take no clicks. One run of presses is one undo.
+- **Backspace** in an empty new shape takes it away and goes back. **Ctrl+J**
+  joins to a shape already there: the arrow keys pick it, Enter joins.
+- The page slides, no further than it must, to keep what is chosen in view.
 
 ### 7n.3 Step through
 
@@ -1446,7 +1477,8 @@ mouse as it was, where a pen changes what the mouse does.
 - **Colours go in one fixed order**: *ink, fern, orchid, brass, rose, lime, sky,
   coral*. It was worked out so that neighbours differ in both themes and for
   somebody who does not see every colour. Don't reorder it. One set of numbers
-  in a bar chart gives each bar its own colour.
+  in a bar chart gives each bar its own colour. A chart can start further along
+  the list (right-click, or Shift with up and down) and the rest follow on.
 - **Touching fills stand 2 px apart** (§3.9): no outline round them. Bars have
   3 px corners at the end that shows the number, and square ones on the axis.
 - Lines in the grid are hairlines in `border`, the axis is `textSecondary`, and words
@@ -1461,6 +1493,8 @@ mouse as it was, where a pen changes what the mouse does.
 *Save as* on the right-click menu opens a second menu of format names alone:
 *PNG, SVG, draw.io, Excalidraw, Mermaid*. A format that cannot hold the diagram
 is not in it. A PNG and an SVG are drawn as on paper, whatever the theme.
+A saved draw.io or Excalidraw file looks the same there, and comes back into
+Openote exactly as it went unless somebody changed it in between.
 
 ## 8. Canvas interaction guidelines
 
@@ -1472,7 +1506,7 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 - **Text**: click empty canvas to create a text container and start typing (CANVAS-3). Double-click empty space also creates text (familiar OneNote behavior).
 - **Pen / Highlighter / Eraser**: ink tools; while active, single-finger/pen draws and palm is rejected (INK-4). Two-finger gesture still pans/zooms.
 - **Lasso**: freehand-select ink and mixed content. A stroke is caught when most of its points are inside the loop; anything else — a box, a picture, a graph — when at least half of its area is, which is the rule the marquee uses, so the two gestures agree. Neither catches a locked block: that is the page the rest is drawn on. It **selects and nothing else** — a selection must never rearrange storage, so making a lasting group is the group command.
-- **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, **Alt+arrow** adds the next shape that way, and **Esc** from writing leaves it chosen.
+- **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, an **arrow key** adds the next shape that way, **Alt+arrow** goes to the next one, **Shift+arrow** changes how it looks, and **Esc** from writing leaves it chosen (§7n.2b).
 
 ### 8.2 Pan & zoom (CANVAS-2)
 - **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); scrollbars for both axes; middle-drag optional.

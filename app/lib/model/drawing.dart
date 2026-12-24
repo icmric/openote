@@ -20,20 +20,24 @@ sealed class Mark {
   const Mark();
 }
 
+/// How long the dashes of a line are, and the gaps between them.
+typedef Dash = (double on, double off);
+const Dash kDash = (6, 5);
+
 class PathMark extends Mark {
   const PathMark(this.path,
       {this.fill,
       this.alpha = 1,
       this.stroke,
       this.width = 1.5,
-      this.dash = false});
+      this.dash});
   final Path path;
   final String? fill, stroke;
 
   /// How much of [fill] there is over the page: 1 is all of it.
   final double alpha;
   final double width;
-  final bool dash;
+  final Dash? dash;
 }
 
 /// Words on one line. [at] is where they are lined up to: [align] of -1 puts

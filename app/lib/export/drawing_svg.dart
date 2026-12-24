@@ -38,7 +38,9 @@ String drawingToSvg(Drawing d, {String? carried, String? title}) {
         if (m.stroke case final s?) {
           out.write(' stroke="${_hex(s)}" stroke-width="${_n(m.width)}" '
               'stroke-linecap="round" stroke-linejoin="round"');
-          if (m.dash) out.write(' stroke-dasharray="6 5"');
+          if (m.dash case (final on, final off)) {
+            out.write(' stroke-dasharray="${_n(on)} ${_n(off)}"');
+          }
         }
         out.writeln('/>');
       case WordMark():

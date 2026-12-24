@@ -8603,7 +8603,7 @@ class LZh extends L {
   String get a11yFlowNothing => '空';
 
   @override
-  String get kmFlowNext => '朝该方向添加下一个形状';
+  String get kmFlowNext => '在该方向添加下一个形状';
 
   @override
   String get flowYes => '是';
@@ -9046,4 +9046,28 @@ class LZh extends L {
 
   @override
   String get diagramNotRead => '此 Mermaid 文本中有无法读取的内容。';
+
+  @override
+  String get flowLineThick => '粗线';
+
+  @override
+  String get flowLineDotted => '点线';
+
+  @override
+  String get flowHeadsOne => '一对一';
+
+  @override
+  String get kmFlowLook => '更改形状、线条或颜色';
+
+  @override
+  String get kmFlowGo => '转到下一个形状或箭头';
+
+  @override
+  String get kmFlowWords => '进入文字';
+
+  @override
+  String get kmFlowBack => '移除空的新形状';
+
+  @override
+  String get kmFlowJoin => '与已有形状连接';
 }

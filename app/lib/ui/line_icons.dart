@@ -25,7 +25,7 @@ enum LineGlyph {
   /// Subjects (the Equation tab): an open book.
   subjects,
 
-  /// A flowchart's arrow: the way it runs, its heads, and its line.
+  /// A flowchart's arrow: the way it runs, and its heads.
   routeElbow,
   routeStraight,
   routeCurve,
@@ -33,7 +33,6 @@ enum LineGlyph {
   headBoth,
   headMany,
   lineSolid,
-  lineDashed,
 }
 
 /// [glyph] at the surrounding [IconTheme]'s size and colour, as an `Icon`
@@ -200,14 +199,6 @@ class _LinePainter extends CustomPainter {
       case LineGlyph.lineSolid:
         path
           ..moveTo(3, 12)
-          ..lineTo(21, 12);
-      case LineGlyph.lineDashed:
-        path
-          ..moveTo(3, 12)
-          ..lineTo(6, 12)
-          ..moveTo(10.5, 12)
-          ..lineTo(13.5, 12)
-          ..moveTo(18, 12)
           ..lineTo(21, 12);
     }
     canvas.drawPath(path, pen);
