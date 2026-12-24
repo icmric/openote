@@ -145,6 +145,8 @@ abstract final class DeviceLabels {
         .hasMatch(lower)) {
       return null;
     }
+    // A made-up name with an id in it (a build machine's) is not a name.
+    if (RegExp(r'[0-9a-f]{8}-[0-9a-f]{4}').hasMatch(lower)) return null;
     return h.length > 60 ? h.substring(0, 60).trimRight() : h;
   }
 

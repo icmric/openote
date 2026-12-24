@@ -28,6 +28,10 @@ void main() {
     expect(DeviceLabels.hostLabel('DESKTOP-4G7H2K1'), isNull);
     expect(DeviceLabels.hostLabel('LAPTOP-AB12CD3'), isNull);
     expect(DeviceLabels.hostLabel('localhost'), isNull);
+    expect(
+        DeviceLabels.hostLabel(
+            'iad20-gt1018-741c7480-a4f9-4fa6-971f-79f57301d539'),
+        isNull);
     expect(DeviceLabels.hostLabel(''), isNull);
     expect(DeviceLabels.hostLabel(null), isNull);
     expect(DeviceLabels.hostLabel('x' * 80)!.length, 60);
