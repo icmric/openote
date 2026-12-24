@@ -9182,7 +9182,7 @@
   "@serverOwnNotebookHint": {
     "description": "Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code."
   },
-  "serverStudentId": "Student ID",
+  "serverStudentId": "Member ID",
   "@serverStudentId": {
     "description": "Field label: the student ID the school asks for."
   },
@@ -9308,11 +9308,11 @@
   "@serverErrClosed": {
     "description": "Error: the code is paused, replaced or full."
   },
-  "serverErrMemberId": "That student ID doesn’t look right. Check it and try again.",
+  "serverErrMemberId": "That member ID doesn’t look right. Check it and try again.",
   "@serverErrMemberId": {
     "description": "Error under the student ID field."
   },
-  "serverErrTaken": "Someone has already joined with that student ID. Ask your teacher.",
+  "serverErrTaken": "Someone has already joined with that member ID. Ask your team leader.",
   "@serverErrTaken": {
     "description": "Error: someone already joined with that student ID."
   },
@@ -9681,7 +9681,7 @@
   "@serverSetupAbout": {
     "description": "Title of the second step of setting up a server."
   },
-  "serverKindJustMe": "Just me",
+  "serverKindJustMe": "Personal",
   "@serverKindJustMe": {
     "description": "A kind of server: one person's own."
   },
@@ -9689,21 +9689,13 @@
   "@serverKindJustMeHint": {
     "description": "Caption under the Just me choice."
   },
-  "serverKindSchool": "School",
-  "@serverKindSchool": {
-    "description": "A kind of server: a school."
+  "serverKindOrganisation": "Organisation",
+  "@serverKindOrganisation": {
+    "description": "A kind of server: an organisation."
   },
-  "serverKindSchoolHint": "Classes, with their teachers and students",
-  "@serverKindSchoolHint": {
-    "description": "Caption under the School choice."
-  },
-  "serverKindBusiness": "Business",
-  "@serverKindBusiness": {
-    "description": "A kind of server: a business."
-  },
-  "serverKindBusinessHint": "Teams, and the people in them",
-  "@serverKindBusinessHint": {
-    "description": "Caption under the Business choice."
+  "serverKindOrganisationHint": "Teams, and the people in them. A school, a business, a club",
+  "@serverKindOrganisationHint": {
+    "description": "Caption under the Organisation choice."
   },
   "serverSetupAutoUpdate": "Update the server automatically",
   "@serverSetupAutoUpdate": {
@@ -9970,7 +9962,7 @@
   "@cfErrRefused": {
     "description": "Error: Cloudflare refused a step."
   },
-  "classMaterial": "Class material",
+  "classMaterial": "Team material",
   "@classMaterial": {
     "description": "Sidebar: a class's notebook of the teacher's material."
   },
@@ -9982,7 +9974,7 @@
   "@classShared": {
     "description": "Sidebar: the notebook everyone in a class can edit."
   },
-  "classStudents": "Students",
+  "classStudents": "Members",
   "@classStudents": {
     "description": "Sidebar: the folding row that holds every student's work (teachers)."
   },
@@ -10011,7 +10003,7 @@
   "@classEnded": {
     "description": "Sidebar: under a class that ended or that the person was removed from. Nothing is deleted."
   },
-  "classViewOnly": "You can view this. Only the teacher can change it.",
+  "classViewOnly": "You can view this. Only a leader can change it.",
   "@classViewOnly": {
     "description": "Tooltip on the lock: this class notebook can be read but not changed."
   },
@@ -10023,11 +10015,11 @@
   "@classFoldAll": {
     "description": "Class heading menu: fold every notebook in the class."
   },
-  "classPrevStudent": "Previous student, same page",
+  "classPrevStudent": "Previous member, same page",
   "@classPrevStudent": {
     "description": "Tooltip: open the previous student's work at the same page (teachers)."
   },
-  "classNextStudent": "Next student, same page",
+  "classNextStudent": "Next member, same page",
   "@classNextStudent": {
     "description": "Tooltip: open the next student's work at the same page (teachers)."
   },
@@ -10780,15 +10772,7 @@
   "@serverRoleAdmin": {
     "description": "A person's role on a School or Business server: administrator."
   },
-  "serverRoleTeacher": "Teacher",
-  "@serverRoleTeacher": {
-    "description": "A person's role on a School server: teacher (staff)."
-  },
-  "serverRoleStudent": "Student",
-  "@serverRoleStudent": {
-    "description": "A person's role on a School server: student."
-  },
-  "serverRoleLead": "Owner",
+  "serverRoleLead": "Leader",
   "@serverRoleLead": {
     "description": "A person's role on a Business server: owner of teams (staff)."
   },
@@ -10873,7 +10857,7 @@
   "@serverAskedStaff": {
     "description": "People, a request: someone asked to join as staff."
   },
-  "serverAskedClass": "Asked to join a class or team",
+  "serverAskedClass": "Asked to join a team",
   "@serverAskedClass": {
     "description": "People, a request: someone asked to join a class or team."
   },
@@ -11099,7 +11083,7 @@
   "@serverSignInTenant": {
     "description": "Account sign-in window: the Microsoft tenant field."
   },
-  "serverSignInTenantHelp": "The directory ID or domain of your school or business",
+  "serverSignInTenantHelp": "The directory ID or domain of your organisation",
   "@serverSignInTenantHelp": {
     "description": "Account sign-in window: help for the Microsoft directory field."
   },
@@ -11119,7 +11103,7 @@
   "@serverSignInDomains": {
     "description": "Account sign-in window: the allowed email domains field."
   },
-  "serverSignInDomainsHelp": "Separate with commas, for example school.example. Anyone with one of these can sign in and gets an account.",
+  "serverSignInDomainsHelp": "Separate with commas, for example example.org. Anyone with one of these can sign in and gets an account.",
   "@serverSignInDomainsHelp": {
     "description": "Account sign-in window: help for the domains field."
   },
@@ -11178,7 +11162,7 @@
   "@serverApprovalsHeading": {"description": "Heading of the list of big actions a new admin asked for."},
   "serverApprovalNotebookDelete": "Delete a notebook",
   "@serverApprovalNotebookDelete": {"description": "A big action waiting for approval."},
-  "serverApprovalSpaceArchive": "Archive a class",
+  "serverApprovalSpaceArchive": "Archive a team",
   "@serverApprovalSpaceArchive": {"description": "A big action waiting for approval."},
   "serverApprovalBackupRestore": "Restore a backup",
   "@serverApprovalBackupRestore": {"description": "A big action waiting for approval."},

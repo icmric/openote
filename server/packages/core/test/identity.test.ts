@@ -35,7 +35,7 @@ describe('setup (05 §3.1)', () => {
     expect(html).toContain('Recovery code');
     // Just me is first and ticked (Eric's first deploy made a School server by default).
     expect(html).toMatch(/name="kind" value="personal" checked/);
-    expect(html.indexOf('value="personal"')).toBeLessThan(html.indexOf('value="school"'));
+    expect(html.indexOf('value="personal"')).toBeLessThan(html.indexOf('value="organisation"'));
     // No time zone is guessed: empty unless the host knows the visitor's.
     expect(html).toContain('name="timeZone" value=""');
     // The recovery code can be saved as a file without any script: the same code as the form sends.

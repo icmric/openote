@@ -10,7 +10,7 @@ import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows
 import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
 import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
-import { EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
+import { defaultFor, EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
 import { isNew, newUntil } from './approvals.js';
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
@@ -468,9 +468,9 @@ export function settingsGet(a: OrgActor, call: Call): Response {
   requireAdmin(call.who!);
   const kind = a.org().kind;
   const out: Record<string, { value: unknown; default: unknown; changed: boolean; editable: boolean }> = {};
-  for (const [key, def] of Object.entries(SETTINGS)) {
+  for (const key of Object.keys(SETTINGS)) {
     const value = setting(a.env.sql, kind, key);
-    out[key] = { value, default: def[kind], changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
+    out[key] = { value, default: defaultFor(key, kind), changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
   }
   return json(out);
 }

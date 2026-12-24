@@ -7122,7 +7122,7 @@ class LFr extends L {
       'C’est votre propre carnet ? Sur un appareil qui l’a déjà, choisissez plutôt Ajouter un de mes appareils.';
 
   @override
-  String get serverStudentId => 'Numéro d’élève';
+  String get serverStudentId => 'Numéro de membre';
 
   @override
   String get serverEmail => 'E-mail';
@@ -7205,11 +7205,11 @@ class LFr extends L {
 
   @override
   String get serverErrMemberId =>
-      'Ce numéro d’élève ne semble pas correct. Vérifiez-le et réessayez.';
+      'Ce numéro de membre ne semble pas correct. Vérifiez-le et réessayez.';
 
   @override
   String get serverErrTaken =>
-      'Quelqu’un a déjà rejoint avec ce numéro d’élève. Demandez à votre enseignant.';
+      'Quelqu’un a déjà rejoint avec ce numéro de membre. Demandez au responsable de votre équipe.';
 
   @override
   String get serverErrAlready =>
@@ -7475,25 +7475,18 @@ class LFr extends L {
   String get serverSetupAbout => 'À propos de votre serveur';
 
   @override
-  String get serverKindJustMe => 'Juste moi';
+  String get serverKindJustMe => 'Personnel';
 
   @override
   String get serverKindJustMeHint =>
       'Vos propres carnets sur tous vos appareils, et les personnes avec qui vous les partagez';
 
   @override
-  String get serverKindSchool => 'École';
+  String get serverKindOrganisation => 'Organisation';
 
   @override
-  String get serverKindSchoolHint =>
-      'Des classes, avec leurs enseignants et leurs élèves';
-
-  @override
-  String get serverKindBusiness => 'Entreprise';
-
-  @override
-  String get serverKindBusinessHint =>
-      'Des équipes, et les personnes qui en font partie';
+  String get serverKindOrganisationHint =>
+      'Des équipes et les personnes qui les composent. Une école, une entreprise, un club';
 
   @override
   String get serverSetupAutoUpdate =>
@@ -7698,7 +7691,7 @@ class LFr extends L {
       'Cloudflare a refusé cette étape. Réessayez, ou vérifiez le compte sur Cloudflare.';
 
   @override
-  String get classMaterial => 'Supports de cours';
+  String get classMaterial => 'Supports de l’équipe';
 
   @override
   String get classMyWork => 'Mon travail';
@@ -7707,7 +7700,7 @@ class LFr extends L {
   String get classShared => 'Partagé';
 
   @override
-  String get classStudents => 'Élèves';
+  String get classStudents => 'Membres';
 
   @override
   String get classGroups => 'Groupes';
@@ -7728,7 +7721,7 @@ class LFr extends L {
 
   @override
   String get classViewOnly =>
-      'Vous pouvez le consulter. Seul l\'enseignant peut le modifier.';
+      'Vous pouvez le consulter. Seul un responsable peut le modifier.';
 
   @override
   String get classMenu => 'Menu de la classe';
@@ -7737,10 +7730,10 @@ class LFr extends L {
   String get classFoldAll => 'Tout replier';
 
   @override
-  String get classPrevStudent => 'Élève précédent, même page';
+  String get classPrevStudent => 'Membre précédent, même page';
 
   @override
-  String get classNextStudent => 'Élève suivant, même page';
+  String get classNextStudent => 'Membre suivant, même page';
 
   @override
   String classStudentOf(int n, int total) {
@@ -8320,12 +8313,6 @@ class LFr extends L {
   String get serverRoleAdmin => 'Admin';
 
   @override
-  String get serverRoleTeacher => 'Enseignant';
-
-  @override
-  String get serverRoleStudent => 'Élève';
-
-  @override
   String get serverRoleLead => 'Responsable';
 
   @override
@@ -8381,8 +8368,7 @@ class LFr extends L {
   String get serverAskedStaff => 'A demandé à rejoindre en tant que personnel';
 
   @override
-  String get serverAskedClass =>
-      'A demandé à rejoindre une classe ou une équipe';
+  String get serverAskedClass => 'A demandé à rejoindre une équipe';
 
   @override
   String get serverStaffCode => 'Code pour le personnel';
@@ -8558,7 +8544,7 @@ class LFr extends L {
 
   @override
   String get serverSignInTenantHelp =>
-      'L’ID d’annuaire ou le domaine de votre école ou entreprise';
+      'L’ID d’annuaire ou le domaine de votre organisation';
 
   @override
   String get serverSignInClientId => 'ID client';
@@ -8575,7 +8561,7 @@ class LFr extends L {
 
   @override
   String get serverSignInDomainsHelp =>
-      'Séparez par des virgules, par exemple ecole.example. Toute personne avec l’un d’eux peut se connecter et obtient un compte.';
+      'Séparez par des virgules, par exemple example.org. Toute personne avec l’un d’eux peut se connecter et obtient un compte.';
 
   @override
   String get serverSignInRequire =>
@@ -8629,7 +8615,7 @@ class LFr extends L {
   String get serverApprovalNotebookDelete => 'Supprimer un cahier';
 
   @override
-  String get serverApprovalSpaceArchive => 'Archiver une classe';
+  String get serverApprovalSpaceArchive => 'Archiver une équipe';
 
   @override
   String get serverApprovalBackupRestore => 'Restaurer une sauvegarde';

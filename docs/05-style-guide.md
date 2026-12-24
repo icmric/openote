@@ -621,8 +621,8 @@ bold, letter-spaced capitals in `textSecondary`, a fold caret on the left, a
 as ordinary notebook rows **at the same indent as the person's own**: a class
 adds no level. The person's own notebooks come first; classes follow.
 
-- **Names** come from the app, never the server: *Class material*, *My
-  work*, *Shared*; groups and students by their own names.
+- **Names** come from the app, never the server: *Team material*, *My
+  work*, *Shared*; groups and members by their own names.
 - **Colour:** a class's notebooks wear the class's section colour token on
   their mark. The heading has no colour.
 - **Marks** (14 px, right): `Icons.lock_outline` in `textSecondary` when the
@@ -1032,9 +1032,9 @@ closes and a toast says *Joined “Year 10 Physics”*.
    it is not for. A pasted invite or a link chooses the server.
 2. **Join “name”.** A summary row says what the code joins, so nobody joins the
    wrong thing: the class mark in the class's colour (§3.8 data colours, never
-   grey) or the organisation mark, the name in `ui-strong`, and *School ·
-   teacher* in `caption`. Then *Your name* and, only when the server asks,
-   *Student ID* with the server's example as helper text. For a notebook's
+   grey) or the organisation mark, the name in `ui-strong`, and *Organisation ·
+   leader* in `caption`. Then *Your name* and, only when the server asks,
+   *Member ID* with the server's example as helper text. For a notebook's
    share code, *Your name* has the helper *Your own notebook? On a device that
    already has it, choose Add one of my devices instead.*, because a share code makes a
    new person who can only view or edit. Then one tinted note
@@ -1049,8 +1049,8 @@ closes and a toast says *Joined “Year 10 Physics”*.
 
 **Set up a server** is the same kind of dialog, 440 px, three steps:
 *Set up a server* (prose, *Server address* and *Setup code*, both `mono`;
-*Cancel*, **Next**); *About your server* (three choice cards (§7a), **Just me**,
-*School*, *Business*, each with its one line, then *Server name* with the
+*Cancel*, **Next**); *About your server* (two choice cards (§7a), **Personal**,
+*Organisation*, each with its one line, then *Server name* with the
 helper *What people see when they join*, and *Your name*; *Back*, **Next**);
 *Your recovery code* (prose saying it is the only way back in and to keep it
 away from this device, the code centred in `mono` 17 px semibold in its own
@@ -1063,7 +1063,7 @@ fourth step, *“Eric's notebooks” is ready*, opens with a `success` tick and
 *This device has joined it.* (otherwise *…as its first admin*), the address in
 `mono` 12 px under it, then one card per next step, each with an icon, a
 `ui-strong` title, a `caption` line and its own button (Standard): *Move a
-notebook to it* with *Open notebooks* (Just me only), and *Use it on another
+notebook to it* with *Open notebooks* (Personal only), and *Use it on another
 device* with *Add one of my devices*, which opens Add one of my devices for the new server.
 **Done** (Primary) is the only action at the foot. *(Polish pass 2, 5
 December: the steps were one paragraph naming menus.)* An address this device already knows answers *This address
@@ -1098,7 +1098,7 @@ skipped, since the app made both.
 **Servers** *(added 4 December, docs/server/15)*. Settings ▸ Connections has a
 *Servers* row that opens a 520 px dialog listing each server this device has
 joined: a card (`chrome2`, `border`, `radius-md`) with `Icons.dns_outlined`,
-the server's name in `ui-strong` and *address · Just me · Joined as Eric* in
+the server's name in `ui-strong` and *address · Personal · Joined as Eric* in
 `caption`, a third line with the sync dot of §7e and its words (*Connected*,
 *Connecting*, *Not connected…*, *Waiting for an answer*, or *Syncs when one of
 its notebooks is open* with the hollow dot, since only the open notebook keeps
@@ -1147,12 +1147,12 @@ not open reads as Connected: it catches up when opened.
 
 ## 7k. Sharing a notebook *(added 5 December — normative)*
 
-A notebook on a "Just me" server can be shared with other people, a whole
+A notebook on a Personal server can be shared with other people, a whole
 notebook at a time, to view or to edit (docs/server/14). Only its owner shares.
 
 **Move to my server.** In Notebook details, the *Only on this device* card
 gains a Standard button, **Move to my server** (`Icons.dns_outlined`), when
-this device belongs to a "Just me" server and the notebook syncs nowhere else.
+this device belongs to a Personal server and the notebook syncs nowhere else.
 It opens one confirm (§7h, 440 px): *Move “Kitchen” to your server?*, then
 prose: *It will sync through “Eric's notebooks”. It stays on this device too,
 and nothing is deleted.* Actions: *Cancel* (Quiet), **Move** (Primary). While
@@ -1215,7 +1215,7 @@ What is on their devices stays there.* with *Cancel* and **Stop sharing**
 (`danger` fill, the guide's look for loss).
 
 **What you can do, on the server card** (Notebook details, §7j): one line
-in `small` under the status. The notebook's owner on a Just me server reads
+in `small` under the status. The notebook's owner on a Personal server reads
 **You own it**; someone who manages a notebook they do not own (a class's
 lead) reads **You manage it**; everyone else **Can edit** or **Can view**
 (20 December: the owner's own device said *Can edit*, which read as less
@@ -1746,13 +1746,14 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Two versions** | A box that two devices changed at the same time in ways that can’t be put together. The status bar says **Choose a version** (warning colour) and the dialog **Choose what to keep** offers **Keep both** (the default: the other version goes beside it as a second box), **This version** and **The other version**, each with a preview. Buttons: **Keep**, **Later** | conflict, conflict copy, duplicate |
 | **Kept a box deleted on another device** | Status bar note (secondary text, the housekeeping note’s look) while the person is still in a box another device deleted; the box stays and is saved back. Goes when they leave the box. Not a warning and nothing to click | conflict, restored, undeleted |
 | **kept because it changed after it was deleted** | The recycle bin row’s second line (in place of *Page · 2 days ago*, same look) for something another device deleted for good while this or another device was still changing it: the late work was put in the bin instead of being lost (S6). Restore and *Delete permanently* work as on any row; deleted for good again, it stays gone | conflict, resurrected, undeleted, purged |
-| **Server** | An Openote Server: a computer a school, team or person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
-| **Organisation** | Whoever a server belongs to: a school, a business, or one person | org, tenant |
-| **Class** | A group of people and notebooks on a school's server, with its teachers. A business says **Team** | space, course |
-| **Class material** | A class's notebook of the teacher's material (§7b-3) | Content library |
-| **My work** | A student's own notebook in a class (§7b-3) | Student notebook |
+| **Server** | An Openote Server: a computer an organisation or a person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
+| **Organisation** | The one kind of server for groups: teams and the people in them (a school, a business, a club). The other kind is **Personal** | school server, business server, org, tenant |
+| **Team** | A group of people and notebooks on an organisation's server, with its leaders | class, space, course |
+| **Team material** | A team's notebook of the leaders' material (§7b-3) | Class material, Content library |
+| **My work** | A member's own notebook in a team (§7b-3) | Student notebook |
+| **Leader**, **Member** | The two roles in a team. A server's own person is its **Admin** | teacher, student, owner (in a team) |
 | **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code). Shown `482 9167`; the last digit is a check digit, never explained to people | sign up, enrol |
-| **Just me** | A server that is one person's own, for their notebooks and the people they share them with | personal org |
+| **Personal** | A server that is one person's own, for their notebooks and the people they share them with | Just me, personal org |
 | **Share** | Letting other people have a whole notebook, to view or to edit. Its people are **People** | invite, collaborate |
 | **Can view** / **Can edit** | What someone may do with a shared notebook | read-only, viewer, editor |
 | **Let in** / **Decline** | Answering someone who asked to join | approve, accept, reject |

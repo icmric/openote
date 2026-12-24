@@ -319,13 +319,13 @@ void main() {
     expect(again.setupCode, isNull);
   }, skip: skip, timeout: _long);
 
-  // A School and a Business server, set up from the app as a person would
-  // (the "Just me" one is covered above): the first admin joins, the server
+  // An Organisation server, set up from the app as a person would
+  // (the Personal one is covered above): the first admin joins, the server
   // is the kind asked for, it is offered as somewhere a notebook can go, and
   // moving a notebook there either works or says why not. Run one at a time:
-  // each needs its own fresh server (--plain-name "a School server").
-  for (final kind in [ServerKind.school, ServerKind.business]) {
-    final word = kind == ServerKind.school ? 'School' : 'Business';
+  // each needs its own fresh server (--plain-name "an Organisation server").
+  for (final kind in [ServerKind.organisation]) {
+    final word = 'Organisation';
     test(
         'a $word server set up from the app: its first admin joins, and it is '
         'offered when a notebook is moved', () async {

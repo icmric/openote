@@ -4655,6 +4655,38 @@ CREATE TABLE copy_signin (
   keep INTEGER NOT NULL,
   person_id TEXT NOT NULL
 );
+`,
+  /* 15: one kind of server besides "Just me": an organisation (Eric, 24 Dec 2026). A school or business server keeps
+     exactly what it had: what its old kind chose for itself is written down as settings first, so nothing changes.
+     The CHECK on the kind changes by rebuilding the table, as in migration 4. */
+  `
+INSERT OR IGNORE INTO setting (key, value, updated_by, updated_at)
+  SELECT k.key, k.value, NULL, 0 FROM (
+    SELECT 'spaces.membersSeeEachOther' AS key, 'true' AS value
+    UNION ALL SELECT 'spaces.cursors', '"everyone"'
+    UNION ALL SELECT 'spaces.submitting', 'false'
+    UNION ALL SELECT 'personal.membersMayShare', 'true'
+    UNION ALL SELECT 'links.allowed', 'true'
+  ) k WHERE (SELECT kind FROM org LIMIT 1) = 'business';
+INSERT OR IGNORE INTO setting (key, value, updated_by, updated_at)
+  SELECT 'storage.limit.member', '1000000000', NULL, 0 WHERE (SELECT kind FROM org LIMIT 1) = 'school';
+
+CREATE TABLE org_v15 (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('organisation','personal')),
+  time_zone TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  region TEXT,
+  state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('setup','active','moving','moved')),
+  moved_to TEXT,
+  generation INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO org_v15 SELECT id, name, CASE WHEN kind = 'personal' THEN 'personal' ELSE 'organisation' END, time_zone, locale, region, state, moved_to, generation, created_at, updated_at FROM org;
+DROP TABLE org;
+ALTER TABLE org_v15 RENAME TO org;
 `
 ];
 
@@ -5107,7 +5139,7 @@ var SETTINGS = {
   "links.allowed": { school: false, business: true, personal: true },
   "ai.allowedByDefault": { school: true, business: true, personal: true },
   // Just me: 5 GB for each person the owner shares with (owner, 22 Dec 2026). The owner is a lead, so unlimited.
-  "storage.limit.member": { school: 1 * GB, business: 5 * GB, personal: 5 * GB },
+  "storage.limit.member": { school: 1 * GB, business: 5 * GB, personal: 5 * GB, organisation: 5 * GB },
   "storage.limit.lead": { school: 10 * GB, business: 10 * GB, personal: null },
   "storage.maxFile": { school: 2e8, business: 2e8, personal: 2e8 },
   "retention.deletedDays": { school: 7, business: 7, personal: 7 },
@@ -5118,12 +5150,22 @@ var SETTINGS = {
   "backup.time": { school: "02:00", business: "02:00", personal: "02:00" },
   "backup.keep": { school: 14, business: 14, personal: 14 }
 };
-function setting(sql, kind, key) {
+function defaultFor(key, kind) {
   const def = SETTINGS[key];
   if (!def) throw new Error(`unknown setting ${key}`);
-  const row3 = sql.one(Q.settingGet, key);
-  return row3 ? JSON.parse(row3.value) : def[kind];
+  if (kind === "personal") return def.personal;
+  return def.organisation !== void 0 ? def.organisation : def.school;
 }
+function setting(sql, kind, key) {
+  const row3 = sql.one(Q.settingGet, key);
+  return row3 ? JSON.parse(row3.value) : defaultFor(key, kind);
+}
+var TOGETHER = {
+  "spaces.membersSeeEachOther": true,
+  "spaces.cursors": "everyone",
+  "personal.membersMayShare": true,
+  "links.allowed": true
+};
 function putSetting(sql, key, value, by, now3) {
   if (!SETTINGS[key]) throw new Error(`unknown setting ${key}`);
   sql.run(Q.settingPut, key, JSON.stringify(value), by, now3);
@@ -7463,7 +7505,7 @@ function validate59(data, { instancePath = "", parentData, parentDataProperty, r
 }
 validate59.evaluated = { "props": { "state": true, "code": true, "as": true, "reason": true }, "dynamicProps": false, "dynamicItems": false };
 var http_wellKnown = validate60;
-var schema110 = { "type": "object", "properties": { "org": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["school", "business", "personal"] }, "server": { "$ref": "common.schema.json#/$defs/version" }, "protocol": { "type": "object", "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } }, "required": ["min", "max"] }, "minApp": { "$ref": "common.schema.json#/$defs/version" }, "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" }, "state": { "enum": ["setup", "active", "moved"] }, "movedTo": { "anyOf": [{ "$ref": "common.schema.json#/$defs/origin" }, { "type": "null" }] }, "features": { "type": "array", "maxItems": 64, "items": { "type": "string", "pattern": "^[a-zA-Z]{1,32}$" } } }, "required": ["org", "name", "kind", "server", "protocol", "minApp", "state", "movedTo", "features"] };
+var schema110 = { "type": "object", "properties": { "org": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["organisation", "school", "business", "personal"] }, "server": { "$ref": "common.schema.json#/$defs/version" }, "protocol": { "type": "object", "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } }, "required": ["min", "max"] }, "minApp": { "$ref": "common.schema.json#/$defs/version" }, "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" }, "state": { "enum": ["setup", "active", "moved"] }, "movedTo": { "anyOf": [{ "$ref": "common.schema.json#/$defs/origin" }, { "type": "null" }] }, "features": { "type": "array", "maxItems": 64, "items": { "type": "string", "pattern": "^[a-zA-Z]{1,32}$" } } }, "required": ["org", "name", "kind", "server", "protocol", "minApp", "state", "movedTo", "features"] };
 var pattern46 = new RegExp("^[a-zA-Z]{1,32}$", "u");
 function validate60(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -7535,7 +7577,7 @@ function validate60(data, { instancePath = "", parentData, parentDataProperty, r
             if (data.kind !== void 0) {
               let data2 = data.kind;
               const _errs7 = errors;
-              if (!(data2 === "school" || data2 === "business" || data2 === "personal")) {
+              if (!(data2 === "organisation" || data2 === "school" || data2 === "business" || data2 === "personal")) {
                 validate60.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/properties/kind/enum", keyword: "enum", params: { allowedValues: schema110.properties.kind.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
@@ -8009,7 +8051,7 @@ function validate63(data, { instancePath = "", parentData, parentDataProperty, r
 }
 validate63.evaluated = { "props": { "device": true, "nonce": true, "signature": true }, "dynamicProps": false, "dynamicItems": false };
 var http_session = validate64;
-var schema125 = { "type": "object", "properties": { "token": { "type": "string", "pattern": "^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$", "maxLength": 2048 }, "expires": { "$ref": "common.schema.json#/$defs/time" }, "person": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "role": { "$ref": "common.schema.json#/$defs/role" } }, "required": ["id", "name", "role"] }, "org": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["school", "business", "personal"] }, "timeZone": { "$ref": "common.schema.json#/$defs/text" }, "addNotebooks": { "type": "boolean", "description": "Whether this person may add notebooks of their own here (Just me: the owner, or anyone when the owner allows it)" } }, "required": ["id", "name", "kind", "timeZone"] }, "devices": { "type": "object", "properties": { "max": { "type": "integer", "minimum": 1, "maximum": 100 }, "mine": { "type": "array", "maxItems": 100, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/deviceId" }, "label": { "$ref": "common.schema.json#/$defs/name" }, "lastSeen": { "anyOf": [{ "$ref": "common.schema.json#/$defs/time" }, { "type": "null" }] }, "this": { "type": "boolean" } }, "required": ["id", "label", "lastSeen", "this"] } } }, "required": ["max", "mine"] }, "spaces": { "type": "array", "maxItems": 1e4, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "color": { "$ref": "common.schema.json#/$defs/color" }, "role": { "$ref": "common.schema.json#/$defs/spaceRole" } }, "required": ["id", "name", "color", "role"] } }, "notebooks": { "type": "array", "maxItems": 1e5, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "title": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "$ref": "common.schema.json#/$defs/notebookKind" }, "space": { "anyOf": [{ "$ref": "common.schema.json#/$defs/uuid" }, { "type": "null" }] }, "level": { "$ref": "common.schema.json#/$defs/level" }, "state": { "$ref": "common.schema.json#/$defs/notebookState" } }, "required": ["id", "title", "kind", "level", "state"] } } }, "required": ["token", "expires", "person", "org", "devices", "spaces", "notebooks"] };
+var schema125 = { "type": "object", "properties": { "token": { "type": "string", "pattern": "^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$", "maxLength": 2048 }, "expires": { "$ref": "common.schema.json#/$defs/time" }, "person": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "role": { "$ref": "common.schema.json#/$defs/role" } }, "required": ["id", "name", "role"] }, "org": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["organisation", "school", "business", "personal"] }, "timeZone": { "$ref": "common.schema.json#/$defs/text" }, "addNotebooks": { "type": "boolean", "description": "Whether this person may add notebooks of their own here (Just me: the owner, or anyone when the owner allows it)" } }, "required": ["id", "name", "kind", "timeZone"] }, "devices": { "type": "object", "properties": { "max": { "type": "integer", "minimum": 1, "maximum": 100 }, "mine": { "type": "array", "maxItems": 100, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/deviceId" }, "label": { "$ref": "common.schema.json#/$defs/name" }, "lastSeen": { "anyOf": [{ "$ref": "common.schema.json#/$defs/time" }, { "type": "null" }] }, "this": { "type": "boolean" } }, "required": ["id", "label", "lastSeen", "this"] } } }, "required": ["max", "mine"] }, "spaces": { "type": "array", "maxItems": 1e4, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "color": { "$ref": "common.schema.json#/$defs/color" }, "role": { "$ref": "common.schema.json#/$defs/spaceRole" } }, "required": ["id", "name", "color", "role"] } }, "notebooks": { "type": "array", "maxItems": 1e5, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "title": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "$ref": "common.schema.json#/$defs/notebookKind" }, "space": { "anyOf": [{ "$ref": "common.schema.json#/$defs/uuid" }, { "type": "null" }] }, "level": { "$ref": "common.schema.json#/$defs/level" }, "state": { "$ref": "common.schema.json#/$defs/notebookState" } }, "required": ["id", "title", "kind", "level", "state"] } } }, "required": ["token", "expires", "person", "org", "devices", "spaces", "notebooks"] };
 var pattern52 = new RegExp("^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$", "u");
 function validate64(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -8225,7 +8267,7 @@ function validate64(data, { instancePath = "", parentData, parentDataProperty, r
                           if (data6.kind !== void 0) {
                             let data9 = data6.kind;
                             const _errs24 = errors;
-                            if (!(data9 === "school" || data9 === "business" || data9 === "personal")) {
+                            if (!(data9 === "organisation" || data9 === "school" || data9 === "business" || data9 === "personal")) {
                               validate64.errors = [{ instancePath: instancePath + "/org/kind", schemaPath: "#/properties/org/properties/kind/enum", keyword: "enum", params: { allowedValues: schema125.properties.org.properties.kind.enum }, message: "must be equal to one of the allowed values" }];
                               return false;
                             }
@@ -15656,7 +15698,7 @@ function validate127(data, { instancePath = "", parentData, parentDataProperty, 
 }
 validate127.evaluated = { "props": { "provider": true, "tenant": true, "clientId": true, "hasSecret": true, "domains": true, "required": true, "redirect": true, "linked": true }, "dynamicProps": false, "dynamicItems": false };
 var management_org = validate128;
-var schema286 = { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["school", "business", "personal"] }, "timeZone": { "$ref": "common.schema.json#/$defs/text" }, "locale": { "$ref": "common.schema.json#/$defs/text" }, "state": { "enum": ["setup", "active", "moving", "moved"] } }, "required": ["id", "name", "kind", "timeZone", "state"] };
+var schema286 = { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["organisation", "school", "business", "personal"] }, "timeZone": { "$ref": "common.schema.json#/$defs/text" }, "locale": { "$ref": "common.schema.json#/$defs/text" }, "state": { "enum": ["setup", "active", "moving", "moved"] } }, "required": ["id", "name", "kind", "timeZone", "state"] };
 function validate128(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -15727,7 +15769,7 @@ function validate128(data, { instancePath = "", parentData, parentDataProperty, 
             if (data.kind !== void 0) {
               let data2 = data.kind;
               const _errs7 = errors;
-              if (!(data2 === "school" || data2 === "business" || data2 === "personal")) {
+              if (!(data2 === "organisation" || data2 === "school" || data2 === "business" || data2 === "personal")) {
                 validate128.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/properties/kind/enum", keyword: "enum", params: { allowedValues: schema286.properties.kind.enum }, message: "must be equal to one of the allowed values" }];
                 return false;
               }
@@ -15803,7 +15845,7 @@ function validate128(data, { instancePath = "", parentData, parentDataProperty, 
 }
 validate128.evaluated = { "props": { "id": true, "name": true, "kind": true, "timeZone": true, "locale": true, "state": true }, "dynamicProps": false, "dynamicItems": false };
 var management_orgPatch = validate129;
-var schema291 = { "type": "object", "properties": { "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["school", "business", "personal"] }, "timeZone": { "$ref": "common.schema.json#/$defs/text" }, "locale": { "$ref": "common.schema.json#/$defs/text" }, "confirm": { "$ref": "common.schema.json#/$defs/text" } }, "required": [] };
+var schema291 = { "type": "object", "properties": { "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["organisation", "school", "business", "personal"] }, "timeZone": { "$ref": "common.schema.json#/$defs/text" }, "locale": { "$ref": "common.schema.json#/$defs/text" }, "confirm": { "$ref": "common.schema.json#/$defs/text" } }, "required": [] };
 function validate129(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -15849,7 +15891,7 @@ function validate129(data, { instancePath = "", parentData, parentDataProperty, 
         if (data.kind !== void 0) {
           let data1 = data.kind;
           const _errs4 = errors;
-          if (!(data1 === "school" || data1 === "business" || data1 === "personal")) {
+          if (!(data1 === "organisation" || data1 === "school" || data1 === "business" || data1 === "personal")) {
             validate129.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/properties/kind/enum", keyword: "enum", params: { allowedValues: schema291.properties.kind.enum }, message: "must be equal to one of the allowed values" }];
             return false;
           }
@@ -22036,7 +22078,7 @@ async function spaceCreate(a, call) {
   sql.tx(() => {
     sql.run(Q.spaceInsert, id, b.name, b.color, b.layout, b.joinMode ?? "approve", w.person.id, t, t);
     sql.run(Q.spaceMemberInsert, id, w.person.id, "lead", w.person.id, t);
-    const words = a.org().kind === "school" ? { material: "Class material", shared: "Shared" } : { material: "Team material", shared: "Shared" };
+    const words = { material: "Team material", shared: "Shared" };
     createNotebook(a, crypto.randomUUID(), words.material, "material", id, null, w.person.id);
     if (b.layout === "class" || b.layout === "team") createNotebook(a, crypto.randomUUID(), words.shared, "shared", id, null, w.person.id);
   });
@@ -23113,9 +23155,9 @@ function settingsGet(a, call) {
   requireAdmin(call.who);
   const kind = a.org().kind;
   const out5 = {};
-  for (const [key, def] of Object.entries(SETTINGS)) {
+  for (const key of Object.keys(SETTINGS)) {
     const value = setting(a.env.sql, kind, key);
-    out5[key] = { value, default: def[kind], changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
+    out5[key] = { value, default: defaultFor(key, kind), changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
   }
   return json(out5);
 }
@@ -23152,12 +23194,15 @@ var en = {
   setupLead: "This page works once. Whoever finishes it becomes the first admin.",
   setupApp: "Easier: in Openote, choose Add notebook, then Finish a server, and type this address and the setup code.",
   kind: "What is it for?",
-  personal: "Just me",
+  personal: "Personal",
   personalHint: "Your own notebooks, and the people you share them with",
-  school: "School",
-  schoolHint: "Classes, with their teachers and students",
-  business: "Business",
-  businessHint: "Teams, and the people in them",
+  organisation: "Organisation",
+  organisationHint: "Teams, and the people in them. A school, a business, a club",
+  members: "How do members work together?",
+  membersApart: "Separately",
+  membersApartHint: "Members see their own work. Leaders see everyone\u2019s",
+  membersTogether: "Together",
+  membersTogetherHint: "Members see each other\u2019s work and can share links",
   about: "About it",
   name: "Server name",
   nameHint: "What people see when they join",
@@ -23224,12 +23269,15 @@ var de = {
   setupLead: "Diese Seite funktioniert einmal. Wer sie abschlie\xDFt, wird erster Admin.",
   setupApp: "Einfacher: W\xE4hle in Openote Notizbuch hinzuf\xFCgen, dann Server fertigstellen, und gib diese Adresse und den Einrichtungscode ein.",
   kind: "Wof\xFCr ist er?",
-  personal: "Nur ich",
+  personal: "Pers\xF6nlich",
   personalHint: "Deine eigenen Notizb\xFCcher und die Personen, mit denen du sie teilst",
-  school: "Schule",
-  schoolHint: "Klassen mit ihren Lehrkr\xE4ften und Lernenden",
-  business: "Unternehmen",
-  businessHint: "Teams und ihre Mitglieder",
+  organisation: "Organisation",
+  organisationHint: "Teams und die Personen darin. Eine Schule, ein Unternehmen, ein Verein",
+  members: "Wie arbeiten die Mitglieder zusammen?",
+  membersApart: "Getrennt",
+  membersApartHint: "Mitglieder sehen nur ihre eigene Arbeit. Leitende sehen alles",
+  membersTogether: "Gemeinsam",
+  membersTogetherHint: "Mitglieder sehen die Arbeit der anderen und k\xF6nnen Links teilen",
   about: "Angaben",
   name: "Servername",
   nameHint: "Das sehen Personen beim Beitreten",
@@ -23296,12 +23344,15 @@ var es = {
   setupLead: "Esta p\xE1gina funciona una vez. Quien la termine ser\xE1 el primer administrador.",
   setupApp: "M\xE1s f\xE1cil: en Openote, elige A\xF1adir cuaderno, luego Terminar un servidor, y escribe esta direcci\xF3n y el c\xF3digo de configuraci\xF3n.",
   kind: "\xBFPara qu\xE9 es?",
-  personal: "Solo yo",
+  personal: "Personal",
   personalHint: "Tus propios cuadernos y las personas con quienes los compartes",
-  school: "Escuela",
-  schoolHint: "Clases, con sus docentes y estudiantes",
-  business: "Empresa",
-  businessHint: "Equipos y sus integrantes",
+  organisation: "Organizaci\xF3n",
+  organisationHint: "Equipos y las personas que los forman. Una escuela, una empresa, un club",
+  members: "\xBFC\xF3mo trabajan juntos los integrantes?",
+  membersApart: "Por separado",
+  membersApartHint: "Cada integrante ve su propio trabajo. Quienes lideran ven todo",
+  membersTogether: "Juntos",
+  membersTogetherHint: "Los integrantes ven el trabajo de los dem\xE1s y pueden compartir enlaces",
   about: "Datos",
   name: "Nombre del servidor",
   nameHint: "Lo que ven las personas al unirse",
@@ -23368,12 +23419,15 @@ var fr = {
   setupLead: "Cette page ne fonctionne qu\u2019une fois. La personne qui la termine devient le premier admin.",
   setupApp: "Plus simple : dans Openote, choisissez Ajouter un carnet, puis Terminer un serveur, et saisissez cette adresse et le code de configuration.",
   kind: "\xC0 quoi sert-il ?",
-  personal: "Juste moi",
+  personal: "Personnel",
   personalHint: "Vos propres carnets, et les personnes avec qui vous les partagez",
-  school: "\xC9cole",
-  schoolHint: "Des classes, avec leurs enseignants et leurs \xE9l\xE8ves",
-  business: "Entreprise",
-  businessHint: "Des \xE9quipes, et leurs membres",
+  organisation: "Organisation",
+  organisationHint: "Des \xE9quipes et les personnes qui les composent. Une \xE9cole, une entreprise, un club",
+  members: "Comment les membres travaillent-ils ensemble ?",
+  membersApart: "S\xE9par\xE9ment",
+  membersApartHint: "Chaque membre voit son propre travail. Les responsables voient tout",
+  membersTogether: "Ensemble",
+  membersTogetherHint: "Les membres voient le travail des autres et peuvent partager des liens",
   about: "Informations",
   name: "Nom du serveur",
   nameHint: "Ce que voient les personnes qui le rejoignent",
@@ -23440,12 +23494,15 @@ var it = {
   setupLead: "Questa pagina funziona una volta. Chi la completa diventa il primo amministratore.",
   setupApp: "Pi\xF9 semplice: in Openote scegli Aggiungi quaderno, poi Completa un server, e inserisci questo indirizzo e il codice di configurazione.",
   kind: "A cosa serve?",
-  personal: "Solo io",
+  personal: "Personale",
   personalHint: "I tuoi quaderni, e le persone con cui li condividi",
-  school: "Scuola",
-  schoolHint: "Classi, con i loro insegnanti e studenti",
-  business: "Azienda",
-  businessHint: "Team, e le persone che ne fanno parte",
+  organisation: "Organizzazione",
+  organisationHint: "Team e le persone che ne fanno parte. Una scuola, un\u2019azienda, un club",
+  members: "Come lavorano insieme i membri?",
+  membersApart: "Separati",
+  membersApartHint: "Ogni membro vede il proprio lavoro. Chi guida vede tutto",
+  membersTogether: "Insieme",
+  membersTogetherHint: "I membri vedono il lavoro degli altri e possono condividere link",
   about: "Informazioni",
   name: "Nome del server",
   nameHint: "Ci\xF2 che vedono le persone quando si uniscono",
@@ -23512,12 +23569,15 @@ var pt = {
   setupLead: "Esta p\xE1gina funciona uma vez. Quem a concluir torna-se o primeiro administrador.",
   setupApp: "Mais f\xE1cil: no Openote, escolha Adicionar caderno, depois Concluir um servidor, e escreva este endere\xE7o e o c\xF3digo de configura\xE7\xE3o.",
   kind: "Para que \xE9?",
-  personal: "S\xF3 eu",
+  personal: "Pessoal",
   personalHint: "Os seus cadernos, e as pessoas com quem os partilha",
-  school: "Escola",
-  schoolHint: "Turmas, com os seus professores e alunos",
-  business: "Empresa",
-  businessHint: "Equipas, e as pessoas que as comp\xF5em",
+  organisation: "Organiza\xE7\xE3o",
+  organisationHint: "Equipas e as pessoas que as comp\xF5em. Uma escola, uma empresa, um clube",
+  members: "Como trabalham os membros em conjunto?",
+  membersApart: "Em separado",
+  membersApartHint: "Cada membro v\xEA o seu pr\xF3prio trabalho. Quem lidera v\xEA tudo",
+  membersTogether: "Em conjunto",
+  membersTogetherHint: "Os membros veem o trabalho uns dos outros e podem partilhar liga\xE7\xF5es",
   about: "Dados",
   name: "Nome do servidor",
   nameHint: "O que as pessoas veem ao entrar",
@@ -23584,12 +23644,15 @@ var zh = {
   setupLead: "\u6B64\u9875\u9762\u53EA\u80FD\u4F7F\u7528\u4E00\u6B21\u3002\u5B8C\u6210\u8BBE\u7F6E\u7684\u4EBA\u5C06\u6210\u4E3A\u7B2C\u4E00\u4F4D\u7BA1\u7406\u5458\u3002",
   setupApp: "\u66F4\u7B80\u5355\u7684\u65B9\u6CD5\uFF1A\u5728 Openote \u4E2D\u9009\u62E9\u201C\u6DFB\u52A0\u7B14\u8BB0\u672C\u201D\uFF0C\u7136\u540E\u9009\u62E9\u201C\u5B8C\u6210\u670D\u52A1\u5668\u8BBE\u7F6E\u201D\uFF0C\u5E76\u8F93\u5165\u6B64\u5730\u5740\u548C\u8BBE\u7F6E\u7801\u3002",
   kind: "\u7528\u9014\u662F\u4EC0\u4E48\uFF1F",
-  personal: "\u4EC5\u6211\u81EA\u5DF1",
+  personal: "\u4E2A\u4EBA",
   personalHint: "\u4F60\u81EA\u5DF1\u7684\u7B14\u8BB0\u672C\uFF0C\u4EE5\u53CA\u4F60\u4E0E\u4E4B\u5171\u4EAB\u7684\u4EBA",
-  school: "\u5B66\u6821",
-  schoolHint: "\u73ED\u7EA7\uFF0C\u4EE5\u53CA\u5176\u4E2D\u7684\u8001\u5E08\u548C\u5B66\u751F",
-  business: "\u4F01\u4E1A",
-  businessHint: "\u56E2\u961F\uFF0C\u4EE5\u53CA\u5176\u4E2D\u7684\u6210\u5458",
+  organisation: "\u7EC4\u7EC7",
+  organisationHint: "\u56E2\u961F\uFF0C\u4EE5\u53CA\u5176\u4E2D\u7684\u6210\u5458\u3002\u5B66\u6821\u3001\u4F01\u4E1A\u6216\u793E\u56E2",
+  members: "\u6210\u5458\u5982\u4F55\u534F\u4F5C\uFF1F",
+  membersApart: "\u5404\u81EA\u72EC\u7ACB",
+  membersApartHint: "\u6210\u5458\u53EA\u770B\u5230\u81EA\u5DF1\u7684\u4F5C\u54C1\uFF0C\u8D1F\u8D23\u4EBA\u53EF\u770B\u5230\u6240\u6709\u4EBA\u7684",
+  membersTogether: "\u5171\u540C\u534F\u4F5C",
+  membersTogetherHint: "\u6210\u5458\u53EF\u4EE5\u770B\u5230\u5F7C\u6B64\u7684\u4F5C\u54C1\uFF0C\u5E76\u53EF\u5206\u4EAB\u94FE\u63A5",
   about: "\u57FA\u672C\u4FE1\u606F",
   name: "\u670D\u52A1\u5668\u540D\u79F0",
   nameHint: "\u52A0\u5165\u65F6\u5176\u4ED6\u4EBA\u770B\u5230\u7684\u540D\u79F0",
@@ -24280,7 +24343,7 @@ async function setupForm(a, req, call) {
     "Openote Server",
     `<h1>${esc(w.setupTitle)}</h1><p class="lead">${esc(w.setupLead)}</p><p class="note">${esc(w.setupApp)}</p>
 <form method="post" action="/setup"><input type="hidden" name="code" value="${esc(code)}"><input type="hidden" name="recoveryCode" value="${esc(recovery)}">
-${sec(1, w.kind, choice("personal", w.personal, w.personalHint, true) + choice("school", w.school, w.schoolHint, false) + choice("business", w.business, w.businessHint, false))}
+${sec(1, w.kind, choice("personal", w.personal, w.personalHint, true) + choice("organisation", w.organisation, w.organisationHint, false) + `<div id="together"><h3>${esc(w.members)}</h3><label class="choice"><input type="radio" name="together" value="false" checked><b>${esc(w.membersApart)}</b><span>${esc(w.membersApartHint)}</span></label><label class="choice"><input type="radio" name="together" value="true"><b>${esc(w.membersTogether)}</b><span>${esc(w.membersTogetherHint)}</span></label></div>`)}
 ${sec(
       2,
       w.about,
@@ -24306,7 +24369,7 @@ var NAME = /^[^\u0000-\u001f\u007f]{1,120}$/;
 async function setupFinish(a, req, call) {
   const f = await formOrJson(req, call);
   await setupAllowed(a, f.code ?? null);
-  const kind = f.kind === "business" || f.kind === "personal" ? f.kind : "school";
+  const kind = f.kind === "personal" ? "personal" : "organisation";
   const name = (f.name ?? "").trim();
   const adminName = (f.adminName ?? "").trim();
   const timeZone = (f.timeZone ?? "").trim();
@@ -24329,6 +24392,7 @@ async function setupFinish(a, req, call) {
     sql.run(Q.secretHashPut, "recovery", recoveryHash, now3);
     putSetting(sql, "updates.auto", f.updatesAuto === "true", adminId, now3);
     putSetting(sql, "updates.time", updatesTime, adminId, now3);
+    if (kind === "organisation" && f.together === "true") for (const [k, v] of Object.entries(TOGETHER)) putSetting(sql, k, v, adminId, now3);
   });
   const admin = sql.one(Q.personGet, adminId);
   const made = await makeCode(a, call.origin, { scope: "device", personId: adminId, ttl: SIGN_IN_CODE_MS, by: adminId });
@@ -25136,7 +25200,7 @@ var KEEP_MS = 29 * DAY2;
 var PENDING = "org/rollback/pending";
 var DONE = "org/rollback/done/";
 var CALLS = 300;
-var TOGETHER = 6;
+var TOGETHER2 = 6;
 var STEP = 24;
 var NEXT_MS = 1e3;
 var TRIES = 60;
@@ -25206,7 +25270,7 @@ async function askFirmly(a, id, body3) {
 }
 async function some(rec, max2, each) {
   for (let n = 0; n < max2 && rec.left.length; ) {
-    const now3 = rec.left.slice(0, Math.min(TOGETHER, max2 - n));
+    const now3 = rec.left.slice(0, Math.min(TOGETHER2, max2 - n));
     const got = await Promise.allSettled(now3.map(each));
     n += now3.length;
     const bad = got.find((g) => g.status === "rejected");
@@ -27268,7 +27332,7 @@ var OrgActor = class {
   ensureOrg() {
     if (this.env.sql.one(Q.orgGet)) return;
     const now3 = this.env.clock.now();
-    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), "New Openote server", "school", "UTC", "en-AU", now3, now3);
+    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), "New Openote server", "organisation", "UTC", "en-AU", now3, now3);
     this.env.log.event("org.created", {});
   }
   org() {

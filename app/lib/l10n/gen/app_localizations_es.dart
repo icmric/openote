@@ -7092,7 +7092,7 @@ class LEs extends L {
       '¿Es tu propio cuaderno? En un dispositivo que ya lo tenga, elige Añadir uno de mis dispositivos.';
 
   @override
-  String get serverStudentId => 'Número de estudiante';
+  String get serverStudentId => 'Número de miembro';
 
   @override
   String get serverEmail => 'Correo electrónico';
@@ -7175,11 +7175,11 @@ class LEs extends L {
 
   @override
   String get serverErrMemberId =>
-      'Ese número de estudiante no parece correcto. Revísalo e inténtalo de nuevo.';
+      'Ese número de miembro no parece correcto. Revísalo e inténtalo de nuevo.';
 
   @override
   String get serverErrTaken =>
-      'Alguien ya se unió con ese número de estudiante. Pregunta a tu docente.';
+      'Alguien ya se unió con ese número de miembro. Pregunta a quien lidera tu equipo.';
 
   @override
   String get serverErrAlready =>
@@ -7443,23 +7443,18 @@ class LEs extends L {
   String get serverSetupAbout => 'Sobre tu servidor';
 
   @override
-  String get serverKindJustMe => 'Solo yo';
+  String get serverKindJustMe => 'Personal';
 
   @override
   String get serverKindJustMeHint =>
       'Tus propios cuadernos en todos tus dispositivos y las personas con quienes los compartes';
 
   @override
-  String get serverKindSchool => 'Escuela';
+  String get serverKindOrganisation => 'Organización';
 
   @override
-  String get serverKindSchoolHint => 'Clases, con sus docentes y estudiantes';
-
-  @override
-  String get serverKindBusiness => 'Empresa';
-
-  @override
-  String get serverKindBusinessHint => 'Equipos y las personas que los forman';
+  String get serverKindOrganisationHint =>
+      'Equipos y las personas que los forman. Una escuela, una empresa, un club';
 
   @override
   String get serverSetupAutoUpdate => 'Actualizar el servidor automáticamente';
@@ -7665,7 +7660,7 @@ class LEs extends L {
       'Cloudflare rechazó ese paso. Vuelve a intentarlo o revisa la cuenta en Cloudflare.';
 
   @override
-  String get classMaterial => 'Material de clase';
+  String get classMaterial => 'Material del equipo';
 
   @override
   String get classMyWork => 'Mi trabajo';
@@ -7674,7 +7669,7 @@ class LEs extends L {
   String get classShared => 'Compartido';
 
   @override
-  String get classStudents => 'Alumnos';
+  String get classStudents => 'Miembros';
 
   @override
   String get classGroups => 'Grupos';
@@ -7694,7 +7689,8 @@ class LEs extends L {
   String get classEnded => 'Terminada. Aún puedes leerla.';
 
   @override
-  String get classViewOnly => 'Puedes verlo. Solo el profesor puede cambiarlo.';
+  String get classViewOnly =>
+      'Puedes verlo. Solo quien lidera puede cambiarlo.';
 
   @override
   String get classMenu => 'Menú de la clase';
@@ -7703,10 +7699,10 @@ class LEs extends L {
   String get classFoldAll => 'Contraer todo';
 
   @override
-  String get classPrevStudent => 'Alumno anterior, misma página';
+  String get classPrevStudent => 'Miembro anterior, misma página';
 
   @override
-  String get classNextStudent => 'Siguiente alumno, misma página';
+  String get classNextStudent => 'Siguiente miembro, misma página';
 
   @override
   String classStudentOf(int n, int total) {
@@ -8281,12 +8277,6 @@ class LEs extends L {
   String get serverRoleAdmin => 'Administrador';
 
   @override
-  String get serverRoleTeacher => 'Docente';
-
-  @override
-  String get serverRoleStudent => 'Estudiante';
-
-  @override
   String get serverRoleLead => 'Responsable';
 
   @override
@@ -8342,7 +8332,7 @@ class LEs extends L {
   String get serverAskedStaff => 'Pidió unirse como personal';
 
   @override
-  String get serverAskedClass => 'Pidió unirse a una clase o equipo';
+  String get serverAskedClass => 'Pidió unirse a un equipo';
 
   @override
   String get serverStaffCode => 'Código para el personal';
@@ -8517,7 +8507,7 @@ class LEs extends L {
 
   @override
   String get serverSignInTenantHelp =>
-      'El ID de directorio o el dominio de tu escuela o empresa';
+      'El ID de directorio o el dominio de tu organización';
 
   @override
   String get serverSignInClientId => 'ID de cliente';
@@ -8535,7 +8525,7 @@ class LEs extends L {
 
   @override
   String get serverSignInDomainsHelp =>
-      'Sepáralos con comas, por ejemplo escuela.example. Quien tenga uno puede iniciar sesión y recibe una cuenta.';
+      'Sepáralos con comas, por ejemplo example.org. Quien tenga uno puede iniciar sesión y recibe una cuenta.';
 
   @override
   String get serverSignInRequire =>
@@ -8589,7 +8579,7 @@ class LEs extends L {
   String get serverApprovalNotebookDelete => 'Eliminar un cuaderno';
 
   @override
-  String get serverApprovalSpaceArchive => 'Archivar una clase';
+  String get serverApprovalSpaceArchive => 'Archivar un equipo';
 
   @override
   String get serverApprovalBackupRestore => 'Restaurar una copia de seguridad';

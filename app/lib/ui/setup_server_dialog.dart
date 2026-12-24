@@ -1312,11 +1312,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   l.serverKindJustMe,
                   l.serverKindJustMeHint
                 ),
-                (ServerKind.school, l.serverKindSchool, l.serverKindSchoolHint),
                 (
-                  ServerKind.business,
-                  l.serverKindBusiness,
-                  l.serverKindBusinessHint
+                  ServerKind.organisation,
+                  l.serverKindOrganisation,
+                  l.serverKindOrganisationHint
                 ),
               ])
                 ChoiceCard<ServerKind>(

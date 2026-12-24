@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { NodeSql, TestServer, TEST_SECRETS } from '@openote/testkit';
 import { migrate } from '@openote/core';
 import { ORG_MIGRATIONS } from '../src/org/schema.js';
-import { SETTINGS } from '../src/org/settings.js';
+import { SETTINGS, setting } from '../src/org/settings.js';
 import { validate } from '@openote/protocol';
 import { aClass, j } from './fixtures.js';
 
@@ -44,10 +44,10 @@ describe('a "Just me" server (14 §3.1)', () => {
     expect(SETTINGS['storage.limit.member']!.personal).toBe(5_000_000_000);
     expect(SETTINGS['storage.limit.lead']!.personal).toBe(null);
     // Every setting has a value for every kind.
-    for (const [key, v] of Object.entries(SETTINGS)) expect(Object.keys(v).sort(), key).toEqual(['business', 'personal', 'school']);
+    for (const [key, v] of Object.entries(SETTINGS)) expect(Object.keys(v).filter((k) => k !== 'organisation').sort(), key).toEqual(['business', 'personal', 'school']);
   });
 
-  it('an unknown kind from the form is a school, never something guessed', async () => {
+  it('an unknown kind from the form is an organisation, never something guessed', async () => {
     const s = new TestServer();
     const r = await s.fetch('/setup', {
       method: 'POST',
@@ -55,7 +55,7 @@ describe('a "Just me" server (14 §3.1)', () => {
       body: new URLSearchParams({ code: TEST_SECRETS.SETUP_TOKEN, kind: 'club', name: 'R', timeZone: 'UTC', updatesTime: '00:00', adminName: 'A', recoveryCode: 'ABCDEFGHJKMNPQRSTUVWXYZ2', saved: 'true' }).toString(),
     });
     expect(r.status).toBe(201);
-    expect((await j(await s.fetch('/.well-known/openote'))).body.kind).toBe('school');
+    expect((await j(await s.fetch('/.well-known/openote'))).body.kind).toBe('organisation');
   });
 });
 
@@ -68,7 +68,7 @@ describe('migration 4 (14 §3.1, §3.2)', () => {
     sql.run("INSERT INTO join_request (id, code_id, device_id, public_key, name, platform, app_version, state, created_at) VALUES ('j1', 'c1', 'd', x'02', 'Sam', 'windows', '1.0.4', 'pending', 1)");
 
     expect(migrate(sql, ORG_MIGRATIONS)).toBe(ORG_MIGRATIONS.length);
-    expect(sql.one<{ kind: string; name: string }>('SELECT kind, name FROM org')).toEqual({ kind: 'school', name: 'Riverside' });
+    expect(sql.one<{ kind: string; name: string }>('SELECT kind, name FROM org')).toEqual({ kind: 'organisation', name: 'Riverside' });
     expect(sql.one<{ short: string }>("SELECT short FROM code WHERE id = 'c1'")?.short).toBe('ABCDEFGH');
     expect(sql.one<{ name: string }>("SELECT name FROM join_request WHERE id = 'j1'")?.name).toBe('Sam');
     expect(sql.all('PRAGMA foreign_key_check')).toEqual([]);
@@ -442,5 +442,40 @@ describe('the limit for people a Just me server is shared with (owner, 22 Dec 20
     expect(seen.frames.some((f) => f.header.t === 'batch')).toBe(true);
     // The owner can still write.
     expect((await j(await admin.push(nb, body, { firstSeq: 1 }))).body.t).toBe('ack');
+  });
+});
+
+describe('migration 15: one kind of organisation', () => {
+  const run = (kind: string) => {
+    const sql = new NodeSql();
+    expect(migrate(sql, ORG_MIGRATIONS.slice(0, 14))).toBe(14);
+    sql.run(`INSERT INTO org (id, name, kind, time_zone, locale, created_at, updated_at) VALUES ('o', 'X', '${kind}', 'UTC', 'en-AU', 1, 1)`);
+    expect(migrate(sql, ORG_MIGRATIONS)).toBe(ORG_MIGRATIONS.length);
+    expect(sql.all('PRAGMA foreign_key_check')).toEqual([]);
+    return sql;
+  };
+  it('a business server keeps every answer it had', () => {
+    const sql = run('business');
+    expect(sql.one<{ kind: string }>('SELECT kind FROM org')?.kind).toBe('organisation');
+    for (const k of ['spaces.membersSeeEachOther', 'personal.membersMayShare', 'links.allowed']) expect(setting<boolean>(sql, 'organisation', k), k).toBe(true);
+    expect(setting<string>(sql, 'organisation', 'spaces.cursors')).toBe('everyone');
+    expect(setting<boolean>(sql, 'organisation', 'spaces.submitting')).toBe(false);
+  });
+  it('a school server keeps its 1 GB and its other answers, and an admin change survives', () => {
+    const sql = new NodeSql();
+    migrate(sql, ORG_MIGRATIONS.slice(0, 14));
+    sql.run("INSERT INTO org (id, name, kind, time_zone, locale, created_at, updated_at) VALUES ('o', 'X', 'school', 'UTC', 'en-AU', 1, 1)");
+    sql.run("INSERT INTO setting (key, value, updated_by, updated_at) VALUES ('links.allowed', 'true', 'a', 5)");
+    migrate(sql, ORG_MIGRATIONS);
+    expect(setting<number>(sql, 'organisation', 'storage.limit.member')).toBe(1_000_000_000);
+    expect(setting<boolean>(sql, 'organisation', 'links.allowed')).toBe(true);
+    expect(setting<boolean>(sql, 'organisation', 'spaces.membersSeeEachOther')).toBe(false);
+  });
+  it('a new organisation starts careful: members apart, links off, 5 GB', () => {
+    const sql = run('school');
+    sql.run('DELETE FROM setting');
+    expect(setting<boolean>(sql, 'organisation', 'links.allowed')).toBe(false);
+    expect(setting<boolean>(sql, 'organisation', 'spaces.membersSeeEachOther')).toBe(false);
+    expect(setting<number>(sql, 'organisation', 'storage.limit.member')).toBe(5_000_000_000);
   });
 });

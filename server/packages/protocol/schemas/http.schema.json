@@ -47,6 +47,7 @@
         },
         "kind": {
           "enum": [
+            "organisation",
             "school",
             "business",
             "personal"
@@ -203,7 +204,8 @@
             },
             "kind": {
               "enum": [
-                "school",
+                "organisation",
+            "school",
                 "business",
                 "personal"
               ]

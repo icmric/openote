@@ -7033,7 +7033,7 @@ class LEn extends L {
       'Your own notebook? On a device that already has it, choose Add one of my devices instead.';
 
   @override
-  String get serverStudentId => 'Student ID';
+  String get serverStudentId => 'Member ID';
 
   @override
   String get serverEmail => 'Email';
@@ -7116,11 +7116,11 @@ class LEn extends L {
 
   @override
   String get serverErrMemberId =>
-      'That student ID doesn’t look right. Check it and try again.';
+      'That member ID doesn’t look right. Check it and try again.';
 
   @override
   String get serverErrTaken =>
-      'Someone has already joined with that student ID. Ask your teacher.';
+      'Someone has already joined with that member ID. Ask your team leader.';
 
   @override
   String get serverErrAlready =>
@@ -7378,24 +7378,18 @@ class LEn extends L {
   String get serverSetupAbout => 'About your server';
 
   @override
-  String get serverKindJustMe => 'Just me';
+  String get serverKindJustMe => 'Personal';
 
   @override
   String get serverKindJustMeHint =>
       'Your own notebooks on all your devices, and the people you share them with';
 
   @override
-  String get serverKindSchool => 'School';
+  String get serverKindOrganisation => 'Organisation';
 
   @override
-  String get serverKindSchoolHint =>
-      'Classes, with their teachers and students';
-
-  @override
-  String get serverKindBusiness => 'Business';
-
-  @override
-  String get serverKindBusinessHint => 'Teams, and the people in them';
+  String get serverKindOrganisationHint =>
+      'Teams, and the people in them. A school, a business, a club';
 
   @override
   String get serverSetupAutoUpdate => 'Update the server automatically';
@@ -7597,7 +7591,7 @@ class LEn extends L {
       'Cloudflare refused that step. Try again, or check the account in Cloudflare.';
 
   @override
-  String get classMaterial => 'Class material';
+  String get classMaterial => 'Team material';
 
   @override
   String get classMyWork => 'My work';
@@ -7606,7 +7600,7 @@ class LEn extends L {
   String get classShared => 'Shared';
 
   @override
-  String get classStudents => 'Students';
+  String get classStudents => 'Members';
 
   @override
   String get classGroups => 'Groups';
@@ -7626,8 +7620,7 @@ class LEn extends L {
   String get classEnded => 'Ended. You can still read it.';
 
   @override
-  String get classViewOnly =>
-      'You can view this. Only the teacher can change it.';
+  String get classViewOnly => 'You can view this. Only a leader can change it.';
 
   @override
   String get classMenu => 'Class menu';
@@ -7636,10 +7629,10 @@ class LEn extends L {
   String get classFoldAll => 'Fold all';
 
   @override
-  String get classPrevStudent => 'Previous student, same page';
+  String get classPrevStudent => 'Previous member, same page';
 
   @override
-  String get classNextStudent => 'Next student, same page';
+  String get classNextStudent => 'Next member, same page';
 
   @override
   String classStudentOf(int n, int total) {
@@ -8209,13 +8202,7 @@ class LEn extends L {
   String get serverRoleAdmin => 'Admin';
 
   @override
-  String get serverRoleTeacher => 'Teacher';
-
-  @override
-  String get serverRoleStudent => 'Student';
-
-  @override
-  String get serverRoleLead => 'Owner';
+  String get serverRoleLead => 'Leader';
 
   @override
   String get serverRoleMember => 'Member';
@@ -8270,7 +8257,7 @@ class LEn extends L {
   String get serverAskedStaff => 'Asked to join as staff';
 
   @override
-  String get serverAskedClass => 'Asked to join a class or team';
+  String get serverAskedClass => 'Asked to join a team';
 
   @override
   String get serverStaffCode => 'Join code for staff';
@@ -8441,7 +8428,7 @@ class LEn extends L {
 
   @override
   String get serverSignInTenantHelp =>
-      'The directory ID or domain of your school or business';
+      'The directory ID or domain of your organisation';
 
   @override
   String get serverSignInClientId => 'Client ID';
@@ -8457,7 +8444,7 @@ class LEn extends L {
 
   @override
   String get serverSignInDomainsHelp =>
-      'Separate with commas, for example school.example. Anyone with one of these can sign in and gets an account.';
+      'Separate with commas, for example example.org. Anyone with one of these can sign in and gets an account.';
 
   @override
   String get serverSignInRequire => 'New people must sign in this way';
@@ -8510,7 +8497,7 @@ class LEn extends L {
   String get serverApprovalNotebookDelete => 'Delete a notebook';
 
   @override
-  String get serverApprovalSpaceArchive => 'Archive a class';
+  String get serverApprovalSpaceArchive => 'Archive a team';
 
   @override
   String get serverApprovalBackupRestore => 'Restore a backup';

@@ -200,10 +200,8 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
         ('personal', 'admin') => l.serverRoleOwner,
         ('personal', _) => l.serverRoleGuest,
         (_, 'admin') => l.serverRoleAdmin,
-        ('business', 'lead') => l.serverRoleLead,
-        ('business', _) => l.serverRoleMember,
-        (_, 'lead') => l.serverRoleTeacher,
-        _ => l.serverRoleStudent,
+        (_, 'lead') => l.serverRoleLead,
+        _ => l.serverRoleMember,
       };
 
   Future<void> _setRole(Map<String, dynamic> p, String role) async {

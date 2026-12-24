@@ -525,4 +525,35 @@ CREATE TABLE copy_signin (
   person_id TEXT NOT NULL
 );
 `,
+  /* 15: one kind of server besides "Just me": an organisation (Eric, 24 Dec 2026). A school or business server keeps
+     exactly what it had: what its old kind chose for itself is written down as settings first, so nothing changes.
+     The CHECK on the kind changes by rebuilding the table, as in migration 4. */ `
+INSERT OR IGNORE INTO setting (key, value, updated_by, updated_at)
+  SELECT k.key, k.value, NULL, 0 FROM (
+    SELECT 'spaces.membersSeeEachOther' AS key, 'true' AS value
+    UNION ALL SELECT 'spaces.cursors', '"everyone"'
+    UNION ALL SELECT 'spaces.submitting', 'false'
+    UNION ALL SELECT 'personal.membersMayShare', 'true'
+    UNION ALL SELECT 'links.allowed', 'true'
+  ) k WHERE (SELECT kind FROM org LIMIT 1) = 'business';
+INSERT OR IGNORE INTO setting (key, value, updated_by, updated_at)
+  SELECT 'storage.limit.member', '1000000000', NULL, 0 WHERE (SELECT kind FROM org LIMIT 1) = 'school';
+
+CREATE TABLE org_v15 (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('organisation','personal')),
+  time_zone TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  region TEXT,
+  state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('setup','active','moving','moved')),
+  moved_to TEXT,
+  generation INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO org_v15 SELECT id, name, CASE WHEN kind = 'personal' THEN 'personal' ELSE 'organisation' END, time_zone, locale, region, state, moved_to, generation, created_at, updated_at FROM org;
+DROP TABLE org;
+ALTER TABLE org_v15 RENAME TO org;
+`,
 ];

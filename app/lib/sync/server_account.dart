@@ -141,13 +141,17 @@ class ServerLookup {
   }
 }
 
+/// What a server says it is, as the app names it. Servers made before the two became one
+/// still say 'school' or 'business', and a server that says nothing is not guessed to be personal.
+String serverKindOf(Object? raw) => raw == 'personal' ? 'personal' : 'organisation';
+
 class ServerAccount {
   ServerAccount._(this.dir, Map<String, dynamic> j, {ServerClient? client})
       : origin = j['origin'] as String,
         orgKey = j['orgKey'] as String?,
         org = j['org'] as String,
         orgName = j['orgName'] as String? ?? '',
-        kind = j['kind'] as String? ?? 'school',
+        kind = serverKindOf(j['kind']),
         device = j['device'] as String,
         name = j['name'] as String? ?? '',
         request = j['request'] as String?,
@@ -476,7 +480,7 @@ class ServerAccount {
               'origin': origin,
               'org': org,
               'orgName': about['name'] as String? ?? '',
-              'kind': about['kind'] as String? ?? 'school',
+              'kind': serverKindOf(about['kind']),
               'device': device,
               'name': name,
             },

@@ -52,7 +52,7 @@ String deviceTimeZone(
 }
 
 /// The kinds of server the app sets up.
-enum ServerKind { personal, school, business }
+enum ServerKind { personal, organisation }
 
 class ServerSetup {
   ServerSetup._(this.client);
