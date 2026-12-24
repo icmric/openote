@@ -673,7 +673,16 @@ class _MarkdownViewState extends State<MarkdownView> {
           )),
         );
       }
-      // Unresolvable blob → fall through to the literal-text rendering below.
+      // Not here, or not yet. Where it goes and how big it is are known, so
+      // what is round it stays put.
+      final w = double.tryParse(img.group(4) ?? '');
+      final h = double.tryParse(img.group(5) ?? '');
+      if (w != null && h != null) {
+        return Align(
+            alignment: Alignment.topLeft,
+            child: MissingPicture(width: w, height: h));
+      }
+      // Without a size → fall through to the literal text below.
     }
 
     // Quote

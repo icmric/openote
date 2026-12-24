@@ -13,10 +13,12 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:xml/xml.dart';
 
 /// Whether these bytes are an SVG document.
 ///
@@ -50,6 +52,83 @@ bool looksLikeSvg(Uint8List bytes) {
   return false;
 }
 
+/// The outline of what stands in for a picture that cannot be shown at [r]: a
+/// frame with a small landscape in it, or for [bare] the frame alone. It says
+/// the same in every language.
+List<List<Offset>> missingPictureLines(Rect r, {bool bare = false}) {
+  final side = math.min(28.0, r.shortestSide * .55);
+  final icon = Rect.fromCenter(center: r.center, width: side, height: side * .75);
+  Offset p(double x, double y) =>
+      Offset(icon.left + icon.width * x, icon.top + icon.height * y);
+  return [
+    [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft, r.topLeft],
+    if (!bare && side >= 6) ...[
+      [p(0, 1), p(.36, .3), p(.58, .7), p(.72, .5), p(1, 1), p(0, 1)],
+      [
+        for (var i = 0; i <= 12; i++)
+          p(.76, .14) + Offset.fromDirection(i * math.pi / 6, side * .1)
+      ],
+    ],
+  ];
+}
+
+/// [missingPictureLines] on a page.
+class MissingPicture extends StatelessWidget {
+  const MissingPicture({super.key, this.width, this.height});
+  final double? width, height;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+      size: Size(width ?? height ?? 120, height ?? width ?? 80),
+      painter: _MissingPainter(Theme.of(context).colorScheme.outline));
+}
+
+class _MissingPainter extends CustomPainter {
+  const _MissingPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke;
+    for (final run in missingPictureLines((Offset.zero & size).deflate(.5))) {
+      canvas.drawPath(Path()..addPolygon(run, true), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MissingPainter old) => old.color != color;
+}
+
+/// Whether [bytes] are a picture that is all there, as far as can be told
+/// without drawing it. A kind that is not known here gets the benefit of the
+/// doubt only if it could be one: words never are.
+bool looksWhole(Uint8List bytes) {
+  if (bytes.length < 16) return false;
+  if (looksLikeSvg(bytes)) {
+    try {
+      return XmlDocument.parse(utf8.decode(bytes, allowMalformed: true))
+              .rootElement
+              .name
+              .local ==
+          'svg';
+    } on XmlException {
+      return false;
+    }
+  }
+  if (bytes[0] == 0x89 && bytes[1] == 0x50) {
+    // A PNG is pieces that say how long they are, up to one called IEND.
+    final data = ByteData.sublistView(bytes);
+    for (var at = 8; at + 12 <= bytes.length;) {
+      if (data.getUint32(at + 4) == 0x49454e44) return true;
+      at += 12 + data.getUint32(at);
+    }
+    return false;
+  }
+  return bytes.take(64).any((b) => b < 9);
+}
+
 final _svgs = Expando<Uint8List>();
 
 /// The SVG [bytes] as the renderer can draw them. Excalidraw writes a mask
@@ -69,7 +148,7 @@ Uint8List svgToDraw(Uint8List bytes) => _svgs[bytes] ??= () {
 /// `=WxH` has always done.
 ///
 /// [onUndecodable] is called after the frame when a raster cannot be decoded,
-/// so the caller can show the reference instead of a blank gap. An SVG that
+/// so the caller can show the reference instead of a [MissingPicture]. An SVG that
 /// cannot be parsed takes the same route through `SvgPicture`'s own error
 /// handling.
 Widget pictureFromBytes(
@@ -96,7 +175,7 @@ Widget pictureFromBytes(
           WidgetsBinding.instance
               .addPostFrameCallback((_) => onUndecodable());
         }
-        return const SizedBox.shrink();
+        return MissingPicture(width: width, height: height);
       },
     );
   }
@@ -114,7 +193,7 @@ Widget pictureFromBytes(
         // frame that is already building.
         WidgetsBinding.instance.addPostFrameCallback((_) => onUndecodable());
       }
-      return const SizedBox.shrink();
+      return MissingPicture(width: width, height: height);
     },
   );
 }
