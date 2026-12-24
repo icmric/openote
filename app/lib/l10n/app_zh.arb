@@ -2555,5 +2555,8 @@
   "viewerClosed": "此链接无法在网页上打开。请询问所有者，或在 Openote 中打开。",
   "viewerOffline": "无法连接到服务器。请检查网络后重试。",
   "viewerTryAgain": "重试",
-  "viewerReadingBanner": "你正在阅读 {what}。要编辑，请在 Openote 中打开。"
+  "viewerReadingBanner": "你正在阅读 {what}。要编辑，请在 Openote 中打开。",
+  "shareWebTitle": "也可在网页浏览器中打开",
+  "shareWebOn": "获准的人可以在浏览器中阅读，但不能修改。",
+  "shareWebOff": "已关闭。只有 Openote 应用能打开。"
 }

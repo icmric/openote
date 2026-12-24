@@ -2555,5 +2555,8 @@
   "viewerClosed": "Este enlace no se abre en la web. Pregunta al propietario, o ábrelo en Openote.",
   "viewerOffline": "No se pudo llegar al servidor. Revisa tu conexión e inténtalo de nuevo.",
   "viewerTryAgain": "Reintentar",
-  "viewerReadingBanner": "Estás leyendo {what}. Para editar, ábrelo en Openote."
+  "viewerReadingBanner": "Estás leyendo {what}. Para editar, ábrelo en Openote.",
+  "shareWebTitle": "Abrir también en el navegador",
+  "shareWebOn": "Quien entre puede leerlo en el navegador, pero no cambiarlo.",
+  "shareWebOff": "Desactivado. Solo la app de Openote lo abre."
 }

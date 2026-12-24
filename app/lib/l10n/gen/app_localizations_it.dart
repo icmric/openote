@@ -9932,4 +9932,14 @@ class LIt extends L {
   String viewerReadingBanner(String what) {
     return 'Stai leggendo $what. Per modificare, aprilo in Openote.';
   }
+
+  @override
+  String get shareWebTitle => 'Apri anche nel browser';
+
+  @override
+  String get shareWebOn =>
+      'Chi viene accettato può leggerlo nel browser, ma non modificarlo.';
+
+  @override
+  String get shareWebOff => 'Disattivato. Lo apre solo l’app Openote.';
 }

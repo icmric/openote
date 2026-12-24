@@ -15443,6 +15443,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'You are reading {what}. To edit, open it in Openote.'**
   String viewerReadingBanner(String what);
+
+  /// Share dialog: the switch that also lets people read the notebook in a web browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Also open in a web browser'**
+  String get shareWebTitle;
+
+  /// Share dialog: what the web switch does when on.
+  ///
+  /// In en, this message translates to:
+  /// **'People you let in can read it in a browser. They cannot change it.'**
+  String get shareWebOn;
+
+  /// Share dialog: what the web switch does when off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Only the Openote app opens it.'**
+  String get shareWebOff;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

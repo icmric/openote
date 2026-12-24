@@ -9830,4 +9830,14 @@ class LEn extends L {
   String viewerReadingBanner(String what) {
     return 'You are reading $what. To edit, open it in Openote.';
   }
+
+  @override
+  String get shareWebTitle => 'Also open in a web browser';
+
+  @override
+  String get shareWebOn =>
+      'People you let in can read it in a browser. They cannot change it.';
+
+  @override
+  String get shareWebOff => 'Off. Only the Openote app opens it.';
 }

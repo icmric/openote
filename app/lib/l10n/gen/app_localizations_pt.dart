@@ -9910,4 +9910,14 @@ class LPt extends L {
   String viewerReadingBanner(String what) {
     return 'Estás a ler $what. Para editar, abre-o no Openote.';
   }
+
+  @override
+  String get shareWebTitle => 'Abrir também no navegador';
+
+  @override
+  String get shareWebOn =>
+      'Quem entrar pode lê-lo no navegador, mas não o pode alterar.';
+
+  @override
+  String get shareWebOff => 'Desligado. Só a app Openote o abre.';
 }

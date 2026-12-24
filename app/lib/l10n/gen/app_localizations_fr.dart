@@ -9965,4 +9965,14 @@ class LFr extends L {
   String viewerReadingBanner(String what) {
     return 'Vous lisez $what. Pour modifier, ouvrez-le dans Openote.';
   }
+
+  @override
+  String get shareWebTitle => 'Ouvrir aussi dans un navigateur';
+
+  @override
+  String get shareWebOn =>
+      'Les personnes acceptées peuvent le lire dans un navigateur, sans le modifier.';
+
+  @override
+  String get shareWebOff => 'Désactivé. Seule l’appli Openote l’ouvre.';
 }

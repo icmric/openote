@@ -12010,5 +12010,11 @@
   "viewerTryAgain": "Try again",
   "@viewerTryAgain": {"description": "Web viewer: button to try again."},
   "viewerReadingBanner": "You are reading {what}. To edit, open it in Openote.",
-  "@viewerReadingBanner": {"description": "Web viewer: the line across the top. {what} is the notebook.", "placeholders": {"what": {"type": "String"}}}
+  "@viewerReadingBanner": {"description": "Web viewer: the line across the top. {what} is the notebook.", "placeholders": {"what": {"type": "String"}}},
+  "shareWebTitle": "Also open in a web browser",
+  "@shareWebTitle": {"description": "Share dialog: the switch that also lets people read the notebook in a web browser."},
+  "shareWebOn": "People you let in can read it in a browser. They cannot change it.",
+  "@shareWebOn": {"description": "Share dialog: what the web switch does when on."},
+  "shareWebOff": "Off. Only the Openote app opens it.",
+  "@shareWebOff": {"description": "Share dialog: what the web switch does when off."}
 }

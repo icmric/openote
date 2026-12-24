@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'core/secret_store.dart';
+import 'viewer/viewer_mode.dart';
 import 'l10n/l10n.dart';
 import 'main.dart' show OpenoteApp;
 import 'state/app_state.dart';
@@ -22,6 +23,7 @@ Future<void> main() async {
   // The key this page makes to prove who it is lives in memory and goes with
   // the tab. Remembering it across visits is a later, separate choice.
   SecretStore.keepInMemory();
+  inWebViewer = true;
   final repo = await Repository.open(seedDemo: false);
   final app = AppState(repo);
   await app.init();
@@ -69,6 +71,13 @@ class _ViewerState extends State<_Viewer> {
         code: _code,
         onOpen: (id) async {
           await widget.app.selectNotebook(id);
+          // The page's own empty starter notebook is not part of what was
+          // shared: it lives only in this tab, so it goes.
+          for (final n in List.of(widget.app.notebooks)) {
+            if (n.id != id && widget.app.serverNotebookId(n.id) == null) {
+              await widget.app.purgeNotebook(n.id);
+            }
+          }
           if (mounted) setState(() => _open = true);
         },
       ),

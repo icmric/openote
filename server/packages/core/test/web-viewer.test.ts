@@ -119,9 +119,7 @@ describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', (
   });
 
   it('only a notebook\'s manager turns it on, and only where the server allows it', async () => {
-    const { s, admin, nb, code, ask } = await withAsk();
-    void code;
-    void ask;
+    const { s, admin, nb } = await eric();
     // Someone with write cannot.
     const c = await (await j(await admin.req('POST', `/api/v1/notebooks/${nb}/codes`, { level: 'write', mode: 'open' }))).body;
     const sam = await s.device();
@@ -137,9 +135,16 @@ describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', (
     const shown = await j(await admin.req('GET', `/api/v1/notebooks/${nb}/sharing`));
     expect(shown.body.web).toEqual({ on: true, allowed: false });
   });
-});
 
-async function withAsk() {
-  const e = await eric();
-  return { ...e, ask: e.browser };
-}
+  it('the link page offers "View on the web" only once the notebook is open to browsers', async () => {
+    const { s, code, setWeb } = await eric();
+    const viewer = await s.device();
+    const c = await code('read');
+    const link = `/j/${c.short.replace(/[^0-9A-Z]/g, '')}`;
+    const html = async () => (await viewer.fetchFn(link)).text();
+    expect(await html()).not.toContain('/web/#');
+    expect((await setWeb(true)).status).toBe(200);
+    s.clock.advance(1);
+    expect(await html()).toContain('/web/#');
+  });
+});

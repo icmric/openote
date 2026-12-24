@@ -9389,4 +9389,13 @@ class LZh extends L {
   String viewerReadingBanner(String what) {
     return '你正在阅读 $what。要编辑，请在 Openote 中打开。';
   }
+
+  @override
+  String get shareWebTitle => '也可在网页浏览器中打开';
+
+  @override
+  String get shareWebOn => '获准的人可以在浏览器中阅读，但不能修改。';
+
+  @override
+  String get shareWebOff => '已关闭。只有 Openote 应用能打开。';
 }

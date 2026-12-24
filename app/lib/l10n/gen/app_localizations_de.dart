@@ -9954,4 +9954,14 @@ class LDe extends L {
   String viewerReadingBanner(String what) {
     return 'Du liest $what. Zum Bearbeiten öffne es in Openote.';
   }
+
+  @override
+  String get shareWebTitle => 'Auch im Browser öffnen';
+
+  @override
+  String get shareWebOn =>
+      'Wer hineindarf, kann es im Browser lesen, aber nicht ändern.';
+
+  @override
+  String get shareWebOff => 'Aus. Nur die Openote-App öffnet es.';
 }

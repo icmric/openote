@@ -23252,6 +23252,7 @@ var en = {
   joinTitle: "Join \u201C{what}\u201D",
   getApp: "Get Openote",
   openApp: "Open in Openote",
+  viewWeb: "View on the web",
   signinDone: "You are signed in",
   signinDoneBody: "Go back to Openote. You can close this tab.",
   signinFailed: "Sign-in did not work. Go back to Openote and try again.",
@@ -23324,6 +23325,7 @@ var de = {
   joinTitle: "\u201E{what}\u201C beitreten",
   getApp: "Openote holen",
   openApp: "In Openote \xF6ffnen",
+  viewWeb: "Im Browser ansehen",
   signinDone: "Du bist angemeldet",
   signinDoneBody: "Geh zur\xFCck zu Openote. Du kannst diesen Tab schlie\xDFen.",
   signinFailed: "Die Anmeldung hat nicht geklappt. Geh zur\xFCck zu Openote und versuche es noch einmal.",
@@ -23396,6 +23398,7 @@ var es = {
   joinTitle: "Unirse a \xAB{what}\xBB",
   getApp: "Obtener Openote",
   openApp: "Abrir en Openote",
+  viewWeb: "Ver en el navegador",
   signinDone: "Has iniciado sesi\xF3n",
   signinDoneBody: "Vuelve a Openote. Puedes cerrar esta pesta\xF1a.",
   signinFailed: "No se pudo iniciar sesi\xF3n. Vuelve a Openote e int\xE9ntalo de nuevo.",
@@ -23468,6 +23471,7 @@ var fr = {
   joinTitle: "Rejoindre \xAB {what} \xBB",
   getApp: "Obtenir Openote",
   openApp: "Ouvrir dans Openote",
+  viewWeb: "Voir dans le navigateur",
   signinDone: "Vous \xEAtes connect\xE9",
   signinDoneBody: "Retournez dans Openote. Vous pouvez fermer cet onglet.",
   signinFailed: "La connexion a \xE9chou\xE9. Retournez dans Openote et r\xE9essayez.",
@@ -23540,6 +23544,7 @@ var it = {
   joinTitle: "Unisciti a \xAB{what}\xBB",
   getApp: "Scarica Openote",
   openApp: "Apri in Openote",
+  viewWeb: "Vedi nel browser",
   signinDone: "Hai effettuato l\u2019accesso",
   signinDoneBody: "Torna a Openote. Puoi chiudere questa scheda.",
   signinFailed: "L\u2019accesso non \xE8 riuscito. Torna a Openote e riprova.",
@@ -23612,6 +23617,7 @@ var pt = {
   joinTitle: "Entrar em \xAB{what}\xBB",
   getApp: "Obter o Openote",
   openApp: "Abrir no Openote",
+  viewWeb: "Ver no navegador",
   signinDone: "Iniciou sess\xE3o",
   signinDoneBody: "Volte ao Openote. Pode fechar este separador.",
   signinFailed: "O in\xEDcio de sess\xE3o n\xE3o funcionou. Volte ao Openote e tente de novo.",
@@ -23684,6 +23690,7 @@ var zh = {
   joinTitle: "\u52A0\u5165\u201C{what}\u201D",
   getApp: "\u83B7\u53D6 Openote",
   openApp: "\u5728 Openote \u4E2D\u6253\u5F00",
+  viewWeb: "\u5728\u6D4F\u89C8\u5668\u4E2D\u67E5\u770B",
   signinDone: "\u4F60\u5DF2\u767B\u5F55",
   signinDoneBody: "\u8BF7\u56DE\u5230 Openote\u3002\u4F60\u53EF\u4EE5\u5173\u95ED\u6B64\u6807\u7B7E\u9875\u3002",
   signinFailed: "\u767B\u5F55\u6CA1\u6709\u6210\u529F\u3002\u8BF7\u56DE\u5230 Openote \u518D\u8BD5\u4E00\u6B21\u3002",
@@ -24455,11 +24462,13 @@ async function joinLink(a, req, call, token) {
   }
   let what = org;
   let who = null;
+  let onWeb = false;
   if (row3.scope === "notebook" && row3.notebook_id) {
     const nb = a.env.sql.one(Q.notebookGet, row3.notebook_id);
     if (nb?.title) what = nb.title;
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
     who = owner?.name ?? null;
+    onWeb = nb?.web_view === 1 && !!a.setting("web.allowed") && !!short;
   } else if (row3.scope === "space" && row3.space_id) {
     const space = a.env.sql.one(Q.spaceGet, row3.space_id);
     if (space?.name) what = space.name;
@@ -24474,7 +24483,7 @@ async function joinLink(a, req, call, token) {
     "Openote",
     `<h1>${esc(w.joinTitle.replace("{what}", what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ""}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="/web/#${encodeURIComponent(row3.short)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
     200,
     true
   );
