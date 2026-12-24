@@ -2488,5 +2488,7 @@
   "serverCodeOpenFile": "Gespeicherte Datei öffnen",
   "serverCodeFileNone": "In dieser Datei steht kein Code.",
   "serverBackupKeyFile": "Openote-Sicherungsschlüssel",
-  "deviceBrowser": "Ein Browser"
+  "deviceBrowser": "Ein Browser",
+  "barPenThinner": "Dünner",
+  "barPenThicker": "Dicker"
 }

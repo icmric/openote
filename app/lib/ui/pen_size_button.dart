@@ -1,33 +1,34 @@
-/// **The pen's size, behind one control.**
+/// **The pen's size: less, a dot, a number you can type, more.**
 ///
-/// The Draw row used to spend a button per preset plus a sixth for the exact
-/// slider. The owner: *"Pen size doesnt change regularly so that can be hiden
-/// behind a single menu. The whole drawing menu has sprawled out a lot."*
-///
-/// So: one button that draws the dot it would put down — the row still says
-/// what the pen is set to, which is the only reason the presets were visible
-/// at all — and a menu holding every preset and the slider behind it.
+/// The size used to be one button that opened a menu, and the menu opened a
+/// slider for anything the presets missed (issue #56: "too basic, and the menu
+/// to change size is kinda unnecessary"). Now the row itself holds it: a
+/// minus, the dot the pen will put down, the size as a field that can be typed
+/// into, a ▾ that offers the presets, and a plus. Nothing opens a second
+/// window.
 library;
 
 import 'package:flutter/material.dart';
-
-import 'command_button.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import 'command_bar.dart' show kPenSizeMax, snapPenSize;
+import 'command_button.dart';
 
-/// Sentinel for the menu's last row, which opens the slider instead of
-/// setting a size. Negative, because no pen is.
-const double _kExact = -1;
+/// How wide the control lays out: two steps, the dot, the field with its ▾.
+const double kPenSizeWidth = 156;
 
-class PenSizeButton extends StatelessWidget {
+/// The smallest the pen goes.
+const double _kPenSizeMin = 0.5;
+
+class PenSizeButton extends StatefulWidget {
   const PenSizeButton({
     super.key,
     required this.app,
     required this.sizes,
     required this.label,
-    required this.onExact,
   });
 
   final AppState app;
@@ -36,11 +37,58 @@ class PenSizeButton extends StatelessWidget {
   /// `command_bar.dart` stays the only one.
   final List<double> sizes;
 
-  /// How a size reads — "2" rather than "2.0", shared with the slider.
+  /// How a size reads: "2" rather than "2.0".
   final String Function(double) label;
 
-  /// Opens the exact-size slider. Also passed in, for the same reason.
-  final Future<void> Function(BuildContext) onExact;
+  @override
+  State<PenSizeButton> createState() => _PenSizeButtonState();
+}
+
+class _PenSizeButtonState extends State<PenSizeButton> {
+  late final TextEditingController _text;
+  final FocusNode _focus = FocusNode();
+
+  double get _size => widget.app.penSize;
+
+  @override
+  void initState() {
+    super.initState();
+    _text = TextEditingController(text: widget.label(_size));
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _commit();
+    });
+  }
+
+  @override
+  void didUpdateWidget(PenSizeButton old) {
+    super.didUpdateWidget(old);
+    // A size set elsewhere (a preset, a step) shows here, unless it is being typed.
+    if (!_focus.hasFocus) _text.text = widget.label(_size);
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _set(double v) {
+    final next = snapPenSize(v.clamp(_kPenSizeMin, kPenSizeMax));
+    widget.app.penSize = next;
+    _text.text = widget.label(next);
+    widget.app.refresh();
+  }
+
+  /// What was typed, if it is a size; otherwise the size goes back.
+  void _commit() {
+    final v = double.tryParse(_text.text.trim().replaceAll(',', '.'));
+    if (v == null) {
+      _text.text = widget.label(_size);
+      return;
+    }
+    _set(v);
+  }
 
   /// A dot of diameter [v], clamped so the thinnest is still visible.
   Widget _dot(BuildContext context, double v, {required bool on}) {
@@ -65,8 +113,7 @@ class PenSizeButton extends StatelessWidget {
     );
   }
 
-  Future<void> _open(BuildContext context) async {
-    final l = L.of(context);
+  Future<void> _presets(BuildContext context) async {
     final box = context.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final at = box.localToGlobal(box.size.bottomLeft(Offset.zero));
@@ -74,52 +121,94 @@ class PenSizeButton extends StatelessWidget {
       context: context,
       position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
       items: [
-        for (final v in sizes)
+        for (final v in widget.sizes)
           PopupMenuItem<double>(
             value: v,
             height: 36,
             child: Row(children: [
-              _dot(context, v, on: app.penSize == v),
+              _dot(context, v, on: _size == v),
               const SizedBox(width: 8),
-              Text(label(v), style: const TextStyle(fontSize: 13)),
+              Text(widget.label(v), style: const TextStyle(fontSize: 13)),
             ]),
           ),
-        const PopupMenuDivider(),
-        PopupMenuItem<double>(
-          value: _kExact,
-          height: 36,
-          child: Row(children: [
-            const SizedBox(width: 4),
-            Icon(Icons.tune, size: 16, color: context.surfaces.textSecondary),
-            const SizedBox(width: 12),
-            Text(l.barPenSizeExact, style: const TextStyle(fontSize: 13)),
-          ]),
-        ),
       ],
     );
-    if (picked == null) return;
-    if (picked == _kExact) {
-      if (context.mounted) await onExact(context);
-      return;
-    }
-    app.penSize = picked;
-    app.refresh();
+    if (picked != null) _set(picked);
   }
 
-  /// A named command (§7a.2c): the current size as a dot, *Size* under it,
-  /// and a click opens the sizes.
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    return CommandButton(
-      glyph: SizedBox(
-          width: 20,
-          height: 20,
-          child: FittedBox(child: _dot(context, app.penSize, on: false))),
-      label: l.drawSize,
-      tooltip: l.barPenSize(label(app.penSize)),
-      dropdown: true,
-      onPressed: () => _open(context),
-    );
+    final s = context.surfaces;
+    final names = RibbonNames.of(context);
+    final side = names ? 28.0 : 26.0;
+    final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+      CommandIcon(
+          icon: Icons.remove,
+          tooltip: l.barPenThinner,
+          size: side,
+          onPressed: _size > _kPenSizeMin ? () => _set(_size - 0.5) : null),
+      SizedBox(
+          width: 22,
+          height: 22,
+          child: FittedBox(child: _dot(context, _size, on: false))),
+      const SizedBox(width: 2),
+      Container(
+        height: side,
+        decoration: BoxDecoration(
+          border: Border.all(color: s.border),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            width: 34,
+            child: TextField(
+              controller: _text,
+              focusNode: _focus,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                LengthLimitingTextInputFormatter(4),
+              ],
+              decoration: const InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(vertical: 6),
+              ),
+              onSubmitted: (_) => _commit(),
+            ),
+          ),
+          Container(width: 1, height: side - 10, color: s.border),
+          Tooltip(
+            message: l.drawSize,
+            child: InkWell(
+              mouseCursor: SystemMouseCursors.click,
+              borderRadius:
+                  const BorderRadius.horizontal(right: Radius.circular(6)),
+              onTap: () => _presets(context),
+              child: SizedBox(
+                  width: 20,
+                  height: side,
+                  child: const Icon(Icons.arrow_drop_down, size: 18)),
+            ),
+          ),
+        ]),
+      ),
+      CommandIcon(
+          icon: Icons.add,
+          tooltip: l.barPenThicker,
+          size: side,
+          onPressed: _size < kPenSizeMax ? () => _set(_size + 0.5) : null),
+    ]);
+    if (!names) return Center(child: controls);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      controls,
+      const SizedBox(height: 2),
+      Text(l.drawSize,
+          maxLines: 1, style: kCommandNameStyle.copyWith(color: s.textPrimary)),
+    ]);
   }
 }

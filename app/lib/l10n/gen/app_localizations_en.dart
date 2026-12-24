@@ -9596,4 +9596,10 @@ class LEn extends L {
 
   @override
   String get deviceBrowser => 'A browser';
+
+  @override
+  String get barPenThinner => 'Thinner';
+
+  @override
+  String get barPenThicker => 'Thicker';
 }

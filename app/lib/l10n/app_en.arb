@@ -11876,5 +11876,9 @@
   "serverBackupKeyFile": "Openote backup key",
   "@serverBackupKeyFile": {"description": "File name (without .txt) and first line of the saved backup key."},
   "deviceBrowser": "A browser",
-  "@deviceBrowser": {"description": "The kind of device a join request came from: a web browser."}
+  "@deviceBrowser": {"description": "The kind of device a join request came from: a web browser."},
+  "barPenThinner": "Thinner",
+  "@barPenThinner": {"description": "Tooltip on the minus beside the pen size."},
+  "barPenThicker": "Thicker",
+  "@barPenThicker": {"description": "Tooltip on the plus beside the pen size."}
 }

@@ -9683,4 +9683,10 @@ class LEs extends L {
 
   @override
   String get deviceBrowser => 'Un navegador';
+
+  @override
+  String get barPenThinner => 'Más fino';
+
+  @override
+  String get barPenThicker => 'Más grueso';
 }

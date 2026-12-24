@@ -9717,4 +9717,10 @@ class LDe extends L {
 
   @override
   String get deviceBrowser => 'Ein Browser';
+
+  @override
+  String get barPenThinner => 'Dünner';
+
+  @override
+  String get barPenThicker => 'Dicker';
 }

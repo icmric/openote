@@ -9728,4 +9728,10 @@ class LFr extends L {
 
   @override
   String get deviceBrowser => 'Un navigateur';
+
+  @override
+  String get barPenThinner => 'Plus fin';
+
+  @override
+  String get barPenThicker => 'Plus épais';
 }

@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -37,7 +36,6 @@ import 'object_face.dart';
 import 'settings_dialog.dart';
 import 'update_dialog.dart';
 import '../theme/tokens.dart';
-import 'onote_dialog.dart';
 import 'pen_size_button.dart';
 import 'review_panel.dart' show ReviewChip;
 import '../canvas/ink_shapes.dart';
@@ -440,159 +438,161 @@ class _CommandBarState extends State<CommandBar>
                 // `alignment: end` keeps it flush against the window edge,
                 // the one thing the scrolling version got right.
                 if (!isPhoneWidth(context))
-                Expanded(
-                  child: CompactingToolbar(
-                    alignment: MainAxisAlignment.end,
-                    fillAvailable: true,
-                    controls: [
-                      // Update-through-app: the "little update button" of
-                      // PLANNING.md. Exists only when launch found a newer
-                      // release, and leads with the version so the tooltip
-                      // answers "to what?" before the click.
-                      if (app.updateAvailable != null)
+                  Expanded(
+                    child: CompactingToolbar(
+                      alignment: MainAxisAlignment.end,
+                      fillAvailable: true,
+                      controls: [
+                        // Update-through-app: the "little update button" of
+                        // PLANNING.md. Exists only when launch found a newer
+                        // release, and leads with the version so the tooltip
+                        // answers "to what?" before the click.
+                        if (app.updateAvailable != null)
+                          ToolbarControl(
+                            width: 40,
+                            icon: Icons.system_update_alt,
+                            label: l.barUpdateOpenote,
+                            onPressed: () => showUpdateDialog(context, app),
+                            inline: IconButton(
+                              icon: Icon(Icons.system_update_alt,
+                                  size: 18, color: scheme.primary),
+                              tooltip: l.barUpdateOpenote,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => showUpdateDialog(context, app),
+                            ),
+                          ),
+                        // **No "Done" chip.** It used to sit here whenever a
+                        // tool was in hand, and the owner was right about it:
+                        // *"we shouldnt have defined drawing and other modes
+                        // that the user has to manually switch between."* The
+                        // pen now puts itself down when the mouse comes back
+                        // (see `PageCanvas._stylusProximity`), Escape steps out
+                        // of a tool somebody chose, and Draw's own Select
+                        // button is where a tool is put down on purpose. A chip
+                        // that appeared and disappeared in the middle of the
+                        // trailing cluster also moved everything beside it.
+                        // **How much have I written**, where it can be read
+                        // without going anywhere. The owner: *"move the word
+                        // count to the bar next to all the other options up
+                        // top, i think that makes the most sense for
+                        // placement."* It is the one thing that was on the old
+                        // band which is not a setting — you do not change it,
+                        // you glance at it — and a number checked twenty times
+                        // an hour has no business behind a tab.
+                        // **The spell-check pill, here at the top** (owner, 25
+                        // Nov: it swapped places with the word count, which is
+                        // now at the right of the status bar). Nothing for
+                        // anyone not writing English.
+                        if (app.review.available)
+                          ToolbarControl(
+                            // The pill (9 + 16 + 5 + 14 + 9) and 4 either side.
+                            width: 64,
+                            icon: Icons.spellcheck,
+                            label: l.reviewTitle,
+                            selected: app.openPanel == SidePanelKind.review,
+                            onPressed: app.toggleReview,
+                            inline: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              child: ReviewChip(app: app),
+                            ),
+                          ),
+                        // Study: the due count is the whole nudge, so it's on the
+                        // badge rather than hidden behind the panel.
                         ToolbarControl(
                           width: 40,
-                          icon: Icons.system_update_alt,
-                          label: l.barUpdateOpenote,
-                          onPressed: () => showUpdateDialog(context, app),
-                          inline: IconButton(
-                            icon: Icon(Icons.system_update_alt,
-                                size: 18, color: scheme.primary),
-                            tooltip: l.barUpdateOpenote,
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => showUpdateDialog(context, app),
-                          ),
+                          icon: Icons.school_outlined,
+                          label: l.barStudy,
+                          selected: app.showStudyPanel,
+                          onPressed: app.toggleStudyPanel,
+                          inline: _StudyButton(app: app),
                         ),
-                      // **No "Done" chip.** It used to sit here whenever a
-                      // tool was in hand, and the owner was right about it:
-                      // *"we shouldnt have defined drawing and other modes
-                      // that the user has to manually switch between."* The
-                      // pen now puts itself down when the mouse comes back
-                      // (see `PageCanvas._stylusProximity`), Escape steps out
-                      // of a tool somebody chose, and Draw's own Select
-                      // button is where a tool is put down on purpose. A chip
-                      // that appeared and disappeared in the middle of the
-                      // trailing cluster also moved everything beside it.
-                      // **How much have I written**, where it can be read
-                      // without going anywhere. The owner: *"move the word
-                      // count to the bar next to all the other options up
-                      // top, i think that makes the most sense for
-                      // placement."* It is the one thing that was on the old
-                      // band which is not a setting — you do not change it,
-                      // you glance at it — and a number checked twenty times
-                      // an hour has no business behind a tab.
-                      // **The spell-check pill, here at the top** (owner, 25
-                      // Nov: it swapped places with the word count, which is
-                      // now at the right of the status bar). Nothing for
-                      // anyone not writing English.
-                      if (app.review.available)
+                        // The planner sits beside Study rather than in a menu:
+                        // it is the other half of the same daily question, and
+                        // the whole complaint it answers was that dates were
+                        // reachable only from places you had to already be in.
                         ToolbarControl(
-                          // The pill (9 + 16 + 5 + 14 + 9) and 4 either side.
-                          width: 64,
-                          icon: Icons.spellcheck,
-                          label: l.reviewTitle,
-                          selected: app.openPanel == SidePanelKind.review,
-                          onPressed: app.toggleReview,
-                          inline: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: ReviewChip(app: app),
+                          width: 40,
+                          icon: Icons.event_note_outlined,
+                          label: l.barPlanner,
+                          selected: app.showPlannerPanel,
+                          onPressed: app.togglePlannerPanel,
+                          inline: _PlannerButton(app: app),
+                        ),
+                        // **One button for the three views of this page.**
+                        // The owner: *"I think we can probably combine page
+                        // tags, outline, and linked to/from into a single
+                        // button up there to reduce clutter. Some sort of page
+                        // overview thing."* They are one question asked three
+                        // ways — what is on this page, and what is it attached
+                        // to — and three toggles made you answer it before you
+                        // had asked. This opens the last one you looked at; the
+                        // panel's own header moves between them, which is a
+                        // step taken having already seen something.
+                        ToolbarControl(
+                          width: 40,
+                          icon: Icons.toc,
+                          label: l.barPageOverview,
+                          selected: app.showPageOverview,
+                          onPressed: app.togglePageOverview,
+                          inline: IconButton(
+                            icon: const Icon(Icons.toc, size: 18),
+                            tooltip: l.barPageOverview,
+                            isSelected: app.showPageOverview,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: app.togglePageOverview,
                           ),
                         ),
-                      // Study: the due count is the whole nudge, so it's on the
-                      // badge rather than hidden behind the panel.
-                      ToolbarControl(
-                        width: 40,
-                        icon: Icons.school_outlined,
-                        label: l.barStudy,
-                        selected: app.showStudyPanel,
-                        onPressed: app.toggleStudyPanel,
-                        inline: _StudyButton(app: app),
-                      ),
-                      // The planner sits beside Study rather than in a menu:
-                      // it is the other half of the same daily question, and
-                      // the whole complaint it answers was that dates were
-                      // reachable only from places you had to already be in.
-                      ToolbarControl(
-                        width: 40,
-                        icon: Icons.event_note_outlined,
-                        label: l.barPlanner,
-                        selected: app.showPlannerPanel,
-                        onPressed: app.togglePlannerPanel,
-                        inline: _PlannerButton(app: app),
-                      ),
-                      // **One button for the three views of this page.**
-                      // The owner: *"I think we can probably combine page
-                      // tags, outline, and linked to/from into a single
-                      // button up there to reduce clutter. Some sort of page
-                      // overview thing."* They are one question asked three
-                      // ways — what is on this page, and what is it attached
-                      // to — and three toggles made you answer it before you
-                      // had asked. This opens the last one you looked at; the
-                      // panel's own header moves between them, which is a
-                      // step taken having already seen something.
-                      ToolbarControl(
-                        width: 40,
-                        icon: Icons.toc,
-                        label: l.barPageOverview,
-                        selected: app.showPageOverview,
-                        onPressed: app.togglePageOverview,
-                        inline: IconButton(
-                          icon: const Icon(Icons.toc, size: 18),
-                          tooltip: l.barPageOverview,
-                          isSelected: app.showPageOverview,
-                          visualDensity: VisualDensity.compact,
-                          onPressed: app.togglePageOverview,
-                        ),
-                      ),
-                      ToolbarControl(
-                        width: 40,
-                        icon: Icons.search,
-                        label: l.barFindOnPage,
-                        selected: app.findOpen,
-                        onPressed: app.toggleFind,
-                        inline: IconButton(
-                          icon: const Icon(Icons.search, size: 18),
-                          tooltip: l.barFindOnPageTip(keysIn(l, 'Ctrl+F')),
-                          isSelected: app.findOpen,
-                          visualDensity: VisualDensity.compact,
+                        ToolbarControl(
+                          width: 40,
+                          icon: Icons.search,
+                          label: l.barFindOnPage,
+                          selected: app.findOpen,
                           onPressed: app.toggleFind,
+                          inline: IconButton(
+                            icon: const Icon(Icons.search, size: 18),
+                            tooltip: l.barFindOnPageTip(keysIn(l, 'Ctrl+F')),
+                            isSelected: app.findOpen,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: app.toggleFind,
+                          ),
                         ),
-                      ),
-                      // **One dialog for every export** (v1.0.3 S12): the
-                      // page, its section or group, or the notebook, in one
-                      // of three formats. It replaced the menu of page-only
-                      // items, which now sit under "More formats for one
-                      // page" inside it.
-                      ToolbarControl(
-                        width: 40,
-                        icon: Icons.ios_share_outlined,
-                        label: l.barExport,
-                        onPressed: () => showExportDialog(context, app),
-                        inline: IconButton(
-                          key: const ValueKey('bar-export'),
-                          icon: const Icon(Icons.ios_share_outlined, size: 18),
-                          tooltip: l.navMenuExport,
-                          visualDensity: VisualDensity.compact,
+                        // **One dialog for every export** (v1.0.3 S12): the
+                        // page, its section or group, or the notebook, in one
+                        // of three formats. It replaced the menu of page-only
+                        // items, which now sit under "More formats for one
+                        // page" inside it.
+                        ToolbarControl(
+                          width: 40,
+                          icon: Icons.ios_share_outlined,
+                          label: l.barExport,
                           onPressed: () => showExportDialog(context, app),
+                          inline: IconButton(
+                            key: const ValueKey('bar-export'),
+                            icon:
+                                const Icon(Icons.ios_share_outlined, size: 18),
+                            tooltip: l.navMenuExport,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => showExportDialog(context, app),
+                          ),
                         ),
-                      ),
-                      // The one place to LOOK for a setting (PLANNING
-                      // "Consistency/UX": centralised settings page).
-                      ToolbarControl(
-                        width: 40,
-                        icon: Icons.settings_outlined,
-                        label: l.barSettings,
-                        onPressed: () => showSettingsDialog(context, app),
-                        inline: IconButton(
-                          icon: const Icon(Icons.settings_outlined, size: 18),
-                          tooltip: l.barSettings,
-                          visualDensity: VisualDensity.compact,
+                        // The one place to LOOK for a setting (PLANNING
+                        // "Consistency/UX": centralised settings page).
+                        ToolbarControl(
+                          width: 40,
+                          icon: Icons.settings_outlined,
+                          label: l.barSettings,
                           onPressed: () => showSettingsDialog(context, app),
+                          inline: IconButton(
+                            icon: const Icon(Icons.settings_outlined, size: 18),
+                            tooltip: l.barSettings,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => showSettingsDialog(context, app),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -625,9 +625,9 @@ class _CommandBarState extends State<CommandBar>
                   return FadeTransition(
                     opacity: anim,
                     child: SlideTransition(
-                      position: Tween<Offset>(
-                              begin: Offset(dx, 0), end: Offset.zero)
-                          .animate(anim),
+                      position:
+                          Tween<Offset>(begin: Offset(dx, 0), end: Offset.zero)
+                              .animate(anim),
                       child: child,
                     ),
                   );
@@ -666,7 +666,8 @@ class _CommandBarState extends State<CommandBar>
         height: 48,
         decoration: BoxDecoration(
           color: scheme.surface,
-          border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
+          border:
+              Border(top: BorderSide(color: Theme.of(context).dividerColor)),
         ),
         child: Row(children: [
           const SizedBox(width: 2),
@@ -684,7 +685,8 @@ class _CommandBarState extends State<CommandBar>
               margin: const EdgeInsets.symmetric(horizontal: 4),
               color: Theme.of(context).dividerColor),
           Expanded(
-            child: Align(alignment: Alignment.centerLeft, child: _face(context)),
+            child:
+                Align(alignment: Alignment.centerLeft, child: _face(context)),
           ),
           for (var i = 0; i < _tabCount; i++)
             IconTap(
@@ -755,18 +757,17 @@ class _CommandBarState extends State<CommandBar>
                       : i == _tabPage
                           ? () => _showPageSheet(context)
                           : () => setState(() {
-                          _tab = i;
-                          _tabbedAwayFrom =
-                              objectFaceOf(app) == ObjectFace.equation
-                                  ? app.activeMath
-                                  : null;
-                        }),
+                                _tab = i;
+                                _tabbedAwayFrom =
+                                    objectFaceOf(app) == ObjectFace.equation
+                                        ? app.activeMath
+                                        : null;
+                              }),
                   child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(icons[i],
-                            size: 22,
-                            color: _tab == i ? scheme.primary : null),
+                            size: 22, color: _tab == i ? scheme.primary : null),
                         const SizedBox(height: 2),
                         Text(i == 0 ? l.barTabWrite : tabs[i],
                             style: TextStyle(
@@ -816,10 +817,10 @@ class _CommandBarState extends State<CommandBar>
           onPressed: canFormat ? fn : null,
         );
     return Row(children: [
-      fmt(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')), () => app.wrapSelection('**'),
-          MdInline.bold),
-      fmt(Icons.format_italic, l.barItalic(keysIn(l, 'Ctrl+I')), () => app.wrapSelection('*'),
-          MdInline.italic),
+      fmt(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')),
+          () => app.wrapSelection('**'), MdInline.bold),
+      fmt(Icons.format_italic, l.barItalic(keysIn(l, 'Ctrl+I')),
+          () => app.wrapSelection('*'), MdInline.italic),
       fmt(Icons.format_underlined, l.barUnderline(keysIn(l, 'Ctrl+U')),
           () => app.wrapSelection('++'), MdInline.underline),
       const _Div(),
@@ -898,79 +899,80 @@ class _CommandBarState extends State<CommandBar>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                grid([
-                  bg('blank', Icons.crop_din, l.pageSheetBlank),
-                  bg('grid', Icons.grid_4x4, l.pageSheetGrid),
-                  bg('dotted', Icons.apps, l.pageSheetDots),
-                  bg('ruled', Icons.notes, l.pageSheetRuled),
-                ]),
-                Divider(height: 12, color: s.border),
-                grid([
-                  _SheetTile(
-                    width: null,
-                    icon: Icons.dashboard_customize,
-                    label: l.pageSheetCanvas,
-                    selected: !paged,
-                    onTap: () => app.setPageLayout('canvas'),
-                  ),
-                  _SheetTile(
-                    width: null,
-                    icon: Icons.description,
-                    label: l.pageSheetPaper,
-                    selected: paged,
-                    onTap: () => app.setPageLayout('paged'),
-                  ),
-                  _SheetTile(
-                    width: null,
-                    glyph: const LineIcon(LineGlyph.snap),
-                    label: l.pageSheetSnap,
-                    selected: app.snapToGrid,
-                    onTap: app.toggleSnap,
-                  ),
-                  _SheetTile(
-                    width: null,
-                    icon: Icons.fit_screen_outlined,
-                    label: l.pageSheetFit,
-                    onTap: () {
-                      Navigator.of(sheet).pop();
-                      app.canvas.fitTo(app.contentBounds().inflate(24));
-                    },
-                  ),
-                ]),
-                if (paged) ...[
-                  Divider(height: 12, color: s.border),
-                  grid([
-                    for (final paper in PaperSize.all)
+                    grid([
+                      bg('blank', Icons.crop_din, l.pageSheetBlank),
+                      bg('grid', Icons.grid_4x4, l.pageSheetGrid),
+                      bg('dotted', Icons.apps, l.pageSheetDots),
+                      bg('ruled', Icons.notes, l.pageSheetRuled),
+                    ]),
+                    Divider(height: 12, color: s.border),
+                    grid([
                       _SheetTile(
                         width: null,
-                        text: paper.name,
-                        selected: app.pageProps.paperSize == paper.name,
-                        onTap: () => app.setPageLayout('paged', paper: paper.name),
+                        icon: Icons.dashboard_customize,
+                        label: l.pageSheetCanvas,
+                        selected: !paged,
+                        onTap: () => app.setPageLayout('canvas'),
                       ),
-                    _SheetTile(
-                      width: null,
-                      icon: Icons.screen_rotation_outlined,
-                      label: l.objectRowLandscape,
-                      selected: app.pageProps.landscape,
-                      onTap: () => app.setPageLayout('paged',
-                          landscape: !app.pageProps.landscape),
-                    ),
+                      _SheetTile(
+                        width: null,
+                        icon: Icons.description,
+                        label: l.pageSheetPaper,
+                        selected: paged,
+                        onTap: () => app.setPageLayout('paged'),
+                      ),
+                      _SheetTile(
+                        width: null,
+                        glyph: const LineIcon(LineGlyph.snap),
+                        label: l.pageSheetSnap,
+                        selected: app.snapToGrid,
+                        onTap: app.toggleSnap,
+                      ),
+                      _SheetTile(
+                        width: null,
+                        icon: Icons.fit_screen_outlined,
+                        label: l.pageSheetFit,
+                        onTap: () {
+                          Navigator.of(sheet).pop();
+                          app.canvas.fitTo(app.contentBounds().inflate(24));
+                        },
+                      ),
+                    ]),
+                    if (paged) ...[
+                      Divider(height: 12, color: s.border),
+                      grid([
+                        for (final paper in PaperSize.all)
+                          _SheetTile(
+                            width: null,
+                            text: paper.name,
+                            selected: app.pageProps.paperSize == paper.name,
+                            onTap: () =>
+                                app.setPageLayout('paged', paper: paper.name),
+                          ),
+                        _SheetTile(
+                          width: null,
+                          icon: Icons.screen_rotation_outlined,
+                          label: l.objectRowLandscape,
+                          selected: app.pageProps.landscape,
+                          onTap: () => app.setPageLayout('paged',
+                              landscape: !app.pageProps.landscape),
+                        ),
+                      ]),
+                    ],
+                    Divider(height: 12, color: s.border),
+                    grid([
+                      _SheetTile(
+                        width: null,
+                        icon: Icons.toc,
+                        label: l.barPageOverview,
+                        onTap: () {
+                          Navigator.of(sheet).pop();
+                          app.togglePageOverview();
+                        },
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
                   ]),
-                ],
-                Divider(height: 12, color: s.border),
-                grid([
-                  _SheetTile(
-                    width: null,
-                    icon: Icons.toc,
-                    label: l.barPageOverview,
-                    onTap: () {
-                      Navigator.of(sheet).pop();
-                      app.togglePageOverview();
-                    },
-                  ),
-                ]),
-                const SizedBox(height: 8),
-              ]),
             );
           },
         ),
@@ -1009,7 +1011,8 @@ class _CommandBarState extends State<CommandBar>
                       : null,
                 );
             Widget group(List<Widget> tiles) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: Wrap(spacing: 8, runSpacing: 8, children: tiles),
                 );
             final dark = Theme.of(context).brightness == Brightness.dark;
@@ -1018,90 +1021,104 @@ class _CommandBarState extends State<CommandBar>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                group([
-                  tile(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')), () => app.wrapSelection('**'),
-                      mark: MdInline.bold),
-                  tile(Icons.format_italic, l.barItalic(keysIn(l, 'Ctrl+I')),
-                      () => app.wrapSelection('*'), mark: MdInline.italic),
-                  tile(Icons.format_underlined, l.barUnderline(keysIn(l, 'Ctrl+U')),
-                      () => app.wrapSelection('++'), mark: MdInline.underline),
-                  tile(Icons.strikethrough_s, l.barStrikethrough,
-                      () => app.wrapSelection('~~'), mark: MdInline.strike),
-                  tile(Icons.code, l.barInlineCode, () => app.wrapSelection('`'),
-                      mark: MdInline.code),
-                ]),
-                Divider(height: 12, color: s.border),
-                group([
-                  tile(Icons.title, l.barHeading1, () => app.toggleLinePrefix('# ')),
-                  _SheetTile(
-                      text: 'H2',
-                      onTap: can ? () => app.toggleLinePrefix('## ') : null),
-                  _SheetTile(
-                      text: 'H3',
-                      onTap: can ? () => app.toggleLinePrefix('### ') : null),
-                  tile(Icons.format_quote, l.barQuote,
-                      () => app.toggleLinePrefix('> ')),
-                ]),
-                Divider(height: 12, color: s.border),
-                group([
-                  tile(Icons.format_list_bulleted, l.barBulletList,
-                      () => app.toggleList(ListKind.bullet)),
-                  tile(Icons.format_list_numbered, l.barNumberedList,
-                      () => app.toggleList(ListKind.numbered)),
-                  tile(Icons.check_box_outlined, l.barCheckbox,
-                      () => app.toggleList(ListKind.checkbox)),
-                ]),
-                Divider(height: 12, color: s.border),
-                group([
-                  _SheetTile(
-                    icon: Icons.format_color_text,
-                    label: plain(l.barTextColour),
-                    swatch: app.lastColor == 'auto'
-                        ? context.surfaces.textPrimary
-                        : null,
-                    onTap: can
-                        ? () async {
-                            final hex = await showOnoteColorPicker(context, app,
-                                initial: app.lastColor);
-                            if (hex != null) app.applyTextColor(hex);
-                          }
-                        : null,
-                  ),
-                  _SheetTile(
-                    icon: Icons.border_color,
-                    label: plain(l.barHighlight),
-                    swatch: inlineHighlightColour(app.lastHighlight, dark),
-                    selected: app.selectionIsHighlighted,
-                    onTap: can
-                        ? () async {
-                            final hex = await showOnoteColorPicker(context, app,
-                                initial: app.lastHighlight,
-                                kind: ColourFor.highlight,
-                                title: l.colourHighlightTitle);
-                            _useHighlight(app, hex);
-                          }
-                        : null,
-                  ),
-                  _SheetTile(
-                    icon: Icons.font_download_outlined,
-                    label: plain(l.barTextFont),
-                    onTap: can
-                        ? () async {
-                            final f = await showFontPicker(context,
-                                current: app.activeEditor?.block
-                                    .content['font'] as String?);
-                            if (f != null) app.setActiveBlockFont(f);
-                          }
-                        : null,
-                  ),
-                ]),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                  child: Row(children: [
-                    _FontSizeField(app: app, enabled: can),
+                    group([
+                      tile(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')),
+                          () => app.wrapSelection('**'),
+                          mark: MdInline.bold),
+                      tile(
+                          Icons.format_italic,
+                          l.barItalic(keysIn(l, 'Ctrl+I')),
+                          () => app.wrapSelection('*'),
+                          mark: MdInline.italic),
+                      tile(
+                          Icons.format_underlined,
+                          l.barUnderline(keysIn(l, 'Ctrl+U')),
+                          () => app.wrapSelection('++'),
+                          mark: MdInline.underline),
+                      tile(Icons.strikethrough_s, l.barStrikethrough,
+                          () => app.wrapSelection('~~'),
+                          mark: MdInline.strike),
+                      tile(Icons.code, l.barInlineCode,
+                          () => app.wrapSelection('`'),
+                          mark: MdInline.code),
+                    ]),
+                    Divider(height: 12, color: s.border),
+                    group([
+                      tile(Icons.title, l.barHeading1,
+                          () => app.toggleLinePrefix('# ')),
+                      _SheetTile(
+                          text: 'H2',
+                          onTap:
+                              can ? () => app.toggleLinePrefix('## ') : null),
+                      _SheetTile(
+                          text: 'H3',
+                          onTap:
+                              can ? () => app.toggleLinePrefix('### ') : null),
+                      tile(Icons.format_quote, l.barQuote,
+                          () => app.toggleLinePrefix('> ')),
+                    ]),
+                    Divider(height: 12, color: s.border),
+                    group([
+                      tile(Icons.format_list_bulleted, l.barBulletList,
+                          () => app.toggleList(ListKind.bullet)),
+                      tile(Icons.format_list_numbered, l.barNumberedList,
+                          () => app.toggleList(ListKind.numbered)),
+                      tile(Icons.check_box_outlined, l.barCheckbox,
+                          () => app.toggleList(ListKind.checkbox)),
+                    ]),
+                    Divider(height: 12, color: s.border),
+                    group([
+                      _SheetTile(
+                        icon: Icons.format_color_text,
+                        label: plain(l.barTextColour),
+                        swatch: app.lastColor == 'auto'
+                            ? context.surfaces.textPrimary
+                            : null,
+                        onTap: can
+                            ? () async {
+                                final hex = await showOnoteColorPicker(
+                                    context, app,
+                                    initial: app.lastColor);
+                                if (hex != null) app.applyTextColor(hex);
+                              }
+                            : null,
+                      ),
+                      _SheetTile(
+                        icon: Icons.border_color,
+                        label: plain(l.barHighlight),
+                        swatch: inlineHighlightColour(app.lastHighlight, dark),
+                        selected: app.selectionIsHighlighted,
+                        onTap: can
+                            ? () async {
+                                final hex = await showOnoteColorPicker(
+                                    context, app,
+                                    initial: app.lastHighlight,
+                                    kind: ColourFor.highlight,
+                                    title: l.colourHighlightTitle);
+                                _useHighlight(app, hex);
+                              }
+                            : null,
+                      ),
+                      _SheetTile(
+                        icon: Icons.font_download_outlined,
+                        label: plain(l.barTextFont),
+                        onTap: can
+                            ? () async {
+                                final f = await showFontPicker(context,
+                                    current: app.activeEditor?.block
+                                        .content['font'] as String?);
+                                if (f != null) app.setActiveBlockFont(f);
+                              }
+                            : null,
+                      ),
+                    ]),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                      child: Row(children: [
+                        _FontSizeField(app: app, enabled: can),
+                      ]),
+                    ),
                   ]),
-                ),
-              ]),
             );
           },
         ),
@@ -1262,8 +1279,7 @@ class _CommandBarState extends State<CommandBar>
             : Color(0xFF000000 | lcv);
     Future<void> pickColour([BuildContext? at]) async {
       final hex = await showOnoteColorPicker(context, app,
-          initial: app.lastColor,
-          anchor: at == null ? null : anchorRectOf(at));
+          initial: app.lastColor, anchor: at == null ? null : anchorRectOf(at));
       if (hex != null) app.applyTextColor(hex);
     }
 
@@ -1290,8 +1306,7 @@ class _CommandBarState extends State<CommandBar>
             ToolbarSubmenuItem(
                 icon: Icons.short_text,
                 label: name,
-                onPressed:
-                    canFormat ? () => app.setLineStyle(prefix) : null),
+                onPressed: canFormat ? () => app.setLineStyle(prefix) : null),
         ],
       ),
       // The font folds first: style and size change more often in notes.
@@ -1319,15 +1334,17 @@ class _CommandBarState extends State<CommandBar>
             ToolbarSubmenuItem(
                 icon: Icons.format_size,
                 label: l.barFontSizePt(s.toStringAsFixed(0)),
-                onPressed: app.inTextBox
-                    ? () => app.setActiveBlockFontSize(s)
-                    : null),
+                onPressed:
+                    app.inTextBox ? () => app.setActiveBlockFontSize(s) : null),
         ],
       ),
       _divider,
       // Bold, italic and underline stay to the last.
-      mark(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')), '**', MdInline.bold, foldRank: -3),
-      mark(Icons.format_italic, l.barItalic(keysIn(l, 'Ctrl+I')), '*', MdInline.italic,
+      mark(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')), '**',
+          MdInline.bold,
+          foldRank: -3),
+      mark(Icons.format_italic, l.barItalic(keysIn(l, 'Ctrl+I')), '*',
+          MdInline.italic,
           foldRank: -2),
       _splitMenu(
         choices: [
@@ -1335,8 +1352,7 @@ class _CommandBarState extends State<CommandBar>
             (icon, name, active.contains(kind), () => app.wrapSelection(marker))
         ],
         // Whichever of them is on here, so the button can take it off.
-        first: math.max(
-            0, _lines(l).indexWhere((m) => active.contains(m.$4))),
+        first: math.max(0, _lines(l).indexWhere((m) => active.contains(m.$4))),
         tooltip: canFormat ? null : why,
         enabled: canFormat,
         foldRank: -1,
@@ -1425,9 +1441,8 @@ class _CommandBarState extends State<CommandBar>
             ToolbarSubmenuItem(
                 icon: k.icon,
                 label: k.label(l),
-                onPressed: app.inTextBox
-                    ? () => app.toggleTagOnSelection(k)
-                    : null),
+                onPressed:
+                    app.inTextBox ? () => app.toggleTagOnSelection(k) : null),
         ],
       ),
     ];
@@ -1690,16 +1705,15 @@ class _CommandBarState extends State<CommandBar>
       if (app.pickingInkColor)
         _hint(context, l.barInkPickingHint)
       else
-        namedControl(
-          context,
+        ToolbarControl(
+          width: kPenSizeWidth,
+          slimWidth: kPenSizeWidth,
           icon: Icons.line_weight,
           label: l.drawSize,
-          dropdown: true,
           inline: PenSizeButton(
             app: app,
             sizes: kPenSizes,
             label: _penSizeLabel,
-            onExact: (c) => _showExactPenSize(c, app),
           ),
           submenu: [
             for (final v in kPenSizes)
@@ -1734,8 +1748,8 @@ class _CommandBarState extends State<CommandBar>
               for (final m in EraserMode.values)
                 ButtonSegment(
                     value: m,
-                    label: Text(m.label(l),
-                        style: const TextStyle(fontSize: 11))),
+                    label:
+                        Text(m.label(l), style: const TextStyle(fontSize: 11))),
             ],
             selected: {app.eraserMode},
             onSelectionChanged: (s) => app.setEraserMode(s.first),
@@ -1758,7 +1772,8 @@ class _CommandBarState extends State<CommandBar>
   /// A line that only explains. It goes first when there is no room, and is
   /// not listed under More.
   ToolbarControl _hint(BuildContext context, String text) {
-    final style = TextStyle(fontSize: 11, color: context.surfaces.textSecondary);
+    final style =
+        TextStyle(fontSize: 11, color: context.surfaces.textSecondary);
     final tp = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
@@ -1783,8 +1798,7 @@ class _CommandBarState extends State<CommandBar>
     var w = 0.0;
     for (final m in EraserMode.values) {
       final tp = TextPainter(
-        text: TextSpan(
-            text: m.label(l), style: const TextStyle(fontSize: 11)),
+        text: TextSpan(text: m.label(l), style: const TextStyle(fontSize: 11)),
         textDirection: TextDirection.ltr,
         textScaler: MediaQuery.textScalerOf(context),
         maxLines: 1,
@@ -1797,7 +1811,6 @@ class _CommandBarState extends State<CommandBar>
 
 List<String> Function(L) _highlighting(bool on) =>
     on ? _highlighterNames : _penNames;
-
 
 List<String> _penNames(L l) => [
       l.colourAutomatic,
@@ -1896,25 +1909,25 @@ class _FontSizeField extends StatelessWidget {
         : l.barFontSizePt(
             pt % 1 == 0 ? pt.toStringAsFixed(0) : pt.toStringAsFixed(1));
     return MenuAnchor(
-        builder: (context, controller, _) => _ValueField(
-          width: width,
-          value: label,
-          tooltip: enabled ? l.barTextSize : l.barClickIntoTextBox,
-          onPressed: enabled
-              ? () => controller.isOpen ? controller.close() : controller.open()
-              : null,
+      builder: (context, controller, _) => _ValueField(
+        width: width,
+        value: label,
+        tooltip: enabled ? l.barTextSize : l.barClickIntoTextBox,
+        onPressed: enabled
+            ? () => controller.isOpen ? controller.close() : controller.open()
+            : null,
+      ),
+      menuChildren: [
+        MenuItemButton(
+          onPressed: () => app.setActiveBlockFontSize(null),
+          child: Text(l.barFontSizeDefault),
         ),
-        menuChildren: [
+        for (final s in sizes)
           MenuItemButton(
-            onPressed: () => app.setActiveBlockFontSize(null),
-            child: Text(l.barFontSizeDefault),
+            onPressed: () => app.setActiveBlockFontSize(s),
+            child: Text(l.barFontSizePt(s.toStringAsFixed(0))),
           ),
-          for (final s in sizes)
-            MenuItemButton(
-              onPressed: () => app.setActiveBlockFontSize(s),
-              child: Text(l.barFontSizePt(s.toStringAsFixed(0))),
-            ),
-        ],
+      ],
     );
   }
 }
@@ -1934,8 +1947,11 @@ class _TagButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MemoBuilder(
         listenable: app,
-        inputs: () => [app, app.inTextBox,
-              _CommandBarState._mask(app.tagsAtCaret(), TagKind.values)],
+        inputs: () => [
+          app,
+          app.inTextBox,
+          _CommandBarState._mask(app.tagsAtCaret(), TagKind.values)
+        ],
         builder: _build,
       );
 
@@ -1963,8 +1979,7 @@ class _TagButton extends StatelessWidget {
             ? null
             : Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon,
-                    size: commandIconGlyph(context),
-                    color: active.first.color),
+                    size: commandIconGlyph(context), color: active.first.color),
                 const Icon(Icons.arrow_drop_down, size: 13),
               ]),
       ),
@@ -1986,7 +2001,8 @@ class _TagButton extends StatelessWidget {
           MenuItemButton(
             leadingIcon: const Icon(Icons.event_outlined, size: 16),
             onPressed: () => _setDue(context),
-            child: Text(_dueOfCaret() == null ? l.barDueDateSet : l.barDueDateChange),
+            child: Text(
+                _dueOfCaret() == null ? l.barDueDateSet : l.barDueDateChange),
           ),
           if (_dueOfCaret() != null)
             MenuItemButton(
@@ -2078,14 +2094,16 @@ class _StudyButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MemoBuilder(
         listenable: app,
-        inputs: () => [app,
-              app.showStudyPanel,
-              app.activeSectionId,
-              // The counts themselves: a card falling due, or a line tagged
-              // into being one, must light the badge without waiting for
-              // something else to change.
-              app.study.deckCounts(sectionId: app.activeSectionId),
-              app.study.examDate(app.activeSectionId)],
+        inputs: () => [
+          app,
+          app.showStudyPanel,
+          app.activeSectionId,
+          // The counts themselves: a card falling due, or a line tagged
+          // into being one, must light the badge without waiting for
+          // something else to change.
+          app.study.deckCounts(sectionId: app.activeSectionId),
+          app.study.examDate(app.activeSectionId)
+        ],
         builder: _build,
       );
 
@@ -2096,17 +2114,15 @@ class _StudyButton extends StatelessWidget {
     // through `examPlanFor`, which would walk the deck a second time on a
     // widget that rebuilds with every keystroke.
     final exam = app.study.examDate(app.activeSectionId);
-    final daysLeft =
-        exam == null ? null : daysBetween(DateTime.now(), exam);
+    final daysLeft = exam == null ? null : daysBetween(DateTime.now(), exam);
     final urgent =
         daysLeft != null && daysLeft >= 0 && daysLeft <= _urgentDays && due > 0;
     final countdown = daysLeft == null || daysLeft < 0
         ? ''
         : l.barStudyExamCountdown(countdownIn(l, daysLeft));
     return Tooltip(
-      message: total == 0
-          ? l.barStudyEmpty
-          : l.barStudyDue(due, total, countdown),
+      message:
+          total == 0 ? l.barStudyEmpty : l.barStudyDue(due, total, countdown),
       child: Stack(clipBehavior: Clip.none, children: [
         IconButton(
           icon: const Icon(Icons.school_outlined, size: 18),
@@ -2117,7 +2133,8 @@ class _StudyButton extends StatelessWidget {
         if (due > 0)
           // Brass once the exam is inside a week. Colour never carries this
           // alone (style guide §3.5) — the tooltip says how many days.
-          CountBadge(count: due, tone: urgent ? BadgeTone.warn : BadgeTone.plain),
+          CountBadge(
+              count: due, tone: urgent ? BadgeTone.warn : BadgeTone.plain),
       ]),
     );
   }
@@ -2164,11 +2181,13 @@ class _PlannerButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MemoBuilder(
         listenable: app,
-        inputs: () => [app,
-              app.showPlannerPanel,
-              app.planner.pendingAlerts.length,
-              // What the badge counts, derived exactly as `_build` derives it.
-              _agendaCount(app)],
+        inputs: () => [
+          app,
+          app.showPlannerPanel,
+          app.planner.pendingAlerts.length,
+          // What the badge counts, derived exactly as `_build` derives it.
+          _agendaCount(app)
+        ],
         builder: _build,
       );
 
@@ -2276,9 +2295,6 @@ class _InsertButton extends StatelessWidget {
   }
 }
 
-
-
-
 /// Lets the toolbar row be dragged and wheel-scrolled when it is wider than
 /// the window. Flutter's default behaviour excludes mouse and trackpad from
 /// drag scrolling, and a horizontal viewport ignores a vertical wheel.
@@ -2382,8 +2398,9 @@ class _StyleField extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final current = enabled ? app.lineStyleAtCaret() : '';
-    final name =
-        styles(l).firstWhere((s) => s.$1 == current, orElse: () => styles(l).first).$2;
+    final name = styles(l)
+        .firstWhere((s) => s.$1 == current, orElse: () => styles(l).first)
+        .$2;
     return MenuAnchor(
       builder: (context, controller, _) => _ValueField(
         width: width,
@@ -2490,20 +2507,17 @@ class _ColourSplit extends StatelessWidget {
       lit: lit,
       onMain: onApply,
       onArrow: onPick == null ? null : () => onPick!(context),
-      child: (fg) => Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: named ? 21 : 17, color: fg),
-            Container(
-                width: named ? 19 : 16,
-                height: 3,
-                margin: const EdgeInsets.only(top: 1),
-                decoration: BoxDecoration(
-                    color: onApply != null
-                        ? colour
-                        : context.surfaces.textDisabled,
-                    borderRadius: BorderRadius.circular(1))),
-          ]),
+      child: (fg) =>
+          Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: named ? 21 : 17, color: fg),
+        Container(
+            width: named ? 19 : 16,
+            height: 3,
+            margin: const EdgeInsets.only(top: 1),
+            decoration: BoxDecoration(
+                color: onApply != null ? colour : context.surfaces.textDisabled,
+                borderRadius: BorderRadius.circular(1))),
+      ]),
     );
   }
 }
@@ -2528,9 +2542,8 @@ class _MenuSplit extends StatelessWidget {
           tooltip: tooltip,
           lit: enabled && choices[first].$3,
           onMain: enabled ? choices[first].$4 : null,
-          onArrow: enabled
-              ? () => menu.isOpen ? menu.close() : menu.open()
-              : null,
+          onArrow:
+              enabled ? () => menu.isOpen ? menu.close() : menu.open() : null,
           child: (fg) => Icon(choices[first].$1,
               size: commandIconGlyph(context), color: fg),
         ),
@@ -2587,7 +2600,8 @@ class _Split extends StatelessWidget {
           InkWell(
             mouseCursor: WidgetStateMouseCursor.clickable,
             hoverColor: hover,
-            borderRadius: const BorderRadius.horizontal(left: Radius.circular(6)),
+            borderRadius:
+                const BorderRadius.horizontal(left: Radius.circular(6)),
             onTap: onMain,
             child: SizedBox(
                 width: named ? 34 : 28,
@@ -2828,8 +2842,7 @@ Color currentInkColor(BuildContext context, AppState app) {
   if (app.inkColor == 'auto') {
     return context.surfaces.textStrong;
   }
-  return onoteColorFromHex(app.inkColor) ??
-      context.surfaces.textStrong;
+  return onoteColorFromHex(app.inkColor) ?? context.surfaces.textStrong;
 }
 
 /// **Half-pixel steps, kept half-pixel.**
@@ -2851,109 +2864,6 @@ double snapPenSize(double v) => (v * 2).roundToDouble() / 2;
 /// out at 20 long before it runs out of reasons.
 const double kPenSizeMax = 40;
 
-/// The old slider, kept for anybody who wants 3.5 — with the dot it will draw
-/// shown at the size and colour it will draw it.
-Future<void> _showExactPenSize(BuildContext context, AppState app) {
-  final l = L.of(context);
-  return showOnoteDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(l.barPenSizeExact),
-      // **A width, and a Column that takes only the height it needs.**
-      //
-      // `showOnoteDialog` goes through `showGeneralDialog`, whose page fills
-      // the screen — so content with nothing to size it against stretched to
-      // the full height. The owner: *"The 'exact size' popup has the right
-      // length but its height expands as far as it can."*
-      content: SizedBox(
-        // Wider than it was, because the range is now twice as long and the
-        // travel per half-pixel would otherwise have halved with it.
-        width: 360,
-        child: StatefulBuilder(
-          builder: (ctx2, setLocal) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // The dot itself, at the size it will be drawn and in the
-                // colour it will be drawn in — the owner asked for both, and
-                // the second is what makes it a preview rather than a gauge.
-                // The box is fixed at the widest dot so the row does not jump
-                // as it grows.
-                SizedBox(
-                  height: kPenSizeMax + 6,
-                  child: Center(
-                    child: Container(
-                      width: app.penSize,
-                      height: app.penSize,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: currentInkColor(ctx2, app),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(children: [
-                  Expanded(
-                    child: Slider(
-                      value: app.penSize.clamp(0.5, kPenSizeMax),
-                      min: 0.5,
-                      max: kPenSizeMax,
-                      divisions: (kPenSizeMax / 0.5).round() - 1, // half-pixels
-                      label: _penSizeLabel(app.penSize),
-                      // **Nothing outside this dialog is told until the drag
-                      // ends.**
-                      //
-                      // The owner: *"Dragging the slider is super laggy, my
-                      // guess is that something in there is running on every
-                      // single value change rather than when it snaps to the
-                      // possible sizes."* The guess is close, and the real
-                      // answer is worse: `Slider` already fires `onChanged`
-                      // only when the DISCRETE value changes, so this ran
-                      // about eighty times across a full drag — and every one
-                      // of them called `app.refresh()`, which notifies
-                      // `AppState` and rebuilds the entire shell. Navigator,
-                      // command bar and a canvas full of blocks, eighty times,
-                      // to move a dot in a dialog.
-                      //
-                      // `penSize` is a plain field that nothing reads until
-                      // the next stroke is drawn, so the drag can simply write
-                      // it and repaint THIS dialog. The rest of the app is
-                      // told once, below, when the finger comes off.
-                      onChanged: (v) {
-                        final next = snapPenSize(v);
-                        if (next == app.penSize) return;
-                        app.penSize = next;
-                        setLocal(() {});
-                      },
-                      // Once. The toolbar's own dots read `penSize` to decide
-                      // which of them is ringed, and that is the only thing
-                      // outside this dialog with anything to redraw.
-                      onChangeEnd: (_) => app.refresh(),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 34,
-                    child: Text(_penSizeLabel(app.penSize),
-                        style: OnoteType.caption, textAlign: TextAlign.end),
-                  ),
-                ]),
-              ],
-            );
-          },
-        ),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(L.of(ctx).commonDone)),
-      ],
-    ),
-  );
-}
-
-
 /// A big, labelled button for the phone's sheets: an icon (or a short word) over
 /// its name. Greyed, never hidden, when it cannot be used.
 class _SheetTile extends StatelessWidget {
@@ -2974,6 +2884,7 @@ class _SheetTile extends StatelessWidget {
   /// Drawn in place of [icon], for a symbol Material does not have.
   final Widget? glyph;
   final String? text;
+
   /// The name under the glyph and for a screen reader; the glyph's own text
   /// when there is none (H2, H3).
   final String? label;
@@ -3053,7 +2964,6 @@ class _SheetTile extends StatelessWidget {
   }
 }
 
-
 /// The tab row with ONE underline that slides to the chosen tab, in the same
 /// duration and curve as every other standard motion. The tabs are measured
 /// after layout (they are as wide as their words), so it follows a language
@@ -3082,8 +2992,7 @@ class _SlidingTabsState extends State<_SlidingTabs> {
   void _measure() {
     if (!mounted) return;
     final mine = context.findRenderObject() as RenderBox?;
-    final tab =
-        widget.keys[widget.selected].currentContext?.findRenderObject();
+    final tab = widget.keys[widget.selected].currentContext?.findRenderObject();
     if (mine == null || !mine.attached || tab is! RenderBox || !tab.attached) {
       return;
     }
@@ -3099,9 +3008,8 @@ class _SlidingTabsState extends State<_SlidingTabs> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     final at = _at;
     // The first placement is not animated: the line is simply there.
-    final d = _placed
-        ? OnoteMotion.of(context, OnoteMotion.standard)
-        : Duration.zero;
+    final d =
+        _placed ? OnoteMotion.of(context, OnoteMotion.standard) : Duration.zero;
     if (at != null) _placed = true;
     return Stack(children: [
       Row(mainAxisSize: MainAxisSize.min, children: widget.tabs),
