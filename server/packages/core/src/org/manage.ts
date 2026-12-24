@@ -492,6 +492,8 @@ export function settingsPatch(a: OrgActor, call: Call): Response {
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v as boolean | number, w.person.id, t);
   });
+  // Browsers are let in or out of every notebook at once (docs/server/27).
+  if (changes.some(([k]) => k === 'web.allowed')) touch(a, a.env.sql.all<{ id: string }>(Q.notebooksAll).map((r) => r.id));
   a.audit(w.person, w.device.id, 'org.settings', `org:${a.org().id}`, Object.fromEntries(changes));
   return settingsGet(a, call);
 }

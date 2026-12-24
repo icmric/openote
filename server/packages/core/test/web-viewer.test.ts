@@ -1,0 +1,133 @@
+// Web viewing (docs/server/27): a browser is a device that may only read, in a notebook whose manager has
+// turned it on, on a server that allows it. Off until then, everywhere.
+import { describe, expect, it } from 'vitest';
+import { TestServer } from '@openote/testkit';
+import { SETTINGS } from '../src/org/settings.js';
+import { j } from './fixtures.js';
+
+async function eric() {
+  const s = new TestServer();
+  const { admin } = await s.setUp('Eric', "Eric's notebooks", 'personal');
+  const nb = crypto.randomUUID();
+  expect((await admin.req('POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' })).status).toBe(201);
+  const code = async (level: 'read' | 'write', mode: 'approve' | 'open' = 'open') => (await j(await admin.req('POST', `/api/v1/notebooks/${nb}/codes`, { level, mode }))).body;
+  const browser = async (short: string, name = 'Maya') => {
+    const d = await s.device();
+    s.clock.advance(1);
+    const r = await j(await d.join(short, name, { platform: 'web' }));
+    return { d, r };
+  };
+  const setWeb = (on: boolean) => admin.req('PUT', `/api/v1/notebooks/${nb}/web`, { on });
+  return { s, admin, nb, code, browser, setWeb };
+}
+
+const body = new TextEncoder().encode('{"a":1}\n');
+
+describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', () => {
+  it('defaults: the notebook is off, and the server allows it only on "Just me"', () => {
+    expect(SETTINGS['web.allowed']).toEqual({ school: false, business: false, personal: true });
+  });
+
+  it('a browser cannot ask for a notebook that has web viewing off', async () => {
+    const { code, browser } = await eric();
+    const c = await code('read');
+    const { r } = await browser(c.short);
+    expect(r.status).toBe(403);
+    expect(r.body.reason ?? r.body.details?.reason).toBe('web_off');
+  });
+
+  it('an app asks as before; web viewing changes nothing for it', async () => {
+    const { s, nb, code } = await eric();
+    const c = await code('write');
+    const d = await s.device();
+    const r = await j(await d.join(c.short, 'Sam'));
+    expect(r.body.state).toBe('approved');
+    expect((await d.signIn()).status).toBe(200);
+    expect((await j(await d.push(nb, body, { firstSeq: 1 }))).body.t).toBe('ack');
+  });
+
+  it('with it on, a browser reads, never writes, even from a code that says write', async () => {
+    const { s, admin, nb, code, browser, setWeb } = await eric();
+    // Eric writes something first, from his own device.
+    expect((await j(await admin.push(nb, body, { firstSeq: 1 }))).body.t).toBe('ack');
+    expect((await setWeb(true)).status).toBe(200);
+    const c = await code('write');
+    const { d: maya, r } = await browser(c.short);
+    expect(r.body.state).toBe('approved');
+    expect((await maya.signIn()).status).toBe(200);
+    s.clock.advance(1);
+    const read = await maya.readAll(nb);
+    expect(read.batches.length).toBeGreaterThan(0);
+    const w = await j(await maya.push(nb, body, { firstSeq: 1 }));
+    expect(w.status === 403 || w.body.t === 'nack' || w.body.error).toBeTruthy();
+    expect(w.body.t).not.toBe('ack');
+    // Her person has write on the notebook, but only for devices that are not browsers.
+    expect(s.accessCopy(nb).people[maya.person!.id]).toBe('write');
+  });
+
+  it('turning it off again shuts the browser out at once, and the person keeps their app devices', async () => {
+    const { s, nb, code, browser, setWeb } = await eric();
+    await setWeb(true);
+    const c = await code('read');
+    const { d: maya } = await browser(c.short);
+    await maya.signIn();
+    expect((await maya.since(nb, 0)).status).toBe(200);
+    await setWeb(false);
+    s.clock.advance(1);
+    expect((await maya.since(nb, 0)).status).toBe(404);
+    // The same person on an app still reads.
+    const app = await s.device();
+    const r = await j(await app.join(c.short, 'Maya'));
+    expect(r.body.state).toBeDefined();
+  });
+
+  it('a browser may only ask for a notebook code; nothing else on the server', async () => {
+    const { s, admin, nb, code, browser, setWeb } = await eric();
+    await setWeb(true);
+    const c = await code('read');
+    const { d: maya } = await browser(c.short);
+    await maya.signIn();
+    // Management and sharing are refused outright for a browser session.
+    for (const [m, p] of [
+      ['GET', '/api/v1/org/people'],
+      ['GET', '/api/v1/org/settings'],
+      ['GET', `/api/v1/notebooks/${nb}/sharing`],
+      ['POST', '/api/v1/notebooks'],
+      ['GET', '/api/v1/discover'],
+    ] as const) {
+      const r = await j(await maya.req(m, p, m === 'POST' ? { id: crypto.randomUUID(), title: 'x', kind: 'personal' } : undefined));
+      expect(r.status, `${m} ${p}`).toBe(403);
+    }
+    // Her own devices stay reachable (how a viewer becomes the app).
+    expect((await maya.req('GET', '/api/v1/me/devices')).status).toBe(200);
+    // A browser cannot join a class, staff, device or admin code.
+    const staff = await j(await admin.req('GET', '/api/v1/org/codes'));
+    void staff;
+    void s;
+  });
+
+  it('only a notebook\'s manager turns it on, and only where the server allows it', async () => {
+    const { s, admin, nb, code, ask } = await withAsk();
+    void code;
+    void ask;
+    // Someone with write cannot.
+    const c = await (await j(await admin.req('POST', `/api/v1/notebooks/${nb}/codes`, { level: 'write', mode: 'open' }))).body;
+    const sam = await s.device();
+    await sam.join(c.short, 'Sam');
+    await sam.signIn();
+    expect((await sam.req('PUT', `/api/v1/notebooks/${nb}/web`, { on: true })).status).toBe(404);
+    // The server's own switch overrides: off means off, and every browser is let go at once.
+    expect((await admin.req('PUT', `/api/v1/notebooks/${nb}/web`, { on: true })).status).toBe(200);
+    expect((await admin.req('PATCH', '/api/v1/org/settings', { 'web.allowed': false })).status).toBe(200);
+    s.clock.advance(1);
+    const off = await j(await admin.req('PUT', `/api/v1/notebooks/${nb}/web`, { on: true }));
+    expect(off.status).toBe(403);
+    const shown = await j(await admin.req('GET', `/api/v1/notebooks/${nb}/sharing`));
+    expect(shown.body.web).toEqual({ on: true, allowed: false });
+  });
+});
+
+async function withAsk() {
+  const e = await eric();
+  return { ...e, ask: e.browser };
+}

@@ -119,6 +119,7 @@ export const Q = {
   notebookPushed: 'UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?',
   notebookUnpushed: 'SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100',
   notebooksOfSpace: 'SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at',
+  notebookSetWeb: 'UPDATE notebook SET web_view = ? WHERE id = ?',
   notebooksAll: "SELECT id FROM notebook WHERE state != 'deleted'",
   partOf: "SELECT * FROM notebook WHERE space_id = ? AND kind = 'part' AND owner_id = ?",
   notebooksOfPerson:
@@ -131,7 +132,7 @@ export const Q = {
   grantsKeepOnly: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?',
   spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
-  devicesOfPersonIds: 'SELECT id, public_key FROM device WHERE person_id = ? AND revoked_at IS NULL',
+  devicesOfPersonIds: 'SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL',
 
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",

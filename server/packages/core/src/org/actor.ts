@@ -126,6 +126,7 @@ const routes: R[] = [
   { method: 'PATCH', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personPatch(a, c, p.id!, p.person!) },
   { method: 'DELETE', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personRemove(a, c, p.id!, p.person!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/stop-sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.stopSharing(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/web', auth: 'session+signed', handle: (a, _r, p, c) => sharing.webPut(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/discover', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverPut(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/join', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverJoin(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/discover', auth: 'session+signed', handle: (a, _r, _p, c) => discover.discoverList(a, c) },

@@ -21,6 +21,7 @@ export interface NotebookRow {
   state: 'active' | 'paused' | 'archived' | 'deleted';
   access_version: number;
   access_pushed: number;
+  web_view: number;
 }
 
 /** The grants a kind starts with (01 §4). */
@@ -129,8 +130,17 @@ export const notebooksOfSpace = (a: OrgActor, spaceId: string): string[] => a.en
 export function copyOf(a: OrgActor, nb: NotebookRow) {
   const levels = resolve(a, nb);
   // Each device's public key goes too, so a notebook can check signed requests itself (12 §13, 4e).
-  const devices: { id: string; person: string; key: string }[] = [];
-  for (const p of levels.keys()) for (const d of a.env.sql.all<{ id: string; public_key: Uint8Array }>(Q.devicesOfPersonIds, p)) devices.push({ id: d.id, person: p, key: b64url(d.public_key) });
+  // A browser is let in only where the manager has turned web viewing on and the server allows it
+  // (docs/server/27); the notebook then reads for it and never writes.
+  const webOk = nb.web_view === 1 && a.setting<boolean>('web.allowed');
+  const devices: { id: string; person: string; key: string; web?: boolean }[] = [];
+  for (const p of levels.keys()) {
+    for (const d of a.env.sql.all<{ id: string; public_key: Uint8Array; platform: string }>(Q.devicesOfPersonIds, p)) {
+      if (d.platform === 'web') {
+        if (webOk) devices.push({ id: d.id, person: p, key: b64url(d.public_key), web: true });
+      } else devices.push({ id: d.id, person: p, key: b64url(d.public_key) });
+    }
+  }
   const sql = a.env.sql;
   return {
     aclVersion: nb.access_version,

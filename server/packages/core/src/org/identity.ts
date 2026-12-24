@@ -272,6 +272,11 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const code = await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail('code_closed', reason, { reason });
+  // A browser asks only for a notebook whose manager has opened it to browsers (docs/server/27).
+  if (b.platform === 'web') {
+    const nb = code.scope === 'notebook' && code.notebook_id ? a.env.sql.one<NotebookRow>(Q.notebookGet, code.notebook_id) : undefined;
+    if (!nb || nb.state === 'deleted' || nb.web_view !== 1 || !a.setting<boolean>('web.allowed')) fail('forbidden', 'web viewing is off', { reason: 'web_off' });
+  }
   // Where the organisation asks for Google or Microsoft sign-in, a new person comes in that way first.
   if (!who && code.scope !== 'admin' && code.scope !== 'device' && signinRequired(a)) fail('forbidden', 'sign in with the organisation account first', { reason: 'sign_in_required' });
 
