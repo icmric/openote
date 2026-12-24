@@ -1665,6 +1665,13 @@ class AppState extends ChangeNotifier
 
   bool _archiving = false;
 
+  /// Keeps how a copy went, unless it was turned off or set up anew while it
+  /// was being saved: that choice is newer than this one.
+  void _keepArchive(String org, ArchiveAuto was, ArchiveAuto now) {
+    if (_disposed || archiveAuto(org)?.key != was.key) return;
+    _repo.setSetting(_archiveKey(org), now.toJson());
+  }
+
   /// Saves a copy for every server whose copy is due. A problem (the folder
   /// gone, the server away) is kept for the window to say, never thrown.
   Future<void> runArchiveCopies() async {
@@ -1682,18 +1689,15 @@ class AppState extends ChangeNotifier
               setting: cur,
               orgName: a.orgName,
               now: now);
-          _repo.setSetting(
-              _archiveKey(a.org),
-              cur
-                  .copy(
-                      lastAt: now.millisecondsSinceEpoch, clearProblem: true)
-                  .toJson());
+          _keepArchive(
+              a.org,
+              cur,
+              cur.copy(
+                  lastAt: now.millisecondsSinceEpoch, clearProblem: true));
         } on ServerProblem catch (e) {
-          _repo.setSetting(
-              _archiveKey(a.org), cur.copy(problem: e.code).toJson());
+          _keepArchive(a.org, cur, cur.copy(problem: e.code));
         } on FileSystemException {
-          _repo.setSetting(
-              _archiveKey(a.org), cur.copy(problem: 'folder').toJson());
+          _keepArchive(a.org, cur, cur.copy(problem: 'folder'));
         }
       }
     } finally {
@@ -8634,6 +8638,30 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// **Hold still at the end of a stroke for a neat shape.** On by default;
+  /// Settings ▸ Pen and touch turns it off.
+  bool holdForShape = true;
+  void setHoldForShape(bool v) {
+    holdForShape = v;
+    _repo.setSetting('holdForShape', v);
+    notifyListeners();
+  }
+
+  /// **Neaten every shape as it is drawn**, with no holding. Off until chosen
+  /// on the Draw tab, because a big round letter is a circle too.
+  bool autoShapes = false;
+  void setAutoShapes(bool v) {
+    autoShapes = v;
+    _repo.setSetting('autoShapes', v);
+    // Choosing it is choosing to draw, as picking a shape is, and to draw by
+    // hand.
+    if (v) {
+      inkShape = null;
+      if (tool != Tool.pen && tool != Tool.highlighter) setTool(Tool.pen);
+    }
+    notifyListeners();
+  }
+
   TouchDrawing touchDrawing = TouchDrawing.auto;
 
   void setTouchDrawing(TouchDrawing v) {
@@ -11499,6 +11527,10 @@ class AppState extends ChangeNotifier
     if (hte is bool) holdToErase = hte;
     final ste = _repo.getSetting('scribbleToErase');
     if (ste is bool) scribbleToErase = ste;
+    final hfs = _repo.getSetting('holdForShape');
+    if (hfs is bool) holdForShape = hfs;
+    final aus = _repo.getSetting('autoShapes');
+    if (aus is bool) autoShapes = aus;
     final td = _repo.getSetting('touchDrawing') as String?;
     if (td != null) {
       touchDrawing = TouchDrawing.values.asNameMap()[td] ?? touchDrawing;

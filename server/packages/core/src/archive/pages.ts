@@ -17,7 +17,7 @@ const MAX_BLOB = 64 * 1024 ** 3;
 
 export type Rec = Record<string, unknown>;
 
-const ORG_SKIP = new Set(['schema_version', 'schema_step', 'challenge', 'seen_signature', 'rate_limit', 'server_update', 'release_event', 'backup_event', 'offsite', 'mail', 'mail_queue']);
+const ORG_SKIP = new Set(['schema_version', 'schema_step', 'challenge', 'seen_signature', 'rate_limit', 'server_update', 'release_event', 'backup_event', 'offsite', 'copy_place', 'copy_signin', 'mail', 'mail_queue']);
 const NB_SKIP = new Set(['schema_version', 'schema_step', 'seen_signature', 'upload', 'upload_part']);
 /** Rows left out of a table: unfinished uploads, and every secret hash but the recovery one and the organisation's signing key. */
 const WHERE: Record<string, string> = { file: "state = 'ready'", secret_hash: "name IN ('recovery', 'org-key')" };
@@ -27,7 +27,9 @@ export function tablesOf(sql: Sql, who: 'org' | 'notebook'): string[] {
   return sql
     .all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY rowid")
     .map((r) => r.name)
-    .filter((n) => !n.startsWith('sqlite_') && !skip.has(n) && !n.endsWith('_aside'));
+    // A name that starts with `_` is the host's own: `_host` holds an object's id on Cloudflare, and the
+    // `_cf_…` ones are Cloudflare's, which refuses to have them read or emptied.
+    .filter((n) => !n.startsWith('sqlite_') && !n.startsWith('_') && !skip.has(n) && !n.endsWith('_aside'));
 }
 
 const q = (name: string) => `"${name.replace(/"/g, '""')}"`;
@@ -49,14 +51,15 @@ export interface TableCursor {
 }
 
 /** Reads rows of the tables from the cursor on, until about a page is full. `next` is null when every table is done. */
-export function dumpRows(sql: Sql, tables: string[], cur: TableCursor, budget: number): { records: Rec[]; next: TableCursor | null } {
+export function dumpRows(sql: Sql, tables: string[], cur: TableCursor, budget: number, only: Record<string, string> = {}): { records: Rec[]; next: TableCursor | null } {
   const records: Rec[] = [];
   let used = 0;
   let { t, r } = cur;
   while (t < tables.length) {
     const table = tables[t]!;
-    const where = WHERE[table] ? ` AND ${WHERE[table]}` : '';
-    const rows = sql.all(`SELECT rowid AS "_r", * FROM ${q(table)} WHERE rowid > ?${where} ORDER BY rowid LIMIT 200`, r);
+    const where = [WHERE[table], only[table]].map((w) => (w ? ` AND ${w}` : '')).join('');
+    // An edit can be a megabyte: only a few of those are held in memory at a time.
+    const rows = sql.all(`SELECT rowid AS "_r", * FROM ${q(table)} WHERE rowid > ?${where} ORDER BY rowid LIMIT ${table === 'batch' ? 8 : 200}`, r);
     if (rows.length === 0) {
       t++;
       r = 0;
@@ -78,7 +81,11 @@ export function dumpRows(sql: Sql, tables: string[], cur: TableCursor, budget: n
   return { records, next: null };
 }
 
-/** Puts rows back into tables that exist here, keeping only the columns this build knows. */
+/**
+ * Puts rows back into tables that exist here, keeping only the columns this build knows. An archive is taken
+ * while people work, so a row can name one that came after its table was read (a device of a person who
+ * joined that minute). Such a row is left out: what it belongs to is not in the archive either.
+ */
 export function loadRows(sql: Sql, who: 'org' | 'notebook', table: unknown, rows: unknown): void {
   if (typeof table !== 'string' || !IDENT.test(table) || !tablesOf(sql, who).includes(table) || !Array.isArray(rows)) fail('bad_request', 'This archive is damaged.');
   const cols = new Set(sql.all<{ name: string }>(`PRAGMA table_info(${q(table as string)})`).map((c) => c.name));
@@ -86,7 +93,12 @@ export function loadRows(sql: Sql, who: 'org' | 'notebook', table: unknown, rows
     if (typeof row !== 'object' || row === null) fail('bad_request', 'This archive is damaged.');
     const keys = Object.keys(row).filter((k) => cols.has(k));
     if (keys.length === 0) continue;
-    sql.run(`INSERT OR REPLACE INTO ${q(table as string)} (${keys.map(q).join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, ...keys.map((k) => decodeValue(row[k])));
+    const values = keys.map((k) => decodeValue(row[k]));
+    try {
+      sql.run(`INSERT OR REPLACE INTO ${q(table as string)} (${keys.map(q).join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, ...values);
+    } catch (e) {
+      if (!/FOREIGN KEY constraint failed/i.test(String(e))) throw e;
+    }
   }
 }
 
@@ -97,11 +109,20 @@ export function wipe(sql: Sql, who: 'org' | 'notebook', except: string[] = []): 
 
 // ------------------------------------------------------------ one notebook
 
+/**
+ * Where a notebook's part has got to. `top` is the last position when it began: edits stored after that are
+ * left for the devices to send again, so what the archive says it holds and what it holds always agree.
+ */
 export type NbCursor =
-  | { s: 't'; t: number; r: number }
-  | { s: 'b'; p: number; more: boolean; lc: string | null; keys: string[]; key: string | null; off: number; total: number };
+  | { s: 't'; t: number; r: number; top?: number }
+  | { s: 'b'; p: number; after: string; key: string | null; off: number; total: number };
 
-const prefixes = (id: string) => [`file/${id}/`, `seg/${id}/`];
+/** The notebook's stored files, by the tables that name them: no list of the whole store is needed. */
+const STORED = [
+  { prefix: 'seg', sql: 'SELECT id FROM segment WHERE id > ? ORDER BY id LIMIT 1' },
+  { prefix: 'file', sql: "SELECT id FROM file WHERE state = 'ready' AND id > ? ORDER BY id LIMIT 1" },
+  { prefix: 'file', sql: 'SELECT id FROM file_let_go WHERE id > ? ORDER BY id LIMIT 1' },
+] as const;
 
 async function readAll(body: ReadableStream<Uint8Array>): Promise<Uint8Array> {
   const parts: Uint8Array[] = [];
@@ -129,14 +150,14 @@ export async function exportNotebook(env: ActorEnv, cursor: NbCursor | null): Pr
   const records: Rec[] = [];
   if (cursor === null) records.push({ t: 'nb', nb: env.id, schema: env.sql.one<{ version: number }>('SELECT version FROM schema_version')?.version ?? 0 });
   if (cursor === null || cursor.s === 't') {
-    const c = cursor ?? { s: 't' as const, t: 0, r: 0 };
-    const d = dumpRows(env.sql, tables, c, PAGE_BYTES);
+    const c = cursor ?? { s: 't' as const, t: 0, r: 0, top: env.sql.one<{ top: number }>('SELECT last_pos AS top FROM meta')?.top ?? 0 };
+    const d = dumpRows(env.sql, tables, c, PAGE_BYTES, c.top === undefined ? {} : { batch: `pos <= ${Math.trunc(c.top)}` });
     for (const r of d.records) records.push({ ...r, nb: env.id });
-    if (d.next) return { records, next: { s: 't', ...d.next } };
-    cursor = { s: 'b', p: 0, more: true, lc: null, keys: [], key: null, off: 0, total: 0 };
+    if (d.next) return { records, next: { s: 't', ...d.next, ...(c.top === undefined ? {} : { top: c.top }) } };
+    cursor = { s: 'b', p: 0, after: '', key: null, off: 0, total: 0 };
     if (records.length > 1) return { records, next: cursor };
   }
-  const c = { ...cursor, keys: [...cursor.keys] } as Extract<NbCursor, { s: 'b' }>;
+  const c = { ...cursor } as Extract<NbCursor, { s: 'b' }>;
   let used = 0;
   while (used < PAGE_BYTES) {
     if (c.key !== null) {
@@ -152,25 +173,28 @@ export async function exportNotebook(env: ActorEnv, cursor: NbCursor | null): Pr
       used += length;
       c.off += length;
       if (c.off >= c.total) c.key = null;
-    } else if (c.keys.length) {
-      const key = c.keys.shift()!;
-      const head = await env.blobs.head(key);
-      if (!head) continue;
-      c.key = key;
-      c.off = 0;
-      c.total = head.size;
-    } else if (c.more) {
-      const r = await env.blobs.list(prefixes(env.id)[c.p]!, c.lc ?? undefined);
-      c.keys = r.keys;
-      c.lc = r.cursor;
-      c.more = r.cursor !== null;
-    } else if (c.p + 1 < prefixes(env.id).length) {
-      c.p++;
-      c.more = true;
-      c.lc = null;
-    } else {
-      return { records, next: null };
+      continue;
     }
+    if (c.p >= STORED.length) return { records, next: null };
+    const from = STORED[c.p]!;
+    const id = env.sql.one<{ id: string }>(from.sql, c.after)?.id;
+    if (id === undefined) {
+      c.p++;
+      c.after = '';
+      continue;
+    }
+    c.after = id;
+    const key = `${from.prefix}/${env.id}/${id}`;
+    const head = await env.blobs.head(key);
+    if (!head) {
+      // The store has lost it: the rest is still worth keeping, and the log says which.
+      env.log.event('archive.file-missing', { notebook: env.id, key });
+      used += 1024; // so a long run of them still ends the page
+      continue;
+    }
+    c.key = key;
+    c.off = 0;
+    c.total = head.size;
   }
   return { records, next: c };
 }
@@ -183,13 +207,12 @@ export function checkNbCursor(id: string, c: unknown): asserts c is NbCursor {
   const bad = () => fail('bad_request', 'cursor', { field: 'cursor' });
   if (typeof x !== 'object' || x === null) return bad();
   if (x.s === 't') {
-    if (!nat(x.t) || !nat(x.r)) bad();
+    if (!nat(x.t) || !nat(x.r) || !(x.top === undefined || nat(x.top))) bad();
     return;
   }
   const own = BLOB_KEY(id);
   const key = (k: unknown) => typeof k === 'string' && own.test(k);
-  if (x.s !== 'b' || !nat(x.p, 1) || typeof x.more !== 'boolean' || !(x.lc === null || (typeof x.lc === 'string' && x.lc.length <= 400))) return bad();
-  if (!Array.isArray(x.keys) || x.keys.length > 1000 || !x.keys.every(key)) return bad();
+  if (x.s !== 'b' || !nat(x.p, STORED.length) || typeof x.after !== 'string' || x.after.length > 200) return bad();
   if (!(x.key === null || key(x.key)) || !nat(x.off) || !nat(x.total) || (x.off as number) > (x.total as number)) return bad();
 }
 
@@ -220,6 +243,8 @@ export async function importNotebook(env: ActorEnv, records: unknown): Promise<v
       } else if (off + bytes!.length < total) {
         await env.blobs.put(tmpKey(key, off), bytes!, bytes!.length);
       } else {
+        // Sent again because the answer was lost: the pieces are gone and the file is there, whole.
+        if (!(await env.blobs.head(tmpKey(key, 0))) && (await env.blobs.head(key))?.size === total) continue;
         const pieces: string[] = [];
         for (let o = 0; o < off; o += CHUNK) pieces.push(tmpKey(key, o));
         let at = 0;
@@ -244,7 +269,13 @@ export async function importNotebook(env: ActorEnv, records: unknown): Promise<v
   }
 }
 
-/** Once every page is in: a new epoch, so every device starts its sync again from what is here. */
+/**
+ * Once every page is in: the last position and how far each device got are set from the edits that are really
+ * here (an archive made by an older server can be a little out), so a new edit never lands on a used position
+ * and a device sends exactly what is missing. Then a new epoch, so every device starts its sync again.
+ */
 export function finishNotebook(env: ActorEnv): void {
+  env.sql.run('UPDATE meta SET last_pos = MAX(last_pos, COALESCE((SELECT MAX(pos) FROM batch), 0))');
+  env.sql.run('UPDATE log SET last_seq = COALESCE((SELECT MAX(last_seq) FROM batch WHERE batch.log_id = log.log_id), 0)');
   env.sql.run('UPDATE meta SET epoch = ?, importing = 0', crypto.randomUUID());
 }

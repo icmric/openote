@@ -151,8 +151,10 @@ const routes: R[] = [
   { method: 'POST', path: '/api/v1/org/backups/now', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsNow(a, c) },
   gated({ method: 'POST', path: '/api/v1/org/backups/restore', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsRestore(a, c) }, 'backup.restore'),
   { method: 'GET', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteGet(a, c) },
-  { method: 'PUT', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsitePut(a, c) },
-  { method: 'DELETE', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteDelete(a, c) },
+  gated({ method: 'PUT', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsitePut(a, c) }, 'offsite.set'),
+  gated({ method: 'POST', path: '/api/v1/org/offsite/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteSignIn(a, c) }, 'offsite.set', { when: (a, c) => !approvals.wasApproved(a, c.who!, 'POST /api/v1/org/offsite/sign-in') }),
+  { method: 'GET', path: '/api/v1/org/offsite/sign-in', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteSignInGet(a, c) },
+  gated({ method: 'DELETE', path: '/api/v1/org/offsite', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteDelete(a, c) }, 'offsite.off'),
   { method: 'POST', path: '/api/v1/org/offsite/now', auth: 'session+signed', handle: (a, _r, _p, c) => offsite.offsiteNow(a, c) },
   { method: 'GET', path: '/api/v1/org/mail', auth: 'session+signed', handle: (a, _r, _p, c) => mail.mailGet(a, c) },
   gated({ method: 'PUT', path: '/api/v1/org/mail', auth: 'session+signed', handle: (a, _r, _p, c) => mail.mailPut(a, c) }, 'mail.config'),
@@ -160,7 +162,7 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/org/limits', auth: 'session+signed', handle: (a, _r, _p, c) => joinBlocks(a, c) },
   { method: 'POST', path: '/api/v1/org/limits/clear', auth: 'session+signed', handle: (a, _r, _p, c) => clearJoinBlocks(a, c) },
   { method: 'GET', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackGet(a, c) },
-  { method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) }, 'server.rollback'),
   { method: 'POST', path: '/api/v1/org/rollback/undo', auth: 'open', handle: (a, _r, _p, c) => rollback.rollbackUndo(a, c) },
   gated({ method: 'POST', path: '/api/v1/org/backups/key', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsKey(a, c) }, 'backup.key'),
   gated({ method: 'POST', path: '/api/v1/org/archive', auth: 'session+signed', handle: (a, _r, _p, c) => archive.archiveExport(a, c) }, 'server.export'),
@@ -220,7 +222,7 @@ export class OrgActor {
   }
 
   /** The first time the server starts, it is an organisation in `setup` until the setup page is finished (05 §3). */
-  private ensureOrg(): void {
+  ensureOrg(): void {
     if (this.env.sql.one(Q.orgGet)) return;
     const now = this.env.clock.now();
     this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), 'New Openote server', 'school', 'UTC', 'en-AU', now, now);
@@ -260,6 +262,9 @@ export class OrgActor {
   /** The daily clean-up (build plan 12 §5): expired codes, challenges, requests, rate counters, old audit. */
   async alarm(): Promise<void> {
     if (this.badStart) return this.refuseBadStart().catch(() => undefined);
+    if (!this.alarmChecked) await this.ensureAlarm();
+    else await rollback.onAlarm(this);
+    if (this.dirty.size) await flush(this);
     await update.onUpdateAlarm(this);
     await mail.onAlarm(this);
     await offsite.onAlarm(this);
@@ -267,6 +272,7 @@ export class OrgActor {
     await update.ensureUpdateAlarm(this);
     await offsite.arm(this);
     await mail.arm(this);
+    await rollback.arm(this);
   }
 
   private async daily(): Promise<void> {
@@ -274,6 +280,7 @@ export class OrgActor {
     const sql = this.env.sql;
     // A retry of unsent access copies can wake this before the daily run; it then only retries.
     if (!(await retryUnpushed(this))) return;
+    if (sql.one(Q.notebookUnpushed)) return this.env.scheduler.setAlarm(now + 1000); // many: a hundred at a time
     if (this.lastDaily !== null && now - this.lastDaily < DAY - 60_000) {
       await this.env.scheduler.setAlarm(this.lastDaily + DAY);
       return;

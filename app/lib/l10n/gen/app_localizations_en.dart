@@ -6458,6 +6458,23 @@ class LEn extends L {
   String get drawShapes => 'Shapes';
 
   @override
+  String get drawAutoShapes => 'Auto shapes';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Neatens shapes as you draw them. With this off, hold still at the end of one.';
+
+  @override
+  String get menuMakeShapes => 'Make shapes';
+
+  @override
+  String get settingsHoldForShape => 'Hold still for a neat shape';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Draw a line, box or circle and hold still at the end.';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,
@@ -7859,6 +7876,20 @@ class LEn extends L {
   @override
   String get serverBackupRestoreErrKey =>
       'That backup key does not open this backup.';
+
+  @override
+  String get serverBackupRunning => 'Backing up now…';
+
+  @override
+  String get serverBackupOpening =>
+      'Opening a backup to restore. The server restarts when it is ready…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'The last restore didn’t work. Nothing on the server changed.';
+
+  @override
+  String get serverBackupBad => 'damaged';
 
   @override
   String get serverBackupLocked => 'locked';
@@ -9458,6 +9489,77 @@ class LEn extends L {
 
   @override
   String get diagramNotRead => 'Something in this Mermaid text cannot be read.';
+
+  @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint =>
+      'The server reaches only the copies it puts there';
+
+  @override
+  String get serverOffsiteSignIn => 'Sign in';
+
+  @override
+  String get serverOffsiteSignInAgain => 'Sign in again';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return 'Enter this code at $site, on any device.';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => 'Open page';
+
+  @override
+  String get serverOffsiteWaiting => 'Waiting for the sign-in…';
+
+  @override
+  String get serverOffsiteErrDeclined =>
+      'The sign-in was not finished. Try again.';
+
+  @override
+  String get serverOffsiteErrFull =>
+      'No room left there for a copy. Free some space, then copy again.';
+
+  @override
+  String get serverOffsiteErrSignIn =>
+      'The server is no longer signed in there. Nothing is being copied.';
+
+  @override
+  String get serverOffsiteTrying =>
+      'The copy was interrupted. It carries on by itself.';
+
+  @override
+  String get serverRollbackRunning =>
+      'Going back now. This can take a few minutes.';
+
+  @override
+  String get serverRollbackBack =>
+      'People and devices removed since then can get in again. Check them afterwards.';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who put the server back to an earlier time';
+  }
+
+  @override
+  String get serverActRollbackFailed =>
+      'Going back to an earlier time did not work';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who changed where the server is copied to';
+  }
+
+  @override
+  String get serverActOffsiteFailed => 'A copy to another place did not work';
+
+  @override
+  String get serverApprovalOffsiteOff => 'Stop copying to another place';
 
   @override
   String get flowLineThick => 'Thick';

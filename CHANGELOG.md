@@ -17,6 +17,12 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 - **Diagrams from other apps.** Drop in a Visio, draw.io, Excalidraw, Obsidian
   canvas or Mermaid file and it opens as shapes you can change. *Save as* on the
   right-click menu writes PNG, SVG, draw.io, Excalidraw, Obsidian and Mermaid.
+- **Draw a rough shape and hold still for a neat one.** Lines, arrows, circles,
+  ovals, boxes, triangles, diamonds and shapes of up to eight sides, in the
+  colour and size you drew them. Keep holding and pull to change the size.
+  Beside a diagram, a box or an arrow becomes a real part of it. *Auto shapes*
+  on the Draw tab does it without holding, and *Make shapes* in the right-click
+  menu does it to drawings already there. Undo gives your drawing back.
 - **LSL in code cells** ([#114](https://github.com/icmric/openote/issues/114)).
   Second Life's scripting language is at the end of the common languages.
   Keywords and events, types, built-in `ll` functions and constants such as

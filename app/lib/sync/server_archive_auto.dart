@@ -7,7 +7,10 @@
 /// nothing.
 library;
 
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 import 'server_archive.dart';
 
@@ -22,7 +25,8 @@ const archiveKeep = 7;
 /// (made here, shown once, also kept on this device so the next copy can be
 /// made), and when the last copy was saved.
 class ArchiveAuto {
-  const ArchiveAuto({required this.folder, required this.key, this.lastAt, this.problem});
+  const ArchiveAuto(
+      {required this.folder, required this.key, this.lastAt, this.problem});
   final String folder;
   final String key;
   final int? lastAt;
@@ -59,21 +63,34 @@ bool archiveDue(ArchiveAuto a, DateTime now) =>
     a.lastAt == null ||
     now.millisecondsSinceEpoch - a.lastAt! >= archiveEvery.inMilliseconds;
 
-/// `openote-archive-<server>-2026-12-23-0215.jsonl`, with only safe letters
-/// from the server's name.
-String archiveFileName(String orgName, DateTime now) {
+/// Which setting a file belongs to: a few letters from its key's fingerprint,
+/// from which the key cannot be worked out. Two servers with the same name, or
+/// two devices saving into one synced folder, never drop each other's copies.
+String archiveTag(String key) => sha256
+    .convert(utf8.encode('openote-archive-tag:$key'))
+    .toString()
+    .substring(0, 8);
+
+String _named(String orgName) {
   final safe = orgName
       .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
+  // stays-english: a file name
+  return safe.isEmpty ? 'server' : safe;
+}
+
+/// `openote-archive-<server>-2026-12-23-0215-<tag>.jsonl`, with only safe
+/// letters from the server's name.
+String archiveFileName(String orgName, DateTime now, String tag) {
   String two(int n) => n.toString().padLeft(2, '0');
   final day = '${now.year}-${two(now.month)}-${two(now.day)}';
   // stays-english: a file name
-  return 'openote-archive-${safe.isEmpty ? 'server' : safe}-$day-${two(now.hour)}${two(now.minute)}.jsonl';
+  return 'openote-archive-${_named(orgName)}-$day-${two(now.hour)}${two(now.minute)}-$tag.jsonl';
 }
 
 /// Saves one copy into the folder and drops the oldest beyond [keep]. Only
-/// ever deletes files this made (their name starts the same way and ends in
-/// `.jsonl`), never anything else in the folder. Returns the file saved.
+/// ever deletes files this very setting made (the whole name fits and ends in
+/// its [archiveTag]), never anything else in the folder. Returns the file saved.
 Future<File> saveArchiveCopy({
   required ArchiveCall call,
   required ArchiveAuto setting,
@@ -82,20 +99,32 @@ Future<File> saveArchiveCopy({
   int keep = archiveKeep,
 }) async {
   final dir = Directory(setting.folder);
-  if (!await dir.exists()) throw const FileSystemException('folder is gone'); // stays-english: not shown
-  final out = File('${dir.path}${Platform.pathSeparator}${archiveFileName(orgName, now)}');
+  if (!await dir.exists()) {
+    throw const FileSystemException(
+        'folder is gone'); // stays-english: not shown
+  }
+  final tag = archiveTag(setting.key);
+  final out = File(
+      '${dir.path}${Platform.pathSeparator}${archiveFileName(orgName, now, tag)}');
   await saveArchive(call: call, key: setting.key, out: out);
-  final prefix = archiveFileName(orgName, now).split(RegExp(r'-\d{4}-\d\d-\d\d-')).first;
-  final mine = [
-    for (final e in await dir.list().toList())
-      if (e is File &&
-          e.uri.pathSegments.last.startsWith('$prefix-') &&
-          e.path.endsWith('.jsonl'))
-        e
-  ]..sort((a, b) => a.path.compareTo(b.path));
-  // The name carries the time, so the oldest sort first.
-  for (final old in mine.take(mine.length > keep ? mine.length - keep : 0)) {
-    if (old.path != out.path) await old.delete();
+  // The server may have been renamed since: the date and the tag say it is ours.
+  final ours = RegExp(
+      '^openote-archive-[A-Za-z0-9-]+-(\\d{4}-\\d\\d-\\d\\d-\\d{4})-$tag\\.jsonl\$');
+  final mine = <(String, File)>[];
+  await for (final e in dir.list()) {
+    final when =
+        e is File ? ours.firstMatch(e.uri.pathSegments.last)?.group(1) : null;
+    if (when != null) mine.add((when, e as File));
+  }
+  mine.sort((a, b) => a.$1.compareTo(b.$1));
+  for (final (_, old)
+      in mine.take(mine.length > keep ? mine.length - keep : 0)) {
+    if (old.uri.pathSegments.last == out.uri.pathSegments.last) continue;
+    try {
+      await old.delete();
+    } on FileSystemException {
+      // Held by the sync program: the next copy drops it.
+    }
   }
   return out;
 }

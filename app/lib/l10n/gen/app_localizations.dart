@@ -10193,6 +10193,36 @@ abstract class L {
   /// **'Shapes'**
   String get drawShapes;
 
+  /// Draw: the name under the button that neatens every shape as it is drawn. Not Snap, which is the page's grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto shapes'**
+  String get drawAutoShapes;
+
+  /// Draw: the tooltip of Auto shapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Neatens shapes as you draw them. With this off, hold still at the end of one.'**
+  String get drawAutoShapesTip;
+
+  /// Right-click on chosen pen strokes: turns rough shapes into neat ones, and boxes joined by arrows into a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Make shapes'**
+  String get menuMakeShapes;
+
+  /// Settings, Pen and touch: holding the pen still at the end of a stroke makes it a neat shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold still for a neat shape'**
+  String get settingsHoldForShape;
+
+  /// Under settingsHoldForShape: how to do it.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a line, box or circle and hold still at the end.'**
+  String get settingsHoldForShapeHint;
+
   /// A maths symbol’s name, shown on hover and searched. {id} is the symbol’s id. Empty means the English name is used (function abbreviations and Greek letters).
   ///
   /// In en, this message translates to:
@@ -12106,6 +12136,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That backup key does not open this backup.'**
   String get serverBackupRestoreErrKey;
+
+  /// Backups: one is being made right now.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up now…'**
+  String get serverBackupRunning;
+
+  /// Backups: one is being opened, to be restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening a backup to restore. The server restarts when it is ready…'**
+  String get serverBackupOpening;
+
+  /// Backups: a restore was asked for and could not be done.
+  ///
+  /// In en, this message translates to:
+  /// **'The last restore didn’t work. Nothing on the server changed.'**
+  String get serverBackupRestoreFailed;
+
+  /// Restore window: under a backup that was checked and found damaged.
+  ///
+  /// In en, this message translates to:
+  /// **'damaged'**
+  String get serverBackupBad;
 
   /// Restore a backup window: a backup row that is locked with a key.
   ///
@@ -14801,6 +14855,120 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Something in this Mermaid text cannot be read.'**
   String get diagramNotRead;
+
+  /// A place the server can copy to.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive'**
+  String get serverOffsiteKindGoogle;
+
+  /// A place the server can copy to.
+  ///
+  /// In en, this message translates to:
+  /// **'OneDrive'**
+  String get serverOffsiteKindOneDrive;
+
+  /// Under Google Drive and OneDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'The server reaches only the copies it puts there'**
+  String get serverOffsiteDriveHint;
+
+  /// Button: starts signing in to Google Drive or OneDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get serverOffsiteSignIn;
+
+  /// Button: the server is no longer signed in to Google Drive or OneDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get serverOffsiteSignInAgain;
+
+  /// Above a code to type at a web page. {site} is the page's address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter this code at {site}, on any device.'**
+  String serverOffsiteCodeHow(String site);
+
+  /// Button: opens the web page where the code is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open page'**
+  String get serverOffsiteOpenPage;
+
+  /// While the person signs in at the web page.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the sign-in…'**
+  String get serverOffsiteWaiting;
+
+  /// The sign-in at the web page was refused or not finished.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in was not finished. Try again.'**
+  String get serverOffsiteErrDeclined;
+
+  /// The last copy did not fit in the Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'No room left there for a copy. Free some space, then copy again.'**
+  String get serverOffsiteErrFull;
+
+  /// The server's sign-in to the Drive has ended.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is no longer signed in there. Nothing is being copied.'**
+  String get serverOffsiteErrSignIn;
+
+  /// A copy is under way but the place did not answer just now.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy was interrupted. It carries on by itself.'**
+  String get serverOffsiteTrying;
+
+  /// The server is being put back to an earlier time.
+  ///
+  /// In en, this message translates to:
+  /// **'Going back now. This can take a few minutes.'**
+  String get serverRollbackRunning;
+
+  /// Part of the warning before going back to an earlier time.
+  ///
+  /// In en, this message translates to:
+  /// **'People and devices removed since then can get in again. Check them afterwards.'**
+  String get serverRollbackBack;
+
+  /// Activity log. {who} is an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} put the server back to an earlier time'**
+  String serverActRollback(String who);
+
+  /// Activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Going back to an earlier time did not work'**
+  String get serverActRollbackFailed;
+
+  /// Activity log. {who} is an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed where the server is copied to'**
+  String serverActOffsite(String who);
+
+  /// Activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy to another place did not work'**
+  String get serverActOffsiteFailed;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop copying to another place'**
+  String get serverApprovalOffsiteOff;
 
   /// A choice of line for an arrow: a thick one.
   ///

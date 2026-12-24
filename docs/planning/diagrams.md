@@ -122,8 +122,25 @@ still the diagram's.
   `3` in Openote, and *Input* makes a number of anything that looks like one.
 - There is no AI tool that runs one, and there must not be.
 
+## Drawn by hand
+
+Built 24 December. `ink/sketch.dart` reads points as a shape, with no page or
+pen in it. `state/sketch_ops.dart` decides what that becomes and puts it in the
+strokes' place. A reader of writing or maths would be a second file beside the
+first, handing its answer to the second. The look and the rules: style guide
+§7n.2c.
+
+- Read: line, arrow, circle and oval, rectangle, triangle, diamond, and shapes
+  of four to eight sides. An L counts, a star does not.
+- One stroke, or several: a line and its head, a box drawn a side at a time
+  (several only with Make shapes, but for a head put on a line).
+- Limits set against about 30,000 drawings from Google's Quick, Draw! (public,
+  not in the repository), drawn in a hurry with a mouse. Read as what was asked
+  for: circles 97%, lines 94%, squares 90%, triangles 89%. Most of the rest
+  were left open or were something else. Scribbles left alone: over 99%.
+- Known limits: a curved arrow is left as ink. A label written in a box after
+  it became a shape is not grouped with it.
+
 ## Next
 
 Everything on the list is built.
-
-Turning a sketch into shapes is being built apart from this.

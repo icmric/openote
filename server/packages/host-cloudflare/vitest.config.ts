@@ -1,5 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
+import { Place } from '../core/test/places.js';
+
+const google = new Place('google');
+const microsoft = new Place('microsoft');
+google.approved = microsoft.approved = true;
 
 // Runs the tests inside Cloudflare's own runtime (workerd) with local Durable Objects and R2.
 // No Cloudflare account, no network (build plan 12 §5). The No card store is the default, as in
@@ -15,6 +20,9 @@ export default defineConfig({
         outboundService: (request) => {
           const u = new URL(request.url);
           if (u.hostname === 'moved.test') return new Response(null, { status: 302, headers: { Location: 'https://place.test/followed' } });
+          // Google and Microsoft, as the core's own tests stand in for them.
+          const drive = /google/.test(u.hostname) ? google : /microsoft/.test(u.hostname) ? microsoft : null;
+          if (drive) return request.arrayBuffer().then((b) => drive.fetch(request.url, { method: request.method, headers: Object.fromEntries(request.headers), redirect: 'manual', ...(b.byteLength ? { body: new Uint8Array(b) } : {}) }));
           if (u.hostname !== 'place.test') return new Response('no such place', { status: 530 });
           if (u.pathname.endsWith('/openid-configuration')) {
             return Response.json({ issuer: 'https://place.test', authorization_endpoint: 'https://place.test/a', token_endpoint: 'https://place.test/t', jwks_uri: 'https://place.test/k' });

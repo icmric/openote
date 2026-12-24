@@ -285,6 +285,7 @@ class _CommandBarState extends State<CommandBar>
         // want it named — without it the row keeps the memoised frame and
         // picking a shape appears to do nothing at all.
         app.inkShape,
+        app.autoShapes,
         app.pickingInkColor,
         // The spell-check pill: whether it is there, and lit while its panel
         // is open. Its own state (checked, how many) it listens to itself.
@@ -1632,6 +1633,12 @@ class _CommandBarState extends State<CommandBar>
                 onPressed: () => app.setInkShape(shape)),
         ]),
       ),
+      namedControl(context,
+          icon: Icons.interests_outlined,
+          label: l.drawAutoShapes,
+          tooltip: l.drawAutoShapesTip,
+          selected: app.autoShapes,
+          onPressed: () => app.setAutoShapes(!app.autoShapes)),
       _divider,
       ToolbarControl(
         width: _Grid2.widthFor(swatches.length, names: true) +

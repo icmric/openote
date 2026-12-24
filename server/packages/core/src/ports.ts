@@ -1,5 +1,6 @@
 // The eight ports (server design 09 §1.2). Everything host-specific is behind these; the core uses
 // only web-standard APIs besides them. A host implements these and nothing else.
+import type { DriveApps } from './offsite/apps.js';
 import type { Dial } from './mail/smtp.js';
 import type { Issuers, OidcFetch } from './auth/oidc.js';
 import type { ReleaseManifest } from './update/release.js';
@@ -136,6 +137,10 @@ export interface ActorEnv {
   fetch?: (url: string, init?: RequestInit) => Promise<Response>;
   /** The Org actor only: opens a connection to a mail server, for the admins' email alerts (docs/server/25). */
   dial?: Dial;
+  /** The Org actor only: how much one run of this host may call out, for the off-server copy. Left out where there is no limit. */
+  outgoing?: { calls: number; pages: number };
+  /** The Org actor only: the owner's own registrations with Google and Microsoft, in place of Openote's. */
+  driveApps?: DriveApps;
   /** Tests only: let the copy go to an http or private address. */
   allowPrivateOffsite?: boolean;
 }
@@ -183,7 +188,11 @@ export interface Backups {
   /** Makes a new backup key, locks backups made from now on with it, and returns it to be shown once. */
   makeKey(): Promise<string>;
   /** The backups there are, newest first. */
-  list(): Promise<{ name: string; at: number; encrypted: boolean }[]>;
+  list(): Promise<{ name: string; at: number; encrypted: boolean; bad?: boolean }[]>;
+  /** Whether a backup is being made or opened now, the nightly one too. */
+  busy?(): Promise<boolean>;
+  /** The last restore that was opened but could not be put in place; what was there is still there. */
+  restoreProblem?(): Promise<{ at: number; name: string } | null>;
   /**
    * Opens a backup and checks it, then arranges for it to replace everything when the server restarts
    * (the data it replaces is kept aside, not deleted). `restarting` says whether the host restarts by

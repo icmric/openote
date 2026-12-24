@@ -476,4 +476,53 @@ CREATE TABLE mail_queue (
   actor TEXT
 );
 `,
+  /* 14: the copy kept somewhere else, again: Google Drive and OneDrive too, and it picks up where it left
+        off. Takes over from `offsite`, which an older build still finds, empty. Neither table is in an archive. */ `-- additive
+CREATE TABLE copy_place (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  kind TEXT NOT NULL,
+  tag TEXT NOT NULL,
+  url TEXT NOT NULL DEFAULT '',
+  bucket TEXT NOT NULL DEFAULT '',
+  region TEXT NOT NULL DEFAULT '',
+  path TEXT NOT NULL DEFAULT '',
+  user TEXT NOT NULL DEFAULT '',
+  secret TEXT NOT NULL,
+  account TEXT NOT NULL DEFAULT '',
+  archive_key TEXT NOT NULL,
+  keep INTEGER NOT NULL DEFAULT 7,
+  last_at INTEGER,
+  last_ok INTEGER,
+  last_error TEXT,
+  last_pages INTEGER,
+  run_set TEXT,
+  run_cursor TEXT,
+  run_pages INTEGER NOT NULL DEFAULT 0,
+  run_started INTEGER,
+  fails INTEGER NOT NULL DEFAULT 0,
+  tries INTEGER NOT NULL DEFAULT 0,
+  next_at INTEGER NOT NULL DEFAULT 0,
+  tidy INTEGER NOT NULL DEFAULT 0,
+  known TEXT NOT NULL DEFAULT '[]',
+  memory TEXT NOT NULL DEFAULT '{}',
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO copy_place (id, kind, tag, url, bucket, region, path, user, secret, archive_key, keep, updated_by, updated_at)
+  SELECT 1, kind, lower(hex(randomblob(3))), url, bucket, region, path, user, secret, archive_key, keep, updated_by, updated_at FROM offsite;
+DELETE FROM offsite;
+CREATE TABLE copy_signin (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  kind TEXT NOT NULL,
+  device_code TEXT NOT NULL,
+  user_code TEXT NOT NULL,
+  url TEXT NOT NULL,
+  interval_ms INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  next_at INTEGER NOT NULL,
+  archive_key TEXT NOT NULL,
+  keep INTEGER NOT NULL,
+  person_id TEXT NOT NULL
+);
+`,
 ];
