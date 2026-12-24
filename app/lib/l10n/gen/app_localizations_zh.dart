@@ -7699,10 +7699,7 @@ class LZh extends L {
   String get serverOffsiteErrUrl => '无法使用该地址。它必须以 https 开头，且不能在专用网络上。';
 
   @override
-  String get serverOffsiteErrRefused => '对方拒绝了该登录信息。';
-
-  @override
-  String get serverOffsiteErrReach => '无法连接到对方。';
+  String get serverOffsiteErrReach => '未成功。请检查地址和登录信息。';
 
   @override
   String get serverOffsiteErrField => '请检查信息后重试。';

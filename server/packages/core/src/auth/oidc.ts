@@ -53,7 +53,9 @@ const isUrl = (v: unknown, allowHttp: boolean): v is string => {
 async function getJson(f: OidcFetch, url: string, init?: RequestInit): Promise<Record<string, unknown>> {
   let res: Response;
   try {
-    res = await f(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // A redirect is not followed and not `ok`, so it fails below. Not 'error': Cloudflare Workers reject
+    // that before sending anything.
+    res = await f(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch {
     throw new OidcError('provider', 'could not reach the provider');
   }

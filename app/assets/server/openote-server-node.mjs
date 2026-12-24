@@ -21490,7 +21490,7 @@ var isUrl = (v, allowHttp) => {
 async function getJson(f, url, init) {
   let res;
   try {
-    res = await f(url, { ...init, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    res = await f(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch {
     throw new OidcError("provider", "could not reach the provider");
   }
@@ -25175,7 +25175,7 @@ var encodePath = (p) => p.split("/").map(uriEncode).join("/");
 async function run(f, url, init) {
   let res;
   try {
-    res = await f(url, { ...init, redirect: "error" });
+    res = await f(url, { ...init, redirect: "manual" });
   } catch (e) {
     throw new TargetError("unreachable", String(e));
   }
@@ -25342,7 +25342,8 @@ function configFrom(a, b) {
   if (!user || !secret) fail("bad_request", "secret", { field: user ? "secret" : "user" });
   return { kind, url, bucket, region: kind === "s3" ? text("region", 40) || "us-east-1" : "", path: path8, user, secret };
 }
-var problemOf = (e) => e instanceof TargetError ? { code: e.code, message: e.message } : { code: "unreachable", message: String(e) };
+var FAILED = "unreachable";
+var reasonOf = (e) => e instanceof TargetError ? e.code : "other";
 async function offsitePut(a, call) {
   const w = call.who;
   requireAdmin(w);
@@ -25356,8 +25357,8 @@ async function offsitePut(a, call) {
     await t.put(probe, new TextEncoder().encode("openote"));
     await t.remove([probe]);
   } catch (e) {
-    const p = problemOf(e);
-    fail("bad_request", p.code === "refused" ? "the place refused the sign-in" : "the place could not be reached", { field: p.code === "refused" ? "secret" : "url", why: p.code });
+    a.env.log.event("offsite.refused", { code: reasonOf(e) });
+    fail("bad_request", "the place could not be used", { field: "url", why: FAILED });
   }
   const key = newRecoveryCode();
   const now3 = a.env.clock.now();
@@ -25415,10 +25416,9 @@ async function onAlarm(a) {
   try {
     await step(a, r);
   } catch (e) {
-    const p = problemOf(e);
-    a.env.sql.run("UPDATE offsite SET run_set = NULL, run_cursor = NULL, run_pages = 0, last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1 WHERE id = 1", a.env.clock.now(), p.code);
-    a.env.log.event("offsite.failed", { code: p.code });
-    a.audit(null, null, "offsite.failed", `org:${a.org().id}`, { code: p.code });
+    a.env.sql.run("UPDATE offsite SET run_set = NULL, run_cursor = NULL, run_pages = 0, last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1 WHERE id = 1", a.env.clock.now(), FAILED);
+    a.env.log.event("offsite.failed", { code: reasonOf(e) });
+    a.audit(null, null, "offsite.failed", `org:${a.org().id}`, { code: FAILED });
   }
 }
 async function arm(a) {

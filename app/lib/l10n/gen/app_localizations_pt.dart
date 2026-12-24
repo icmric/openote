@@ -8111,11 +8111,8 @@ class LPt extends L {
       'Esse endereço não pode ser usado. Tem de começar por https e não estar numa rede privada.';
 
   @override
-  String get serverOffsiteErrRefused =>
-      'O local recusou esse início de sessão.';
-
-  @override
-  String get serverOffsiteErrReach => 'Não foi possível chegar ao local.';
+  String get serverOffsiteErrReach =>
+      'Não funcionou. Verifique o endereço e o início de sessão.';
 
   @override
   String get serverOffsiteErrField => 'Verifique os dados e tente de novo.';
