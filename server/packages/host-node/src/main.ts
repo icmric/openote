@@ -138,7 +138,7 @@ async function runRouter(s: Settings): Promise<void> {
     throw e;
   }
   stdoutLog.event('host.start', { address: s.base.address, port: node.port, processes: s.processes });
-  const line = await setupLine(node, s.base.address).catch(() => null);
+  const line = await setupLine(node, s.base.address, !!s.base.env?.OPENOTE_SETUP_TOKEN).catch(() => null);
   if (line) process.stdout.write(line + '\n');
   // A new build is the build once it has opened the organisation's database and answered.
   if (supervised) {

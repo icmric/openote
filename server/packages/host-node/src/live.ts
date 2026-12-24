@@ -5,7 +5,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
-import type { Live, LiveSocket } from '@openote/core';
+import { LIVE_MESSAGE_LIMIT, type Live, type LiveSocket } from '@openote/core';
 
 /** Handed to the HTTP layer: the request answered by an accepted socket needs no reply of its own. */
 export const UPGRADED = 'x-openote-upgraded';
@@ -23,7 +23,7 @@ export class Upgrades {
   readonly wss = new WebSocketServer({
     noServer: true,
     perMessageDeflate: false, // batches are deflated by the app already (09 §2.3)
-    maxPayload: 16 * 1024 * 1024,
+    maxPayload: LIVE_MESSAGE_LIMIT,
     handleProtocols: (offered) => (offered.has('openote.v1') ? 'openote.v1' : false),
   });
 

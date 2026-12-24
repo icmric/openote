@@ -134,7 +134,9 @@ describe('the program as the image runs it', () => {
       expect(out).toMatch(re);
     };
     await waitFor(/to finish setting up\./);
-    expect(out).toContain(`/setup?code=${TEST_ENV.OPENOTE_SETUP_TOKEN}`);
+    // The code was chosen by whoever started it, so it is not in the logs.
+    expect(out).toContain('/setup and give the setup code you chose');
+    expect(out).not.toContain(TEST_ENV.OPENOTE_SETUP_TOKEN);
     const host = fetcher(`http://127.0.0.1:${port}`);
     expect((await host('/.well-known/openote')).status).toBe(200);
 
