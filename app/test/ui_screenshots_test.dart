@@ -673,6 +673,36 @@ void main() {
     });
   }
 
+  // **Studying one**: its words as flashcards, asked and answered.
+  for (final b in Brightness.values) {
+    testWidgets('diagram study ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.blocks = [];
+      app.insertRead(
+          readDiagramText('flowchart TD\n sea([Sea]) --> up[Evaporation]\n'
+              ' up --> sky[Condensation]\n sky --> rain{Cold enough?}\n'
+              ' rain -->|Yes| snow[Snow]\n rain -->|No| wet[Rain]\n'
+              ' snow --> river[(Rivers)]\n wet --> river')!,
+          const Offset(20, 40));
+      final all = app.cardShapes([app.blocks.first]);
+      app.setShapeCards(all, true);
+      app.select(null);
+      app.showPanel(SidePanelKind.study);
+      await shot(t, app, b, 'diagram_study_${b.name}');
+      final l = lookupL(const Locale('en'));
+      await t.tap(find.widgetWithText(FilledButton, l.studyReview));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_study_asked_${b.name}.png'));
+      await t.tap(find.textContaining(l.studyShowAnswer));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_study_answer_${b.name}.png'));
+    });
+  }
+
   // **Stepping through one**: a single way on, and a choice.
   for (final b in Brightness.values) {
     for (final what in ['next', 'choice']) {

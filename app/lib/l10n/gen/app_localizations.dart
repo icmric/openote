@@ -14849,6 +14849,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Join it to a shape already there'**
   String get kmFlowJoin;
+
+  /// Item on a diagram's right-click menu: its shapes' words become flashcards to study.
+  ///
+  /// In en, this message translates to:
+  /// **'Make flashcards'**
+  String get flowMakeCards;
+
+  /// Item on a diagram's right-click menu: its shapes are no longer flashcards. The diagram stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove flashcards'**
+  String get flowNoCards;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

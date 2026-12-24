@@ -9570,4 +9570,10 @@ class LEs extends L {
 
   @override
   String get kmFlowJoin => 'Unirla a una forma que ya existe';
+
+  @override
+  String get flowMakeCards => 'Crear fichas';
+
+  @override
+  String get flowNoCards => 'Quitar fichas';
 }

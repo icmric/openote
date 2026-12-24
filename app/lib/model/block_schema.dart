@@ -292,6 +292,8 @@ const List<BlockSchema> blockSchemas = [
           'string',
           'coral, brass, lime, fern, sky, ink, orchid, rose or RRGGBB. Leave '
               'out for the usual colour of its shape, or give "" for none.'),
+      ContentKey('card', 'bool',
+          'It is a flashcard: Study shows the diagram with its words left out.'),
       ContentKey(
           'layout',
           'string',

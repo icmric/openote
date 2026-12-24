@@ -9614,4 +9614,10 @@ class LFr extends L {
 
   @override
   String get kmFlowJoin => 'La relier à une forme existante';
+
+  @override
+  String get flowMakeCards => 'Créer des fiches';
+
+  @override
+  String get flowNoCards => 'Retirer les fiches';
 }

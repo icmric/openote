@@ -2456,5 +2456,7 @@
   "kmFlowGo": "Aller à la forme ou flèche suivante",
   "kmFlowWords": "Entrer dans son texte",
   "kmFlowBack": "Retirer une nouvelle forme vide",
-  "kmFlowJoin": "La relier à une forme existante"
+  "kmFlowJoin": "La relier à une forme existante",
+  "flowMakeCards": "Créer des fiches",
+  "flowNoCards": "Retirer les fiches"
 }

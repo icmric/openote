@@ -1477,6 +1477,18 @@ Approved by the owner from a drawing, 24 December. The mouse is never needed.
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
 
+### 7n.3b Study
+
+- *Make flashcards* on the right-click menu of a diagram makes one of every
+  shape in it that has words, or of the ones chosen where there are several.
+  The same row then says *Remove flashcards*. Frames and arrows are never one.
+- **The question is the diagram itself**, as it is on the page, with a **?** in
+  place of that shape's words and a 2 px frame in the primary colour round it.
+  Turning the card puts the words back. It is never drawn smaller than three
+  quarters, so a big diagram is shown in part, about the shape asked for.
+- Where a card can only be words (Anki), it says what leads to the shape and
+  what it leads to: *Sea → **?** → Rain*.
+
 ### 7n.4 Charts
 
 - **Colours go in one fixed order**: *ink, fern, orchid, brass, rose, lime, sky,

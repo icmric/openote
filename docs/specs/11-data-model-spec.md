@@ -191,7 +191,7 @@ one without losing work.
 | `graph` | `{latex, view: {x0, x1, y0, y1}, fitY}` | A curve plotted from an equation. §4.2 |
 | `substitute` | `{latex, values: {name: string}, value?}` | An equation with values plugged in. §4.2 |
 | `chart` | `{kind, cells, title?, color?, table?, atom?, colWidths?}` | Numbers drawn as a chart. §4.4 |
-| `shape` | `{shape, text, color?, layout?, …look}` | One shape of a diagram. §4.3 |
+| `shape` | `{shape, text, color?, layout?, card?, …look}` | One shape of a diagram. §4.3 |
 | `connector` | `{from, to, text, route?, heads?, dash?, color?, …look}` | An arrow between shapes. §4.3 |
 | `embed` | `{ref, snapshotBlob?, snapshotAt?, scale}` | A live window onto another page. §7 |
 | `frame` | `{label, background, collapsed}` | **Reserved.** §6 |

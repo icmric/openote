@@ -9601,4 +9601,10 @@ class LDe extends L {
 
   @override
   String get kmFlowJoin => 'Mit einer vorhandenen Form verbinden';
+
+  @override
+  String get flowMakeCards => 'Karteikarten erstellen';
+
+  @override
+  String get flowNoCards => 'Karteikarten entfernen';
 }

@@ -11794,5 +11794,9 @@
   "kmFlowBack": "Take away a new shape that is empty",
   "@kmFlowBack": {"description": "Keyboard shortcuts list: Backspace in a new shape with nothing written in it."},
   "kmFlowJoin": "Join it to a shape already there",
-  "@kmFlowJoin": {"description": "Keyboard shortcuts list: Ctrl+J, then the arrow keys pick a shape already there and Enter joins the two."}
+  "@kmFlowJoin": {"description": "Keyboard shortcuts list: Ctrl+J, then the arrow keys pick a shape already there and Enter joins the two."},
+  "flowMakeCards": "Make flashcards",
+  "@flowMakeCards": {"description": "Item on a diagram's right-click menu: its shapes' words become flashcards to study."},
+  "flowNoCards": "Remove flashcards",
+  "@flowNoCards": {"description": "Item on a diagram's right-click menu: its shapes are no longer flashcards. The diagram stays."}
 }

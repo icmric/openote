@@ -14,6 +14,7 @@ import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../store/repository.dart' show Repository;
+import '../study/flashcards.dart' show shapeAnswer;
 import 'app_state.dart';
 import 'diagram_blocks.dart';
 
@@ -98,6 +99,26 @@ extension FlowchartOps on AppState {
     if (start == null || pageId == null) return;
     select(null);
     diagramWalk.value = DiagramWalk.from(pageId, (from ?? start).id);
+  }
+
+  /// The shapes that flashcards are made from when [chosen] is: those there are
+  /// several of, or else every one in the diagram that says something.
+  List<Block> cardShapes(List<Block> chosen) {
+    List<Block> saying(Iterable<Block> of) =>
+        [for (final b in of) if (shapeAnswer(b).isNotEmpty) b];
+    final some = saying(chosen);
+    return some.length > 1 ? some : saying(wholeDiagram(chosen));
+  }
+
+  /// Study the words of [shapes] as flashcards, or no longer.
+  void setShapeCards(List<Block> shapes, bool on) {
+    pushUndo();
+    for (final b in shapes) {
+      final c = {...b.content};
+      on ? c['card'] = true : c.remove('card');
+      b.content = c;
+      updateBlock(b);
+    }
   }
 
   bool canWalk(List<Block> chosen) =>

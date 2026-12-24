@@ -2456,5 +2456,7 @@
   "kmFlowGo": "转到下一个形状或箭头",
   "kmFlowWords": "进入文字",
   "kmFlowBack": "移除空的新形状",
-  "kmFlowJoin": "与已有形状连接"
+  "kmFlowJoin": "与已有形状连接",
+  "flowMakeCards": "制作记忆卡",
+  "flowNoCards": "移除记忆卡"
 }

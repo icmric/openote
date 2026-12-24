@@ -9581,4 +9581,10 @@ class LIt extends L {
 
   @override
   String get kmFlowJoin => 'Collegala a una forma esistente';
+
+  @override
+  String get flowMakeCards => 'Crea schede';
+
+  @override
+  String get flowNoCards => 'Rimuovi schede';
 }

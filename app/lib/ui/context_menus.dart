@@ -280,6 +280,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
   final l = L.of(context);
   final key = app.openKey;
   final draw = diagramForBox(context, app, b, globalPos);
+  final cards = app.cardShapes(app.flowSelection);
+  final carded = cards.every((s) => s.content['card'] == true);
   final action = await showMenu<String>(
     context: context,
     position: RelativeRect.fromLTRB(
@@ -370,6 +372,9 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
         _item('walk', Icons.play_arrow_outlined, l.flowStepThrough),
       if (b.type.isFlow && app.canTidy(app.flowSelection))
         _item('tidy', Icons.account_tree_outlined, l.flowTidy),
+      if (cards.isNotEmpty)
+        _item('cards', Icons.style_outlined,
+            carded ? l.flowNoCards : l.flowMakeCards),
       if (app.canUngroup)
         _item('ungroup', Icons.scatter_plot_outlined, l.menuUngroup,
             shortcut: 'Ctrl+Shift+G'),
@@ -472,6 +477,16 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       app.walkDiagram([now], from: now);
     case 'tidy':
       app.tidyDiagram(app.flowSelection);
+    case 'cards':
+      final of = app.cardShapes(app.flowSelection);
+      app.setShapeCards(of, !carded);
+      if (!carded && context.mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
+            content: Text(l.studyCards(of.length)),
+            action: SnackBarAction(
+                label: l.barStudy,
+                onPressed: () => app.showPanel(SidePanelKind.study))));
+      }
     case 'group':
       app.groupSelected();
     case 'ungroup':

@@ -21,6 +21,7 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 | Tidy and every other layout | `model/diagram_layout.dart` |
 | A diagram before it is on a page, which everything makes: the window, a list, a file, an AI helper | `model/diagram_plan.dart`, `state/diagram_blocks.dart` |
 | Step through | `model/diagram_walk.dart`, `canvas/diagram_walk_view.dart` |
+| Study: a diagram's words as flashcards | `study/flashcards.dart`, `ui/diagram_card.dart` (`card` on a shape) |
 | Charts | `model/chart.dart`, `model/chart_drawing.dart`, `state/chart_ops.dart` |
 | One picture for the page, SVG, PNG and PDF | `model/drawing.dart`, `export/diagram_drawing.dart` |
 | draw.io, Excalidraw and Mermaid, in and out | `diagram/` |
@@ -79,11 +80,11 @@ still the diagram's.
 
 ## Next, in order
 
-1. **Study**: hide the labels of a diagram and bring them up as flashcards.
-2. The rest of the list: process and lanes, system, timeline, Gantt, critical
+1. The rest of the list: process and lanes, system, timeline, Gantt, critical
    path, journey, Venn, quadrant, SWOT, fishbone, sequence, logic gates, Git,
    circuit, forces, rays, energy levels, pedigree, Punnett, number line.
-3. Mermaid text for the kinds drawn from it.
-4. **Run** a flowchart and show its code.
-5. Obsidian canvas and Visio files.
-6. Turn a sketch into shapes.
+2. Mermaid text for the kinds drawn from it.
+3. **Run** a flowchart and show its code.
+4. Obsidian canvas and Visio files.
+
+Turning a sketch into shapes is being built apart from this.

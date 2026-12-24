@@ -9482,4 +9482,10 @@ class LEn extends L {
 
   @override
   String get kmFlowJoin => 'Join it to a shape already there';
+
+  @override
+  String get flowMakeCards => 'Make flashcards';
+
+  @override
+  String get flowNoCards => 'Remove flashcards';
 }

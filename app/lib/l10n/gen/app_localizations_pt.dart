@@ -9559,4 +9559,10 @@ class LPt extends L {
 
   @override
   String get kmFlowJoin => 'Ligar a uma forma existente';
+
+  @override
+  String get flowMakeCards => 'Criar cartões';
+
+  @override
+  String get flowNoCards => 'Remover cartões';
 }

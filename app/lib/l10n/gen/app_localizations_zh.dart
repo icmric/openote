@@ -9070,4 +9070,10 @@ class LZh extends L {
 
   @override
   String get kmFlowJoin => '与已有形状连接';
+
+  @override
+  String get flowMakeCards => '制作记忆卡';
+
+  @override
+  String get flowNoCards => '移除记忆卡';
 }

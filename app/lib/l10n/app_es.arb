@@ -2456,5 +2456,7 @@
   "kmFlowGo": "Ir a la siguiente forma o flecha",
   "kmFlowWords": "Entrar en su texto",
   "kmFlowBack": "Quitar una forma nueva vacía",
-  "kmFlowJoin": "Unirla a una forma que ya existe"
+  "kmFlowJoin": "Unirla a una forma que ya existe",
+  "flowMakeCards": "Crear fichas",
+  "flowNoCards": "Quitar fichas"
 }
