@@ -2487,5 +2487,6 @@
   "kmFlowJoin": "La relier à une forme existante",
   "serverCodeOpenFile": "Ouvrir un fichier enregistré",
   "serverCodeFileNone": "Ce fichier ne contient aucun code.",
-  "serverBackupKeyFile": "Clé de sauvegarde Openote"
+  "serverBackupKeyFile": "Clé de sauvegarde Openote",
+  "deviceBrowser": "Un navigateur"
 }

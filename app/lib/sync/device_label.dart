@@ -38,6 +38,20 @@ import '../l10n/l10n.dart';
 import 'op_log.dart';
 
 abstract final class DeviceLabels {
+  /// The kind of device a join request says it comes from, in words, or null
+  /// when it says nothing we know. The device says this itself, so it is
+  /// shown only as a hint to the person deciding, never as proof.
+  static String? kindOf(L l, String platform) => switch (platform) {
+        'windows' => l.deviceWindows,
+        'linux' => l.deviceLinux,
+        'android' => l.deviceAndroid,
+        'ios' => l.deviceApple,
+        // stays-english: the machine's own name
+        'macos' => 'Mac',
+        'web' => l.deviceBrowser,
+        _ => null,
+      };
+
   /// Every device this notebook has heard of, with the name it goes by. A
   /// device with no name is absent rather than mapped to null, so a caller can
   /// say *another device* in the reader's language rather than guess a name.

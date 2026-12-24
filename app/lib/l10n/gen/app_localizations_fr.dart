@@ -9725,4 +9725,7 @@ class LFr extends L {
 
   @override
   String get serverBackupKeyFile => 'Clé de sauvegarde Openote';
+
+  @override
+  String get deviceBrowser => 'Un navigateur';
 }

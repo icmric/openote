@@ -9680,4 +9680,7 @@ class LEs extends L {
 
   @override
   String get serverBackupKeyFile => 'Clave de copia de seguridad de Openote';
+
+  @override
+  String get deviceBrowser => 'Un navegador';
 }

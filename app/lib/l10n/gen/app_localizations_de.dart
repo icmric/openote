@@ -9714,4 +9714,7 @@ class LDe extends L {
 
   @override
   String get serverBackupKeyFile => 'Openote-Sicherungsschlüssel';
+
+  @override
+  String get deviceBrowser => 'Ein Browser';
 }

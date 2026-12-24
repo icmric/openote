@@ -9693,4 +9693,7 @@ class LIt extends L {
 
   @override
   String get serverBackupKeyFile => 'Chiave di backup di Openote';
+
+  @override
+  String get deviceBrowser => 'Un browser';
 }

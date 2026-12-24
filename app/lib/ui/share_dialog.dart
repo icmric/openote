@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
+import '../sync/device_label.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_sharing.dart';
 import '../theme/onote_theme.dart';
@@ -249,9 +250,12 @@ class _ShareDialogState extends State<ShareDialog> {
               style:
                   const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           Text(
-              r.level == 'write'
-                  ? l.shareAskedEdit(askedWhen(context, r.at))
-                  : l.shareAskedView(askedWhen(context, r.at)),
+              [
+                r.level == 'write'
+                    ? l.shareAskedEdit(askedWhen(context, r.at))
+                    : l.shareAskedView(askedWhen(context, r.at)),
+                DeviceLabels.kindOf(l, r.platform),
+              ].whereType<String>().join(' · '),
               style: TextStyle(
                   fontSize: 11, color: context.surfaces.textSecondary)),
         ]),
