@@ -2541,5 +2541,8 @@
   "flowStillGoing": "Toujours en cours après {count} étapes",
   "serverCodeOpenFile": "Ouvrir un fichier enregistré",
   "serverCodeFileNone": "Ce fichier ne contient aucun code.",
-  "serverBackupKeyFile": "Clé de sauvegarde Openote"
+  "serverBackupKeyFile": "Clé de sauvegarde Openote",
+  "deviceBrowser": "Un navigateur",
+  "barPenThinner": "Plus fin",
+  "barPenThicker": "Plus épais"
 }

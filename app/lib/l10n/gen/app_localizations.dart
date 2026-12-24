@@ -15359,6 +15359,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Openote backup key'**
   String get serverBackupKeyFile;
+
+  /// The kind of device a join request came from: a web browser.
+  ///
+  /// In en, this message translates to:
+  /// **'A browser'**
+  String get deviceBrowser;
+
+  /// Tooltip on the minus beside the pen size.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinner'**
+  String get barPenThinner;
+
+  /// Tooltip on the plus beside the pen size.
+  ///
+  /// In en, this message translates to:
+  /// **'Thicker'**
+  String get barPenThicker;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

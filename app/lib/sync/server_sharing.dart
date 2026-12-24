@@ -41,10 +41,14 @@ class ShareRequest {
       : id = j['id'] as String? ?? '',
         name = j['name'] as String? ?? '',
         level = j['level'] as String? ?? 'read',
+        platform = j['platform'] as String? ?? '',
         at = DateTime.fromMillisecondsSinceEpoch(j['created'] as int? ?? 0);
   final String id;
   final String name;
   final String level;
+
+  /// What kind of device asked, as the device says (`windows`, `android`...).
+  final String platform;
   final DateTime at;
 }
 

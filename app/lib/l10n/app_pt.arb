@@ -2541,5 +2541,8 @@
   "flowStillGoing": "Ainda em andamento após {count} etapas",
   "serverCodeOpenFile": "Abrir um ficheiro guardado",
   "serverCodeFileNone": "Esse ficheiro não tem nenhum código.",
-  "serverBackupKeyFile": "Chave de cópia de segurança do Openote"
+  "serverBackupKeyFile": "Chave de cópia de segurança do Openote",
+  "deviceBrowser": "Um navegador",
+  "barPenThinner": "Mais fino",
+  "barPenThicker": "Mais grosso"
 }

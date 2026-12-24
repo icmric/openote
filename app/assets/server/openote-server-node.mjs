@@ -22653,6 +22653,23 @@ async function approve2(a, call, id, req) {
   requireAdmin(w);
   const r = open(a, id);
   if (r.by_person === w.person.id) fail("forbidden", "another admin must approve");
+  const running2 = runningOf(a);
+  if (running2.has(r.id)) fail("busy", "this request is already being approved", { retryAfter: 5 });
+  running2.add(r.id);
+  try {
+    return await decide(a, call, r, req);
+  } finally {
+    running2.delete(r.id);
+  }
+}
+var inFlight = /* @__PURE__ */ new WeakMap();
+var runningOf = (a) => {
+  let s = inFlight.get(a);
+  if (!s) inFlight.set(a, s = /* @__PURE__ */ new Set());
+  return s;
+};
+async function decide(a, call, r, req) {
+  const w = call.who;
   if (!established(a).some((p) => p.id === w.person.id)) fail("forbidden", "only an established admin can approve");
   const asker = a.env.sql.one(Q.personGet, r.by_person);
   const device = a.env.sql.one(Q.deviceGet, r.by_device);
@@ -22782,7 +22799,7 @@ function requests(a, call) {
     next: null
   });
 }
-function decide(a, call, id, yes) {
+function decide2(a, call, id, yes) {
   const w = call.who;
   const sql = a.env.sql;
   const r = sql.one(Q.joinGet, id);
@@ -27122,8 +27139,8 @@ var routes2 = [
   { method: "DELETE", path: "/api/v1/join/:id", auth: "signed", handle: (a, _r, p, c) => withdraw(a, c, p.id) },
   { method: "POST", path: "/api/v1/join/:id/confirm", auth: "signed", handle: (a, _r, p, c) => confirm(a, c, p.id) },
   { method: "GET", path: "/api/v1/org/requests", auth: "session+signed", handle: (a, _r, _p, c) => requests(a, c) },
-  { method: "POST", path: "/api/v1/org/requests/:id/approve", auth: "session+signed", handle: (a, _r, p, c) => decide(a, c, p.id, true) },
-  { method: "POST", path: "/api/v1/org/requests/:id/decline", auth: "session+signed", handle: (a, _r, p, c) => decide(a, c, p.id, false) },
+  { method: "POST", path: "/api/v1/org/requests/:id/approve", auth: "session+signed", handle: (a, _r, p, c) => decide2(a, c, p.id, true) },
+  { method: "POST", path: "/api/v1/org/requests/:id/decline", auth: "session+signed", handle: (a, _r, p, c) => decide2(a, c, p.id, false) },
   { method: "GET", path: "/api/v1/org/codes", auth: "session+signed", handle: (a, _r, _p, c) => codes(a, c) },
   { method: "POST", path: "/api/v1/org/codes", auth: "session+signed", handle: (a, _r, _p, c) => makeCode2(a, c) },
   { method: "POST", path: "/api/v1/org/codes/:id/pause", auth: "session+signed", handle: (a, _r, p, c) => codeState(a, c, p.id, "pause") },

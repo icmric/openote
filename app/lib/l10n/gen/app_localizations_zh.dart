@@ -9339,4 +9339,13 @@ class LZh extends L {
 
   @override
   String get serverBackupKeyFile => 'Openote 备份密钥';
+
+  @override
+  String get deviceBrowser => '浏览器';
+
+  @override
+  String get barPenThinner => '更细';
+
+  @override
+  String get barPenThicker => '更粗';
 }

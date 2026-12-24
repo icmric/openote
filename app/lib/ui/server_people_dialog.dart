@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import '../sync/device_label.dart';
 import '../sync/server_blocks.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
@@ -424,26 +425,33 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
   Widget _request(L l, Map<String, dynamic> r) {
     final id = r['id'] as String;
     final busy = _busy.contains(id);
-    return _row(r['name'] as String? ?? '',
-        r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedClass, [
-      OutlinedButton(
-          onPressed: busy
-              ? null
-              : () => _act(
-                  id,
-                  () => widget.call('POST', '/api/v1/org/requests/$id/approve',
-                      body: const {})),
-          child: Text(l.shareLetIn)),
-      const SizedBox(width: 4),
-      TextButton(
-          onPressed: busy
-              ? null
-              : () => _act(
-                  id,
-                  () => widget.call('POST', '/api/v1/org/requests/$id/decline',
-                      body: const {})),
-          child: Text(l.shareDecline)),
-    ]);
+    final kind = DeviceLabels.kindOf(l, r['platform'] as String? ?? '');
+    return _row(
+        r['name'] as String? ?? '',
+        [r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedClass, kind]
+            .whereType<String>()
+            .join(' · '),
+        [
+          OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () => _act(
+                      id,
+                      () => widget.call(
+                          'POST', '/api/v1/org/requests/$id/approve',
+                          body: const {})),
+              child: Text(l.shareLetIn)),
+          const SizedBox(width: 4),
+          TextButton(
+              onPressed: busy
+                  ? null
+                  : () => _act(
+                      id,
+                      () => widget.call(
+                          'POST', '/api/v1/org/requests/$id/decline',
+                          body: const {})),
+              child: Text(l.shareDecline)),
+        ]);
   }
 
   Widget _person(L l, Map<String, dynamic> p) {

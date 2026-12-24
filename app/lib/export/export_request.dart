@@ -25,6 +25,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 
 import '../core/ids.dart';
@@ -37,6 +38,7 @@ import 'import_sink.dart';
 import 'markdown_export.dart';
 import 'md_common.dart';
 import 'pdf_export.dart' show captureOpenPage, pictureSheet;
+import 'save_where.dart' show downloadInBrowser;
 import 'pdf_vector_export.dart';
 import 'zip_claims.dart';
 
@@ -129,7 +131,9 @@ List<TreeNode>? pageGroupOf(AppState app, String pageId) {
     i--;
   }
   final out = [pages[i]];
-  for (var j = i + 1; j < pages.length && pages[j].level > pages[i].level; j++) {
+  for (var j = i + 1;
+      j < pages.length && pages[j].level > pages[i].level;
+      j++) {
     out.add(pages[j]);
   }
   return out.length > 1 ? out : null;
@@ -371,31 +375,54 @@ Future<ExportOutcome> runExport(
   if (asFolder && format == ExportFormat.markdown) {
     return _runFolderExport(app, plan, destination, onProgress, isCancelled);
   }
-  final part = File(_newStagingPath(destination));
   var missing = 0, picturedCount = 0, notExported = 0;
   void step(int done) {
     if (isCancelled?.call() ?? false) throw const ExportCancelled();
     onProgress?.call(done, plan.pages.length);
   }
 
+  Future<Uint8List> buildPdf() =>
+      buildPagesPdf(app, [for (final pg in plan.pages) pg.id],
+          title: plan.title,
+          onPage: step,
+          bookmarks: planBookmarks(plan),
+          // A page the PDF cannot draw goes in as a picture when it is the
+          // one on screen; only that one can be photographed without
+          // opening another page, which would undo its passcode's unlock.
+          fallbackSheet: (id, marks) async {
+            if (app.pageId != id) return null;
+            final pic = await captureOpenPage(app);
+            return pic == null ? null : pictureSheet(pic, marks: marks);
+          },
+          onFallback: (_, {required pictured}) =>
+              pictured ? picturedCount++ : notExported++);
+
+  // A browser has no disk: the PDF is built in memory and handed over as a
+  // download (#49). The other formats need files to build, so the dialog
+  // does not offer them there.
+  if (kIsWeb) {
+    if (format != ExportFormat.pdf)
+      throw UnsupportedError('web export: $format');
+    try {
+      final bytes = await buildPdf();
+      if (isCancelled?.call() ?? false) throw const ExportCancelled();
+      await downloadInBrowser(destination, bytes);
+      return ExportOutcome(
+          path: destination,
+          pages: plan.pages.length,
+          locked: plan.locked,
+          pictured: picturedCount,
+          notExported: notExported);
+    } on ExportCancelled {
+      return ExportOutcome(
+          path: null, pages: 0, locked: plan.locked, cancelled: true);
+    }
+  }
+  final part = File(_newStagingPath(destination));
   try {
     switch (format) {
       case ExportFormat.pdf:
-        final bytes = await buildPagesPdf(
-            app, [for (final pg in plan.pages) pg.id],
-            title: plan.title,
-            onPage: step,
-            bookmarks: planBookmarks(plan),
-            // A page the PDF cannot draw goes in as a picture when it is the
-            // one on screen; only that one can be photographed without
-            // opening another page, which would undo its passcode's unlock.
-            fallbackSheet: (id, marks) async {
-              if (app.pageId != id) return null;
-              final pic = await captureOpenPage(app);
-              return pic == null ? null : pictureSheet(pic, marks: marks);
-            },
-            onFallback: (_, {required pictured}) =>
-                pictured ? picturedCount++ : notExported++);
+        final bytes = await buildPdf();
         await part.writeAsBytes(bytes, flush: true);
       case ExportFormat.markdown:
         missing = await _writeMarkdownZip(app, plan, part.path, step);
@@ -688,7 +715,9 @@ Future<int> _writeOpenoteCopy(AppState app, ExportPlan plan, String path,
       };
       step(i + 1);
     }
-    final inPlan = {for (final n in [...plan.nodes, ...plan.pages]) n.id};
+    final inPlan = {
+      for (final n in [...plan.nodes, ...plan.pages]) n.id
+    };
     zip.addArchiveFile(ArchiveFile.string(
         'copy.json',
         jsonEncode({
@@ -847,7 +876,8 @@ Future<CopyArrival> importOpenoteCopy(AppState app, String path) async {
       } on FormatException {
         continue; // holds more than it declared
       }
-      if (bytes != null) sink.blob(Uint8List.fromList(bytes), 'application/octet-stream');
+      if (bytes != null)
+        sink.blob(Uint8List.fromList(bytes), 'application/octet-stream');
     }
     for (final n in rawNodes) {
       final kind = NodeKind.values

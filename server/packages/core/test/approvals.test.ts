@@ -56,6 +56,14 @@ describe('a new admin asks before the big actions', () => {
     expect(log).toEqual(expect.arrayContaining(['admin.request', 'admin.request.approved', 'org.settings']));
   });
 
+  it('two approvals at the same moment run the request once', async () => {
+    const { admin, b } = await withNewAdmin();
+    const asked = await j(await limit(b, 1));
+    const go = () => admin.req('POST', `/api/v1/org/approvals/${asked.body.request}/approve`, {});
+    const both = await Promise.all([go(), go()]);
+    expect(both.filter((r) => r.status === 200)).toHaveLength(1);
+  });
+
   it('a delete of someone else\'s notebook waits, and the notebook is named', async () => {
     const { s, admin, b, nb } = await withNewAdmin();
     const asked = await j(await b.req('DELETE', `/api/v1/notebooks/${nb}`));

@@ -1,10 +1,11 @@
-import 'dart:ffi';
 import 'dart:io';
 
 import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'in_page_video.dart';
+import 'media_foundation_native.dart'
+    if (dart.library.js_interop) 'media_foundation_web.dart';
 
 /// Why a machine cannot play video in the page, when it cannot.
 enum VideoUnavailable {
@@ -66,7 +67,7 @@ abstract final class VideoPlayback {
       // rather than let the first Play find it missing.
       if (Platform.isWindows) {
         try {
-          DynamicLibrary.open('mfplat.dll');
+          loadMediaFoundation();
         } catch (e) {
           _error = e;
           _available = false;

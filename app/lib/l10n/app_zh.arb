@@ -2541,5 +2541,8 @@
   "flowStillGoing": "{count} 步后仍在运行",
   "serverCodeOpenFile": "打开已保存的文件",
   "serverCodeFileNone": "该文件中没有代码。",
-  "serverBackupKeyFile": "Openote 备份密钥"
+  "serverBackupKeyFile": "Openote 备份密钥",
+  "deviceBrowser": "浏览器",
+  "barPenThinner": "更细",
+  "barPenThicker": "更粗"
 }

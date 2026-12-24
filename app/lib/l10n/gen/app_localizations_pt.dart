@@ -9857,4 +9857,13 @@ class LPt extends L {
 
   @override
   String get serverBackupKeyFile => 'Chave de cópia de segurança do Openote';
+
+  @override
+  String get deviceBrowser => 'Um navegador';
+
+  @override
+  String get barPenThinner => 'Mais fino';
+
+  @override
+  String get barPenThicker => 'Mais grosso';
 }
