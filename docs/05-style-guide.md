@@ -1548,7 +1548,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Can view** / **Can edit** | What someone may do with a shared notebook | read-only, viewer, editor |
 | **Let in** / **Decline** | Answering someone who asked to join | approve, accept, reject |
 | **Stop sharing** | Everyone but the owner loses the notebook | unshare |
-| **Move to my server** | A notebook on this device, or in a cloud folder, starts syncing through your "Just me" server, and stays here too | upload, migrate |
+| **Move to my server** | A notebook on this device, or in a cloud folder, starts syncing through one of your servers, and stays here too. With more than one, the servers are **server tiles** (an outlined rounded tile, three to a row, the server's icon over its name; the chosen one outlined in the ink hue on a faint tint; same-named servers show their address under the name; a long list scrolls). None is chosen for you and **Move** stays off until you pick | upload, migrate |
 | **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
 | **API token** | Cloudflare's own name for what Openote needs to set a server up there, so the steps match Cloudflare's page (owner, 17 Dec 2026). Never kept on the device | access key, API key, key |
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |

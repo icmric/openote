@@ -2372,16 +2372,25 @@ class AppState extends ChangeNotifier
     return true;
   }
 
-  /// The "Just me" servers this device belongs to, where a notebook can be
-  /// moved (docs/server/14 §3.4): only where this person may add notebooks
-  /// (the owner, or anyone once the owner allows it).
-  List<ServerAccount> personalServers() => [
-        for (final a in serverAccounts())
-          if (a.kind == 'personal' &&
-              a.state == JoinState.approved &&
-              a.mayAddNotebooks)
-            a
-      ];
+  /// The servers a notebook can be moved to (docs/server/14 §3.4): every one
+  /// this device has joined where this person may add notebooks (the owner,
+  /// or anyone once the owner allows it). "Just me" servers come first, then
+  /// the rest, each by name, so a person with several servers chooses where
+  /// it goes. A server that does not take personal notebooks refuses, and the
+  /// move says so.
+  List<ServerAccount> moveTargets() {
+    final all = [
+      for (final a in serverAccounts())
+        if (a.state == JoinState.approved && a.mayAddNotebooks) a
+    ];
+    all.sort((x, y) {
+      final p = (x.kind == 'personal' ? 0 : 1) - (y.kind == 'personal' ? 0 : 1);
+      return p != 0
+          ? p
+          : x.orgName.toLowerCase().compareTo(y.orgName.toLowerCase());
+    });
+    return all;
+  }
 
   /// Whether notebook [nb] can be moved to a server: one kept on this device,
   /// or one in a cloud folder, which then leaves that folder on this device

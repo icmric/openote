@@ -1634,6 +1634,14 @@ void main() {
                   name: "Eric's notebooks",
                   address: 'openote-2.alex.workers.dev',
                   move: (_) async => null),
+              MoveTarget(
+                  name: 'Riverside High School',
+                  address: 'riverside.example.org',
+                  move: (_) async => null),
+              MoveTarget(
+                  name: 'Chess club',
+                  address: 'chess.example.org',
+                  move: (_) async => null),
             ]))),
     'move-to-server-cloud': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
