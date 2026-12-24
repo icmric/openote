@@ -295,6 +295,30 @@ double _toldApart(List<Block> all, List<Block> arrows) {
   return taken.fold(0.0, (m, r) => math.min(m, r.left - 4));
 }
 
+/// To the boxes named in [ids], add the frames of [page] round any of them, all
+/// that is in those frames, and the arrows between.
+void addFrames(List<Block> page, Set<String> ids) {
+  final some = [for (final b in page) if (ids.contains(b.id)) b];
+  for (final f in page) {
+    if (!isFrame(f)) continue;
+    if (ids.contains(f.id) || inFrame(f, some).isNotEmpty) {
+      ids
+        ..add(f.id)
+        ..addAll([
+          for (final b in inFrame(f, page))
+            if (b.type.isFlow || b.type == BlockType.chart) b.id
+        ]);
+    }
+  }
+  for (final c in page) {
+    if (c.type == BlockType.connector &&
+        ids.contains(flowFrom(c).id) &&
+        ids.contains(flowTo(c).id)) {
+      ids.add(c.id);
+    }
+  }
+}
+
 /// Every shape joined to one of [from], however far off, with the arrows
 /// between them.
 List<Block> wholeDiagramIn(List<Block> page, Iterable<Block> from) {

@@ -186,10 +186,18 @@ class McpServer {
           return _rpcError(id, -32602, 'tool name missing');
         }
         try {
-          final result = await callMcpTool(app, name, args);
+          final images = <Uint8List>[];
+          final result =
+              await callMcpTool(app, name, args, onImage: images.add);
           return _rpcResult(id, {
             'content': [
-              {'type': 'text', 'text': result}
+              {'type': 'text', 'text': result},
+              for (final png in images)
+                {
+                  'type': 'image',
+                  'data': base64Encode(png),
+                  'mimeType': 'image/png',
+                },
             ],
             'isError': false,
           });

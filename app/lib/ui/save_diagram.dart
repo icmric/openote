@@ -17,7 +17,7 @@ import '../l10n/l10n.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../state/diagram_blocks.dart' show isPlaced;
+import '../state/diagram_blocks.dart' show addFrames, isPlaced;
 import '../state/flowchart_ops.dart';
 import 'save_picture.dart';
 
@@ -48,28 +48,7 @@ List<Block> diagramOf(AppState app) {
           (b.type.isFlow || b.type == BlockType.chart || b.type == BlockType.ink))
         b.id,
   };
-  final in_ = [for (final b in app.blocks) if (ids.contains(b.id)) b];
-  for (final f in app.blocks) {
-    if (f.type != BlockType.shape || FlowShape.ofBlock(f) != FlowShape.frame) {
-      continue;
-    }
-    final has = inFrame(f, app.blocks);
-    if (ids.contains(f.id) || inFrame(f, in_).isNotEmpty) {
-      ids
-        ..add(f.id)
-        ..addAll([
-          for (final b in has)
-            if (b.type.isFlow || b.type == BlockType.chart) b.id
-        ]);
-    }
-  }
-  for (final c in app.blocks) {
-    if (c.type == BlockType.connector &&
-        ids.contains(flowFrom(c).id) &&
-        ids.contains(flowTo(c).id)) {
-      ids.add(c.id);
-    }
-  }
+  addFrames(app.blocks, ids);
   return [
     for (final b in app.blocks)
       if (ids.contains(b.id)) app.standaloneCopy(b)
