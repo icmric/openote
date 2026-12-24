@@ -505,6 +505,10 @@ class _AppShellState extends State<AppShell> {
       // the dialog's own text field on the way past. Traversal already
       // checked this; the ladder never did.
       if (_routeOnTop) return false;
+      if (app.diagramWalk.value != null) {
+        app.diagramWalk.value = null;
+        return true;
+      }
       // While an equation holds the keyboard, Escape means "leave the
       // equation" and nothing else — the field's own handler runs onExit,
       // and the HOST decides where the caret lands. Without this gate one

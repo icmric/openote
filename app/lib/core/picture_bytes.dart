@@ -12,6 +12,7 @@
 /// one sniff and one widget, used by both of the Flutter two.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -49,6 +50,17 @@ bool looksLikeSvg(Uint8List bytes) {
   return false;
 }
 
+final _svgs = Expando<Uint8List>();
+
+/// The SVG [bytes] as the renderer can draw them. Excalidraw writes a mask
+/// with nothing in it, `<mask/>`, and `flutter_svg` takes that as the start of
+/// one and hides the rest of the drawing.
+Uint8List svgToDraw(Uint8List bytes) => _svgs[bytes] ??= () {
+      final text = utf8.decode(bytes, allowMalformed: true);
+      final out = text.replaceAll(RegExp(r'<(mask|metadata)[^>]*/>'), '');
+      return out.length == text.length ? bytes : utf8.encode(out);
+    }();
+
 /// A picture from [bytes], raster or vector.
 ///
 /// The arguments are the ones both call sites already passed to
@@ -71,7 +83,7 @@ Widget pictureFromBytes(
 }) {
   if (looksLikeSvg(bytes)) {
     return SvgPicture.memory(
-      bytes,
+      svgToDraw(bytes),
       key: key,
       width: width,
       height: height,

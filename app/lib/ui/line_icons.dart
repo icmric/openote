@@ -31,6 +31,7 @@ enum LineGlyph {
   routeCurve,
   headEnd,
   headBoth,
+  headMany,
   lineSolid,
   lineDashed,
 }
@@ -189,6 +190,13 @@ class _LinePainter extends CustomPainter {
           ..moveTo(9, 7)
           ..lineTo(4, 12)
           ..lineTo(9, 17);
+      case LineGlyph.headMany:
+        path
+          ..moveTo(4, 12)
+          ..lineTo(20, 12)
+          ..moveTo(20, 6)
+          ..lineTo(12, 12)
+          ..lineTo(20, 18);
       case LineGlyph.lineSolid:
         path
           ..moveTo(3, 12)

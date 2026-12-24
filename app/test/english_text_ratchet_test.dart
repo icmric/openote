@@ -26,6 +26,7 @@ import 'support/english_scan.dart';
 
 /// Files whose words are not for the reader, or are not words.
 const _englishFiles = <String, String>{
+  'api/diagram_report.dart': 'what an AI helper reads about a diagram',
   'api/mcp_server.dart': 'protocol errors, read by programs',
   'api/mcp_tools.dart': 'instructions an AI helper reads',
   'core/engine.dart': 'engine name in diagnostics',

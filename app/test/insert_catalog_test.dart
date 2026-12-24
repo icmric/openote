@@ -91,9 +91,9 @@ void main() {
       // implement it now"): things you write in, things you bring in from a
       // file, and things that point elsewhere, with a hairline between.
       expect(kInsertRibbon.map((i) => i.id).toList(), [
-        'equation', 'table', 'code', 'board', 'flowchart',
+        'equation', 'table', 'code', 'board', 'diagram',
         'image', 'pdf', 'video', 'file',
-        'flashcard', 'pagelink', 'portal',
+        'flashcard', 'portal',
       ]);
       expect(kRibbonBreaksBefore, {'image', 'flashcard'});
     });
@@ -104,8 +104,16 @@ void main() {
       // on the end of the row.
       expect(kRibbonOrder.toSet().length, kRibbonOrder.length,
           reason: 'no duplicates');
-      expect(kRibbonOrder.toSet(), kInsertItems.map((i) => i.id).toSet());
-      expect(kInsertRibbon.length, kInsertItems.length);
+      expect(kRibbonOrder.toSet(),
+          kInsertItems.where((i) => i.onRibbon).map((i) => i.id).toSet());
+      expect(kInsertRibbon.length, kRibbonOrder.length);
+    });
+
+    test('Link is on Home, and still on the right-click menu', () {
+      // The owner: "Link can probably move to the home text editing tab".
+      final link = kInsertItems.firstWhere((i) => i.id == 'pagelink');
+      expect(link.onRibbon, isFalse);
+      expect(kMenuGroups.expand((g) => g.items), contains(link));
     });
 
     test('every button carries its word', () {

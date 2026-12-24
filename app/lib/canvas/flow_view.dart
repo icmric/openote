@@ -6,6 +6,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -130,8 +131,10 @@ class _RenderFlowShape extends RenderShiftedBox {
     size = constraints.constrain(_sizeFor(c.size.height));
     (c.parentData! as BoxParentData).offset = Offset(
         (size.width - c.size.width) / 2,
-        (size.height - c.size.height) / 2 +
-            flowTextShift(_w.kind, size.width, size.height));
+        flowTextFromTop(_w.kind)
+            ? 7
+            : (size.height - c.size.height) / 2 +
+                flowTextShift(_w.kind, size.width, size.height));
     final tell = _w.onHeight, stored = _w.stored, need = size.height;
     if (tell != null && (stored == null || need > stored + .5)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -149,16 +152,22 @@ class _RenderFlowShape extends RenderShiftedBox {
       ..strokeJoin = StrokeJoin.round
       ..color = _w.line;
     final outline = flowOutline(_w.kind, r);
-    context.canvas
-      ..drawPath(outline, Paint()..color = _w.fill)
-      ..drawPath(outline, pen);
+    if (!flowIsHollow(_w.kind)) {
+      context.canvas.drawPath(outline, Paint()..color = _w.fill);
+    }
+    if (flowHasOutline(_w.kind)) context.canvas.drawPath(outline, pen);
     final inner = flowInnerLines(_w.kind, r);
     if (inner != null) context.canvas.drawPath(inner, pen);
     super.paint(context, offset);
   }
 
+  /// A frame is pressed by its edge or its name: what is in it is on top of
+  /// it, or behind it.
   @override
-  bool hitTestSelf(Offset position) => true;
+  bool hitTestSelf(Offset position) =>
+      _w.kind != FlowShape.frame ||
+      position.dy < 30 ||
+      !(Offset.zero & size).deflate(9).contains(position);
 }
 
 /// A shape's icon, for the menus: the shape itself, small.
@@ -189,6 +198,10 @@ class _ShapeIconPainter extends CustomPainter {
       FlowShape.document => const Rect.fromLTWH(3, 4, 18, 17),
       FlowShape.data => const Rect.fromLTWH(4, 3, 16, 18),
       FlowShape.jump => const Rect.fromLTWH(3, 3, 18, 18),
+      FlowShape.ellipse => const Rect.fromLTWH(1.5, 5, 21, 14),
+      FlowShape.entity => const Rect.fromLTWH(3, 4, 18, 16),
+      FlowShape.words => const Rect.fromLTWH(4, 4, 16, 16),
+      FlowShape.frame => const Rect.fromLTWH(2.5, 3.5, 19, 17),
       FlowShape.step || FlowShape.sub => const Rect.fromLTWH(2.5, 5, 19, 14),
     };
     final pen = Paint()
@@ -196,6 +209,23 @@ class _ShapeIconPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeJoin = StrokeJoin.round;
+    if (kind == FlowShape.words) {
+      // A T.
+      canvas.drawPath(
+          Path()
+            ..addPolygon(const [
+              Offset(5, 8), Offset(5, 5), Offset(19, 5), Offset(19, 8), //
+            ], false)
+            ..moveTo(12, 5)
+            ..lineTo(12, 19)
+            ..moveTo(9, 19)
+            ..lineTo(15, 19),
+          pen);
+      return;
+    }
+    if (kind == FlowShape.frame) {
+      canvas.drawLine(const Offset(6, 8), const Offset(13, 8), pen);
+    }
     canvas.drawPath(flowOutline(kind, r), pen);
     final inner = flowInnerLines(kind, r);
     if (inner != null) canvas.drawPath(inner, pen);
@@ -285,6 +315,8 @@ class FlowArrowPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round;
       final line = a.path.line(a.heads);
       canvas.drawPath(a.dashed ? _dashes(line) : line, pen);
+      final prongs = a.path.headLines(a.heads);
+      if (prongs != null) canvas.drawPath(prongs, pen);
       if (a.heads != FlowHeads.none) {
         canvas.drawPath(a.path.headShapes(a.heads), Paint()..color = a.color);
       }
@@ -448,13 +480,15 @@ class _FlowLayerState extends State<FlowLayer> {
 }
 
 /// The words of a shape or an arrow where they can only be read.
-Widget flowWords(BuildContext context, Block b) =>
+Widget flowWords(BuildContext context, Block b,
+        [Uint8List? Function(String src)? picture]) =>
     Padding(
       padding: kCentredInset,
       child: MarkdownView(
           text: '${b.content['text'] ?? ''}',
           baseStyle: flowTextStyle(context, b),
-          centred: true),
+          imageResolver: picture,
+          centred: !flowTextFromTop(FlowShape.ofBlock(b))),
     );
 
 /// What a screen reader says for a shape: what it is, then what is in it.
@@ -485,4 +519,8 @@ String flowShapeName(L l, FlowShape s) => switch (s) {
       FlowShape.data => l.flowData,
       FlowShape.sub => l.flowSub,
       FlowShape.jump => l.flowJump,
+      FlowShape.ellipse => l.flowEllipse,
+      FlowShape.entity => l.flowEntity,
+      FlowShape.words => l.flowWords,
+      FlowShape.frame => l.flowFrame,
     };

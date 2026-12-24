@@ -9300,4 +9300,239 @@ class LPt extends L {
   @override
   String get serverMailErrOld =>
       'Atualize primeiro o servidor. Esta versão não consegue enviar e-mails.';
+
+  @override
+  String get insertDiagram => 'Diagrama';
+
+  @override
+  String get diagramSearch => 'Pesquisar diagramas';
+
+  @override
+  String get diagramNoMatch => 'Nenhum diagrama correspondente.';
+
+  @override
+  String get diagramGroupShapes => 'Formas e setas';
+
+  @override
+  String get diagramGroupComputing => 'Informática';
+
+  @override
+  String get diagramGroupScience => 'Ciências';
+
+  @override
+  String get diagramMindMap => 'Mapa mental';
+
+  @override
+  String get diagramMindMapWords => 'brainstorming, ideias, aranha, tema';
+
+  @override
+  String get diagramOrgChart => 'Organograma';
+
+  @override
+  String get diagramOrgChartWords => 'organização, hierarquia, equipe, árvore';
+
+  @override
+  String get diagramDecisionTree => 'Árvore de decisão';
+
+  @override
+  String get diagramDecisionTreeWords =>
+      'escolhas, opções, probabilidade, ramos';
+
+  @override
+  String get diagramConceptMap => 'Mapa conceitual';
+
+  @override
+  String get diagramConceptMapWords => 'ideias, relações, ligações';
+
+  @override
+  String get diagramFamilyTree => 'Árvore genealógica';
+
+  @override
+  String get diagramFamilyTreeWords =>
+      'genealogia, antepassados, família, pais';
+
+  @override
+  String get diagramCycle => 'Ciclo';
+
+  @override
+  String get diagramCycleWords => 'círculo, laço, anel, ciclo da água';
+
+  @override
+  String get diagramDatabase => 'Banco de dados';
+
+  @override
+  String get diagramDatabaseWords =>
+      'ER, ERD, entidade relacionamento, SQL, tabelas, esquema';
+
+  @override
+  String get diagramClasses => 'Classes';
+
+  @override
+  String get diagramClassesWords => 'UML, diagrama de classes, objeto, herança';
+
+  @override
+  String get diagramState => 'Estados';
+
+  @override
+  String get diagramStateWords =>
+      'máquina de estados, autômato, UML, transição';
+
+  @override
+  String get diagramNetwork => 'Rede';
+
+  @override
+  String get diagramNetworkWords => 'servidor, roteador, internet, topologia';
+
+  @override
+  String get diagramFoodWeb => 'Teia alimentar';
+
+  @override
+  String get diagramFoodWebWords =>
+      'cadeia alimentar, ecossistema, biologia, animais';
+
+  @override
+  String get diagramFlowchartWords =>
+      'passos, algoritmo, processo, fluxo, programa';
+
+  @override
+  String get flowEllipse => 'Oval';
+
+  @override
+  String get flowEntity => 'Lista com título';
+
+  @override
+  String get flowHeadsMany => 'Um para muitos';
+
+  @override
+  String get flowTidy => 'Organizar';
+
+  @override
+  String get flowStepThrough => 'Passo a passo';
+
+  @override
+  String get flowWalkAgain => 'Recomeçar';
+
+  @override
+  String get diagramGroupCharts => 'Gráficos';
+
+  @override
+  String get chartBar => 'Barras';
+
+  @override
+  String get chartBarWords => 'gráfico de barras, colunas, comparar';
+
+  @override
+  String get chartLine => 'Linhas';
+
+  @override
+  String get chartLineWords => 'gráfico de linhas, tendência, tempo';
+
+  @override
+  String get chartPie => 'Pizza';
+
+  @override
+  String get chartPieWords => 'gráfico de pizza, setores, porcentagem, partes';
+
+  @override
+  String get chartScatter => 'Dispersão';
+
+  @override
+  String get chartScatterWords => 'pontos, correlação, ajuste, xy';
+
+  @override
+  String get chartStacked => 'Empilhado';
+
+  @override
+  String get chartStackedWords => 'barras empilhadas, partes, total';
+
+  @override
+  String get chartArea => 'Área';
+
+  @override
+  String get chartAreaWords => 'gráfico de área, tempo';
+
+  @override
+  String get chartHistogram => 'Histograma';
+
+  @override
+  String get chartHistogramWords => 'frequência, distribuição, estatística';
+
+  @override
+  String get chartBox => 'Diagrama de caixa';
+
+  @override
+  String get chartBoxWords => 'mediana, quartis, valores atípicos, estatística';
+
+  @override
+  String get chartRadar => 'Radar';
+
+  @override
+  String get chartRadarWords => 'aranha, habilidades, comparar';
+
+  @override
+  String get chartHeatmap => 'Mapa de calor';
+
+  @override
+  String get chartHeatmapWords => 'grade, matriz, intensidade';
+
+  @override
+  String get chartTreemap => 'Mapa de árvore';
+
+  @override
+  String get chartTreemapWords => 'treemap, blocos, partes, orçamento';
+
+  @override
+  String get chartSankey => 'Fluxos';
+
+  @override
+  String get chartSankeyWords => 'sankey, energia, dinheiro, origem e destino';
+
+  @override
+  String get chartPyramid => 'Pirâmide';
+
+  @override
+  String get chartPyramidWords => 'triângulo, níveis, camadas, ecologia';
+
+  @override
+  String get chartFunnel => 'Funil';
+
+  @override
+  String get chartFunnelWords => 'etapas, conversão, vendas';
+
+  @override
+  String chartSeries(String n) {
+    return 'Série $n';
+  }
+
+  @override
+  String get chartKind => 'Tipo de gráfico';
+
+  @override
+  String get chartNumbers => 'Números';
+
+  @override
+  String get chartTitle => 'Título';
+
+  @override
+  String get chartGoToTable => 'Ir para a tabela';
+
+  @override
+  String get chartUnlink => 'Separar da tabela';
+
+  @override
+  String get chartNothing => 'Ainda sem números';
+
+  @override
+  String a11yChart(String kind, String data) {
+    return 'Gráfico, $kind: $data';
+  }
+
+  @override
+  String get flowWords => 'Texto';
+
+  @override
+  String get flowFrame => 'Moldura';
+
+  @override
+  String get diagramNotRead => 'Algo neste texto Mermaid não pode ser lido.';
 }

@@ -369,7 +369,8 @@ class _FlowHandlesState extends State<FlowHandles> {
   /// Which shape goes where the arrow was let go.
   Widget _picker(BuildContext context) {
     final d = _drop!;
-    const w = 8 * kFlowChoiceWidth + 8, h = kFlowChoiceHeight + 8;
+    final w = FlowShape.values.length * kFlowChoiceWidth + 8;
+    const h = kFlowChoiceHeight + 8;
     final at = c.pageToScreen(d.at);
     final vp = c.viewport;
     final below = at.dy + 14 + h < vp.height;

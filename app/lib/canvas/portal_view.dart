@@ -1,4 +1,6 @@
 import '../ui/touch_long_press.dart';
+import '../editor/chart_block_view.dart';
+import '../state/chart_ops.dart' show kChartSize;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -392,6 +394,14 @@ class PortalContent extends StatelessWidget {
         return IgnorePointer(
             child: SizedBox(
                 width: b.w, child: FlashcardBlockView(block: b, app: app)));
+      case BlockType.chart:
+        return SizedBox(
+            width: b.w,
+            height: b.h ?? kChartSize.height,
+            child: Semantics(
+                container: true,
+                label: chartLabel(L.of(context), b),
+                child: ChartBlockView(block: b)));
       case BlockType.graph:
         return GraphBlockView(block: b, app: app);
       case BlockType.substitute:
@@ -407,7 +417,7 @@ class PortalContent extends StatelessWidget {
                 container: true,
                 label: flowShapeLabel(L.of(context), b),
                 excludeSemantics: true,
-                child: FlowShapeView(block: b, child: flowWords(context, b))));
+                child: FlowShapeView(block: b, child: flowWords(context, b, app.blob))));
       case BlockType.embed:
         return _nested(context, b);
       default:

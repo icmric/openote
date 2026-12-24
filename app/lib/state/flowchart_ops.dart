@@ -3,34 +3,146 @@
 /// come through here.
 library;
 
-import 'dart:ui';
 
+import 'package:flutter/painting.dart';
+
+import '../model/diagram_kinds.dart';
+import '../model/diagram_plan.dart';
+import '../model/diagram_walk.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../store/repository.dart' show Repository;
 import 'app_state.dart';
+import 'diagram_blocks.dart';
 
 /// Between a shape and the next one made from it.
 const double kFlowGap = 56;
 
 extension FlowchartOps on AppState {
-  /// The first shape of a chart, with its top-left at [at], ready to type in.
-  Block insertFlowchart(Offset at) {
-    final b = _shape(FlowShape.start, at & FlowShape.start.size);
-    addBlock(b);
-    select(b.id, edit: true);
-    return b;
+  /// A new diagram with its top-left at [at], its first shape ready to type
+  /// in. One step of undo.
+  Block insertDiagram(DiagramKind kind, Offset at) => insertPlan(
+      DiagramPlan.starter(kind, yes: strings.flowYes, no: strings.flowNo), at);
+
+  /// Put [plan] on the page with its top-left at [at]. One step of undo.
+  Block insertPlan(DiagramPlan plan, Offset at) {
+    pushUndo();
+    final put = blocksOfPlan(plan, (all) => _wholeOnPage(all, at), said: _saidIn);
+    final added = [
+      for (final b in put)
+        addBlock(
+            b.type == BlockType.connector
+                ? framedArrow(b, flow.pathOf(b))
+                : b,
+            recordUndo: false,
+            exact: put.length > 1)
+    ];
+    final first = added.firstWhere((b) => b.type == BlockType.shape,
+        orElse: () => added.first);
+    if (plan.shapes.firstOrNull?.words.isEmpty ?? false) {
+      select(first.id, edit: !plan.placed);
+    } else if (plan.placed) {
+      selectMany({for (final b in added) b.id});
+    } else {
+      select(first.id);
+    }
+    return first;
+  }
+
+  /// [s]'s words, under its picture if that could be stored.
+  String _saidIn(PlanShape s) {
+    final p = s.picture;
+    if (p == null) return s.words;
+    final hash = tryAddBlob(p.bytes, Repository.sniffMime(p.bytes));
+    if (hash == null) return s.words;
+    final size = ' =${p.size.width.round()}x${p.size.height.round()}';
+    return ['![](sha256:$hash$size)', if (s.words.isNotEmpty) s.words]
+        .join('\n');
+  }
+
+  /// How far to move [boxes] so that the first starts at [at], or as near as
+  /// keeps them all on the page together.
+  Offset _wholeOnPage(List<Rect> boxes, Offset at) {
+    final box = boxes.reduce((a, b) => a.expandToInclude(b));
+    final whole = Block(
+        type: BlockType.shape,
+        x: at.dx,
+        y: at.dy,
+        w: box.width,
+        h: box.height);
+    clampBlockToPage(whole);
+    return Offset(whole.x, whole.y) - box.topLeft;
+  }
+
+  List<Block> wholeDiagram(Iterable<Block> from) => wholeDiagramIn(blocks, from);
+
+  /// Whether [chosen] are part of something there is a way to line up.
+  bool canTidy(List<Block> chosen) =>
+      chosen.isNotEmpty &&
+      wholeDiagram(chosen)
+              .where((b) => b.type == BlockType.shape)
+              .take(2)
+              .length >
+          1;
+
+  /// Go through the diagram [chosen] is in from its start, or from [from].
+  /// Nothing happens where there is no arrow to follow.
+  void walkDiagram(List<Block> chosen, {Block? from}) {
+    final pageId = this.pageId;
+    final start = walkStart(wholeDiagram(chosen));
+    if (start == null || pageId == null) return;
+    select(null);
+    diagramWalk.value = DiagramWalk.from(pageId, (from ?? start).id);
+  }
+
+  bool canWalk(List<Block> chosen) =>
+      chosen.isNotEmpty && walkStart(wholeDiagram(chosen)) != null;
+
+  /// Line up the whole of the diagram [chosen] is in, about where it is now.
+  /// A pinned shape stays where it is and the rest go round it.
+  void tidyDiagram(Iterable<Block> chosen) {
+    final all = wholeDiagram(chosen);
+    if (!canTidyBlocks(all)) return;
+    pushUndo();
+    for (final b in tidyBlocks(blocks, all,
+        rectOf: blockRect,
+        place: _wholeOnPage,
+        move: moveBy,
+        settle: clampBlockToPage)) {
+      if (b.type == BlockType.connector) framedArrow(b, flow.pathOf(b));
+      updateBlock(b);
+    }
   }
 
   /// The next shape out of [side] of [from], joined to it, ready to type in.
   Block? addFlowShape(Block from, FlowSide side,
-      {FlowShape kind = FlowShape.step, Offset? centre}) {
+      {FlowShape? kind, Offset? centre}) {
     if (from.type != BlockType.shape) return null;
     pushUndo();
+    // In a mind map or a database the next one is one more of the same: like
+    // the last thing out of this one, or else like this one. In a flowchart
+    // it is a step.
+    final layout = from.content['layout'];
+    Block? like;
+    if (kind == null && layout != null) {
+      final last = blocks
+          .where((c) =>
+              c.type == BlockType.connector && flowFrom(c).id == from.id)
+          .lastOrNull;
+      like = blocks
+              .where((b) => last != null && b.id == flowTo(last).id)
+              .firstOrNull ??
+          (FlowShape.ofBlock(from) == FlowShape.decision ? null : from);
+    }
+    kind ??= like == null ? FlowShape.step : FlowShape.ofBlock(like);
     final at = centre == null
         ? _roomFor(kind, blockRect(from), side)
         : _onPage(kind, Rect.fromCenter(
             center: centre, width: kind.size.width, height: kind.size.height));
-    final next = _shape(kind, at);
+    final next = flowShapeBlock(kind, at);
+    // Part of the same diagram, so lined up as it is.
+    if (layout != null) next.content['layout'] = layout;
+    if (like?.content['color'] case final c?) next.content['color'] = c;
     addBlock(next, recordUndo: false, exact: true);
     _join(from, side, next);
     select(next.id, edit: true);
@@ -59,23 +171,28 @@ extension FlowchartOps on AppState {
     return c;
   }
 
-  Block _shape(FlowShape kind, Rect r) => Block(
-      type: BlockType.shape,
-      x: r.left,
-      y: r.top,
-      w: r.width,
-      h: r.height,
-      content: {'shape': kind.wire, 'text': '', 'color': kind.color});
-
   Block _join(Block from, FlowSide side, Block to) {
+    final like = _arrowLike(from.id)?.content;
+    return addBlock(
+        _arrow(from, side, to, {
+          'text': _answerOf(from),
+          if (like?['route'] case final r?) 'route': r,
+          if (like?['heads'] case final h?) 'heads': h,
+        }),
+        recordUndo: false,
+        exact: true);
+  }
+
+  Block _arrow(
+      Block from, FlowSide? side, Block to, Map<String, dynamic> content,
+      {FlowSide? into}) {
     final c = Block(type: BlockType.connector, x: 0, y: 0, content: {
       'from': FlowEnd(id: from.id, side: side, at: Offset.zero).toJson(),
-      'to': FlowEnd(id: to.id, at: Offset.zero).toJson(),
-      'text': _answerOf(from),
-      if (_routeHere(from.id) case final r?) 'route': r,
+      'to': FlowEnd(id: to.id, side: into, at: Offset.zero).toJson(),
+      'text': '',
+      ...content,
     });
-    framedArrow(c, flow.pathOf(c));
-    return addBlock(c, recordUndo: false, exact: true);
+    return framedArrow(c, flow.pathOf(c));
   }
 
   /// What the next arrow out of a decision says: Yes, then No. Nothing once
@@ -95,19 +212,17 @@ extension FlowchartOps on AppState {
     return said.single == no.toLowerCase() ? yes : '';
   }
 
-  /// How the newest arrow runs, one on [shapeId] if there is one: somebody who
-  /// made that one curved is drawing a curved chart, and should say so once.
-  /// Null for the ordinary way.
-  Object? _routeHere(String shapeId) {
+  /// The newest arrow, one on [shapeId] if there is one: somebody who made that
+  /// one curved is drawing a curved chart, and should say so once.
+  Block? _arrowLike(String shapeId) {
     final arrows = blocks.where((b) => b.type == BlockType.connector);
-    final like = arrows.where((c) => flowTouches(c, shapeId)).lastOrNull ??
+    return arrows.where((c) => flowTouches(c, shapeId)).lastOrNull ??
         arrows.lastOrNull;
-    return like?.content['route'];
   }
 
   /// [r] kept on the page, by the rule every box is kept there by.
   Rect _onPage(FlowShape kind, Rect r) {
-    final b = _shape(kind, r);
+    final b = flowShapeBlock(kind, r);
     clampBlockToPage(b);
     return Rect.fromLTWH(b.x, b.y, b.w, b.h!);
   }
@@ -123,7 +238,10 @@ extension FlowchartOps on AppState {
         out.dx.abs() * (size.height + 40));
     final taken = [
       for (final b in blocks)
-        if (b.type != BlockType.connector && b.type != BlockType.ink && !b.locked)
+        if (b.type != BlockType.connector &&
+            b.type != BlockType.ink &&
+            !b.locked &&
+            !isFrame(b))
           blockRect(b)
     ];
     Rect? first;
@@ -139,6 +257,7 @@ extension FlowchartOps on AppState {
     }
     return first!;
   }
+
 
   /// The chosen shapes and arrows, or nothing when anything else is chosen
   /// with them.

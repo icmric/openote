@@ -20,6 +20,9 @@
 // skeleton placeholder bars, which they never were. Math symbols (∧ ∨) still
 // box because they come from the *OS* fallback chain (`onoteFontFallback`),
 // which no test environment has. That one is a known artifact, not an app bug.
+import 'package:openote/state/chart_ops.dart';
+import 'package:openote/model/inline_atom.dart';
+import 'package:openote/model/chart.dart';
 import 'dart:async' show unawaited;
 import 'dart:convert' show jsonEncode;
 import 'dart:io';
@@ -62,7 +65,12 @@ import 'package:openote/sync/mirrors.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
+import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/model/diagram_walk.dart';
+import 'package:openote/diagram/diagram_file.dart';
 import 'package:openote/model/flowchart.dart';
+import 'package:openote/state/flowchart_ops.dart';
+import 'package:openote/ui/diagram_picker.dart';
 import 'package:openote/ui/flow_choices.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
@@ -549,6 +557,146 @@ void main() {
                 .firstWhere((x) => x.type == BlockType.text)
                 .id)));
   }
+  // **What each diagram starts as**, three to a page, with words in.
+  for (final b in Brightness.values) {
+    for (final (i, some) in const [
+      [DiagramKind.mindMap, DiagramKind.orgChart, DiagramKind.decisionTree],
+      [DiagramKind.conceptMap, DiagramKind.familyTree, DiagramKind.cycle],
+      [DiagramKind.database, DiagramKind.classes, DiagramKind.state],
+      [DiagramKind.network, DiagramKind.foodWeb, DiagramKind.flowchart],
+    ].indexed) {
+      testWidgets('diagrams $i ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = [];
+        for (final (j, k) in some.indexed) {
+          app.insertDiagram(k, Offset(j.isOdd ? 600 : 30, j < 2 ? 40 : 400));
+        }
+        const words = ['Water', 'Rain', 'Rivers', 'Sea', 'Clouds', 'Ice'];
+        for (final (n, s) in [
+          for (final x in app.blocks)
+            if (x.type == BlockType.shape) x
+        ].indexed) {
+          s.content['text'] = FlowShape.ofBlock(s) == FlowShape.entity
+              ? 'Student\nid\nname\nyear'
+              : words[n % words.length];
+        }
+        app.select(null);
+        await shot(t, app, b, 'diagrams_${i}_${b.name}');
+      });
+    }
+  }
+
+  // **Every kind of chart**, as it arrives, and one following a table with its
+  // buttons, and one with its numbers open.
+  for (final b in Brightness.values) {
+    for (final (i, some) in [
+      ChartKind.values.sublist(0, 6),
+      ChartKind.values.sublist(6, 12),
+      ChartKind.values.sublist(12),
+    ].indexed) {
+      testWidgets('charts $i ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = [];
+        for (final (j, k) in some.indexed) {
+          app.insertChart(
+              k,
+              chartStarter(k, (n) => String.fromCharCode(64 + n),
+                  (n) => 'Series $n'),
+              Offset(20 + (j % 3) * 340, 20 + (j ~/ 3) * 280))
+            ..w = 320
+            ..h = 250;
+        }
+        app.select(null);
+        await shot(t, app, b, 'charts_${i}_${b.name}');
+      });
+    }
+    for (final what in ['following', 'numbers']) {
+      testWidgets('chart $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        const cells = [
+          ['', 'Score'],
+          ['Maths', '95'],
+          ['Physics', '74'],
+          ['English', '65'],
+          ['Art', '88'],
+        ];
+        final atom = InlineAtom(
+            id: 't1', type: 'table', content: {'cells': cells});
+        app.blocks = [
+          Block(id: 'box', type: BlockType.text, x: 40, y: 60, w: 260, content: {
+            'text': 'Results\n\n${atom.reference('table')}\n',
+            'autoWidth': false,
+            'atoms': {'t1': atom.toJson()},
+          })
+        ];
+        final c = app.insertChart(ChartKind.bar, cells, const Offset(380, 60),
+            from: what == 'following' ? (block: 'box', atom: 't1') : null);
+        if (what == 'numbers') app.select(c.id, edit: true);
+        await shot(t, app, b, 'chart_${what}_${b.name}');
+      });
+    }
+  }
+
+  // **One from another app**: frames, words on their own, and what it can be
+  // saved as.
+  for (final b in Brightness.values) {
+    testWidgets('diagram from a file ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.blocks = [];
+      app.insertRead(
+          readDiagramText('flowchart LR\n'
+              ' user([Student]) --> web\n'
+              ' subgraph School\n web[Website] --> ok{Signed in?}\n'
+              ' ok -->|Yes| marks[(Marks)]\n ok -->|No| in[Sign in]\n end\n'
+              ' marks -.-> note@{shape: text, label: "Backed up each night"}')!,
+          const Offset(20, 40));
+      app.select(app.blocks.firstWhere((x) => x.content['text'] == 'Website').id);
+      await shot(t, app, b, 'diagram_file_${b.name}');
+      final l = lookupL(const Locale('en'));
+      await t.tapAt(t.getCenter(find.text('Website').first),
+          buttons: kSecondaryButton);
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_file_menu_${b.name}.png'));
+      await t.tap(find.text(l.expSave));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_file_save_${b.name}.png'));
+    });
+  }
+
+  // **Stepping through one**: a single way on, and a choice.
+  for (final b in Brightness.values) {
+    for (final what in ['next', 'choice']) {
+      testWidgets('diagram walk $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = _morning();
+        await shot(t, app, b, 'diagram_walk_${what}_${b.name}');
+        app.walkDiagram([
+          app.blocks.firstWhere((x) => x.type == BlockType.shape)
+        ]);
+        while (what == 'choice' &&
+            waysOn(app.blocks, app.diagramWalk.value!.at).length == 1) {
+          app.diagramWalk.value = app.diagramWalk.value!
+              .along(waysOn(app.blocks, app.diagramWalk.value!.at).single);
+        }
+        await t.pumpAndSettle();
+        await expectLater(find.byType(AppShell),
+            matchesGoldenFile('goldens/diagram_walk_${what}_${b.name}.png'));
+      });
+    }
+  }
+
   // **A flowchart** (style guide §7n): the design board's own chart, with one
   // shape chosen, then with an arrow chosen and its list open.
   for (final b in Brightness.values) {
@@ -1869,6 +2017,22 @@ void main() {
       await t.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
     },
+    // The Diagram window: Recent, then every kind by its picture.
+    'diagram': (t, app, c) async {
+      unawaited(showDiagramPicker(c, recent: const ['flowchart', 'database']));
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
+    'diagram-search': (t, app, c) async {
+      unawaited(showDiagramPicker(c));
+      await t.pumpAndSettle();
+      await t.enterText(
+          find.descendant(
+              of: find.byType(DiagramPicker), matching: find.byType(TextField)),
+          'tree');
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
     // The same picker while searching: one list, the top row tinted.
     'code-language-search': (t, app, c) async {
       unawaited(showCodeLanguagePicker(c, current: 'text'));
@@ -1900,6 +2064,7 @@ void main() {
   for (final d in dialogs.entries.where((d) =>
       d.key.startsWith('server') ||
       d.key.startsWith('add-device') ||
+      d.key.startsWith('diagram') ||
       d.key == 'share')) {
     testWidgets('dialog ${d.key} phone', (t) async {
       if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');

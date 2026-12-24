@@ -199,6 +199,41 @@ const List<BlockSchema> blockSchemas = [
     },
   ),
   BlockSchema(
+    type: 'chart',
+    summary: 'Numbers drawn as a chart. It keeps its own copy of the numbers.',
+    keys: [
+      ContentKey('kind', 'string',
+          'bar, line, pie, scatter, stacked, area, histogram, box, radar, '
+              'heatmap, treemap, sankey, pyramid or funnel. sankey reads its '
+              'rows as from, to, how much.',
+          required: true),
+      ContentKey('cells', 'list',
+          'Rows of cell strings, as a table has: names across the top and '
+              'down the left, numbers in the rest. A blank cell is a gap.',
+          required: true),
+      ContentKey('title', 'string', 'Words over the chart.'),
+      ContentKey('table', 'string',
+          'The id of a box on this page whose table the chart follows. While '
+              'it is there, cells is kept the same as it.'),
+      ContentKey('atom', 'string',
+          'Which table, when that box is a text box.'),
+      ContentKey('colWidths', 'list', 'Widths of the numbers\' columns.'),
+    ],
+    mistakes: {
+      'type': 'kind', 'chart': 'kind', 'rows': 'cells', 'data': 'cells', //
+      'values': 'cells', 'name': 'title',
+    },
+    example: {
+      'kind': 'bar',
+      'cells': [
+        ['', 'Score'],
+        ['Maths', '82'],
+        ['Physics', '74'],
+      ],
+      'title': 'Term 2',
+    },
+  ),
+  BlockSchema(
     type: 'graph',
     summary: 'A plotted curve.',
     keys: [
@@ -231,7 +266,7 @@ const List<BlockSchema> blockSchemas = [
   ),
   BlockSchema(
     type: 'shape',
-    summary: 'One shape of a flowchart. Join shapes with connector blocks, '
+    summary: 'One shape of a diagram. Join shapes with connector blocks, '
         'which may name shapes sent in the same call by any id you give them. '
         'Leave w, h, x and y out for sensible ones.',
     keys: [
@@ -240,20 +275,29 @@ const List<BlockSchema> blockSchemas = [
           'string',
           'start (or end), step, decision, io (input or output), document, '
               'data (stored data), sub (another flowchart) or jump (carries on '
-              'at the same letter elsewhere). Default step.'),
+              'at the same letter elsewhere), ellipse, entity (a table or '
+              'class: its first line is the name, the rest are listed under '
+              'it), words (no outline) or frame (goes round other shapes, '
+              'its words are its name). Default step.'),
       ContentKey('text', 'string', 'The words in it: Markdown, kept short.'),
       ContentKey(
           'color',
           'string',
           'coral, brass, lime, fern, sky, ink, orchid, rose or RRGGBB. Leave '
               'out for the usual colour of its shape, or give "" for none.'),
+      ContentKey(
+          'layout',
+          'string',
+          'How Tidy lines up the diagram it is in: down, up, right, left, mind (a '
+              'middle with branches both sides) or ring. Leave out for '
+              'whichever way its arrows already go.'),
     ],
     mistakes: {'kind': 'shape', 'label': 'text', 'colour': 'color'},
     example: {'shape': 'decision', 'text': 'Done?', 'color': 'brass'},
   ),
   BlockSchema(
     type: 'connector',
-    summary: 'An arrow between two shapes of a flowchart. Its path is worked '
+    summary: 'An arrow between two shapes of a diagram. Its path is worked '
         'out from the shapes and never stored.',
     keys: [
       ContentKey(
@@ -266,7 +310,8 @@ const List<BlockSchema> blockSchemas = [
           required: true),
       ContentKey('text', 'string', 'Words on the line, such as Yes or No.'),
       ContentKey('route', 'string', 'elbow (default), straight or curve.'),
-      ContentKey('heads', 'string', 'end (default), both or none.'),
+      ContentKey('heads', 'string', 'end (default), both, none, or many (one '
+          'to many, in a database).'),
       ContentKey('dash', 'bool', 'A dashed line.'),
       ContentKey('color', 'string', 'As for a shape, but none if left out.'),
     ],

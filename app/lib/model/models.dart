@@ -360,6 +360,8 @@ enum BlockType {
   // Same `rawType` safety.
   shape,
   connector,
+  // Numbers drawn as a chart (model/chart.dart). Same `rawType` safety.
+  chart,
   unknown
 }
 

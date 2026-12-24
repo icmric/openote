@@ -190,7 +190,8 @@ one without losing work.
 | `board` | `{columns: [{title, cards: [string]}]}` | Columns of draggable cards |
 | `graph` | `{latex, view: {x0, x1, y0, y1}, fitY}` | A curve plotted from an equation. §4.2 |
 | `substitute` | `{latex, values: {name: string}, value?}` | An equation with values plugged in. §4.2 |
-| `shape` | `{shape, text, color?}` | One shape of a flowchart. §4.3 |
+| `chart` | `{kind, cells, title?, table?, atom?, colWidths?}` | Numbers drawn as a chart. §4.4 |
+| `shape` | `{shape, text, color?, layout?}` | One shape of a diagram. §4.3 |
 | `connector` | `{from, to, text, route?, heads?, dash?, color?}` | An arrow between shapes. §4.3 |
 | `embed` | `{ref, snapshotBlob?, snapshotAt?, scale}` | A live window onto another page. §7 |
 | `frame` | `{label, background, collapsed}` | **Reserved.** §6 |
@@ -226,23 +227,30 @@ written.
 Neither solves anything: nothing is rearranged and nothing is solved for an
 unknown.
 
-### 4.3 Flowcharts
+### 4.3 Diagrams of shapes and arrows
 
-Each shape and each arrow is a block of its own. There is no flowchart block:
-the last write to a block wins, so one block for a whole chart would
+Each shape and each arrow is a block of its own. There is no diagram block:
+the last write to a block wins, so one block for a whole diagram would
 lose somebody's work whenever two people edited it at once.
 
-**`shape`** is `start`, `step`, `decision`, `io`, `document`, `data`, `sub` or
-`jump`. A reader that meets another draws it as `step` and keeps the value.
+**`shape`** is `start`, `step`, `decision`, `io`, `document`, `data`, `sub`,
+`jump`, `ellipse`, `entity` (the first line of its text is a name and the rest
+are listed under it), `words` (no outline) or `frame` (stands behind other
+shapes, with its text as its name). A reader that meets another draws it as `step` and keeps the value.
 `text` is Markdown, as in a text block. `color` is a section colour's name or
 `RRGGBB`; without it, or empty, the shape has no colour. A new shape is written
-with its kind's own colour, so a reader never works one out.
+with its kind's own colour, so a reader never works one out. `layout` is how
+the diagram it is in is lined up when asked: `down`, `up`, `right`, `left`,
+`mind` or `ring`. It moves nothing by itself. A picture at the start of a
+shape's text is drawn above its words. Being in a frame is worked out from
+where the shapes are and is not stored.
 
 **`connector`**'s `from` and `to` are each
 `{id?, side?, x, y}`: the shape's block id, the side of it the arrow uses
 (`top`, `right`, `bottom`, `left`; without one the reader chooses), and where
 that end was when the arrow was last written. `route` is `elbow` (the default),
-`straight` or `curve`; `heads` is `end` (the default), `both` or `none`.
+`straight` or `curve`; `heads` is `end` (the default), `both`,
+`none` or `many` (one to many: three prongs at the far end).
 
 - **The path is derived and never stored.** A reader works it out from the
   shapes as they are now. The block's own `x`, `y`, `w` and `h` are where the
@@ -253,6 +261,21 @@ that end was when the arrow was last written. `route` is `elbow` (the default),
 - Copying blocks gives them new ids, so an arrow copied with its shapes must
   be pointed at the copies, and one copied without them loses its `id`s and
   keeps its places.
+
+### 4.4 Charts
+
+A `chart` is one block. `kind` is `bar`, `line`, `pie`, `scatter`, `stacked`,
+`area`, `histogram`, `box`, `radar`, `heatmap`, `treemap`, `sankey`, `pyramid`
+or `funnel`. A reader that meets another draws it as `bar` and keeps the value.
+
+- **`cells` is always the chart's own copy of its numbers**, as rows of strings
+  in the shape of a table's (§5.2). `table` names the block whose table it
+  follows, and `atom` which table when that block is text. While that table is
+  on the page a writer keeps `cells` the same as it. When it is not, the chart
+  is drawn from `cells` and nothing is lost.
+- A cell that is blank, or is not a number, is a gap and MUST NOT be read as
+  zero.
+- The picture is worked out from `cells` and never stored.
 
 ## 5. Text model
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../ui/diagram_from.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ class TableBinding {
     this.onNeedWidth,
     this.undo,
     this.redo,
+    this.diagram,
   });
 
   /// The table as it stands. Called on every build and on every external
@@ -47,6 +49,9 @@ class TableBinding {
   /// Null on a read-only surface, where there is nothing to take back.
   final VoidCallback? undo;
   final VoidCallback? redo;
+
+  /// Draw the table as a chart. Null where there is no page to put one on.
+  final void Function(BuildContext context, List<List<String>> cells)? diagram;
 }
 
 /// **How wide a column gets before somebody says otherwise.**
@@ -1109,6 +1114,8 @@ class _InlineTableState extends State<InlineTable> {
         if (linkSiteAt(_ctls[r][c].text, _ctls[r][c].selection) case final site
             when site.ok && site.isEdit)
           item(l.linkTitleEdit, true, () => _onLink(r, c)),
+        if (widget.binding.diagram case final draw? when tableFits(_data.cells))
+          item(l.insertDiagram, true, () => draw(this.context, _data.cells)),
         ...field.contextMenuButtonItems,
       ],
     );

@@ -1,5 +1,6 @@
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -69,6 +70,9 @@ class _CommandBarState extends State<CommandBar>
   /// keyboard and takes the keyboard out of the `MediaQuery` it passes down, so
   /// from in here the keyboard is invisible to `MediaQuery`.
   bool _keyboardUp = false;
+
+  /// The kind of list the lists button makes: the one used last.
+  ListKind _list = ListKind.bullet;
 
   @override
   void initState() {
@@ -253,6 +257,7 @@ class _CommandBarState extends State<CommandBar>
         // help here — see `memo.dart`.
         app,
         _tab,
+        _list,
         app.tool,
         // The version, not the object: a new `UpdateInfo` for the same release
         // must not count as a change.
@@ -1129,7 +1134,10 @@ class _CommandBarState extends State<CommandBar>
                 crossAxisSpacing: 8,
                 mainAxisExtent: 72),
             children: [
-              for (final item in kInsertRibbon)
+              for (final item in [
+                ...kInsertRibbon,
+                ...kInsertItems.where((i) => !i.onRibbon),
+              ])
                 _SheetTile(
                   width: null,
                   icon: item.icon,
@@ -1185,6 +1193,45 @@ class _CommandBarState extends State<CommandBar>
   /// earlier version collapsed to three group heads with nothing focused, and
   /// clicking into a box then shoved everything across the toolbar at the
   /// moment the student started using it (§7a.2).
+  static List<(IconData, String, String, MdInline)> _lines(L l) => [
+        (
+          Icons.format_underlined,
+          l.barUnderline(keysIn(l, 'Ctrl+U')),
+          '++',
+          MdInline.underline
+        ),
+        (Icons.strikethrough_s, l.barStrikethrough, '~~', MdInline.strike),
+        (Icons.subscript, l.barSubscript, '~', MdInline.subscript),
+        (Icons.superscript, l.barSuperscript, '^', MdInline.superscript),
+      ];
+
+  /// Several of a kind on one button: its main half does [first], the arrow
+  /// lists them all.
+  ToolbarControl _splitMenu({
+    required List<(IconData, String, bool, VoidCallback)> choices,
+    required int first,
+    required String? tooltip,
+    required bool enabled,
+    int? foldRank,
+  }) =>
+      ToolbarControl(
+        width: _Split.widthNamed + 2,
+        slimWidth: _Split.width + 2,
+        icon: choices[first].$1,
+        label: choices[first].$2,
+        foldRank: foldRank,
+        inline: _MenuSplit(
+            choices: choices,
+            first: first,
+            tooltip: tooltip ?? choices[first].$2,
+            enabled: enabled),
+        submenu: [
+          for (final (icon, name, _, act) in choices)
+            ToolbarSubmenuItem(
+                icon: icon, label: name, onPressed: enabled ? act : null),
+        ],
+      );
+
   List<ToolbarControl> _homeControls(BuildContext context) {
     final l = L.of(context);
     final canFormat = app.canFormatText;
@@ -1281,11 +1328,18 @@ class _CommandBarState extends State<CommandBar>
       mark(Icons.format_bold, l.barBold(keysIn(l, 'Ctrl+B')), '**', MdInline.bold, foldRank: -3),
       mark(Icons.format_italic, l.barItalic(keysIn(l, 'Ctrl+I')), '*', MdInline.italic,
           foldRank: -2),
-      mark(Icons.format_underlined, l.barUnderline(keysIn(l, 'Ctrl+U')), '++', MdInline.underline,
-          foldRank: -1),
-      mark(Icons.strikethrough_s, l.barStrikethrough, '~~', MdInline.strike),
-      mark(Icons.subscript, l.barSubscript, '~', MdInline.subscript),
-      mark(Icons.superscript, l.barSuperscript, '^', MdInline.superscript),
+      _splitMenu(
+        choices: [
+          for (final (icon, name, marker, kind) in _lines(l))
+            (icon, name, active.contains(kind), () => app.wrapSelection(marker))
+        ],
+        // Whichever of them is on here, so the button can take it off.
+        first: math.max(
+            0, _lines(l).indexWhere((m) => active.contains(m.$4))),
+        tooltip: canFormat ? null : why,
+        enabled: canFormat,
+        foldRank: -1,
+      ),
       _divider,
       // Split buttons (§7a.2): the main half applies the current colour, the
       // arrow opens the picker.
@@ -1323,14 +1377,36 @@ class _CommandBarState extends State<CommandBar>
       line(Icons.cleaning_services_outlined, l.barClearFormatting,
           app.clearFormatting),
       _divider,
-      line(Icons.format_list_bulleted, l.barBulletList,
-          () => app.toggleList(ListKind.bullet)),
-      line(Icons.format_list_numbered, l.barNumberedList,
-          () => app.toggleList(ListKind.numbered)),
-      line(Icons.check_box_outlined, l.barCheckbox,
-          () => app.toggleList(ListKind.checkbox)),
+      _splitMenu(
+        choices: [
+          for (final (icon, name, kind) in [
+            (Icons.format_list_bulleted, l.barBulletList, ListKind.bullet),
+            (Icons.format_list_numbered, l.barNumberedList, ListKind.numbered),
+            (Icons.check_box_outlined, l.barCheckbox, ListKind.checkbox),
+          ])
+            (
+              icon,
+              name,
+              false,
+              () {
+                setState(() => _list = kind);
+                app.toggleList(kind);
+              }
+            )
+        ],
+        // The one used last: a person making checklists makes several.
+        first: _list.index,
+        tooltip: canFormat ? null : why,
+        enabled: canFormat,
+      ),
       line(Icons.horizontal_rule, l.barLine, app.insertLineBelow),
       _divider,
+      // Always on: with no words open it makes a link to a page.
+      glyphControl(
+          Icons.link,
+          canFormat ? keysIn(l, 'Ctrl+K') : l.insertLinkToPage,
+          () => insertPageLink(context, app, Offset.zero),
+          label: l.insertPageLink),
       // Tags (TEXT-5). OneNote users organise around these, so they get a
       // place of their own on Home rather than a submenu. No name under the
       // icon (owner, 1 Dec 2026): nothing else on Home has one, so it stood
@@ -2396,6 +2472,91 @@ class _ColourSplit extends StatelessWidget {
   final void Function(BuildContext)? onPick;
   final bool lit;
 
+  static const double width = _Split.width;
+  static const double widthNamed = _Split.widthNamed;
+
+  @override
+  Widget build(BuildContext context) {
+    final named = RibbonNames.of(context);
+    return _Split(
+      tooltip: tooltip,
+      lit: lit,
+      onMain: onApply,
+      onArrow: onPick == null ? null : () => onPick!(context),
+      child: (fg) => Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: named ? 21 : 17, color: fg),
+            Container(
+                width: named ? 19 : 16,
+                height: 3,
+                margin: const EdgeInsets.only(top: 1),
+                decoration: BoxDecoration(
+                    color: onApply != null
+                        ? colour
+                        : context.surfaces.textDisabled,
+                    borderRadius: BorderRadius.circular(1))),
+          ]),
+    );
+  }
+}
+
+/// A split button whose arrow lists the rest of its kind (§7a.2).
+class _MenuSplit extends StatelessWidget {
+  const _MenuSplit(
+      {required this.choices,
+      required this.first,
+      required this.tooltip,
+      required this.enabled});
+
+  /// Icon, name, whether it is on at the caret, and what it does.
+  final List<(IconData, String, bool, VoidCallback)> choices;
+  final int first;
+  final String tooltip;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+        builder: (context, menu, _) => _Split(
+          tooltip: tooltip,
+          lit: enabled && choices[first].$3,
+          onMain: enabled ? choices[first].$4 : null,
+          onArrow: enabled
+              ? () => menu.isOpen ? menu.close() : menu.open()
+              : null,
+          child: (fg) => Icon(choices[first].$1,
+              size: commandIconGlyph(context), color: fg),
+        ),
+        menuChildren: [
+          for (final (icon, name, on, act) in choices)
+            MenuItemButton(
+              leadingIcon: Icon(icon, size: 16),
+              trailingIcon: on
+                  ? Icon(Icons.check,
+                      size: 16, color: Theme.of(context).colorScheme.primary)
+                  : null,
+              onPressed: act,
+              child: Text(name),
+            ),
+        ],
+      );
+}
+
+/// The two halves of a split button.
+class _Split extends StatelessWidget {
+  const _Split(
+      {required this.tooltip,
+      required this.child,
+      required this.onMain,
+      required this.onArrow,
+      this.lit = false});
+  final String tooltip;
+
+  /// Drawn in the colour it is given.
+  final Widget Function(Color) child;
+  final VoidCallback? onMain, onArrow;
+  final bool lit;
+
   static const double width = 42;
   static const double widthNamed = 50;
 
@@ -2404,8 +2565,7 @@ class _ColourSplit extends StatelessWidget {
     final s = context.surfaces;
     final named = RibbonNames.of(context);
     final side = commandIconSide(context);
-    final enabled = onApply != null;
-    final fg = !enabled
+    final fg = onMain == null
         ? s.textDisabled
         : lit
             ? Theme.of(context).colorScheme.primary
@@ -2421,30 +2581,18 @@ class _ColourSplit extends StatelessWidget {
             mouseCursor: WidgetStateMouseCursor.clickable,
             hoverColor: hover,
             borderRadius: const BorderRadius.horizontal(left: Radius.circular(6)),
-            onTap: onApply,
+            onTap: onMain,
             child: SizedBox(
-              width: named ? 34 : 28,
-              height: side,
-              child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: named ? 21 : 17, color: fg),
-                    Container(
-                        width: named ? 19 : 16,
-                        height: 3,
-                        margin: const EdgeInsets.only(top: 1),
-                        decoration: BoxDecoration(
-                            color: enabled ? colour : s.textDisabled,
-                            borderRadius: BorderRadius.circular(1))),
-                  ]),
-            ),
+                width: named ? 34 : 28,
+                height: side,
+                child: Center(child: child(fg))),
           ),
           InkWell(
             mouseCursor: WidgetStateMouseCursor.clickable,
             hoverColor: hover,
             borderRadius:
                 const BorderRadius.horizontal(right: Radius.circular(6)),
-            onTap: onPick == null ? null : () => onPick!(context),
+            onTap: onArrow,
             child: SizedBox(
               width: 14,
               height: side,

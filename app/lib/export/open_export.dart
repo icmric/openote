@@ -98,6 +98,19 @@ Map<String, dynamic> _jsonCanvas(List<Block> blocks, String assetPrefix) {
               b.content['back'] as String? ?? ''),
           'x': x, 'y': y, 'width': w, 'height': h,
         });
+      case BlockType.chart:
+        // Its numbers, which is what a reader can do something with.
+        nodes.add({
+          'id': b.id,
+          'type': 'text',
+          'text': [
+            if ('${b.content['title'] ?? ''}'.trim() case final t
+                when t.isNotEmpty)
+              '**$t**',
+            tableToMarkdown(b.content['cells']),
+          ].join('\n\n'),
+          'x': x, 'y': y, 'width': w, 'height': h,
+        });
       case BlockType.graph:
         // JSON Canvas has no curve, so a graph travels as the text of its
         // equation. Better a readable node than a hole in the file.

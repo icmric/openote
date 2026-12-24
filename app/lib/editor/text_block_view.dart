@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../model/block_metrics.dart'
     show kFlowFontPx, kFlowLineHeight, kTextBlockFontPx;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
+import '../model/flowchart.dart' show FlowShape, flowTextFromTop;
 import '../model/models.dart';
 import '../model/inline_atom.dart';
 import 'inline_table.dart';
@@ -450,7 +451,8 @@ class _TextBlockViewState extends State<TextBlockView> {
       // Suppressed entirely while pending (OneNote-style, no box shown
       // yet): a hint describing marks the student cannot even see a BOX
       // to type them into is worse than nothing at all.
-      centred: widget.block.type.isFlow,
+      centred: widget.block.type.isFlow &&
+          !flowTextFromTop(FlowShape.ofBlock(widget.block)),
       hintText: widget.block.type.isFlow ||
               widget.app.pendingEmptyBlockId == widget.block.id
           ? null

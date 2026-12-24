@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ui/diagram_from.dart';
 import '../model/inline_atom.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -80,6 +81,8 @@ class TableBlockView extends StatelessWidget {
           // its own left to take back.
           undo: app.undo,
           redo: app.redo,
+          diagram: (context, cells) => diagramFromTable(
+              context, app, (block: block.id, atom: null), cells),
         ),
         editable: app.editingBlockId == block.id,
         style: const TextStyle(fontSize: 13),
