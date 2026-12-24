@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
 
@@ -36,9 +37,9 @@ JoinState _joinState(String s) => switch (s) {
 /// two groups of four from the code alphabet (spec 15 §5.1). Anything else,
 /// or more than one of either, is left as typed: null.
 ({String address, String code})? splitInvite(String text) {
-  // A join link carries both: `https://<server address>/j/482916`.
+  // A join link carries both: `https://<server address>/j/4829167`.
   final onlyLink =
-      RegExp(r'^https?://[^\s/]+/j/(\d{3})(\d{3})/?$').firstMatch(text.trim());
+      RegExp(r'^https?://[^\s/]+/j/(\d{3})(\d{3,4})/?$').firstMatch(text.trim());
   if (onlyLink != null) {
     return (
       address: _originOf(text.trim()),
@@ -52,10 +53,10 @@ JoinState _joinState(String s) => switch (s) {
       urls.single.group(0)!.replaceFirst(RegExp(r'[.,;:!?)\]”"’»。，]+$'), '');
   final rest = text.replaceRange(urls.single.start, urls.single.end, ' ');
   final codes = RegExp(
-          r'(?<![A-Za-z0-9])(?:\d{3} \d{3}|[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4})(?![A-Za-z0-9])')
+          r'(?<![A-Za-z0-9])(?:\d{3} \d{3,4}|[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4})(?![A-Za-z0-9])')
       .allMatches(rest)
       .toList();
-  final inLink = RegExp(r'/j/(\d{3})(\d{3})/?$').firstMatch(address);
+  final inLink = RegExp(r'/j/(\d{3})(\d{3,4})/?$').firstMatch(address);
   if (inLink != null) address = _originOf(address);
   if (codes.length == 1)
     return (address: address, code: codes.single.group(0)!);
@@ -143,6 +144,7 @@ class ServerLookup {
 class ServerAccount {
   ServerAccount._(this.dir, Map<String, dynamic> j, {ServerClient? client})
       : origin = j['origin'] as String,
+        orgKey = j['orgKey'] as String?,
         org = j['org'] as String,
         orgName = j['orgName'] as String? ?? '',
         kind = j['kind'] as String? ?? 'school',
@@ -169,8 +171,16 @@ class ServerAccount {
 
   /// `<workspace>/servers/<org id>`.
   final Directory dir;
-  final String origin;
+
+  /// Where the server is now. It changes only through [changeAddress].
+  String origin;
   final String org;
+
+  /// The organisation's public signing key, as the server first showed it.
+  /// A server at a new address must prove it holds this key before this
+  /// device sends it anything (docs/server/05 §8.2a): the organisation's id
+  /// is public, so it alone shows nothing. Null until the first sign-in.
+  String? orgKey;
   String orgName;
   final String kind;
 
@@ -221,7 +231,7 @@ class ServerAccount {
 
   /// Something asked here is not answered yet.
   bool get waiting => state == JoinState.pending || moreRequest != null;
-  final ServerClient client;
+  ServerClient client;
 
   /// The last session answer: the person's notebooks and spaces.
   ServerSession? session;
@@ -235,6 +245,7 @@ class ServerAccount {
   Map<String, dynamic> toJson() => {
         'origin': origin,
         'org': org,
+        if (orgKey != null) 'orgKey': orgKey,
         'orgName': orgName,
         'kind': kind,
         'device': device,
@@ -296,18 +307,50 @@ class ServerAccount {
   /// **What does [code] join?** Asked of the server at [address] before
   /// joining. Throws [ServerProblem]: `bad_address`, `bad_code`,
   /// `code_closed` when the code cannot be used now, or the server's own.
+  ///
+  /// Never try one code at several servers: at the others it counts as a
+  /// wrong guess, and shows their owners a code that works somewhere else.
+  /// With [device], this device's id, the try is signed.
   static Future<ServerLookup> lookup({
     required String address,
     required String code,
+    String? device,
     ServerClient Function(String origin)? clientFor,
   }) async {
     final origin = serverOrigin(address);
     if (origin == null) throw ServerProblem('bad_address');
     final c = normaliseCode(code);
     if (c == null) throw ServerProblem('bad_code');
-    final answer = await (clientFor ?? ServerClient.new)(origin).lookup(c);
+    final client = (clientFor ?? ServerClient.new)(origin);
+    final as = device == null ? null : await _lookupIdentity(client, device);
+    Map<String, dynamic> answer;
+    try {
+      answer = await client.lookup(c, as: as);
+    } on ServerProblem catch (e) {
+      // The server knows this device by another key: the code still works.
+      if (as == null || e.code != 'bad_signature') rethrow;
+      answer = await client.lookup(c);
+    }
     if (answer['open'] != true) throw ServerProblem('code_closed');
     return ServerLookup.fromAnswer(origin, answer);
+  }
+
+  /// This device as [client]'s server will know it, or null when its key
+  /// cannot be made or kept: the code is then looked up unsigned.
+  static Future<ServerIdentity?> _lookupIdentity(
+      ServerClient client, String device) async {
+    try {
+      final org = (await client.discover())['org'];
+      if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
+        return null;
+      }
+      await _ensureKey(org);
+      return ServerIdentity(
+          device, DeviceKey.fromSeed(unb64url(SecretStore.read(keyName(org))!)));
+    } on ServerProblem catch (e) {
+      if (e.code == 'offline') rethrow;
+      return null;
+    }
   }
 
   /// One key per server, made the first time and kept in the credential
@@ -543,6 +586,15 @@ class ServerAccount {
     // The organisation must still be the one this device joined.
     final org = fresh.org['id'];
     if (org is String && org != this.org) throw ServerProblem('wrong_server');
+    // The key is remembered the first time and must be the same ever after.
+    final key = fresh.org['key'];
+    if (key is String) {
+      if (orgKey == null) {
+        orgKey = key;
+      } else if (orgKey != key) {
+        throw ServerProblem('wrong_server');
+      }
+    }
     session = fresh;
     person = fresh.person['id'] as String? ?? person;
     role = fresh.person['role'] as String? ?? role;
@@ -552,6 +604,48 @@ class ServerAccount {
     if (state != JoinState.approved) state = JoinState.approved;
     _save();
     return fresh;
+  }
+
+  /// **Carry on at a new address** (docs/server/05 §8.2a): the server was
+  /// moved or restored somewhere else. Nothing is sent and nothing changes
+  /// until the server there has shown it is this organisation's: the same
+  /// id, the same signing key as first remembered, a signature over this
+  /// very address and a fresh nonce (so an answer a fake server got from
+  /// the real one is for another address and fails), and then it must
+  /// know this device's own key. Throws [ServerProblem]: `bad_address`,
+  /// `no_server_key` (this device never saw the key, so it cannot tell),
+  /// `wrong_server`, or the server's own (`unknown_device` when it has
+  /// never heard of this device).
+  Future<void> changeAddress(String address,
+      {ServerClient Function(String origin)? clientFor,
+      String Function()? nonce}) async {
+    final o = serverOrigin(address);
+    if (o == null) throw ServerProblem('bad_address');
+    if (o == origin) return;
+    final known = orgKey;
+    if (known == null) throw ServerProblem('no_server_key');
+    final id = _identity;
+    if (id == null) throw ServerProblem('no_key');
+    final c = (clientFor ?? ServerClient.new)(o);
+    final about = await c.discover();
+    if (about['org'] != org ||
+        about['key'] != known ||
+        about['state'] != 'active') {
+      throw ServerProblem('wrong_server');
+    }
+    final n = nonce?.call() ?? b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
+    final sig = await c.prove(n);
+    final proved = DeviceKey.verify(unb64url(known),
+        utf8.encode('openote-org-v1\n$o\n$n'), unb64url(sig));
+    if (!proved) throw ServerProblem('wrong_server');
+    final fresh = await c.signIn(id);
+    if (fresh.org['id'] != org || fresh.org['key'] != known) {
+      throw ServerProblem('wrong_server');
+    }
+    origin = o;
+    client = c;
+    session = fresh;
+    _save();
   }
 
   /// A management call as this device (spec 15 §11, §12), signed in first.
@@ -704,9 +798,11 @@ class ServerSignInListener {
 
   int get port => _server.port;
 
-  static Future<ServerSignInListener> open(String origin) async =>
+  /// [port] is for a test that must know it beforehand; a sign-in leaves it 0.
+  static Future<ServerSignInListener> open(String origin,
+          {int port = 0}) async =>
       ServerSignInListener._(
-          await HttpServer.bind(InternetAddress.loopbackIPv4, 0), origin);
+          await HttpServer.bind(InternetAddress.loopbackIPv4, port), origin);
 
   void _handle(HttpRequest r) {
     final s = r.uri.path == '/signin' ? r.uri.queryParameters['secret'] : null;

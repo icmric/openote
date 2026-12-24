@@ -19,6 +19,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText, showJoinServerDialog;
 import 'onote_dialog.dart';
+import 'change_address_dialog.dart';
 import 'server_window.dart' show showServerWindow;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'sync_dot.dart';
@@ -129,58 +130,83 @@ class _ServersDialogState extends State<ServersDialog> {
         border: Border.all(color: s.border),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Row(children: [
-        Icon(Icons.dns_outlined, size: OnoteIcon.md, color: s.textSecondary),
-        const SizedBox(width: 10),
-        Expanded(
+      child: LayoutBuilder(builder: (context, box) {
+        // On a phone the three buttons do not fit beside the words: they go
+        // on a row of their own beneath.
+        final narrow = box.maxWidth < 440;
+        final buttons = <Widget>[
+          if (joined)
+            Tooltip(
+              message: l.serverOpenTip,
+              child: OutlinedButton(
+                  onPressed: () => showServerWindow(context, widget.app, a),
+                  child: Text(l.commonOpen)),
+            ),
+          if (joined)
+            OutlinedButton(
+                onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => AddDeviceDialog(
+                        origin: a.origin, ask: a.addDeviceCode)),
+                child: Text(l.serversAddDevice)),
+          TextButton(
+              onPressed: () async {
+                if (await forgetServer(context, widget.app, a) && mounted) {
+                  setState(() {});
+                }
+              },
+              child: Text(l.serversForget)),
+        ];
+        final words = Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(a.orgName.isEmpty ? shownAddress(a.origin) : a.orgName,
                 overflow: TextOverflow.ellipsis,
                 style:
                     const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            Text(line,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: s.textSecondary)),
+            Text(line, style: TextStyle(fontSize: 11, color: s.textSecondary)),
             const SizedBox(height: 4),
             Row(children: [
               SyncStateDot(state: dot),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(status,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11, color: s.textSecondary)),
               ),
             ]),
+            if (joined)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                    onPressed: () async {
+                      if (await showChangeAddressDialog(
+                              context, widget.app, a) &&
+                          mounted) {
+                        setState(() {});
+                      }
+                    },
+                    child: Text(l.serversChangeAddress)),
+              ),
           ]),
-        ),
-        if (joined) ...[
-          const SizedBox(width: 8),
-          Tooltip(
-            message: l.serverOpenTip,
-            child: OutlinedButton(
-                onPressed: () => showServerWindow(context, widget.app, a),
-                child: Text(l.commonOpen)),
-          ),
-        ],
-        if (joined) ...[
-          const SizedBox(width: 4),
-          OutlinedButton(
-              onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (_) =>
-                      AddDeviceDialog(origin: a.origin, ask: a.addDeviceCode)),
-              child: Text(l.serversAddDevice)),
-        ],
-        const SizedBox(width: 4),
-        TextButton(
-            onPressed: () async {
-              if (await forgetServer(context, widget.app, a) && mounted) {
-                setState(() {});
-              }
-            },
-            child: Text(l.serversForget)),
-      ]),
+        );
+        final icon = Icon(Icons.dns_outlined,
+            size: OnoteIcon.md, color: s.textSecondary);
+        if (narrow) {
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [icon, const SizedBox(width: 10), words]),
+                const SizedBox(height: 6),
+                Wrap(spacing: 4, runSpacing: 4, children: buttons),
+              ]);
+        }
+        return Row(children: [
+          icon,
+          const SizedBox(width: 10),
+          words,
+          for (final b in buttons) ...[const SizedBox(width: 4), b],
+        ]);
+      }),
     );
   }
 
@@ -227,6 +253,12 @@ class _ServersDialogState extends State<ServersDialog> {
                   icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
                   label: Text(l.serverSetupTitle)),
             ]),
+        const SizedBox(height: 8),
+        TextButton.icon(
+            onPressed: () =>
+                then((c) => showSetupServerDialog(c, app, finish: true)),
+            icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
+            label: Text(l.serverFinishTitle)),
       ]),
     );
   }
@@ -250,6 +282,15 @@ class _ServersDialogState extends State<ServersDialog> {
         ),
       ),
       actions: [
+        if (servers.isNotEmpty)
+          TextButton.icon(
+              onPressed: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                showSetupServerDialog(nav.context, widget.app, finish: true);
+              },
+              icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
+              label: Text(l.serverFinishTitle)),
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
       ],

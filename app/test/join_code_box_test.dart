@@ -4,6 +4,7 @@
 // missing or adding a character is never sent, so nobody is told a right
 // code is wrong because of how it was typed.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -14,7 +15,9 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/join_server_dialog.dart';
+import 'package:openote/ui/server_notebooks.dart';
 import 'package:openote/sync/server_account.dart';
+import 'package:openote/sync/server_client.dart' show ServerProblem;
 
 import 'support/app.dart';
 import 'support/sqlite.dart';
@@ -55,7 +58,7 @@ void main() {
       expect(typeInto('4829').text, '482 9');
       expect(typeInto('482916').text, '482 916');
       expect(typeInto('482 916').text, '482 916');
-      expect(typeInto('4829167').text, '4829-167');
+      expect(typeInto('4829167').text, '482 9167');
       expect(typeInto('7hmvq2kd').text, '7HMV-Q2KD');
       // Typing the hyphen too gives one hyphen, not two.
       expect(typeInto('7hmv-q2kd').text, '7HMV-Q2KD');
@@ -128,6 +131,11 @@ void main() {
       expect(joinCodeReady('482 916'), isTrue);
       expect(joinCodeReady('482916'), isFalse); // the box always adds the space
       expect(joinCodeReady('482 91'), isFalse);
+      expect(joinCodeReady('482 9167'), isTrue);
+      expect(joinCodeReady('482 9166'), isFalse);
+      expect(joinCodeProblem('482 9167'), isNull);
+      expect(joinCodeProblem('482 9166'), JoinCodeProblem.mistyped);
+      expect(joinCodeProblem('482 91670'), JoinCodeProblem.tooLong);
       for (final notYet in [
         '',
         '7HMV',
@@ -179,7 +187,8 @@ void main() {
     var haveSqlite = false;
     setUpAll(() => haveSqlite = initSqliteForTests());
 
-    Future<AppState> newApp(WidgetTester tester) async {
+    Future<AppState> newApp(WidgetTester tester,
+        {AppState Function(Repository) make = AppState.new}) async {
       late AppState app;
       late Repository repo;
       final tmp = Directory.systemTemp.createTempSync('onote_join_code_');
@@ -192,7 +201,7 @@ void main() {
       await tester.runAsync(() async {
         repo = await Repository.openAt(tmp);
         final nb = await repo.createNotebook('Join');
-        app = AppState(repo)..notebookId = nb.id;
+        app = make(repo)..notebookId = nb.id;
         app.reloadNodes();
         await app.selectPage(
             app.nodes.where((n) => n.kind == NodeKind.page).first.id);
@@ -211,10 +220,10 @@ void main() {
       final l = L.of(tester.element(find.byType(JoinServerDialog)));
       FilledButton next() => tester.widget<FilledButton>(
           find.widgetWithText(FilledButton, l.commonNext));
-      final fields = find.byType(TextField);
-      final code = fields.at(1);
+      final fields = find.byKey(const ValueKey('join-address'));
+      final code = find.byKey(const ValueKey('join-code'));
 
-      await tester.enterText(fields.at(0), 'https://notes.example');
+      await tester.enterText(fields, 'https://notes.example');
       await tester.pump();
       expect(next().onPressed, isNull, reason: 'no code yet');
 
@@ -246,6 +255,127 @@ void main() {
     });
 
     testWidgets(
+        'a code goes only to the server chosen for it, and not before the '
+        'last digit', (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await newApp(tester, make: _AskedApp.new) as _AskedApp;
+      for (final (org, name) in [('org-a', 'Home'), ('org-b', 'School')]) {
+        File('${app.workspacePath}/servers/$org/account.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode({
+            'origin': 'https://$org.example',
+            'org': org,
+            'orgName': name,
+            'kind': 'personal',
+            'device': 'd',
+            'name': 'Eric',
+            'state': 'declined',
+          }));
+      }
+      await tester.pumpWidget(testApp(Scaffold(
+          body: JoinServerDialog(app: app, debugProvider: 'google'))));
+      await tester.pumpAndSettle();
+      final l = L.of(tester.element(find.byType(JoinServerDialog)));
+      FilledButton next() => tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, l.commonNext));
+      final code = find.byKey(const ValueKey('join-code'));
+      final address = find.byKey(const ValueKey('join-address'));
+      const good = '4829167';
+
+      expect(address, findsNothing);
+      expect(code, findsNothing, reason: 'the server is chosen first');
+      expect(next().onPressed, isNull);
+
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(code).focusNode!.hasFocus, isTrue);
+      await tester.enterText(code, '482 91');
+      await tester.tap(find.text('School'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ServerNotebookList), findsNothing,
+          reason: 'not signed in there');
+      expect(app.asked, isEmpty, reason: 'a wrong tap sends nothing');
+      await tester.enterText(code, '482916');
+      await tester.pumpAndSettle();
+      expect(app.asked, isEmpty, reason: 'one digit to come');
+      await tester.enterText(code, good);
+      await tester.pumpAndSettle();
+      expect(app.asked, ['https://org-b.example']);
+
+      await tester.tap(find.text(l.serverOtherServer));
+      await tester.pumpAndSettle();
+      expect(next().onPressed, isNull, reason: 'no address yet');
+      expect(tester.widget<TextField>(address).focusNode!.hasFocus, isTrue);
+      await tester.enterText(address, 'new.example');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(l.commonNext));
+      if (app.asked.length == 1) {
+        await tester.tap(find.text(l.commonNext));
+        await tester.pumpAndSettle();
+      }
+      expect(app.asked.last, 'new.example');
+      expect(app.asked, isNot(contains('https://org-a.example')));
+    });
+
+    testWidgets(
+        'a server this device is on also lists its notebooks, got with one '
+        'press and no code', (tester) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await newApp(tester, make: _AskedApp.new) as _AskedApp;
+      File('${app.workspacePath}/servers/org-a/account.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(jsonEncode({
+          'origin': 'https://org-a.example',
+          'org': 'org-a',
+          'orgName': 'Home',
+          'kind': 'personal',
+          'device': 'd',
+          'name': 'Eric',
+          'state': 'approved',
+        }));
+      await tester.pumpWidget(testApp(Scaffold(
+          body: JoinServerDialog(
+              app: app,
+              debugProvider: 'google',
+              debugNotebooks: const (
+            mine: [
+              ServerNotebook(
+                  id: 'h', title: 'Recipes', level: 'manage', here: true),
+              ServerNotebook(id: 'a', title: 'Holidays', level: 'write'),
+            ],
+            toJoin: [
+              ServerNotebook(id: 'j', title: 'Book club', joinLevel: 'read')
+            ]
+          )))));
+      await tester.pumpAndSettle();
+      final l = L.of(tester.element(find.byType(JoinServerDialog)));
+      expect(find.text('Holidays'), findsNothing);
+
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('join-code')), findsOneWidget);
+      double y(String t) => tester.getTopLeft(find.text(t)).dy;
+      expect(y('Holidays') < y('Book club'), isTrue);
+      expect(y('Book club') < y('Recipes'), isTrue, reason: 'here already');
+      expect(find.text(l.serverAsk), findsOneWidget);
+      expect(find.text(l.serverSignInGoogle), findsNothing,
+          reason: 'signed in already');
+
+      expect(find.text(l.commonCancel), findsOneWidget);
+      await tester.ensureVisible(find.text(l.serverAddToDevice));
+      await tester.tap(find.text(l.serverAddToDevice));
+      await tester.pumpAndSettle();
+      expect(app.added, ['a']);
+      expect(app.asked, isEmpty, reason: 'no code was sent');
+      expect(find.text(l.commonClose), findsOneWidget);
+
+      // The app asks an approved server who is waiting, until it is closed.
+      await tester.pumpWidget(const SizedBox());
+      app.dispose();
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets(
         'a share code says how to add your own device instead; a device '
         'code does not', (tester) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -274,4 +404,26 @@ void main() {
       expect(find.text(l.serverOwnNotebookHint), findsNothing);
     });
   });
+}
+
+/// Notes which server each code is sent to, and knows none of them.
+class _AskedApp extends AppState {
+  _AskedApp(super.repo);
+  final asked = <String>[];
+  final added = <String>[];
+
+  @override
+  Future<bool> addServerNotebook(ServerAccount account, String serverId) async {
+    added.add(serverId);
+    return true;
+  }
+
+  @override
+  Future<void> refreshJoinAsks() async {}
+
+  @override
+  Future<ServerLookup> lookupServerCode(String address, String code) async {
+    asked.add(address);
+    throw ServerProblem('not_found');
+  }
 }

@@ -154,14 +154,21 @@ write('segments.json', {
 // ---------- 6. Codes ----------
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 write('codes.json', {
-  about: 'Spec 15 §5: 6 digits, with or without one space or dash (shown 482 916). Codes made before 20 December 2026 were 8 characters from the alphabet, any case, and still work. Normalised to upper case without the separator.',
+  about: 'Spec 15 §2.1: 6 digits and a check digit (Damm), with or without one space or dash after the third (shown 482 9167). A wrong check digit is not a code. Codes made before 24 December 2026 were 6 digits, and before 20 December 8 characters from the alphabet, any case; both still work. Normalised to upper case without the separator.',
   alphabet: ALPHA,
   cases: [
+    { input: '482 9167', normal: '4829167', valid: true },
+    { input: '482-9167', normal: '4829167', valid: true },
+    { input: '4829167', normal: '4829167', valid: true },
+    { input: '000 0000', normal: '0000000', valid: true },
+    { input: '482 9166', valid: false, why: 'wrong check digit' },
+    { input: '483 9167', valid: false, why: 'one digit wrong' },
+    { input: '428 9167', valid: false, why: 'two digits swapped' },
     { input: '482 916', normal: '482916', valid: true },
     { input: '482-916', normal: '482916', valid: true },
     { input: '482916', normal: '482916', valid: true },
     { input: '48291', valid: false, why: 'five digits' },
-    { input: '4829167', valid: false, why: 'seven digits' },
+    { input: '48291671', valid: false, why: 'eight digits, with a 1 that the old alphabet does not have' },
     { input: '48 2916', valid: false, why: 'the space is after the third digit' },
     { input: 'K7MP-Q2XH', normal: 'K7MPQ2XH', valid: true },
     { input: 'k7mpq2xh', normal: 'K7MPQ2XH', valid: true },

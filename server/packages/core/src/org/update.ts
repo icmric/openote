@@ -10,6 +10,7 @@
 //   5. the new build, when it starts, checks itself: it opened its database and migrated, so it
 //      records the update as done; if it could not migrate, it goes back to the previous build.
 // Installing runs from the alarm, never inside a request, so a restart cannot cut off an answer.
+import { carryOut as auditCarryOut } from './audit.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { SERVER_VERSION } from '../version.js';
@@ -280,7 +281,7 @@ export async function backupsGet(a: OrgActor, call: Call): Promise<Response> {
   requireAdmin(call.who!);
   const b = a.env.backups;
   if (!b) return json({ supported: false });
-  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: await b.last(), key: await b.key() });
+  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: await b.last(), key: await b.key(), list: await b.list() });
 }
 
 /** `POST /api/v1/org/backups/now`: one backup now. */
@@ -291,7 +292,35 @@ export async function backupsNow(a: OrgActor, call: Call): Promise<Response> {
   if (!b) fail('maintenance', 'this host keeps no backups', { retryAfter: 0 });
   const r = await b!.now();
   a.audit(w.person, w.device.id, 'server.backup', `server:${SERVER_VERSION}`, { ok: r.ok });
-  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: r, key: await b!.key() });
+  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: r, key: await b!.key(), list: await b!.list() });
+}
+
+/**
+ * `POST /api/v1/org/backups/restore` `{name, key?, confirm}`: replaces everything on this server with a
+ * backup. `confirm` is the organisation's name, typed. The backup is opened and checked first, so a wrong
+ * key or a damaged file refuses it with nothing touched; the swap is when the server restarts, and what
+ * it replaces is kept aside on the host.
+ */
+export async function backupsRestore(a: OrgActor, call: Call): Promise<Response> {
+  const w = call.who!;
+  requireAdmin(w);
+  const b = a.env.backups;
+  if (!b) fail('maintenance', 'this host keeps no backups', { retryAfter: 0 });
+  const body = call.json<{ name?: unknown; key?: unknown; confirm?: unknown }>();
+  if (typeof body.name !== 'string') fail('bad_request', 'name', { field: 'name' });
+  if (typeof body.confirm !== 'string' || body.confirm.trim() !== a.org().name) fail('confirm_required', 'type the name of this server', { field: 'confirm' });
+  const key = typeof body.key === 'string' && body.key.trim() ? body.key.trim() : undefined;
+  // The log is written first and kept aside whole: the restored database holds an older log, and what is
+  // missing from it is put back at start-up, so a restore can never remove what happened (docs/server/23).
+  a.audit(w.person, w.device.id, 'server.restore', `server:${SERVER_VERSION}`, { backup: body.name });
+  await b!.keepAudit(auditCarryOut(a));
+  const r = await b!.restore(body.name as string, key);
+  if (!r.ok) {
+    await b!.keepAudit('');
+    a.audit(w.person, w.device.id, 'server.restore-failed', `server:${SERVER_VERSION}`, { backup: body.name });
+    fail('bad_request', r.message, { field: r.problem === 'key' ? 'key' : 'name' });
+  }
+  return json({ ok: true, restarting: (r as { restarting: boolean }).restarting }, 202);
 }
 
 /** `POST /api/v1/org/backups/key`: a new backup key, shown once. Backups made from now on need it to be restored. */

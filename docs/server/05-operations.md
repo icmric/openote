@@ -144,6 +144,57 @@ An urgent one is marked as a security fix. Apps newer than the server tell admin
 files are never changed in place. The guide shows how to restore, and says plainly that Openote does
 not hold a separate copy.
 
+### 8b. A copy kept in a folder on a device (23 Dec 2026)
+
+From the Archive part of the updates window an admin can have the app save a locked archive of the server
+into a folder, about once a day while the app is open, keeping the newest seven and touching nothing else in
+the folder. The folder can be one Google Drive, OneDrive or SharePoint syncs, which takes the copies off the
+device with no sign-in on the server. The archive key is made in the app and shown once; the app keeps it too
+only so the next copy can be made. The window says when the last copy was saved, or that the last try failed
+(the folder gone, the server away). Switching it off leaves the files. It runs only while the app is open and
+the person is an admin there.
+
+### 8c. A copy kept in another place, from the server itself (23 Dec 2026)
+
+An admin gives the server an S3-compatible store (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO) or a
+WebDAV folder (Nextcloud and most others), the server's name typed to confirm. The server tries the place with a
+small file before it keeps it, makes an archive key (shown once, kept by the server only to lock each page) and
+from then on puts a locked archive there about once a day. A copy is a folder `openote-archive-<date>-<time>/`
+of numbered pages (`000001.jsonl` …) and, last, `DONE`; a run is spread over alarms, a few pages at a time, so
+one run never holds the server up, and a failed run is tried again after an hour, doubling to a
+day. A place that does not work gives one answer whatever went wrong there, so it cannot be used to find out
+what is listening where; the reason is in the server's own log. Only finished copies of its own name are dropped beyond the number kept (7); anything else in the place is
+left alone. Restoring: choose all the pages of one copy when setting up a new server (the app sorts them by
+name). Credentials and the key are never sent back to anyone. The address must be https and not a private
+network (a rogue admin cannot aim the server at its own network), judged by where the name really points: Docker
+checks as it connects (`guarded-fetch.ts`), Cloudflare's own `fetch` refuses them. Redirects are never followed; a Docker server on a private network sets
+`OPENOTE_OFFSITE_PRIVATE=1` to allow http and private addresses. Google Drive and OneDrive need a sign-in per
+provider and are not built yet: until then, the device folder (§8b) reaches them through their sync folders.
+
+### 5a. Going back to an earlier time (Cloudflare, 23 Dec 2026)
+
+An admin chooses a day and time inside the last 29 days in the Organisation window (*Go back*) and types the
+server's name. Every notebook the earlier state had is asked to go back first (a check pass, then the
+real one, so one that cannot stops it before anything has moved), then the organisation itself. Each
+actor goes back through Cloudflare's own point-in-time recovery of its storage and restarts. Notebooks
+made after the chosen time are left alone; devices send what they hold that the server no longer does.
+Pictures are stored separately and are not put back.
+
+**The copy from before is kept, and contained.** Before anything moves, each actor takes the
+bookmark that undoes the going back. They are written to a record in the file store, outside every
+actor's database, so going back does not erase them. No route a signed-in person can reach reads that
+record or uses a bookmark in it: the window only says that a copy exists and until when (30 days).
+Using it (`POST /api/v1/org/rollback/undo`) needs the server's `SETUP_TOKEN`, a secret in the hosting
+account, **and** the recovery code, with the same guess limit as the recovery page. So whoever went back, or
+took an admin's place, cannot bring back the earlier state, and the owner can.
+
+The audit trail survives: what it held after the chosen time is carried across (marked as kept) and
+"server.rollback" says who went back, to when, and until when the earlier state is kept. Going back
+again from a copy keeps its own copy, so it can be flipped back once more.
+
+Not yet: asking another admin to agree first when there are two or more (the admin-approval design), and
+proving the restore on a real Cloudflare account (the local runtime has the calls but does not keep history).
+
 **Docker backups are the organisation's** (plan §2). The server helps:
 
 - Each night at `backup.time` it writes a consistent copy into `/data/backups/<date>/`: every
@@ -186,8 +237,15 @@ not hold a separate copy.
   set `OPENOTE_DURABILITY=normal`, which risks the last moments before a power cut. Uploaded files
   were already synced to disk before their answer. Cloudflare's storage is already durable.
 
-Not built yet: restoring from the Organisation window itself (one button), and a check that opens
-last night's backup to prove it can be restored.
+**Restore from the Organisation window (built).** Backups ▸ **Restore** lists the backups, asks for the
+backup key of a locked one and the server's name typed, and says what is replaced. `POST
+/api/v1/org/backups/restore` opens the backup into a side folder and runs SQLite's check on every
+database first (a wrong key or a damaged file refuses with nothing touched), writes
+`backups/restore-pending.json`, and a supervised server restarts; the swap is done at start-up, before
+anything opens the data, and the data it replaces is kept in `backups/replaced-<time>`. An unsupervised
+server says to restart it by hand. **Check.** Each finished backup is opened straight away (every database
+passes SQLite's check, the secrets read, every new file's locks verify) and the window says so; the
+person's own backup key is the one thing it cannot test.
 
 **Restoring is safe because every device has its own copy.** A restored server is behind the devices.
 Each restore (and each fresh import, §8) gives the server a new **epoch** id; an app that meets a new
@@ -287,6 +345,52 @@ the last moment:
 The move is the same code whatever the two hosts are (Cloudflare to Docker, Docker to Cloudflare,
 Docker to Docker), because both speak the same archive format. Moving to an older server version than
 the old one is refused; the new one is updated first.
+
+### 8.2a The organisation archive (built 22 Dec 2026)
+
+The part of Move server that works today, on both hosts, by hand: an admin saves an **archive** from
+the server's updates window and a new server that has not been set up takes it back (at its setup
+step, **Restore**).
+
+- **What is in it.** Every table of the Org actor and of each Notebook actor (rows as JSON, bytes as
+  base64url), and every file and sealed segment, in pages of about half a megabyte. Left out: the
+  server's own secrets, sessions, replay memory, rate counters and update history; the new server makes
+  its own. Devices keep their keys, so people sign in again as they were (same address), or an admin
+  signs in with their **recovery code** (its hash is in the archive) and everyone joins again with a
+  new code (new address; request signatures name the address).
+- **Locked.** The app makes a 24-character archive key, shows it once (tick to carry on) and sends it
+  with each page request; the server never keeps it. Each page is AES-256-GCM under a key from the key
+  and the archive's id (HKDF), and the page's place and "last" flag are covered, so a page cannot be
+  moved, taken from another archive or cut off. Web Crypto only: the same code runs on Workers and Node.
+- **Routes.** `POST /api/v1/org/archive` (admin, signed) `{key, cursor}` gives `{line, next}`; the app
+  writes `line` as one line of the file. `POST /api/v1/org/archive/import` (setup code only, and only
+  while the server is not set up) takes `{code, key, line}`; pages go in order (a repeated page is
+  harmless), the server becomes the organisation only when the last is in, and every notebook gets a
+  new epoch. An archive from a newer format or a newer database is refused with the version to update to.
+- **What it is not.** It is a copy at one moment, taken while people work, so edits during it may
+  or may not be in it; devices fill the rest back in from their own copies (§5). It only helps if it
+  was made before the server was lost: the app says so beside the button. Cloudflare also keeps
+  durable-object data for 30 days, but Openote has no button for that.
+
+**Carrying on at a new address (built).** The organisation's id is public (anyone can read it at
+`/.well-known/openote`), so a fake server could repeat it. The proof is therefore a **signing key**: the
+organisation makes an Ed25519 key the first time it is asked, keeps it in its own database (so every
+backup and every archive carries it, and a moved or restored server can still prove itself), publishes
+the public half as `key` in `/.well-known/openote` and in the session answer, and signs
+`openote-org-v1\n<address that is answering>\n<nonce>` for `POST /api/v1/org/prove`. Nothing else is ever
+signed with it. A device remembers the key at its first sign-in (never replaced: a different key later
+is `wrong_server`). **Settings ▸ Connections ▸ the server ▸ Change address** then: (1) reads
+`/.well-known/openote` at the typed address and refuses unless `org`, `key` and `state: active` match;
+(2) asks for a signature over a fresh nonce and checks it against the remembered key for *that* address,
+so an answer a fake server got from the real one (which names the real address) fails; (3) signs in
+there with the device's own key, which fails if the server does not know the device; (4) only then
+switches the account's address and closes the notebooks' connections so they open again at the new
+address. Up to step (3) nothing is sent and nothing changes. Unsent edits are in each notebook's own log
+on the device, which the switch never touches; they are sent after the switch like any others (the
+restored server's new epoch makes devices send what it lacks). A device that never signed in since this
+was built has not learned the key and cannot tell: it must sign in once at the old address first, or join
+again with a new code. Trust is first-use: a device that first met a fake server at that address would
+remember the fake key.
 
 ### 8.3 When the old server is gone
 

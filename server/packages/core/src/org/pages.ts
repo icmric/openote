@@ -7,11 +7,11 @@ import { newRecoveryCode, normaliseRecoveryCode, normaliseShortCode, showRecover
 import { SERVER_VERSION } from '../version.js';
 import { INTERNAL_PREFIX } from '../internal.js';
 import { pickLang, wordsFor, type Lang, type Words } from './page-words.js';
-import type { OrgActor } from './actor.js';
+import { RECOVER_PER_NETWORK_HOUR, type OrgActor } from './actor.js';
 import type { Call } from './gate.js';
 import { Q } from './queries.js';
 import { putSetting } from './settings.js';
-import { makeCode, RECOVERY_CODE_MS, SIGN_IN_CODE_MS } from './identity.js';
+import { couldBeCode, makeCode, RECOVERY_CODE_MS, SIGN_IN_CODE_MS } from './identity.js';
 import type { CodeRow, PersonRow, SpaceRow } from './rows.js';
 import type { NotebookRow } from './access.js';
 
@@ -106,7 +106,7 @@ export function status(a: OrgActor, req: Request): Response {
 }
 
 /** Setup is possible only in `setup` state and only with the setup token; no token set means never (12 §9). */
-async function setupAllowed(a: OrgActor, code: string | null): Promise<void> {
+export async function setupAllowed(a: OrgActor, code: string | null): Promise<void> {
   const refused = await setupRefusal(a, code);
   if (refused === 'done') fail('not_found');
   if (refused === 'code') fail('forbidden', 'setup code');
@@ -236,12 +236,12 @@ export function recoverForm(a: OrgActor, req: Request, _call: Call): Response {
 
 export async function recoverFinish(a: OrgActor, req: Request, call: Call): Promise<Response> {
   if (a.org().state !== 'active') fail('not_found');
-  a.rate('recover', call.ip, 'check', 10);
+  a.rate('recover', call.ip, 'check', RECOVER_PER_NETWORK_HOUR);
   const f = await formOrJson(req, call);
   const given = normaliseRecoveryCode(f.recoveryCode ?? '');
   const stored = a.env.sql.one<{ hash: Uint8Array }>(Q.secretHashGet, 'recovery');
   if (!given || !stored || !sameBytes(await sha256(given), stored.hash)) {
-    a.rate('recover', call.ip, 'hit', 10);
+    a.rate('recover', call.ip, 'hit', RECOVER_PER_NETWORK_HOUR);
     fail('forbidden', 'recovery code');
   }
   // A one-time code that makes a new admin (05 §7), and a new recovery code, shown once.
@@ -261,14 +261,14 @@ export async function recoverFinish(a: OrgActor, req: Request, call: Call): Prom
 /** `/j/<token>` opened in a browser (07 S2): what it joins, and the address and code to type. */
 export async function joinLink(a: OrgActor, req: Request, call: Call, token: string): Promise<Response> {
   const { w, lang } = wordsOf(a, req);
-  // The link is the server's own address with the token, or with the 6-digit code (what Share copies:
+  // The link is the server's own address with the token, or with the short code (what Share copies:
   // the same secret as typing the code, so the same rate limit).
   const short = normaliseShortCode(token);
   if (short) a.lookupRate(call.ip, 'check');
   let row: CodeRow | undefined;
   if (short) row = a.env.sql.one<CodeRow>(Q.codeByShort, short);
   else if (/^[A-Za-z0-9_-]{43}$/.test(token)) row = a.env.sql.one<CodeRow>(Q.codeByTokenHash, await sha256(token));
-  if (short && (!row || row.discover === 1)) a.lookupRate(call.ip, 'hit');
+  if (short && (!row || row.discover === 1) && couldBeCode(a, short)) a.lookupRate(call.ip, 'hit');
   if (row?.discover === 1) row = undefined;
   const org = a.org().name;
   if (!row || row.state !== 'active' || (row.expires_at !== null && row.expires_at <= a.env.clock.now())) {
@@ -315,15 +315,18 @@ export function signinResult(a: OrgActor, req: Request, ok: boolean, back?: stri
  * (or which account is being linked). A link sent to someone, that has them agree at Google or Microsoft
  * for a device they do not know, is stopped here by the person reading it and choosing Cancel.
  */
-export function signinConfirm(a: OrgActor, req: Request, p: { state: string; purpose: 'in' | 'link'; device: string; email: string; name: string }): Response {
+export function signinConfirm(a: OrgActor, req: Request, p: { state: string; purpose: 'in' | 'link'; device: string; email: string; name: string; at?: number; label?: string | null }): Response {
   const { w, lang } = wordsOf(a, req);
   const org = a.org().name || 'Openote';
   const ask = p.purpose === 'in' ? w.signinConfirmIn.replace('{device}', p.device).replace('{email}', p.email) : w.signinConfirmLink.replace('{email}', p.email).replace('{name}', p.name);
+  // What the server knows (the kind of device, when it asked) comes first. The name a device gives itself is
+  // anything it likes, so it is shown after, marked as the device's own, never as the one asking.
+  const facts = [p.at !== undefined ? w.signinAskedAt.replace('{time}', new Date(p.at).toISOString().slice(11, 16)) : '', p.label ? w.signinLabelNote.replace('{label}', p.label) : ''].filter(Boolean).join(' ');
   return page(
     lang,
     org,
     org,
-    `<h1>${esc(p.purpose === 'in' ? w.signinConfirmTitle : w.signinConfirmLinkTitle)}</h1><p class="lead">${esc(ask)}</p><p class="hint">${esc(w.signinConfirmHint)}</p>
+    `<h1>${esc(p.purpose === 'in' ? w.signinConfirmTitle : w.signinConfirmLinkTitle)}</h1><p class="lead">${esc(ask)}</p>${p.purpose === 'in' && facts ? `<p class="hint">${esc(facts)}</p>` : ''}<p class="hint">${esc(w.signinConfirmHint)}</p>
 <form method="post" action="/auth/confirm"><input type="hidden" name="state" value="${esc(p.state)}"><div class="stack"><button type="submit" name="choice" value="allow">${esc(w.signinAllow)}</button><button type="submit" name="choice" value="cancel" class="outlined">${esc(w.signinCancel)}</button></div></form>`,
     200,
     true,

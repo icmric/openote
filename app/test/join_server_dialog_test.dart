@@ -71,6 +71,12 @@ void main() {
         isNull);
     // Only an address, or a code typed on its own: left as typed.
     // A join link carries both, whether alone or inside a message.
+    expect(splitInvite('https://notes.school.example/j/4829167'),
+        (address: 'https://notes.school.example', code: '482 9167'));
+    expect(
+        splitInvite(
+            'Join “Physics” in Openote: https://notes.school.example/j/4829167 Or type the code 482 9167.'),
+        (address: 'https://notes.school.example', code: '482 9167'));
     expect(splitInvite('https://notes.school.example/j/482916'),
         (address: 'https://notes.school.example', code: '482 916'));
     expect(

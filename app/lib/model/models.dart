@@ -56,6 +56,8 @@ class TreeNode {
     this.title = '',
     this.position = 'a0',
     this.color,
+    this.icon,
+    this.divider,
     this.level = 0,
     int? createdAt,
   })  : id = id ?? newId(),
@@ -68,6 +70,37 @@ class TreeNode {
   String title;
   String position; // fractional index, sorts lexicographically
   String? color;
+
+  /// The icon picked for it (`theme/item_icons.dart`): a name from the set, or
+  /// an emoji. Null when nobody ever picked one; **empty when one was taken
+  /// off again**, which is written to the log so other devices take it off
+  /// too. Null is not written at all, so a notebook nobody customised has the
+  /// log it always had, and builds from before icons ignore the key.
+  String? icon;
+
+  /// The divider drawn above this page in the sidebar (issue #117), as stored:
+  /// null when there never was one, **empty when it was taken off again** (the
+  /// rule [icon] has, for the same reason), otherwise [dividerMark] and then
+  /// its label, which may be nothing. It is a key on the page below the line,
+  /// not a row of its own, so a device from before dividers ignores it instead
+  /// of showing an empty untitled page. Read it with [dividerLabel].
+  String? divider;
+
+  static const dividerMark = '-';
+
+  /// [divider]'s stored form of [label] (empty for a plain line), or of no
+  /// divider when null.
+  static String dividerOf(String? label) =>
+      label == null ? '' : '$dividerMark${label.trim()}';
+
+  /// What the divider above this page says: empty for a plain line, null when
+  /// there is none. A value some later build wrote differently is no divider
+  /// here, and stays as it is.
+  String? get dividerLabel {
+    final d = divider;
+    return d != null && d.startsWith(dividerMark) ? d.substring(1) : null;
+  }
+
   int level; // subpage indent for pages (0..2)
   final int createdAt;
   int updatedAt;
@@ -323,7 +356,21 @@ enum BlockType {
   // An equation with a value plugged into it, and the result — the graph's
   // sibling for a single point rather than a curve. Same `rawType` safety.
   substitute,
+  // A flowchart's shape, and an arrow between two of them (model/flowchart.dart).
+  // Same `rawType` safety.
+  shape,
+  connector,
+  // Numbers drawn as a chart (model/chart.dart). Same `rawType` safety.
+  chart,
   unknown
+}
+
+/// Is this a piece of a flowchart?
+extension FlowBlockType on BlockType {
+  bool get isFlow => this == BlockType.shape || this == BlockType.connector;
+
+  /// Is its writing the ordinary text editor's, kept in `content['text']`?
+  bool get holdsText => this == BlockType.text || isFlow;
 }
 
 BlockType blockTypeFrom(String s) =>

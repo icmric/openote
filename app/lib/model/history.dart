@@ -127,6 +127,7 @@ class BlockAuthor {
         'math' => 'Maths',
         'flashcard' => 'Flashcard',
         'board' => 'Board',
+        'shape' || 'connector' => 'Flowchart', // stays-english: stored, as those above are
         _ => chars >= kNotableTextChars ? 'Writing' : 'Note',
       };
 }

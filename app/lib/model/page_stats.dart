@@ -179,6 +179,9 @@ List<String> _sourceOf(Block b) {
         b.content['front'] as String? ?? '',
         b.content['back'] as String? ?? '',
       ];
+    case BlockType.shape:
+    case BlockType.connector:
+      return ['${b.content['text'] ?? ''}'];
     // Not writing, and each for its own reason: a listing, a picture, a
     // file's name, a drawing, cards you drag about, a window onto another
     // page, a curve, and a type this build does not know.
@@ -190,6 +193,7 @@ List<String> _sourceOf(Block b) {
     case BlockType.embed:
     case BlockType.board:
     case BlockType.graph:
+    case BlockType.chart:
     case BlockType.substitute:
     case BlockType.unknown:
       return const [];

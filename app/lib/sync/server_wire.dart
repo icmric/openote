@@ -354,15 +354,32 @@ bool plainHttpAllowed(String host) {
       (p[0] == 172 && p[1] >= 16 && p[1] <= 31);
 }
 
-/// Short codes: six digits (`482 916`), or the older eight characters; any
-/// case, one `-` or space ignored (spec 15 §2.1).
+/// Damm's check digit (spec 15 §2.1): one wrong digit, or two neighbours
+/// swapped, never passes, so a typing mistake is caught here without asking
+/// the server, where it would count as a guess.
+bool codeDigitsPass(String digits) {
+  const table = [
+    '0317598642', '7092154863', '4206871359', '1750983426', '6123045978', //
+    '3674209581', '5869720134', '8945362017', '9438617205', '2581436790',
+  ];
+  var row = 0;
+  for (final d in digits.codeUnits) {
+    row = table[row].codeUnitAt(d - 48) - 48;
+  }
+  return row == 0;
+}
+
+/// Short codes: six digits and a check digit (`482 9167`), the six digits
+/// from before it, or eight characters; any case, one `-` or space ignored
+/// (spec 15 §2.1). Null also when the check digit is wrong.
 String? normaliseCode(String typed) {
   final up = typed.trim().toUpperCase();
-  if (!RegExp(r'^(\d{3}[- ]?\d{3}|[A-Z0-9]{4}[- ]?[A-Z0-9]{4})$').hasMatch(up)) {
+  if (!RegExp(r'^(\d{3}[- ]?\d{3,4}|[A-Z0-9]{4}[- ]?[A-Z0-9]{4})$').hasMatch(up)) {
     return null;
   }
   final t = up.replaceFirst(RegExp(r'[- ]'), '');
   if (t.length == 6) return t;
+  if (t.length == 7) return codeDigitsPass(t) ? t : null;
   return RegExp(r'^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$').hasMatch(t)
       ? t
       : null;

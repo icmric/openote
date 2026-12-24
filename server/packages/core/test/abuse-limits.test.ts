@@ -11,6 +11,8 @@ import { aClass, j, notebooks } from './fixtures.js';
 const idOf = async (d: TestDevice, kind: string) => (await notebooks(d)).find((n) => n.kind === kind)!.id;
 const sha = (b: Uint8Array) => nodeCrypto.createHash('sha256').update(b).digest('hex');
 const bytes = (n: number, seed = 1) => new Uint8Array(n).map((_, i) => (i * 7 + seed) & 255);
+/** A valid batch (one JSON number per line, padded) of exactly n bytes. */
+const batch = (n: number, seed = 1) => new TextEncoder().encode(" ".repeat(n - 2) + String(seed % 10) + "\n");
 const setting = (s: TestServer, key: string, value: number | null) => putSetting(s.sqlOf('org', 'org'), key, value, null, s.clock.now());
 
 async function setUp() {
@@ -23,9 +25,9 @@ describe('a limit holds before the Org actor has heard', () => {
   it('pushes made within one minute count against the limit together', async () => {
     const { s, sam, part } = await setUp();
     setting(s, 'storage.limit.member', 1000);
-    expect((await j(await sam.push(part, bytes(400), { firstSeq: 1 }))).body.t).toBe('ack');
-    expect((await j(await sam.push(part, bytes(400), { firstSeq: 2 }))).body.t).toBe('ack');
-    expect((await j(await sam.push(part, bytes(400), { firstSeq: 3 }))).body).toMatchObject({ t: 'nack', error: 'over_limit' });
+    expect((await j(await sam.push(part, batch(400), { firstSeq: 1 }))).body.t).toBe('ack');
+    expect((await j(await sam.push(part, batch(400), { firstSeq: 2 }))).body.t).toBe('ack');
+    expect((await j(await sam.push(part, batch(400), { firstSeq: 3 }))).body).toMatchObject({ t: 'nack', error: 'over_limit' });
   });
 
   it('files count too, and what an unfinished upload promised counts as well', async () => {
@@ -91,11 +93,11 @@ describe('pushes over plain HTTP are paced', () => {
   it('a long burst is told to wait, then goes on', async () => {
     const { s, sam, part } = await setUp();
     const codes: number[] = [];
-    for (let i = 1; i <= 35; i++) codes.push((await sam.push(part, bytes(5, i), { firstSeq: i, ref: i })).status);
+    for (let i = 1; i <= 35; i++) codes.push((await sam.push(part, batch(5, i), { firstSeq: i, ref: i })).status);
     expect(codes.filter((c) => c === 200)).toHaveLength(30);
     expect(codes[34]).toBe(429);
     s.clock.advance(6000);
-    expect((await sam.push(part, bytes(5, 31), { firstSeq: 31 })).status).toBe(200);
+    expect((await sam.push(part, batch(5, 31), { firstSeq: 31 })).status).toBe(200);
   });
 });
 

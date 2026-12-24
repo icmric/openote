@@ -15,6 +15,7 @@ import { validate } from '@openote/protocol';
 import { NOTEBOOK_MIGRATIONS } from './schema.js';
 import * as live from './live.js';
 import * as seal from './seal.js';
+import { exportNotebook, finishNotebook, importNotebook, type NbCursor } from '../archive/pages.js';
 import * as files from './files.js';
 import * as quota from './quota.js';
 import type { LiveSocket } from '../ports.js';
@@ -87,11 +88,31 @@ const DEVICE_DOC_LIMIT = 64 * 1024;
 type R = Route<NotebookActor, Caller | null>;
 const routes: R[] = [
   { method: 'PUT', path: '/api/v1/n/:id/_access', auth: 'internal', handle: (a, req) => a.putAccess(req) },
+  { method: 'POST', path: '/api/v1/n/:id/_export', auth: 'internal', handle: async (a, req) => json(await exportNotebook(a.env, ((await req.json()) as { cursor: NbCursor | null }).cursor)) },
+  { method: 'POST', path: '/api/v1/n/:id/_import', auth: 'internal', handle: async (a, req) => {
+      const b = (await req.json()) as { records?: unknown; finish?: boolean };
+      if (b.finish) finishNotebook(a.env);
+      else await importNotebook(a.env, b.records);
+      return json({ ok: true });
+    } },
+  { method: 'POST', path: '/api/v1/n/:id/_rollback', auth: 'internal', handle: async (a, req) => {
+      // Org only (the internal caller header): go back to a time, or to a bookmark kept for undoing.
+      const h = a.env.history;
+      if (!h) return json({ error: 'not_found' }, 404);
+      const b = (await req.json()) as { to?: number; bookmark?: string; check?: boolean };
+      const mark = typeof b.bookmark === 'string' ? b.bookmark : typeof b.to === 'number' ? await h.at(b.to) : null;
+      if (!mark) return json({ error: 'bad_request' }, 400);
+      if (b.check) return json({ ok: true });
+      const undo = await h.restoreOnNextStart(mark);
+      h.restart();
+      return json({ undo });
+    } },
   { method: 'GET', path: '/api/v1/n/:id/since', auth: 'session', handle: (a, req, _p, c) => a.since(req, c!) },
   { method: 'GET', path: '/api/v1/n/:id/wait', auth: 'session', handle: (a, req, _p, c) => a.waitFor(req, c!) },
   { method: 'POST', path: '/api/v1/n/:id/push', auth: 'session', handle: (a, req, _p, c) => a.pushHttp(req, c!) },
   { method: 'GET', path: '/api/v1/n/:id/seg/:seg', auth: 'session', handle: (a, _req, p) => a.segmentFile(p.seg!) },
   { method: 'POST', path: '/api/v1/n/:id/files/missing', auth: 'session', handle: (a, req, _p, c) => files.missing(a, req, c!) },
+  { method: 'POST', path: '/api/v1/n/:id/files/let-go', auth: 'session', handle: (a, req, _p, c) => files.letGo(a, req, c!) },
   { method: 'PUT', path: '/api/v1/n/:id/files/:file', auth: 'session', handle: (a, req, p, c) => files.putFile(a, req, c!, p.file!) },
   { method: 'GET', path: '/api/v1/n/:id/files/:file', auth: 'session', handle: (a, req, p) => files.download(a, req, p.file!) },
   { method: 'POST', path: '/api/v1/n/:id/files/:file/upload', auth: 'session', handle: (a, req, p, c) => files.startUpload(a, req, c!, p.file!) },
@@ -381,6 +402,9 @@ export class NotebookActor {
     const h = header as unknown as { log: string; firstSeq: number; lastSeq: number; size: number; codec: string; digest: string; refs: string[]; keyId: string | null; nonce: string | null; import?: boolean };
     if (h.size !== body.length) return nack('bad_request');
     if (h.codec === 'jsonl+deflate+xchacha20poly1305') return nack('bad_request'); // reserved (spec §7.1)
+    // A plain batch is lines of JSON: refuse anything else, so one bad batch cannot sit in the log and
+    // trip every device that catches up.
+    if (h.codec === 'jsonl' && h.keyId === null && !plainBatch(body)) return nack('bad_request');
     const meta0 = this.meta()!;
     const importing = h.import === true;
     if (importing && !(meta0.importing && meta0.import_device === c.device)) return nack('forbidden');
@@ -422,6 +446,7 @@ export class NotebookActor {
       sql.run(Q.batchInsert, pos, h.log, h.firstSeq, h.lastSeq, h.codec, h.keyId, null, body.length, digest, JSON.stringify(h.refs), now, body);
       sql.run(Q.logAdvance, h.lastSeq, body.length, h.log);
       for (const f of h.refs) sql.run(Q.fileRefInsert, f, h.log);
+      files.takeBack(this, h.refs);
       stored = pos;
       return { t: 'ack', ref, pos };
     });
@@ -481,6 +506,7 @@ export class NotebookActor {
     await seal.sealDue(this);
     await quota.reportDue(this);
     await files.pruneUploads(this);
+    await files.pruneLetGo(this);
   }
 
   /** `GET …/seg/<id>` (spec §8): a sealed segment, immutable. */
@@ -561,4 +587,25 @@ function concatAll(parts: Uint8Array[]): Uint8Array {
     at += p.length;
   }
   return out;
+}
+
+/** True when the bytes are UTF-8 text of one or more lines, each a JSON value. */
+function plainBatch(body: Uint8Array): boolean {
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(body);
+  } catch {
+    return false;
+  }
+  const lines = text.split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  if (lines.length === 0) return false;
+  for (const l of lines) {
+    try {
+      JSON.parse(l);
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }

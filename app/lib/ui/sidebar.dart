@@ -21,30 +21,20 @@ import 'exam_date.dart';
 import 'export_dialog.dart';
 import 'merge_dialog.dart';
 import 'icon_tap.dart';
-import 'notebook_details.dart' show colourName;
 import 'notebook_manager.dart';
 import 'earlier_versions_dialog.dart';
 import 'protect_dialog.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
+import 'icon_colour_panel.dart';
+import 'item_marks.dart';
 import 'onote_dialog.dart';
+import 'search_results.dart';
 import 'open_notebook.dart';
 import 'sync_dot.dart';
 import 'toast.dart';
 
 Color _sectionColor(String? token, bool dark) => sectionColorFor(token, dark);
-
-/// The ring that marks a section, in its colour (see `theme/section_palette`).
-class _SectionRing extends StatelessWidget {
-  const _SectionRing({required this.color});
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-      width: 16,
-      height: 16,
-      child: CustomPaint(painter: SectionRingPainter(color)));
-}
 
 /// The navigator's column headers are the command row's height, so their
 /// line meets the line under it.
@@ -80,6 +70,21 @@ List<Widget> _pageEntriesFor(AppState app, TreeNode section) {
       }
       final hasKids = j > i + 1;
       final collapsed = app.collapsedPages.contains(p.id);
+      if (p.dividerLabel case final label?) {
+        out.add(_DividerRow(
+          key: ValueKey('divider-${p.id}'),
+          label: label,
+          drag: '$_pageDivider${p.id}',
+          takes: (d) =>
+              app.node(d)?.kind == NodeKind.page || _isPageDivider(app, d, p),
+          drop: (d, after) => d.startsWith(_pageDivider)
+              ? app.movePageDivider(d.substring(_pageDivider.length), p.id,
+                  after: false)
+              : _dropAtDivider(app, d, p, below: after),
+          onLabel: (v) => app.setPageDivider(p.id, v),
+          onRemove: () => app.setPageDivider(p.id, null),
+        ));
+      }
       // Keyed by id, as sections, groups and notebooks are: a rename in
       // progress belongs to the page, not to the row position (#84).
       out.add(_PageTile(
@@ -104,6 +109,177 @@ List<Widget> _pageEntriesFor(AppState app, TreeNode section) {
   }
 
   return range(0, pages.length);
+}
+
+/// What dragging the divider above a page carries, before the page's id.
+const _pageDivider = 'page-divider:';
+
+/// Whether [data] is a divider that may be dropped around [page]: one of the
+/// same section, and not the page's own.
+bool _isPageDivider(AppState app, String data, TreeNode page) =>
+    data.startsWith(_pageDivider) &&
+    data != '$_pageDivider${page.id}' &&
+    app.node(data.substring(_pageDivider.length))?.parentId == page.parentId;
+
+/// Page [moving] let go on the divider above [owner]: under it, or over it.
+void _dropAtDivider(AppState app, String moving, TreeNode owner,
+    {required bool below}) {
+  if (below) return app.reorderNode(moving, owner.id, after: false);
+  final pages = app.pagesOf(owner.parentId!);
+  final at = pages.indexWhere((p) => p.id == owner.id);
+  final above =
+      pages.take(at < 0 ? 0 : at).where((p) => p.id != moving).lastOrNull;
+  if (above != null) {
+    app.reorderNode(moving, above.id, after: true);
+  } else {
+    // Nothing above the line yet: the page goes there and the line stays.
+    app.reorderNode(moving, owner.id, after: false);
+    app.movePageDivider(moving, owner.id, after: false);
+  }
+}
+
+/// A divider in the sidebar, between pages or between notebooks: a thin line,
+/// with a label on it if it was given one (style guide §7b-5).
+class _DividerRow extends StatefulWidget {
+  const _DividerRow({
+    super.key,
+    required this.label,
+    required this.drag,
+    required this.takes,
+    required this.drop,
+    required this.onLabel,
+    required this.onRemove,
+  });
+
+  final String label;
+
+  /// What a drag of this row carries.
+  final String drag;
+  final bool Function(String data) takes;
+  final void Function(String data, bool below) drop;
+  final ValueChanged<String> onLabel;
+  final VoidCallback onRemove;
+
+  @override
+  State<_DividerRow> createState() => _DividerRowState();
+}
+
+class _DividerRowState extends State<_DividerRow> {
+  bool _naming = false;
+  bool _below = false;
+  Offset _downPos = Offset.zero;
+
+  Future<void> _menu(Offset at) async {
+    final l = L.of(context);
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final chosen = await showMenu<String>(
+      context: context,
+      position:
+          RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
+      items: [
+        _nodeItem('label', Icons.edit_outlined,
+            widget.label.isEmpty ? l.navAddLabel : l.navMenuRename),
+        _nodeItem('remove', Icons.close, l.colourRemove),
+      ],
+    );
+    if (!mounted) return;
+    switch (chosen) {
+      case 'label':
+        setState(() => _naming = true);
+      case 'remove':
+        widget.onRemove();
+    }
+  }
+
+  bool _lowerHalf(Offset global) {
+    final box = context.findRenderObject() as RenderBox?;
+    return box != null &&
+        box.hasSize &&
+        box.globalToLocal(global).dy > box.size.height / 2;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    final style = OnoteType.caption.copyWith(color: s.textSecondary);
+    if (_naming) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+        child: _InlineRename(
+          initial: widget.label,
+          style: style,
+          mayBeEmpty: true,
+          onSubmit: (v) {
+            widget.onLabel(v);
+            if (mounted) setState(() => _naming = false);
+          },
+          onCancel: () {
+            if (mounted) setState(() => _naming = false);
+          },
+        ),
+      );
+    }
+    final line = Container(height: 1, color: s.border);
+    final row = Semantics(
+      label: widget.label.isEmpty ? L.of(context).navDivider : null,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (d) => _downPos = d.globalPosition,
+          onDoubleTap: () => setState(() => _naming = true),
+          onSecondaryTapUp: (d) => _menu(d.globalPosition),
+          onLongPress: () => _menu(_downPos),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+                8, widget.label.isEmpty ? 7 : 8, 8, widget.label.isEmpty ? 7 : 3),
+            child: widget.label.isEmpty
+                ? line
+                : LayoutBuilder(
+                    builder: (_, box) => Row(children: [
+                      // A long label still leaves some line to see.
+                      ConstrainedBox(
+                        constraints:
+                            BoxConstraints(maxWidth: box.maxWidth * .8),
+                        child: Text(widget.label,
+                            overflow: TextOverflow.ellipsis, style: style),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: line),
+                    ]),
+                  ),
+          ),
+        ),
+      ),
+    );
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          d.data != widget.drag && widget.takes(d.data),
+      onMove: (d) {
+        final below = _lowerHalf(d.offset);
+        if (below != _below) setState(() => _below = below);
+      },
+      onAcceptWithDetails: (d) => widget.drop(d.data, _below),
+      builder: (context, over, _) {
+        final landing = Container(
+            height: 2, color: Theme.of(context).colorScheme.primary);
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          if (over.isNotEmpty && !_below) landing,
+          Draggable<String>(
+            data: widget.drag,
+            dragAnchorStrategy: pointerDragAnchorStrategy,
+            feedback: dragChip(
+                context,
+                widget.label.isEmpty ? L.of(context).navDivider : widget.label,
+                Icons.horizontal_rule),
+            childWhenDragging: Opacity(opacity: .4, child: row),
+            child: row,
+          ),
+          if (over.isNotEmpty && _below) landing,
+        ]);
+      },
+    );
+  }
 }
 
 /// Detects a double-click WITHOUT a DoubleTap recognizer. An InkWell that
@@ -306,7 +482,8 @@ class _SidebarState extends State<Sidebar> {
                 child: _NavPaneKeys(
                   app: app,
                   child: searching
-                      ? _searchResults(context)
+                      ? SearchResults(
+                          app: app, query: _query, onPicked: _clearSearch)
                       : _twoColumnBody(context),
                 ),
               ),
@@ -410,114 +587,6 @@ class _SidebarState extends State<Sidebar> {
     );
   }
 
-  Widget _searchResults(BuildContext context) {
-    final l = L.of(context);
-    final q = _query.trim().toLowerCase();
-    final results = app.nodes
-        .where((n) =>
-            (n.kind == NodeKind.page || n.kind == NodeKind.section) &&
-            n.title.toLowerCase().contains(q) &&
-            // Titles are excluded for the same reason content is (see
-            // AppState.searchContent). A page called "Therapy" leaks the thing
-            // that made it worth locking, and half a search box that honours
-            // the passcode while the other half does not is not a gate. The
-            // tree still shows it, so a locked page is never unreachable —
-            // search is where you would stumble ON it.
-            !app.isLocked(n.id))
-        .toList();
-    // Notebook-wide content search (TEXT-7). Titles match first because a
-    // title hit is almost always what you meant; content hits follow, minus
-    // any page already listed above.
-    final titleHits = {for (final n in results) n.id};
-    final contentHits = [
-      for (final h in _contentHitsFor(q))
-        if (!titleHits.contains(h.pageId)) h
-    ];
-    if (results.isEmpty && contentHits.isEmpty) {
-      return Center(
-        child: Text(l.navNoMatches(_query.trim()),
-            style: TextStyle(fontSize: 12, color: context.surfaces.textSecondary)),
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      children: [
-        for (final n in results)
-          ListTile(
-            dense: true,
-            visualDensity: VisualDensity.compact,
-            leading: Icon(
-                n.kind == NodeKind.section
-                    ? Icons.folder_outlined
-                    : n.level == 0
-                        ? Icons.description_outlined
-                        : Icons.subdirectory_arrow_right,
-                size: 16),
-            title: Text(n.title,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13)),
-            subtitle: n.kind == NodeKind.page
-                ? Text(app.node(n.parentId)?.title ?? '',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11))
-                : null,
-            onTap: () {
-              if (n.kind == NodeKind.page) {
-                app.selectPage(n.id);
-              } else {
-                app.activateSection(n.id);
-              }
-              _clearSearch();
-            },
-          ),
-        if (contentHits.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-            child: Text(l.navInPageContent,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: context.surfaces.textSecondary)),
-          ),
-          for (final h in contentHits)
-            ListTile(
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              leading: const Icon(Icons.search, size: 16),
-              title: Text(app.node(h.pageId)?.title ?? l.navUntitled,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13)),
-              subtitle: h.snippet.isEmpty
-                  ? null
-                  : Text(h.snippet,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11)),
-              onTap: () {
-                app.selectPage(h.pageId);
-                _clearSearch();
-              },
-            ),
-        ],
-      ],
-    );
-  }
-
-  /// Content hits, cached per query so the SQLite scan doesn't re-run on every
-  /// rebuild while the results are on screen.
-  String? _contentQuery;
-  List<({String pageId, String snippet})> _contentCache = const [];
-
-  List<({String pageId, String snippet})> _contentHitsFor(String q) {
-    // Below 3 characters the result set is everything, which is neither useful
-    // nor cheap.
-    if (q.length < 3) return const [];
-    if (_contentQuery == q) return _contentCache;
-    _contentQuery = q;
-    _contentCache = app.searchContent(q);
-    return _contentCache;
-  }
-
   // ── Two columns: sections | pages (the OneNote shape) ──────────────────
   //
   // Side by side rather than stacked, because the old stack made sections and
@@ -582,8 +651,6 @@ class _SidebarState extends State<Sidebar> {
 
   Widget _pagesZone(BuildContext context, TreeNode section) {
     final l = L.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final color = _sectionColor(section.color, dark);
     final pages = _pageEntriesFor(app, section);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -596,7 +663,7 @@ class _SidebarState extends State<Sidebar> {
                   bottom: BorderSide(color: context.surfaces.border))),
           child: Row(
             children: [
-              _SectionRing(color: color),
+              SectionMark(section: section, plain: !app.sidebarIcons),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -709,6 +776,7 @@ class _SidebarState extends State<Sidebar> {
     // Classes come after the person's own, each under its heading
     // (docs/server/19).
     final layout = app.sidebarLayout;
+    final own = {for (final nb in layout.own) nb.id: nb};
     final first = layout.own.firstOrNull ??
         layout.classes.firstOrNull?.notebooks.firstOrNull;
     Widget block(NotebookRef nb,
@@ -748,7 +816,20 @@ class _SidebarState extends State<Sidebar> {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 8),
         children: [
-          for (final nb in layout.own) block(nb),
+          if (own.isNotEmpty)
+            for (final row in app.notebookRows)
+              if (AppState.isNotebookDivider(row))
+                _DividerRow(
+                  key: ValueKey(row),
+                  label: AppState.notebookDividerLabel(row),
+                  drag: row,
+                  takes: (d) => app.notebookRows.contains(d),
+                  drop: (d, _) => app.moveNotebookRow(d, row),
+                  onLabel: (v) => app.labelNotebookDivider(row, v),
+                  onRemove: () => app.removeNotebookDivider(row),
+                )
+              else if (own[row] case final nb?)
+                block(nb),
           for (final c in layout.classes)
             ..._classBlock(context, c, block),
           for (final w in app.waitingClasses) ...[
@@ -1271,7 +1352,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
           value: 'section',
           height: 36,
           child: Row(children: [
-            _SectionRing(
+            SectionRing(
                 color: _sectionColor(app.nextSectionColorToken, dark)),
             const SizedBox(width: 10),
             Expanded(
@@ -1822,8 +1903,7 @@ class _NavRail extends StatelessWidget {
                                   : null,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: _SectionRing(
-                                color: _sectionColor(s.color, dark)),
+                            child: SectionMark(section: s),
                           ),
                         ),
                       ),
@@ -2092,7 +2172,7 @@ class _SectionHeaderState extends State<_SectionHeader> {
         child: Row(
           children: [
             const SizedBox(width: 4),
-            _SectionRing(color: color),
+            SectionMark(section: section, plain: !app.sidebarIcons),
             const SizedBox(width: 8),
             Expanded(
               child: _renaming
@@ -2483,8 +2563,13 @@ class _InlineRename extends StatefulWidget {
     required this.style,
     required this.onSubmit,
     required this.onCancel,
+    this.mayBeEmpty = false,
   });
   final String initial;
+
+  /// Emptying the field is an answer (a divider without a label), rather than
+  /// a slip that keeps the old name.
+  final bool mayBeEmpty;
   final TextStyle style;
   final ValueChanged<String> onSubmit;
   final VoidCallback onCancel;
@@ -2526,7 +2611,7 @@ class _InlineRenameState extends State<_InlineRename> {
     if (_done) return;
     _done = true;
     final v = _c.text.trim();
-    if (v.isNotEmpty && v != widget.initial) {
+    if ((v.isNotEmpty || widget.mayBeEmpty) && v != widget.initial) {
       widget.onSubmit(v);
     } else {
       widget.onCancel();
@@ -2651,13 +2736,18 @@ class _PageTileState extends State<_PageTile> {
     // Drop a page ONTO this page → make it a subpage (ORG-6).
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) =>
-          d.data != page.id && app.node(d.data)?.kind == NodeKind.page,
+          (d.data != page.id && app.node(d.data)?.kind == NodeKind.page) ||
+          _isPageDivider(app, d.data, page),
       onMove: (d) {
+        final divider = d.data.startsWith(_pageDivider);
         // Which third of the tile the pointer is over decides the gesture:
         // edges reorder, middle nests. Tracked on move so the affordance can
         // show what the drop will do BEFORE the user commits (ORG-2).
-        final zone = _dropZoneAt(d.offset);
+        var zone = _dropZoneAt(d.offset);
+        // A divider cannot go into a page: over the middle it goes above.
+        if (divider && zone == _DropZone.into) zone = _DropZone.before;
         if (zone != _zone) setState(() => _zone = zone);
+        if (divider) return;
         final l = L.of(context);
         _DropPill.show(
             context,
@@ -2680,6 +2770,11 @@ class _PageTileState extends State<_PageTile> {
         _DropPill.hide();
         final zone = _zone;
         setState(() => _zone = _DropZone.none);
+        if (d.data.startsWith(_pageDivider)) {
+          app.movePageDivider(d.data.substring(_pageDivider.length), page.id,
+              after: zone == _DropZone.after);
+          return;
+        }
         switch (zone) {
           case _DropZone.before:
             app.reorderNode(d.data, page.id, after: false);
@@ -2796,12 +2891,8 @@ class _PageTileState extends State<_PageTile> {
                       )
                     : null,
               ),
-              Icon(
-                  page.level == 0
-                      ? Icons.description_outlined
-                      : Icons.subdirectory_arrow_right,
-                  size: 16,
-                  color: selected ? scheme.primary : context.surfaces.textSecondary),
+              PageMark(
+                  page: page, selected: selected, plain: !app.sidebarIcons),
               const SizedBox(width: 7),
               Expanded(
                 child: _renaming
@@ -3279,6 +3370,34 @@ class _CreateOnEmpty extends StatelessWidget {
 /// have.
 const _kNewGroup = '+new-group';
 
+/// What the icon and colour panel changes for a section or a page.
+IconColourTarget iconTargetFor(AppState app, TreeNode node) {
+  final isPage = node.kind == NodeKind.page;
+  return IconColourTarget(
+    // An older colour is not offered again, but one still worn is shown.
+    colours: [
+      if (isPage) null,
+      if (isLegacySectionColor(node.color)) node.color,
+      ...AppState.sectionColorTokens,
+    ],
+    colour: () {
+      final c = app.node(node.id)?.color;
+      return isPage ? c : pickerTokenFor(c);
+    },
+    setColour: (c) => app.setNodeColor(node.id, c),
+    icon: () => app.node(node.id)?.icon,
+    setIcon: (i) => app.setNodeIcon(node.id, i),
+    own: (c) => isPage
+        ? Icon(
+            node.level == 0
+                ? Icons.description_outlined
+                : Icons.subdirectory_arrow_right,
+            size: 20,
+            color: c)
+        : SectionRing(color: c, size: 18),
+  );
+}
+
 Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
     {required bool canIndent,
     required Offset position,
@@ -3299,6 +3418,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
     ),
     items: [
       _nodeItem('rename', Icons.edit_outlined, l.navMenuRename),
+      // The mark is the obvious thing to right-click, so this is near the top.
+      if (isPage || isSection)
+        _nodeItem('look', Icons.palette_outlined, l.navIconAndColour),
       // Beside Rename rather than down with print and PDF: these two are the
       // things you do to the page ITSELF, and everything below is about where
       // it sits or what comes out of it. Pages only — duplicating a section
@@ -3316,6 +3438,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       const PopupMenuDivider(),
       _nodeItem('up', Icons.keyboard_arrow_up, l.navMenuMoveUp),
       _nodeItem('down', Icons.keyboard_arrow_down, l.navMenuMoveDown),
+      // Above a top-level page: inside a page's subpages it would fold away.
+      if (isPage && node.level == 0 && node.dividerLabel == null)
+        _nodeItem('divider', Icons.horizontal_rule, l.navAddDivider),
       // Sorting is about the PAGES, so it lives with the pages (owner, 1 Dec):
       // a page's menu sorts the section it is in.
       if (isPage) ...[
@@ -3323,15 +3448,6 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         _nodeItem('sortdate', Icons.schedule, l.navMenuSortEdited),
       ],
       if (isSection) ...[
-        const PopupMenuDivider(),
-        // The colour chip is the obvious thing to right-click, so this is
-        // where people look for it — a row of swatches rather than a submenu,
-        // because picking a colour is one glance and one click.
-        PopupMenuItem<String>(
-          enabled: false,
-          height: 34,
-          child: _SectionColorRow(app: app, section: node),
-        ),
         const PopupMenuDivider(),
         // The one-click add lived on every section row until the two-column
         // layout tightened those rows; the pages pane's [+] covers the ACTIVE
@@ -3394,6 +3510,8 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       await app.duplicatePage(node.id);
     case 'rename':
       onRename();
+    case 'look':
+      await showIconAndColour(context, iconTargetFor(app, node), position);
     case 'protect':
       final set = await askNewPasscode(context, node.title);
       if (set == null) return;
@@ -3413,6 +3531,8 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       app.moveNode(node.id, -1);
     case 'down':
       app.moveNode(node.id, 1);
+    case 'divider':
+      app.setPageDivider(node.id, '');
     case 'newpage':
       await app.addPage(sectionId: node.id);
     case 'newsection':
@@ -3503,80 +3623,6 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       if (app.node(node.id) == null) {
         showDeletedSnackBar(messenger, l, app, node);
       }
-  }
-}
-
-/// The colour swatches inside a section's context menu.
-///
-/// Lives in a disabled `PopupMenuItem` so the row itself isn't a menu action —
-/// each swatch closes the menu on its own. That keeps the picker inline
-/// (one glance, one click) instead of behind a submenu, which is what you
-/// want from something you reached by right-clicking the colour chip.
-class _SectionColorRow extends StatefulWidget {
-  const _SectionColorRow({required this.app, required this.section});
-  final AppState app;
-  final TreeNode section;
-
-  @override
-  State<_SectionColorRow> createState() => _SectionColorRowState();
-}
-
-class _SectionColorRowState extends State<_SectionColorRow> {
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
-    final rawCurrent = widget.app.node(widget.section.id)?.color;
-    final current = pickerTokenFor(rawCurrent);
-    return Row(children: [
-      Text(l.navColour,
-          style: TextStyle(fontSize: 13, color: context.surfaces.textSecondary)),
-      const SizedBox(width: 10),
-      // A colour from an earlier version isn't offered again, but a section
-      // wearing one still shows it here, chosen, so nothing looks unset.
-      if (isLegacySectionColor(rawCurrent))
-        Padding(
-          padding: const EdgeInsets.only(right: 3),
-          child: Container(
-            width: 17,
-            height: 17,
-            decoration: BoxDecoration(
-              color: _sectionColor(rawCurrent, dark),
-              shape: BoxShape.circle,
-              border: Border.all(color: scheme.onSurface, width: 2),
-            ),
-          ),
-        ),
-      // Eight swatches (nine when a section carries an older colour) have to
-      // fit the menu's 256 px beside the label, hence 17 px with 3 px between.
-      for (final token in AppState.sectionColorTokens)
-        Padding(
-          padding: const EdgeInsets.only(right: 3),
-          child: Tooltip(
-            message: colourName(l, token ?? sectionPalette.first.token),
-            child: InkWell(
-              mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(12),
-              onTap: () {
-                widget.app.setNodeColor(widget.section.id, token);
-                Navigator.of(context).pop();
-              },
-              child: Container(
-                width: 17,
-                height: 17,
-                decoration: BoxDecoration(
-                  color: _sectionColor(token, dark),
-                  shape: BoxShape.circle,
-                  border: token == current
-                      ? Border.all(color: scheme.onSurface, width: 2)
-                      : null,
-                ),
-              ),
-            ),
-          ),
-        ),
-    ]);
   }
 }
 
@@ -3697,12 +3743,10 @@ class _NotebookBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    int indexOf(String id) =>
-        app.orderedNotebooks.indexWhere((n) => n.id == id);
-    bool isNotebook(String id) =>
-        app.notebooks.any((n) => n.id == id) &&
-        !classRow &&
-        app.classInfoOf(id) == null;
+    final rows = app.notebookRows;
+    // A notebook of the person's own, or a divider between them.
+    bool isRow(String id) =>
+        rows.contains(id) && !classRow && app.classInfoOf(id) == null;
     final scheme = Theme.of(context).colorScheme;
     // A section of THIS notebook, when this is the open one: dropping it on
     // the notebook's own row takes it out of its group to the end.
@@ -3711,11 +3755,11 @@ class _NotebookBlock extends StatelessWidget {
         app.node(id)?.kind == NodeKind.section;
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) =>
-          (d.data != notebook.id && isNotebook(d.data)) ||
+          (d.data != notebook.id && isRow(d.data)) ||
           _movableInto(app, d.data, notebook.id) ||
           (ownSection(d.data) && !classRow),
       onMove: (d) {
-        if (isNotebook(d.data)) return;
+        if (isRow(d.data)) return;
         _DropPill.show(
             context,
             d.offset,
@@ -3727,8 +3771,8 @@ class _NotebookBlock extends StatelessWidget {
       onLeave: (_) => _DropPill.hide(),
       onAcceptWithDetails: (d) {
         _DropPill.hide();
-        if (isNotebook(d.data)) {
-          app.moveNotebookTo(d.data, indexOf(notebook.id));
+        if (isRow(d.data)) {
+          app.moveNotebookRow(d.data, notebook.id);
         } else if (ownSection(d.data)) {
           // Out of its group and to the end, as a drop below the last section.
           app.moveNodeToEnd(d.data, reparent: true);
@@ -3738,13 +3782,13 @@ class _NotebookBlock extends StatelessWidget {
       },
       builder: (context, candidates, _) {
         final over = candidates.isEmpty ? null : candidates.first;
-        final reordering = over != null && isNotebook(over);
+        final reordering = over != null && isRow(over);
         final moving = over != null && !reordering;
         final line = Container(
             height: 2,
             margin: const EdgeInsets.symmetric(horizontal: 8),
             color: scheme.primary);
-        final below = reordering && indexOf(over) < indexOf(notebook.id);
+        final below = reordering && rows.indexOf(over) < rows.indexOf(notebook.id);
         return Column(mainAxisSize: MainAxisSize.min, children: [
           if (reordering && !below) line,
           DecoratedBox(
@@ -3902,6 +3946,15 @@ class _NotebookRowState extends State<_NotebookRow> {
     super.dispose();
   }
 
+  IconColourTarget _look() => IconColourTarget(
+        colours: [for (final h in sectionPalette) h.token],
+        colour: () => app.notebookColour(notebook.id),
+        setColour: (c) => app.setNotebookColour(notebook.id, c!),
+        icon: () => app.notebookIcon(notebook.id),
+        setIcon: (i) => app.setNotebookIcon(notebook.id, i),
+        own: (c) => NotebookIcon(color: c, size: 20),
+      );
+
   Future<void> _menu(BuildContext context, Offset at) async {
     final l = L.of(context);
     final hidden = app.isNotebookHidden(notebook.id);
@@ -3921,20 +3974,26 @@ class _NotebookRowState extends State<_NotebookRow> {
       context: context,
       position: RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
       items: [
-        if (!widget.classRow) item('rename', Icons.edit_outlined, l.nbRename),
+        if (!widget.classRow) ...[
+          item('rename', Icons.edit_outlined, l.nbRename),
+          item('look', Icons.palette_outlined, l.navIconAndColour),
+        ],
         if (!viewOnly) ...[
           item('section', Icons.add, l.navNewSection),
           item('group', Icons.create_new_folder_outlined,
               l.navNewSectionGroup),
         ],
         if (!widget.classRow || !viewOnly) const PopupMenuDivider(),
-        item('details', Icons.sync, l.navNotebookDetails),
+        // The same word and the same screen as the row under the notebooks.
+        item('details', Icons.settings_outlined, l.navNotebooksPlace),
         item('export', Icons.ios_share_outlined, l.navMenuExport),
         // Only when there is somewhere else for it to go. A class's notebook
         // belongs to the class (docs/server/19 §5).
         if (app.notebooks.length >= 2 && !widget.classRow)
           item('merge', Icons.merge_type, l.mergeMenu),
         const PopupMenuDivider(),
+        if (!widget.classRow)
+          item('divider', Icons.horizontal_rule, l.navAddDivider),
         item('hide', hidden ? Icons.visibility_outlined
             : Icons.visibility_off_outlined,
             hidden ? l.nbdShow : l.nbdHide),
@@ -3951,6 +4010,8 @@ class _NotebookRowState extends State<_NotebookRow> {
         final title = await promptForText(context,
             title: l.nbRename, okLabel: l.nbRename, hintText: notebook.title);
         if (title != null) await app.renameNotebook(notebook.id, title);
+      case 'look':
+        await showIconAndColour(context, _look(), at);
       case 'section':
         if (notebook.id != app.notebookId) await app.selectNotebook(notebook.id);
         app.setNotebookUnfolded(notebook.id, true);
@@ -3966,6 +4027,8 @@ class _NotebookRowState extends State<_NotebookRow> {
         await showExportDialogForNotebook(context, app, notebook.id);
       case 'merge':
         await showMergeDialog(context, app, from: notebook.id);
+      case 'divider':
+        app.addNotebookDivider(notebook.id);
       case 'hide':
         app.setNotebookHidden(notebook.id, !hidden);
       case 'delete':
@@ -4044,7 +4107,12 @@ class _NotebookRowState extends State<_NotebookRow> {
             if (!widget.noIcon) ...[
               festiveDecorated(
                   enabled: festive,
-                  child: NotebookIcon(color: colour, size: 16)),
+                  child: NotebookMark(
+                      app: app,
+                      notebookId: notebook.id,
+                      colour: colour,
+                      plain: !app.sidebarIcons,
+                      size: 16)),
               const SizedBox(width: 7),
             ],
             Expanded(
@@ -4139,7 +4207,7 @@ class _OtherSectionRowState extends State<_OtherSectionRow> {
           height: 28,
           child: Row(children: [
             const SizedBox(width: 6),
-            _SectionRing(color: sectionColorIn(context, section.color)),
+            SectionMark(section: section, plain: !app.sidebarIcons),
             const SizedBox(width: 8),
             Expanded(
               child: Text(section.title,

@@ -36,6 +36,7 @@ class _Fake implements ImportLink {
   final pushes = <({Map<String, dynamic> h, List<int> seqs})>[];
   final files = <String, Uint8List>{};
   Map<String, dynamic>? Function(Map<String, dynamic> h)? refuse;
+  String? Function(Uint8List bytes)? noFile;
 
   @override
   Future<void> importOpen(String nb) async => calls.add('open');
@@ -48,6 +49,7 @@ class _Fake implements ImportLink {
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime}) async {
     calls.add('file');
+    if (noFile?.call(bytes) case final code?) throw ServerProblem(code);
     files[id] = bytes;
   }
 
@@ -107,7 +109,28 @@ void main() {
     expect(f.pushes[0].seqs, [1, 2, 3]);
     expect([f.pushes[1].h['firstSeq'], f.pushes[1].h['lastSeq']], [1, 4]);
     expect(f.pushes[1].seqs, [1, 4]);
-    expect(r, (epoch: 'e2', lastPos: 2, sent: 3));
+    expect((r.epoch, r.lastPos, r.sent), ('e2', 2, 3));
+    expect(r.held, isEmpty);
+  });
+
+  test('a file too big for the server stays here and the rest goes; a full server refuses it all',
+      () async {
+    final big = Uint8List(900), small = Uint8List(10);
+    final bigId = c.sha256.convert(big).toString();
+    final smallId = c.sha256.convert(small).toString();
+    store.writeBlob(bigId, big);
+    store.writeBlob(smallId, small);
+    store.appendLines(_me, [_line(_me, 1)]);
+    final f = _Fake()..noFile = (b) => b.length > 500 ? 'file_too_large' : null;
+    final r = await importer(f).run();
+    expect(r.held, {bigId: 'file_too_large'});
+    expect(f.files.keys, [smallId]);
+    expect(f.calls.last, 'done');
+
+    final full = _Fake()..noFile = (b) => b.length > 500 ? 'over_limit' : null;
+    await expectLater(importer(full).run(),
+        throwsA(isA<ServerProblem>().having((e) => e.code, 'code', 'over_limit')));
+    expect(full.calls, isNot(contains('done')));
   });
 
   test(
@@ -136,15 +159,27 @@ void main() {
     expect([for (final o in plan.own) o.seq], [1]);
   });
 
-  test('a hole in this device\'s own log stops it before anything is sent',
-      () async {
-    store.appendLines(_me, [_line(_me, 1), _line(_me, 3)]);
+  test(
+      'holes in this device\'s own log: it goes up imported, its ranges meeting, '
+      'and a second version of a seq as a copy', () async {
+    store.appendLines(_me, [
+      _line(_me, 2),
+      _line(_me, 5),
+      _line(_me, 5, text: ' again'),
+      _line(_me, 9),
+    ]);
+    // Two batches: the second line alone fills one.
+    store.appendLines(_me, [_line(_me, 12, text: 'x' * 900 * 1024)]);
     final f = _Fake();
-    await expectLater(
-        importer(f).run(),
-        throwsA(
-            isA<ServerProblem>().having((e) => e.code, 'code', 'not_whole')));
-    expect(f.calls, isEmpty);
+    final r = await importer(f).run();
+    expect(f.calls, [
+      'open', 'push $_me import', 'push $_me import', //
+      'push $_me (1) import', 'done',
+    ]);
+    expect([for (final p in f.pushes) (p.h['firstSeq'], p.h['lastSeq'])],
+        [(1, 9), (10, 12), (5, 5)]);
+    expect(f.pushes.first.seqs, [2, 5, 9]);
+    expect(r.sent, 12);
   });
 
   test('a refused batch stops the import with the server\'s reason', () async {

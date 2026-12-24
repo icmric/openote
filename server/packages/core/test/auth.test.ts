@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { vectors } from './vectors.js';
 import { checkSignedRequest, parseSignatureHeader, sessionText, verifyEd25519 } from '../src/auth/sign.js';
 import { makeToken, parseSessionKeys, readToken } from '../src/auth/token.js';
-import { CODE_ALPHABET, newRecoveryCode, newShortCode, normaliseShortCode } from '../src/auth/codes.js';
+import { checkDigit, CODE_ALPHABET, newRecoveryCode, newShortCode, normaliseShortCode } from '../src/auth/codes.js';
 import { b64url, fromB64url, utf8 } from '../src/auth/bytes.js';
 
 describe('signed requests (vectors/15/signatures.json)', () => {
@@ -70,12 +70,27 @@ describe('codes (vectors/15/codes.json)', () => {
   for (const c of v.cases) {
     it(`${c.input}`, () => expect(normaliseShortCode(c.input)).toBe(c.valid ? c.normal : null));
   }
-  it('makes six digits, roughly evenly', () => {
+  it('the check digit catches every single wrong digit and every neighbouring swap', () => {
+    for (let n = 0; n < 1_000_000; n += 9973) {
+      const six = String(n).padStart(6, '0');
+      const c = six + checkDigit(six);
+      for (let i = 0; i < 7; i++) {
+        for (let d = 0; d < 10; d++) {
+          const t = c.slice(0, i) + d + c.slice(i + 1);
+          expect(normaliseShortCode(t)).toBe(t === c ? c : null);
+        }
+        const swapped = c.slice(0, i) + (c[i + 1] ?? '') + c[i] + c.slice(i + 2);
+        if (swapped !== c) expect(normaliseShortCode(swapped)).toBeNull();
+      }
+    }
+  });
+  it('makes six even digits and a check digit that catches a wrong or swapped digit', () => {
     const counts = new Map<string, number>();
     for (let i = 0; i < 2000; i++) {
       const c = newShortCode();
-      expect(c).toMatch(/^\d{6}$/);
-      for (const ch of c) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+      expect(c).toMatch(/^\d{7}$/);
+      expect(normaliseShortCode(c)).toBe(c);
+      for (const ch of c.slice(0, 6)) counts.set(ch, (counts.get(ch) ?? 0) + 1);
     }
     expect(counts.size).toBe(10);
     for (const n of counts.values()) expect(n).toBeGreaterThan(12000 / 10 * 0.7);

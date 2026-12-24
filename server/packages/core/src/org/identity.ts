@@ -1,4 +1,5 @@
 // Sessions and joining (spec 15 §4.2, §4.3, §5; 02 §3.4, §3.5; 05 §6).
+import { orgPublicKey } from './orgkey.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { validate } from '@openote/protocol';
@@ -10,6 +11,7 @@ import { PROTOCOL_MAX } from '../version.js';
 import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { memberAdded } from './spaces.js';
 import type { OrgActor } from './actor.js';
+import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
 import { Q } from './queries.js';
@@ -89,12 +91,29 @@ export function closedReason(a: OrgActor, code: CodeRow): 'paused' | 'replaced' 
   return null;
 }
 
+/**
+ * Whether a code of this shape could exist, so whether a wrong one is a guess. Codes of 6 digits (made
+ * before the check digit) die out; once none is left, a 7-digit code missing a digit is only a mistake.
+ */
+export const couldBeCode = (a: OrgActor, short: string): boolean => short.length !== 6 || !!a.env.sql.one(Q.codeAnyOfLength, 6);
+
 async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: string }): Promise<CodeRow> {
-  a.lookupRate(call.ip, 'check');
+  // A link's token is 256 random bits, so nobody can guess one: links are never limited, and still let
+  // people in while typed codes are blocked.
+  // The app signs its tries, so a device that keeps guessing is stopped by itself and not the network it
+  // shares with everyone else. Nothing makes a guesser use the app: the network limit is for the rest.
+  // A device signed in here is already known, so its wrong codes are never held against its network.
+  const device = req.token === undefined && call.signer ? await guesser(a, call) : null;
+  if (device) deviceCheck(a, device);
+  const network = device?.device ? null : call.ip;
+  if (req.token === undefined) a.lookupRate(network, 'check');
   let code: CodeRow | undefined;
   if (req.code !== undefined) {
     const short = normaliseShortCode(req.code);
-    if (short) code = a.env.sql.one<CodeRow>(Q.codeByShort, short);
+    // Mistyped (the check digit says so): it can match nothing, so it is not a guess and is not counted.
+    if (!short) fail('not_found', 'mistyped', { reason: 'mistyped' });
+    code = a.env.sql.one<CodeRow>(Q.codeByShort, short!);
+    if (!code && !couldBeCode(a, short!)) fail('not_found', 'mistyped', { reason: 'mistyped' });
   } else if (req.token !== undefined) {
     const raw = fromB64url(req.token);
     if (raw && raw.length === 32) code = a.env.sql.one<CodeRow>(Q.codeByTokenHash, await sha256(req.token));
@@ -102,7 +121,10 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
   // A discover code is used only by people already on the server (POST /notebooks/:id/join), so
   // typed or linked it does not exist.
   if (!code || code.discover === 1) {
-    a.lookupRate(call.ip, 'hit');
+    if (req.token === undefined) {
+      a.lookupRate(network, 'hit');
+      if (device) deviceHit(a, device, call.ip);
+    }
     fail('not_found', 'no such code');
   }
   return code!;
@@ -165,6 +187,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
       name: org.name,
       kind: org.kind,
       timeZone: org.time_zone,
+      key: await orgPublicKey(a),
       // Whether "Move to my server" may be offered to this person (14 §3.4; owner, 19 Dec 2026).
       addNotebooks:
         a.setting<boolean>('personal.allowed') &&
@@ -388,6 +411,12 @@ export function approve(a: OrgActor, requestId: string, by: Who | null): PersonR
       const id = crypto.randomUUID();
       const role = code.scope === 'admin' ? 'admin' : code.scope === 'staff' ? 'lead' : 'member';
       sql.run(Q.personInsert, id, r!.name, role, 'active', r!.member_id, r!.email, now, by?.person.id ?? null, now, now);
+      // A new admin asks an established admin before the big actions (docs/server/23). One made by the
+      // recovery code is new for a day only, and may suspend the other admin when there are two.
+      if (role === 'admin') {
+        const viaRecovery = code.created_by === 'recovery';
+        sql.run(Q.personNewAdmin, viaRecovery ? now - 6 * 86_400_000 : now, viaRecovery ? 2 : 0, id);
+      }
       person = sql.one<PersonRow>(Q.personGet, id)!;
     }
     if (r!.replaces_device) sql.run(Q.deviceRevoke, now, person.id, now, r!.replaces_device);

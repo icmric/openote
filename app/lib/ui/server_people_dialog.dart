@@ -11,15 +11,20 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import '../sync/server_blocks.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'alert_popup.dart'
+    show UnblockButton, blockText, blockWhen, unblockedText;
 import 'compact_choice.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
+import 'server_activity_dialog.dart' show approvalText;
 import 'server_updates_dialog.dart' show ManageCall;
 import 'toast.dart';
 
@@ -41,12 +46,24 @@ class PeopleListing {
       {required this.people,
       required this.requests,
       this.staffCode,
-      this.proposals = const []});
+      this.proposals = const [],
+      this.approvals = const [],
+      this.canApprove = false,
+      this.blocks = const []});
   final List<Map<String, dynamic>> people;
   final List<Map<String, dynamic>> requests;
 
   /// Changes of admin waiting for another admin to agree.
   final List<Map<String, dynamic>> proposals;
+
+  /// Big actions a new admin asked for, waiting for an established admin.
+  final List<Map<String, dynamic>> approvals;
+
+  /// Whether this admin is established, so may agree to them.
+  final bool canApprove;
+
+  /// Networks blocked now for wrong join codes.
+  final List<ServerBlock> blocks;
 
   /// The staff code's short form, null when there is none yet. Not used on
   /// a "Just me" server.
@@ -104,6 +121,28 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
       } on ServerProblem {
         // A server from before this: nothing is waiting.
       }
+      var approvals = const <Map<String, dynamic>>[];
+      var canApprove = false;
+      try {
+        final got = await widget.call('GET', '/api/v1/org/approvals');
+        approvals = [
+          for (final x in (got['items'] as List? ?? const []))
+            if (x is Map) x.cast<String, dynamic>()
+        ];
+        canApprove = got['canApprove'] == true;
+      } on ServerProblem {
+        // A server from before this: nothing is waiting.
+      }
+      var blocks = const <ServerBlock>[];
+      try {
+        blocks = ServerBlocks.fromJson(
+                await widget.call('GET', '/api/v1/org/limits'))
+            .blocks
+            .where((b) => b.active)
+            .toList();
+      } on ServerProblem {
+        // A server from before this: nothing to show.
+      }
       String? staff;
       if (!_personal) {
         final codes = await widget.call('GET', '/api/v1/org/codes');
@@ -131,6 +170,9 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
           ],
           staffCode: staff,
           proposals: proposals,
+          approvals: approvals,
+          canApprove: canApprove,
+          blocks: blocks,
         );
       });
     } on ServerProblem catch (e) {
@@ -179,13 +221,13 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     }
     var waiting = false;
     await _act(p['id'] as String, () async {
-      // stays-english: an HTTP method, never shown
-      final got = await widget.call('PATCH', '/api/v1/org/people/${p['id']}',
-          body: {
-            'role': role,
-            // The server asks for the name when an admin is made or unmade.
-            if (adminChange) 'confirm': name,
-          });
+      final got =
+          // stays-english: an HTTP method, never shown
+          await widget.call('PATCH', '/api/v1/org/people/${p['id']}', body: {
+        'role': role,
+        // The server asks for the name when an admin is made or unmade.
+        if (adminChange) 'confirm': name,
+      });
       // With two or more admins, another must agree before it happens.
       waiting = got['proposal'] != null;
     });
@@ -244,6 +286,62 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
         ]);
   }
 
+  Widget _approval(L l, Map<String, dynamic> x, bool canApprove) {
+    final id = x['id'] as String;
+    final busy = _busy.contains(id);
+    final mine = x['mine'] == true;
+    final by = x['by'] as String? ?? '';
+    final target = x['target'] as String? ?? '';
+    final label = approvalText(l, x['label'] as String? ?? '');
+    Future<void> decide(String what, {bool trust = false}) => _act(
+        id,
+        () => widget.call('POST', '/api/v1/org/approvals/$id/$what',
+            body: trust ? const {'trust': true} : const {}));
+    return _row(
+        target.isEmpty
+            ? label
+            : '$label: $target', // stays-english: a colon between two names
+        l.serverProposalBy(by),
+        [
+          if (mine)
+            TextButton(
+                onPressed: busy ? null : () => decide('decline'),
+                child: Text(l.serverProposalWithdraw))
+          else if (canApprove) ...[
+            Tooltip(
+              message: l.serverApprovalAgreeTrustTip(by),
+              child: TextButton(
+                  onPressed: busy ? null : () => decide('approve', trust: true),
+                  child: Text(l.serverApprovalAgreeTrust)),
+            ),
+            const SizedBox(width: 4),
+            OutlinedButton(
+                onPressed: busy ? null : () => decide('approve'),
+                child: Text(l.serverProposalAgree)),
+            const SizedBox(width: 4),
+            TextButton(
+                onPressed: busy ? null : () => decide('decline'),
+                child: Text(l.shareDecline)),
+          ],
+        ]);
+  }
+
+  Future<void> _trust(Map<String, dynamic> p) => _act(
+      p['id'] as String,
+      () => widget
+          .call('POST', '/api/v1/org/people/${p['id']}/trust', body: const {}));
+
+  /// The day a new admin stops being asked, or null when they are not new.
+  String? _askLine(L l, Map<String, dynamic> p) {
+    final until = p['askUntil'];
+    if (until is! int) return null;
+    final day =
+        DateTime.fromMillisecondsSinceEpoch(until, isUtc: true).toLocal();
+    return l.serverNewAdminUntil(
+        DateFormat.yMMMd(Localizations.localeOf(context).toString())
+            .format(day));
+  }
+
   Future<void> _suspend(Map<String, dynamic> p) async {
     final l = L.of(context);
     final suspended = p['status'] == 'suspended';
@@ -273,6 +371,15 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
       'staff',
       () => widget
           .call('POST', '/api/v1/org/codes', body: const {'scope': 'staff'}));
+
+  Future<void> _unblock(ServerBlock b) async {
+    final l = L.of(context);
+    final m = ScaffoldMessenger.maybeOf(context);
+    await _act('unblock', () async {
+      await widget.call('POST', '/api/v1/org/limits/clear', body: b.liftBody);
+      m?.showToast(SnackBar(content: Text(unblockedText(l, b))));
+    });
+  }
 
   Future<void> _copy(String code) async {
     final l = L.of(context);
@@ -306,7 +413,6 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                     const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             if (line.isNotEmpty)
               Text(line,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11, color: s.textSecondary)),
           ]),
         ),
@@ -346,8 +452,17 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     final mine = id == widget.me;
     final suspended = p['status'] == 'suspended';
     final busy = _busy.contains(id);
-    return _row(
-        p['name'] as String? ?? '', suspended ? l.serverSuspended : '', [
+    final ask = _askLine(l, p);
+    final canTrust = ask != null && !mine && (_list?.canApprove ?? false);
+    return _row(p['name'] as String? ?? '',
+        suspended ? l.serverSuspended : (ask ?? ''), [
+      if (canTrust)
+        Tooltip(
+          message: l.serverTrustTip,
+          child: TextButton(
+              onPressed: busy ? null : () => _trust(p),
+              child: Text(l.serverTrust)),
+        ),
       if (mine || _personal)
         Text(_roleName(l, role),
             style:
@@ -394,6 +509,11 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                   _heading(l.shareWaiting),
                   ...list.requests.map((r) => _request(l, r)),
                 ],
+                if (list.approvals.isNotEmpty) ...[
+                  _heading(l.serverApprovalsHeading),
+                  ...list.approvals
+                      .map((x) => _approval(l, x, list.canApprove)),
+                ],
                 if (list.proposals.isNotEmpty) ...[
                   _heading(l.serverProposalsHeading),
                   ...list.proposals.map((x) => _proposal(l, x)),
@@ -417,6 +537,14 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                           child: Text(l.shareMakeCode)),
                   ]),
                 ],
+                for (final b in list.blocks)
+                  _row(blockText(l, b), blockWhen(context, b), [
+                    if (b.canLift)
+                      UnblockButton(b,
+                          onPressed: _busy.contains('unblock')
+                              ? null
+                              : () => _unblock(b)),
+                  ]),
                 _heading(l.sharePeople),
                 ...list.people.map((p) => _person(l, p)),
               ],

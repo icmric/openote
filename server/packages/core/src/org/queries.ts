@@ -21,6 +21,14 @@ export const Q = {
   personByMemberId: 'SELECT * FROM person WHERE member_id = ?',
   personInsert: 'INSERT INTO person (id, name, role, status, member_id, email, created_at, approved_by, approved_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   personSetRole: 'UPDATE person SET role = ?, updated_at = ? WHERE id = ?',
+  personNewAdmin: 'UPDATE person SET admin_since = ?, trusted = ? WHERE id = ?',
+  personTrust: 'UPDATE person SET trusted = 1, updated_at = ? WHERE id = ?',
+  personFormerAdmin: 'UPDATE person SET admin_since = NULL, trusted = 0 WHERE id = ?',
+  requestInsert: 'INSERT INTO admin_request (id, by_person, by_device, route, method, path, query, body, label, target, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  requestGet: 'SELECT * FROM admin_request WHERE id = ?',
+  requestOpen: "SELECT * FROM admin_request WHERE state = 'open' AND created_at > ? ORDER BY created_at",
+  requestSet: 'UPDATE admin_request SET state = ?, decided_by = ?, decided_at = ?, result = ? WHERE id = ?',
+  adminsActive: "SELECT * FROM person WHERE role = 'admin' AND status = 'active'",
   personSetStatus: 'UPDATE person SET status = ?, updated_at = ? WHERE id = ?',
   personSeen: 'UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
   personList: 'SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?',
@@ -44,6 +52,14 @@ export const Q = {
   signaturePrune: 'DELETE FROM seen_signature WHERE at < ?',
   rateGet: 'SELECT * FROM rate_limit WHERE key = ?',
   ratePut: 'INSERT INTO rate_limit (key, window_start, count) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET window_start = excluded.window_start, count = excluded.count',
+  codeAnyOfLength: "SELECT 1 AS n FROM code WHERE state IN ('active','paused') AND length(short) = ? LIMIT 1",
+  codesOpen: `SELECT c.scope, s.name AS space, n.title AS notebook FROM code c LEFT JOIN space s ON s.id = c.space_id LEFT JOIN notebook n ON n.id = c.notebook_id
+    WHERE c.state = 'active' AND c.discover = 0 AND length(c.short) < 8 AND (c.expires_at IS NULL OR c.expires_at > ?)
+      AND ((c.scope = 'space' AND s.state = 'active' AND s.join_mode = 'open') OR (c.scope = 'notebook' AND c.mode = 'open' AND n.state NOT IN ('deleted','archived')) OR (c.scope = 'staff' AND ? = 1))
+    ORDER BY c.created_at DESC LIMIT 20`,
+  auditBlocks: "SELECT at, detail FROM audit WHERE action = 'join.blocked' AND at > ? ORDER BY id DESC LIMIT 20",
+  rateClearLookups: "DELETE FROM rate_limit WHERE key LIKE 'lookup:%'",
+  rateClear: 'DELETE FROM rate_limit WHERE key = ?',
   ratePrune: 'DELETE FROM rate_limit WHERE window_start < ?',
   secretHashGet: 'SELECT hash FROM secret_hash WHERE name = ?',
   secretHashPut: 'INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at',
@@ -128,9 +144,10 @@ export const Q = {
   spaceMemberSetNickname: 'UPDATE space_member SET nickname = ? WHERE space_id = ? AND person_id = ? AND ended_at IS NULL',
 
   // Audit
-  auditInsert: 'INSERT INTO audit (at, actor, device, action, target, detail) VALUES (?, ?, ?, ?, ?, ?)',
+  auditLast: 'SELECT id, hash FROM audit ORDER BY id DESC LIMIT 1',
+  auditAfter: 'SELECT * FROM audit WHERE id > ? ORDER BY id ASC LIMIT ?',
+  auditInsertChained: 'INSERT INTO audit (id, at, actor, device, action, target, detail, prev, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   auditList: 'SELECT * FROM audit WHERE id < ? ORDER BY id DESC LIMIT ?',
-  auditPrune: 'DELETE FROM audit WHERE at < ?',
   usageOfPerson: 'SELECT COALESCE(SUM(log_bytes + file_bytes), 0) AS n FROM usage WHERE person_id = ?',
   usagePersonalOfPerson: "SELECT COALESCE(SUM(u.log_bytes + u.file_bytes), 0) AS n FROM usage u JOIN notebook n ON n.id = u.notebook_id WHERE u.person_id = ? AND n.kind = 'personal'",
   usageClearNotebook: 'DELETE FROM usage WHERE notebook_id = ?',

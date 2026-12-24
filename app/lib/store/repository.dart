@@ -1567,9 +1567,15 @@ class Repository {
     final ref = NotebookRef(id: id, file: local, title: title, logDir: logDir);
     notebooks.add(ref);
     _open[id] = openOnote(local, notebookId: id, title: title);
+    _settings['$ownLogUnreadKey$id'] = true;
     await _saveNow();
     return ref;
   }
+
+  /// Set by [adoptLogDirectory]: the new container is empty, and the log
+  /// directory may already hold a log this device wrote. Cleared once a pull
+  /// has written everything in.
+  static const ownLogUnreadKey = 'ownLogUnread:';
 
   /// The page mirror's raw JSON, for tests that assert on what is actually
   /// stored rather than on what is read back.
@@ -2304,8 +2310,8 @@ class Repository {
       droppedNodes = pending.length;
 
       final stmt = fresh.prepare(
-          'INSERT INTO nodes(id,kind,parent_id,title,position,color,level,'
-          'created_at,updated_at,deleted_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+          'INSERT INTO nodes(id,kind,parent_id,title,position,color,icon,divider,'
+          'level,created_at,updated_at,deleted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
       try {
         writer.runInTransaction(() {
           for (final n in ordered) {
@@ -2327,7 +2333,8 @@ class Repository {
             // exactly 6 fixups or the INSERT failed".
             stmt.execute([
               n.id, nodeKindWire(kind), n.parentId, n.title, n.position,
-              n.color, n.level, n.createdAt, n.updatedAt, n.deletedAt,
+              n.color, n.icon, n.divider, n.level, n.createdAt, n.updatedAt,
+              n.deletedAt,
             ]);
           }
         });
@@ -3018,7 +3025,7 @@ class Repository {
   List<String> _rebuildDifferences(CommonDatabase db, Materializer state) {
     final out = <String>[];
     for (final r in db.select('SELECT id,kind,parent_id,title,position,color,'
-        'level,created_at,updated_at,deleted_at FROM nodes')) {
+        'icon,divider,level,created_at,updated_at,deleted_at FROM nodes')) {
       final id = r['id'] as String;
       final n = state.nodes[id];
       if (n == null) {
@@ -3042,6 +3049,9 @@ class Repository {
         'title': r['title'],
         'position': r['position'],
         'color': r['color'],
+        // Never picked and taken off again are the same thing to look at.
+        'icon': r['icon'] ?? '',
+        'divider': r['divider'] ?? '',
         'level': r['level'],
         'createdAt': r['created_at'],
         'updatedAt': r['updated_at'],
@@ -3053,6 +3063,8 @@ class Repository {
         'title': n.title,
         'position': n.position,
         'color': n.color,
+        'icon': n.icon ?? '',
+        'divider': n.divider ?? '',
         'level': n.level,
         'createdAt': n.createdAt,
         'updatedAt': n.updatedAt,
@@ -3735,8 +3747,8 @@ class Repository {
   /// The node's row, deleted or not, or null.
   ({TreeNode node, int? deletedAt})? nodeRow(String notebookId, String nodeId) {
     final r = _db(notebookId).select(
-        'SELECT id, kind, parent_id, title, position, color, level, created_at, '
-        'deleted_at FROM nodes WHERE id=?',
+        'SELECT id, kind, parent_id, title, position, color, icon, divider, level, '
+        'created_at, deleted_at FROM nodes WHERE id=?',
         [nodeId]).firstOrNull;
     if (r == null) return null;
     final kind = nodeKindFromWire(r['kind'] as String);
@@ -3749,6 +3761,8 @@ class Repository {
         title: r['title'] as String? ?? '',
         position: r['position'] as String? ?? '',
         color: r['color'] as String?,
+        icon: r['icon'] as String?,
+        divider: r['divider'] as String?,
         level: (r['level'] as int?) ?? 0,
         createdAt: r['created_at'] as int?,
       ),
@@ -4362,6 +4376,41 @@ class Repository {
     return out;
   }
 
+  /// Which save of each page this is, so [NotebookSearch] reads again only
+  /// what changed.
+  Map<String, ({int rev, int at})> pageRevisions(String notebookId) => {
+        for (final r in _db(notebookId)
+            .select('SELECT page_id, mirror_rev, updated_at FROM page_mirror'))
+          r['page_id'] as String: (
+            rev: r['mirror_rev'] as int,
+            at: r['updated_at'] as int
+          )
+      };
+
+  /// A page that uses one of [hashes], or null. Pages in the recycle bin, or
+  /// under something that is, only with [orInBin].
+  TreeNode? pageUsingBlob(String notebookId, Set<String> hashes,
+      {bool orInBin = false}) {
+    final live = orInBin ? null : {for (final n in loadNodes(notebookId)) n.id};
+    for (final h in hashes) {
+      for (final r in _db(notebookId).select(
+          'SELECT DISTINCT page_id FROM blob_refs WHERE hash IN (?, ?)',
+          [h, 'sha256:$h'])) {
+        final id = r['page_id'] as String;
+        if (live != null && !live.contains(id)) continue;
+        final row = nodeRow(notebookId, id);
+        if (row != null) return row.node;
+      }
+    }
+    return null;
+  }
+
+  /// A page as it is saved, undecoded, or null.
+  String? pageJson(String notebookId, String pageId) => _db(notebookId)
+      .select('SELECT json FROM page_mirror WHERE page_id=?', [pageId])
+      .firstOrNull?['json'] as String?;
+
+  /// The AI helpers' search. The sidebar's is [NotebookSearch].
   List<({String pageId, String snippet})> searchPageContent(
       String notebookId, String query,
       {int limit = 50}) {

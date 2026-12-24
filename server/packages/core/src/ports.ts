@@ -1,5 +1,6 @@
 // The eight ports (server design 09 §1.2). Everything host-specific is behind these; the core uses
 // only web-standard APIs besides them. A host implements these and nothing else.
+import type { Dial } from './mail/smtp.js';
 import type { Issuers, OidcFetch } from './auth/oidc.js';
 import type { ReleaseManifest } from './update/release.js';
 
@@ -126,6 +127,35 @@ export interface ActorEnv {
   oidc?: { fetch: OidcFetch; issuers: Issuers; allowHttp: boolean };
   /** The Org actor only, on a host that makes its own backups (Docker). */
   backups?: Backups;
+  /** On a host that keeps this actor's own history (Cloudflare: 30 days), so it can be put back to an earlier time. */
+  history?: History;
+  /**
+   * Where the off-server copy's calls go. A host inside someone's network (Docker) gives one that refuses
+   * private places by where a name really points. Cloudflare leaves it out: its own `fetch` already does.
+   */
+  fetch?: (url: string, init?: RequestInit) => Promise<Response>;
+  /** The Org actor only: opens a connection to a mail server, for the admins' email alerts (docs/server/25). */
+  dial?: Dial;
+  /** Tests only: let the copy go to an http or private address. */
+  allowPrivateOffsite?: boolean;
+}
+
+/**
+ * An actor's own storage history (Cloudflare's point-in-time recovery). Going back is two steps so
+ * the answer can be sent first: `restoreOnNextStart` says which moment to go back to and returns the
+ * moment that undoes it; `restart` ends this run of the actor so the restore happens.
+ */
+export interface History {
+  /** The oldest time that can be gone back to, in ms. */
+  earliest(now: number): number;
+  /** A bookmark for this moment (what is there right now). */
+  current(): Promise<string>;
+  /** A bookmark for an earlier time; throws when that is outside the history kept. */
+  at(time: number): Promise<string>;
+  /** The next start of this actor finds its storage as the bookmark had it. Returns the bookmark that undoes this. */
+  restoreOnNextStart(bookmark: string): Promise<string>;
+  /** Ends this run of the actor after the current answer is sent. */
+  restart(): void;
 }
 
 /** What a backup try came to; kept by the host (05 §5). */
@@ -134,6 +164,8 @@ export interface BackupStatus {
   at: number;
   bytes?: number;
   error?: string;
+  /** What opening the backup straight after it was made found (the person's own backup key is not tested). */
+  check?: { ok: boolean; databases: number; files: number; error?: string };
 }
 
 /** The host's nightly backups, as the Organisation window sees them. */
@@ -142,10 +174,22 @@ export interface Backups {
   last(): Promise<BackupStatus | null>;
   /** Makes one now. */
   now(): Promise<BackupStatus>;
+  /** Keeps the audit log aside while a restore swaps the database, so the restore cannot roll it back (docs/server/23 §9). */
+  keepAudit(json: string): Promise<void>;
+  /** At start-up: what `keepAudit` kept, once, or null. */
+  takeAudit(): string | null;
   /** Whether backups are locked with a key, and since when. */
   key(): Promise<{ set: boolean; at?: number }>;
   /** Makes a new backup key, locks backups made from now on with it, and returns it to be shown once. */
   makeKey(): Promise<string>;
+  /** The backups there are, newest first. */
+  list(): Promise<{ name: string; at: number; encrypted: boolean }[]>;
+  /**
+   * Opens a backup and checks it, then arranges for it to replace everything when the server restarts
+   * (the data it replaces is kept aside, not deleted). `restarting` says whether the host restarts by
+   * itself; if not, the admin restarts it.
+   */
+  restore(name: string, key?: string): Promise<{ ok: true; restarting: boolean } | { ok: false; problem: 'key' | 'backup'; message: string }>;
 }
 
 /** What the front (the stateless request handler) is given. */

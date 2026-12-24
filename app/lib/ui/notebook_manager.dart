@@ -25,6 +25,7 @@ import 'setup_server_dialog.dart';
 import 'notebook_details.dart';
 import 'onenote_cloud_dialog.dart';
 import 'icon_tap.dart';
+import 'item_marks.dart';
 import 'onote_dialog.dart';
 import 'backups_dialog.dart' show showRestoreBackup;
 import 'open_notebook.dart';
@@ -551,7 +552,7 @@ class _NotebookRow extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(0, 7, 8, 7),
                   child: Row(children: [
-              NotebookIcon(color: colour),
+              NotebookMark(app: app, notebookId: notebook.id, colour: colour),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -732,6 +733,8 @@ class _AddNotebookButton extends StatelessWidget {
             () => closeThen((m, c) => showJoinServerDialog(c, app, messenger: m))),
         item(Icons.dns_outlined, l.serverSetupTitle,
             () => closeThen((m, c) => showSetupServerDialog(c, app, messenger: m))),
+        item(Icons.key_outlined, l.serverFinishTitle, () => closeThen(
+            (m, c) => showSetupServerDialog(c, app, messenger: m, finish: true))),
       ],
     );
   }

@@ -11,45 +11,83 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Directory;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/cloudflare_setup.dart';
+import '../sync/docker_setup.dart';
 import '../sync/server_account.dart' show JoinState;
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
+import 'icon_tap.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import 'keep_code.dart';
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
+import 'restore_archive_dialog.dart';
 import 'servers_dialog.dart'
     show AddDeviceDialog, DeviceCode, forgetServer, shownAddress;
 
+/// [updateName]: Set up again from a server's own window: the Worker of that
+/// server (its name, from its address) is updated, and nothing else.
 Future<void> showSetupServerDialog(BuildContext context, AppState app,
-    {ScaffoldMessengerState? messenger}) async {
+    {ScaffoldMessengerState? messenger,
+    String? updateName,
+    bool finish = false}) async {
   await showOnoteDialog<void>(
     context: context,
-    builder: (_) => SetupServerDialog(app: app),
+    builder: (_) =>
+        SetupServerDialog(app: app, updateName: updateName, finish: finish),
   );
 }
 
 /// [updated]: Set up a server run again for a Cloudflare server already set
 /// up. Its Worker was updated in place (same name, same data and sign-ins),
 /// which is how a server from before self-updates gets its new version.
-enum _Step { where, cfKey, cfWorking, code, about, recovery, ready, updated }
+enum _Step {
+  where,
+  cfKey,
+  cfServer,
+  cfWorking,
+  code,
+  about,
+  recovery,
+  ready,
+  updated,
+  dkCheck,
+  dkKey,
+  dkWorking
+}
 
-enum _Where { cloudflare, own }
+enum _Where { cloudflare, docker, own }
 
 class SetupServerDialog extends StatefulWidget {
   const SetupServerDialog(
-      {super.key, required this.app, this.debugStep, this.debugRecovery});
+      {super.key,
+      required this.app,
+      this.updateName,
+      this.finish = false,
+      this.debugStep,
+      this.debugRecovery});
   final AppState app;
+
+  /// The Worker to update (Set up again on one server); null for a setup that
+  /// may make a new one.
+  final String? updateName;
+
+  /// Finish a server that is running and waiting for its setup code (one a
+  /// helper started): opens on the address and code, makes nothing new.
+  final bool finish;
 
   /// For the screenshots: open on this step (2, 3 or 4; 5 where, 6 the key
   /// checked, 7 setting up), with this code.
@@ -85,12 +123,30 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   // server's own secret: never saved on this device.
   final _key = TextEditingController();
   var _where = _Where.cloudflare;
+
+  /// Which server a Cloudflare setup is for, once the account has some:
+  /// the name of one to update, or empty for a new one (with [_cfName]).
+  String _serverChoice = '';
+  final _cfName = TextEditingController();
   ({Uint8List module, String version})? _built;
   bool _builtLoaded = false;
   CloudflareSetup? _cf;
   Timer? _keyWait;
   bool _checking = false;
   CloudflareStep? _cfFailed;
+
+  // Docker (docs/server/24). The key is used once, to make the tunnel and the
+  // web address, and is never kept.
+  ({Uint8List module, String version})? _dkBuilt;
+  DockerSetup? _dk;
+  DockerState? _dkState;
+  Timer? _dkPoll;
+  bool _dkOpened = false;
+  DockerStep? _dkFailed;
+  String _dkFailCode = '';
+  List<({String id, String name})> _dkZones = const [];
+  ({String id, String name})? _dkZone;
+  final _dkLabel = TextEditingController(text: 'notes');
 
   @override
   void initState() {
@@ -99,9 +155,14 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       2 => _Step.about,
       3 => _Step.recovery,
       4 => _Step.ready,
-      5 || 6 || 7 => _Step.values[widget.debugStep! - 5],
+      5 || 6 => _Step.values[widget.debugStep! - 5],
+      7 => _Step.cfWorking,
       8 => _Step.updated,
-      _ => _Step.where,
+      9 => _Step.cfServer,
+      10 || 13 => _Step.dkCheck,
+      11 => _Step.dkKey,
+      12 => _Step.dkWorking,
+      _ => widget.finish ? _Step.code : _Step.where,
     };
     // The name given on another server here, so it is typed once.
     _you.text = widget.app.serverPersonName;
@@ -117,23 +178,63 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     if (widget.debugStep != null && widget.debugStep! >= 5) {
       // stays-english: a made-up version for the screenshots
       _built = (module: Uint8List(0), version: '1.0.0');
+      _dkBuilt = (module: Uint8List(0), version: '1.0.0');
       _builtLoaded = true;
-      if (widget.debugStep! >= 6) _debugCloudflare();
+      if (widget.debugStep! >= 10) _debugDocker();
+      if (widget.debugStep! >= 6 && widget.debugStep! < 10) _debugCloudflare();
       return;
     }
     // A build without the server inside it offers only a server the person
     // already has (plan 16 §4), said up front, not failing late.
-    builtInServer().then((b) {
+    Future.wait([builtInServer(), builtInDockerServer()]).then((r) {
       if (!mounted) return;
+      final b = r[0];
+      final d = r[1];
       setState(() {
         _built = b;
+        _dkBuilt = d;
         _builtLoaded = true;
-        if (b == null) {
+        if (b == null && d == null) {
           _where = _Where.own;
           if (_step == _Step.where) _step = _Step.code;
+        } else if (b == null) {
+          _where = _Where.docker;
         }
       });
+      // The token pasted earlier in this session: checked again, not asked.
+      final kept = CloudflareTokenStore.token;
+      if (b != null && kept != null) {
+        _key.text = kept;
+        _checkKey(kept);
+      }
     });
+  }
+
+  void _debugDocker() {
+    final step = widget.debugStep!;
+    _dkState = step == 13 ? DockerState.missing : DockerState.off;
+    if (step < 11) return;
+    // stays-english: a made-up account for the screenshots
+    const a = CloudflareAccount('0', 'Alex’s Account');
+    _cf = CloudflareSetup(api: CloudflareApi(''), module: Uint8List(0))
+      ..accounts = const [a]
+      ..account = a
+      ..done.add(CloudflareStep.check);
+    _key.text = 'x' * 40;
+    // stays-english: made-up web addresses for the screenshots
+    _dkZones = const [
+      (id: '1', name: 'example.org'),
+      (id: '2', name: 'alex.dev')
+    ];
+    _dkZone = _dkZones.first;
+    if (step == 12) {
+      _dk = DockerSetup(
+          runner: const SystemRunner(),
+          module: Uint8List(0),
+          directory: Directory.systemTemp)
+        ..done.addAll([DockerStep.docker, DockerStep.download])
+        ..running = DockerStep.server;
+    }
   }
 
   void _debugCloudflare() {
@@ -152,12 +253,20 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     if (widget.debugStep == 8) {
       _cf!.origin = 'https://openote.alex.workers.dev';
     }
+    if (widget.debugStep == 9) {
+      _cf!
+        ..servers = const ['openote']
+        ..workerNames = const ['openote', 'blog']
+        ..subdomain = 'alex';
+      _cfName.text = 'openote-2';
+    }
   }
 
   @override
   void dispose() {
     _keyWait?.cancel();
-    for (final c in [_address, _code, _name, _you, _key]) {
+    _dkPoll?.cancel();
+    for (final c in [_address, _code, _name, _you, _key, _cfName, _dkLabel]) {
       c.dispose();
     }
     super.dispose();
@@ -232,10 +341,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       });
 
   String _cfText(L l, CloudflareProblem e) => switch (e.code) {
+        'bad_name' => l.cfErrNameBad,
         'bad_key' => l.cfErrBadKey,
         'no_rights' => l.cfErrNoRights,
         'no_account' => l.cfErrNoAccount,
-        'taken' => l.cfErrTaken,
+        'taken' => l.cfErrTaken(_cf?.name ?? 'openote'),
         'not_ready' => l.cfErrNotReady,
         'offline' => l.cfErrOffline,
         'newer' => l.cfErrNewer,
@@ -259,18 +369,76 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final cf = CloudflareSetup(
         api: CloudflareApi(key),
         module: _built!.module,
+        name: widget.updateName ?? 'openote',
         version: _built!.version);
     setState(() => _checking = true);
     try {
       await cf.checkKey();
+      await CloudflareTokenStore.save(key);
       if (mounted && _key.text.trim() == key) setState(() => _cf = cf);
     } on CloudflareProblem catch (e) {
+      if (e.code == 'bad_key' || e.code == 'no_rights') {
+        CloudflareTokenStore.forget();
+      }
       if (mounted && _key.text.trim() == key) {
         setState(() => _error = _cfText(L.of(context), e));
       }
     } finally {
       if (mounted) setState(() => _checking = false);
     }
+  }
+
+  /// After the token: an account with Openote servers already is asked which
+  /// to update, or to make another (the address name chosen); one without, or
+  /// Set up again on one server, goes straight on.
+  Future<void> _afterKey() async {
+    final cf = _cf!;
+    if (widget.updateName != null) return _runCloudflare();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await cf.findServers();
+    } on CloudflareProblem catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = _cfText(L.of(context), e);
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (cf.servers.isEmpty) return _runCloudflare();
+    setState(() {
+      _serverChoice = '';
+      _cfName.text = nextFreeWorkerName(cf.workerNames);
+      _step = _Step.cfServer;
+    });
+  }
+
+  /// The problem with the address name typed for a new server, or null.
+  String? _cfNameProblem(L l) {
+    final n = _cfName.text.trim();
+    if (!validWorkerName(n)) return l.cfErrNameBad;
+    if (_cf!.workerNames.contains(n)) return l.cfErrNameTaken(n);
+    return null;
+  }
+
+  Future<void> _runChosen() {
+    final cf = _cf!;
+    if (_serverChoice.isEmpty) {
+      cf
+        ..name = _cfName.text.trim()
+        ..mustBeNew = true;
+    } else {
+      cf
+        ..name = _serverChoice
+        ..mustBeNew = false;
+    }
+    return _runCloudflare();
   }
 
   /// Runs (or carries on) the setup on Cloudflare, then goes on to the
@@ -292,8 +460,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         if (mounted) setState(() => _step = _Step.updated);
         return;
       }
-      final s = await ServerSetup.at(cf.origin!);
-      await s.checkCode(cf.setupCode!);
+      final s = await ServerSetup.atNew(cf.origin!, cf.setupCode!);
       if (!mounted) return;
       setState(() {
         _address.text = cf.origin!;
@@ -316,6 +483,178 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         });
       }
     }
+  }
+
+  // ---- Docker (docs/server/24-docker-from-the-app.md)
+
+  Future<Directory> _dkFolder() async => Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'docker-server'));
+
+  /// Looks for Docker and carries on by itself when it is ready: it is not
+  /// there yet when this screen first appears, and the person installs or
+  /// opens it while the screen waits. Opens Docker once when it is installed
+  /// but not running.
+  Future<void> _dockerCheck() async {
+    final probe = DockerSetup(
+        runner: const SystemRunner(),
+        module: _dkBuilt!.module,
+        directory: await _dkFolder());
+    _dkOpened = false;
+    _dkState = null;
+    if (!mounted) return;
+    setState(() => _step = _Step.dkCheck);
+    _dkPoll?.cancel();
+    Future<void> tick() async {
+      final state = await probe.detect();
+      if (!mounted || _step != _Step.dkCheck) return;
+      setState(() => _dkState = state);
+      if (state == DockerState.ready) {
+        setState(() => _step = _Step.dkKey);
+        return;
+      }
+      if (state == DockerState.off && !_dkOpened) {
+        _dkOpened = true;
+        await probe.start();
+      }
+      _dkPoll = Timer(const Duration(seconds: 2), tick);
+    }
+
+    await tick();
+  }
+
+  String _dkText(L l, Object e) {
+    if (e is CloudflareProblem) {
+      return e.code == 'no_rights' ? l.dkErrNoRights : _cfText(l, e);
+    }
+    return switch ((e as DockerProblem).code) {
+      'pull' => l.dkErrPull,
+      'taken' => l.dkErrTaken(e.detail),
+      'not_ready' => l.dkErrNotReady,
+      'files' => l.dkErrFiles,
+      'no_docker' || 'docker_off' => l.dkErrOff,
+      _ => l.dkErrRun,
+    };
+  }
+
+  void _dkKeyChanged(String _) {
+    _keyWait?.cancel();
+    setState(() {
+      _cf = null;
+      _dkZones = const [];
+      _dkZone = null;
+      _error = null;
+    });
+    final key = _key.text.trim();
+    if (key.length < 20) return;
+    _keyWait = Timer(const Duration(milliseconds: 500), () => _dkCheckKey(key));
+  }
+
+  Future<void> _dkCheckKey(String key) async {
+    final cf = CloudflareSetup(
+        api: CloudflareApi(key), module: Uint8List(0), name: 'openote');
+    setState(() => _checking = true);
+    try {
+      await cf.checkKey();
+      if (!mounted || _key.text.trim() != key) return;
+      setState(() => _cf = cf);
+      if (cf.account != null) await _dkLoadZones();
+    } on CloudflareProblem catch (e) {
+      if (mounted && _key.text.trim() == key) {
+        setState(() => _error = _cfText(L.of(context), e));
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  /// The web addresses the account has, to choose where the server goes.
+  Future<void> _dkLoadZones() async {
+    final cf = _cf!;
+    try {
+      final z = await cf.api.zones(cf.account!.id);
+      if (z.isNotEmpty) {
+        await cf.api.checkTunnelRights(cf.account!.id, z.first.id);
+      }
+      if (mounted) {
+        setState(() {
+          _dkZones = z;
+          _dkZone = z.isEmpty ? null : z.first;
+        });
+      }
+    } on CloudflareProblem catch (e) {
+      if (mounted) setState(() => _error = _cfText(L.of(context), e));
+    }
+  }
+
+  /// The web address the server will have, or null when it is not complete.
+  String? get _dkHost {
+    final label = _dkLabel.text.trim();
+    final zone = _dkZone;
+    if (zone == null || !validAddressLabel(label)) return null;
+    return '$label.${zone.name}';
+  }
+
+  /// Runs (or carries on) the setup on Docker, then goes on to the steps
+  /// every server has, with the address and setup code filled in.
+  Future<void> _runDocker() async {
+    final cf = _cf!;
+    final dk = _dk ??= DockerSetup(
+        runner: const SystemRunner(),
+        module: _dkBuilt!.module,
+        version: _dkBuilt!.version,
+        directory: await _dkFolder(),
+        api: cf.api,
+        account: cf.account!.id,
+        zoneId: _dkZone!.id,
+        hostname: _dkHost);
+    if (!mounted) return;
+    setState(() {
+      _step = _Step.dkWorking;
+      _dkFailed = null;
+      _error = null;
+    });
+    try {
+      await dk.run(onStep: (_) {
+        if (mounted) setState(() {});
+      });
+      if (!dk.waitingForSetup) {
+        if (mounted) setState(() => _step = _Step.updated);
+        return;
+      }
+      final s = await ServerSetup.atNew(dk.origin!, dk.setupCode!);
+      if (!mounted) return;
+      setState(() {
+        _address.text = dk.origin!;
+        _code.text = dk.setupCode!;
+        _setup = s;
+        _step = _Step.about;
+      });
+    } on Object catch (e) {
+      if (!mounted) return;
+      final l = L.of(context);
+      if (e is DockerProblem || e is CloudflareProblem) {
+        setState(() {
+          _dkFailed = dk.running ?? DockerStep.ready;
+          _dkFailCode =
+              e is DockerProblem ? e.code : (e as CloudflareProblem).code;
+          _error = _dkText(l, e);
+        });
+      } else if (e is ServerProblem) {
+        setState(() {
+          _dkFailed = DockerStep.ready;
+          _error = serverProblemText(l, e);
+        });
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  /// Brings an archive onto this new server instead of setting it up empty.
+  Future<void> _restore() async {
+    final ok = await showRestoreArchiveDialog(context,
+        setup: _setup!, code: _code.text);
+    if (ok && mounted) Navigator.pop(context);
   }
 
   /// One next step on the ready screen: what, why, and its button.
@@ -382,11 +721,21 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// One line of D3: a tick when done, a spinner while running, a warning
   /// where it stopped, an empty circle when still to come.
   Widget _cfLine(CloudflareStep step, String text) {
-    final s = context.surfaces;
     final cf = _cf;
-    final done = cf?.done.contains(step) ?? false;
     final failed = _cfFailed == step;
-    final running = !failed && cf?.running == step;
+    return _progressLine(cf?.done.contains(step) ?? false, failed,
+        !failed && cf?.running == step, text);
+  }
+
+  Widget _dkLine(DockerStep step, String text) {
+    final dk = _dk;
+    final failed = _dkFailed == step;
+    return _progressLine(dk?.done.contains(step) ?? false, failed,
+        !failed && dk?.running == step, text);
+  }
+
+  Widget _progressLine(bool done, bool failed, bool running, String text) {
+    final s = context.surfaces;
     final Widget mark = done
         ? const Icon(Icons.check_circle,
             size: OnoteIcon.sm, color: OnoteColors.success)
@@ -477,11 +826,19 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                     // stays-english: a company's name
                     title: 'Cloudflare',
                     line: l.serverWhereCloudflareHint),
-              ChoiceCard<_Where>(
-                  value: _Where.own,
-                  selected: _where == _Where.own,
-                  title: l.serverWhereOwn,
-                  line: l.serverWhereOwnHint),
+              if (_dkBuilt != null)
+                ChoiceCard<_Where>(
+                    value: _Where.docker,
+                    selected: _where == _Where.docker,
+                    // stays-english: a program's name
+                    title: 'Docker',
+                    line: l.serverWhereDockerHint),
+              if (_built == null && _dkBuilt == null)
+                ChoiceCard<_Where>(
+                    value: _Where.own,
+                    selected: _where == _Where.own,
+                    title: l.serverWhereOwn,
+                    line: l.serverWhereOwnHint),
             ]),
           ),
           const SizedBox(height: 8),
@@ -494,8 +851,28 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           FilledButton(
               onPressed: !_builtLoaded
                   ? null
-                  : () => setState(() => _step =
-                      _where == _Where.cloudflare ? _Step.cfKey : _Step.code),
+                  : () {
+                      if (_where == _Where.docker) {
+                        // The Docker token is its own: nothing carried over
+                        // from a Cloudflare token pasted earlier.
+                        _key.clear();
+                        _cf = null;
+                        _dkZones = const [];
+                        _dkZone = null;
+                        _dockerCheck();
+                      } else {
+                        final kept = CloudflareTokenStore.token;
+                        if (_where == _Where.cloudflare &&
+                            _key.text.isEmpty &&
+                            kept != null) {
+                          _key.text = kept;
+                          _checkKey(kept);
+                        }
+                        setState(() => _step = _where == _Where.cloudflare
+                            ? _Step.cfKey
+                            : _Step.code);
+                      }
+                    },
               child: Text(l.commonNext)),
         ];
       case _Step.cfKey:
@@ -532,6 +909,18 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                       : null),
               onChanged: _keyChanged,
             ),
+            if (CloudflareTokenStore.token != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                    onPressed: () => setState(() {
+                          CloudflareTokenStore.forget();
+                          _key.clear();
+                          _cf = null;
+                          _error = null;
+                        }),
+                    child: Text(l.cfForgetToken)),
+              ),
             if (cf != null && cf.accounts.length > 1) ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<CloudflareAccount>(
@@ -574,7 +963,84 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   }),
               child: Text(l.commonBack)),
           FilledButton(
-              onPressed: cf?.account == null ? null : _runCloudflare,
+              onPressed: cf?.account == null || _busy ? null : _afterKey,
+              child: Text(l.serverSetupFinish)),
+        ];
+      case _Step.cfServer:
+        final cf = _cf!;
+        final choosingNew = _serverChoice.isEmpty;
+        final problem = choosingNew ? _cfNameProblem(l) : null;
+        String addressOf(String n) =>
+            cf.subdomain == null ? n : 'https://$n.${cf.subdomain}.workers.dev';
+        title = l.cfServerTitle;
+        body = [
+          Text(l.cfServerBody, style: prose),
+          const SizedBox(height: 16),
+          RadioGroup<String>(
+            groupValue: _serverChoice,
+            onChanged: (v) {
+              if (v != null) setState(() => _serverChoice = v);
+            },
+            child: Column(children: [
+              ChoiceCard<String>(
+                  value: '',
+                  selected: choosingNew,
+                  title: l.cfMakeNewServer,
+                  line: l.cfMakeNewHint),
+              for (final n in cf.servers)
+                ChoiceCard<String>(
+                    value: n,
+                    selected: _serverChoice == n,
+                    title: l.cfUpdateServer(n),
+                    line: addressOf(n)),
+            ]),
+          ),
+          if (choosingNew) ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _cfName,
+              autocorrect: false,
+              enableSuggestions: false,
+              style: OnoteType.mono.copyWith(fontSize: 13),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9-]')),
+                TextInputFormatter.withFunction(
+                    (o, n) => n.copyWith(text: n.text.toLowerCase())),
+              ],
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.cfAddressName,
+                  errorText: problem,
+                  helperText: problem == null
+                      ? l.cfAddressIs(addressOf(_cfName.text.trim()))
+                      : null),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            Text(l.cfSameTokenNote, style: small),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                  onPressed: () => setState(() {
+                        CloudflareTokenStore.forget();
+                        _key.clear();
+                        _cf = null;
+                        _step = _Step.cfKey;
+                      }),
+                  child: Text(l.cfDifferentToken)),
+            ),
+          ],
+          error,
+        ];
+        actions = [
+          TextButton(
+              onPressed: () => setState(() {
+                    _step = _Step.cfKey;
+                    _error = null;
+                  }),
+              child: Text(l.commonBack)),
+          FilledButton(
+              onPressed: problem != null ? null : _runChosen,
               child: Text(l.serverSetupFinish)),
         ];
       case _Step.cfWorking:
@@ -600,11 +1066,193 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             FilledButton(onPressed: _runCloudflare, child: Text(l.cfTryAgain)),
           ],
         ];
-      case _Step.code:
-        title = l.serverSetupTitle;
+      case _Step.dkCheck:
+        title = l.dkTitle;
+        final state = _dkState;
+        final found = state != null && state != DockerState.missing;
         body = [
-          Text(l.serverSetupBody, style: prose),
-          const SizedBox(height: 16),
+          Text(
+              state == DockerState.off
+                  ? l.dkStarting
+                  : state == DockerState.missing
+                      ? l.dkMissing
+                      : l.dkLooking,
+              style: prose),
+          const SizedBox(height: 12),
+          _progressLine(found, false, state == null,
+              found ? l.dkFoundLine : l.dkLookingLine),
+          _progressLine(false, false, found, l.dkRunningLine),
+        ];
+        actions = [
+          TextButton(
+              onPressed: () {
+                _dkPoll?.cancel();
+                setState(() => _step = _Step.where);
+              },
+              child: Text(l.commonBack)),
+          if (state == DockerState.missing)
+            FilledButton.icon(
+                onPressed: () => PlatformOpen.url(
+                    'https://www.docker.com/products/docker-desktop/'),
+                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+                label: Text(l.dkGet)),
+        ];
+      case _Step.dkKey:
+        final cf = _cf;
+        final host = _dkHost;
+        title = l.cfConnectTitle;
+        body = [
+          _numbered(1, l.cfMakeKey, [
+            OutlinedButton.icon(
+                onPressed: () =>
+                    PlatformOpen.url(cloudflareTunnelKeyLink().toString()),
+                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+                label: Text(l.cfOpen)),
+          ]),
+          _numbered(2, l.cfPasteKey, [
+            TextField(
+              controller: _key,
+              autofocus: widget.debugStep == null,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              style: OnoteType.mono.copyWith(fontSize: 13),
+              decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l.cfKey,
+                  suffixIcon: _checking
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2)))
+                      : null),
+              onChanged: _dkKeyChanged,
+            ),
+            if (cf != null && cf.accounts.length > 1) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<CloudflareAccount>(
+                initialValue: cf.account,
+                isDense: true,
+                decoration:
+                    InputDecoration(isDense: true, labelText: l.cfAccount),
+                items: [
+                  for (final a in cf.accounts)
+                    DropdownMenuItem(value: a, child: Text(a.name)),
+                ],
+                onChanged: (a) {
+                  setState(() => cf.account = a);
+                  _dkLoadZones();
+                },
+              ),
+            ],
+            error,
+          ]),
+          if (cf?.account != null)
+            _numbered(3, l.dkPickAddress, [
+              if (_dkZones.isEmpty)
+                Text(l.dkNoZones, style: prose)
+              else ...[
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  TextField(
+                    controller: _dkLabel,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    style: OnoteType.mono.copyWith(fontSize: 13),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-Z0-9-]')),
+                      TextInputFormatter.withFunction(
+                          (o, n) => n.copyWith(text: n.text.toLowerCase())),
+                    ],
+                    decoration: InputDecoration(
+                        isDense: true,
+                        labelText: l.dkAddressName,
+                        errorText: validAddressLabel(_dkLabel.text.trim())
+                            ? null
+                            : l.cfErrNameBad),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<({String id, String name})>(
+                    initialValue: _dkZone,
+                    isExpanded: true,
+                    isDense: true,
+                    decoration: InputDecoration(
+                        isDense: true, labelText: l.dkAddressZone),
+                    items: [
+                      for (final z in _dkZones)
+                        DropdownMenuItem(value: z, child: Text('.${z.name}')),
+                    ],
+                    onChanged: (z) => setState(() => _dkZone = z),
+                  ),
+                ]),
+                if (host != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(l.cfAddressIs('https://$host'), style: small),
+                  ),
+              ],
+            ]),
+          Text(l.dkKeyNote, style: small),
+        ];
+        actions = [
+          TextButton(
+              onPressed: () => setState(() {
+                    _step = _Step.where;
+                    _error = null;
+                  }),
+              child: Text(l.commonBack)),
+          FilledButton(
+              onPressed: host == null || _busy ? null : _runDocker,
+              child: Text(l.serverSetupFinish)),
+        ];
+      case _Step.dkWorking:
+        final failed = _dkFailed != null;
+        title = l.cfWorkingTitle;
+        body = [
+          _dkLine(DockerStep.docker, l.dkStepDocker),
+          _dkLine(DockerStep.download, l.dkStepDownload),
+          _dkLine(DockerStep.server, l.dkStepServer),
+          _dkLine(DockerStep.tunnel, l.dkStepTunnel),
+          _dkLine(DockerStep.ready, l.dkStepReady),
+          const SizedBox(height: 10),
+          if (!failed) Text(l.cfWorkingNote, style: prose),
+          error,
+        ];
+        actions = [
+          if (failed) ...[
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.commonCancel)),
+            FilledButton(
+                onPressed: _dkFailCode == 'taken' || _dkFailCode == 'no_rights'
+                    ? () => setState(() {
+                          _dk = null;
+                          _dkFailed = null;
+                          _error = null;
+                          if (_dkFailCode == 'no_rights') {
+                            _key.clear();
+                            _cf = null;
+                          }
+                          _step = _Step.dkKey;
+                        })
+                    : _runDocker,
+                child: Text(_dkFailCode == 'taken'
+                    ? l.dkChangeAddress
+                    : _dkFailCode == 'no_rights'
+                        ? l.cfDifferentToken
+                        : l.cfTryAgain)),
+          ],
+        ];
+      case _Step.code:
+        title = widget.finish ? l.serverFinishTitle : l.serverSetupTitle;
+        body = [
+          if (!widget.finish) ...[
+            Text(l.serverSetupBody, style: prose),
+            const SizedBox(height: 16),
+          ],
           TextField(
             controller: _address,
             enabled: !_busy,
@@ -627,7 +1275,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           error,
         ];
         actions = [
-          if (_built != null)
+          if (!widget.finish && (_built != null || _dkBuilt != null))
             TextButton(
                 onPressed: _busy
                     ? null
@@ -682,7 +1330,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             decoration: InputDecoration(
                 isDense: true,
                 labelText: l.serverSetupName,
-                helperText: l.serverSetupNameHelp),
+                helperText: l.serverSetupNameHelp,
+                helperMaxLines: 3),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 16),
@@ -704,6 +1353,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             onChanged:
                 _busy ? null : (v) => setState(() => _autoUpdate = v == true),
           ),
+          const SizedBox(height: 12),
+          _next(Icons.restore, l.serverRestoreRow, l.serverRestoreRowBody,
+              l.serverRestoreButton, _restore),
           error,
         ];
         actions = [
@@ -749,11 +1401,13 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           ),
           const SizedBox(height: 10),
           Center(
-            child: OutlinedButton.icon(
-                onPressed: () =>
-                    Clipboard.setData(ClipboardData(text: _recovery)),
-                icon: const Icon(Icons.copy, size: OnoteIcon.sm),
-                label: Text(l.commonCopy)),
+            child: KeepCodeButtons(
+                code: _recovery,
+                fileName: l.serverRecoveryFile,
+                // As the server's own page writes it (`recoveryPanel`).
+                text: '${l.serverRecoveryFile}: $_recovery\r\n'
+                    '${l.serverAddress}: ${_setup?.origin ?? _address.text}\r\n',
+                onSaved: () => setState(() => _saved = true)),
           ),
           const SizedBox(height: 8),
           CheckboxListTile(
@@ -802,10 +1456,24 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             const SizedBox(height: 4),
             Padding(
               padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
-              child: SelectableText(shownAddress(joined.origin),
-                  style: OnoteType.mono.copyWith(
-                      fontSize: 12, color: context.surfaces.textSecondary)),
+              child: Row(children: [
+                Flexible(
+                  child: SelectableText(shownAddress(joined.origin),
+                      style: OnoteType.mono.copyWith(
+                          fontSize: 12, color: context.surfaces.textSecondary)),
+                ),
+                const SizedBox(width: 4),
+                IconTap(
+                    icon: Icons.copy,
+                    label: l.commonCopy,
+                    onPressed: () => Clipboard.setData(
+                        ClipboardData(text: shownAddress(joined.origin)))),
+              ]),
             ),
+          ],
+          if (_dk != null) ...[
+            const SizedBox(height: 12),
+            Text(l.dkDeviceOn, style: prose),
           ],
           const SizedBox(height: 16),
           // What to do next, each with the button that does it (B4).
@@ -832,7 +1500,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               child: Text(l.commonDone)),
         ];
       case _Step.updated:
-        final at = _cf?.origin;
+        final at = _cf?.origin ?? _dk?.origin;
         final here = at != null &&
             widget.app
                 .serverAccounts()
@@ -844,7 +1512,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                 size: OnoteIcon.md, color: OnoteColors.success),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(l.serverSetupUpdatedBody(_built?.version ?? ''),
+              child: Text(
+                  l.serverSetupUpdatedBody(
+                      _built?.version ?? _dkBuilt?.version ?? ''),
                   style: const TextStyle(fontSize: 13)),
             ),
           ]),

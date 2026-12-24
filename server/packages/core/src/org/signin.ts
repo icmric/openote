@@ -12,6 +12,7 @@
 //   2. the provider sends the person's browser to `/auth/callback`;
 //   3. the server checks the id_token, decides who signed in, and keeps the answer for the app;
 //   4. the app, asking again with the same device key, gets the code.
+import { oneLine } from '../util/one-line.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { validate } from '@openote/protocol';
@@ -219,10 +220,15 @@ export async function callback(a: OrgActor, req: Request, call: Call): Promise<R
   // The provider vouches for who this is. Before anything is decided, the person is shown which device
   // is asking and chooses (confirm below), so a link someone else sent cannot let in a device quietly.
   a.env.sql.run(Q.attemptVerified, JSON.stringify(claims), attempt.id);
-  return pages.signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one<PersonRow>(Q.personGet, attempt.person_id)?.name ?? '' : '' });
+  return pages.signinConfirm(a, req, { state, purpose: attempt.purpose, device: deviceName(attempt), at: Number(attempt.created_at), label: ownName(attempt), email: claims.email, name: attempt.person_id ? a.env.sql.one<PersonRow>(Q.personGet, attempt.person_id)?.name ?? '' : '' });
 }
 
-const deviceName = (at: AttemptRow): string => (at.label as string | null) || ({ windows: 'A Windows device', macos: 'A Mac', linux: 'A Linux device', android: 'An Android device', ios: 'An iPhone or iPad', web: 'A browser' } as Record<string, string>)[at.platform as string] || 'A device';
+/** What the device calls itself, made safe to show. */
+const ownName = (at: AttemptRow): string | null => {
+  return oneLine(at.label as string | null) || null;
+};
+/** The kind of device, from a fixed list: the platform it says is used only to pick a name from here. */
+const deviceName = (at: AttemptRow): string => ({ windows: 'A Windows device', macos: 'A Mac', linux: 'A Linux device', android: 'An Android device', ios: 'An iPhone or iPad', web: 'A browser' } as Record<string, string>)[at.platform as string] || 'A device';
 
 /** The person's answer on the page: let the device in, or cancel. */
 export async function confirm(a: OrgActor, req: Request, call: Call): Promise<Response> {

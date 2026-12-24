@@ -65,13 +65,14 @@ void main() {
   }
 
   group('the catalog itself', () {
-    testWidgets('is eleven things, grouped for the menu', (tester) async {
+    testWidgets('is twelve things, grouped for the menu', (tester) async {
       final l = await _translations(tester);
       expect(kInsertGroups.map((g) => g.title(l)).toList(),
           ['Write', 'Bring in', 'Links']);
       // Twelve until page templates were removed in favour of duplicating a
       // page: a layout is not a thing you INSERT at a point anyway.
-      expect(kInsertItems.length, 11);
+      // Twelve again with the flowchart.
+      expect(kInsertItems.length, 12);
     });
 
     test('the ribbon is one row, in the order the owner asked for', () {
@@ -90,9 +91,9 @@ void main() {
       // implement it now"): things you write in, things you bring in from a
       // file, and things that point elsewhere, with a hairline between.
       expect(kInsertRibbon.map((i) => i.id).toList(), [
-        'equation', 'table', 'code', 'board',
+        'equation', 'table', 'code', 'board', 'diagram',
         'image', 'pdf', 'video', 'file',
-        'flashcard', 'pagelink', 'portal',
+        'flashcard', 'portal',
       ]);
       expect(kRibbonBreaksBefore, {'image', 'flashcard'});
     });
@@ -103,8 +104,16 @@ void main() {
       // on the end of the row.
       expect(kRibbonOrder.toSet().length, kRibbonOrder.length,
           reason: 'no duplicates');
-      expect(kRibbonOrder.toSet(), kInsertItems.map((i) => i.id).toSet());
-      expect(kInsertRibbon.length, kInsertItems.length);
+      expect(kRibbonOrder.toSet(),
+          kInsertItems.where((i) => i.onRibbon).map((i) => i.id).toSet());
+      expect(kInsertRibbon.length, kRibbonOrder.length);
+    });
+
+    test('Link is on Home, and still on the right-click menu', () {
+      // The owner: "Link can probably move to the home text editing tab".
+      final link = kInsertItems.firstWhere((i) => i.id == 'pagelink');
+      expect(link.onRibbon, isFalse);
+      expect(kMenuGroups.expand((g) => g.items), contains(link));
     });
 
     test('every button carries its word', () {
@@ -120,7 +129,7 @@ void main() {
       final menu = kMenuGroups.expand((g) => g.items).map((i) => i.id).toSet();
       expect(kInsertItems.map((i) => i.id), contains('flashcard'));
       expect(menu.contains('flashcard'), isFalse);
-      expect(menu.length, 10);
+      expect(menu.length, 11);
     });
 
     // Through `L`, because the catalog's words moved into the .arb: the

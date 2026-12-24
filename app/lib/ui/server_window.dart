@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
@@ -23,12 +24,13 @@ import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'compact_choice.dart';
 import 'onote_dialog.dart';
+import 'server_activity_dialog.dart';
+import 'server_notebooks.dart';
 import 'server_people_dialog.dart' show showServerPeopleDialog;
 import 'server_signin_dialog.dart' show showServerSignInDialog;
-import 'server_updates_dialog.dart' show showServerUpdatesDialog;
+import 'server_updates_dialog.dart' show ArchiveCopies, showServerUpdatesDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'servers_dialog.dart' show AddDeviceDialog, serverRoleName, shownAddress;
-import 'toast.dart';
 
 Future<void> showServerWindow(
         BuildContext context, AppState app, ServerAccount account) =>
@@ -36,35 +38,6 @@ Future<void> showServerWindow(
       context: context,
       builder: (_) => ServerWindow(app: app, account: account),
     );
-
-/// One notebook as the window lists it.
-@visibleForTesting
-class ServerNotebook {
-  const ServerNotebook(
-      {required this.id,
-      required this.title,
-      this.owner,
-      this.level,
-      this.here = false,
-      this.joinLevel,
-      this.open = false,
-      this.waiting = false});
-
-  final String id;
-  final String title;
-  final String? owner;
-
-  /// What this person has of it (`read`, `write`, `manage`), null when they
-  /// can only find it.
-  final String? level;
-  final bool here;
-
-  /// For one they can find: what joining gives, whether anyone is let in at
-  /// once ([open]), and whether they asked and wait for the owner.
-  final String? joinLevel;
-  final bool open;
-  final bool waiting;
-}
 
 /// One of this person's devices on the server.
 @visibleForTesting
@@ -161,31 +134,7 @@ class _ServerWindowState extends State<ServerWindow> {
   }
 
   Future<ServerListing> _read() async {
-    final session = await _a.ensureSession(again: true);
-    final found = await _a.discoverable();
-    final mine = <ServerNotebook>[];
-    for (final n in session.notebooks) {
-      final id = n['id'];
-      if (id is! String || n['state'] == 'deleted') continue;
-      final f = found.where((x) => x['id'] == id).firstOrNull;
-      mine.add(ServerNotebook(
-          id: id,
-          title: n['title'] as String? ?? '',
-          owner: f?['owner'] as String?,
-          level: n['level'] as String? ?? 'read',
-          here: widget.app.hasServerNotebook(_a, id)));
-    }
-    final toJoin = [
-      for (final x in found)
-        if (x['have'] == null)
-          ServerNotebook(
-              id: x['id'] as String,
-              title: x['title'] as String? ?? '',
-              owner: x['owner'] as String?,
-              joinLevel: x['level'] as String? ?? 'read',
-              open: x['mode'] == 'open',
-              waiting: x['waiting'] == true)
-    ];
+    final notebooks = await readServerNotebooks(widget.app, _a);
     bool? othersMayAdd;
     int? shareGb;
     if (_a.kind == 'personal' && _a.isAdmin) {
@@ -210,11 +159,9 @@ class _ServerWindowState extends State<ServerWindow> {
     ]..sort((a, b) => a.here == b.here
         ? (b.lastSeen ?? DateTime(0)).compareTo(a.lastSeen ?? DateTime(0))
         : (a.here ? -1 : 1));
-    int byTitle(ServerNotebook x, ServerNotebook y) =>
-        x.title.toLowerCase().compareTo(y.title.toLowerCase());
     return ServerListing(
-        mine: mine..sort(byTitle),
-        toJoin: toJoin..sort(byTitle),
+        mine: notebooks.mine,
+        toJoin: notebooks.toJoin,
         othersMayAdd: othersMayAdd,
         shareGb: shareGb,
         devices: devices,
@@ -235,31 +182,6 @@ class _ServerWindowState extends State<ServerWindow> {
     } finally {
       if (mounted) setState(() => _busy.remove(key));
     }
-  }
-
-  Future<void> _add(ServerNotebook n) {
-    final m = ScaffoldMessenger.maybeOf(context);
-    final l = L.of(context);
-    return _act(n.id, () async {
-      if (await widget.app.addServerNotebook(_a, n.id)) {
-        m?.showToast(SnackBar(content: Text(l.serverAddedToDevice(n.title))));
-      }
-    });
-  }
-
-  Future<void> _join(ServerNotebook n) {
-    final m = ScaffoldMessenger.maybeOf(context);
-    final l = L.of(context);
-    return _act(n.id, () async {
-      if (await _a.joinDiscoverable(n.id)) {
-        if (await widget.app.addServerNotebook(_a, n.id)) {
-          m?.showToast(SnackBar(content: Text(l.serverJoined(n.title))));
-        }
-      } else {
-        // The app keeps asking, and brings it in when its owner lets them in.
-        widget.app.watchServerJoin(_a).ignore();
-      }
-    });
   }
 
   /// One server setting, changed by an admin.
@@ -313,12 +235,6 @@ class _ServerWindowState extends State<ServerWindow> {
     );
   }
 
-  String _levelName(L l, String level) => switch (level) {
-        'manage' => l.shareOwner,
-        'write' => l.serverCanEdit,
-        _ => l.serverCanView,
-      };
-
   Widget _heading(String text) => Padding(
         padding: const EdgeInsets.only(top: 14, bottom: 4),
         child: Text(text,
@@ -328,60 +244,11 @@ class _ServerWindowState extends State<ServerWindow> {
                 color: context.surfaces.textSecondary)),
       );
 
-  Widget _row(ServerNotebook n, {required List<String> line, Widget? end}) {
-    final s = context.surfaces;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
-      child: Row(children: [
-        Icon(Icons.book_outlined, size: OnoteIcon.md, color: s.textSecondary),
-        const SizedBox(width: 10),
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(n.title,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            Text(line.join(' · '),
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: s.textSecondary)),
-          ]),
-        ),
-        if (end != null) ...[const SizedBox(width: 8), end],
-      ]),
-    );
-  }
-
-  Widget _mine(L l, ServerNotebook n) {
-    final s = context.surfaces;
-    return _row(n,
-        line: [
-          if (n.owner != null && n.level != 'manage') n.owner!,
-          _levelName(l, n.level ?? 'read'),
-        ],
-        end: n.here
-            ? Text(l.serverOnThisDevice,
-                style: TextStyle(fontSize: 12, color: s.textSecondary))
-            : OutlinedButton(
-                onPressed: _busy.contains(n.id) ? null : () => _add(n),
-                child: Text(l.serverAddToDevice)));
-  }
-
-  Widget _findable(L l, ServerNotebook n) {
-    final s = context.surfaces;
-    final owner = n.owner;
-    return _row(n,
-        line: [
-          if (owner != null) owner,
-          _levelName(l, n.joinLevel ?? 'read'),
-        ],
-        end: n.waiting
-            ? Text(l.serverWaitingFor(owner ?? l.serverWaiting),
-                style: TextStyle(fontSize: 12, color: s.textSecondary))
-            : OutlinedButton(
-                onPressed: _busy.contains(n.id) ? null : () => _join(n),
-                child: Text(n.open ? l.serverJoinNow : l.serverAsk)));
-  }
+  Widget _row(ServerNotebook n) => ServerNotebookRow(n,
+      onGet: _busy.contains(n.id)
+          ? null
+          : () => _act(
+              n.id, () => getServerNotebook(context, widget.app, _a, n)));
 
   @override
   Widget build(BuildContext context) {
@@ -423,10 +290,10 @@ class _ServerWindowState extends State<ServerWindow> {
                 if (list.mine.isEmpty)
                   Text(l.serverNoNotebooks,
                       style: TextStyle(fontSize: 12, color: s.textSecondary)),
-                ...list.mine.map((n) => _mine(l, n)),
+                ...list.mine.map(_row),
                 if (list.toJoin.isNotEmpty) ...[
                   _heading(l.serverNotebooksToJoin),
-                  ...list.toJoin.map((n) => _findable(l, n)),
+                  ...list.toJoin.map(_row),
                 ],
                 if (list.devices.isNotEmpty) ...[
                   _heading(l.serverYourDevices),
@@ -515,11 +382,24 @@ class _ServerWindowState extends State<ServerWindow> {
           ),
         if (_a.isAdmin)
           Tooltip(
+            message: l.serverActivityTip,
+            child: TextButton(
+                onPressed: () => showServerActivityDialog(context, _a),
+                child: Text(l.serverActivityButton)),
+          ),
+        if (_a.isAdmin)
+          Tooltip(
             message: l.serverUpdatesTip,
             child: TextButton(
                 onPressed: () => showServerUpdatesDialog(context, _a,
-                    onSetUpAgain: () =>
-                        showSetupServerDialog(context, widget.app)),
+                    onSetUpAgain: () => showSetupServerDialog(
+                        context, widget.app,
+                        updateName: workerNameOfAddress(_a.origin)),
+                    copies: ArchiveCopies(
+                        current: () => widget.app.archiveAuto(_a.org),
+                        start: (folder) =>
+                            widget.app.startArchiveCopies(_a, folder),
+                        stop: () => widget.app.stopArchiveCopies(_a.org))),
                 child: Text(l.serverUpdatesButton)),
           ),
         if (_a.isAdmin || _signIn != null)

@@ -356,3 +356,73 @@ Not sync. Commit `8cb6bc7` (already in v1.0.4): the bulk save of a page that is 
 # #109 `.one` import dedupe (done, owner decision 5 Dec)
 
 Boxes byte-for-byte identical and at the exact same position are one bug: the first is kept, the rest dropped (`drop_identical_boxes` in `onenote.rs`). The same content at a different position is kept. The old 20-character floor is gone because position now guards short labels. Boxes with no content are never compared. Not measured on the real notebook (the owner can no longer test from the laptop); covered by `identical_boxes_dedupe_only_at_the_same_position`, and `cargo test onenote` passes (70).
+
+# #117 sidebar wishlist: icons, colours, wider search, Manage (branch `claude/sidebar-icons-search`)
+
+**Built (owner approved the design 23 Dec).** Icon and colour for notebooks, sections and pages; a *Sidebar icons* switch; search over every shown notebook, including tags, equations, code and file names; *Manage* in the notebook menu. Style guide §7b-4.
+
+**Format.** `node.upsert` and the manifest gain an optional `icon`, and `nodes` a nullable `icon` column. Not a format bump: a notebook where nobody picks an icon writes exactly the bytes it did before. An older build ignores the key, and an op without it leaves the icon as it was, so a rename on an older build does not drop it.
+
+**Search.** The old one matched the page's stored JSON, so it could find words nobody wrote. The new one takes the words out first, off the main isolate, and keeps them per page until the page changes.
+
+**Not built.** Dividers, file links, the tray, and pages that are Word files (waits for the Word editing branch).
+
+**Fixed after.** A notebook's own colour and icon live in its manifest, which a server does not carry. On a server notebook they now also go in the log as `notebook.meta` (an op that already existed, two more keys). One picked before that is written once, by a device whose person manages the notebook.
+
+# One file too big for the server stopped the whole notebook (branch `claude/server-file-gaps`)
+
+**Cause.** Files go up before the changes that name them, and any refusal stopped sending altogether, so one file over the largest size (or over the room left) held back every word typed after it.
+
+**Fix.** The bridge holds just that file (`ServerNotebookState.held`, kept in `server.json`), sends the rest, and tries it again every half hour and at each start. The sync dot goes amber and its tooltip names the page. A notebook with such a file cannot be removed from the device or binned as "sent", because this is the only copy. Moving a notebook to a server still refuses as a whole, as before.
+
+**Tests.** `server_bridge_test` (two), `server_e2e_test` "set up, join" and "my other device" against a real server.
+
+# Old versions of an edited file filled a person's limit (branch `claude/server-old-file-versions`)
+
+**Owner decision (23 Dec).** Versions replaced over 30 days ago are deleted; the current file always stays (ADR-0007, last section).
+
+**Built: the server's half** (server 1.1.1, spec 15 §9.4). `POST …/files/let-go` moves a file's row to `file_let_go` (notebook migration 4), so it no longer counts. Any push whose `refs` list it takes it back, on every version of the app. The alarm removes its bytes 30 days later. No change to the op format.
+
+**Not built: the app's half**, with Word pages. No file can be edited in place yet, so nothing makes old versions today. It must: keep each version's hash and replaced time with the page; ask only after applying everything up to `pos`, and never for a hash another page or the recycle bin still uses; and make fewer versions (one when editing stops, not one per save).
+
+**Tests.** `core/test/let-go.test.ts`. With each guard removed in turn (unseen edits, whose file, taking back, sending again during removal), a test fails.
+
+# Fewer words in the Server updates window (branch `claude/shorter-server-window`)
+
+The window explained copies kept elsewhere in full paragraphs (owner's rule: as few words as possible, how-to in tooltips). The window now says one line for each kind of copy. Which services fit moved to the choice in Copy to another place, the sync-folder advice to the button's tooltip, and how to restore to that window. Screenshot: `server-go-back` in `ui_screenshots_test`.
+
+# Moving a notebook with a file too big for the server, and renames (branch `claude/server-move-and-rename`)
+
+**Move.** One file over the server's largest size refused the whole move. Now the notebook moves, that file stays on this device (`held`, as when syncing), and the message names its page. A server without enough room still refuses the move, so it is never half there.
+
+**Renames.** A rename was written to the log and read by no device, and the server's list was never told. Now the server holds a server notebook's name: someone who manages it changes it there (`PATCH /notebooks/<id>`), and other devices take it over when it changes, at once if they are connected and otherwise at the next sign-in. A rename made offline is kept and sent later. Someone who may only view or edit renames it on their own device, as before.
+
+**Why not the title in the log.** Each device writes the name it knows there at every start (`seedTitle`), so an older app would bring an old name back. A changed title in the log is only a sign to ask the server. This app no longer seeds it on a server notebook, which also wrote to a reader's log that can never be sent.
+
+**Tests.** `server_import_test`, and `server_e2e_test` "my other device" (renamed both ways, and an old name in the log ignored).
+
+# "A gap in the history" stopped a move to a server (branch `claude/server-move-and-rename`)
+
+**Cause.** The move sent this device's own log as a live log, which must hold every seq from 1, and refused the notebook when it did not. Every log an app before 1.0.4 wrote has holes (`sync-core-progress.md`, S3), so an older notebook could never move. A second version of a seq stopped it too.
+
+**Fix, in the app only.** A log with holes goes up as an imported one, where holes are allowed, with ranges that meet, so the server lets this device carry it on (`carriesOn`, on servers from 1.0.0). A second version of a seq goes up as a numbered copy, as it already did for other devices. A device that takes its own log back from the server accepts seqs missing inside a batch; a gap between batches still stops it. The message is gone from all seven languages: nothing raises it now.
+
+**Found on the way: Remove from this device, then adding the notebook again.**
+- What this device had written was missing from the notebook, also for one in a cloud folder. A new working file was taken to hold this device's own edits already. `ownLogUnread:` now says it does not, until a pull has written them in. Nothing was lost from the log.
+- A notebook moved to a server keeps its own folder, and adding it again looked in another one, so it could no longer send. The folder is now remembered.
+
+**Tests.** `server_e2e_test` "old log with holes" (moves, syncs both ways, removed and added again), `remove_and_open_again_test`, `server_import_test`, `server_bridge_test`.
+
+# Dividers, file links and keeping running (issue #117, branch `claude/links-tray-dividers`)
+
+**Owner decisions (23 Dec).** File links yes, asked before opening, programs refused. Keep running off by default, Windows first. Dividers with an optional label.
+
+**Dividers.** One between pages is the optional key `divider` on the page below it (spec 10 §3.3, handled like `icon`), so an older app ignores it instead of showing an empty page. A write without the key, from an older app or an import, leaves it alone. It stays put when pages around it move, are sorted or deleted. Between notebooks it is an entry in this device's own notebook order.
+
+**File links.** `[words](file:///…)`. `core/file_link.dart` takes only plain local paths: a network path is refused before the disk is touched, because only looking at one makes Windows sign in to that server. Extensions that run something are refused by name, by what a shortcut points to, and by the program mark on macOS and Linux. The list of those extensions grew, which also makes the question on attached files cover `.py`, `.chm` and others.
+
+**Found on the way.** An address pasted into the Link window with `%20` in it was written as `%2520`, so the link was broken. Fixed.
+
+**Keep running.** `windows/runner/background_run.cpp` hides the window and draws the icon; `core/background_run.dart` decides. Leaving always goes through the ordinary close. If Dart does not answer a close, the next one is the ordinary close. The Windows file was run under Wine against a stand-in for Dart: hide, icon click, quit, a refused quit, shutdown and Explorer restarting. **Not yet tried in the real app on Windows.** macOS and Linux later.
+
+**Tests.** `sidebar_dividers_test`, `file_link_test`, `background_run_test`. Screenshots: `sidebar dividers`, `link`, `link-file`, `link-file-open`, `first-close`.

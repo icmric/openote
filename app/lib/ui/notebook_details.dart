@@ -1130,7 +1130,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   /// **Move to my server**, when there is a "Just me" server here and the
   /// notebook can go to it: kept on this device, or in a cloud folder (§7k).
   Widget? _moveToServerButton() {
-    if (app.personalServers().isEmpty || !app.canMoveToServer(nb)) return null;
+    if (app.moveTargets().isEmpty || !app.canMoveToServer(nb)) return null;
     return OutlinedButton.icon(
       onPressed:
           _busy ? null : () => showMoveToServerDialog(context, app, nb, _title),

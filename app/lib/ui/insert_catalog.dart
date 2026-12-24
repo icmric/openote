@@ -36,6 +36,10 @@
 /// others) turn into one rule.
 library;
 
+import '../diagram/diagram_file.dart';
+import '../model/chart.dart';
+import '../model/diagram_kinds.dart';
+import '../state/chart_ops.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -49,12 +53,15 @@ import '../editor/board_block_view.dart';
 import '../editor/key_chords.dart' show altChordModifiers;
 import '../export/csv_import.dart';
 import '../export/pdf_import.dart';
+import '../model/flowchart.dart' show FlowShape;
 import '../model/models.dart';
 import '../l10n/l10n.dart';
 import '../core/capabilities.dart';
 import '../state/app_state.dart';
+import '../state/flowchart_ops.dart';
 import '../store/media_store.dart';
 import 'insert_portal_dialog.dart';
+import 'diagram_picker.dart';
 import 'keyboard_map.dart' show keysIn;
 import 'link_dialog.dart';
 import 'media_link_dialog.dart';
@@ -78,6 +85,7 @@ class InsertItem {
     this.opensPicker = false,
     this.showLabel = true,
     this.onMenu = true,
+    this.onRibbon = true,
     this.needs,
     this.extras = const [],
     this.selfInMenu = true,
@@ -147,6 +155,11 @@ class InsertItem {
   /// A field rather than a second list, so the difference is one word beside
   /// the item that has it, and the test can read it.
   final bool onMenu;
+
+  /// **Is it on the Insert row?** Link is not: it is on Home, with the other
+  /// things done to words (owner, 24 Dec). It keeps its place on the
+  /// right-click menu and the phone's sheet.
+  final bool onRibbon;
 
   /// **What this item needs from the platform, or null when it needs
   /// nothing.**
@@ -257,6 +270,7 @@ const List<String> kRibbonOrder = [
   'table',
   'code',
   'board',
+  'diagram',
   // Bringing something in from elsewhere.
   'image',
   'pdf',
@@ -264,7 +278,6 @@ const List<String> kRibbonOrder = [
   'file',
   // Studying, and pointing at what already exists.
   'flashcard',
-  'pagelink',
   'portal',
 ];
 
@@ -275,7 +288,7 @@ const Set<String> kRibbonBreaksBefore = {'image', 'flashcard'};
 /// The ribbon's items, in [kRibbonOrder]. Anything the order forgets goes on
 /// the end rather than disappearing.
 List<InsertItem> get kInsertRibbon {
-  final byId = {for (final i in kInsertItems) i.id: i};
+  final byId = {for (final i in kInsertItems) if (i.onRibbon) i.id: i};
   return [
     for (final id in kRibbonOrder)
       if (byId.remove(id) case final item?) item,
@@ -390,6 +403,31 @@ final List<InsertGroup> kInsertGroups = [
         app.select(b.id);
       },
     ),
+    InsertItem(
+      id: 'diagram',
+      icon: Icons.schema_outlined,
+      label: (l) => l.insertDiagram,
+      size: FlowShape.start.size,
+      run: (context, app, at) async {
+        final kind =
+            await showDiagramPicker(context, recent: app.recentDiagrams);
+        if (kind == null) return;
+        if (!context.mounted) return;
+        final l = L.of(context);
+        app.rememberDiagram(kind.name);
+        switch (kind) {
+          case DiagramKind():
+            app.insertDiagram(kind, at);
+          case ChartKind():
+            final b = app.insertChart(
+                kind,
+                chartStarter(kind, (n) => String.fromCharCode(64 + n),
+                    (n) => l.chartSeries('$n')),
+                at);
+            app.select(b.id, edit: true);
+        }
+      },
+    ),
   ]),
   InsertGroup(title: (l) => l.insertGroupBringIn, items: [
     InsertItem(
@@ -481,6 +519,8 @@ final List<InsertGroup> kInsertGroups = [
       id: 'pagelink',
       icon: Icons.link,
       label: (l) => l.insertPageLink,
+      // Home has it, beside the marks: a link is something words have.
+      onRibbon: false,
       opensPicker: true,
       size: const Size(240, 40),
       run: insertPageLink,
@@ -560,6 +600,10 @@ Future<void> insertPickedFile(
   if (file == null) return;
   final Uint8List bytes = await file.readAsBytes();
   if (!app.stillOpen(key)) return;
+  if (readDiagram(bytes, file.name) case final read?) {
+    app.insertRead(read, at);
+    return;
+  }
   final hash = app.tryAddBlob(bytes, 'application/octet-stream');
   if (hash == null) return;
   final b = app.addBlock(Block(

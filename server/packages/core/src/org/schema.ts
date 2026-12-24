@@ -397,4 +397,83 @@ CREATE TABLE signin_attempt (
   expires_at INTEGER NOT NULL
 );
 `,
+  /* 11: a copy of the server kept somewhere else, S3-compatible or WebDAV (docs/server/05 §8c). One row; the
+        credentials and the archive key are never sent back out. */ `-- additive
+CREATE TABLE offsite (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  kind TEXT NOT NULL CHECK (kind IN ('s3','webdav')),
+  url TEXT NOT NULL,
+  bucket TEXT NOT NULL DEFAULT '',
+  region TEXT NOT NULL DEFAULT '',
+  path TEXT NOT NULL DEFAULT '',
+  user TEXT NOT NULL,
+  secret TEXT NOT NULL,
+  archive_key TEXT NOT NULL,
+  keep INTEGER NOT NULL DEFAULT 7,
+  last_at INTEGER,
+  last_ok INTEGER,
+  last_error TEXT,
+  last_pages INTEGER,
+  run_set TEXT,
+  run_cursor TEXT,
+  run_pages INTEGER NOT NULL DEFAULT 0,
+  run_started INTEGER,
+  fails INTEGER NOT NULL DEFAULT 0,
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+`,
+  /* 12: a newly added admin asks an established admin before the big actions (docs/server/23), and the
+        audit log is chained so that a change or a cut shows (each entry holds the hash of the one before). */ `-- additive
+ALTER TABLE person ADD COLUMN admin_since INTEGER;
+ALTER TABLE person ADD COLUMN trusted INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE audit ADD COLUMN prev TEXT;
+ALTER TABLE audit ADD COLUMN hash TEXT;
+CREATE TABLE admin_request (
+  id TEXT PRIMARY KEY,
+  by_person TEXT NOT NULL,
+  by_device TEXT NOT NULL,
+  route TEXT NOT NULL,
+  method TEXT NOT NULL,
+  path TEXT NOT NULL,
+  query TEXT NOT NULL DEFAULT '',
+  body BLOB,
+  label TEXT NOT NULL,
+  target TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','done','failed','declined','withdrawn','expired')),
+  decided_by TEXT,
+  decided_at INTEGER,
+  result INTEGER
+);
+CREATE INDEX admin_request_state ON admin_request(state, created_at);
+`,
+  /* 13: emails to the admins through the owner's own mailbox (docs/server/25). One row of settings; the
+        password is never sent back out, and neither table is in an archive. */ `-- additive
+CREATE TABLE mail (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  host TEXT NOT NULL,
+  port INTEGER NOT NULL,
+  user TEXT NOT NULL,
+  secret TEXT NOT NULL,
+  from_addr TEXT NOT NULL,
+  to_addrs TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  next_at INTEGER NOT NULL DEFAULT 0,
+  fails INTEGER NOT NULL DEFAULT 0,
+  last_at INTEGER,
+  last_ok INTEGER,
+  last_error TEXT,
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE mail_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  action TEXT NOT NULL,
+  target TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  actor TEXT
+);
+`,
 ];

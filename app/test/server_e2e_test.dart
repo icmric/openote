@@ -40,6 +40,7 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/cloudflare_setup.dart';
+import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_bridge.dart';
 import 'package:openote/sync/server_client.dart' show ServerProblem;
@@ -48,8 +49,14 @@ import 'package:openote/sync/server_setup.dart';
 
 import 'support/sqlite.dart';
 
-final _server = Platform.environment['ONOTE_TEST_SERVER'];
-final _setup = Platform.environment['ONOTE_TEST_SETUP'];
+// From the environment, or --dart-define on an Android device (which has no
+// environment to give: `integration_test/server_android_test.dart`).
+const _defServer = String.fromEnvironment('ONOTE_TEST_SERVER');
+const _defSetup = String.fromEnvironment('ONOTE_TEST_SETUP');
+final _server = Platform.environment['ONOTE_TEST_SERVER'] ??
+    (_defServer.isEmpty ? null : _defServer);
+final _setup = Platform.environment['ONOTE_TEST_SETUP'] ??
+    (_defSetup.isEmpty ? null : _defSetup);
 
 Future<Map<String, dynamic>> _post(String path, Object body) async {
   final c = HttpClient();
@@ -75,6 +82,10 @@ Future<void> _until(bool Function() ok, {int seconds = 30}) async {
   }
   expect(ok(), isTrue);
 }
+
+// The same four minutes as the library annotation above, for a runner that
+// does not read it (the device run, integration_test/server_android_test.dart).
+const _long = Timeout(Duration(minutes: 4));
 
 void main() {
   final skip = _server == null || _setup == null
@@ -138,6 +149,9 @@ void main() {
     await accA
         .manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
     expect(await accB.waitForAnswer(), JoinState.approved);
+
+    await accA.manage('PATCH', '/api/v1/org/settings',
+        body: {'storage.limit.member': 1000000});
 
     // Both bring their notebooks in: the class's shared notebook is one.
     expect(await a.addServerNotebooks(accA), greaterThanOrEqualTo(1));
@@ -211,7 +225,46 @@ void main() {
     });
     expect(a.serverProblem(nbA), isNull);
     expect(b.serverProblem(nbB), isNull);
-  }, skip: skip);
+
+    // The notebook's own colour and icon go too, both ways.
+    a.setNotebookColour(nbA, 'rose');
+    a.setNotebookIcon(nbA, 'science');
+    await _until(() =>
+        b.notebookColour(nbB) == 'rose' && b.notebookIcon(nbB) == 'science');
+    b.setNotebookIcon(nbB, null);
+    await _until(() => a.notebookIcon(nbA) == null);
+    expect(a.notebookColour(nbA), 'rose');
+
+    // A file with no room for it on the server (a member has 1 MB here)
+    // stays on B, said on its page, and the words around it still arrive.
+    final big = Uint8List.fromList(
+        List<int>.generate(1200000, (i) => (i * 13) % 253));
+    final bigHash = repos['B']!.putBlob(nbB, big, 'application/pdf');
+    b.blocks = [
+      ...b.blocks,
+      Block(id: 'f1', type: BlockType.file, x: 0, y: 200, content: {
+        'blob': bigHash,
+        'name': 'Worksheet.pdf',
+        'mime': 'application/pdf',
+        'size': big.length,
+      }),
+      Block(
+          id: 't2',
+          type: BlockType.text,
+          x: 0,
+          y: 300,
+          content: {'text': 'after the file'}),
+    ];
+    b.markDirty();
+    await b.flushSave();
+    await b.pushFolderNow(nbB);
+    await _until(() => repos['A']!
+        .readPage(nbA, pageId)
+        .blocks
+        .any((x) => x.content['text'] == 'after the file'));
+    expect(b.serverProblem(nbB), isNull);
+    await _until(() => b.serverHeldFilePage(nbB) == 'Waves');
+  }, skip: skip, timeout: _long);
 
   test(
       'the server built into the app, once Cloudflare has it, answers as '
@@ -264,7 +317,7 @@ void main() {
     await again.run();
     expect(again.waitingForSetup, isFalse);
     expect(again.setupCode, isNull);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'a notebook on this device moves to a "Just me" server, keeps its '
@@ -290,7 +343,7 @@ void main() {
     final accA = await a.joinServer(
         address: made.address, code: made.code, name: 'Eric');
     expect(accA.kind, 'personal');
-    expect(a.personalServers().map((x) => x.org), [accA.org]);
+    expect(a.moveTargets().map((x) => x.org), [accA.org]);
 
     // A notebook made here before there was a server, with a picture.
     await a.createNotebook('Kitchen');
@@ -455,7 +508,7 @@ void main() {
     await _until(() => c.serverLinkState(nbC) == ServerLinkState.connected);
     expect(c.notebookIsReadOnly(nbC), isFalse);
     expect(c.serverProblem(nbC), isNull);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'a notebook in a cloud folder goes to a server and leaves that folder '
@@ -538,7 +591,105 @@ void main() {
         .readPage(nbB, pageId)
         .blocks
         .any((x) => x.content['text'] == 'tomatoes and beans'));
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
+
+  test(
+      'old log with holes: the notebook moves, goes on syncing, and can be '
+      'removed and added again', () async {
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Eric notebooks',
+        adminName: 'Eric',
+        recoveryCode: newRecoveryCode());
+
+    Future<void> write(AppState app, String text) async {
+      app.blocks = [
+        Block(
+            id: 't1',
+            type: BlockType.text,
+            x: 0,
+            y: 0,
+            content: {'text': text}),
+      ];
+      app.markDirty();
+      await app.flushSave();
+    }
+
+    // Made here, then a line goes missing from its log while the app is
+    // closed, as in every log an app before 1.0.4 wrote.
+    final dir = Directory('${root.path}/A')..createSync();
+    final repo = await Repository.openAt(dir);
+    final first = AppState(repo)..spellCheckEnabled = false;
+    await first.createNotebook('Comp sci');
+    await first.addSection(nameIt: false);
+    final nb = first.notebookId!;
+    final pageId = first.pageId!;
+    await write(first, 'one');
+    await write(first, 'one two');
+    final logDir = first.notebookLogDir(nb)!;
+    await first.flushSave();
+    final wrote = first.localDeviceId();
+    await repo.flushWorkspace();
+    first.dispose();
+    repo.dispose();
+    final log = Directory(p.join(logDir, 'ops'))
+        .listSync()
+        .whereType<File>()
+        .single;
+    final lines = log.readAsLinesSync();
+    final gone = lines.indexWhere((l) => l.contains('"text":"one"'));
+    expect(gone, greaterThan(0));
+    log.writeAsStringSync('${([...lines]..removeAt(gone)).join('\n')}\n');
+
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: made.address, code: made.code, name: 'Eric');
+    expect(accA.device, wrote);
+    await a.selectNotebook(nb);
+    expect(await a.moveNotebookToServer(nb, accA), isNull);
+    await _until(() => a.serverLinkState(nb) == ServerLinkState.connected);
+    expect(a.serverProblem(nb), isNull);
+
+    // Another device gets it, and what is written after the move.
+    final add = await accA.addDeviceCode();
+    final b = await device('B');
+    final accB =
+        await b.joinServer(address: _server!, code: add.code, name: 'x');
+    final id = a.serverNotebookId(nb)!;
+    expect(await b.addServerNotebook(accB, id), isTrue);
+    final nbB =
+        repos['B']!.notebooks.firstWhere((n) => b.isServerNotebook(n.id)).id;
+    await b.selectNotebook(nbB);
+    bool has(String who, String nb, String text) => repos[who]!
+        .readPage(nb, pageId)
+        .blocks
+        .any((x) => x.content['text'] == text);
+    await _until(() => has('B', nbB, 'one two'));
+    await a.selectPage(pageId);
+    await write(a, 'one two three');
+    await a.pushFolderNow(nb);
+    await _until(() => has('B', nbB, 'one two three'));
+    expect(a.serverProblem(nb), isNull);
+
+    // Removed from the device that wrote it, and added again: it still syncs
+    // both ways.
+    await a.createNotebook('Another'); // the last one cannot be removed
+    expect(await a.removeNotebookFromThisComputer(nb), isNull);
+    expect(await a.addServerNotebook(accA, id), isTrue);
+    final again =
+        repos['A']!.notebooks.firstWhere((n) => a.isServerNotebook(n.id)).id;
+    await a.selectNotebook(again);
+    await _until(() => has('A', again, 'one two three'));
+    await _until(() => a.serverProblem(again) == null);
+    expect(a.notebookIsReadOnly(again), isFalse);
+    await a.selectPage(pageId);
+    await write(a, 'four');
+    await a.pushFolderNow(again);
+    await _until(() => has('B', nbB, 'four'));
+  }, skip: skip, timeout: _long);
 
   test(
       'my other device wrote in the cloud folder: after the move it carries on '
@@ -568,6 +719,8 @@ void main() {
     ];
     a.markDirty();
     await a.flushSave();
+    // Picked before there was a server: it goes with the notebook.
+    a.setNotebookIcon(nb, 'nature');
     final cloud = Directory(p.join(root.path, 'Cloud'))..createSync();
     final inCloud = await a.moveNotebookToFolder(nb, cloud.path);
     await a.setAutoSync(false);
@@ -631,6 +784,36 @@ void main() {
             .any((x) => x.content['text'] == 'tomatoes'),
         isTrue);
 
+    await _until(() => l.notebookIcon(onServer) == 'nature');
+
+    // Renamed on one device, it is renamed on the other while both are open.
+    String named(String who, String id) =>
+        repos[who]!.notebooks.firstWhere((n) => n.id == id).title;
+    await a.renameNotebook(nb, 'Allotment');
+    await _until(() => named('L', onServer) == 'Allotment');
+    await l.renameNotebook(onServer, 'Back garden');
+    await _until(() => named('A', nb) == 'Back garden');
+    // An older app writes the name it knows into the log at every start. That
+    // is not a rename.
+    const old = '0198f3c2-0000-7000-8000-00000000d0ff';
+    OpLogStore(Directory(a.notebookLogDir(nb)!)).appendLines(old, [
+      jsonEncode({
+        'v': 1,
+        'dev': old,
+        'seq': 1,
+        'lc': 1000000,
+        'ts': 1796083200000,
+        'enc': 'none',
+        'op': 'notebook.meta',
+        'd': {'title': 'Garden'},
+      }),
+    ]);
+    await a.syncPull(nb);
+    expect((await a.warmRecorder(nb))?.state.meta['title'], 'Garden');
+    // sleep-ok: nothing should happen, so there is nothing to wait for
+    await Future<void>.delayed(const Duration(seconds: 1));
+    expect(named('A', nb), 'Back garden');
+
     // It writes on, and Eric's first device gets it.
     await l.selectPage(laptopPage);
     l.blocks = [
@@ -650,7 +833,7 @@ void main() {
         .blocks
         .any((x) => x.content['text'] == 'beans and peas'));
     expect(l.serverProblem(onServer), isNull);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'forgotten while the server could not be told: joining again signs the '
@@ -686,7 +869,7 @@ void main() {
     expect(again.state, JoinState.approved);
     expect(again.person, isNot(accB.person), reason: 'joined as new');
     expect(await b.addServerNotebooks(again, joined: true), 1);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'discoverable: someone already on the server finds a second notebook and '
@@ -751,7 +934,7 @@ void main() {
         await c.joinServer(address: _server!, code: dev.code, name: 'Kim');
     expect(await c.addServerNotebooks(accC), 0);
     expect(c.hasServerNotebook(accC, id), isFalse);
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 
   test(
       'two people type in the same box at once and both end with the same '
@@ -818,5 +1001,5 @@ void main() {
         t1('A', nb) == t1('B', nbB) &&
         t1('A', nb).contains('A') &&
         t1('A', nb).contains('B'));
-  }, skip: skip);
+  }, skip: skip, timeout: _long);
 }

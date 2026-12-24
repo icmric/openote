@@ -14,7 +14,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Backups, Log } from '@openote/core';
 import { alarmsFile, filesDir, secretsFile } from './paths.js';
-import { backupKeyFile, decryptFile, encryptFile, makeKeyFile, newBackupKey, openDataKey, WrongKey, type BackupKeyFile, type KeyFile } from './backup-crypto.js';
+import { backupKeyFile, decryptFile, encryptFile, verifyFile, makeKeyFile, newBackupKey, openDataKey, WrongKey, type BackupKeyFile, type KeyFile } from './backup-crypto.js';
 import { backupsDir } from './update.js';
 
 const keyPath = (data: string) => path.join(data, 'backup-key.json');
@@ -52,12 +52,22 @@ export function keyState(data: string): { set: boolean; at?: number } {
 const NAME = /^nightly-\d{8}-\d{6}$/;
 const lastFile = (data: string) => path.join(backupsDir(data), 'last.json');
 
+export interface BackupCheck {
+  /** Whether everything the check looked at opened and was whole. */
+  ok: boolean;
+  databases: number;
+  files: number;
+  error?: string;
+}
+
 export interface BackupResult {
   ok: boolean;
   at: number;
   name?: string;
   bytes?: number;
   error?: string;
+  /** What opening the backup straight after making it found. The backup key itself cannot be checked here. */
+  check?: BackupCheck;
 }
 
 const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
@@ -77,11 +87,30 @@ export function listBackups(data: string): string[] {
 
 /** Whether a backup folder is locked (a backup made before keys existed is not). */
 export function isEncrypted(dir: string): boolean {
+  // A key file beside the backup says it was locked whatever the flag says: the flag sits in a folder
+  // anyone who can write there can change, so it can only ever add to what is believed, never take away.
+  if (fs.existsSync(path.join(dir, 'key.json'))) return true;
   try {
     return (JSON.parse(fs.readFileSync(path.join(dir, 'backup.json'), 'utf8')) as { encrypted?: boolean }).encrypted === true;
   } catch {
     return false;
   }
+}
+
+export class NotLocked extends Error {}
+
+/**
+ * A server that locks its backups (it holds a key), or a person who gave a backup key, expects a locked
+ * backup. One that says it is not locked is refused, however it got that way: swapping in plain files and
+ * flipping the flag must not be a way to restore data the key never protected. A backup made before the
+ * server had a key is restored only when the person asks for it by name (the command line, not the window).
+ */
+function expectLocked(data: string, dir: string, key: string | undefined, allowUnlocked: boolean): boolean {
+  const locked = isEncrypted(dir);
+  if (locked) return true;
+  if (allowUnlocked && !key) return false;
+  if (key || readKeyFile(data)) throw new NotLocked('This backup is not locked, but this server locks its backups. It was changed, or made before backups were locked, so it is not restored.');
+  return false;
 }
 
 function sqliteFiles(dir: string): string[] {
@@ -124,6 +153,68 @@ function sizeOf(dir: string): number {
     n += e.isDirectory() ? sizeOf(p) : fs.statSync(p).size;
   }
   return n;
+}
+
+/**
+ * Opens a finished backup the way a restore would, and says what it found: every database opens and
+ * passes SQLite's own check, the secrets read, and every file written this night is whole (files
+ * linked from an earlier night were checked then). A locked backup is opened with the data key the
+ * server holds; that the person's own backup key unlocks `key.json` is the one thing it cannot test.
+ */
+export function checkBackup(data: string, name: string): BackupCheck {
+  const dir = path.join(backupsDir(data), name);
+  const out: BackupCheck = { ok: true, databases: 0, files: 0 };
+  const tmp = path.join(backupsDir(data), `${name}.check`);
+  try {
+    let dk: Buffer | null = null;
+    if (isEncrypted(dir)) {
+      const k = readKeyFile(data);
+      if (!k) throw new Error('This server no longer holds the data key for a locked backup.');
+      dk = Buffer.from(k.dk, 'base64');
+    } else if (readKeyFile(data)) {
+      throw new NotLocked('This backup is not locked, but this server locks its backups.');
+    }
+    fs.mkdirSync(tmp, { recursive: true, mode: 0o700 });
+    const databases = [...sqliteFiles(path.join(dir, 'org')), ...sqliteFiles(path.join(dir, 'notebooks')), ...(fs.existsSync(path.join(dir, 'alarms.sqlite')) ? [path.join(dir, 'alarms.sqlite')] : [])];
+    for (const f of databases) {
+      let plain = f;
+      if (dk) {
+        plain = path.join(tmp, 'db.sqlite');
+        decryptFile(f, plain, dk);
+      }
+      const db = new DatabaseSync(plain, { readOnly: true });
+      try {
+        const r = db.prepare('PRAGMA quick_check').get() as { quick_check: string };
+        if (r.quick_check !== 'ok') throw new Error(`${path.relative(dir, f)} is damaged.`);
+      } finally {
+        db.close();
+      }
+      out.databases++;
+    }
+    const secrets = path.join(dir, 'secrets.json');
+    if (fs.existsSync(secrets)) {
+      if (dk) verifyFile(secrets, dk);
+      else JSON.parse(fs.readFileSync(secrets, 'utf8'));
+    }
+    const walk = (d: string) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (fs.statSync(p).nlink === 1 || !dk) {
+          // New this night (not linked from an earlier backup).
+          if (dk) verifyFile(p, dk);
+          out.files++;
+        }
+      }
+    };
+    if (fs.existsSync(path.join(dir, 'files'))) walk(path.join(dir, 'files'));
+  } catch (e) {
+    out.ok = false;
+    out.error = e instanceof Error ? e.message : String(e);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  return out;
 }
 
 /** Makes one backup now. Never throws: the answer says whether it worked, and is kept in `last.json`. */
@@ -179,6 +270,7 @@ export function backUpNow(data: string, now = Date.now(), keep = 14): BackupResu
     fs.renameSync(part, path.join(root, name));
     for (const old of listBackups(data).slice(Math.max(1, keep))) fs.rmSync(path.join(root, old), { recursive: true, force: true });
     result = { ok: true, at: now, name, bytes: sizeOf(path.join(root, name)) };
+    result.check = checkBackup(data, name);
   } catch (e) {
     try {
       fs.rmSync(part, { recursive: true, force: true });
@@ -238,8 +330,38 @@ export function backupSettings(data: string, env: Record<string, string | undefi
 }
 
 /** The host's backups, as the core's Organisation window asks for them. */
-export function backupsFor(data: string, env: Record<string, string | undefined> = {}): Backups {
+export function backupsFor(data: string, env: Record<string, string | undefined> = {}, restartToRestore: () => boolean = () => false): Backups {
   return {
+    list: async () =>
+      listBackups(data).map((name) => {
+        let at = 0;
+        try {
+          at = (JSON.parse(fs.readFileSync(path.join(backupDir(data, name), 'backup.json'), 'utf8')) as { at: number }).at;
+        } catch {
+          // A backup folder without its note is not offered.
+        }
+        return { name, at, encrypted: isEncrypted(backupDir(data, name)) };
+      }).filter((b) => b.at > 0),
+    restore: async (name, key) => {
+      if (!NAME.test(name)) return { ok: false, problem: 'backup', message: 'There is no such backup.' };
+      try {
+        requestRestore(data, name, key);
+      } catch (e) {
+        return { ok: false, problem: e instanceof WrongKey ? 'key' : 'backup', message: e instanceof Error ? e.message : String(e) };
+      }
+      return { ok: true, restarting: restartToRestore() };
+    },
+    keepAudit: async (json) => {
+      if (json) fs.writeFileSync(path.join(data, 'audit-carry.json'), json, { mode: 0o600 });
+      else fs.rmSync(path.join(data, 'audit-carry.json'), { force: true });
+    },
+    takeAudit: () => {
+      const f = path.join(data, 'audit-carry.json');
+      if (!fs.existsSync(f)) return null;
+      const text = fs.readFileSync(f, 'utf8');
+      fs.rmSync(f, { force: true });
+      return text;
+    },
     last: async () => lastBackup(data),
     now: async () => backUpNow(data, Date.now(), backupSettings(data, env).keep),
     key: async () => keyState(data),
@@ -290,12 +412,23 @@ function backupDir(data: string, name: string): string {
  * epoch. Everything is opened into a side folder first, so a wrong key or a damaged file stops it
  * before anything is touched.
  */
-export function restore(data: string, name: string, key?: string, now = Date.now()): { replaced: string } {
+export function restore(data: string, name: string, key?: string, now = Date.now(), allowUnlocked = false): { replaced: string } {
+  return swapIn(data, stageRestore(data, name, key, now, allowUnlocked), now);
+}
+
+interface Staged {
+  dir: string;
+  /** The data key of a locked backup, kept so the restored server locks its backups for the same key. */
+  lock: { dk: string; pub: string; wrapped: BackupKeyFile['wrapped'] } | null;
+}
+
+/** Opens a backup into a side folder and checks it, touching nothing that is running. */
+function stageRestore(data: string, name: string, key: string | undefined, now: number, allowUnlocked = false): Staged {
   const from = backupDir(data, name);
   if (!fs.existsSync(path.join(from, 'backup.json'))) throw new Error(`There is no complete backup at ${from}.`);
   let dk: Buffer | null = null;
   let lock: BackupKeyFile | null = null;
-  if (isEncrypted(from)) {
+  if (expectLocked(data, from, key, allowUnlocked)) {
     if (!key) throw new WrongKey('This backup is locked. Give its backup key.');
     lock = JSON.parse(fs.readFileSync(path.join(from, 'key.json'), 'utf8')) as BackupKeyFile;
     dk = openDataKey(key, lock);
@@ -328,6 +461,12 @@ export function restore(data: string, name: string, key?: string, now = Date.now
     fs.rmSync(staged, { recursive: true, force: true });
     throw e;
   }
+  return { dir: staged, lock: dk && lock ? { dk: dk.toString('base64'), pub: lock.pub, wrapped: lock.wrapped } : null };
+}
+
+/** Puts a staged restore in place of what is there, which is moved aside, never deleted. */
+function swapIn(data: string, st: Staged, now: number): { replaced: string } {
+  const staged = st.dir;
   const aside = path.join(backupsDir(data), `replaced-${stamp(now)}`);
   fs.mkdirSync(aside, { recursive: true, mode: 0o700 });
   for (const item of ['org', 'notebooks', 'files', 'alarms.sqlite', 'alarms.sqlite-wal', 'alarms.sqlite-shm']) {
@@ -345,7 +484,37 @@ export function restore(data: string, name: string, key?: string, now = Date.now
     fs.renameSync(path.join(staged, 'secrets.json'), secretsFile(data));
   }
   // A locked backup carries its data key: the restored server keeps locking its backups for the same key.
-  if (dk && lock) writeKeyFile(data, { format: 1, dk: dk.toString('base64'), pub: lock.pub, wrapped: lock.wrapped, createdAt: now });
+  if (st.lock) writeKeyFile(data, { format: 1, dk: st.lock.dk, pub: st.lock.pub, wrapped: st.lock.wrapped, createdAt: now });
   fs.rmSync(staged, { recursive: true, force: true });
   return { replaced: aside };
+}
+
+const pendingFile = (data: string) => path.join(backupsDir(data), 'restore-pending.json');
+
+/**
+ * Restoring from the Organisation window: the backup is opened and checked into a side folder while
+ * the server runs, and a note says to swap it in. The swap itself happens when the server next starts
+ * (`applyPendingRestore`), before anything is opened, because a running server holds its databases.
+ */
+export function requestRestore(data: string, name: string, key: string | undefined, now = Date.now()): void {
+  const st = stageRestore(data, name, key, now);
+  fs.writeFileSync(pendingFile(data), JSON.stringify({ format: 1, name, staged: path.basename(st.dir), lock: st.lock, at: now }), { mode: 0o600 });
+}
+
+/** At start-up, before anything is opened: swaps in a restore the Organisation window asked for. */
+export function applyPendingRestore(data: string, log: Log, now = Date.now()): void {
+  const f = pendingFile(data);
+  if (!fs.existsSync(f)) return;
+  try {
+    const p = JSON.parse(fs.readFileSync(f, 'utf8')) as { name: string; staged: string; lock: Staged['lock'] };
+    const dir = path.join(backupsDir(data), path.basename(p.staged));
+    if (!fs.existsSync(dir)) throw new Error('the opened backup is gone');
+    const r = swapIn(data, { dir, lock: p.lock }, now);
+    log.event('backup.restored', { name: p.name, replaced: r.replaced });
+  } catch (e) {
+    log.event('backup.restore-failed', { error: String(e) });
+  } finally {
+    // Never twice: a restore that failed is tried again by asking again.
+    fs.rmSync(f, { force: true });
+  }
 }

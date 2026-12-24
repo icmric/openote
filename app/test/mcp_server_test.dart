@@ -151,6 +151,8 @@ void main() {
           'describe_block_types', 'create_pages', 'insert_blocks',
           'update_block', 'delete_blocks', 'move_blocks', 'rename_page',
           'move_page', 'delete_page',
+          // Diagrams.
+          'create_diagram', 'tidy_diagram',
         ]));
   });
 
@@ -323,6 +325,169 @@ void main() {
     final b = (second['blocks'] as List).single;
     expect(b['y'], greaterThanOrEqualTo(a['y'] + 40 * 19 + 60));
     expect(second.containsKey('warnings'), isFalse);
+  });
+
+  test('a flowchart arrives joined, laid out, and loses a shape cleanly',
+      () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final pageId = await newPage('Chart');
+    final made = await call('append_blocks', {
+      'pageId': pageId,
+      'blocks': [
+        {'id': 'a', 'type': 'shape', 'content': {'shape': 'start', 'text': 'Go'}},
+        {
+          'id': 'b',
+          'type': 'shape',
+          'content': {'shape': 'decision', 'text': 'Done?'}
+        },
+        {'id': 'c', 'type': 'shape', 'content': {'text': 'Stop'}},
+        {
+          'type': 'connector',
+          'content': {
+            'from': {'id': 'a'},
+            'to': {'id': 'b'}
+          }
+        },
+        {
+          'type': 'connector',
+          'content': {
+            'from': {'id': 'b', 'side': 'bottom'},
+            'to': {'id': 'c'},
+            'text': 'Yes'
+          }
+        },
+      ],
+    });
+    expect((made as Map).containsKey('warnings'), isFalse, reason: '$made');
+    final placed = (made['blocks'] as List).cast<Map<String, dynamic>>();
+    final ids = [for (final b in placed) b['id']];
+    double mid(Map<String, dynamic> b) => (b['x'] as num) + (b['w'] as num) / 2;
+    expect(mid(placed[0]), mid(placed[1]), reason: 'one column');
+    expect(placed[1]['y'], greaterThan(placed[0]['y'] as num));
+    expect(placed[3]['y'],
+        closeTo((placed[0]['y'] as num) + (placed[0]['h'] as num), 8),
+        reason: 'the arrow is where it runs');
+
+    Future<List<Map<String, dynamic>>> read() async =>
+        ((await call('read_page', {'pageId': pageId}))['blocks'] as List)
+            .cast<Map<String, dynamic>>();
+    var blocks = await read();
+    expect(blocks[3]['content']['from']['id'], ids[0]);
+    expect(blocks[4]['content']['to']['id'], ids[2]);
+
+    // A later call can join what is already there.
+    await call('append_blocks', {
+      'pageId': pageId,
+      'blocks': [
+        {
+          'type': 'connector',
+          'content': {
+            'from': {'id': ids[2]},
+            'to': {'id': ids[0]}
+          }
+        },
+      ],
+    });
+    blocks = await read();
+    expect(blocks.last['content']['from']['id'], ids[2]);
+
+    await call('delete_blocks', {
+      'pageId': pageId,
+      'blockIds': [ids[1]]
+    });
+    blocks = await read();
+    expect([for (final b in blocks) b['type']], ['shape', 'shape', 'connector']);
+  });
+
+  for (final onScreen in [false, true]) {
+    test('a diagram is made, changed, tidied and checked, '
+        '${onScreen ? 'on the open page' : 'on a closed one'}', () async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final pageId = await newPage('Diagram');
+      if (onScreen) await app.selectPage(pageId);
+      final made = await call('create_diagram', {
+        'pageId': pageId,
+        'shapes': [
+          {'id': 'f', 'text': 'Team'},
+          {'id': 'a', 'text': 'Go', 'shape': 'start', 'in': 'f'},
+          {'id': 'b', 'text': 'Done?', 'shape': 'decision', 'in': 'f'},
+          {'id': 'c', 'text': 'Stop', 'color': 'coral'},
+        ],
+        'arrows': [
+          {'from': 'a', 'to': 'b'},
+          {'from': 'b', 'to': 'c', 'text': 'Yes'},
+        ],
+      });
+      expect(made, isA<Map>(), reason: '$made');
+      expect((made as Map).containsKey('warnings'), isFalse, reason: '$made');
+
+      Future<Map> look() async => await call(
+          'read_page', {'pageId': pageId, 'format': 'diagrams'}) as Map;
+      var seen = await look();
+      final diagram = (seen['diagrams'] as List).single as Map;
+      expect([for (final s in diagram['shapes'] as List) s['text']],
+          unorderedEquals(['Go', 'Done?', 'Stop']));
+      expect((seen['frames'] as List).single['has'], hasLength(2));
+      expect((diagram['problems'] as List).single, contains('1 ways out'));
+
+      String id(String text) => (diagram['shapes'] as List)
+          .singleWhere((s) => s['text'] == text)['id'] as String;
+      await call('append_blocks', {
+        'pageId': pageId,
+        'blocks': [
+          {'id': 'n', 'type': 'shape', 'content': {'text': 'Again'}},
+          {
+            'type': 'connector',
+            'content': {
+              'from': {'id': id('Done?')},
+              'to': {'id': 'n'},
+              'text': 'No'
+            }
+          },
+        ],
+      });
+      final tidied = await call(
+          'tidy_diagram', {'pageId': pageId, 'blockId': id('Go')});
+      expect(tidied, isA<Map>(), reason: '$tidied');
+      expect((tidied as Map).containsKey('warnings'), isFalse, reason: '$tidied');
+      seen = await look();
+      final now = (seen['diagrams'] as List).single as Map;
+      expect(now['shapes'], hasLength(4));
+      expect(now.containsKey('problems'), isFalse, reason: '$now');
+      // In its frame still, and the frame behind.
+      final blocks = ((await call('read_page', {'pageId': pageId}))['blocks'] as List)
+          .cast<Map<String, dynamic>>();
+      final frame = blocks.singleWhere((b) => b['content']['shape'] == 'frame');
+      for (final b in blocks) {
+        if (b == frame || b['type'] != 'shape') continue;
+        expect(b['z'], greaterThan(frame['z'] as num));
+      }
+      expect((seen['frames'] as List).single['has'], hasLength(2));
+    });
+  }
+
+  test('a diagram from Mermaid, and what is wrong with a request', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    final pageId = await newPage('Mermaid');
+    await call('create_diagram',
+        {'pageId': pageId, 'mermaid': 'mindmap\n  Root\n    One\n    Two'});
+    await call('create_diagram',
+        {'pageId': pageId, 'mermaid': 'pie title Pets\n "Dogs" : 3\n "Cats" : 1'});
+    final seen =
+        await call('read_page', {'pageId': pageId, 'format': 'diagrams'}) as Map;
+    expect(((seen['diagrams'] as List).single as Map)['shapes'], hasLength(3));
+    expect((seen['charts'] as List).single['kind'], 'pie');
+    for (final (args, says) in <(Map<String, Object?>, String)>[
+      ({}, 'either'),
+      ({'mermaid': 'gantt\n x'}, 'could not be read'),
+      ({'shapes': [{'id': 'a', 'text': ''}], 'arrows': [{'from': 'a', 'to': 'z'}]}, '"z"'),
+      ({'shapes': [{'id': 'a', 'text': '', 'shape': 'blob'}]}, 'blob'),
+      ({'shapes': [{'id': 'a', 'text': '', 'in': 'b'}, {'id': 'b', 'text': '', 'in': 'a'}]}, 'inside itself'),
+    ]) {
+      final r = await call('create_diagram', {'pageId': pageId, ...args});
+      expect(r, isA<McpToolFailure>(), reason: '$args');
+      expect((r as McpToolFailure).message, contains(says));
+    }
   });
 
   test('a misspelt content key is refused with the right key named',

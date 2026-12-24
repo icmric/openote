@@ -77,8 +77,18 @@ Future<void> savePictureBytes(
     say(notHereYet);
     return;
   }
-  final loc = await chooseSaveLocation(
-      suggestedName: suggestedPictureName(bytes, mime: mime, base: base));
+  await saveBytesAs(
+      context, bytes, suggestedPictureName(bytes, mime: mime, base: base));
+}
+
+/// Ask where, write [bytes] there as [name], and say where they went or why
+/// they did not.
+Future<void> saveBytesAs(
+    BuildContext context, Uint8List bytes, String name) async {
+  void say(String msg) => ScaffoldMessenger.of(context)
+      .showToast(SnackBar(content: Text(msg)));
+
+  final loc = await chooseSaveLocation(suggestedName: name);
   if (loc == null) return;
   try {
     await atomicWriteBytes(loc.path, bytes);

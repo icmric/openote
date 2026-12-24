@@ -27,6 +27,8 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   pen_buttons_ =
       std::make_unique<PenButtons>(flutter_controller_->engine()->messenger());
+  background_run_ = std::make_unique<BackgroundRun>(
+      flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   // **Onto the VIEW's window, not this one.** The engine's own source says
   // "the view owns the child window", and Win32 sends pointer messages to the
@@ -48,6 +50,7 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   pen_buttons_ = nullptr;
+  background_run_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -59,6 +62,15 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Before Flutter, which takes a close as the app leaving.
+  if (background_run_) {
+    std::optional<LRESULT> result =
+        background_run_->HandleMessage(message, wparam, lparam);
+    if (result) {
+      return *result;
+    }
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

@@ -32,6 +32,7 @@ class InlineAtomHost {
     this.linkPages,
     this.undo,
     this.redo,
+    this.diagram,
     this.onWikiLink,
     this.cardWriter,
     this.takeCardWrite,
@@ -53,6 +54,11 @@ class InlineAtomHost {
   /// card's side). Null where there is no notebook to look in: the picture is
   /// then drawn as missing, never as its source.
   final Uint8List? Function(String src)? resolveImage;
+
+  /// Draw the table [id] as a chart. Null where there is no page to put one
+  /// on.
+  final void Function(
+      BuildContext context, String id, List<List<String>> cells)? diagram;
 
   /// Whether this card should open for writing as it mounts, and on which
   /// side (true for the answer); null for no. Consumed once, by the card that
@@ -298,7 +304,7 @@ Widget inlineAtomWidget({
         maxWidth: maxWidth);
   }
   final h = host!;
-  return InlineTable(
+  final table = InlineTable(
     binding: TableBinding(
       read: () {
         final live = h.atoms()[id];
@@ -321,6 +327,9 @@ Widget inlineAtomWidget({
       onNeedWidth: h.onNeedWidth,
       undo: h.undo,
       redo: h.redo,
+      diagram: h.diagram == null
+          ? null
+          : (context, cells) => h.diagram!(context, id, cells),
     ),
     editable: h.editable,
     style: style,
@@ -337,6 +346,8 @@ Widget inlineAtomWidget({
     onWikiLink: h.onWikiLink,
     imageResolver: h.resolveImage,
   );
+  // So that a right-click on the box can tell which table it was on.
+  return MetaData(metaData: (table: id), child: table);
 }
 
 /// **A box where the thing should be, saying what to do about it.**

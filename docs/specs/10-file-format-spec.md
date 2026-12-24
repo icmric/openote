@@ -105,6 +105,9 @@ Operations are **never deleted or rewritten**, and the log is not compacted.
 directory", so sharing a subset of sections can later be a new scope value
 instead of a new directory layout.
 
+Optional and cosmetic: `colour` (a section colour token) and `icon` (as in
+`node.upsert`, §3.3).
+
 `devices` is **informational**: a log file's existence is the real registry, and
 `label` is optional. A reader MUST tolerate a manifest it cannot parse, because
 every field in it is either recoverable from the logs or cosmetic.
@@ -150,7 +153,7 @@ spec's shapes, unchanged.
 
 | `op` | `d` |
 |---|---|
-| `node.upsert` | `{id, kind, parentId, title, position, color, level, createdAt, updatedAt}` — the whole node. `kind` is `section_group`, `section` or `page` |
+| `node.upsert` | `{id, kind, parentId, title, position, color, level, createdAt, updatedAt, icon?, divider?}` — the whole node. `kind` is `section_group`, `section` or `page`. `icon` is absent when none was ever picked, `""` when one was taken off, a built-in name (`school`), or `e:` and an emoji. A reader that does not know the name draws the usual icon and keeps the value. `divider` is the line drawn above a page in the sidebar: absent when there never was one, `""` when it was taken off, else `-` and its label (`-` alone is a plain line). A reader that does not know a value draws no line and keeps it |
 | `node.delete` | `{id, deletedAt}` — soft delete, to the recycle bin |
 | `node.restore` | `{id}` |
 | `node.purge` | `{id}` — permanent |
@@ -160,7 +163,7 @@ spec's shapes, unchanged.
 | `ink.strokes` | `{pageId, blockId, del: [strokeId…], put: [{i, s}…], updatedAt, rect?}` — §3.5 |
 | `page.props` | `{pageId, props}` |
 | `blob.put` | `{hash, mime, size}` — announces bytes in `blobs/`, §3.6 |
-| `notebook.meta` | the `notebook_meta` keys that changed, as an object |
+| `notebook.meta` | the `notebook_meta` keys that changed, as an object: `title`, and on a server notebook `colour` and `icon` too (as in the manifest, which a server does not carry). There the server's own list holds the name: a changed `title` is only a sign to ask it, never taken over from the log |
 
 `rect`, where present, is `{x, y, w, h}`: the block's bounds after the edit, so a
 reader can update layout without decoding the content.
@@ -271,7 +274,9 @@ CREATE TABLE nodes (
   parent_id  TEXT REFERENCES nodes(id) ON DELETE CASCADE,  -- NULL = root
   title      TEXT NOT NULL DEFAULT '',
   position   TEXT NOT NULL,        -- fractional index; sorts lexicographically
-  color      TEXT,                 -- section tab colour token, optional
+  color      TEXT,                 -- colour token, optional
+  icon       TEXT,                 -- icon (§3.3), optional; added in place when missing
+  divider    TEXT,                 -- divider (§3.3), the same way
   level      INTEGER NOT NULL DEFAULT 0,  -- pages: subpage indent 0..2
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,

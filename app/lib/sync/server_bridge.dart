@@ -17,7 +17,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, mapEquals, visibleForTesting;
 
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'folder_bridge.dart';
@@ -101,7 +101,8 @@ enum ServerProblemKind {
   /// with (`DeviceIdentity` forked).
   otherId,
 
-  /// The person's or the server's storage limit, or a file over the largest.
+  /// The person's or the server's storage limit. One file that does not fit
+  /// is not this: see [ServerBridge.heldFiles].
   overLimit,
 
   /// Access was taken away, the device was signed out, or the notebook is
@@ -272,7 +273,15 @@ class ServerBridge implements NotebookBridge {
   /// Open the live connection and keep it open (reconnecting with waits)
   /// until [stop]. Safe to call again.
   void start() {
-    if (_running || _link == ServerLinkState.stopped) return;
+    if (_link == ServerLinkState.stopped) return;
+    // A stop is still sending what is left: carry on once it is done. Starting
+    // now would be ignored (it is still "running") and the stop would then
+    // leave the notebook closed for good.
+    if (_stopping != null) {
+      _startAfterStop = true;
+      return;
+    }
+    if (_running) return;
     _running = true;
     unsentAtStop = false;
     unawaited(_run(++_gen));
@@ -285,7 +294,21 @@ class ServerBridge implements NotebookBridge {
 
   /// Close the connection. What was received is on disk; what was not sent
   /// is in this device's log, sent next time.
-  Future<void> stop() async {
+  Future<void> stop() {
+    _startAfterStop = false;
+    return _stopping ??= _stop().whenComplete(() {
+      _stopping = null;
+      if (_startAfterStop) {
+        _startAfterStop = false;
+        start();
+      }
+    });
+  }
+
+  Future<void>? _stopping;
+  bool _startAfterStop = false;
+
+  Future<void> _stop() async {
     // Send what is left first, so closing a notebook straight after typing
     // does not leave the last edits on this device only. Bounded: a dead
     // connection must not hold the switch up.
@@ -302,6 +325,10 @@ class ServerBridge implements NotebookBridge {
     }
     _running = false;
     _gen++;
+    // Closed: what the server held and "caught up" are not known again until
+    // the next welcome, so a later wait for them waits for a real answer.
+    _welcomed = false;
+    _caughtUp ??= Completer<void>();
     _adoptCutShort();
     unawaited(_release(store.lastSeq(serverDevice)));
     final w = _stopWait;
@@ -310,6 +337,7 @@ class ServerBridge implements NotebookBridge {
     _wakeTimer?.cancel();
     _retryTimer?.cancel();
     _limitTimer?.cancel();
+    _heldTimer?.cancel();
     await _ch?.close();
     _ch = null;
     _here.away();
@@ -696,6 +724,7 @@ class ServerBridge implements NotebookBridge {
     _pushing = true;
     final sw = Stopwatch()..start();
     try {
+      if (_heldDue) report.blobs += await _uploadPictures(const []);
       while (_ch == ch && canWrite) {
         _pushAgain = false;
         final ops = await _ownAfter(_sent);
@@ -766,21 +795,57 @@ class ServerBridge implements NotebookBridge {
   }
 
   /// Every picture this notebook has that the server lacks, sent before the
-  /// ops that go with it: see [sendPictures]. Stops sending at a limit.
+  /// ops that go with it: see [sendPictures].
+  ///
+  /// **A file the server will not take is held, and the rest goes on.** One
+  /// video too big for the server used to stop every word typed after it.
+  /// Held files are tried again every half hour (space freed, a limit
+  /// raised), and the first time after a start.
   Future<int> _uploadPictures(List<Op> ops) async {
+    final again = _heldDue;
+    if (again) _heldTried = DateTime.now();
+    final before = {...state.held};
+    final held = again ? <String, String>{} : {...before};
     try {
       return await sendPictures(store, notebook,
           missing: link.missing,
           putFile: link.putFile,
           mimes: picturesIn(ops),
-          known: _serverHas);
-    } on ServerProblem catch (e) {
-      if (e.code == 'over_limit' || e.code == 'file_too_large') {
-        _stopSending(ServerProblemKind.overLimit);
+          known: _serverHas,
+          held: held);
+    } catch (_) {
+      // Cut short: the ones not reached are still held.
+      for (final e in before.entries) {
+        if (!_serverHas.contains(e.key)) held.putIfAbsent(e.key, () => e.value);
       }
       rethrow;
+    } finally {
+      if (!mapEquals(before, held)) {
+        state.held = held;
+        state.save();
+        onChanged?.call();
+      }
+      if (held.isNotEmpty) {
+        _heldTried ??= DateTime.now();
+        _heldTimer?.cancel();
+        _heldTimer = Timer(_heldWait, () => unawaited(push()));
+      }
     }
   }
+
+  static const _heldWait = Duration(minutes: 30);
+  DateTime? _heldTried;
+  Timer? _heldTimer;
+
+  bool get _heldDue {
+    if (state.held.isEmpty) return false;
+    final t = _heldTried;
+    return t == null || DateTime.now().difference(t) >= _heldWait;
+  }
+
+  /// Files on this device that the server would not take, by hash. Everything
+  /// else is still sent.
+  Set<String> get heldFiles => state.held.keys.toSet();
 
   void _stopSending(ServerProblemKind why) {
     _problem = why;
@@ -879,9 +944,19 @@ class ServerBridge implements NotebookBridge {
   Future<bool> everythingSent() async {
     start();
     await caughtUp(timeout: const Duration(seconds: 10));
-    if (_welcomed && canWrite) await push();
-    final held = _welcomed ? _sent : state.sent;
-    return (await _ownAfter(held)).isEmpty;
+    // A send already going out answers a new push at once without waiting
+    // for it, so wait for it to finish and look again (bounded).
+    final until = DateTime.now().add(const Duration(seconds: 10));
+    while (true) {
+      while (_pushing && DateTime.now().isBefore(until)) {
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+      if (_welcomed && canWrite) await push();
+      final held = _welcomed ? _sent : state.sent;
+      final left = await _ownAfter(held);
+      if (left.isEmpty) return true;
+      if (!_pushing || !DateTime.now().isBefore(until)) return false;
+    }
   }
 
   // ── Receiving, for the app ────────────────────────────────────────────────
@@ -966,14 +1041,22 @@ Map<String, String> picturesIn(List<Op> ops) {
 /// in its blocks, and a picture whose op went up earlier (or never) must not
 /// be left behind. Only bytes that are what their name says leave this
 /// device. The server is asked once per picture per [known].
+///
+/// With [held], a file refused for its size (`file_too_large`, `over_limit`)
+/// is put there and the others still go; those already in it are left out.
+/// Without it, a refusal is thrown, and so is `over_limit` when [holdWhenFull]
+/// is false.
 Future<int> sendPictures(OpLogStore store, String notebook,
     {required Future<List<String>> Function(String nb, List<String> ids) missing,
     required Future<void> Function(String nb, String id, Uint8List bytes,
             {required String mime})
         putFile,
     Map<String, String> mimes = const {},
-    required Set<String> known}) async {
+    required Set<String> known,
+    Map<String, String>? held,
+    bool holdWhenFull = true}) async {
   final local = store.blobHashes()..removeAll(known);
+  if (held != null) local.removeAll(held.keys);
   if (local.isEmpty) return 0;
   final ids = local.toList()..sort();
   final lacking = <String>{};
@@ -982,6 +1065,8 @@ Future<int> sendPictures(OpLogStore store, String notebook,
         notebook, ids.sublist(i, min(i + WireLimits.missingIds, ids.length))));
   }
   var sent = 0;
+  // The smallest file there was no room for: a bigger one is not tried.
+  int? noRoomFor;
   for (final h in ids) {
     if (!lacking.contains(h)) {
       known.add(h);
@@ -994,8 +1079,24 @@ Future<int> sendPictures(OpLogStore store, String notebook,
       debugPrint('[openote/server] picture $h not ready to send');
       continue;
     }
-    await putFile(notebook, h, bytes,
-        mime: mimes[h] ?? 'application/octet-stream');
+    if (noRoomFor != null && bytes.length >= noRoomFor) {
+      held![h] = 'over_limit';
+      continue;
+    }
+    try {
+      await putFile(notebook, h, bytes,
+          mime: mimes[h] ?? 'application/octet-stream');
+    } on ServerProblem catch (e) {
+      final full = e.code == 'over_limit';
+      if (held == null ||
+          !(full ? holdWhenFull : e.code == 'file_too_large')) {
+        rethrow;
+      }
+      debugPrint('[openote/server] file $h not taken: ${e.code}');
+      held[h] = e.code;
+      if (full) noRoomFor = bytes.length;
+      continue;
+    }
     known.add(h);
     sent++;
   }

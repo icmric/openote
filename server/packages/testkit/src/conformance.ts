@@ -200,8 +200,9 @@ export const scenarios: Scenario[] = [
         expect(res.status).toBe(404);
         expect(((await res.json()) as { error: string }).error).toBe('not_found');
       }
+      // With no token, the answer is the one a real notebook gives (see live.test.ts), not a tell.
       const stranger = await h.fetch(`/api/v1/n/${madeUp}/since`);
-      expect(stranger.status).toBe(404);
+      expect(stranger.status).toBe(401);
       // A client cannot pass as the org: the front removes internal headers.
       const forged = await h.fetch(`/api/v1/n/${madeUp}/_access`, { method: 'PUT', headers: { 'Openote-Internal-Caller': 'org', 'Content-Type': 'application/json' }, body: '{}' });
       expect(forged.status).toBe(404);

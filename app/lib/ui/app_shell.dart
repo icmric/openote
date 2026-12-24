@@ -14,11 +14,13 @@ import '../canvas/media_drop.dart';
 import '../canvas/page_canvas.dart';
 import '../canvas/read_only_page.dart';
 import '../math/math_field.dart';
+import '../model/flowchart.dart' show FlowSide;
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../core/onote_ffi.dart';
 import '../editor/key_chords.dart';
 import '../state/app_state.dart';
+import '../state/flowchart_ops.dart';
 import '../store/workspace_fs.dart';
 import '../theme/onote_theme.dart';
 import 'alert_popup.dart';
@@ -291,8 +293,19 @@ class _AppShellState extends State<AppShell> {
   /// the `Shortcuts`/`Actions` dispatch that follows, so both ran. An
   /// `Actions` override does win: `EditableText` and `UndoHistory` build
   /// their handlers with `Action.overridable`, whose whole purpose is to let
-  /// an ancestor replace them, and an override that reports itself disabled
-  /// falls back to the default.
+  /// an ancestor replace them.
+  ///
+  /// **A mapped override replaces the default even when it reports itself
+  /// disabled.** `Action.overridable` resolves its enabled state to the
+  /// override's — `(override ?? default)._isEnabled(...)` — so a disabled
+  /// override does not fall back to the field's own action, it KILLS it:
+  /// the keystroke resolves to nothing and the field never pastes. That was
+  /// the page-title bug — the title is not inside a `BlockView`, so the
+  /// paste override gated on [_blockEditorFocused] disabled itself there and
+  /// Ctrl+V did nothing (typing worked: characters ride the text-input
+  /// channel, not key events). An override must stay enabled for every field
+  /// whose default it must still let run, and pass the keystroke on from
+  /// inside [run] instead — see [_BlockTextAction].
   ///
   /// **Undo and redo** go to the app's own stack because the field's cannot
   /// be made to work here, and that is structural rather than a bug to be
@@ -319,8 +332,14 @@ class _AppShellState extends State<AppShell> {
             _anyTextFieldFocused, (_) => _undoForBlock(redo: false)),
         RedoTextIntent: _BlockTextAction<RedoTextIntent>(
             _anyTextFieldFocused, (_) => _undoForBlock(redo: true)),
+        // Enabled for ANY text field, not just a block editor: a mapped
+        // override that disables itself kills the field's own paste instead
+        // of passing it through (the page-title bug). The block-only part
+        // lives in the callback — decline, and [run]'s false hands the
+        // keystroke to the field's default paste via `callingAction`.
         PasteTextIntent: _BlockTextAction<PasteTextIntent>(
-            _blockEditorFocused, (_) => _pasteIntoEditor()),
+            _anyTextFieldFocused,
+            (_) => _blockEditorFocused() && _pasteIntoEditor()),
       };
 
   /// A block's editor, or any other text field in the window (not an equation,
@@ -486,6 +505,10 @@ class _AppShellState extends State<AppShell> {
       // the dialog's own text field on the way past. Traversal already
       // checked this; the ladder never did.
       if (_routeOnTop) return false;
+      if (app.diagramWalk.value != null) {
+        app.diagramWalk.value = null;
+        return true;
+      }
       // While an equation holds the keyboard, Escape means "leave the
       // equation" and nothing else — the field's own handler runs onExit,
       // and the HOST decides where the caret lands. Without this gate one
@@ -517,7 +540,12 @@ class _AppShellState extends State<AppShell> {
         // working after climbing out of an editor — the root scope would
         // otherwise let the framework's own focus walk take the arrows.
         _canvasFocus.requestFocus();
-        app.select(null);
+        // A shape stays chosen, so drawing goes on from it by keyboard. The
+        // next Escape lets it go.
+        final was = app.editingBlockId;
+        app.select(was != null && (app.blockById(was)?.type.isFlow ?? false)
+            ? was
+            : null);
         return true;
       }
       if (!editable && app.selectedIds.isNotEmpty) {
@@ -916,6 +944,15 @@ class _AppShellState extends State<AppShell> {
             control: true, shift: true): _NudgeIntent(0, -1, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowDown,
             control: true, shift: true): _NudgeIntent(0, 1, fine: true),
+        // The next shape of a flowchart, that way out of the chosen one.
+        SingleActivator(LogicalKeyboardKey.arrowUp, alt: true):
+            _FlowIntent(FlowSide.top),
+        SingleActivator(LogicalKeyboardKey.arrowRight, alt: true):
+            _FlowIntent(FlowSide.right),
+        SingleActivator(LogicalKeyboardKey.arrowDown, alt: true):
+            _FlowIntent(FlowSide.bottom),
+        SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true):
+            _FlowIntent(FlowSide.left),
         // The same with Cmd, which is what Ctrl means on a Mac everywhere else
         // in the app, and what the shortcut list shows there. Control+arrows
         // are taken by macOS for switching desktops.
@@ -952,6 +989,7 @@ class _AppShellState extends State<AppShell> {
               _canvasFocus, (i) => _spatial(i.dx, i.dy)),
           _EditIntent:
               _CanvasAction<_EditIntent>(_canvasFocus, (_) => _editSelected()),
+          _FlowIntent: _FlowAction(this),
           _NudgeIntent: _CanvasAction<_NudgeIntent>(
               _canvasFocus,
               (i) => _nudge(i.dx.toDouble(), i.dy.toDouble(), fine: i.fine)),
@@ -1224,12 +1262,19 @@ class _AppShellState extends State<AppShell> {
   /// Blocks in reading order — THE order, the same y-then-x sort the
   /// Markdown export and the MCP read_page projection use. Ink is skipped:
   /// selecting a stroke cluster by Tab helps nobody.
-  List<Block> _traversable() =>
-      app.blocks.where((b) => b.type != BlockType.ink).toList()
-        ..sort((a, b) {
-          final dy = a.y.compareTo(b.y);
-          return dy != 0 ? dy : a.x.compareTo(b.x);
-        });
+  List<Block> _traversable() {
+    // An arrow comes after the shape it leaves and before the one it reaches,
+    // by where it runs: its own box does not say.
+    Offset at(Block b) => b.type == BlockType.connector
+        ? app.flow.pathOf(b).middle
+        : Offset(b.x, b.y);
+    return app.blocks.where((b) => b.type != BlockType.ink).toList()
+      ..sort((a, b) {
+        final p = at(a), q = at(b);
+        final dy = p.dy.compareTo(q.dy);
+        return dy != 0 ? dy : p.dx.compareTo(q.dx);
+      });
+  }
 
   bool _traverse(int dir) {
     if (_routeOnTop) return false;
@@ -1255,7 +1300,11 @@ class _AppShellState extends State<AppShell> {
   /// off-axis costing double — the standard directional-navigation score.
   bool _spatial(int dx, int dy) {
     if (_routeOnTop) return false;
-    final order = _traversable();
+    // The arrow keys go from box to box; Tab stops at the arrows between.
+    final order = [
+      for (final b in _traversable())
+        if (b.type != BlockType.connector || b.id == app.selectedBlockId) b
+    ];
     if (order.isEmpty) return false;
     final cur =
         order.where((b) => b.id == app.selectedBlockId).firstOrNull;
@@ -1263,7 +1312,9 @@ class _AppShellState extends State<AppShell> {
       app.select(order.first.id);
       return true;
     }
-    Offset centre(Block b) => Offset(b.x + b.w / 2, b.y + (b.h ?? 80) / 2);
+    Offset centre(Block b) => b.type == BlockType.connector
+        ? app.flow.pathOf(b).middle
+        : Offset(b.x + b.w / 2, b.y + (b.h ?? 80) / 2);
     final c0 = centre(cur);
     Block? best;
     var bestScore = double.infinity;
@@ -1285,6 +1336,13 @@ class _AppShellState extends State<AppShell> {
     return true;
   }
 
+  /// The one shape chosen, being typed in or not.
+  Block? get _flowShape {
+    if (_routeOnTop || app.selectedIds.length != 1) return null;
+    final b = app.blockById(app.selectedIds.single);
+    return b?.type == BlockType.shape && !b!.locked ? b : null;
+  }
+
   /// A single selected block that accepts typing — the condition under
   /// which a bare letter means "write" rather than "switch tool".
   bool get _selectedTypeable {
@@ -1295,7 +1353,7 @@ class _AppShellState extends State<AppShell> {
         .where((x) => x.id == app.selectedBlockId)
         .firstOrNull
         ?.type;
-    return t == BlockType.text || t == BlockType.code;
+    return t == BlockType.code || (t?.holdsText ?? false);
   }
 
   /// Type-through (Eric: "if i tap a key on my keyboard it should put me
@@ -1328,7 +1386,7 @@ class _AppShellState extends State<AppShell> {
     final b =
         app.blocks.where((x) => x.id == app.selectedBlockId).firstOrNull;
     if (b == null ||
-        (b.type != BlockType.text && b.type != BlockType.code)) {
+        (!b.type.holdsText && b.type != BlockType.code)) {
       return KeyEventResult.ignored;
     }
     app.select(b.id, edit: true); // no caret token → the editor opens at
@@ -2697,10 +2755,13 @@ enum _Region { sidebar, toolbar, page, panel, alerts }
 /// One of the text-editing intents the shell takes over inside a box — see
 /// `_AppShellState._blockTextActions`.
 ///
-/// [enabled] decides per keystroke whether this override applies at all; when
-/// it does not, Flutter falls back to the field's own default. [run] returns
-/// false to hand the intent on to that default anyway, which is how a Ctrl+V
-/// that turns out not to be a box paste still reaches the field's.
+/// [enabled] must stay true for every field whose default the shell still
+/// wants to run: a mapped override that reports itself disabled does NOT
+/// fall back to the field's own action, it suppresses it (Flutter resolves
+/// an overridable action's enabled state to the override's). Pass the
+/// keystroke on from [run] instead — it returns false to hand the intent to
+/// the field's default via `callingAction`, which is how a Ctrl+V that is
+/// not a box paste still reaches the field's.
 class _BlockTextAction<T extends Intent> extends Action<T> {
   _BlockTextAction(this.enabled, this.run);
 
@@ -2748,6 +2809,37 @@ class _SpatialIntent extends Intent {
 
 class _EditIntent extends Intent {
   const _EditIntent();
+}
+
+class _FlowIntent extends Intent {
+  const _FlowIntent(this.side);
+  final FlowSide side;
+}
+
+/// Adds a flowchart's next shape, from the page or from inside the shape being
+/// typed in, which is where somebody drawing by keyboard always is. On a Mac
+/// Option+arrow walks the words of what is being typed, so there it waits
+/// until the typing is done.
+class _FlowAction extends ContextAction<_FlowIntent> {
+  _FlowAction(this.shell);
+  final _AppShellState shell;
+
+  @override
+  bool isEnabled(_FlowIntent intent, [BuildContext? context]) {
+    final b = shell._flowShape;
+    if (b == null) return false;
+    if (shell.app.editingBlockId != b.id) {
+      return shell._canvasFocus.hasPrimaryFocus;
+    }
+    return defaultTargetPlatform != TargetPlatform.macOS;
+  }
+
+  @override
+  Object? invoke(_FlowIntent intent, [BuildContext? context]) {
+    final b = shell._flowShape;
+    if (b != null) shell.app.addFlowShape(b, intent.side);
+    return null;
+  }
 }
 
 class _NudgeIntent extends Intent {

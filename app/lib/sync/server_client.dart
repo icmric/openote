@@ -395,9 +395,30 @@ class ServerClient {
           signAs: as,
           session: false);
 
-  Future<Map<String, dynamic>> lookup(String code) =>
+  /// One page of an archive into this new server (docs/server/05 §8). The
+  /// server opens it with [key] and holds neither.
+  Future<Map<String, dynamic>> archiveImport(
+          {required String code,
+          required String key,
+          required Map<String, dynamic> line}) =>
+      _json('POST', '/api/v1/org/archive/import',
+          body: {'code': code.trim(), 'key': key, 'line': line},
+          session: false,
+          timeout: const Duration(minutes: 5));
+
+  /// What [code] joins. Signed when [as] is given, so that a device trying
+  /// wrong codes over and over is stopped by itself and not the network it
+  /// shares (docs/server/10 §3.4). Only the key and platform go with it: the
+  /// device's name is sent when it joins, not before.
+  Future<Map<String, dynamic>> lookup(String code, {ServerIdentity? as}) =>
       _json('POST', '/api/v1/join/lookup',
-          body: {'code': code}, session: false);
+          body: {
+            'code': code,
+            if (as != null) 'publicKey': b64url(as.key.publicKey),
+            if (as != null) 'platform': platform,
+          },
+          signAs: as,
+          session: false);
 
   /// Ask to join with [code]. Signed with the new key, whose public half is
   /// in the body (spec 15 §5.2).
@@ -458,11 +479,30 @@ class ServerClient {
     return session;
   }
 
+  /// The organisation's signature over this address and [nonce] (docs/server/05
+  /// §8.2a), to check against the key remembered at the first sign-in.
+  Future<String> prove(String nonce) async {
+    final r = await _json('POST', '/api/v1/org/prove',
+        body: {'nonce': nonce}, session: false);
+    final s = r['signature'];
+    if (s is! String) throw ServerProblem('bad_answer');
+    return s;
+  }
+
   /// A management call (spec 15 §11, §12): session and signed.
+  ///
+  /// A big action by a newly added admin is not done: the server keeps it as
+  /// a request for an established admin to approve, and this throws
+  /// `needs_approval` so every screen can say so (docs/server/23).
   Future<Map<String, dynamic>> manage(
-          String method, String path, ServerIdentity as,
-          {Object? body}) =>
-      _json(method, path, body: body, signAs: as);
+      String method, String path, ServerIdentity as,
+      {Object? body}) async {
+    final r = await _json(method, path, body: body, signAs: as);
+    if (r['state'] == 'open' && r['request'] is String) {
+      throw ServerProblem('needs_approval', status: 202);
+    }
+    return r;
+  }
 
   // ── A notebook (spec 15 §6.6, §9) ─────────────────────────────────────────
 

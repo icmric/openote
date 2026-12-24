@@ -1,5 +1,5 @@
 // The auth gate for the Org actor (spec 15 §2.4, §3.2, §4.3; 04 §5; build plan 12 §9 item 7).
-// One function decides `open`, `signed`, `session` and `session+signed`, so no route can forget a check.
+// One function decides `open`, `open+signed`, `signed`, `session` and `session+signed`, so no route can forget a check.
 import type { Auth } from '../http/router.js';
 import { ApiError, fail } from '../http/errors.js';
 import { readBytes, JSON_LIMIT } from '../http/respond.js';
@@ -27,13 +27,19 @@ export interface Call {
   json<T = Record<string, unknown>>(): T;
   /** Set for `session` and `session+signed`. */
   who: Who | null;
-  /** Set for `signed` and `session+signed`: the device that signed, and the key that verified. */
+  /** Set for `signed` and `session+signed`, and for `open+signed` when the client signed: the device that signed, and the key that verified. */
   signer: { device: string; publicKey: Uint8Array } | null;
+  /** Set only when an established admin has approved this very request (org/approvals.ts); the handler then runs as asked. */
+  approved?: string;
 }
+
+/** An archive page is bigger than any other request, and is read only by a server that is not yet set up. */
+const ARCHIVE_IMPORT = '/api/v1/org/archive/import';
+const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 
 export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<Call> {
   const url = new URL(req.url);
-  const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, JSON_LIMIT);
+  const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === 'setup' ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
   let parsed: unknown;
   const call: Call = {
     url,
@@ -65,6 +71,10 @@ export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<C
       return call;
     case 'session':
       call.who = await session(actor, req);
+      return call;
+    case 'open+signed':
+      // Open to anyone; a request that is signed must be signed properly, and then says which device it is.
+      if (req.headers.has('Openote-Signature')) call.signer = await signed(actor, req, call, null);
       return call;
     case 'signed':
       call.signer = await signed(actor, req, call, null);

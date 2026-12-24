@@ -1,0 +1,234 @@
+// Putting a diagram on a page and lining one up, and the window that offers
+// them.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/model/flowchart.dart';
+import 'package:openote/model/models.dart';
+import 'package:openote/state/app_state.dart';
+import 'package:openote/state/flowchart_ops.dart';
+import 'package:openote/store/repository.dart';
+import 'package:openote/ui/diagram_picker.dart';
+
+import 'support/sqlite.dart';
+
+void main() {
+  group('on a page', () {
+    var haveSqlite = false;
+    setUpAll(() => haveSqlite = initSqliteForTests());
+
+    late Repository repo;
+    late Directory tmp;
+    late AppState app;
+
+    setUp(() async {
+      if (!haveSqlite) return;
+      AppState.syncLogEnabled = false;
+      tmp = Directory.systemTemp.createTempSync('onote_diagram_');
+      repo = await Repository.openAt(tmp);
+      final nb = await repo.createNotebook('Diagrams');
+      app = AppState(repo)..notebookId = nb.id;
+      app.reloadNodes();
+      await app
+          .selectPage(app.nodes.firstWhere((n) => n.kind == NodeKind.page).id);
+    });
+
+    tearDown(() {
+      AppState.syncLogEnabled = true;
+      if (!haveSqlite) return;
+      app.cancelPendingSave();
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+
+    void on(String name, void Function() body) => test(name, () {
+          if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+          body();
+        });
+
+    List<Block> shapes() =>
+        [for (final b in app.blocks) if (b.type == BlockType.shape) b];
+    List<Block> arrows() =>
+        [for (final b in app.blocks) if (b.type == BlockType.connector) b];
+    void expectApart() {
+      final r = [for (final b in shapes()) app.blockRect(b)];
+      for (var i = 0; i < r.length; i++) {
+        expect(r[i].left, greaterThanOrEqualTo(0));
+        expect(r[i].top, greaterThanOrEqualTo(0));
+        for (var j = 0; j < i; j++) {
+          expect(r[i].overlaps(r[j]), isFalse, reason: '$i on $j');
+        }
+      }
+    }
+
+    for (final kind in DiagramKind.values) {
+      on('${kind.name} arrives whole, in one step of undo', () {
+        final before = app.blocks.length;
+        // Half off the page, where a click near its corner would put it.
+        final first = app.insertDiagram(kind, const Offset(-60, -40));
+        expect(shapes(), hasLength(kind.shapes.length));
+        expect(arrows(), hasLength(kind.joins.length));
+        expect(app.editingBlockId, first.id);
+        expect(shapes().every((b) => b.content['text'] == ''), isTrue,
+            reason: 'nothing to delete before typing');
+        expectApart();
+        final was = {for (final b in shapes()) b.id: app.blockRect(b)};
+        if (kind.shapes.length > 1) {
+          app.tidyDiagram([first]);
+          for (final b in shapes()) {
+            expect((app.blockRect(b).center - was[b.id]!.center).distance,
+                lessThan(1),
+                reason: 'it arrived tidy');
+          }
+          app.undo();
+        }
+        app.undo();
+        expect(app.blocks, hasLength(before));
+      });
+    }
+
+    Block shape(double x, double y, [String text = '']) => app.addBlock(Block(
+        type: BlockType.shape,
+        x: x,
+        y: y,
+        w: 160,
+        h: 56,
+        content: {'shape': 'step', 'text': text}));
+
+    on('Tidy lines up the whole of the diagram, and nothing else', () {
+      final a = shape(400, 300), b = shape(420, 310), c = shape(900, 700);
+      final other = shape(430, 330, 'not joined');
+      app
+        ..connectFlow(a, FlowSide.bottom, b)
+        ..connectFlow(a, FlowSide.left, c);
+      final note = app.addBlock(
+          Block(type: BlockType.text, x: 10, y: 10, w: 200, content: {}));
+      final old = {for (final o in [other, note]) o.id: Offset(o.x, o.y)};
+      final top = app.blockRect(app.blockById(b.id)!).top;
+      app.tidyDiagram([c]);
+      Rect r(Block x) => app.blockRect(app.blockById(x.id)!);
+      expect(r(b).top, greaterThan(r(a).bottom));
+      expect(r(b).center.dy, closeTo(r(c).center.dy, 1));
+      expect(r(a).center.dx, closeTo((r(b).center.dx + r(c).center.dx) / 2, 1));
+      for (final o in [other, note]) {
+        final now = app.blockById(o.id)!;
+        expect(Offset(now.x, now.y), old[o.id]);
+      }
+      for (final arrow in arrows()) {
+        expect((flowFrom(arrow).side, flowTo(arrow).side),
+            (FlowSide.bottom, FlowSide.top));
+      }
+      app.undo();
+      expect(r(b).top, top);
+    });
+
+    on('a pinned shape stays, and nothing lands on it', () {
+      final a = shape(400, 300), b = shape(100, 900), c = shape(700, 100);
+      app
+        ..connectFlow(a, FlowSide.bottom, b)
+        ..connectFlow(b, FlowSide.bottom, c);
+      final pinned = app.blockById(b.id)!..content['locked'] = true;
+      final at = app.blockRect(pinned);
+      app.tidyDiagram([a]);
+      expect(app.blockRect(app.blockById(b.id)!), at);
+      expectApart();
+      final ra = app.blockRect(app.blockById(a.id)!);
+      expect(ra.bottom, lessThan(at.top), reason: 'round the pinned one');
+    });
+
+    on('what is added to a mind map is lined up as part of it', () {
+      final middle = app.insertDiagram(DiagramKind.mindMap, const Offset(200, 200));
+      final more = app.addFlowShape(app.blockById(middle.id)!, FlowSide.right);
+      expect(more!.content['layout'], 'mind');
+      expect(FlowShape.ofBlock(more), FlowShape.start);
+      expect(more.content['color'], 'brass', reason: 'like the last branch');
+      expect(arrows().last.content['heads'], 'none');
+      expect(arrows().last.content['route'], 'curve');
+      app.tidyDiagram([more]);
+      expectApart();
+    });
+  });
+
+  group('the window', () {
+    Future<AnyDiagram? Function()> open(WidgetTester t,
+        {List<String> recent = const [], Size size = const Size(900, 900)}) async {
+      t.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      AnyDiagram? got;
+      await t.pumpWidget(MaterialApp(
+        localizationsDelegates: kOnoteLocalizations,
+        supportedLocales: kOnoteLocales,
+        home: Builder(
+            builder: (context) => TextButton(
+                onPressed: () async =>
+                    got = await showDiagramPicker(context, recent: recent),
+                child: const Text('open'))),
+      ));
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      return () => got;
+    }
+
+    testWidgets('typing finds one, and Enter takes the first', (t) async {
+      final got = await open(t);
+      expect(find.text('Recent'), findsNothing);
+      await t.enterText(find.byType(TextField), 'tree');
+      await t.pump();
+      expect(find.text('Decision tree'), findsOneWidget);
+      expect(find.text('Family tree'), findsOneWidget);
+      expect(find.text('Flowchart'), findsNothing);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      expect(got(), DiagramKind.decisionTree);
+    });
+
+    testWidgets('the arrow keys walk the tiles and Enter picks', (t) async {
+      final got = await open(t, recent: ['cycle', 'gone', 'database']);
+      expect(find.text('Recent'), findsOneWidget);
+      expect(find.text('Cycle'), findsNWidgets(2));
+      for (final k in [
+        LogicalKeyboardKey.arrowDown, // Cycle, in Recent
+        LogicalKeyboardKey.arrowRight, // Database
+        LogicalKeyboardKey.arrowDown, // under it: Mind map
+        LogicalKeyboardKey.arrowLeft, // Flowchart
+        LogicalKeyboardKey.arrowDown, // Concept map
+        LogicalKeyboardKey.enter,
+      ]) {
+        await t.sendKeyEvent(k);
+        await t.pumpAndSettle();
+      }
+      expect(got(), DiagramKind.conceptMap);
+    });
+
+    testWidgets('it fits a phone', (t) async {
+      await open(t, size: const Size(320, 560));
+      expect(t.takeException(), isNull);
+    });
+
+    test('a diagram is found by its name, in every language', () async {
+      for (final locale in kOnoteLocales) {
+        final l = await L.delegate.load(locale);
+        final names = <String>{};
+        for (final k in DiagramKind.values) {
+          final (name, words) = diagramNames(l, k);
+          expect(names.add(name), isTrue, reason: '$locale $name twice');
+          expect(searchDiagrams(name, l).first, k, reason: '$locale $name');
+          for (final w in words.split(', ')) {
+            expect(searchDiagrams(w, l), contains(k), reason: '$locale $w');
+          }
+        }
+      }
+      expect(searchDiagrams('ERD', await L.delegate.load(const Locale('en'))),
+          [DiagramKind.database]);
+    });
+  });
+}

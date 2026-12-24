@@ -33,9 +33,12 @@ import '../l10n/planner_words.dart';
 import '../planner/alerts.dart';
 import '../planner/event_kinds.dart';
 import '../state/app_state.dart';
+import '../sync/server_blocks.dart';
 import '../sync/server_sharing.dart' show JoinAsk;
+import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'event_alert_dialog.dart' show eventKindLabel;
+import 'server_activity_dialog.dart' show showServerActivityDialog;
 import 'share_dialog.dart' show askedWhen;
 import 'toast.dart';
 
@@ -67,9 +70,13 @@ class AlertPopup extends StatelessWidget {
     final alerts = app.planner.pendingAlerts;
     // People asking to join a notebook this person shares (§7k) come first:
     // someone is waiting on them now.
-    final asks = app.joinAsks.take(alertStackMax).toList();
-    if (alerts.isEmpty && asks.isEmpty) return const SizedBox.shrink();
-    final room = alertStackMax - asks.length;
+    // A server under attack comes before even that.
+    final blocks = app.blockAlerts.take(alertStackMax).toList();
+    final asks = app.joinAsks.take(alertStackMax - blocks.length).toList();
+    if (alerts.isEmpty && asks.isEmpty && blocks.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final room = alertStackMax - blocks.length - asks.length;
     final shown = alerts.length <= room
         ? alerts
         : alerts.sublist(alerts.length - room);
@@ -91,6 +98,11 @@ class AlertPopup extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
+            for (final b in blocks)
+              Padding(
+                padding: const EdgeInsets.only(top: OnoteSpace.x3),
+                child: _BlockCard(app: app, alert: b),
+              ),
             for (final a in asks)
               Padding(
                 padding: const EdgeInsets.only(top: OnoteSpace.x3),
@@ -425,6 +437,185 @@ class _JoinAskCardState extends State<_JoinAskCard> {
               TextButton(
                 onPressed: _busy ? null : () => _answer(false),
                 child: Text(l.shareDecline),
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Where the wrong codes came from, in words.
+String blockText(L l, ServerBlock b) => switch (b) {
+      ServerBlock(device: _?, person: final person?) => l.serverBlockDevice(
+          b.tries,
+          b.deviceName.isEmpty ? person : b.deviceName,
+          b.network ?? '',
+          person),
+      ServerBlock(device: _?) =>
+        l.serverBlockDeviceUnknown(b.tries, b.network ?? ''),
+      ServerBlock(recovery: true) =>
+        l.serverBlockRecovery(b.tries, b.network ?? ''),
+      ServerBlock(network: null) => l.serverBlockAll(b.tries),
+      ServerBlock(here: true, network: final network?) =>
+        l.serverBlockHere(b.tries, network),
+      ServerBlock(network: final network?) =>
+        l.serverBlockNetwork(b.tries, network),
+    };
+
+/// What to say once [b] is lifted.
+String unblockedText(L l, ServerBlock b) =>
+    b.device != null ? l.serverUnblockedDevice : l.serverUnblockedJoin;
+
+/// Lifts one block, for the card and the People window.
+class UnblockButton extends StatelessWidget {
+  const UnblockButton(this.block, {super.key, required this.onPressed});
+
+  final ServerBlock block;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final one = block.device != null;
+    return Tooltip(
+      message: one ? l.serverUnblockDeviceTip : l.serverUnblockJoinTip,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.lock_open, size: OnoteIcon.sm),
+        label: Text(one ? l.serverUnblockDevice : l.serverUnblockJoin),
+      ),
+    );
+  }
+}
+
+/// When it was blocked, and when that ends or that it is over.
+String blockWhen(BuildContext context, ServerBlock b) {
+  final l = L.of(context);
+  if (b.active) {
+    return l.serverBlockUntil(_clock(context, b.at), _clock(context, b.until));
+  }
+  return l.serverBlockOver(_clock(context, b.at));
+}
+
+/// The time, with the date in front unless it is today: an admin matches it
+/// to what else happened then.
+String _clock(BuildContext context, DateTime t) {
+  final day = askedWhen(context, t);
+  final time = MaterialLocalizations.of(context)
+      .formatTimeOfDay(TimeOfDay.fromDateTime(t));
+  return day == time ? time : '$day, $time';
+}
+
+/// **Someone guessed at a server's codes until it blocked them** (style
+/// guide §7k), for its admins: what was tried and from where, which codes
+/// were at risk, and the way to lift it when it was only a class mistyping.
+/// It stays until put away, and is told for a week, so an admin who was away
+/// still sees it.
+class _BlockCard extends StatefulWidget {
+  const _BlockCard({required this.app, required this.alert});
+
+  final AppState app;
+  final BlockAlert alert;
+
+  @override
+  State<_BlockCard> createState() => _BlockCardState();
+}
+
+class _BlockCardState extends State<_BlockCard> {
+  bool _busy = false;
+
+  Future<void> _lift() async {
+    final l = L.of(context);
+    final m = ScaffoldMessenger.maybeOf(context);
+    final b = widget.alert.block;
+    setState(() => _busy = true);
+    final ok = await widget.app.liftBlocks(widget.alert);
+    if (mounted) setState(() => _busy = false);
+    m?.showToast(
+        SnackBar(content: Text(ok ? unblockedText(l, b) : l.joinAskFailed)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final b = widget.alert.block;
+    final account = widget.alert.account;
+    final server = account.orgName.isEmpty
+        ? Uri.parse(account.origin).host
+        : account.orgName;
+    final small = OnoteType.small.copyWith(color: s.textSecondary);
+    final open = [
+      for (final n in widget.alert.open) n.isEmpty ? l.serverStaffCode : n
+    ];
+    return Material(
+      color: s.raised,
+      elevation: 6,
+      shadowColor: Colors.black.withValues(alpha: .28),
+      borderRadius: OnoteRadius.lgAll,
+      child: Container(
+        padding: const EdgeInsets.all(OnoteSpace.x5),
+        decoration: BoxDecoration(
+          borderRadius: OnoteRadius.lgAll,
+          border: Border.all(color: OnoteColors.danger),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.gpp_maybe_outlined,
+                  size: OnoteIcon.md, color: OnoteColors.danger),
+              const SizedBox(width: OnoteSpace.x4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                        b.recovery
+                            ? l.serverBlockRecoveryTitle(server)
+                            : b.device != null
+                                ? l.serverBlockDeviceTitle(server)
+                                : l.serverBlockTitle(server),
+                        style:
+                            OnoteType.uiStrong.copyWith(color: s.textPrimary)),
+                    const SizedBox(height: OnoteSpace.x1),
+                    Text(blockText(l, b), style: small),
+                    Text(blockWhen(context, b), style: small),
+                    if (!b.recovery) ...[
+                      const SizedBox(height: OnoteSpace.x2),
+                      Text(
+                          open.isEmpty
+                              ? l.serverBlockSafe
+                              : l.serverBlockOpen(open.join(', ')),
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                          style: small),
+                    ],
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: OnoteIcon.sm),
+                tooltip: l.alertDismiss,
+                visualDensity: VisualDensity.compact,
+                onPressed: _busy
+                    ? null
+                    : () => widget.app.dismissBlockAlert(widget.alert),
+              ),
+            ]),
+            const SizedBox(height: OnoteSpace.x3),
+            Row(children: [
+              if (b.canLift)
+                UnblockButton(b, onPressed: _busy ? null : _lift),
+              const Spacer(),
+              TextButton(
+                onPressed: () =>
+                    showServerActivityDialog(context, widget.alert.account),
+                child: Text(l.serverActivityTitle),
               ),
             ]),
           ],

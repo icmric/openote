@@ -26,6 +26,7 @@ import 'support/english_scan.dart';
 
 /// Files whose words are not for the reader, or are not words.
 const _englishFiles = <String, String>{
+  'api/diagram_report.dart': 'what an AI helper reads about a diagram',
   'api/mcp_server.dart': 'protocol errors, read by programs',
   'api/mcp_tools.dart': 'instructions an AI helper reads',
   'core/engine.dart': 'engine name in diagnostics',
@@ -74,7 +75,7 @@ const _baseline = <String, int>{
   'editor/live_markdown_controller.dart': 1,
   'export/open_export.dart': 1,
   'model/card_upgrade.dart': 1,
-  'model/history.dart': 13,
+  'model/history.dart': 11,
   'model/inline_atom.dart': 1,
   'model/models.dart': 3,
   'onenote/unfinished_import.dart': 1,

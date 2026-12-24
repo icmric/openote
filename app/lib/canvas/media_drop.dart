@@ -15,6 +15,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 
+import '../diagram/diagram_file.dart';
 import '../editor/text_block_view.dart';
 import '../export/csv_import.dart';
 import '../math/math_view.dart';
@@ -327,7 +328,9 @@ Future<PasteResult> pasteOntoCanvas(AppState app, Offset at,
         final bytes = await file.readAsBytes();
         if (!app.stillOpen(key)) return PasteResult.moved;
         final name = path.split(Platform.pathSeparator).last;
-        if (!_looksLikeImage(name)) {
+        if (readDiagram(bytes, name) case final read?) {
+          app.insertRead(read, at);
+        } else if (!_looksLikeImage(name)) {
           insertFileBytes(app, bytes, name, at);
         } else if (insertImageIntoTextAt(app, bytes, mimeForExtension(name), at,
                 dark: dark) ==
@@ -343,7 +346,11 @@ Future<PasteResult> pasteOntoCanvas(AppState app, Offset at,
     final text = await reader.readValue(Formats.plainText);
     if (!app.stillOpen(key)) return PasteResult.moved;
     if (text != null && text.trim().isNotEmpty) {
-      insertPastedText(app, text, at);
+      if (readDiagramText(text) case final read?) {
+        app.insertRead(read, at);
+      } else {
+        insertPastedText(app, text, at);
+      }
       return PasteResult.text;
     }
   }
@@ -517,7 +524,10 @@ Future<int> dropFilesOntoCanvas(
     // disk, read-only folder) is already on the status bar saying the
     // opposite.
     var landed = false;
-    if (looksLikeCsv(name)) {
+    if (readDiagram(bytes, name) case final read?) {
+      app.insertRead(read, where);
+      landed = true;
+    } else if (looksLikeCsv(name)) {
       // Tabular data becomes a TABLE, not an attachment — "import data
       // (csv, xlsx)" means the rows end up editable on the page, the same
       // block the table button makes. An unusable file falls back to an

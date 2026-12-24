@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 
 import '../markdown/md_cards.dart';
 import '../math/substitute.dart';
+import '../model/flowchart.dart' show flowToMermaid;
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../store/media_store.dart';
@@ -95,6 +96,7 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
 
   final buf = StringBuffer('# $title\n\n');
   var inkCount = 0;
+  var chartWritten = false;
   final assets = assetsOut ?? <String, String>{};
   final media = mediaOut ?? <String, String>{};
 
@@ -142,6 +144,12 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
           buf.writeln(table);
           buf.writeln();
         }
+      case BlockType.chart:
+        // Markdown has no chart, so its numbers are what goes.
+        final title = '${b.content['title'] ?? ''}'.trim();
+        final numbers = tableToMarkdown(b.content['cells']);
+        if (title.isNotEmpty) buf.writeln('**$title**\n');
+        if (numbers.isNotEmpty) buf.writeln('$numbers\n');
       case BlockType.ink:
         inkCount += (b.content['strokes'] as List?)?.length ?? 0;
       case BlockType.graph:
@@ -180,6 +188,14 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
             buf.writeln();
           }
         }
+      case BlockType.shape:
+      case BlockType.connector:
+        // The whole chart where its first piece comes: the arrows between the
+        // shapes are what it says, and no one box holds them.
+        if (chartWritten) break;
+        chartWritten = true;
+        final chart = flowToMermaid(blocks);
+        if (chart != null) buf.writeln('```mermaid\n$chart```\n');
       case BlockType.embed:
         // EMBED-8's plain-link projection: Markdown cannot hold a live
         // window, so the export names the source and links to it rather than

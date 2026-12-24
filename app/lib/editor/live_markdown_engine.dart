@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../ui/diagram_from.dart';
 import 'case_toggle.dart' show changeCase;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
@@ -65,10 +66,11 @@ class LiveMarkdownEngine extends OnoteTextEditor {
     final app = s.app;
     final block = s.block;
     return Padding(
-      padding: s.inset,
+      padding: s.centred ? s.inset + kCentredInset : s.inset,
       child: MarkdownView(
         text: deserialize(block.content),
         baseStyle: s.baseStyle,
+        centred: s.centred,
         // The word Review writing is on, lit up in the page.
         mark: app.reviewMarkFor(block.id),
         onWikiLink: (label, id) => app.openWikiLink(label, id),
@@ -1998,6 +2000,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
       TextField(
       controller: controller,
       focusNode: _focus,
+      textAlign: s.centred ? TextAlign.center : TextAlign.start,
       // Fires ONCE, after the caret has been placed, and never for a tap
       // that landed on the equation itself (that one is the atom's own
       // gesture, which wins the arena). See [_enterMathOnTapAtLineEnd].
@@ -2098,7 +2101,9 @@ class _LiveMarkdownSession extends OnoteEditSession {
         // of vertical padding that the read renderer does not have, so
         // every block grew 8px on entering edit and shrank back on exit.
         // The block's own inset already provides the breathing room.
-        contentPadding: EdgeInsets.zero,
+        contentPadding: s.centred
+            ? EdgeInsets.only(left: kCentredInset.left)
+            : EdgeInsets.zero,
         border: InputBorder.none,
         // The rest of the borderless set, because the themed
         // InputDecorationTheme's enabledBorder would otherwise win over
@@ -2136,6 +2141,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
           ...extra,
           ...items,
           ..._caseMenuItems(context, editable),
+          ..._diagramMenuItems(context, editable),
         ],
             suggestions: _suggestionItems);
       },
@@ -2415,6 +2421,26 @@ class _LiveMarkdownSession extends OnoteEditSession {
       }
     }
     return const [];
+  }
+
+  /// Highlighted numbers or a list, drawn. Only there when something fits.
+  List<ContextMenuButtonItem> _diagramMenuItems(
+      BuildContext context, EditableTextState editable) {
+    final sel = controller.selection;
+    if (!sel.isValid || sel.isCollapsed || app.blockById(blockId) == null) {
+      return const [];
+    }
+    final text = sel.textInside(controller.text);
+    if (!wordsFit(text)) return const [];
+    return [
+      ContextMenuButtonItem(
+        label: L.of(context).insertDiagram,
+        onPressed: () {
+          editable.hideToolbar();
+          unawaited(diagramFromWords(editable.context, app, blockId, text));
+        },
+      ),
+    ];
   }
 
   /// **"Change case"** for selected text: the same change as Ctrl+Shift+U

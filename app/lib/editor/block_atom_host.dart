@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show Uint8List;
+import '../ui/diagram_from.dart';
 import 'package:flutter/widgets.dart';
 
 import '../model/inline_atom.dart';
@@ -61,6 +62,8 @@ InlineAtomHost blockAtomHost(
       // history has nothing left — which is how Ctrl+Z takes back a row.
       undo: app.undo,
       redo: app.redo,
+      diagram: (context, id, cells) => diagramFromTable(
+          context, app, (block: blockId, atom: id), cells),
       // A page link in a cell follows, the same as one in the sentence
       // around it.
       onWikiLink: app.openWikiLink,

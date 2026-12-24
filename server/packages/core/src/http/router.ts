@@ -4,7 +4,7 @@ import { ApiError } from './errors.js';
 import { errorResponse, finish } from './respond.js';
 
 /** Spec 15 §2.4, plus the server pages' own kinds (05 §3, §7). */
-export type Auth = 'open' | 'signed' | 'session' | 'session+signed' | 'setup' | 'recovery' | 'internal';
+export type Auth = 'open' | 'open+signed' | 'signed' | 'session' | 'session+signed' | 'setup' | 'recovery' | 'internal';
 
 export interface Route<C, W = unknown> {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';

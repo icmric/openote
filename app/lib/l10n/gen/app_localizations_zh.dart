@@ -701,9 +701,6 @@ class LZh extends L {
   String get navRecentTip => '最近的页面和收藏';
 
   @override
-  String get navInPageContent => '页面内容';
-
-  @override
   String get navLinkCopied => '链接已复制。';
 
   @override
@@ -1814,6 +1811,45 @@ class LZh extends L {
 
   @override
   String get linkNested => '请选择无格式的文字，或点进链接里编辑它。';
+
+  @override
+  String fileLinkTitle(String name) {
+    return '打开“$name”？';
+  }
+
+  @override
+  String fileLinkFrom(String folder) {
+    return '位于此设备的 $folder';
+  }
+
+  @override
+  String fileLinkMissing(String name) {
+    return '此设备上没有“$name”。';
+  }
+
+  @override
+  String get fileLinkRuns => '链接不能打开程序或脚本。';
+
+  @override
+  String get fileLinkNetwork => '请选择此设备上的内容，而不是网络上的。';
+
+  @override
+  String get settingsKeepRunning => '关闭窗口后继续运行';
+
+  @override
+  String get settingsKeepRunningHint => '同步和提醒会继续。';
+
+  @override
+  String get backgroundTitle => 'Openote 仍在同步';
+
+  @override
+  String get backgroundBody => '它会在后台保持打开，让你的笔记和提醒继续工作。';
+
+  @override
+  String get backgroundCloseCompletely => '完全关闭';
+
+  @override
+  String get backgroundQuit => '退出';
 
   @override
   String get alertsTitle => '事件提醒';
@@ -3643,9 +3679,6 @@ class LZh extends L {
 
   @override
   String get navNotebooksHeader => '笔记本';
-
-  @override
-  String get navNotebookDetails => '同步与存储';
 
   @override
   String navFoldNotebook(String name) {
@@ -6643,7 +6676,10 @@ class LZh extends L {
   String get serverSettingsTip => '服务器设置';
 
   @override
-  String get serverOtherServer => '使用其他服务器';
+  String get serverOtherServer => '其他服务器';
+
+  @override
+  String get serverCodeFrom => '这个代码属于哪个服务器？';
 
   @override
   String get serverProposalsHeading => '等待另一位管理员';
@@ -6669,25 +6705,16 @@ class LZh extends L {
   String get serverJoinTitle => '用代码加入';
 
   @override
-  String get serverJoinBody => '输入老师或组织给你的内容。';
-
-  @override
   String get serverAddress => '服务器地址';
-
-  @override
-  String get serverAddressHelp => '只需第一次填写，之后 Openote 会记住';
 
   @override
   String get serverCode => '加入代码';
 
   @override
-  String get serverCodeHelp => '6 位数字。旧代码是 8 位字母和数字';
-
-  @override
   String get serverCodeBadLetters => '代码中不会出现 I、L、O、0 或 1。请再检查一下代码。';
 
   @override
-  String get serverCodeTooLong => '代码共 6 位数字，这里多了。';
+  String get serverCodeTooLong => '代码共 7 位数字，这里多了。';
 
   @override
   String serverJoinNamed(String name) {
@@ -6765,7 +6792,7 @@ class LZh extends L {
   String get serverErrAddress => '这不是服务器地址。请检查后重试。';
 
   @override
-  String get serverErrCode => '加入代码是 6 位数字。请检查后重试。';
+  String get serverErrCode => '加入代码是 7 位数字。请检查后重试。';
 
   @override
   String get serverErrOffline => 'Openote 无法连接服务器。请检查地址和网络连接。';
@@ -6845,6 +6872,11 @@ class LZh extends L {
   String get serverWhyFull => '服务器存储空间已达上限。更改保存在本地。';
 
   @override
+  String serverFileHeld(String page) {
+    return '“$page”上的一个文件超出了服务器的可用空间。该文件保留在本设备上，其他内容照常同步。';
+  }
+
+  @override
   String get serverWhyNoAccess => '你已无法访问此笔记本。此设备上的内容会保留。';
 
   @override
@@ -6887,9 +6919,6 @@ class LZh extends L {
 
   @override
   String get serverMoveFailed => '笔记本没有移动，此设备上没有任何更改。';
-
-  @override
-  String get serverErrNotWhole => '此设备上的笔记本历史有缺口，因此无法移动。';
 
   @override
   String get shareButton => '共享';
@@ -7176,7 +7205,8 @@ class LZh extends L {
   String get cfAccount => '账户';
 
   @override
-  String get cfKeyNote => 'Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。此设备不会保存它。';
+  String get cfKeyNote =>
+      'Openote 用此令牌设置服务器，并把它交给服务器用于自身更新。Openote 把它保存在此设备的密码存储中，无需再次粘贴。';
 
   @override
   String get cfFree => '只使用 Cloudflare 的免费功能。在免费套餐中，超过每日限额时服务器会暂停到第二天。绝不会收费。';
@@ -7215,10 +7245,6 @@ class LZh extends L {
 
   @override
   String get cfErrNoAccount => '该令牌无法访问任何 Cloudflare 账户。';
-
-  @override
-  String get cfErrTaken =>
-      '此账户已有名为“openote”的项目，但它不是 Openote 服务器。Openote 不会更改它。';
 
   @override
   String get cfErrNotReady => '服务器未及时响应。请一分钟后再试。';
@@ -7403,6 +7429,280 @@ class LZh extends L {
 
   @override
   String get serverBackupKeyNew => '生成新密钥';
+
+  @override
+  String get serverArchiveHeading => '存档';
+
+  @override
+  String get serverArchiveBody => '一个加密文件，包含此服务器上的一切，用于设置新服务器。请在需要之前时常保存一份。';
+
+  @override
+  String get serverArchiveSave => '保存存档';
+
+  @override
+  String get serverArchiveSaving => '正在保存存档。请保持此窗口打开。';
+
+  @override
+  String get serverArchiveSaved => '存档已保存';
+
+  @override
+  String get serverArchiveKeyTitle => '保存你的存档密钥';
+
+  @override
+  String get serverArchiveKeyBody =>
+      '存档用此密钥加密。拥有文件和此密钥的人可以读取其中的一切，没有密钥则无人能读。Openote 无法再次显示。';
+
+  @override
+  String get serverArchiveKeyWarn => '请与存档文件分开保存。没有它就无法打开存档。';
+
+  @override
+  String get serverRestoreRow => '有来自其他服务器的存档吗？';
+
+  @override
+  String get serverRestoreRowBody => '把所有人和所有内容带到此服务器，而不是从空白开始。';
+
+  @override
+  String get serverRestoreButton => '恢复';
+
+  @override
+  String get serverRestoreTitle => '从存档恢复';
+
+  @override
+  String get serverRestoreBody => '此服务器是全新的空服务器，不会替换任何内容。请选择存档文件，并输入保存时显示的密钥。';
+
+  @override
+  String get serverRestoreChoose => '选择存档';
+
+  @override
+  String get serverRestoreKey => '存档密钥';
+
+  @override
+  String get serverRestoreWorking => '正在恢复。请保持此窗口打开。';
+
+  @override
+  String serverRestoreDone(String name) {
+    return '$name 已恢复。大家在已在使用的设备上重新登录。如果此服务器地址已改变，先由管理员用恢复码登录，然后所有人用新代码重新加入。';
+  }
+
+  @override
+  String get serverArchiveErrKey => '此密钥无法打开该存档。';
+
+  @override
+  String get serverArchiveErrDamaged => '此存档已损坏，或来自更新版本的 Openote。请更新此服务器后重试。';
+
+  @override
+  String get serverArchiveErrShort => '此存档不完整。请选择完整的文件。';
+
+  @override
+  String get serverBackupRestoreTitle => '恢复备份';
+
+  @override
+  String get serverBackupRestoreBody =>
+      '这会用你选择的备份替换此服务器上的一切：成员、笔记本和文件。之后的更改会从服务器上消失，设备会重新发送各自的副本。现有内容会单独保留在服务器磁盘上，不会被删除。';
+
+  @override
+  String get serverBackupRestoreKey => '备份密钥';
+
+  @override
+  String serverBackupRestoreType(String name) {
+    return '输入 $name 以确认';
+  }
+
+  @override
+  String get serverBackupRestoreStarted => '正在恢复。服务器稍后会重启，如有需要请重新登录。';
+
+  @override
+  String get serverBackupRestoreManual => '备份已准备好。请重启服务器以完成恢复。';
+
+  @override
+  String get serverBackupRestoreErrName => '无法使用该备份。请选择另一个。';
+
+  @override
+  String get serverBackupRestoreErrKey => '此备份密钥无法打开该备份。';
+
+  @override
+  String get serverBackupLocked => '已加密';
+
+  @override
+  String get serverBackupChecked => '备份完成后已打开并检查。此处不会测试你的备份密钥。';
+
+  @override
+  String get serverBackupCheckFailed => '备份完成后已打开，发现了问题。请立即重新备份。';
+
+  @override
+  String get serversChangeAddress => '更改地址';
+
+  @override
+  String get serverAddressBody =>
+      '服务器迁移后使用。在向新地址发送任何内容之前，Openote 会先检查该地址上是否是同一个组织。尚未发送的内容会留在此设备上，连接后再发送。';
+
+  @override
+  String get serverAddressField => '新地址';
+
+  @override
+  String get serverAddressRun => '更改';
+
+  @override
+  String get serverAddressDone => '已改用新地址';
+
+  @override
+  String get serverErrNoServerKey =>
+      '此设备尚未获知该服务器的密钥，因此无法确认新地址是同一台服务器。请改用新代码重新加入。';
+
+  @override
+  String get serverErrUnknownDevice => '该地址上的服务器不认识此设备。请用新代码重新加入。';
+
+  @override
+  String get serverRollbackHeading => '回到过去';
+
+  @override
+  String serverRollbackBody(int days) {
+    return 'Cloudflare 会保留此服务器 $days 天的历史记录。你可以把一切恢复到较早的时间点。';
+  }
+
+  @override
+  String serverRollbackLast(String when, String who) {
+    return '上次回到 $when，由 $who 操作。';
+  }
+
+  @override
+  String serverRollbackKept(String until) {
+    return '之前的状态会保留到 $until。只有托管账户的设置码和恢复码可以恢复它，在这里登录的人都不行。';
+  }
+
+  @override
+  String get serverRollbackButton => '回退';
+
+  @override
+  String get serverRollbackTitle => '回到较早的时间';
+
+  @override
+  String get serverRollbackWarn =>
+      '此服务器上的一切，包括成员、设备、笔记本和设置，都会恢复到你选择的时间。之后写入的内容会从服务器移除，设备会重新发送各自的副本。现在的状态会单独保留 30 天，已登录的任何人都无法接触。';
+
+  @override
+  String get serverRollbackDay => '日期';
+
+  @override
+  String serverRollbackAt(String when) {
+    return '回到 $when';
+  }
+
+  @override
+  String get serverRollbackTime => '时间';
+
+  @override
+  String get serverRollbackStarted => '正在回退。服务器稍后会恢复，如有需要请重新登录。';
+
+  @override
+  String get serverRollbackErr => '无法使用该时间。请选择另一个。';
+
+  @override
+  String get serverArchiveAutoBody => '或者在此设备的文件夹里保存副本，Openote 打开期间大约每天一份。';
+
+  @override
+  String get serverArchiveAutoTip =>
+      '如果该文件夹由 Google Drive、OneDrive 或 SharePoint 同步，副本也会保存在此设备之外';
+
+  @override
+  String serverArchiveAutoOn(String folder) {
+    return '大约每天向 $folder 保存一份副本。';
+  }
+
+  @override
+  String serverArchiveAutoLast(String when) {
+    return '上次副本 $when。';
+  }
+
+  @override
+  String get serverArchiveAutoNone => '尚未保存副本。';
+
+  @override
+  String get serverArchiveAutoProblem => '上次尝试没有成功。请检查文件夹是否还在，以及能否连接到服务器。';
+
+  @override
+  String get serverArchiveAutoStart => '在文件夹中保存副本';
+
+  @override
+  String get serverArchiveAutoStop => '停止';
+
+  @override
+  String get serverArchiveAutoKeyBody =>
+      '保存在文件夹中的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此设备上：没有它就无法打开任何副本。此设备也会保存它，只是为了能制作每份新副本。';
+
+  @override
+  String get serverOffsiteBody => '或者让服务器每天把副本发送到别处。';
+
+  @override
+  String get serverOffsiteHow => '每份副本都已加密。要恢复，请在设置新服务器时选择它的所有编号页面。';
+
+  @override
+  String get serverOffsiteS3Hint => 'Amazon S3、Cloudflare R2、Backblaze B2';
+
+  @override
+  String get serverOffsiteDavHint => 'Nextcloud 等';
+
+  @override
+  String get serverOffsiteButton => '复制到别处';
+
+  @override
+  String get serverOffsiteKindS3 => '兼容 S3';
+
+  @override
+  String get serverOffsiteKindDav => 'WebDAV';
+
+  @override
+  String get serverOffsiteAddress => '地址';
+
+  @override
+  String get serverOffsiteBucket => '存储桶';
+
+  @override
+  String get serverOffsiteRegion => '区域（可选）';
+
+  @override
+  String get serverOffsiteFolder => '文件夹（可选）';
+
+  @override
+  String get serverOffsiteUser => '访问密钥或用户名';
+
+  @override
+  String get serverOffsiteSecret => '密钥或密码';
+
+  @override
+  String get serverOffsiteSave => '保存并测试';
+
+  @override
+  String serverOffsiteWhere(String where) {
+    return '正在复制到 $where。';
+  }
+
+  @override
+  String serverOffsiteFailed(String when) {
+    return '$when 的复制没有成功，稍后会再试。';
+  }
+
+  @override
+  String get serverOffsiteRunning => '正在复制。';
+
+  @override
+  String get serverOffsiteNone => '尚未复制任何内容。';
+
+  @override
+  String get serverOffsiteNow => '立即复制';
+
+  @override
+  String get serverOffsiteKeyBody =>
+      '服务器保存的每份副本都用此密钥加密。请把它保存在安全的地方，不要只放在此服务器上：没有它就无法打开任何副本。服务器也会保存它，只是为了给每份副本加密。';
+
+  @override
+  String get serverOffsiteErrUrl => '无法使用该地址。它必须以 https 开头，且不能在专用网络上。';
+
+  @override
+  String get serverOffsiteErrReach => '未成功。请检查地址和登录信息。';
+
+  @override
+  String get serverOffsiteErrField => '请检查信息后重试。';
 
   @override
   String serverUpdatesInstalling(String version) {
@@ -7789,4 +8089,961 @@ class LZh extends L {
   String serverSpaceEach(int gb) {
     return '$gb GB';
   }
+
+  @override
+  String get serverErrNeedsApproval => '这需要一位资深管理员同意，已经通知他们。';
+
+  @override
+  String get serverApprovalsHeading => '等待中的重要更改';
+
+  @override
+  String get serverApprovalNotebookDelete => '删除笔记本';
+
+  @override
+  String get serverApprovalSpaceArchive => '归档班级';
+
+  @override
+  String get serverApprovalBackupRestore => '恢复备份';
+
+  @override
+  String get serverApprovalBackupKey => '更改备份密钥';
+
+  @override
+  String get serverApprovalServerExport => '保存整个服务器的副本';
+
+  @override
+  String get serverApprovalServerUpdate => '更新服务器';
+
+  @override
+  String get serverApprovalUpdatesSettings => '更改自动更新';
+
+  @override
+  String get serverApprovalSigninConfig => '更改谁可以用 Google 或 Microsoft 登录';
+
+  @override
+  String get serverApprovalSigninOff => '关闭 Google 或 Microsoft 登录';
+
+  @override
+  String get serverApprovalLimits => '调低限额';
+
+  @override
+  String get serverApprovalOther => '一项重要更改';
+
+  @override
+  String get serverApprovalAgreeTrust => '同意并信任';
+
+  @override
+  String serverApprovalAgreeTrustTip(String name) {
+    return '同意，并且今后不再对 $name 询问';
+  }
+
+  @override
+  String serverNewAdminUntil(String date) {
+    return '新管理员，至 $date。重要更改需等其他管理员同意。';
+  }
+
+  @override
+  String get serverTrust => '信任';
+
+  @override
+  String get serverTrustTip => '不再对这位管理员进行询问';
+
+  @override
+  String get serverActivityButton => '活动';
+
+  @override
+  String get serverActivityTip => '谁在这个服务器上做了什么';
+
+  @override
+  String get serverActivityTitle => '活动';
+
+  @override
+  String serverActivityIntact(String n) {
+    return '日志完整。已检查到第 $n 条。';
+  }
+
+  @override
+  String get serverActivityCut => '日志比这台设备上次看到时更短或不同。请告知其他管理员。';
+
+  @override
+  String get serverActivityChanged => '日志中的一条记录被改动。请告知其他管理员。';
+
+  @override
+  String get serverActivitySignature => '日志没有用这个服务器自己的密钥签名。请告知其他管理员。';
+
+  @override
+  String get serverActivitySave => '保存日志副本';
+
+  @override
+  String get serverActivitySaved => '已保存。';
+
+  @override
+  String get serverActivityEmpty => '暂时没有。';
+
+  @override
+  String get serverActivityChecking => '正在检查日志';
+
+  @override
+  String serverActNotebookCreate(String who, String name) {
+    return '$who 创建了笔记本 $name';
+  }
+
+  @override
+  String serverActNotebookDelete(String who, String name) {
+    return '$who 删除了笔记本 $name';
+  }
+
+  @override
+  String serverActRole(String who) {
+    return '$who 更改了某人的角色';
+  }
+
+  @override
+  String serverActSuspend(String who) {
+    return '$who 暂停了某人';
+  }
+
+  @override
+  String serverActResume(String who) {
+    return '$who 让某人重新加入';
+  }
+
+  @override
+  String serverActJoin(String who) {
+    return '$who 让某人加入';
+  }
+
+  @override
+  String serverActCode(String who) {
+    return '$who 生成了一个代码';
+  }
+
+  @override
+  String serverActDevice(String who) {
+    return '$who 让一台设备退出登录';
+  }
+
+  @override
+  String serverActUpdate(String who) {
+    return '$who 更新了服务器';
+  }
+
+  @override
+  String serverActBackup(String who) {
+    return '$who 备份了服务器';
+  }
+
+  @override
+  String serverActRestore(String who) {
+    return '$who 恢复了一个备份';
+  }
+
+  @override
+  String serverActBackupKey(String who) {
+    return '$who 更改了备份密钥';
+  }
+
+  @override
+  String serverActExport(String who) {
+    return '$who 保存了整个服务器的副本';
+  }
+
+  @override
+  String serverActSignin(String who) {
+    return '$who 更改了 Google 或 Microsoft 登录';
+  }
+
+  @override
+  String serverActRequest(String who, String what) {
+    return '$who 请求：$what';
+  }
+
+  @override
+  String serverActAgreed(String who) {
+    return '$who 同意了一项请求';
+  }
+
+  @override
+  String serverActDeclined(String who) {
+    return '$who 拒绝了一项请求';
+  }
+
+  @override
+  String serverActTrust(String who) {
+    return '$who 信任了一位管理员';
+  }
+
+  @override
+  String serverActSettings(String who) {
+    return '$who 更改了一项设置';
+  }
+
+  @override
+  String serverActSignedOutAll(String who) {
+    return '$who 让所有人退出登录';
+  }
+
+  @override
+  String serverActOther(String who) {
+    return '$who 更改了这个服务器上的内容';
+  }
+
+  @override
+  String get serverActServer => '服务器';
+
+  @override
+  String cfErrTaken(String name) {
+    return '此账户已有名为“$name”的项目，但它不是 Openote 服务器。Openote 不会更改它。';
+  }
+
+  @override
+  String get cfErrNameBad => '只能使用字母、数字和连字符，且不能以连字符开头或结尾。';
+
+  @override
+  String cfErrNameTaken(String name) {
+    return '此账户已有名为“$name”的项目。';
+  }
+
+  @override
+  String get cfServerTitle => '此账户上的服务器';
+
+  @override
+  String get cfServerBody => '此 Cloudflare 账户已有 Openote 服务器。可以再建一个，或更新其中一个。';
+
+  @override
+  String get cfMakeNewServer => '创建新服务器';
+
+  @override
+  String get cfMakeNewHint => '有自己的地址、笔记本和成员，其他服务器不受影响。';
+
+  @override
+  String cfUpdateServer(String name) {
+    return '更新“$name”';
+  }
+
+  @override
+  String get cfAddressName => '地址名称';
+
+  @override
+  String cfAddressIs(String address) {
+    return '其地址将是 $address';
+  }
+
+  @override
+  String get cfSameTokenNote =>
+      '此令牌可以更改此账户上的每台服务器，因此管理其中一台的人也可能更改其他服务器。如果新服务器由其他人管理，请使用另一个令牌。';
+
+  @override
+  String get cfDifferentToken => '使用另一个令牌';
+
+  @override
+  String get serverMoveChoose => '选择要放到哪台服务器上。';
+
+  @override
+  String get cfForgetToken => '忘记已保存的令牌';
+
+  @override
+  String get navIconAndColour => '图标和颜色';
+
+  @override
+  String get navAddDivider => '添加分隔线';
+
+  @override
+  String get navDivider => '分隔线';
+
+  @override
+  String get navAddLabel => '添加标签';
+
+  @override
+  String get settingsSidebarIcons => '侧边栏图标';
+
+  @override
+  String get iconOwn => '默认图标';
+
+  @override
+  String get iconEmoji => '表情符号';
+
+  @override
+  String get iconNoColour => '无颜色';
+
+  @override
+  String get iconBook => '书';
+
+  @override
+  String get iconSchool => '学校';
+
+  @override
+  String get iconScience => '科学';
+
+  @override
+  String get iconBiology => '生物';
+
+  @override
+  String get iconMaths => '数学';
+
+  @override
+  String get iconFunction => '求和';
+
+  @override
+  String get iconCode => '代码';
+
+  @override
+  String get iconGlobe => '地球';
+
+  @override
+  String get iconLaw => '法律';
+
+  @override
+  String get iconArt => '艺术';
+
+  @override
+  String get iconMusic => '音乐';
+
+  @override
+  String get iconFilm => '电影';
+
+  @override
+  String get iconSport => '体育';
+
+  @override
+  String get iconFood => '美食';
+
+  @override
+  String get iconTravel => '旅行';
+
+  @override
+  String get iconWork => '工作';
+
+  @override
+  String get iconHome => '家';
+
+  @override
+  String get iconMoney => '钱';
+
+  @override
+  String get iconHeart => '心';
+
+  @override
+  String get iconNature => '自然';
+
+  @override
+  String get iconIdea => '想法';
+
+  @override
+  String get iconStar => '星';
+
+  @override
+  String get serverWhereDockerHint => '在你自己的设备上。免费';
+
+  @override
+  String get dkTitle => 'Docker';
+
+  @override
+  String get dkMissing => 'Docker 负责运行服务器。请安装并打开它，此页面会自动继续。';
+
+  @override
+  String get dkLooking => '正在查找 Docker。';
+
+  @override
+  String get dkStarting => 'Openote 正在打开 Docker。第一次启动可能需要一分钟。';
+
+  @override
+  String get dkLookingLine => '正在查找 Docker';
+
+  @override
+  String get dkFoundLine => '已找到 Docker';
+
+  @override
+  String get dkRunningLine => 'Docker 已运行';
+
+  @override
+  String get dkGet => '获取 Docker';
+
+  @override
+  String get dkPickAddress => '选择地址';
+
+  @override
+  String get dkAddressName => '名称';
+
+  @override
+  String get dkAddressZone => '网址';
+
+  @override
+  String get dkNoZones => '此账户还没有网址。请在 Cloudflare 添加一个，然后重新粘贴令牌。';
+
+  @override
+  String get dkKeyNote => '只使用一次，不会保存在此设备上。';
+
+  @override
+  String get dkStepDocker => 'Docker 已运行';
+
+  @override
+  String get dkStepDownload => '服务器已下载';
+
+  @override
+  String get dkStepServer => '服务器已启动';
+
+  @override
+  String get dkStepTunnel => '地址已创建';
+
+  @override
+  String get dkStepReady => '已从外部测试';
+
+  @override
+  String get dkErrPull => 'Docker 无法下载服务器。请检查此设备是否已联网。';
+
+  @override
+  String dkErrTaken(String name) {
+    return '$name 已被其他内容使用。未做任何更改。';
+  }
+
+  @override
+  String get dkErrNotReady => '服务器没有从外部响应。请一分钟后再试。';
+
+  @override
+  String get dkErrFiles => 'Openote 无法把服务器保存到此设备上。';
+
+  @override
+  String get dkErrOff => 'Docker 已停止。请打开它后重试。';
+
+  @override
+  String get dkErrRun => 'Docker 无法启动服务器。';
+
+  @override
+  String get dkChangeAddress => '更改地址';
+
+  @override
+  String get dkDeviceOn => '只有在此设备开机时，其他人才能连接到它。';
+
+  @override
+  String get dkErrNoRights => '该令牌无法创建地址。请用“打开 Cloudflare”新建一个，它会勾选所需权限。';
+
+  @override
+  String get insertFlowchart => '流程图';
+
+  @override
+  String get flowShape => '形状';
+
+  @override
+  String get flowStart => '开始或结束';
+
+  @override
+  String get flowStep => '步骤';
+
+  @override
+  String get flowDecision => '判断';
+
+  @override
+  String get flowInput => '输入或输出';
+
+  @override
+  String get flowDocument => '文档';
+
+  @override
+  String get flowData => '存储的数据';
+
+  @override
+  String get flowSub => '另一个流程图';
+
+  @override
+  String get flowJump => '跳转';
+
+  @override
+  String get flowRoute => '路径';
+
+  @override
+  String get flowRouteElbow => '折线';
+
+  @override
+  String get flowRouteStraight => '直线';
+
+  @override
+  String get flowRouteCurve => '曲线';
+
+  @override
+  String get flowHeads => '箭头';
+
+  @override
+  String get flowHeadsEnd => '末端';
+
+  @override
+  String get flowHeadsBoth => '两端';
+
+  @override
+  String get flowHeadsNone => '无箭头';
+
+  @override
+  String get flowLine => '线条';
+
+  @override
+  String get flowLineSolid => '实线';
+
+  @override
+  String get flowLineDashed => '虚线';
+
+  @override
+  String get flowColourNone => '无颜色';
+
+  @override
+  String flowAdd(String keys) {
+    return '下一个形状（$keys）';
+  }
+
+  @override
+  String a11yFlowShape(String shape, String text) {
+    return '$shape：$text';
+  }
+
+  @override
+  String a11yFlowArrow(String from, String to) {
+    return '从 $from 到 $to 的箭头';
+  }
+
+  @override
+  String get a11yFlowNothing => '空';
+
+  @override
+  String get kmFlowNext => '朝该方向添加下一个形状';
+
+  @override
+  String get flowYes => '是';
+
+  @override
+  String get flowNo => '否';
+
+  @override
+  String get serverUnblockJoin => '解除加入限制';
+
+  @override
+  String get serverUnblockJoinTip => '让输入错误代码次数过多的人可以再次尝试';
+
+  @override
+  String get serverUnblockedJoin => '已解除加入限制';
+
+  @override
+  String get serverFinishTitle => '完成服务器设置';
+
+  @override
+  String get serverRecoveryFile => 'Openote 恢复码';
+
+  @override
+  String get serverCodeMistyped => '这个代码有输入错误。请逐位检查。';
+
+  @override
+  String serverErrGuesses(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes 分钟',
+    );
+    return '输错代码的次数过多。$_temp0后可以再次使用代码加入。';
+  }
+
+  @override
+  String serverBlockTitle(String server) {
+    return '$server 的加入已被阻止';
+  }
+
+  @override
+  String serverBlockRecoveryTitle(String server) {
+    return '有人试图接管 $server';
+  }
+
+  @override
+  String serverBlockNetwork(int tries, String network) {
+    return '有 $tries 个错误的加入代码来自 $network。';
+  }
+
+  @override
+  String serverBlockHere(int tries, String network) {
+    return '有 $tries 个错误的加入代码来自你自己的网络 $network。';
+  }
+
+  @override
+  String serverBlockAll(int tries) {
+    return '有 $tries 个错误的加入代码来自多个网络。';
+  }
+
+  @override
+  String serverBlockRecovery(int tries, String network) {
+    return '有 $tries 个错误的恢复代码来自 $network。';
+  }
+
+  @override
+  String serverBlockUntil(String when, String time) {
+    return '$when 开始阻止，$time 结束';
+  }
+
+  @override
+  String serverBlockOver(String when) {
+    return '$when 曾被阻止，现已结束。';
+  }
+
+  @override
+  String serverBlockOpen(String names) {
+    return '以下无需批准即可加入，请检查有谁加入了：$names';
+  }
+
+  @override
+  String get serverBlockSafe => '未经允许，任何人都无法加入。';
+
+  @override
+  String get serverActBlocked => '错误代码过多，加入已被阻止';
+
+  @override
+  String get serverActBlockedRecovery => '错误代码过多，恢复已被阻止';
+
+  @override
+  String serverActUnblocked(String who) {
+    return '$who 解除了加入限制';
+  }
+
+  @override
+  String serverErrGuessesDevice(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours 小时',
+    );
+    return '此设备输错代码的次数过多。$_temp0后可以再次使用代码。';
+  }
+
+  @override
+  String serverBlockDeviceTitle(String server) {
+    return '$server 已阻止一台设备';
+  }
+
+  @override
+  String serverBlockDevice(
+      int tries, String device, String network, String person) {
+    return '有 $tries 个错误的加入代码来自 $device（$network），登录者：$person。';
+  }
+
+  @override
+  String serverBlockDeviceUnknown(int tries, String network) {
+    return '有 $tries 个错误的加入代码来自 $network 的一台设备。它未在此登录。';
+  }
+
+  @override
+  String get serverUnblockDevice => '解除设备限制';
+
+  @override
+  String get serverUnblockDeviceTip => '让此设备可以再次使用代码';
+
+  @override
+  String get serverUnblockedDevice => '已解除设备限制';
+
+  @override
+  String get serverActBlockedDevice => '错误代码过多，一台设备已被阻止';
+
+  @override
+  String serverActUnblockedDevice(String who) {
+    return '$who 解除了一台设备的限制';
+  }
+
+  @override
+  String serverActMail(String who) {
+    return '$who 更改了邮件提醒';
+  }
+
+  @override
+  String get serverApprovalMailConfig => '更改邮件提醒';
+
+  @override
+  String get serverApprovalMailOff => '关闭邮件提醒';
+
+  @override
+  String get serverMailButton => '邮件提醒';
+
+  @override
+  String get serverMailTip => '有人攻击此服务器时收到邮件';
+
+  @override
+  String get serverMailBody => '当服务器阻止错误代码、恢复代码被使用，或有人成为管理员时，它会通过你自己的邮箱给你发邮件。';
+
+  @override
+  String get serverMailAddress => '发件邮箱';
+
+  @override
+  String get serverMailServer => '邮件服务器';
+
+  @override
+  String get serverMailUser => '用户名';
+
+  @override
+  String get serverMailPassword => '密码';
+
+  @override
+  String get serverMailPasswordHint => '请使用邮箱账户中的应用专用密码';
+
+  @override
+  String get serverMailPasswordKept => '留空则保持不变';
+
+  @override
+  String get serverMailTo => '收件邮箱';
+
+  @override
+  String serverMailSent(String to) {
+    return '测试邮件已发送至 $to';
+  }
+
+  @override
+  String serverMailLast(String when) {
+    return '上次邮件：$when';
+  }
+
+  @override
+  String serverMailFailed(String when) {
+    return '$when 的邮件未能发送，将会重试。';
+  }
+
+  @override
+  String get serverMailOff => '关闭';
+
+  @override
+  String get serverMailErrRefused => '邮件服务器拒绝了该密码。';
+
+  @override
+  String get serverMailErrReach => '无法连接到邮件服务器。';
+
+  @override
+  String get serverMailErrInsecure => '该邮件服务器没有安全连接，因此未发送密码。';
+
+  @override
+  String get serverMailErrTo => '邮件服务器拒绝了“收件邮箱”中的某个地址。';
+
+  @override
+  String get serverMailErrPort => '邮件服务器请使用端口 465、587 或 2525。';
+
+  @override
+  String get serverMailErrOld => '请先更新服务器。此版本无法发送邮件。';
+
+  @override
+  String get insertDiagram => '图表';
+
+  @override
+  String get diagramSearch => '搜索图表';
+
+  @override
+  String get diagramNoMatch => '没有匹配的图表。';
+
+  @override
+  String get diagramGroupShapes => '形状和箭头';
+
+  @override
+  String get diagramGroupComputing => '计算机';
+
+  @override
+  String get diagramGroupScience => '科学';
+
+  @override
+  String get diagramMindMap => '思维导图';
+
+  @override
+  String get diagramMindMapWords => '脑图, 头脑风暴, 想法, 主题';
+
+  @override
+  String get diagramOrgChart => '组织结构图';
+
+  @override
+  String get diagramOrgChartWords => '组织, 层级, 团队, 树';
+
+  @override
+  String get diagramDecisionTree => '决策树';
+
+  @override
+  String get diagramDecisionTreeWords => '选择, 选项, 概率, 分支';
+
+  @override
+  String get diagramConceptMap => '概念图';
+
+  @override
+  String get diagramConceptMapWords => '想法, 关系, 联系';
+
+  @override
+  String get diagramFamilyTree => '家谱';
+
+  @override
+  String get diagramFamilyTreeWords => '家族, 族谱, 祖先, 父母';
+
+  @override
+  String get diagramCycle => '循环图';
+
+  @override
+  String get diagramCycleWords => '循环, 圆环, 水循环';
+
+  @override
+  String get diagramDatabase => '数据库';
+
+  @override
+  String get diagramDatabaseWords => 'ER图, ERD, 实体关系, SQL, 表, 模式';
+
+  @override
+  String get diagramClasses => '类图';
+
+  @override
+  String get diagramClassesWords => 'UML, 类, 对象, 继承';
+
+  @override
+  String get diagramState => '状态图';
+
+  @override
+  String get diagramStateWords => '状态机, UML, 自动机, 转换';
+
+  @override
+  String get diagramNetwork => '网络图';
+
+  @override
+  String get diagramNetworkWords => '服务器, 路由器, 互联网, 拓扑';
+
+  @override
+  String get diagramFoodWeb => '食物网';
+
+  @override
+  String get diagramFoodWebWords => '食物链, 生态系统, 生物, 动物';
+
+  @override
+  String get diagramFlowchartWords => '步骤, 算法, 过程, 流程, 程序';
+
+  @override
+  String get flowEllipse => '椭圆';
+
+  @override
+  String get flowEntity => '带标题的列表';
+
+  @override
+  String get flowHeadsMany => '一对多';
+
+  @override
+  String get flowTidy => '整理';
+
+  @override
+  String get flowStepThrough => '逐步查看';
+
+  @override
+  String get flowWalkAgain => '重新开始';
+
+  @override
+  String get diagramGroupCharts => '数据图';
+
+  @override
+  String get chartBar => '柱状图';
+
+  @override
+  String get chartBarWords => '条形图, 柱形图, 比较';
+
+  @override
+  String get chartLine => '折线图';
+
+  @override
+  String get chartLineWords => '线图, 趋势, 时间';
+
+  @override
+  String get chartPie => '饼图';
+
+  @override
+  String get chartPieWords => '圆饼图, 百分比, 占比';
+
+  @override
+  String get chartScatter => '散点图';
+
+  @override
+  String get chartScatterWords => '散布图, 相关, 回归, 拟合';
+
+  @override
+  String get chartStacked => '堆积图';
+
+  @override
+  String get chartStackedWords => '堆叠, 总计, 部分';
+
+  @override
+  String get chartArea => '面积图';
+
+  @override
+  String get chartAreaWords => '区域图, 时间';
+
+  @override
+  String get chartHistogram => '直方图';
+
+  @override
+  String get chartHistogramWords => '频率, 分布, 统计';
+
+  @override
+  String get chartBox => '箱线图';
+
+  @override
+  String get chartBoxWords => '盒须图, 中位数, 四分位, 统计';
+
+  @override
+  String get chartRadar => '雷达图';
+
+  @override
+  String get chartRadarWords => '蛛网图, 技能, 比较';
+
+  @override
+  String get chartHeatmap => '热力图';
+
+  @override
+  String get chartHeatmapWords => '网格, 矩阵, 强度';
+
+  @override
+  String get chartTreemap => '矩形树图';
+
+  @override
+  String get chartTreemapWords => '树图, 方块, 占比, 预算';
+
+  @override
+  String get chartSankey => '桑基图';
+
+  @override
+  String get chartSankeyWords => '流量, 能量, 资金, 去向';
+
+  @override
+  String get chartPyramid => '金字塔图';
+
+  @override
+  String get chartPyramidWords => '三角, 层级, 生态';
+
+  @override
+  String get chartFunnel => '漏斗图';
+
+  @override
+  String get chartFunnelWords => '阶段, 转化, 销售';
+
+  @override
+  String chartSeries(String n) {
+    return '系列 $n';
+  }
+
+  @override
+  String get chartKind => '图表类型';
+
+  @override
+  String get chartNumbers => '数据';
+
+  @override
+  String get chartTitle => '标题';
+
+  @override
+  String get chartGoToTable => '转到表格';
+
+  @override
+  String get chartUnlink => '与表格分离';
+
+  @override
+  String get chartNothing => '还没有数据';
+
+  @override
+  String a11yChart(String kind, String data) {
+    return '$kind：$data';
+  }
+
+  @override
+  String get flowWords => '文字';
+
+  @override
+  String get flowFrame => '框架';
+
+  @override
+  String get diagramNotRead => '此 Mermaid 文本中有无法读取的内容。';
 }

@@ -996,10 +996,6 @@
   "@navRecentTip": {
     "description": "Tooltip on the Recent button in the collapsed navigator."
   },
-  "navInPageContent": "Inside pages",
-  "@navInPageContent": {
-    "description": "Heading over search results found in the words ON pages, as opposed to in page titles."
-  },
   "navLinkCopied": "Link copied.",
   "@navLinkCopied": {
     "description": "Confirmation after copying a link to a page."
@@ -2593,6 +2589,28 @@
   "@linkNested": {
     "description": "Why a link could not be made: the words are already formatted or a link."
   },
+  "fileLinkTitle": "Open “{name}”?",
+  "@fileLinkTitle": {"description": "Title of the question asked when a link to a file or folder on this device is clicked.", "placeholders": {"name": {"type": "String"}}},
+  "fileLinkFrom": "From {folder} on this device",
+  "@fileLinkFrom": {"description": "Under the question: the folder the linked file is in.", "placeholders": {"folder": {"type": "String"}}},
+  "fileLinkMissing": "“{name}” isn’t on this device.",
+  "@fileLinkMissing": {"description": "Notice when a link to a file is clicked and the file is not there.", "placeholders": {"name": {"type": "String"}}},
+  "fileLinkRuns": "Links can’t open programs or scripts.",
+  "@fileLinkRuns": {"description": "Said when a link to a program or script is chosen or clicked."},
+  "fileLinkNetwork": "Choose something on this device, not on a network.",
+  "@fileLinkNetwork": {"description": "Said in the link dialog when the file chosen is on a network share, which links cannot open."},
+  "settingsKeepRunning": "Keep running when I close the window",
+  "@settingsKeepRunning": {"description": "Settings switch, Windows: closing the window leaves Openote running."},
+  "settingsKeepRunningHint": "Sync and reminders carry on.",
+  "@settingsKeepRunningHint": {"description": "Under the switch to keep running: what it is for."},
+  "backgroundTitle": "Openote is still syncing",
+  "@backgroundTitle": {"description": "Title of the note shown once, the first time the window is closed with Keep running on."},
+  "backgroundBody": "It stays open quietly so your notes and reminders keep working.",
+  "@backgroundBody": {"description": "Body of the note shown once, the first time the window is closed with Keep running on."},
+  "backgroundCloseCompletely": "Close completely",
+  "@backgroundCloseCompletely": {"description": "Button on that note: closes Openote and turns Keep running off."},
+  "backgroundQuit": "Quit",
+  "@backgroundQuit": {"description": "Item in the menu of Openote’s icon beside the clock: closes Openote completely."},
   "alertsTitle": "Event alerts",
   "@alertsTitle": {
     "description": "Alerts before calendar events: the menu item and the window’s title."
@@ -5158,10 +5176,6 @@
   "navNotebooksHeader": "Notebooks",
   "@navNotebooksHeader": {
     "description": "Heading over the tree of notebooks and their sections in the navigator."
-  },
-  "navNotebookDetails": "Sync and storage",
-  "@navNotebookDetails": {
-    "description": "Item in a notebook's menu in the navigator: opens that notebook in the notebook manager."
   },
   "navFoldNotebook": "Collapse {name}",
   "@navFoldNotebook": {
@@ -9074,9 +9088,13 @@
   "@serverSettingsTip": {
     "description": "Tooltip on the gear beside a notebook's server name, shown to server admins: opens that server's settings."
   },
-  "serverOtherServer": "Use a different server",
+  "serverOtherServer": "Another server",
   "@serverOtherServer": {
-    "description": "Quiet button in Join with a code, shown once a server is known: reveals the server address box."
+    "description": "Last tile in Join with a code, after the servers this device is on: tapping it shows the address box."
+  },
+  "serverCodeFrom": "Which server is the code for?",
+  "@serverCodeFrom": {
+    "description": "Read out by screen readers for the server tiles in Join with a code; not shown."
   },
   "serverProposalsHeading": "Waiting for another admin",
   "serverProposalBy": "Asked by {name}",
@@ -9111,31 +9129,19 @@
   "@serverJoinTitle": {
     "description": "Menu item and dialog title: join an Openote Server with a code."
   },
-  "serverJoinBody": "Type what your teacher or organisation gave you.",
-  "@serverJoinBody": {
-    "description": "One line of prose at the top of the join dialog."
-  },
   "serverAddress": "Server address",
   "@serverAddress": {
     "description": "Field label: the server address."
-  },
-  "serverAddressHelp": "Only the first time. After that Openote remembers it",
-  "@serverAddressHelp": {
-    "description": "Helper text under the server address field."
   },
   "serverCode": "Join code",
   "@serverCode": {
     "description": "Field label: the join code."
   },
-  "serverCodeHelp": "6 digits. Older codes have 8 letters and numbers",
-  "@serverCodeHelp": {
-    "description": "Helper text under the join code field."
-  },
   "serverCodeBadLetters": "Codes never use I, L, O, 0 or 1. Check the code again.",
   "@serverCodeBadLetters": {
     "description": "Under the join code field when it holds a letter or number that no code uses."
   },
-  "serverCodeTooLong": "A code has 6 digits. This one has more.",
+  "serverCodeTooLong": "A code has 7 digits. This one has more.",
   "@serverCodeTooLong": {
     "description": "Under the join code field when more than 8 letters and numbers are typed."
   },
@@ -9266,7 +9272,7 @@
   "@serverErrAddress": {
     "description": "Error under the address field."
   },
-  "serverErrCode": "A join code is 6 digits. Check it and try again.",
+  "serverErrCode": "A join code is 7 digits. Check it and try again.",
   "@serverErrCode": {
     "description": "Error under the code field."
   },
@@ -9376,6 +9382,15 @@
   "@serverWhyFull": {
     "description": "Reason: a storage limit on the server is reached."
   },
+  "serverFileHeld": "A file on “{page}” is too big for the space on the server. It stays on this device, and everything else syncs.",
+  "@serverFileHeld": {
+    "description": "Sync dot tooltip: one file is too big for the server (or for the room left there), so it is only on this device; everything else syncs. {page} is the page it is on.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
   "serverWhyNoAccess": "You no longer have access to this notebook. What is on this device stays here.",
   "@serverWhyNoAccess": {
     "description": "Reason: access to the notebook was taken away."
@@ -9443,10 +9458,6 @@
   "serverMoveFailed": "The notebook wasn’t moved, and nothing changed on this device.",
   "@serverMoveFailed": {
     "description": "Shown when a move failed; the reason follows."
-  },
-  "serverErrNotWhole": "This device’s history of the notebook has a gap, so it can’t be moved.",
-  "@serverErrNotWhole": {
-    "description": "Why a move failed: this device's own history of the notebook has a gap."
   },
   "shareButton": "Share",
   "@shareButton": {
@@ -9870,7 +9881,7 @@
   "@cfAccount": {
     "description": "Field label: which Cloudflare account, when the token reaches more than one."
   },
-  "cfKeyNote": "Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.",
+  "cfKeyNote": "Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.",
   "@cfKeyNote": {
     "description": "Small print about what happens to the token."
   },
@@ -9926,10 +9937,6 @@
   "cfErrNoAccount": "That token can’t reach a Cloudflare account.",
   "@cfErrNoAccount": {
     "description": "Error: the token reaches no Cloudflare account."
-  },
-  "cfErrTaken": "This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.",
-  "@cfErrTaken": {
-    "description": "Error: the account already has a Worker with the name Openote uses."
   },
   "cfErrNotReady": "The server didn’t answer in time. Try again in a minute.",
   "@cfErrNotReady": {
@@ -10199,6 +10206,365 @@
   "serverBackupKeyNew": "Make a new key",
   "@serverBackupKeyNew": {
     "description": "Server updates window: button that makes a replacement backup key."
+  },
+  "serverArchiveHeading": "Archive",
+  "@serverArchiveHeading": {
+    "description": "Server window: heading of the archive part."
+  },
+  "serverArchiveBody": "One locked file with everything on this server, for setting up a new one. Save one now and then, before you need it.",
+  "@serverArchiveBody": {
+    "description": "Server window: what an archive is, and that it only helps if made before the server is lost."
+  },
+  "serverArchiveSave": "Save an archive",
+  "@serverArchiveSave": {
+    "description": "Server window: button that saves an archive to a file."
+  },
+  "serverArchiveSaving": "Saving the archive. Keep this window open.",
+  "@serverArchiveSaving": {
+    "description": "Server window: shown while the archive is being saved."
+  },
+  "serverArchiveSaved": "Archive saved",
+  "@serverArchiveSaved": {
+    "description": "Server window: the archive was saved."
+  },
+  "serverArchiveKeyTitle": "Save your archive key",
+  "@serverArchiveKeyTitle": {
+    "description": "Archive key window: title."
+  },
+  "serverArchiveKeyBody": "The archive is locked with this key. Anyone with the file and this key can read everything in it, and without the key nobody can. Openote can’t show it again.",
+  "@serverArchiveKeyBody": {
+    "description": "Archive key window: what the key is for, shown with the key once."
+  },
+  "serverArchiveKeyWarn": "Keep it apart from the archive file. Without it the archive can’t be opened.",
+  "@serverArchiveKeyWarn": {
+    "description": "Archive key window: where to keep the key."
+  },
+  "serverRestoreRow": "Have an archive from another server?",
+  "@serverRestoreRow": {
+    "description": "Server setup: title of the line that offers restoring from an archive."
+  },
+  "serverRestoreRowBody": "Bring everyone and everything onto this server instead of starting empty.",
+  "@serverRestoreRowBody": {
+    "description": "Server setup: what restoring from an archive does."
+  },
+  "serverRestoreButton": "Restore",
+  "@serverRestoreButton": {
+    "description": "Server setup: button that opens the restore from an archive window."
+  },
+  "serverRestoreTitle": "Restore from an archive",
+  "@serverRestoreTitle": {
+    "description": "Restore window: title."
+  },
+  "serverRestoreBody": "This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.",
+  "@serverRestoreBody": {
+    "description": "Restore window: what will happen."
+  },
+  "serverRestoreChoose": "Choose archive",
+  "@serverRestoreChoose": {
+    "description": "Restore window: button that chooses the archive file."
+  },
+  "serverRestoreKey": "Archive key",
+  "@serverRestoreKey": {
+    "description": "Restore window: label of the archive key field."
+  },
+  "serverRestoreWorking": "Restoring. Keep this window open.",
+  "@serverRestoreWorking": {
+    "description": "Restore window: shown while restoring."
+  },
+  "serverRestoreDone": "{name} is back. People sign in again on the devices they already use. If this server has a new address, an admin signs in first with their recovery code, then everyone joins again with a new code.",
+  "@serverRestoreDone": {
+    "description": "Restore window: finished, and what people do next.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Riverside High School"}
+    }
+  },
+  "serverArchiveErrKey": "That key does not open this archive.",
+  "@serverArchiveErrKey": {
+    "description": "Archive: the key does not open the archive."
+  },
+  "serverArchiveErrDamaged": "This archive is damaged, or from a newer Openote. Update this server and try again.",
+  "@serverArchiveErrDamaged": {
+    "description": "Archive: the file is damaged, in the wrong order, or from a newer Openote."
+  },
+  "serverArchiveErrShort": "This archive ends too soon. Choose the whole file.",
+  "@serverArchiveErrShort": {
+    "description": "Archive: the file ends before the last page."
+  },
+  "serverBackupRestoreTitle": "Restore a backup",
+  "@serverBackupRestoreTitle": {
+    "description": "Restore a backup window: title."
+  },
+  "serverBackupRestoreBody": "This replaces everything on this server with the backup you choose: people, notebooks and files. Anything changed since then is gone from the server, and devices send their own copies again. What is here now is kept aside on the server’s disk, not deleted.",
+  "@serverBackupRestoreBody": {
+    "description": "Restore a backup window: what will be replaced, said before anything happens."
+  },
+  "serverBackupRestoreKey": "Backup key",
+  "@serverBackupRestoreKey": {
+    "description": "Restore a backup window: label of the backup key field, shown for a locked backup."
+  },
+  "serverBackupRestoreType": "Type {name} to confirm",
+  "@serverBackupRestoreType": {
+    "description": "Restore a backup window: asks for the server name to be typed.",
+    "placeholders": {
+      "name": {"type": "String", "example": "Riverside High School"}
+    }
+  },
+  "serverBackupRestoreStarted": "Restoring. The server restarts in a moment, then sign in again if asked.",
+  "@serverBackupRestoreStarted": {
+    "description": "Restore a backup window: the server is restarting to finish."
+  },
+  "serverBackupRestoreManual": "The backup is ready. Restart the server to finish restoring.",
+  "@serverBackupRestoreManual": {
+    "description": "Restore a backup window: the backup is ready; the server must be restarted by hand."
+  },
+  "serverBackupRestoreErrName": "That backup can’t be used. Choose another.",
+  "@serverBackupRestoreErrName": {
+    "description": "Restore a backup window: that backup cannot be used."
+  },
+  "serverBackupRestoreErrKey": "That backup key does not open this backup.",
+  "@serverBackupRestoreErrKey": {
+    "description": "Restore a backup window: the backup key does not open the backup."
+  },
+  "serverBackupLocked": "locked",
+  "@serverBackupLocked": {
+    "description": "Restore a backup window: a backup row that is locked with a key."
+  },
+  "serverBackupChecked": "Opened and checked after it was made. Your backup key isn’t tested here.",
+  "@serverBackupChecked": {
+    "description": "Server window: the backup was opened and checked after it was made; the key is not tested here."
+  },
+  "serverBackupCheckFailed": "Opened after it was made, and found a problem. Back up again now.",
+  "@serverBackupCheckFailed": {
+    "description": "Server window: opening the backup after it was made found a problem."
+  },
+  "serversChangeAddress": "Change address",
+  "@serversChangeAddress": {
+    "description": "Servers: button that changes the address of a server that has moved."
+  },
+  "serverAddressBody": "Use this when the server has moved. Openote checks that the new address holds this same organisation before it sends anything there. Anything not yet sent stays on this device and is sent once it’s connected.",
+  "@serverAddressBody": {
+    "description": "Change address window: what it does."
+  },
+  "serverAddressField": "New address",
+  "@serverAddressField": {
+    "description": "Change address window: label of the new address field."
+  },
+  "serverAddressRun": "Change",
+  "@serverAddressRun": {
+    "description": "Change address window: button that changes the address."
+  },
+  "serverAddressDone": "Now using the new address",
+  "@serverAddressDone": {
+    "description": "Change address window: connected at the new address."
+  },
+  "serverErrNoServerKey": "This device hasn’t yet learned this server’s key, so it can’t tell that the new address is the same server. Join again with a new code instead.",
+  "@serverErrNoServerKey": {
+    "description": "Error: this device never learned the server key, so cannot check a new address."
+  },
+  "serverErrUnknownDevice": "The server at that address doesn’t know this device. Join again with a new code.",
+  "@serverErrUnknownDevice": {
+    "description": "Error: the server at the new address does not know this device."
+  },
+  "serverRollbackHeading": "Go back in time",
+  "@serverRollbackHeading": {
+    "description": "Server window, Cloudflare servers: heading of the part that goes back to an earlier time."
+  },
+  "serverRollbackBody": "Cloudflare keeps this server’s history for {days} days. You can put everything back as it was at an earlier time.",
+  "@serverRollbackBody": {
+    "description": "Server window: what going back does, and who can bring back what it replaced.",
+    "placeholders": {
+      "days": {"type": "int", "example": "30"}
+    }
+  },
+  "serverRollbackLast": "Last put back to {when}, asked by {who}.",
+  "@serverRollbackLast": {
+    "description": "Server window: the last time the server was put back, and who asked.",
+    "placeholders": {
+      "when": {"type": "String", "example": "22 Dec, 2:00 am"},
+      "who": {"type": "String", "example": "Eric"}
+    }
+  },
+  "serverRollbackKept": "How it was before is kept until {until}. Only the setup code from the hosting account and the recovery code can bring it back, not anyone signed in here.",
+  "@serverRollbackKept": {
+    "description": "Server window: the state from before the last go-back is kept, and who can use it.",
+    "placeholders": {
+      "until": {"type": "String", "example": "22 Jan"}
+    }
+  },
+  "serverRollbackButton": "Go back",
+  "@serverRollbackButton": {
+    "description": "Server window: the button that opens the go-back window."
+  },
+  "serverRollbackTitle": "Go back to an earlier time",
+  "@serverRollbackTitle": {
+    "description": "Go back window: title."
+  },
+  "serverRollbackWarn": "Everything on this server, people, devices, notebooks and settings, is put back as it was at the time you choose. Anything written since is taken off the server, and devices send their own copies again. How it is now is kept aside for 30 days, out of reach of everyone signed in.",
+  "@serverRollbackWarn": {
+    "description": "Go back window: what is replaced, said before anything happens."
+  },
+  "serverRollbackDay": "Day",
+  "@serverRollbackDay": {
+    "description": "Go back window: button that picks the day."
+  },
+  "serverRollbackAt": "Back to {when}",
+  "@serverRollbackAt": {
+    "description": "Go back window: the time chosen, shown as a line.",
+    "placeholders": {
+      "when": {"type": "String", "example": "22 Dec, 2:00 am"}
+    }
+  },
+  "serverRollbackTime": "Time",
+  "@serverRollbackTime": {
+    "description": "Go back window: button that picks the time of day."
+  },
+  "serverRollbackStarted": "Going back. The server picks itself up again in a moment; sign in again if asked.",
+  "@serverRollbackStarted": {
+    "description": "Go back window: it has started."
+  },
+  "serverRollbackErr": "That time can’t be used. Choose another.",
+  "@serverRollbackErr": {
+    "description": "Go back window: that time cannot be used."
+  },
+  "serverArchiveAutoBody": "Or keep a copy in a folder on this device, about once a day while Openote is open.",
+  "@serverArchiveAutoBody": {
+    "description": "Server window, Archive: explains keeping copies in a folder."
+  },
+  "serverArchiveAutoTip": "If Google Drive, OneDrive or SharePoint syncs the folder, the copies are kept off this device too",
+  "@serverArchiveAutoTip": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverArchiveAutoOn": "Saving a copy about once a day to {folder}.",
+  "@serverArchiveAutoOn": {
+    "description": "Server window, Archive: copies are being saved to a folder.",
+    "placeholders": {
+      "folder": {"type": "String", "example": "C:\\Backups"}
+    }
+  },
+  "serverArchiveAutoLast": "Last copy {when}.",
+  "@serverArchiveAutoLast": {
+    "description": "Server window, Archive: when the last copy in the folder was saved.",
+    "placeholders": {
+      "when": {"type": "String", "example": "22 Dec, 2:00 am"}
+    }
+  },
+  "serverArchiveAutoNone": "No copy saved yet.",
+  "@serverArchiveAutoNone": {
+    "description": "Server window, Archive: no copy has been saved to the folder yet."
+  },
+  "serverArchiveAutoProblem": "The last try did not work. Check that the folder is still there and the server can be reached.",
+  "@serverArchiveAutoProblem": {
+    "description": "Server window, Archive: the last try to save a copy to the folder did not work."
+  },
+  "serverArchiveAutoStart": "Keep copies in a folder",
+  "@serverArchiveAutoStart": {
+    "description": "Server window, Archive: button that turns on copies in a folder."
+  },
+  "serverArchiveAutoStop": "Stop",
+  "@serverArchiveAutoStop": {
+    "description": "Server window, Archive: button that turns off copies in a folder."
+  },
+  "serverArchiveAutoKeyBody": "Every copy saved in the folder is locked with this key. Keep it somewhere safe that is not this device: a copy cannot be opened without it. This device keeps it too, only so each new copy can be made.",
+  "@serverArchiveAutoKeyBody": {
+    "description": "Key window for the copies in a folder: what the key is for."
+  },
+  "serverOffsiteBody": "Or have the server send a copy to another place each day.",
+  "@serverOffsiteBody": {
+    "description": "Server window, Archive: the server can copy itself to another place each day."
+  },
+  "serverOffsiteHow": "Every copy is locked. To restore one, choose all its numbered pages when setting up a new server.",
+  "@serverOffsiteHow": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverOffsiteS3Hint": "Amazon S3, Cloudflare R2, Backblaze B2",
+  "@serverOffsiteS3Hint": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverOffsiteDavHint": "Nextcloud and others",
+  "@serverOffsiteDavHint": {
+    "description": "Server updates window, copies kept elsewhere"
+  },
+  "serverOffsiteButton": "Copy to another place",
+  "@serverOffsiteButton": {
+    "description": "Server window, Archive: button that opens the copy-to-another-place window."
+  },
+  "serverOffsiteKindS3": "S3-compatible",
+  "@serverOffsiteKindS3": {
+    "description": "Copy to another place window: the S3-compatible choice."
+  },
+  "serverOffsiteKindDav": "WebDAV",
+  "@serverOffsiteKindDav": {
+    "description": "Copy to another place window: the WebDAV choice."
+  },
+  "serverOffsiteAddress": "Address",
+  "@serverOffsiteAddress": {
+    "description": "Copy to another place window: address field."
+  },
+  "serverOffsiteBucket": "Bucket",
+  "@serverOffsiteBucket": {
+    "description": "Copy to another place window: S3 bucket field."
+  },
+  "serverOffsiteRegion": "Region (optional)",
+  "@serverOffsiteRegion": {
+    "description": "Copy to another place window: S3 region field, optional."
+  },
+  "serverOffsiteFolder": "Folder (optional)",
+  "@serverOffsiteFolder": {
+    "description": "Copy to another place window: folder field, optional."
+  },
+  "serverOffsiteUser": "Access key or user name",
+  "@serverOffsiteUser": {
+    "description": "Copy to another place window: access key or user name field."
+  },
+  "serverOffsiteSecret": "Secret key or password",
+  "@serverOffsiteSecret": {
+    "description": "Copy to another place window: secret key or password field."
+  },
+  "serverOffsiteSave": "Save and test",
+  "@serverOffsiteSave": {
+    "description": "Copy to another place window: saves the place after trying it."
+  },
+  "serverOffsiteWhere": "Copying to {where}.",
+  "@serverOffsiteWhere": {
+    "description": "Server window, Archive: where copies are going.",
+    "placeholders": {
+      "where": {"type": "String", "example": "dav.example.com/openote"}
+    }
+  },
+  "serverOffsiteFailed": "The copy on {when} did not work. It tries again later.",
+  "@serverOffsiteFailed": {
+    "description": "Server window, Archive: the last copy to another place did not work.",
+    "placeholders": {
+      "when": {"type": "String", "example": "22 Dec, 2:00 am"}
+    }
+  },
+  "serverOffsiteRunning": "Copying now.",
+  "@serverOffsiteRunning": {
+    "description": "Server window, Archive: a copy to another place is being made now."
+  },
+  "serverOffsiteNone": "Nothing copied yet.",
+  "@serverOffsiteNone": {
+    "description": "Server window, Archive: nothing has been copied to the other place yet."
+  },
+  "serverOffsiteNow": "Copy now",
+  "@serverOffsiteNow": {
+    "description": "Server window, Archive: starts a copy to the other place now."
+  },
+  "serverOffsiteKeyBody": "Every copy the server saves is locked with this key. Keep it somewhere safe that is not this server: without it, no copy can be opened. The server keeps it too, only to lock each copy.",
+  "@serverOffsiteKeyBody": {
+    "description": "Key window for the copy to another place: what the key is for."
+  },
+  "serverOffsiteErrUrl": "That address can’t be used. It must start with https and not be on a private network.",
+  "@serverOffsiteErrUrl": {
+    "description": "Copy to another place window: the address cannot be used."
+  },
+  "serverOffsiteErrReach": "That did not work. Check the address and the sign-in.",
+  "@serverOffsiteErrReach": {
+    "description": "Copy to another place window: the place could not be reached."
+  },
+  "serverOffsiteErrField": "Check the details and try again.",
+  "@serverOffsiteErrField": {
+    "description": "Copy to another place window: a field is not right."
   },
   "serverUpdatesInstalling": "Installing version {version}. Notebooks reconnect by themselves when it’s done.",
   "@serverUpdatesInstalling": {
@@ -10769,5 +11135,648 @@
         "type": "int"
       }
     }
-  }
+  },
+  "serverErrNeedsApproval": "This waits for an established admin to agree. They have been asked.",
+  "@serverErrNeedsApproval": {"description": "Shown when a newly added admin presses a big action: it became a request."},
+  "serverApprovalsHeading": "Big changes waiting",
+  "@serverApprovalsHeading": {"description": "Heading of the list of big actions a new admin asked for."},
+  "serverApprovalNotebookDelete": "Delete a notebook",
+  "@serverApprovalNotebookDelete": {"description": "A big action waiting for approval."},
+  "serverApprovalSpaceArchive": "Archive a class",
+  "@serverApprovalSpaceArchive": {"description": "A big action waiting for approval."},
+  "serverApprovalBackupRestore": "Restore a backup",
+  "@serverApprovalBackupRestore": {"description": "A big action waiting for approval."},
+  "serverApprovalBackupKey": "Change the backup key",
+  "@serverApprovalBackupKey": {"description": "A big action waiting for approval."},
+  "serverApprovalServerExport": "Save a copy of the whole server",
+  "@serverApprovalServerExport": {"description": "A big action waiting for approval."},
+  "serverApprovalServerUpdate": "Update the server",
+  "@serverApprovalServerUpdate": {"description": "A big action waiting for approval."},
+  "serverApprovalUpdatesSettings": "Change automatic updates",
+  "@serverApprovalUpdatesSettings": {"description": "A big action waiting for approval."},
+  "serverApprovalSigninConfig": "Change who can sign in with Google or Microsoft",
+  "@serverApprovalSigninConfig": {"description": "A big action waiting for approval."},
+  "serverApprovalSigninOff": "Turn off Google or Microsoft sign-in",
+  "@serverApprovalSigninOff": {"description": "A big action waiting for approval."},
+  "serverApprovalLimits": "Lower a limit",
+  "@serverApprovalLimits": {"description": "A big action waiting for approval."},
+  "serverApprovalOther": "A big change",
+  "@serverApprovalOther": {"description": "A big action the app has no name for."},
+  "serverApprovalAgreeTrust": "Agree and trust",
+  "@serverApprovalAgreeTrust": {"description": "Button: agrees, and ends the asking for that admin."},
+  "serverApprovalAgreeTrustTip": "Agree, and stop asking about {name} from now on",
+  "@serverApprovalAgreeTrustTip": {"description": "Tooltip of Agree and trust.", "placeholders": {"name": {"type": "String"}}},
+  "serverNewAdminUntil": "New admin until {date}. Big changes wait for another admin.",
+  "@serverNewAdminUntil": {"description": "Line under a new admin in People.", "placeholders": {"date": {"type": "String"}}},
+  "serverTrust": "Trust",
+  "@serverTrust": {"description": "Button in People: a new admin no longer needs to ask."},
+  "serverTrustTip": "Stops the asking for this admin",
+  "@serverTrustTip": {"description": "Tooltip of Trust."},
+  "serverActivityButton": "Activity",
+  "@serverActivityButton": {"description": "Button in the server window: opens the admin log."},
+  "serverActivityTip": "Who did what on this server",
+  "@serverActivityTip": {"description": "Tooltip of Activity."},
+  "serverActivityTitle": "Activity",
+  "@serverActivityTitle": {"description": "Title of the admin log window."},
+  "serverActivityIntact": "The log is complete. Checked up to entry {n}.",
+  "@serverActivityIntact": {"description": "Shown when the audit log checks out.", "placeholders": {"n": {"type": "String"}}},
+  "serverActivityCut": "The log is shorter or different from when this device last saw it. Tell the other admins.",
+  "@serverActivityCut": {"description": "Shown when the audit log was cut or rolled back."},
+  "serverActivityChanged": "An entry in the log was changed. Tell the other admins.",
+  "@serverActivityChanged": {"description": "Shown when an audit log entry does not match its hash."},
+  "serverActivitySignature": "The log is not signed by this server’s own key. Tell the other admins.",
+  "@serverActivitySignature": {"description": "Shown when the audit log head signature is wrong."},
+  "serverActivitySave": "Save a copy of the log",
+  "@serverActivitySave": {"description": "Button: saves the whole audit log to a file."},
+  "serverActivitySaved": "Saved.",
+  "@serverActivitySaved": {"description": "Toast after saving the log."},
+  "serverActivityEmpty": "Nothing yet.",
+  "@serverActivityEmpty": {"description": "Empty activity list."},
+  "serverActivityChecking": "Checking the log",
+  "@serverActivityChecking": {"description": "Shown while the audit log is checked."},
+  "serverActNotebookCreate": "{who} created the notebook {name}",
+  "@serverActNotebookCreate": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}, "name": {"type": "String"}}},
+  "serverActNotebookDelete": "{who} deleted the notebook {name}",
+  "@serverActNotebookDelete": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}, "name": {"type": "String"}}},
+  "serverActRole": "{who} changed someone’s role",
+  "@serverActRole": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSuspend": "{who} suspended someone",
+  "@serverActSuspend": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActResume": "{who} let someone back in",
+  "@serverActResume": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActJoin": "{who} let someone in",
+  "@serverActJoin": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActCode": "{who} made a code",
+  "@serverActCode": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActDevice": "{who} signed a device out",
+  "@serverActDevice": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActUpdate": "{who} updated the server",
+  "@serverActUpdate": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActBackup": "{who} backed up the server",
+  "@serverActBackup": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActRestore": "{who} restored a backup",
+  "@serverActRestore": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActBackupKey": "{who} changed the backup key",
+  "@serverActBackupKey": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActExport": "{who} saved a copy of the whole server",
+  "@serverActExport": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSignin": "{who} changed Google or Microsoft sign-in",
+  "@serverActSignin": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActRequest": "{who} asked: {what}",
+  "@serverActRequest": {"description": "An activity line: a new admin asked for a big action.", "placeholders": {"who": {"type": "String"}, "what": {"type": "String"}}},
+  "serverActAgreed": "{who} agreed to a request",
+  "@serverActAgreed": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActDeclined": "{who} declined a request",
+  "@serverActDeclined": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActTrust": "{who} trusted an admin",
+  "@serverActTrust": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSettings": "{who} changed a setting",
+  "@serverActSettings": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActSignedOutAll": "{who} signed everyone out",
+  "@serverActSignedOutAll": {"description": "An activity line.", "placeholders": {"who": {"type": "String"}}},
+  "serverActOther": "{who} changed something on this server",
+  "@serverActOther": {"description": "An activity line for anything without its own words.", "placeholders": {"who": {"type": "String"}}},
+  "serverActServer": "The server",
+  "@serverActServer": {"description": "Who, when nobody did it (the server itself)."},
+  "cfErrTaken": "This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it.",
+  "@cfErrTaken": {"description": "Error: the account already has a Worker with the name Openote uses, and it isn't an Openote server.", "placeholders": {"name": {"type": "String"}}},
+  "cfErrNameBad": "Use letters, numbers and hyphens only. It can’t start or end with a hyphen.",
+  "@cfErrNameBad": {"description": "Error under the address name field: characters a Cloudflare name can't have."},
+  "cfErrNameTaken": "This account already has something called “{name}”.",
+  "@cfErrNameTaken": {"description": "Error under the address name field: the name is already used in the account.", "placeholders": {"name": {"type": "String"}}},
+  "cfServerTitle": "Servers on this account",
+  "@cfServerTitle": {"description": "Title: the Cloudflare account already has Openote servers; choose to update one or make a new one."},
+  "cfServerBody": "This Cloudflare account already has an Openote server. Make another, or update one of them.",
+  "@cfServerBody": {"description": "Body of the choice between making a new server and updating one on a Cloudflare account."},
+  "cfMakeNewServer": "Make a new server",
+  "@cfMakeNewServer": {"description": "Choice: make another server on the Cloudflare account."},
+  "cfMakeNewHint": "Its own address, notebooks and people. The others aren’t changed.",
+  "@cfMakeNewHint": {"description": "One line under Make a new server."},
+  "cfUpdateServer": "Update “{name}”",
+  "@cfUpdateServer": {"description": "Choice: update the Openote server with this name on the Cloudflare account.", "placeholders": {"name": {"type": "String"}}},
+  "cfAddressName": "Address name",
+  "@cfAddressName": {"description": "Field: the first part of the new server's web address (its Cloudflare Worker's name)."},
+  "cfAddressIs": "Its address will be {address}",
+  "@cfAddressIs": {"description": "Under the address name field: the full web address that results.", "placeholders": {"address": {"type": "String"}}},
+  "cfSameTokenNote": "This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.",
+  "@cfSameTokenNote": {"description": "Note when making a second server: the API token reaches every server on the account."},
+  "cfDifferentToken": "Use a different token",
+  "@cfDifferentToken": {"description": "Quiet button: go back and paste another API token for the new server."},
+  "serverMoveChoose": "Choose which server to put it on.",
+  "@serverMoveChoose": {"description": "Move to my server: shown above the list when this person has more than one Just me server."},
+  "cfForgetToken": "Forget the saved token",
+  "@cfForgetToken": {"description": "Quiet button under the API token field when one is saved on this device: forgets it."},
+  "navIconAndColour": "Icon and colour",
+  "@navIconAndColour": {"description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."},
+  "navAddDivider": "Add divider",
+  "@navAddDivider": {"description": "Menu item on a page or notebook in the sidebar: puts a thin line above it."},
+  "navDivider": "Divider",
+  "@navDivider": {"description": "The thin line between pages or notebooks in the sidebar, while it is dragged and for screen readers."},
+  "navAddLabel": "Add label",
+  "@navAddLabel": {"description": "Menu item on a sidebar divider without a label: type a word to show on the line."},
+  "settingsSidebarIcons": "Sidebar icons",
+  "@settingsSidebarIcons": {"description": "Settings switch: show icons beside the names in the sidebar."},
+  "iconOwn": "Usual icon",
+  "@iconOwn": {"description": "Read aloud for the button that goes back to the icon the item had before one was picked."},
+  "iconEmoji": "Emoji",
+  "@iconEmoji": {"description": "Read aloud for the plus button, and the hint in the field: use an emoji as the icon."},
+  "iconNoColour": "No colour",
+  "@iconNoColour": {"description": "Read aloud for the button that takes a page's colour off."},
+  "iconBook": "Book",
+  "@iconBook": {"description": "Read aloud for an icon in the icon panel."},
+  "iconSchool": "School",
+  "@iconSchool": {"description": "Read aloud for an icon in the icon panel."},
+  "iconScience": "Science",
+  "@iconScience": {"description": "Read aloud for an icon in the icon panel."},
+  "iconBiology": "Biology",
+  "@iconBiology": {"description": "Read aloud for an icon in the icon panel."},
+  "iconMaths": "Maths",
+  "@iconMaths": {"description": "Read aloud for an icon in the icon panel."},
+  "iconFunction": "Sum",
+  "@iconFunction": {"description": "Read aloud for an icon in the icon panel."},
+  "iconCode": "Code",
+  "@iconCode": {"description": "Read aloud for an icon in the icon panel."},
+  "iconGlobe": "Globe",
+  "@iconGlobe": {"description": "Read aloud for an icon in the icon panel."},
+  "iconLaw": "Law",
+  "@iconLaw": {"description": "Read aloud for an icon in the icon panel."},
+  "iconArt": "Art",
+  "@iconArt": {"description": "Read aloud for an icon in the icon panel."},
+  "iconMusic": "Music",
+  "@iconMusic": {"description": "Read aloud for an icon in the icon panel."},
+  "iconFilm": "Film",
+  "@iconFilm": {"description": "Read aloud for an icon in the icon panel."},
+  "iconSport": "Sport",
+  "@iconSport": {"description": "Read aloud for an icon in the icon panel."},
+  "iconFood": "Food",
+  "@iconFood": {"description": "Read aloud for an icon in the icon panel."},
+  "iconTravel": "Travel",
+  "@iconTravel": {"description": "Read aloud for an icon in the icon panel."},
+  "iconWork": "Work",
+  "@iconWork": {"description": "Read aloud for an icon in the icon panel."},
+  "iconHome": "Home",
+  "@iconHome": {"description": "Read aloud for an icon in the icon panel."},
+  "iconMoney": "Money",
+  "@iconMoney": {"description": "Read aloud for an icon in the icon panel."},
+  "iconHeart": "Heart",
+  "@iconHeart": {"description": "Read aloud for an icon in the icon panel."},
+  "iconNature": "Nature",
+  "@iconNature": {"description": "Read aloud for an icon in the icon panel."},
+  "iconIdea": "Idea",
+  "@iconIdea": {"description": "Read aloud for an icon in the icon panel."},
+  "iconStar": "Star",
+  "@iconStar": {"description": "Read aloud for an icon in the icon panel."},
+  "serverWhereDockerHint": "On a device you own. Free",
+  "@serverWhereDockerHint": {"description": "Caption under the Docker choice in Set up a server. Docker is a program's name and stays as it is."},
+  "dkTitle": "Docker",
+  "@dkTitle": {"description": "Title of the step that waits for Docker. Docker is a program's name."},
+  "dkMissing": "Docker runs the server. Install it and open it. This screen carries on by itself.",
+  "@dkMissing": {"description": "Docker is not on this device: what to do. The screen watches for Docker and moves on by itself."},
+  "dkLooking": "Looking for Docker.",
+  "@dkLooking": {"description": "Shown while Openote looks for Docker on this device."},
+  "dkStarting": "Openote is opening Docker. The first start can take a minute.",
+  "@dkStarting": {"description": "Docker is installed but not running; Openote opens it."},
+  "dkLookingLine": "Looking for Docker",
+  "@dkLookingLine": {"description": "A line of the Docker step while it is still looking."},
+  "dkFoundLine": "Docker found",
+  "@dkFoundLine": {"description": "A line of the Docker step once Docker is found."},
+  "dkRunningLine": "Docker running",
+  "@dkRunningLine": {"description": "A line of the Docker step: waiting for it to run."},
+  "dkGet": "Get Docker",
+  "@dkGet": {"description": "Button: open Docker's download page."},
+  "dkPickAddress": "Pick an address",
+  "@dkPickAddress": {"description": "Step heading: choose the server's web address."},
+  "dkAddressName": "Name",
+  "@dkAddressName": {"description": "Field label: the first part of the server's web address, such as notes."},
+  "dkAddressZone": "Web address",
+  "@dkAddressZone": {"description": "Field label: which of the person's web addresses in Cloudflare the server goes under."},
+  "dkNoZones": "This account has no web address yet. Add one to Cloudflare, then paste the token again.",
+  "@dkNoZones": {"description": "The Cloudflare account has no web address (zone) to put the server under."},
+  "dkKeyNote": "Used once. Not kept on this device.",
+  "@dkKeyNote": {"description": "Small print under the Cloudflare key for a Docker server."},
+  "dkStepDocker": "Docker running",
+  "@dkStepDocker": {"description": "A step of setting up on Docker."},
+  "dkStepDownload": "Server downloaded",
+  "@dkStepDownload": {"description": "A step of setting up on Docker."},
+  "dkStepServer": "Server started",
+  "@dkStepServer": {"description": "A step of setting up on Docker."},
+  "dkStepTunnel": "Address made",
+  "@dkStepTunnel": {"description": "A step of setting up on Docker: the web address is made in Cloudflare."},
+  "dkStepReady": "Tested from outside",
+  "@dkStepReady": {"description": "A step of setting up on Docker: the server answers from outside this network."},
+  "dkErrPull": "Docker couldn’t download the server. Check this device is online.",
+  "@dkErrPull": {"description": "Error while setting up on Docker."},
+  "dkErrTaken": "{name} is already used by something else. Nothing was changed.",
+  "@dkErrTaken": {"description": "Error: a container or web address of this name is not Openote's own, so it is left alone.", "placeholders": {"name": {"type": "String"}}},
+  "dkErrNotReady": "The server didn’t answer from outside. Try again in a minute.",
+  "@dkErrNotReady": {"description": "Error: the new server did not answer from outside in time."},
+  "dkErrFiles": "Openote couldn’t save the server on this device.",
+  "@dkErrFiles": {"description": "Error while setting up on Docker."},
+  "dkErrOff": "Docker stopped. Open it and try again.",
+  "@dkErrOff": {"description": "Error: Docker is no longer running."},
+  "dkErrRun": "Docker couldn’t start the server.",
+  "@dkErrRun": {"description": "Error while setting up on Docker."},
+  "dkChangeAddress": "Change address",
+  "@dkChangeAddress": {"description": "Button: go back and choose another web address."},
+  "dkDeviceOn": "Others can only reach it while this device is on.",
+  "@dkDeviceOn": {"description": "Warning on the ready screen of a server running on this device."},
+  "dkErrNoRights": "That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.",
+  "@dkErrNoRights": {"description": "Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address."},
+  "insertFlowchart": "Flowchart",
+  "@insertFlowchart": {
+    "description": "Name of a kind of diagram: shapes joined by arrows, step by step."
+  },
+  "flowShape": "Shape",
+  "@flowShape": {
+    "description": "Tooltip on the bar above a flowchart shape: choose which shape it is."
+  },
+  "flowStart": "Start or end",
+  "@flowStart": {
+    "description": "Name of a flowchart shape: the rounded one a chart starts or ends at."
+  },
+  "flowStep": "Step",
+  "@flowStep": {
+    "description": "Name of a flowchart shape: the rectangle, one step."
+  },
+  "flowDecision": "Decision",
+  "@flowDecision": {
+    "description": "Name of a flowchart shape: the diamond, a question with more than one way on."
+  },
+  "flowInput": "Input or output",
+  "@flowInput": {
+    "description": "Name of a flowchart shape: the parallelogram, something put in or given out."
+  },
+  "flowDocument": "Document",
+  "@flowDocument": {
+    "description": "Name of a flowchart shape: a sheet with a wavy bottom, a document."
+  },
+  "flowData": "Stored data",
+  "@flowData": {
+    "description": "The flowchart shape for a database or file store."
+  },
+  "flowSub": "Another flowchart",
+  "@flowSub": {
+    "description": "The flowchart shape that stands for a whole other flowchart."
+  },
+  "flowJump": "Jump",
+  "@flowJump": {
+    "description": "A flowchart connector shape: carries on somewhere else on the page."
+  },
+  "flowRoute": "Path",
+  "@flowRoute": {
+    "description": "Tooltip: how an arrow's line runs (corners, straight, curve)."
+  },
+  "flowRouteElbow": "Corners",
+  "@flowRouteElbow": {
+    "description": "An arrow made of straight pieces that turn at right angles."
+  },
+  "flowRouteStraight": "Straight",
+  "@flowRouteStraight": {
+    "description": "A choice of an arrow's path: one straight line."
+  },
+  "flowRouteCurve": "Curve",
+  "@flowRouteCurve": {
+    "description": "A choice of an arrow's path: a smooth curve."
+  },
+  "flowHeads": "Arrowheads",
+  "@flowHeads": {
+    "description": "Tooltip on the bar above an arrow: which of its ends have an arrowhead."
+  },
+  "flowHeadsEnd": "At the end",
+  "@flowHeadsEnd": {
+    "description": "A choice of arrowheads: only where the arrow arrives."
+  },
+  "flowHeadsBoth": "Both ends",
+  "@flowHeadsBoth": {
+    "description": "A choice of arrowheads: one at each end."
+  },
+  "flowHeadsNone": "No arrowheads",
+  "@flowHeadsNone": {
+    "description": "A choice of arrowheads: a plain line."
+  },
+  "flowLine": "Line",
+  "@flowLine": {
+    "description": "Tooltip on the bar above an arrow: solid or dashed."
+  },
+  "flowLineSolid": "Solid",
+  "@flowLineSolid": {
+    "description": "A choice of line for an arrow: unbroken."
+  },
+  "flowLineDashed": "Dashed",
+  "@flowLineDashed": {
+    "description": "A choice of line for an arrow: dashes."
+  },
+  "flowColourNone": "No colour",
+  "@flowColourNone": {
+    "description": "Among the colours for a shape or arrow: the plain one."
+  },
+  "flowAdd": "Next shape ({keys})",
+  "@flowAdd": {
+    "description": "Tooltip on the + beside a flowchart shape. {keys} is the shortcut.",
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFlowShape": "{shape}: {text}",
+  "@a11yFlowShape": {
+    "description": "Read out for a flowchart shape: which shape, then its words. Step: Boil water.",
+    "placeholders": {
+      "shape": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFlowArrow": "Arrow from {from} to {to}",
+  "@a11yFlowArrow": {
+    "description": "Read out for an arrow in a flowchart: what it joins, each as read out itself.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFlowNothing": "nothing",
+  "@a11yFlowNothing": {
+    "description": "Read out for an arrow end that is on no shape: Arrow from Step to nothing."
+  },
+  "kmFlowNext": "Add the next shape that way",
+  "@kmFlowNext": {
+    "description": "Keyboard shortcuts list: Alt with an arrow key adds a flowchart shape on that side of the chosen one."
+  },
+  "flowYes": "Yes",
+  "@flowYes": {
+    "description": "Written on the first arrow out of a Decision in a flowchart."
+  },
+  "flowNo": "No",
+  "@flowNo": {
+    "description": "Written on the second arrow out of a Decision in a flowchart."
+  },
+  "serverUnblockJoin": "Unblock joining",
+  "@serverUnblockJoin": {
+    "description": "People: button that lifts the wrong-code block on joining."
+  },
+  "serverUnblockJoinTip": "Lets people who typed a wrong code too many times try again",
+  "@serverUnblockJoinTip": {
+    "description": "Tooltip for the unblock joining button."
+  },
+  "serverUnblockedJoin": "Joining unblocked",
+  "@serverUnblockedJoin": {
+    "description": "Toast after joining is unblocked."
+  },
+  "serverFinishTitle": "Finish a server",
+  "@serverFinishTitle": {"description": "Button on the Servers list and title of its dialog: finishes a server that is running and waiting for its setup code."},
+  "serverRecoveryFile": "Openote recovery code",
+  "@serverRecoveryFile": {"description": "Name of the text file the recovery code is saved in, without .txt. A file name: no : / or quotes."},
+  "serverCodeMistyped": "There’s a typing mistake in this code. Check each digit.",
+  "@serverCodeMistyped": {"description": "Join box: the check digit shows a digit is wrong."},
+  "serverErrGuesses": "Too many wrong codes were tried. Joining with a code works again in {minutes, plural, one{1 minute} other{{minutes} minutes}}.",
+  "@serverErrGuesses": {"description": "Joining: refused because too many wrong codes were tried.", "placeholders": {"minutes": {"type": "int"}}},
+  "serverBlockTitle": "Joining was blocked on {server}",
+  "@serverBlockTitle": {"description": "Card for admins: joining with a code was blocked.", "placeholders": {"server": {"type": "String"}}},
+  "serverBlockRecoveryTitle": "Someone tried to take over {server}",
+  "@serverBlockRecoveryTitle": {"description": "Card for admins: wrong recovery codes were tried.", "placeholders": {"server": {"type": "String"}}},
+  "serverBlockNetwork": "{tries} wrong join codes came from {network}.",
+  "@serverBlockNetwork": {"description": "Where the wrong codes came from; network is an internet address.", "placeholders": {"tries": {"type": "int"}, "network": {"type": "String"}}},
+  "serverBlockHere": "{tries} wrong join codes came from your own network, {network}.",
+  "@serverBlockHere": {"description": "The wrong codes came from the network this admin is on; network is an internet address.", "placeholders": {"tries": {"type": "int"}, "network": {"type": "String"}}},
+  "serverBlockAll": "{tries} wrong join codes came from several networks.",
+  "@serverBlockAll": {"description": "The whole server reached its limit.", "placeholders": {"tries": {"type": "int"}}},
+  "serverBlockRecovery": "{tries} wrong recovery codes came from {network}.",
+  "@serverBlockRecovery": {"description": "Wrong recovery codes.", "placeholders": {"tries": {"type": "int"}, "network": {"type": "String"}}},
+  "serverBlockUntil": "Blocked {when}. Ends {time}",
+  "@serverBlockUntil": {"description": "The block still holds; when it began and when it ends.", "placeholders": {"when": {"type": "String"}, "time": {"type": "String"}}},
+  "serverBlockOver": "Blocked {when}. Over now.",
+  "@serverBlockOver": {"description": "The block has ended; when is a date and time.", "placeholders": {"when": {"type": "String"}}},
+  "serverBlockOpen": "These let people in without asking, so check who joined: {names}",
+  "@serverBlockOpen": {"description": "Classes and notebooks whose code lets people in without approval.", "placeholders": {"names": {"type": "String"}}},
+  "serverBlockSafe": "Nobody can join without being let in.",
+  "@serverBlockSafe": {"description": "No code lets anyone in without approval."},
+  "serverActBlocked": "Joining was blocked after too many wrong codes",
+  "@serverActBlocked": {"description": "Activity: the server blocked joining."},
+  "serverActBlockedRecovery": "Recovery was blocked after too many wrong codes",
+  "@serverActBlockedRecovery": {"description": "Activity: the server blocked recovery."},
+  "serverActUnblocked": "{who} unblocked joining",
+  "@serverActUnblocked": {"description": "Activity.", "placeholders": {"who": {"type": "String"}}},
+  "serverErrGuessesDevice": "Too many wrong codes were tried on this device. It can use a code again in {hours, plural, one{1 hour} other{{hours} hours}}.",
+  "@serverErrGuessesDevice": {"description": "Joining: this device is blocked because too many wrong codes were tried on it.", "placeholders": {"hours": {"type": "int"}}},
+  "serverBlockDeviceTitle": "A device was blocked on {server}",
+  "@serverBlockDeviceTitle": {"description": "Card for admins: one device was blocked.", "placeholders": {"server": {"type": "String"}}},
+  "serverBlockDevice": "{tries} wrong join codes came from {device} at {network}, signed in as {person}.",
+  "@serverBlockDevice": {"description": "Card for admins: which signed-in device tried wrong codes.", "placeholders": {"tries": {"type": "int"}, "device": {"type": "String"}, "network": {"type": "String"}, "person": {"type": "String"}}},
+  "serverBlockDeviceUnknown": "{tries} wrong join codes came from one device at {network}. It is not signed in here.",
+  "@serverBlockDeviceUnknown": {"description": "Card for admins: a device that is not signed in tried wrong codes.", "placeholders": {"tries": {"type": "int"}, "network": {"type": "String"}}},
+  "serverUnblockDevice": "Unblock device",
+  "@serverUnblockDevice": {"description": "Button: lets one blocked device use codes again."},
+  "serverUnblockDeviceTip": "Lets this device use a code again",
+  "@serverUnblockDeviceTip": {"description": "Tooltip of Unblock device."},
+  "serverUnblockedDevice": "Device unblocked",
+  "@serverUnblockedDevice": {"description": "Toast after Unblock device."},
+  "serverActBlockedDevice": "A device was blocked after too many wrong codes",
+  "@serverActBlockedDevice": {"description": "Activity: the server blocked one device."},
+  "serverActUnblockedDevice": "{who} unblocked a device",
+  "@serverActUnblockedDevice": {"description": "Activity.", "placeholders": {"who": {"type": "String"}}},
+  "serverActMail": "{who} changed the email alerts",
+  "@serverActMail": {"description": "Activity.", "placeholders": {"who": {"type": "String"}}},
+  "serverApprovalMailConfig": "Change the email alerts",
+  "@serverApprovalMailConfig": {"description": "A big action waiting for approval."},
+  "serverApprovalMailOff": "Turn off the email alerts",
+  "@serverApprovalMailOff": {"description": "A big action waiting for approval."},
+  "serverMailButton": "Email alerts",
+  "@serverMailButton": {"description": "Activity window: button and title of the window that sets up emails to the admins."},
+  "serverMailTip": "Get an email when someone attacks this server",
+  "@serverMailTip": {"description": "Tooltip of Email alerts."},
+  "serverMailBody": "The server emails you from your own mailbox when it blocks wrong codes, when the recovery code is used, and when someone becomes an admin.",
+  "@serverMailBody": {"description": "Email alerts window: what is sent and how."},
+  "serverMailAddress": "Send from",
+  "@serverMailAddress": {"description": "Email alerts window: the address the emails are sent from."},
+  "serverMailServer": "Mail server",
+  "@serverMailServer": {"description": "Email alerts window: the mail server field, as smtp.example.com:465."},
+  "serverMailUser": "User name",
+  "@serverMailUser": {"description": "Email alerts window: the user name at the mail server."},
+  "serverMailPassword": "Password",
+  "@serverMailPassword": {"description": "Email alerts window: the mailbox password field."},
+  "serverMailPasswordHint": "Use an app password from your email account",
+  "@serverMailPasswordHint": {"description": "Email alerts window: under the password field, for Gmail, iCloud, Yahoo and Fastmail."},
+  "serverMailPasswordKept": "Leave empty to keep it",
+  "@serverMailPasswordKept": {"description": "Email alerts window: under the password field when one is kept already."},
+  "serverMailTo": "Send to",
+  "@serverMailTo": {"description": "Email alerts window: the addresses that get the emails."},
+  "serverMailSent": "Test email sent to {to}",
+  "@serverMailSent": {"description": "Toast: the test email was sent.", "placeholders": {"to": {"type": "String"}}},
+  "serverMailLast": "Last email: {when}",
+  "@serverMailLast": {"description": "Email alerts window: when the last email was sent.", "placeholders": {"when": {"type": "String"}}},
+  "serverMailFailed": "The email on {when} could not be sent. It is tried again.",
+  "@serverMailFailed": {"description": "Email alerts window: the last email could not be sent.", "placeholders": {"when": {"type": "String"}}},
+  "serverMailOff": "Turn off",
+  "@serverMailOff": {"description": "Email alerts window: button that turns them off."},
+  "serverMailErrRefused": "The mail server refused that password.",
+  "@serverMailErrRefused": {"description": "Email alerts window: the mail server refused the sign-in."},
+  "serverMailErrReach": "The mail server could not be reached.",
+  "@serverMailErrReach": {"description": "Email alerts window: the mail server could not be reached."},
+  "serverMailErrInsecure": "That mail server has no secure connection, so the password was not sent.",
+  "@serverMailErrInsecure": {"description": "Email alerts window: the mail server offers no encryption."},
+  "serverMailErrTo": "The mail server refused an address in Send to.",
+  "@serverMailErrTo": {"description": "Email alerts window: the mail server refused an address in Send to."},
+  "serverMailErrPort": "Use port 465, 587 or 2525 for the mail server.",
+  "@serverMailErrPort": {"description": "Email alerts window: the port typed after the mail server is not one mail is sent on."},
+  "serverMailErrOld": "Update the server first. This version cannot send emails.",
+  "@serverMailErrOld": {"description": "Email alerts window: this server is too old for email alerts."},
+  "insertDiagram": "Diagram",
+  "@insertDiagram": {"description": "Insert button, and the title of the window it opens: diagrams and charts of every kind."},
+  "diagramSearch": "Search diagrams",
+  "@diagramSearch": {"description": "Hint in the search box of the Diagram window."},
+  "diagramNoMatch": "No matching diagrams.",
+  "@diagramNoMatch": {"description": "Shown in the Diagram window when nothing matches the search."},
+  "diagramGroupShapes": "Shapes and arrows",
+  "@diagramGroupShapes": {"description": "Heading in the Diagram window: diagrams made of shapes joined by arrows."},
+  "diagramGroupComputing": "Computing",
+  "@diagramGroupComputing": {"description": "Heading in the Diagram window: diagrams used in computing."},
+  "diagramGroupScience": "Science",
+  "@diagramGroupScience": {"description": "Heading in the Diagram window: diagrams used in science."},
+  "diagramMindMap": "Mind map",
+  "@diagramMindMap": {"description": "Name of a kind of diagram: a topic in the middle with ideas round it."},
+  "diagramMindMapWords": "brainstorm, ideas, spider diagram, topic",
+  "@diagramMindMapWords": {"description": "Other words people may search for to find Mind map, separated by commas."},
+  "diagramOrgChart": "Org chart",
+  "@diagramOrgChart": {"description": "Name of a kind of diagram: who reports to whom."},
+  "diagramOrgChartWords": "organisation, hierarchy, team, tree",
+  "@diagramOrgChartWords": {"description": "Other words people may search for to find Org chart, separated by commas."},
+  "diagramDecisionTree": "Decision tree",
+  "@diagramDecisionTree": {"description": "Name of a kind of diagram: questions that branch into answers."},
+  "diagramDecisionTreeWords": "choices, options, probability, branches",
+  "@diagramDecisionTreeWords": {"description": "Other words people may search for to find Decision tree, separated by commas."},
+  "diagramConceptMap": "Concept map",
+  "@diagramConceptMap": {"description": "Name of a kind of diagram: ideas joined by lines that say how they relate."},
+  "diagramConceptMapWords": "ideas, relationships, links",
+  "@diagramConceptMapWords": {"description": "Other words people may search for to find Concept map, separated by commas."},
+  "diagramFamilyTree": "Family tree",
+  "@diagramFamilyTree": {"description": "Name of a kind of diagram: parents and children."},
+  "diagramFamilyTreeWords": "genealogy, ancestors, pedigree, parents",
+  "@diagramFamilyTreeWords": {"description": "Other words people may search for to find Family tree, separated by commas."},
+  "diagramCycle": "Cycle",
+  "@diagramCycle": {"description": "Name of a kind of diagram: steps in a ring that start again."},
+  "diagramCycleWords": "circle, loop, ring, water cycle",
+  "@diagramCycleWords": {"description": "Other words people may search for to find Cycle, separated by commas."},
+  "diagramDatabase": "Database",
+  "@diagramDatabase": {"description": "Name of a kind of diagram: the tables of a database and how they join."},
+  "diagramDatabaseWords": "ER diagram, ERD, entity relationship, SQL, tables, schema",
+  "@diagramDatabaseWords": {"description": "Other words people may search for to find Database, separated by commas."},
+  "diagramClasses": "Classes",
+  "@diagramClasses": {"description": "Name of a kind of diagram: the classes in a program (UML)."},
+  "diagramClassesWords": "UML, class diagram, object, inheritance",
+  "@diagramClassesWords": {"description": "Other words people may search for to find Classes, separated by commas."},
+  "diagramState": "States",
+  "@diagramState": {"description": "Name of a kind of diagram: the states a thing can be in and what moves it between them."},
+  "diagramStateWords": "state machine, state diagram, UML, automaton",
+  "@diagramStateWords": {"description": "Other words people may search for to find States, separated by commas."},
+  "diagramNetwork": "Network",
+  "@diagramNetwork": {"description": "Name of a kind of diagram: computers and what joins them."},
+  "diagramNetworkWords": "server, router, internet, topology",
+  "@diagramNetworkWords": {"description": "Other words people may search for to find Network, separated by commas."},
+  "diagramFoodWeb": "Food web",
+  "@diagramFoodWeb": {"description": "Name of a kind of diagram: what eats what."},
+  "diagramFoodWebWords": "food chain, ecosystem, biology, animals",
+  "@diagramFoodWebWords": {"description": "Other words people may search for to find Food web, separated by commas."},
+  "diagramFlowchartWords": "steps, algorithm, process, flow, program",
+  "@diagramFlowchartWords": {"description": "Other words people may search for to find Flowchart, separated by commas."},
+  "flowEllipse": "Oval",
+  "@flowEllipse": {"description": "Name of a shape in a diagram: an oval."},
+  "flowEntity": "List with a heading",
+  "@flowEntity": {"description": "Name of a shape in a diagram: a box with a heading ruled off and a list under it, for a database table or a class."},
+  "flowHeadsMany": "One to many",
+  "@flowHeadsMany": {"description": "How an arrow ends: one thing on this side goes with many on the other, as in a database."},
+  "flowTidy": "Tidy",
+  "@flowTidy": {"description": "Button beside a diagram: line its shapes up neatly."},
+  "flowStepThrough": "Step through",
+  "@flowStepThrough": {"description": "Button beside a diagram and item on its right-click menu: go through it one shape at a time."},
+  "flowWalkAgain": "Start again",
+  "@flowWalkAgain": {"description": "Tooltip on the button at the end of stepping through a diagram: go back to its first shape."},
+  "diagramGroupCharts": "Charts",
+  "@diagramGroupCharts": {"description": "Heading in the Diagram window: charts drawn from numbers."},
+  "chartBar": "Bar",
+  "@chartBar": {"description": "Name of a kind of chart: bars."},
+  "chartBarWords": "bar chart, column chart, bar graph, compare",
+  "@chartBarWords": {"description": "Other words people may search for to find the Bar chart, separated by commas."},
+  "chartLine": "Line",
+  "@chartLine": {"description": "Name of a kind of chart: a line."},
+  "chartLineWords": "line chart, line graph, trend, over time",
+  "@chartLineWords": {"description": "Other words people may search for to find the Line chart, separated by commas."},
+  "chartPie": "Pie",
+  "@chartPie": {"description": "Name of a kind of chart: slices of a circle."},
+  "chartPieWords": "pie chart, share, percent, slices",
+  "@chartPieWords": {"description": "Other words people may search for to find the Pie chart, separated by commas."},
+  "chartScatter": "Scatter",
+  "@chartScatter": {"description": "Name of a kind of chart: dots at two values each."},
+  "chartScatterWords": "scatter plot, dots, correlation, best fit, xy",
+  "@chartScatterWords": {"description": "Other words people may search for to find the Scatter chart, separated by commas."},
+  "chartStacked": "Stacked",
+  "@chartStacked": {"description": "Name of a kind of chart: bars made of parts on top of each other."},
+  "chartStackedWords": "stacked bar, parts, total",
+  "@chartStackedWords": {"description": "Other words people may search for to find the Stacked chart, separated by commas."},
+  "chartArea": "Area",
+  "@chartArea": {"description": "Name of a kind of chart: a line with the space under it filled."},
+  "chartAreaWords": "area chart, filled line, over time",
+  "@chartAreaWords": {"description": "Other words people may search for to find the Area chart, separated by commas."},
+  "chartHistogram": "Histogram",
+  "@chartHistogram": {"description": "Name of a kind of chart: how many values fall in each range."},
+  "chartHistogramWords": "frequency, distribution, bins, statistics",
+  "@chartHistogramWords": {"description": "Other words people may search for to find the Histogram, separated by commas."},
+  "chartBox": "Box plot",
+  "@chartBox": {"description": "Name of a kind of chart: the median and quarters of some numbers."},
+  "chartBoxWords": "box and whisker, median, quartiles, outliers, statistics",
+  "@chartBoxWords": {"description": "Other words people may search for to find the Box plot, separated by commas."},
+  "chartRadar": "Radar",
+  "@chartRadar": {"description": "Name of a kind of chart: values round a web."},
+  "chartRadarWords": "spider chart, web, skills, compare",
+  "@chartRadarWords": {"description": "Other words people may search for to find the Radar chart, separated by commas."},
+  "chartHeatmap": "Heat map",
+  "@chartHeatmap": {"description": "Name of a kind of chart: a grid shaded by how much."},
+  "chartHeatmapWords": "grid, matrix, intensity, shading",
+  "@chartHeatmapWords": {"description": "Other words people may search for to find the Heat map, separated by commas."},
+  "chartTreemap": "Treemap",
+  "@chartTreemap": {"description": "Name of a kind of chart: tiles sized by how much."},
+  "chartTreemapWords": "tiles, blocks, share, budget",
+  "@chartTreemapWords": {"description": "Other words people may search for to find the Treemap, separated by commas."},
+  "chartSankey": "Flow",
+  "@chartSankey": {"description": "Name of a kind of chart: bands showing how much goes from one thing to another."},
+  "chartSankeyWords": "sankey, energy, money, from and to",
+  "@chartSankeyWords": {"description": "Other words people may search for to find the Flow (Sankey) chart, separated by commas."},
+  "chartPyramid": "Pyramid",
+  "@chartPyramid": {"description": "Name of a kind of chart: a triangle in layers."},
+  "chartPyramidWords": "triangle, levels, layers, ecology",
+  "@chartPyramidWords": {"description": "Other words people may search for to find the Pyramid, separated by commas."},
+  "chartFunnel": "Funnel",
+  "@chartFunnel": {"description": "Name of a kind of chart: layers that get narrower."},
+  "chartFunnelWords": "stages, conversion, sales, drop off",
+  "@chartFunnelWords": {"description": "Other words people may search for to find the Funnel, separated by commas."},
+  "chartSeries": "Series {n}",
+  "@chartSeries": {"description": "Name given to a column of numbers in a new chart, to be typed over. {n} is 1, 2, 3.", "placeholders": {"n": {"type": "String"}}},
+  "chartKind": "Kind of chart",
+  "@chartKind": {"description": "Tooltip on the button beside a chart that changes which kind it is."},
+  "chartNumbers": "Numbers",
+  "@chartNumbers": {"description": "Tooltip on the button beside a chart that opens its numbers to change them."},
+  "chartTitle": "Title",
+  "@chartTitle": {"description": "Hint in the box for a chart's title."},
+  "chartGoToTable": "Go to table",
+  "@chartGoToTable": {"description": "Tooltip on the button beside a chart that follows a table on the page: go to that table."},
+  "chartUnlink": "Separate from table",
+  "@chartUnlink": {"description": "Tooltip on the button beside a chart that follows a table: keep the chart as it is from now on, whatever happens to the table."},
+  "chartNothing": "No numbers yet",
+  "@chartNothing": {"description": "Shown in place of a chart that has no numbers to draw."},
+  "a11yChart": "{kind} chart: {data}",
+  "@a11yChart": {"description": "What a screen reader says for a chart. {kind} is its kind, such as Bar, and {data} its title or its names and numbers.", "placeholders": {"kind": {"type": "String"}, "data": {"type": "String"}}},
+  "flowWords": "Text",
+  "@flowWords": {"description": "Name of a shape in a diagram that has no outline: only words."},
+  "flowFrame": "Frame",
+  "@flowFrame": {"description": "Name of a shape in a diagram that goes round other shapes, with a name at its top. Moving it moves what is in it."},
+  "diagramNotRead": "Something in this Mermaid text cannot be read.",
+  "@diagramNotRead": {"description": "Message when Diagram is chosen on a Mermaid diagram with a mistake in it."}
 }

@@ -8,6 +8,9 @@ on:
       - 'server/**'
       - 'app/assets/server/**'
       - 'docs/specs/vectors/**'
+      - 'app/lib/**'
+      - 'app/test/server_e2e_test.dart'
+      - 'app/pubspec.*'
       - '.github/workflows/server.yml'
   workflow_dispatch:
 
@@ -52,6 +55,53 @@ jobs:
           npm run bundle
           git diff --exit-code ../app/assets/server || { echo "Run npm run bundle in server/ and commit app/assets/server."; exit 1; }
 
+  live:
+    # The app against a real running Node server, one fresh server per test (a server is set up
+    # once). The app's own tests use fakes, which is how a break between the two hid (server/tools/
+    # live-server-tests.sh). Runs on any server or app change.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm run build && npm run bundle:node
+        working-directory: server
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+      - run: flutter pub get
+        working-directory: app
+      - run: server/tools/live-server-tests.sh
+
+  upgrade:
+    # An update keeps everything: the 1.0.0 launch build is filled in, then this source starts on the
+    # same stored data (Docker's folder, and Cloudflare's runtime on this machine) and every person,
+    # device, notebook and picture must still be there (server/tools/upgrade-check.sh).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm run build
+        working-directory: server
+      - run: server/tools/upgrade-check.sh node
+      - run: server/tools/upgrade-check.sh cloudflare
+
   docker:
     # The Docker image builds, starts with a read-only file system as a user that is not root, says
     # how to finish setting up, and reports healthy (docs/server/18 §3). Nothing is pushed anywhere.
@@ -76,6 +126,8 @@ jobs:
       - name: It runs as a user that is not root, with three processes
         run: |
           test "$(docker exec openote id -u)" != "0"
+          # The first process says the server is up without waiting for the other two.
+          for i in $(seq 1 60); do [ "$(docker exec openote sh -c 'ls /data/run/*.sock | wc -l')" = "5" ] && break; sleep 1; done
           test "$(docker exec openote sh -c 'ls /data/run/*.sock | wc -l')" = "5"
           ! docker exec openote touch /app/x 2>/dev/null
       - name: It reports healthy

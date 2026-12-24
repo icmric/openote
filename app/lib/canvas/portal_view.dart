@@ -1,4 +1,6 @@
 import '../ui/touch_long_press.dart';
+import '../editor/chart_block_view.dart';
+import '../state/chart_ops.dart' show kChartSize;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -18,7 +20,9 @@ import '../editor/onote_text_editor.dart';
 import '../editor/table_block_view.dart';
 import '../editor/text_block_view.dart';
 import '../markdown/md_render.dart';
+import '../model/flowchart.dart' show withFramedArrows;
 import '../model/models.dart';
+import 'flow_view.dart';
 import '../model/tags.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
@@ -181,7 +185,7 @@ class PortalSource {
 /// Heights fall back to [AppState.estimatedHeight] — coarse, so callers pad.
 Rect portalExtentOf(AppState app, List<Block> blocks) {
   var right = AppState.pageLeftMargin + 200.0, bottom = AppState.contentTop + 120.0;
-  for (final b in blocks) {
+  for (final b in withFramedArrows(blocks)) {
     final h = b.h ?? app.estimatedHeight(b);
     if (b.x + b.w > right) right = b.x + b.w;
     if (b.y + h > bottom) bottom = b.y + h;
@@ -226,6 +230,7 @@ class PortalContent extends StatelessWidget {
     final visible = <Block>[];
     final strokes = <Stroke>[];
     for (final b in source.blocks) {
+      if (b.type == BlockType.connector) continue; // drawn by the layer below
       if (!rect.overlaps(_blockRectOf(app, b).inflate(4))) continue;
       if (b.type == BlockType.ink) {
         strokes.addAll(source.strokesOf(b));
@@ -234,6 +239,19 @@ class PortalContent extends StatelessWidget {
       }
     }
     visible.sort((a, b) => a.z.compareTo(b.z));
+
+    // Just under the lowest shape, as on the page itself.
+    final firstShape = visible.indexWhere((b) => b.type == BlockType.shape);
+    final arrowsAt = firstShape < 0 ? visible.length : firstShape;
+    final arrows = source.blocks.any((b) => b.type == BlockType.connector)
+        ? Positioned.fill(
+            child: IgnorePointer(
+                child: FlowLayer(
+                    app: app,
+                    blocks: source.blocks,
+                    visible: rect,
+                    live: false)))
+        : null;
 
     // The inner surface is laid out at full page coordinates and shifted so
     // that `rect.topLeft` lands at the window's origin — the same page the
@@ -255,7 +273,8 @@ class PortalContent extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    for (final b in visible)
+                    for (final (i, b) in visible.indexed) ...[
+                      if (i == arrowsAt && arrows != null) arrows,
                       Positioned(
                         left: b.x,
                         top: b.y,
@@ -273,6 +292,8 @@ class PortalContent extends StatelessWidget {
                           child: _contentFor(context, b, dark),
                         ),
                       ),
+                    ],
+                    if (arrowsAt == visible.length && arrows != null) arrows,
                     // After the boxes, as on the page itself: handwriting goes
                     // on top of what it is written on, or a slide hides it.
                     if (strokes.isNotEmpty)
@@ -373,6 +394,14 @@ class PortalContent extends StatelessWidget {
         return IgnorePointer(
             child: SizedBox(
                 width: b.w, child: FlashcardBlockView(block: b, app: app)));
+      case BlockType.chart:
+        return SizedBox(
+            width: b.w,
+            height: b.h ?? kChartSize.height,
+            child: Semantics(
+                container: true,
+                label: chartLabel(L.of(context), b),
+                child: ChartBlockView(block: b)));
       case BlockType.graph:
         return GraphBlockView(block: b, app: app);
       case BlockType.substitute:
@@ -382,6 +411,13 @@ class PortalContent extends StatelessWidget {
         // write to the source page.
         return IgnorePointer(
             child: SizedBox(width: b.w, child: BoardBlockView(block: b, app: app)));
+      case BlockType.shape:
+        return IgnorePointer(
+            child: Semantics(
+                container: true,
+                label: flowShapeLabel(L.of(context), b),
+                excludeSemantics: true,
+                child: FlowShapeView(block: b, child: flowWords(context, b, app.blob))));
       case BlockType.embed:
         return _nested(context, b);
       default:

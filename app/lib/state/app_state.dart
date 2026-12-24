@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'chart_ops.dart';
 import 'dart:convert';
 import 'dart:io' hide Directory, File, FileMode, FileStat,
     FileSystemEntity, FileSystemEntityType, FileSystemException,
@@ -32,6 +33,8 @@ import '../export/md_common.dart' show plainLine;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
 import '../l10n/l10n.dart';
 import '../model/block_metrics.dart';
+import '../model/diagram_walk.dart';
+import '../model/flowchart.dart';
 import '../model/history.dart';
 import '../model/inline_atom.dart';
 import '../math/active_math.dart';
@@ -80,6 +83,7 @@ import '../theme/tokens.dart';
 import '../core/onote_text.dart' show EnglishDialect, TextFinding;
 import '../spell/writing_language.dart';
 import 'ui_scale.dart';
+import 'notebook_search.dart';
 import 'page_protection.dart';
 import '../model/tags.dart';
 import '../spell/spell_checker.dart';
@@ -92,12 +96,15 @@ import '../sync/device_identity.dart';
 import '../sync/device_seq.dart';
 import '../sync/folder_bridge.dart';
 import '../sync/server_account.dart';
+import '../sync/server_archive_auto.dart';
+import '../sync/server_setup.dart' show newRecoveryCode;
 import '../sync/server_bridge.dart';
 import '../sync/server_client.dart'
     show ServerProblem, ServerSession, reconnectWait;
 import '../sync/server_import.dart';
 import '../sync/server_inbox.dart' show ServerNotebookState;
 import '../sync/server_presence.dart' show HereNow, Presence;
+import '../sync/server_blocks.dart';
 import '../sync/server_sharing.dart';
 import '../sync/server_wire.dart' show serverOrigin;
 import '../sync/folder_publish.dart';
@@ -576,20 +583,8 @@ class AppState extends ChangeNotifier
       ? const {}
       : _repo.allBlockIds(notebookId!, onPages: onPages);
 
-  /// Pages in this notebook whose *content* matches [query] (TEXT-7).
-  /// The navigator searches titles itself; this is the other half.
-  ///
-  /// **Locked pages are excluded.** Without this the passcode gate would be
-  /// bypassed by typing a word from the page into the search box, which would
-  /// make even its modest promise — "Openote will not show you this page" —
-  /// untrue. The gate makes no claim about the FILE (see page_protection.dart),
-  /// but it has to be coherent inside the app that offers it.
-  List<({String pageId, String snippet})> searchContent(String query) {
-    if (notebookId == null) return const [];
-    final hits = _repo.searchPageContent(notebookId!, query);
-    if (!_anyProtection) return hits;
-    return [for (final h in hits) if (!isLocked(h.pageId)) h];
-  }
+  /// Search across the notebooks in the sidebar, for the search box.
+  late final NotebookSearch search = NotebookSearch(this, _repo);
 
   /// Re-read the tree from storage into [nodes], bumping [nodesRevision].
   /// Replaces the `app.nodes = repo.loadNodes(id)` line that used to be copied
@@ -1615,7 +1610,10 @@ class AppState extends ChangeNotifier
     }
     _serverAccountsRead = true;
     final all = _serverAccounts.values.toList();
-    if (all.any((a) => a.state == JoinState.approved)) _watchJoinAsks();
+    if (all.any((a) => a.state == JoinState.approved)) {
+      _watchJoinAsks();
+      _watchArchiveCopies();
+    }
     return all;
   }
 
@@ -1623,7 +1621,82 @@ class AppState extends ChangeNotifier
 
   List<JoinAsk> _joinAsks = const [];
   final Set<String> _joinAsksHidden = {};
+  List<BlockAlert> _blockAlerts = const [];
   Timer? _joinAskTimer;
+  Timer? _archiveTimer;
+  Timer? _archiveSoon;
+
+  String _archiveKey(String org) => 'serverArchiveAuto.$org';
+
+  /// The folder copy kept for [org] (docs/server/05 §8b), or null when off.
+  ArchiveAuto? archiveAuto(String org) =>
+      ArchiveAuto.fromJson(_repo.getSetting(_archiveKey(org)));
+
+  /// Turns the copy in a folder on for [org] and returns the key the files
+  /// are locked with, to show once. The same key is kept here so each night's
+  /// copy can be made without asking; losing this device's copy of it is why
+  /// the person is told to keep their own.
+  Future<String> startArchiveCopies(ServerAccount a, String folder) async {
+    final key = newRecoveryCode();
+    _repo.setSetting(
+        _archiveKey(a.org), ArchiveAuto(folder: folder, key: key).toJson());
+    _watchArchiveCopies();
+    unawaited(runArchiveCopies());
+    notifyListeners();
+    return key;
+  }
+
+  void stopArchiveCopies(String org) {
+    _repo.setSetting(_archiveKey(org), null);
+    notifyListeners();
+  }
+
+  void _watchArchiveCopies() {
+    if (_archiveTimer != null || _disposed) return;
+    _archiveTimer = Timer.periodic(
+        const Duration(minutes: 30), (_) => unawaited(runArchiveCopies()));
+    _archiveSoon =
+        Timer(const Duration(minutes: 2), () => unawaited(runArchiveCopies()));
+  }
+
+  bool _archiving = false;
+
+  /// Saves a copy for every server whose copy is due. A problem (the folder
+  /// gone, the server away) is kept for the window to say, never thrown.
+  Future<void> runArchiveCopies() async {
+    if (_disposed || _archiving) return;
+    _archiving = true;
+    try {
+      for (final a in _serverAccounts.values.toList()) {
+        final cur = archiveAuto(a.org);
+        if (cur == null || !a.isAdmin || a.state != JoinState.approved) continue;
+        final now = DateTime.now();
+        if (!archiveDue(cur, now)) continue;
+        try {
+          await saveArchiveCopy(
+              call: a.manage,
+              setting: cur,
+              orgName: a.orgName,
+              now: now);
+          _repo.setSetting(
+              _archiveKey(a.org),
+              cur
+                  .copy(
+                      lastAt: now.millisecondsSinceEpoch, clearProblem: true)
+                  .toJson());
+        } on ServerProblem catch (e) {
+          _repo.setSetting(
+              _archiveKey(a.org), cur.copy(problem: e.code).toJson());
+        } on FileSystemException {
+          _repo.setSetting(
+              _archiveKey(a.org), cur.copy(problem: 'folder').toJson());
+        }
+      }
+    } finally {
+      _archiving = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
   bool _joinAsksReading = false;
 
   /// How often the servers are asked who is waiting. One small call per
@@ -1640,6 +1713,70 @@ class AppState extends ChangeNotifier
         for (final a in _joinAsks)
           if (!_joinAsksHidden.contains(a.request.id)) a
       ];
+
+  /// For the screenshots and tests: blocks without a server.
+  @visibleForTesting
+  set debugBlockAlerts(List<BlockAlert> alerts) {
+    _blockAlerts = alerts;
+    notifyListeners();
+  }
+
+  /// Servers this person runs where someone guessed at codes until they were
+  /// blocked, that they have not put away yet.
+  List<BlockAlert> get blockAlerts => [
+        for (final a in _blockAlerts)
+          if (a.block.at.millisecondsSinceEpoch > _blocksSeen(a.account.org)) a
+      ];
+
+  String _blocksSeenKey(String org) => 'serverBlocksSeen.$org';
+
+  int _blocksSeen(String org) {
+    final v = _repo.getSetting(_blocksSeenKey(org));
+    return v is int ? v : 0;
+  }
+
+  /// Put the card away. Kept, so it does not come back when the app opens
+  /// again; a later block shows a new one.
+  void dismissBlockAlert(BlockAlert a) {
+    _repo.setSetting(
+        _blocksSeenKey(a.account.org), a.block.at.millisecondsSinceEpoch);
+    notifyListeners();
+  }
+
+  /// Lift the blocks on networks at [a]'s server. False when it could not be
+  /// reached or refused; the card stays.
+  Future<bool> liftBlocks(BlockAlert a) async {
+    try {
+      await a.account
+          .manage('POST', '/api/v1/org/limits/clear', body: a.block.liftBody);
+    } on ServerProblem {
+      return false;
+    }
+    dismissBlockAlert(a);
+    return true;
+  }
+
+  /// The newest block at a server this person runs, or null.
+  Future<BlockAlert?> _blockAt(ServerAccount a) async {
+    if (!a.isAdmin) return null;
+    try {
+      final got = ServerBlocks.fromJson(await a
+          .manage('GET', '/api/v1/org/limits')
+          .timeout(const Duration(seconds: 15)));
+      return got.blocks.isEmpty
+          ? null
+          : BlockAlert(a, got.blocks.first, got.open);
+    } on Object catch (e) {
+      // A server from before this says not found: nothing to tell.
+      if (e is! ServerProblem && e is! TimeoutException) {
+        debugPrint('[openote/server] blocks: $e');
+      }
+      for (final x in _blockAlerts) {
+        if (x.account.org == a.org) return x;
+      }
+      return null;
+    }
+  }
 
   void _watchJoinAsks() {
     if (_joinAskTimer != null || _disposed) return;
@@ -1662,8 +1799,10 @@ class AppState extends ChangeNotifier
         }
       }
       final found = <JoinAsk>[];
+      final blocked = <BlockAlert>[];
       for (final a in _serverAccounts.values.toList()) {
         if (a.state != JoinState.approved) continue;
+        if (await _blockAt(a) case final b?) blocked.add(b);
         try {
           final j = await a
               .manage('GET', '/api/v1/org/requests')
@@ -1678,9 +1817,15 @@ class AppState extends ChangeNotifier
       }
       found.sort((x, y) => x.request.at.compareTo(y.request.at));
       if (_disposed) return;
-      final before = _joinAsks.map((x) => x.request.id).join(',');
+      String shown() => [
+            ..._joinAsks.map((x) => x.request.id),
+            ..._blockAlerts.map((x) =>
+                '${x.account.org}${x.block.at}${x.block.active}${x.open}')
+          ].join(',');
+      final before = shown();
       _joinAsks = found;
-      if (found.map((x) => x.request.id).join(',') != before) {
+      _blockAlerts = blocked;
+      if (shown() != before) {
         notifyListeners();
       }
     } finally {
@@ -1730,6 +1875,26 @@ class AppState extends ChangeNotifier
     return _serverAccounts[org];
   }
 
+  /// The server [account] moved: carry on at [address] once it has proved it
+  /// is the same organisation (see [ServerAccount.changeAddress]). Every
+  /// connection of this server's notebooks is closed first (each sends what
+  /// it still holds unsent, which stays in the notebook's own log whatever
+  /// happens) and made again, at the new address, the next time it is
+  /// needed. Throws [ServerProblem]; nothing changes then.
+  Future<void> changeServerAddress(
+      ServerAccount account, String address) async {
+    final mine = [
+      for (final nb in _serverBridges.keys.toList())
+        if ((_repo.getSetting(_serverKey(nb)) as Map?)?['org'] == account.org)
+          nb
+    ];
+    for (final nb in mine) {
+      await _dropServerBridge(nb);
+    }
+    await account.changeAddress(address);
+    notifyListeners();
+  }
+
   /// The bridge of server notebook [nb], made the first time it is asked for.
   ServerBridge? _serverBridgeFor(String nb) {
     final have = _serverBridges[nb];
@@ -1767,6 +1932,7 @@ class AppState extends ChangeNotifier
       },
       onChanged: () {
         if (_disposed) return;
+        _heldPageCache.remove(nb);
         _invalidateSyncStatus();
         notifyListeners();
       },
@@ -1843,6 +2009,31 @@ class AppState extends ChangeNotifier
   bool serverUnsent(String nb) =>
       isServerNotebook(nb) && (_serverBridgeFor(nb)?.unsentAtStop ?? false);
 
+  final Map<String, ({int at, String? page})> _heldPageCache = {};
+
+  /// The page of server notebook [nb] with a file the server would not take
+  /// (too big for it, or for the room left), or null. Everything else still
+  /// syncs. Null too once no page here uses the file.
+  String? serverHeldFilePage(String nb) {
+    if (!isServerNotebook(nb)) return null;
+    final held = _serverBridgeFor(nb)?.heldFiles ?? const <String>{};
+    if (held.isEmpty) return null;
+    // Asked for every row of the sidebar at every paint.
+    final kept = _heldPageCache[nb];
+    if (kept != null && nowMs() - kept.at < 5000) return kept.page;
+    final page = _repo.pageUsingBlob(nb, held)?.title;
+    _heldPageCache[nb] = (at: nowMs(), page: page);
+    return page;
+  }
+
+  /// Whether a page of [nb], in the recycle bin or not, uses a file that is
+  /// only on this device: the notebook may not leave it then.
+  bool _holdsOnlyCopy(String nb) {
+    final held = _serverBridgeFor(nb)?.heldFiles ?? const <String>{};
+    return held.isNotEmpty &&
+        _repo.pageUsingBlob(nb, held, orInBin: true) != null;
+  }
+
   /// Why sending (or the connection) stopped for server notebook [nb].
   ServerProblemKind? serverProblem(String nb) =>
       isServerNotebook(nb) ? _serverBridgeFor(nb)?.problem : null;
@@ -1869,6 +2060,12 @@ class AppState extends ChangeNotifier
     _serverAccounts[a.org] = a;
     return a;
   }
+
+  /// **What does [code] join** at the server at [address]? Only ever the
+  /// server the code is for: see [ServerAccount.lookup].
+  Future<ServerLookup> lookupServerCode(String address, String code) =>
+      ServerAccount.lookup(
+          address: address, code: code, device: localDeviceId());
 
   /// **Sign in with Google or Microsoft** on the server at [address]: starts
   /// it for this device. The caller opens [ServerSignIn.url], asks
@@ -2145,6 +2342,7 @@ class AppState extends ChangeNotifier
     final session = await account.ensureSession(again: true);
     final known = _serverNotebooksHere(account);
     _keepClasses(account, session);
+    await _syncNames(account, session);
     final seen = account.seen;
     var added = 0;
     for (final n in session.notebooks) {
@@ -2205,6 +2403,19 @@ class AppState extends ChangeNotifier
     return ok;
   }
 
+  static const _serverFolderKey = 'serverFolder:';
+
+  /// The folder server notebook [id] had here before Remove from this device,
+  /// when it is not the account's own (a notebook that was moved to the
+  /// server keeps the folder it had). It must be found again: this device's
+  /// own log is in it, and without that log the server would hold more of it
+  /// than this device does, which stops all sending.
+  String? _keptServerFolder(String id) {
+    final dir = _repo.getSetting('$_serverFolderKey$id');
+    if (dir is! String || !Directory(dir).existsSync()) return null;
+    return ServerNotebookState.load(dir).notebook == id ? dir : null;
+  }
+
   Future<bool> _addServerNotebook(ServerAccount account, Map<String, dynamic> n,
       {void Function(String title)? onNotebook}) async {
     final id = n['id'] as String;
@@ -2214,7 +2425,7 @@ class AppState extends ChangeNotifier
     onNotebook?.call(title);
     final String dir;
     try {
-      dir = account.notebookDir(id);
+      dir = _keptServerFolder(id) ?? account.notebookDir(id);
     } on ServerProblem {
       return false;
     }
@@ -2245,16 +2456,25 @@ class AppState extends ChangeNotifier
     return true;
   }
 
-  /// The "Just me" servers this device belongs to, where a notebook can be
-  /// moved (docs/server/14 §3.4): only where this person may add notebooks
-  /// (the owner, or anyone once the owner allows it).
-  List<ServerAccount> personalServers() => [
-        for (final a in serverAccounts())
-          if (a.kind == 'personal' &&
-              a.state == JoinState.approved &&
-              a.mayAddNotebooks)
-            a
-      ];
+  /// The servers a notebook can be moved to (docs/server/14 §3.4): every one
+  /// this device has joined where this person may add notebooks (the owner,
+  /// or anyone once the owner allows it). "Just me" servers come first, then
+  /// the rest, each by name, so a person with several servers chooses where
+  /// it goes. A server that does not take personal notebooks refuses, and the
+  /// move says so.
+  List<ServerAccount> moveTargets() {
+    final all = [
+      for (final a in serverAccounts())
+        if (a.state == JoinState.approved && a.mayAddNotebooks) a
+    ];
+    all.sort((x, y) {
+      final p = (x.kind == 'personal' ? 0 : 1) - (y.kind == 'personal' ? 0 : 1);
+      return p != 0
+          ? p
+          : x.orgName.toLowerCase().compareTo(y.orgName.toLowerCase());
+    });
+    return all;
+  }
 
   /// Whether notebook [nb] can be moved to a server: one kept on this device,
   /// or one in a cloud folder, which then leaves that folder on this device
@@ -2392,6 +2612,7 @@ class AppState extends ChangeNotifier
         ..have = result.lastPos
         ..sent = result.sent
         ..title = ref.title
+        ..held = result.held
         ..kind = 'personal'
         ..level = 'manage'
         ..state = 'active'
@@ -2834,6 +3055,7 @@ class AppState extends ChangeNotifier
         notebookId: nb,
         notebookPath: ref.file,
         title: ref.title,
+        seedTitle: !isServerNotebook(nb),
         logDir: ref.logDir,
         readSetting: _repo.getSetting,
         writeSetting: _repo.setSetting,
@@ -2852,6 +3074,7 @@ class AppState extends ChangeNotifier
       );
       _recorders[nb] = r;
       r.onTakenOver = () => _ownLogTakenOver(nb, r);
+      _noteOwnLogUnread(nb, r);
       _noteVersionChoices(nb, r);
       _backfillTree(nb, r);
       // Copy the container's blobs into `blobs/` — for a shared notebook that
@@ -3024,6 +3247,15 @@ class AppState extends ChangeNotifier
     return f;
   }
 
+  /// A notebook opened from its folder here for a second time (removed from
+  /// this device, then added again): its new working file never had what this
+  /// device wrote before, which a recorder otherwise takes as given.
+  void _noteOwnLogUnread(String nb, SyncRecorder r) {
+    if (_repo.getSetting('${Repository.ownLogUnreadKey}$nb') == true) {
+      r.ownLogArrived();
+    }
+  }
+
   Future<SyncRecorder?> _warmAndInstall(String nb, NotebookRef ref) async {
     try {
       final r = await SyncRecorder.openAsync(
@@ -3049,8 +3281,9 @@ class AppState extends ChangeNotifier
         winner = r;
         _recorders[nb] = r;
         r.onTakenOver = () => _ownLogTakenOver(nb, r);
+        _noteOwnLogUnread(nb, r);
         _noteVersionChoices(nb, r);
-        r.seedTitle(ref.title);
+        if (!isServerNotebook(nb)) r.seedTitle(ref.title);
         _backfillTree(nb, r);
         _startBlobBackfill(nb, r);
         _logError = null; // the log is reachable again
@@ -4007,10 +4240,18 @@ class AppState extends ChangeNotifier
         // folded ops the container never received (a pull that failed, or
         // one cut short by the app closing).
         if (pending.isEmpty && r.containerBehind.isEmpty && !r.treeBehind) {
+          const unread = Repository.ownLogUnreadKey;
+          if (_repo.getSetting('$unread$nb') != null) {
+            _repo.setSetting('$unread$nb', null);
+          }
           _purgeWhatWaited(nb, r);
+          _syncLook(nb, r);
+          _askName(nb, r);
           continue;
         }
         total += await _syncPullLocked(nb, r, pending);
+        _syncLook(nb, r);
+        _askName(nb, r);
         // A pull is the moment the folder gains files. Said unconditionally
         // rather than only for `blob.put` ops: the bytes are not carried BY
         // the op, so a picture whose op folded on an earlier cycle may be
@@ -4328,6 +4569,8 @@ class AppState extends ChangeNotifier
                 title: n.title,
                 position: n.position,
                 color: n.color,
+                icon: n.icon,
+                divider: n.divider,
                 level: n.level,
                 createdAt: n.createdAt == 0 ? null : n.createdAt,
               );
@@ -7122,7 +7365,7 @@ class AppState extends ChangeNotifier
   /// composition, a table cell or inline maths inside it, an equation, a
   /// code cell, a card side).
   bool _holdsRemote(Block b) {
-    if (draggingBlock && selectedIds.contains(b.id)) return true;
+    if (draggingBlock && _carried.contains(b.id)) return true;
     if (resizingBlockId == b.id) return true;
     if (editingBlockId != b.id) return false;
     final ed = activeEditor, session = activeSession;
@@ -7897,7 +8140,8 @@ class AppState extends ChangeNotifier
   ///
   /// Subpages move WITH their parent: a page carries the deeper-level pages
   /// that follow it, or sorting would silently reparent every subpage in the
-  /// section to whatever landed above it.
+  /// section to whatever landed above it. Dividers stay put, and the pages
+  /// between two of them are sorted among themselves.
   void sortSection(String sectionId, {required bool byTitle}) {
     final pages = pagesOf(sectionId);
     if (pages.length < 2) return;
@@ -7910,11 +8154,20 @@ class AppState extends ChangeNotifier
         groups.last.add(p);
       }
     }
-    groups.sort((a, b) => byTitle
-        ? a.first.title.toLowerCase().compareTo(b.first.title.toLowerCase())
-        : b.first.updatedAt.compareTo(a.first.updatedAt));
-    var seq = nowMs();
+    final parts = <List<List<TreeNode>>>[];
     for (final g in groups) {
+      if (parts.isEmpty || g.first.dividerLabel != null) parts.add([]);
+      parts.last.add(g);
+    }
+    for (final part in parts) {
+      final top = part.first.first;
+      part.sort((a, b) => byTitle
+          ? a.first.title.toLowerCase().compareTo(b.first.title.toLowerCase())
+          : b.first.updatedAt.compareTo(a.first.updatedAt));
+      _giveDivider(top, part.first.first);
+    }
+    var seq = nowMs();
+    for (final g in parts.expand((p) => p)) {
       for (final n in g) {
         n.position = 'a${(seq++).toString().padLeft(15, '0')}';
         _putNode(notebookId!, n);
@@ -8420,7 +8673,9 @@ class AppState extends ChangeNotifier
     if (selectedIds.isEmpty || tool == Tool.eraser) return false;
     if (selectedIds.length > 1) return true;
     if (inkToolInHand) return true;
-    return blockById(selectedIds.first)?.type == BlockType.ink;
+    // Nor has a flowchart's shape a bar, or its arrow a box at all.
+    final type = blockById(selectedIds.first)?.type;
+    return type == BlockType.ink || (type?.isFlow ?? false);
   }
 
   /// Whether the tool in hand draws, which is also the question "does
@@ -8480,10 +8735,26 @@ class AppState extends ChangeNotifier
   /// yet been written into the blocks. Zero outside a drag.
   final ValueNotifier<Offset> dragOffset = ValueNotifier(Offset.zero);
 
+  /// A diagram being gone through one shape at a time. Null when none is.
+  final ValueNotifier<DiagramWalk?> diagramWalk = ValueNotifier(null);
+
   /// Is [b] carried by the drag in progress? A locked block never is: the
   /// selection moves without it, as it always has.
   bool movesWithDrag(Block b) =>
-      draggingBlock && !b.locked && selectedIds.contains(b.id);
+      draggingBlock && !b.locked && _carried.contains(b.id);
+
+  /// What moves when the selection does: it, and what is in any frame in it.
+  Set<String> _carriedNow() => {
+        ...selectedIds,
+        for (final f in blocks)
+          if (f.type == BlockType.shape &&
+              selectedIds.contains(f.id) &&
+              FlowShape.ofBlock(f) == FlowShape.frame)
+            for (final b in inFrame(f, blocks)) b.id
+      };
+
+  /// [_carriedNow] as it was when the drag in progress began.
+  Set<String> _carried = const {};
 
   /// Where [b] is drawn: its position, plus whatever a drag in progress has
   /// carried it and not yet written.
@@ -8496,6 +8767,8 @@ class AppState extends ChangeNotifier
     Rect? out;
     final off = dragOffset.value;
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
+      // An arrow follows its shapes, so it is never what is being lined up.
+      if (b.type == BlockType.connector) continue;
       final r = movesWithDrag(b) ? blockRect(b).shift(off) : blockRect(b);
       out = out == null ? r : out.expandToInclude(r);
     }
@@ -8507,11 +8780,8 @@ class AppState extends ChangeNotifier
   bool _commitDrag() {
     final off = dragOffset.value;
     if (off == Offset.zero) return false;
-    for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
-      if (b.locked) continue;
-      b.x += off.dx;
-      b.y += off.dy;
-      _translateInk(b, off.dx, off.dy);
+    for (final b in blocks.where((b) => _carried.contains(b.id))) {
+      if (!b.locked) moveBy(b, off.dx, off.dy);
     }
     // After the blocks, so the frame that drops the paint-time shift is the
     // frame that has them in their new place.
@@ -8537,7 +8807,8 @@ class AppState extends ChangeNotifier
     if (moving == null) return;
     final others = [
       for (final b in blocks)
-        if (!selectedIds.contains(b.id)) blockRect(b)
+        if (!selectedIds.contains(b.id) && b.type != BlockType.connector)
+          blockRect(b)
     ];
     final r = findAlignment(moving, others, threshold: 7.0 / scale);
     alignGuideList.value = r.guides;
@@ -8567,8 +8838,18 @@ class AppState extends ChangeNotifier
   /// One copy, because there were two: the canvas had this formula and the
   /// alignment guides had it without the aspect fallback, which is the same
   /// sixty-pixel bug in a place nobody had reported it from yet.
-  Rect blockRect(Block b) => Rect.fromLTWH(b.x, b.y, b.w,
-      b.h ?? aspectHeight(b) ?? renderSizes[b.id]?.height ?? 60);
+  Rect blockRect(Block b) => b.type == BlockType.connector
+      // An arrow is wherever its shapes are, whatever its box says.
+      ? flow.pathOf(b).bounds
+      : Rect.fromLTWH(b.x, b.y, b.w,
+          b.h ?? aspectHeight(b) ?? renderSizes[b.id]?.height ?? 60);
+
+  FlowScene? _flow;
+
+  /// The page's flowchart shapes and where the arrows between them run, as
+  /// written (a drag in progress is the canvas's business, see `FlowLayer`).
+  FlowScene get flow =>
+      _flow = FlowScene.of(blocks, blockRect, was: _flow);
 
   /// Whether [b] brings its own background: an imported picture, a PDF page.
   static bool isDocument(Block b) =>
@@ -8611,6 +8892,7 @@ class AppState extends ChangeNotifier
     // did when every sample was written straight into the blocks.
     if (!v && _commitDrag()) markDirty();
     draggingBlock = v;
+    _carried = v ? _carriedNow() : const {};
     if (!v) _releaseHeldRemote();
     notifyListeners();
   }
@@ -9606,6 +9888,16 @@ class AppState extends ChangeNotifier
   /// How many the picker's Recent shows.
   static const int kRecentCodeLanguages = 4;
 
+  /// The diagrams put on a page lately, by [DiagramKind] name, newest first:
+  /// Recent in the Diagram window.
+  List<String> recentDiagrams = const [];
+
+  void rememberDiagram(String kind) {
+    recentDiagrams =
+        [kind, ...recentDiagrams.where((r) => r != kind)].take(4).toList();
+    _repo.setSetting('recentDiagrams', recentDiagrams);
+  }
+
   void rememberCodeLanguage(String id) {
     final recent = [id, ...recentCodeLanguages.where((r) => r != id)]
         .take(kRecentCodeLanguages)
@@ -10506,7 +10798,27 @@ class AppState extends ChangeNotifier
 
   void copySelectedBlocks() {
     if (selectedIds.isEmpty) return;
-    copyBlocks([for (final b in blocks) if (selectedIds.contains(b.id)) b]);
+    copyBlocks([
+      for (final b in blocks)
+        // An arrow between two copied shapes comes with them, chosen or not:
+        // a marquee round a chart is about the chart.
+        if (selectedIds.contains(b.id) ||
+            (b.type == BlockType.connector &&
+                selectedIds.contains(flowFrom(b).id) &&
+                selectedIds.contains(flowTo(b).id)))
+          standaloneCopy(b)
+    ]);
+  }
+
+  /// [b] as it can be put down somewhere else. An arrow is written with both
+  /// ends where they are now, because a paste may not bring its shapes.
+  Block standaloneCopy(Block b) {
+    if (b.type != BlockType.connector || !blocks.contains(b)) return b;
+    final path = flow.pathOf(b);
+    return framedArrow(
+        Block.fromJson(
+            jsonDecode(jsonEncode(b.toJson())) as Map<String, dynamic>),
+        path);
   }
 
   /// Put [copied] on the clipboard, as Openote's own boxes and as text for
@@ -10669,11 +10981,15 @@ class AppState extends ChangeNotifier
         return asText == null ? null : _blockAsText(asText.block, atoms);
       case BlockType.ink:
       case BlockType.graph:
+      case BlockType.chart:
       case BlockType.board:
       case BlockType.embed:
       case BlockType.file:
       case BlockType.substitute:
       case BlockType.frame:
+      // A flowchart is a drawing. Its words alone would lose what joins them.
+      case BlockType.shape:
+      case BlockType.connector:
         return null;
       case BlockType.unknown:
         // A box written by a NEWER Openote. Its `rawType` and content are
@@ -10828,13 +11144,6 @@ class AppState extends ChangeNotifier
     final list = (jsonDecode(raw) as List)
         .map((j) => Block.fromJson((j as Map).cast<String, dynamic>()))
         .toList();
-    // Fresh identities (Data Model §2 rule 3), offset placement. The clone
-    // goes THROUGH toJson/fromJson rather than a hand-picked constructor
-    // call: rebuilding field-by-field silently dropped everything the
-    // hand-picking forgot — rotation, z, frameId, and worst, `rawType` +
-    // `unknownFields`, so pasting a block a NEWER build had written
-    // destroyed its type on the spot (the exact loss Block.rawType exists
-    // to prevent). The format is the copy, the way it is the API.
     // **Where the paste lands.** At [at] when there is one — the pointer — with
     // the group's top-left there, so the move bar sits under the pointer and
     // the paste can be dragged on from where the hand already is. Without one,
@@ -10845,6 +11154,25 @@ class AppState extends ChangeNotifier
     final target = at == null
         ? _pasteDefaultOrigin()
         : Offset(at.dx - pasteGripOffset, at.dy + pasteBarOffset);
+    _putCopies(list, target);
+  }
+
+  /// Put boxes that came from somewhere else on the page, as copies with their
+  /// top-left at [at]. One step of undo.
+  void putCopies(List<Block> list, Offset at) {
+    if (list.isEmpty) return;
+    pushUndo();
+    _putCopies(list, at);
+  }
+
+  void _putCopies(List<Block> list, Offset target) {
+    // Fresh identities (Data Model §2 rule 3), offset placement. The clone
+    // goes THROUGH toJson/fromJson rather than a hand-picked constructor
+    // call: rebuilding field-by-field silently dropped everything the
+    // hand-picking forgot — rotation, z, frameId, and worst, `rawType` +
+    // `unknownFields`, so pasting a block a NEWER build had written
+    // destroyed its type on the spot (the exact loss Block.rawType exists
+    // to prevent). The format is the copy, the way it is the API.
     var minX = double.infinity, minY = double.infinity;
     for (final src in list) {
       if (src.x < minX) minX = src.x;
@@ -10883,6 +11211,7 @@ class AppState extends ChangeNotifier
           m['y'] = [for (final v in (m['y'] as List)) (v as num) + dy];
         }
       }
+      shiftFlowEnds(fresh, shift.dx, shift.dy);
       clampBlockToPage(fresh);
       blocks.add(fresh);
       newIds.add(fresh.id);
@@ -10915,18 +11244,23 @@ class AppState extends ChangeNotifier
   /// own blocks before they are written.
   static void relinkGraphsIn(List<Block> blocks, Map<String, String> oldToNew) {
     if (oldToNew.isEmpty) return;
+    relinkFlow(blocks, oldToNew);
     final live = {for (final b in blocks) b.id};
     final pasted = oldToNew.values.toSet();
     for (final b in blocks) {
-      if (b.type != BlockType.graph && b.type != BlockType.substitute) {
-        continue;
-      }
-      final from = b.content['from'];
+      final key = switch (b.type) {
+        BlockType.graph || BlockType.substitute => 'from',
+        // A chart and the table it follows, the same.
+        BlockType.chart => 'table',
+        _ => null,
+      };
+      if (key == null) continue;
+      final from = b.content[key];
       if (from is! String) continue;
       final now = oldToNew[from];
       if (now == null) continue;
       if (pasted.contains(b.id) || !live.contains(from)) {
-        b.content['from'] = now;
+        b.content[key] = now;
       }
     }
   }
@@ -11036,6 +11370,8 @@ class AppState extends ChangeNotifier
     if (nsc is bool) navSectionsCollapsed = nsc;
     final lcl = _repo.getSetting('lastCodeLanguage');
     if (lcl is String && lcl.isNotEmpty) lastCodeLanguage = lcl;
+    final rd = _repo.getSetting('recentDiagrams');
+    if (rd is List) recentDiagrams = rd.whereType<String>().take(4).toList();
     final rcl = _repo.getSetting('recentCodeLanguages');
     if (rcl is List) {
       recentCodeLanguages = [
@@ -11138,6 +11474,10 @@ class AppState extends ChangeNotifier
     if (pb != null) {
       penButton = PenButtonAction.values.asNameMap()[pb] ?? penButton;
     }
+    final sbi = _repo.getSetting('sidebarIcons');
+    if (sbi is bool) sidebarIcons = sbi;
+    keepRunning = _repo.getSetting('keepRunning') == true;
+    keepRunningNoted = _repo.getSetting('keepRunningNoted') == true;
     final hte = _repo.getSetting('holdToErase');
     if (hte is bool) holdToErase = hte;
     final ste = _repo.getSetting('scribbleToErase');
@@ -11855,8 +12195,114 @@ class AppState extends ChangeNotifier
 
   Future<void> renameNotebook(String id, String title) async {
     await _repo.renameNotebook(id, title);
-    _recorderFor(id)?.notebookMeta({'title': title});
+    if (!isServerNotebook(id)) {
+      _recorderFor(id)?.notebookMeta({'title': title});
+    } else if (serverLevel(id) == 'manage') {
+      _repo.setSetting('$_nbNamePendingKey$id', title);
+      unawaited(_sendName(id));
+    }
     notifyListeners();
+  }
+
+  // ----- a server notebook's name
+  //
+  // The server holds it (its list of notebooks), and only someone who manages
+  // the notebook may change it for everyone; anyone else's rename stays on
+  // their device. The log's title is not the name here: each device of an
+  // older app writes its own there at every start, so an old name would come
+  // back. A change of it is only a sign to ask the server.
+
+  /// The name picked here that the server has not been told yet.
+  static const _nbNamePendingKey = 'nbNamePending:';
+
+  /// The server's name for the notebook, as last taken over.
+  static const _nbNameSeenKey = 'nbNameSeen:';
+
+  /// The log titles already asked about, by notebook.
+  final Map<String, String> _nameAsked = {};
+
+  Future<void> _sendName(String nb) async {
+    final account = serverAccountOf(nb);
+    final id = serverNotebookId(nb);
+    final name = _repo.getSetting('$_nbNamePendingKey$nb');
+    if (account == null || id == null || name is! String) return;
+    try {
+      await account.manage(
+          'PATCH', // stays-english: an HTTP method
+          '/api/v1/notebooks/$id',
+          body: {'title': name});
+    } on ServerProblem catch (e) {
+      debugPrint('[openote/server] renaming $id: ${e.code}');
+      // Refused for good: the name stays on this device. Anything else is
+      // sent again the next time the server's list is read.
+      const no = {'forbidden', 'not_found', 'bad_request'};
+      if (no.contains(e.code) && !_disposed) _nameSent(nb, name);
+      return;
+    }
+    if (_disposed) return;
+    _repo.setSetting('$_nbNameSeenKey$nb', name);
+    _nameSent(nb, name);
+    // After the server knows it: the other devices see this and ask.
+    _recorderFor(nb)?.notebookMeta({'title': name});
+    unawaited(pushFolderNow(nb));
+  }
+
+  void _nameSent(String nb, String name) {
+    final key = '$_nbNamePendingKey$nb';
+    // Renamed again meanwhile: that one is on its way too.
+    if (_repo.getSetting(key) == name) _repo.setSetting(key, null);
+  }
+
+  /// Take over the names in [session]'s list that changed since this device
+  /// last saw them, and send any picked here that has not been sent.
+  Future<void> _syncNames(ServerAccount account, ServerSession session) async {
+    final names = {
+      for (final n in session.notebooks)
+        if (n case {'id': final String id, 'title': final String t}
+            when t.trim().isNotEmpty)
+          id: t.trim()
+    };
+    for (final n in [..._repo.notebooks]) {
+      if (!identical(serverAccountOf(n.id), account)) continue;
+      final name = names[serverNotebookId(n.id)];
+      if (name == null) continue;
+      if (_repo.getSetting('$_nbNamePendingKey${n.id}') != null) {
+        unawaited(_sendName(n.id));
+        continue;
+      }
+      final key = '$_nbNameSeenKey${n.id}';
+      final dir = notebookLogDir(n.id);
+      final seen = _repo.getSetting(key) ??
+          (dir == null ? null : ServerNotebookState.load(dir).title);
+      if (seen == name) continue;
+      _repo.setSetting(key, name);
+      // Never seen before, so whether it changed is not known: only noted.
+      if (seen == null || n.title == name) continue;
+      await _repo.renameNotebook(n.id, name);
+      navRevision++;
+      notifyListeners();
+    }
+  }
+
+  /// The log of [nb] carries a title other than its name here: somebody may
+  /// have renamed it, so the server is asked, once for each title.
+  void _askName(String nb, SyncRecorder r) {
+    final t = r.state.meta['title'];
+    final here = _repo.notebooks.where((n) => n.id == nb).firstOrNull;
+    if (t is! String || here == null || t == here.title) return;
+    if (!isServerNotebook(nb) || _nameAsked[nb] == t) return;
+    _nameAsked[nb] = t;
+    final account = serverAccountOf(nb);
+    if (account == null) return;
+    unawaited(() async {
+      try {
+        final session = await account.ensureSession(again: true);
+        if (!_disposed) await _syncNames(account, session);
+      } catch (e) {
+        debugPrint('[openote/server] name: $e');
+        _nameAsked.remove(nb);
+      }
+    }());
   }
 
   /// Duplicate a notebook (contents included) without switching to it.
@@ -11973,7 +12419,9 @@ class AppState extends ChangeNotifier
         await settleBackgroundWork();
       }
       final bridge = _serverBridgeFor(id);
-      if (bridge == null || !await bridge.everythingSent()) {
+      if (bridge == null ||
+          !await bridge.everythingSent() ||
+          _holdsOnlyCopy(id)) {
         deleteWasUnsent = true;
         return false;
       }
@@ -12104,6 +12552,119 @@ class AppState extends ChangeNotifier
       // A manifest that will not take it leaves the local colour standing.
       store.writeManifest({...m, 'colour': token});
     }
+    _shareLook(nb, {'colour': token});
+    notifyListeners();
+  }
+
+  static const _nbIconKey = 'nbIcon:';
+
+  /// The icon picked for [nb] (`theme/item_icons.dart`), or null for the
+  /// notebook's own. Kept where its colour is: the manifest first, so every
+  /// device shows the same one, then this workspace.
+  String? notebookIcon(String nb) {
+    final shared = _bareLog(nb)?.readManifest()['icon'];
+    final token = shared is String ? shared : _repo.getSetting('$_nbIconKey$nb');
+    return token is String && token.isNotEmpty ? token : null;
+  }
+
+  void setNotebookIcon(String nb, String? token) {
+    _repo.setSetting('$_nbIconKey$nb', token);
+    final store = _bareLog(nb);
+    final m = store?.readManifest() ?? const <String, dynamic>{};
+    if (store != null && m.isNotEmpty) {
+      store.writeManifest({...m, 'icon': token ?? ''});
+    }
+    _shareLook(nb, {'icon': token ?? ''});
+    navRevision++;
+    notifyListeners();
+  }
+
+  /// **A server does not carry the manifest**, so on a server notebook its
+  /// colour and icon go in the log as well, beside its title
+  /// (`notebook.meta`). Someone who may only read keeps theirs on this device.
+  void _shareLook(String nb, Map<String, dynamic> look) {
+    if (!isServerNotebook(nb) || notebookIsReadOnly(nb)) return;
+    _recorderFor(nb)?.notebookMeta(look);
+    unawaited(pushFolderNow(nb));
+  }
+
+  static const _nbLookKey = 'nbLook:';
+
+  /// Bring server notebook [nb]'s colour and icon in line with its log.
+  ///
+  /// What the log says is taken over once, when it changes, so a reader's own
+  /// choice stays until somebody picks a new one. A notebook whose look was
+  /// picked before logs carried it (or before it moved to the server) has
+  /// none there yet: the device of someone who manages it writes it once.
+  void _syncLook(String nb, SyncRecorder r) {
+    if (!isServerNotebook(nb)) return;
+    final log = {
+      for (final k in const ['colour', 'icon'])
+        if (r.state.meta[k] case final String v when v.length <= 64) k: v
+    };
+    final was = _repo.getSetting('$_nbLookKey$nb');
+    final taken = was is Map ? was : const {};
+    final fresh = {
+      for (final e in log.entries)
+        if (taken[e.key] != e.value) e.key: e.value
+    };
+    if (fresh['colour'] case final c? when !_sectionColors.contains(c)) {
+      fresh.remove('colour'); // a newer build's colour: not guessed at
+    }
+    if (fresh.isNotEmpty) {
+      final store = _bareLog(nb);
+      final m = store?.readManifest() ?? const <String, dynamic>{};
+      if (store != null && m.isNotEmpty) store.writeManifest({...m, ...fresh});
+      if (fresh['colour'] case final c?) _repo.setSetting('$_nbColourKey$nb', c);
+      if (fresh['icon'] case final i?) _repo.setSetting('$_nbIconKey$nb', i);
+      _repo.setSetting('$_nbLookKey$nb', {...taken, ...fresh});
+      navRevision++;
+      notifyListeners();
+    }
+    if (serverLevel(nb) != 'manage' || notebookIsReadOnly(nb)) return;
+    final m = _bareLog(nb)?.readManifest() ?? const <String, dynamic>{};
+    final mine = {
+      if (!r.state.meta.containsKey('colour'))
+        if (m['colour'] ?? _repo.getSetting('$_nbColourKey$nb')
+            case final String c when _sectionColors.contains(c))
+          'colour': c,
+      if (!r.state.meta.containsKey('icon'))
+        if (m['icon'] ?? _repo.getSetting('$_nbIconKey$nb')
+            case final String i when i.isNotEmpty)
+          'icon': i,
+    };
+    if (mine.isEmpty) return;
+    r.notebookMeta(mine);
+    unawaited(_serverBridges[nb]?.push());
+  }
+
+  /// Closing the window leaves Openote running, so sync and reminders carry on
+  /// (`core/background_run.dart`). Off until somebody turns it on (owner, 23
+  /// December).
+  bool keepRunning = false;
+
+  void setKeepRunning(bool on) {
+    keepRunning = on;
+    _repo.setSetting('keepRunning', on);
+    notifyListeners();
+  }
+
+  /// Whether the note shown the first time that happens has been seen.
+  bool keepRunningNoted = false;
+
+  void noteKeepRunning() {
+    keepRunningNoted = true;
+    _repo.setSetting('keepRunningNoted', true);
+  }
+
+  /// Icons beside the names in the sidebar. Off, a thin line of colour takes
+  /// their place.
+  bool sidebarIcons = true;
+
+  void setSidebarIcons(bool on) {
+    sidebarIcons = on;
+    _repo.setSetting('sidebarIcons', on);
+    navRevision++;
     notifyListeners();
   }
 
@@ -12204,6 +12765,17 @@ class AppState extends ChangeNotifier
           if (revealHidden || !isNotebookHidden(n.id) || n.id == notebookId) n
       ];
 
+  /// Open [pageId] in [nb], switching notebook first when it is another.
+  Future<void> openPageIn(String nb, String pageId) async {
+    if (nb != notebookId) {
+      await selectNotebook(nb);
+      // Still in the one before: its page would not save, and it says so.
+      if (nb != notebookId) return;
+      setNotebookUnfolded(nb, true);
+    }
+    await selectPage(pageId);
+  }
+
   /// Open [sectionId] in [nb], switching notebook first when it is another.
   Future<void> openSectionIn(String nb, String sectionId) async {
     if (nb != notebookId) {
@@ -12232,9 +12804,87 @@ class AppState extends ChangeNotifier
 
   /// Move [nb] to [index] in [orderedNotebooks].
   void moveNotebookTo(String nb, int index) {
-    final ids = [for (final n in orderedNotebooks) n.id]..remove(nb);
-    ids.insert(index.clamp(0, ids.length), nb);
-    _repo.setSetting(_nbOrderKey, ids);
+    final ids = [for (final n in orderedNotebooks) n.id];
+    final was = ids.indexOf(nb);
+    ids.remove(nb);
+    final at = index.clamp(0, ids.length);
+    final rows = notebookRows..remove(nb);
+    // Beside the notebook it was dropped on, on that side of any divider:
+    // just under the one above it when it came from above, and just over the
+    // one below it otherwise.
+    if (was < at || at == ids.length) {
+      rows.insert(at == 0 ? 0 : rows.indexOf(ids[at - 1]) + 1, nb);
+    } else {
+      rows.insert(rows.indexOf(ids[at]), nb);
+    }
+    _setNotebookRows(rows);
+  }
+
+  // Dividers between notebooks (issue #117). The order of the notebooks is
+  // this device's own, so what stands between them is too: a divider is an
+  // entry in that order, which [orderedNotebooks] passes over.
+  static const _rowDivider = 'divider:';
+
+  static bool isNotebookDivider(String row) => row.startsWith(_rowDivider);
+
+  /// What divider [row] says; empty for a plain line.
+  static String notebookDividerLabel(String row) =>
+      row.substring(row.indexOf(':', _rowDivider.length) + 1);
+
+  static String _notebookDivider(String id, String label) =>
+      '$_rowDivider$id:${label.trim()}';
+
+  /// The notebooks column from the top: notebook ids, with the dividers where
+  /// they stand among them.
+  List<String> get notebookRows {
+    final order = ((_repo.getSetting(_nbOrderKey) as List?) ?? const [])
+        .whereType<String>()
+        .toList();
+    final ids = [for (final n in orderedNotebooks) n.id];
+    final here = ids.toSet();
+    return [
+      for (final r in order)
+        if (isNotebookDivider(r) || here.remove(r)) r,
+      for (final id in ids)
+        if (here.contains(id)) id,
+    ];
+  }
+
+  void addNotebookDivider(String aboveNb) {
+    final rows = notebookRows;
+    final at = rows.indexOf(aboveNb);
+    if (at < 0) return;
+    _setNotebookRows(rows..insert(at, _notebookDivider(newId(), '')));
+  }
+
+  /// Give divider [row] a label, or none with an empty one.
+  void labelNotebookDivider(String row, String label) {
+    final rows = notebookRows;
+    final at = rows.indexOf(row);
+    if (at < 0) return;
+    final id = row.substring(
+        _rowDivider.length, row.indexOf(':', _rowDivider.length));
+    rows[at] = _notebookDivider(id, label);
+    _setNotebookRows(rows);
+  }
+
+  void removeNotebookDivider(String row) =>
+      _setNotebookRows(notebookRows..remove(row));
+
+  /// Drop [row], a notebook or a divider, on [target]: past it when it came
+  /// from above, before it otherwise.
+  void moveNotebookRow(String row, String target) {
+    final rows = notebookRows;
+    final from = rows.indexOf(row), to = rows.indexOf(target);
+    if (from < 0 || to < 0 || from == to) return;
+    rows
+      ..removeAt(from)
+      ..insert(to, row);
+    _setNotebookRows(rows);
+  }
+
+  void _setNotebookRows(List<String> rows) {
+    _repo.setSetting(_nbOrderKey, rows);
     // The navigator is drawn from a memo that only a new revision unsettles;
     // without this the order changed and nothing showed it until a click.
     navRevision++;
@@ -12309,7 +12959,9 @@ class AppState extends ChangeNotifier
       if (hasUnsavedChanges || saveError != null) return RemoveRefusal.unsaved;
     }
     final bridge = _serverBridgeFor(id);
-    if (bridge == null || !await bridge.everythingSent()) {
+    if (bridge == null ||
+        !await bridge.everythingSent() ||
+        _holdsOnlyCopy(id)) {
       return RemoveRefusal.unsent;
     }
     if (id == notebookId) {
@@ -12325,6 +12977,7 @@ class AppState extends ChangeNotifier
     _recorders.remove(id);
     await bridge.stop();
     _serverBridges.remove(id);
+    _repo.setSetting('$_serverFolderKey${bridge.notebook}', notebookLogDir(id));
     await _repo.trashNotebook(id);
     // The log folder stays (thisComputerOnly), so adding it here again
     // starts from what this device already read.
@@ -13101,18 +13754,24 @@ class AppState extends ChangeNotifier
         if (id == targetId) 'title': name,
         'position': 'a${(seq++).toString().padLeft(15, '0')}',
         'createdAt': null,
-      });
+      }, copy: true);
       if (copy == null) continue;
       _putNode(nb, copy);
       if (copy.kind != NodeKind.page) continue;
       firstPage ??= copy.id;
       final page = view.thenPages[id];
+      final oldToNew = <String, String>{};
       final blocks = [
         for (final b in (page?['blocks'] as List?) ?? const [])
           // A new id for every box, as Duplicate gives: a box's id is what a
           // reminder or a flashcard's history holds it by.
-          Block.fromJson({...(b as Map).cast<String, dynamic>(), 'id': newId()})
+          Block.fromJson({
+            ...(b as Map).cast<String, dynamic>(),
+            'id': oldToNew['${b['id']}'] = newId(),
+          })
       ];
+      // Graphs and arrows name other boxes on the page by id.
+      relinkGraphsIn(blocks, oldToNew);
       _writePage(nb, copy.id, blocks,
           PageProps.fromJson((page?['props'] as Map?)?.cast<String, dynamic>()));
     }
@@ -13125,7 +13784,8 @@ class AppState extends ChangeNotifier
 
   /// A sidebar node from the history's form of one (`MatNode.toJson`), or
   /// null for a kind this build doesn't know.
-  static TreeNode? _nodeFromHistory(Map<String, dynamic> j) {
+  static TreeNode? _nodeFromHistory(Map<String, dynamic> j,
+      {bool copy = false}) {
     final kind = nodeKindFromWire('${j['kind']}');
     final id = j['id'];
     if (kind == null || id is! String) return null;
@@ -13136,6 +13796,11 @@ class AppState extends ChangeNotifier
       title: j['title'] as String? ?? '',
       position: j['position'] as String? ?? 'a0',
       color: j['color'] as String?,
+      // Empty, not null: going back to a time before the icon takes it off.
+      icon: j['icon'] as String? ?? '',
+      // Where the dividers are is not part of what is put back: the one above
+      // this page then may stand above another now. Null leaves it alone.
+      divider: copy ? j['divider'] as String? : null,
       level: (j['level'] as num?)?.toInt() ?? 0,
       createdAt: (j['createdAt'] as num?)?.toInt(),
     );
@@ -13169,6 +13834,23 @@ class AppState extends ChangeNotifier
     b.updatedAt = nowMs();
   }
 
+  /// Move a box and whatever in it is written in page coordinates.
+  ///
+  /// An arrow moves only by its loose ends. The joined ones follow their
+  /// shapes, and writing them would be a change to the arrow that nobody
+  /// made: one that could win over somebody else's new label.
+  void moveBy(Block b, double dx, double dy) {
+    if (b.type == BlockType.connector) {
+      if (shiftFlowEnds(b, dx, dy, looseIn: flow)) {
+        b.updatedAt = nowMs();
+      }
+      return;
+    }
+    b.x += dx;
+    b.y += dy;
+    _translateInk(b, dx, dy);
+  }
+
   // ── Page-surface geometry (CANVAS-1 v0.3) ──────────────────────────────
 
   static const double defaultPageHeight = 1400;
@@ -13182,6 +13864,12 @@ class AppState extends ChangeNotifier
   ({double right, double bottom}) contentExtent() {
     var right = pageLeftMargin, bottom = contentTop;
     for (final b in blocks) {
+      if (b.type == BlockType.connector) {
+        final r = blockRect(b);
+        right = math.max(right, r.right);
+        bottom = math.max(bottom, r.bottom);
+        continue;
+      }
       final bh = b.h ?? renderSizes[b.id]?.height ?? estimatedHeight(b);
       if (b.x + b.w > right) right = b.x + b.w;
       if (b.y + bh > bottom) bottom = b.y + bh;
@@ -13382,6 +14070,7 @@ class AppState extends ChangeNotifier
   /// strokes that disagree re-fit the next time anything measures them,
   /// likely the "things jump after deleting something" too.
   void clampBlockToPage(Block b) {
+    if (b.type == BlockType.connector) return; // it goes where its shapes go
     final x0 = b.x, y0 = b.y;
     if (b.x < 0) b.x = 0;
     if (b.y < contentTop) b.y = contentTop;
@@ -13424,7 +14113,8 @@ class AppState extends ChangeNotifier
       // anybody saw it, and out of reach of Ctrl+Z because opening a page
       // clears the undo stack. Drawing at the top of a page is not a defect
       // to heal; it is drawing.
-      if (b.type == BlockType.ink) continue;
+      // Nor does an arrow, whose place is its shapes' and not its box's.
+      if (b.type == BlockType.ink || b.type == BlockType.connector) continue;
       if (b.y < top) top = b.y;
     }
     if (top == double.infinity || top >= contentTop) return 0;
@@ -13436,6 +14126,7 @@ class AppState extends ChangeNotifier
         // so shifting only the box walks the selection away from the drawing.
         _translateInk(b, 0, shift);
       }
+      shiftFlowEnds(b, 0, shift);
       b.y += shift;
       moved++;
     }
@@ -13749,6 +14440,8 @@ class AppState extends ChangeNotifier
       // in this app that duplicate are named the same way.
       title: strings.defaultCopyName(src.title),
       parentId: sectionId,
+      color: src.color,
+      icon: src.icon,
       level: src.level,
       position: _nextPosition(),
     );
@@ -13841,10 +14534,106 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// Give a section or page an icon, or null for its own again. See
+  /// [TreeNode.icon] for why taking one off is stored as empty.
+  void setNodeIcon(String id, String? token) {
+    final n = node(id);
+    if (n == null || (n.icon ?? '') == (token ?? '')) return;
+    n.icon = token ?? '';
+    _putNode(notebookId!, n);
+    bumpNodes();
+    notifyListeners();
+  }
+
+  // ── Dividers between pages (issue #117) ────────────────────────────────
+
+  /// Put a divider above page [id] saying [label] (empty: a plain line), or
+  /// take the one there off with null.
+  void setPageDivider(String id, String? label) {
+    final n = node(id);
+    if (n == null || n.kind != NodeKind.page || n.dividerLabel == label?.trim()) {
+      return;
+    }
+    final before = _placesAround(n, n.parentId);
+    n.divider = TreeNode.dividerOf(label);
+    _putNode(notebookId!, n);
+    _pushPlacesUndo(before);
+    bumpNodes();
+    notifyListeners();
+  }
+
+  /// Drag the divider above page [fromId] to above or below page [targetId],
+  /// in the same section. Below the last page there is nothing for it to
+  /// divide, so it stays where it was; and so it does where one already is.
+  void movePageDivider(String fromId, String targetId, {required bool after}) {
+    final from = node(fromId), target = node(targetId);
+    if (from?.dividerLabel == null || target?.parentId != from!.parentId) return;
+    // Above whichever top-level page starts there: a divider is not drawn
+    // inside a page's subpages, where folding would hide it.
+    final tops = [
+      for (final p in pagesOf(from.parentId!))
+        if (p.level == 0 || p.id == targetId) p
+    ];
+    var at = tops.indexWhere((p) => p.id == targetId);
+    if (at < 0) return;
+    if (after) at++;
+    while (at > 0 && at < tops.length && tops[at].level > 0) {
+      after ? at++ : at--;
+    }
+    if (at >= tops.length) return;
+    final before = _placesAround(from, from.parentId);
+    if (!_giveDivider(from, tops[at])) return;
+    _pushPlacesUndo(before);
+    bumpNodes();
+    notifyListeners();
+  }
+
+  /// Hand [from]'s divider to [to]. False when [to] has one of its own, which
+  /// is never written over.
+  bool _giveDivider(TreeNode from, TreeNode to) {
+    if (from.dividerLabel == null || to.dividerLabel != null || from == to) {
+      return false;
+    }
+    to.divider = from.divider;
+    from.divider = '';
+    _putNode(notebookId!, to);
+    _putNode(notebookId!, from);
+    return true;
+  }
+
+  /// Page [n] is about to leave its place, with its subpages when [withRun]:
+  /// the divider above it stays where it is, above the page that moves up.
+  /// With nothing left below it (or another divider right there) it goes along,
+  /// so a label somebody typed is never lost. Returns the page that took it.
+  TreeNode? _leaveDivider(TreeNode n, {bool withRun = true}) {
+    if (n.kind != NodeKind.page || n.dividerLabel == null) return null;
+    final siblings = pagesOf(n.parentId!);
+    var at = siblings.indexWhere((p) => p.id == n.id) + 1;
+    if (at == 0) return null;
+    while (withRun && at < siblings.length && siblings[at].level > n.level) {
+      at++;
+    }
+    if (at >= siblings.length) return null;
+    return _giveDivider(n, siblings[at]) ? siblings[at] : null;
+  }
+
+  /// Deleted page → the page its divider was left with, so bringing the page
+  /// back puts it under its divider again.
+  final Map<String, String> _dividerLeftWith = {};
+
+  void _takeDividerBack(String restored) {
+    final left = _dividerLeftWith.remove(restored);
+    final n = node(restored), holder = node(left);
+    if (n == null || holder == null || n.parentId != holder.parentId) return;
+    if (_giveDivider(holder, n)) bumpNodes();
+  }
+
   /// Subpage indent (ORG-6): level 0..2.
   void indentPage(String id, int delta) {
     final n = node(id);
     if (n == null || n.kind != NodeKind.page) return;
+    // A subpage folds away with its page, and must not take a divider with it.
+    if (delta > 0) _leaveDivider(n);
     n.level = (n.level + delta).clamp(0, 2);
     _putNode(notebookId!, n);
     bumpNodes();
@@ -13895,6 +14684,8 @@ class AppState extends ChangeNotifier
         movingGroup.first.id != targetId) {
       return;
     }
+    final before = _placesAround(moving, target.parentId);
+    _leaveDivider(movingGroup.first);
     groups.remove(movingGroup);
     final targetGroup =
         groups.where((g) => g.any((n) => n.id == targetId)).firstOrNull;
@@ -13902,8 +14693,11 @@ class AppState extends ChangeNotifier
         ? groups.length
         : groups.indexOf(targetGroup) + (after ? 1 : 0);
     groups.insert(at.clamp(0, groups.length), movingGroup);
+    // Just above the first page under a divider is still under the divider.
+    if (!after && targetGroup != null) {
+      _giveDivider(targetGroup.first, movingGroup.first);
+    }
 
-    final before = _placesAround(moving, target.parentId);
     // Re-parent in case the page came from another section.
     if (moving.parentId != target.parentId) {
       moving.parentId = target.parentId;
@@ -13940,6 +14734,7 @@ class AppState extends ChangeNotifier
     final n = node(id);
     if (n == null) return;
     final before = _placesAround(n, reparent ? into : n.parentId);
+    _leaveDivider(n, withRun: false);
     if (reparent) n.parentId = into;
     // A page that lands at the end of a section's list is a page of that
     // section, not a subpage of whatever used to be above it.
@@ -13976,6 +14771,12 @@ class AppState extends ChangeNotifier
     final tmp = n.position;
     n.position = other.position;
     other.position = tmp;
+    // A divider keeps its place, so the two trade that as well.
+    if (n.divider != other.divider) {
+      final d = n.divider ?? '';
+      n.divider = other.divider ?? '';
+      other.divider = d;
+    }
     _putNode(notebookId!, n);
     _putNode(notebookId!, other);
     _pushPlacesUndo(before);
@@ -14005,14 +14806,14 @@ class AppState extends ChangeNotifier
   static const _kPlaces = 'places';
 
   /// Where [moving] and everything of its kind beside it (in its list now,
-  /// and in [intoParent]'s) are: id, parent, position, level.
+  /// and in [intoParent]'s) are: id, parent, position, level, divider.
   List<List<Object?>> _placesAround(TreeNode moving, String? intoParent) => [
         for (final n in nodes)
           if (n.kind == moving.kind &&
               (n.id == moving.id ||
                   n.parentId == moving.parentId ||
                   n.parentId == intoParent))
-            [n.id, n.parentId, n.position, n.level]
+            [n.id, n.parentId, n.position, n.level, n.divider]
       ];
 
   /// Record a move as one step, from [before] to how those nodes are now.
@@ -14020,7 +14821,7 @@ class AppState extends ChangeNotifier
     final after = [
       for (final e in before)
         if (_byId(e[0] as String) case final n?)
-          [n.id, n.parentId, n.position, n.level]
+          [n.id, n.parentId, n.position, n.level, n.divider]
     ];
     _undo.add(jsonEncode({
       _kPlaces: {'nb': notebookId, 'before': before, 'after': after}
@@ -14047,7 +14848,8 @@ class AppState extends ChangeNotifier
       n
         ..parentId = e[1] as String?
         ..position = e[2] as String
-        ..level = (e[3] as num).toInt();
+        ..level = (e[3] as num).toInt()
+        ..divider = e[4] as String? ?? (n.divider == null ? null : '');
       _putNode(notebookId!, n);
     }
     reloadNodes();
@@ -14144,6 +14946,7 @@ class AppState extends ChangeNotifier
     // become "whichever device wrote last wins".
     _recordRestored(notebookId!, _repo.restoreNode(notebookId!, id));
     reloadNodes();
+    _takeDividerBack(id);
     notifyListeners();
   }
 
@@ -14314,6 +15117,7 @@ class AppState extends ChangeNotifier
     if (n == null || n.kind != NodeKind.page || s?.kind != NodeKind.section) {
       return;
     }
+    _leaveDivider(n, withRun: false);
     n
       ..parentId = sectionId
       ..level = 0
@@ -14330,6 +15134,7 @@ class AppState extends ChangeNotifier
     final n = node(pageId);
     final target = node(targetPageId);
     if (n == null || target == null || target.kind != NodeKind.page) return;
+    _leaveDivider(n, withRun: false);
     n
       ..parentId = target.parentId
       ..level = (target.level + 1).clamp(0, 2)
@@ -14397,6 +15202,10 @@ class AppState extends ChangeNotifier
     // Asked BEFORE the delete, because afterwards the node is out of the tree
     // and nothing left can say which section it belonged to.
     final neighbour = _pageToLandOnAfterDeleting(id);
+    if (node(id) case final going?) {
+      final kept = _leaveDivider(going, withRun: false);
+      if (kept != null) _dividerLeftWith[id] = kept.id;
+    }
     _repo.softDeleteNode(notebookId!, id, at: at);
     _recorderFor(notebookId!)?.nodeDeleted(id, at: at);
     reloadNodes();
@@ -15551,19 +16360,43 @@ class AppState extends ChangeNotifier
     return b;
   }
 
-  Block addBlock(Block b, {bool recordUndo = true}) {
-    if (recordUndo) pushUndo();
+  void _snapShape(Block b) {
+    final c = blockRect(b).center;
     b
-      ..x = snap(b.x)
-      ..y = snap(b.y)
+      ..x += snap(c.dx) - c.dx
+      ..y += snap(c.dy) - c.dy;
+  }
+
+  /// [exact] leaves the box where it was put, grid or no grid: the next shape
+  /// of a flowchart lines up with the one before it.
+  Block addBlock(Block b, {bool recordUndo = true, bool exact = false}) {
+    if (recordUndo) pushUndo();
+    if (b.type == BlockType.shape) {
+      if (!exact) _snapShape(b);
+    } else if (!exact) {
+      b
+        ..x = snap(b.x)
+        ..y = snap(b.y);
+    }
+    b
       ..placement = snapToGrid ? 'snapped' : 'free'
-      ..z = (blocks.isEmpty
+      ..z = blocks.isEmpty
           ? 0
-          : blocks.map((e) => e.z).reduce((a, c) => a > c ? a : c) + 1);
+          : b.type == BlockType.shape && FlowShape.ofBlock(b) == FlowShape.frame
+              // Behind what it goes round.
+              ? blocks.map((e) => e.z).reduce(math.min) - 1
+              : blocks.map((e) => e.z).reduce(math.max) + 1;
     clampBlockToPage(b);
     blocks.add(b);
     markDirty(); // which notifies
     return b;
+  }
+
+  /// A shape's words came out taller than the shape, which has grown round
+  /// them. Not an edit of its own: it is saved with whatever caused it.
+  void fitShape(Block b, double height) {
+    b.h = height;
+    notifyListeners(); // its arrows meet its line, wherever that is now
   }
 
   void updateBlock(Block b) {
@@ -15626,12 +16459,23 @@ class AppState extends ChangeNotifier
     return true;
   }
 
+  /// [ids], and every arrow joined to one of them: an arrow to a shape that
+  /// is gone points at nothing.
+  Set<String> _withArrows(Set<String> ids) => {
+        ...ids,
+        for (final c in blocks)
+          if (ids.any((id) => flowTouches(c, id))) c.id,
+      };
+
   void removeBlock(String id, {bool recordUndo = true}) {
     if (recordUndo) pushUndo();
-    blocks.removeWhere((b) => b.id == id);
-    selectedIds.remove(id);
-    if (selectedBlockId == id) selectedBlockId = selectedIds.firstOrNull;
-    if (editingBlockId == id) editingBlockId = null;
+    final gone = _withArrows({id});
+    blocks.removeWhere((b) => gone.contains(b.id));
+    selectedIds.removeAll(gone);
+    if (gone.contains(selectedBlockId)) {
+      selectedBlockId = selectedIds.firstOrNull;
+    }
+    if (gone.contains(editingBlockId)) editingBlockId = null;
     _tidyGroups();
     markDirty(); // which notifies
   }
@@ -15639,7 +16483,8 @@ class AppState extends ChangeNotifier
   void removeSelected() {
     if (selectedIds.isEmpty) return;
     pushUndo();
-    blocks.removeWhere((b) => selectedIds.contains(b.id));
+    final gone = _withArrows(selectedIds);
+    blocks.removeWhere((b) => gone.contains(b.id));
     selectedIds.clear();
     selectedBlockId = null;
     editingBlockId = null;
@@ -15657,7 +16502,8 @@ class AppState extends ChangeNotifier
     // build's block came back as `unknown`), `rotation`, `z`, `access` and
     // `frameId`.
     final fresh = Block.fromJson({
-      ...jsonDecode(jsonEncode(src.toJson())) as Map<String, dynamic>,
+      ...jsonDecode(jsonEncode(standaloneCopy(src).toJson()))
+          as Map<String, dynamic>,
       'id': newId(),
       'createdAt': nowMs(),
       // No `groupId`, and deliberately: the copy is a new thing, not another
@@ -15672,6 +16518,10 @@ class AppState extends ChangeNotifier
         (sj as Map)['id'] = newId();
       }
     }
+    // A copied arrow stands on its own: joined to the same shapes it would lie
+    // exactly on top of the first.
+    relinkFlow([fresh], {src.id: fresh.id});
+    shiftFlowEnds(fresh, 24, 24);
     addBlock(fresh, recordUndo: false); // snaps + clamps fresh.x/y to final pos
     if (fresh.type == BlockType.ink) {
       // Translate strokes to the block's FINAL (snapped/clamped) position so the
@@ -15861,11 +16711,9 @@ class AppState extends ChangeNotifier
       dragOffset.value += Offset(dx, dy);
       return;
     }
-    for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
-      if (b.locked) continue;
-      b.x += dx;
-      b.y += dy;
-      _translateInk(b, dx, dy);
+    final carried = _carriedNow();
+    for (final b in blocks.where((b) => carried.contains(b.id))) {
+      if (!b.locked) moveBy(b, dx, dy);
     }
     markDirty(); // which notifies
   }
@@ -15877,7 +16725,13 @@ class AppState extends ChangeNotifier
     _commitDrag();
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
       if (b.locked) continue; // never moved, so nothing to settle
-      if (b.type != BlockType.ink) {
+      if (b.type == BlockType.connector) continue;
+      if (b.type == BlockType.shape) {
+        // By its middle, so shapes of different widths line up in a column,
+        // and never tucked to the margin, which would pull one out of it.
+        _snapShape(b);
+        b.placement = effectiveSnap ? 'snapped' : 'free';
+      } else if (b.type != BlockType.ink) {
         if ((b.x - pageLeftMargin).abs() < 26) {
           b.x = pageLeftMargin;
         } else if (effectiveSnap) {
@@ -16075,6 +16929,7 @@ class AppState extends ChangeNotifier
       }
       final key = switch (b.type) {
         BlockType.code => 'source',
+        BlockType.shape || BlockType.connector => 'text',
         _ => null,
       };
       if (key == null) continue;
@@ -16296,8 +17151,7 @@ class AppState extends ChangeNotifier
       ..add(id);
     selectedBlockId = id;
     editingBlockId = null;
-    final h = b.h ?? renderSizes[id]?.height ?? 60;
-    final at = Offset(b.x + b.w / 2, b.y + h / 2);
+    final at = blockRect(b).center;
     smooth ? canvas.glideTo(at) : canvas.centerOn(at);
     notifyListeners();
   }
@@ -16320,6 +17174,7 @@ class AppState extends ChangeNotifier
             ].join('\n');
           }(),
         BlockType.code => b.content['source'] as String? ?? '',
+        BlockType.shape || BlockType.connector => '${b.content['text'] ?? ''}',
         BlockType.math =>
           '${b.content['latex'] ?? ''} ${b.content['linearSource'] ?? ''}',
         _ => '',
@@ -16331,6 +17186,7 @@ class AppState extends ChangeNotifier
   /// is one spare rebuild of everything on the page per edit — and per POINTER
   /// SAMPLE on the one path that calls this in a loop, [moveSelectedBy].
   void markDirty() {
+    followTables();
     _dirty = true;
     _saveRevision++;
     // Cheap counter, not a rebuild: it lets the open page's flashcards be
@@ -16676,6 +17532,19 @@ class AppState extends ChangeNotifier
     _exitHold = hold;
   }
 
+  /// Closing now would cut a copy short, so [requestExit] would ask.
+  bool get exitWouldAsk => _exitHold != null;
+
+  /// Write what is on screen now. False when an edit could not be saved.
+  Future<bool> saveNow() async {
+    try {
+      await flushSave();
+    } catch (_) {
+      // Reported in the status bar, like any save that fails.
+    }
+    return !_hasUnsavedWork;
+  }
+
   /// The clock [requestExit] uses; a test sets it.
   @visibleForTesting
   DateTime Function() clockForTest = DateTime.now;
@@ -16823,6 +17692,8 @@ class AppState extends ChangeNotifier
     _disposed = true;
     presenceTick.dispose();
     _joinAskTimer?.cancel();
+    _archiveTimer?.cancel();
+    _archiveSoon?.cancel();
     _folderPushTimer?.cancel();
     _folderTicker?.cancel();
     for (final b in _serverBridges.values) {

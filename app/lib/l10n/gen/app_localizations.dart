@@ -1211,12 +1211,6 @@ abstract class L {
   /// **'Recent pages and favourites'**
   String get navRecentTip;
 
-  /// Heading over search results found in the words ON pages, as opposed to in page titles.
-  ///
-  /// In en, this message translates to:
-  /// **'Inside pages'**
-  String get navInPageContent;
-
   /// Confirmation after copying a link to a page.
   ///
   /// In en, this message translates to:
@@ -3148,6 +3142,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Select plain words, or click inside a link to edit it.'**
   String get linkNested;
+
+  /// Title of the question asked when a link to a file or folder on this device is clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “{name}”?'**
+  String fileLinkTitle(String name);
+
+  /// Under the question: the folder the linked file is in.
+  ///
+  /// In en, this message translates to:
+  /// **'From {folder} on this device'**
+  String fileLinkFrom(String folder);
+
+  /// Notice when a link to a file is clicked and the file is not there.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” isn’t on this device.'**
+  String fileLinkMissing(String name);
+
+  /// Said when a link to a program or script is chosen or clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Links can’t open programs or scripts.'**
+  String get fileLinkRuns;
+
+  /// Said in the link dialog when the file chosen is on a network share, which links cannot open.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose something on this device, not on a network.'**
+  String get fileLinkNetwork;
+
+  /// Settings switch, Windows: closing the window leaves Openote running.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running when I close the window'**
+  String get settingsKeepRunning;
+
+  /// Under the switch to keep running: what it is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and reminders carry on.'**
+  String get settingsKeepRunningHint;
+
+  /// Title of the note shown once, the first time the window is closed with Keep running on.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote is still syncing'**
+  String get backgroundTitle;
+
+  /// Body of the note shown once, the first time the window is closed with Keep running on.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays open quietly so your notes and reminders keep working.'**
+  String get backgroundBody;
+
+  /// Button on that note: closes Openote and turns Keep running off.
+  ///
+  /// In en, this message translates to:
+  /// **'Close completely'**
+  String get backgroundCloseCompletely;
+
+  /// Item in the menu of Openote’s icon beside the clock: closes Openote completely.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get backgroundQuit;
 
   /// Alerts before calendar events: the menu item and the window’s title.
   ///
@@ -6040,12 +6100,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Notebooks'**
   String get navNotebooksHeader;
-
-  /// Item in a notebook's menu in the navigator: opens that notebook in the notebook manager.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync and storage'**
-  String get navNotebookDetails;
 
   /// Read out for the arrow that folds a notebook's sections away in the navigator.
   ///
@@ -10595,11 +10649,17 @@ abstract class L {
   /// **'Server settings'**
   String get serverSettingsTip;
 
-  /// Quiet button in Join with a code, shown once a server is known: reveals the server address box.
+  /// Last tile in Join with a code, after the servers this device is on: tapping it shows the address box.
   ///
   /// In en, this message translates to:
-  /// **'Use a different server'**
+  /// **'Another server'**
   String get serverOtherServer;
+
+  /// Read out by screen readers for the server tiles in Join with a code; not shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Which server is the code for?'**
+  String get serverCodeFrom;
 
   /// People: heading over changes of admin waiting for another admin to agree.
   ///
@@ -10643,35 +10703,17 @@ abstract class L {
   /// **'Join with a code'**
   String get serverJoinTitle;
 
-  /// One line of prose at the top of the join dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'Type what your teacher or organisation gave you.'**
-  String get serverJoinBody;
-
   /// Field label: the server address.
   ///
   /// In en, this message translates to:
   /// **'Server address'**
   String get serverAddress;
 
-  /// Helper text under the server address field.
-  ///
-  /// In en, this message translates to:
-  /// **'Only the first time. After that Openote remembers it'**
-  String get serverAddressHelp;
-
   /// Field label: the join code.
   ///
   /// In en, this message translates to:
   /// **'Join code'**
   String get serverCode;
-
-  /// Helper text under the join code field.
-  ///
-  /// In en, this message translates to:
-  /// **'6 digits. Older codes have 8 letters and numbers'**
-  String get serverCodeHelp;
 
   /// Under the join code field when it holds a letter or number that no code uses.
   ///
@@ -10682,7 +10724,7 @@ abstract class L {
   /// Under the join code field when more than 8 letters and numbers are typed.
   ///
   /// In en, this message translates to:
-  /// **'A code has 6 digits. This one has more.'**
+  /// **'A code has 7 digits. This one has more.'**
   String get serverCodeTooLong;
 
   /// Title of the second step: join the class or organisation named.
@@ -10802,7 +10844,7 @@ abstract class L {
   /// Error under the code field.
   ///
   /// In en, this message translates to:
-  /// **'A join code is 6 digits. Check it and try again.'**
+  /// **'A join code is 7 digits. Check it and try again.'**
   String get serverErrCode;
 
   /// Error: the server could not be reached.
@@ -10949,6 +10991,12 @@ abstract class L {
   /// **'The storage limit on the server is reached. Changes are kept here.'**
   String get serverWhyFull;
 
+  /// Sync dot tooltip: one file is too big for the server (or for the room left there), so it is only on this device; everything else syncs. {page} is the page it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'A file on “{page}” is too big for the space on the server. It stays on this device, and everything else syncs.'**
+  String serverFileHeld(String page);
+
   /// Reason: access to the notebook was taken away.
   ///
   /// In en, this message translates to:
@@ -11020,12 +11068,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The notebook wasn’t moved, and nothing changed on this device.'**
   String get serverMoveFailed;
-
-  /// Why a move failed: this device's own history of the notebook has a gap.
-  ///
-  /// In en, this message translates to:
-  /// **'This device’s history of the notebook has a gap, so it can’t be moved.'**
-  String get serverErrNotWhole;
 
   /// Button in Notebook details: share this notebook with other people.
   ///
@@ -11522,7 +11564,7 @@ abstract class L {
   /// Small print about what happens to the token.
   ///
   /// In en, this message translates to:
-  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. It isn’t kept on this device.'**
+  /// **'Openote uses the token to set the server up and gives it to the server for its own updates. Openote keeps it in this device’s password storage, so you needn’t paste it again.'**
   String get cfKeyNote;
 
   /// Small print about cost before setting up on Cloudflare.
@@ -11596,12 +11638,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That token can’t reach a Cloudflare account.'**
   String get cfErrNoAccount;
-
-  /// Error: the account already has a Worker with the name Openote uses.
-  ///
-  /// In en, this message translates to:
-  /// **'This account already has something called “openote” that isn’t an Openote server. Openote won’t change it.'**
-  String get cfErrTaken;
 
   /// Error: the new server did not answer in time.
   ///
@@ -11902,6 +11938,498 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Make a new key'**
   String get serverBackupKeyNew;
+
+  /// Server window: heading of the archive part.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get serverArchiveHeading;
+
+  /// Server window: what an archive is, and that it only helps if made before the server is lost.
+  ///
+  /// In en, this message translates to:
+  /// **'One locked file with everything on this server, for setting up a new one. Save one now and then, before you need it.'**
+  String get serverArchiveBody;
+
+  /// Server window: button that saves an archive to a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save an archive'**
+  String get serverArchiveSave;
+
+  /// Server window: shown while the archive is being saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the archive. Keep this window open.'**
+  String get serverArchiveSaving;
+
+  /// Server window: the archive was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive saved'**
+  String get serverArchiveSaved;
+
+  /// Archive key window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your archive key'**
+  String get serverArchiveKeyTitle;
+
+  /// Archive key window: what the key is for, shown with the key once.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive is locked with this key. Anyone with the file and this key can read everything in it, and without the key nobody can. Openote can’t show it again.'**
+  String get serverArchiveKeyBody;
+
+  /// Archive key window: where to keep the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it apart from the archive file. Without it the archive can’t be opened.'**
+  String get serverArchiveKeyWarn;
+
+  /// Server setup: title of the line that offers restoring from an archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Have an archive from another server?'**
+  String get serverRestoreRow;
+
+  /// Server setup: what restoring from an archive does.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring everyone and everything onto this server instead of starting empty.'**
+  String get serverRestoreRowBody;
+
+  /// Server setup: button that opens the restore from an archive window.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get serverRestoreButton;
+
+  /// Restore window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from an archive'**
+  String get serverRestoreTitle;
+
+  /// Restore window: what will happen.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is new and empty, so nothing here is replaced. Choose the archive file and type the key that was shown when it was saved.'**
+  String get serverRestoreBody;
+
+  /// Restore window: button that chooses the archive file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose archive'**
+  String get serverRestoreChoose;
+
+  /// Restore window: label of the archive key field.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive key'**
+  String get serverRestoreKey;
+
+  /// Restore window: shown while restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring. Keep this window open.'**
+  String get serverRestoreWorking;
+
+  /// Restore window: finished, and what people do next.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is back. People sign in again on the devices they already use. If this server has a new address, an admin signs in first with their recovery code, then everyone joins again with a new code.'**
+  String serverRestoreDone(String name);
+
+  /// Archive: the key does not open the archive.
+  ///
+  /// In en, this message translates to:
+  /// **'That key does not open this archive.'**
+  String get serverArchiveErrKey;
+
+  /// Archive: the file is damaged, in the wrong order, or from a newer Openote.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive is damaged, or from a newer Openote. Update this server and try again.'**
+  String get serverArchiveErrDamaged;
+
+  /// Archive: the file ends before the last page.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive ends too soon. Choose the whole file.'**
+  String get serverArchiveErrShort;
+
+  /// Restore a backup window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get serverBackupRestoreTitle;
+
+  /// Restore a backup window: what will be replaced, said before anything happens.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces everything on this server with the backup you choose: people, notebooks and files. Anything changed since then is gone from the server, and devices send their own copies again. What is here now is kept aside on the server’s disk, not deleted.'**
+  String get serverBackupRestoreBody;
+
+  /// Restore a backup window: label of the backup key field, shown for a locked backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup key'**
+  String get serverBackupRestoreKey;
+
+  /// Restore a backup window: asks for the server name to be typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {name} to confirm'**
+  String serverBackupRestoreType(String name);
+
+  /// Restore a backup window: the server is restarting to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring. The server restarts in a moment, then sign in again if asked.'**
+  String get serverBackupRestoreStarted;
+
+  /// Restore a backup window: the backup is ready; the server must be restarted by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup is ready. Restart the server to finish restoring.'**
+  String get serverBackupRestoreManual;
+
+  /// Restore a backup window: that backup cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'That backup can’t be used. Choose another.'**
+  String get serverBackupRestoreErrName;
+
+  /// Restore a backup window: the backup key does not open the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'That backup key does not open this backup.'**
+  String get serverBackupRestoreErrKey;
+
+  /// Restore a backup window: a backup row that is locked with a key.
+  ///
+  /// In en, this message translates to:
+  /// **'locked'**
+  String get serverBackupLocked;
+
+  /// Server window: the backup was opened and checked after it was made; the key is not tested here.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened and checked after it was made. Your backup key isn’t tested here.'**
+  String get serverBackupChecked;
+
+  /// Server window: opening the backup after it was made found a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened after it was made, and found a problem. Back up again now.'**
+  String get serverBackupCheckFailed;
+
+  /// Servers: button that changes the address of a server that has moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Change address'**
+  String get serversChangeAddress;
+
+  /// Change address window: what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this when the server has moved. Openote checks that the new address holds this same organisation before it sends anything there. Anything not yet sent stays on this device and is sent once it’s connected.'**
+  String get serverAddressBody;
+
+  /// Change address window: label of the new address field.
+  ///
+  /// In en, this message translates to:
+  /// **'New address'**
+  String get serverAddressField;
+
+  /// Change address window: button that changes the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get serverAddressRun;
+
+  /// Change address window: connected at the new address.
+  ///
+  /// In en, this message translates to:
+  /// **'Now using the new address'**
+  String get serverAddressDone;
+
+  /// Error: this device never learned the server key, so cannot check a new address.
+  ///
+  /// In en, this message translates to:
+  /// **'This device hasn’t yet learned this server’s key, so it can’t tell that the new address is the same server. Join again with a new code instead.'**
+  String get serverErrNoServerKey;
+
+  /// Error: the server at the new address does not know this device.
+  ///
+  /// In en, this message translates to:
+  /// **'The server at that address doesn’t know this device. Join again with a new code.'**
+  String get serverErrUnknownDevice;
+
+  /// Server window, Cloudflare servers: heading of the part that goes back to an earlier time.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back in time'**
+  String get serverRollbackHeading;
+
+  /// Server window: what going back does, and who can bring back what it replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare keeps this server’s history for {days} days. You can put everything back as it was at an earlier time.'**
+  String serverRollbackBody(int days);
+
+  /// Server window: the last time the server was put back, and who asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last put back to {when}, asked by {who}.'**
+  String serverRollbackLast(String when, String who);
+
+  /// Server window: the state from before the last go-back is kept, and who can use it.
+  ///
+  /// In en, this message translates to:
+  /// **'How it was before is kept until {until}. Only the setup code from the hosting account and the recovery code can bring it back, not anyone signed in here.'**
+  String serverRollbackKept(String until);
+
+  /// Server window: the button that opens the go-back window.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get serverRollbackButton;
+
+  /// Go back window: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to an earlier time'**
+  String get serverRollbackTitle;
+
+  /// Go back window: what is replaced, said before anything happens.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on this server, people, devices, notebooks and settings, is put back as it was at the time you choose. Anything written since is taken off the server, and devices send their own copies again. How it is now is kept aside for 30 days, out of reach of everyone signed in.'**
+  String get serverRollbackWarn;
+
+  /// Go back window: button that picks the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get serverRollbackDay;
+
+  /// Go back window: the time chosen, shown as a line.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {when}'**
+  String serverRollbackAt(String when);
+
+  /// Go back window: button that picks the time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get serverRollbackTime;
+
+  /// Go back window: it has started.
+  ///
+  /// In en, this message translates to:
+  /// **'Going back. The server picks itself up again in a moment; sign in again if asked.'**
+  String get serverRollbackStarted;
+
+  /// Go back window: that time cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'That time can’t be used. Choose another.'**
+  String get serverRollbackErr;
+
+  /// Server window, Archive: explains keeping copies in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Or keep a copy in a folder on this device, about once a day while Openote is open.'**
+  String get serverArchiveAutoBody;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'If Google Drive, OneDrive or SharePoint syncs the folder, the copies are kept off this device too'**
+  String get serverArchiveAutoTip;
+
+  /// Server window, Archive: copies are being saved to a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving a copy about once a day to {folder}.'**
+  String serverArchiveAutoOn(String folder);
+
+  /// Server window, Archive: when the last copy in the folder was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Last copy {when}.'**
+  String serverArchiveAutoLast(String when);
+
+  /// Server window, Archive: no copy has been saved to the folder yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No copy saved yet.'**
+  String get serverArchiveAutoNone;
+
+  /// Server window, Archive: the last try to save a copy to the folder did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'The last try did not work. Check that the folder is still there and the server can be reached.'**
+  String get serverArchiveAutoProblem;
+
+  /// Server window, Archive: button that turns on copies in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep copies in a folder'**
+  String get serverArchiveAutoStart;
+
+  /// Server window, Archive: button that turns off copies in a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get serverArchiveAutoStop;
+
+  /// Key window for the copies in a folder: what the key is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Every copy saved in the folder is locked with this key. Keep it somewhere safe that is not this device: a copy cannot be opened without it. This device keeps it too, only so each new copy can be made.'**
+  String get serverArchiveAutoKeyBody;
+
+  /// Server window, Archive: the server can copy itself to another place each day.
+  ///
+  /// In en, this message translates to:
+  /// **'Or have the server send a copy to another place each day.'**
+  String get serverOffsiteBody;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Every copy is locked. To restore one, choose all its numbered pages when setting up a new server.'**
+  String get serverOffsiteHow;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Amazon S3, Cloudflare R2, Backblaze B2'**
+  String get serverOffsiteS3Hint;
+
+  /// Server updates window, copies kept elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Nextcloud and others'**
+  String get serverOffsiteDavHint;
+
+  /// Server window, Archive: button that opens the copy-to-another-place window.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to another place'**
+  String get serverOffsiteButton;
+
+  /// Copy to another place window: the S3-compatible choice.
+  ///
+  /// In en, this message translates to:
+  /// **'S3-compatible'**
+  String get serverOffsiteKindS3;
+
+  /// Copy to another place window: the WebDAV choice.
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV'**
+  String get serverOffsiteKindDav;
+
+  /// Copy to another place window: address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get serverOffsiteAddress;
+
+  /// Copy to another place window: S3 bucket field.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket'**
+  String get serverOffsiteBucket;
+
+  /// Copy to another place window: S3 region field, optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Region (optional)'**
+  String get serverOffsiteRegion;
+
+  /// Copy to another place window: folder field, optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder (optional)'**
+  String get serverOffsiteFolder;
+
+  /// Copy to another place window: access key or user name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key or user name'**
+  String get serverOffsiteUser;
+
+  /// Copy to another place window: secret key or password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret key or password'**
+  String get serverOffsiteSecret;
+
+  /// Copy to another place window: saves the place after trying it.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and test'**
+  String get serverOffsiteSave;
+
+  /// Server window, Archive: where copies are going.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying to {where}.'**
+  String serverOffsiteWhere(String where);
+
+  /// Server window, Archive: the last copy to another place did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy on {when} did not work. It tries again later.'**
+  String serverOffsiteFailed(String when);
+
+  /// Server window, Archive: a copy to another place is being made now.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying now.'**
+  String get serverOffsiteRunning;
+
+  /// Server window, Archive: nothing has been copied to the other place yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing copied yet.'**
+  String get serverOffsiteNone;
+
+  /// Server window, Archive: starts a copy to the other place now.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy now'**
+  String get serverOffsiteNow;
+
+  /// Key window for the copy to another place: what the key is for.
+  ///
+  /// In en, this message translates to:
+  /// **'Every copy the server saves is locked with this key. Keep it somewhere safe that is not this server: without it, no copy can be opened. The server keeps it too, only to lock each copy.'**
+  String get serverOffsiteKeyBody;
+
+  /// Copy to another place window: the address cannot be used.
+  ///
+  /// In en, this message translates to:
+  /// **'That address can’t be used. It must start with https and not be on a private network.'**
+  String get serverOffsiteErrUrl;
+
+  /// Copy to another place window: the place could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Check the address and the sign-in.'**
+  String get serverOffsiteErrReach;
+
+  /// Copy to another place window: a field is not right.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the details and try again.'**
+  String get serverOffsiteErrField;
 
   /// Server updates: the server is installing a version now.
   ///
@@ -12598,6 +13126,1681 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{gb} GB'**
   String serverSpaceEach(int gb);
+
+  /// Shown when a newly added admin presses a big action: it became a request.
+  ///
+  /// In en, this message translates to:
+  /// **'This waits for an established admin to agree. They have been asked.'**
+  String get serverErrNeedsApproval;
+
+  /// Heading of the list of big actions a new admin asked for.
+  ///
+  /// In en, this message translates to:
+  /// **'Big changes waiting'**
+  String get serverApprovalsHeading;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete a notebook'**
+  String get serverApprovalNotebookDelete;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive a class'**
+  String get serverApprovalSpaceArchive;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get serverApprovalBackupRestore;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the backup key'**
+  String get serverApprovalBackupKey;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy of the whole server'**
+  String get serverApprovalServerExport;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the server'**
+  String get serverApprovalServerUpdate;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Change automatic updates'**
+  String get serverApprovalUpdatesSettings;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Change who can sign in with Google or Microsoft'**
+  String get serverApprovalSigninConfig;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off Google or Microsoft sign-in'**
+  String get serverApprovalSigninOff;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower a limit'**
+  String get serverApprovalLimits;
+
+  /// A big action the app has no name for.
+  ///
+  /// In en, this message translates to:
+  /// **'A big change'**
+  String get serverApprovalOther;
+
+  /// Button: agrees, and ends the asking for that admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and trust'**
+  String get serverApprovalAgreeTrust;
+
+  /// Tooltip of Agree and trust.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree, and stop asking about {name} from now on'**
+  String serverApprovalAgreeTrustTip(String name);
+
+  /// Line under a new admin in People.
+  ///
+  /// In en, this message translates to:
+  /// **'New admin until {date}. Big changes wait for another admin.'**
+  String serverNewAdminUntil(String date);
+
+  /// Button in People: a new admin no longer needs to ask.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust'**
+  String get serverTrust;
+
+  /// Tooltip of Trust.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops the asking for this admin'**
+  String get serverTrustTip;
+
+  /// Button in the server window: opens the admin log.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get serverActivityButton;
+
+  /// Tooltip of Activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Who did what on this server'**
+  String get serverActivityTip;
+
+  /// Title of the admin log window.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get serverActivityTitle;
+
+  /// Shown when the audit log checks out.
+  ///
+  /// In en, this message translates to:
+  /// **'The log is complete. Checked up to entry {n}.'**
+  String serverActivityIntact(String n);
+
+  /// Shown when the audit log was cut or rolled back.
+  ///
+  /// In en, this message translates to:
+  /// **'The log is shorter or different from when this device last saw it. Tell the other admins.'**
+  String get serverActivityCut;
+
+  /// Shown when an audit log entry does not match its hash.
+  ///
+  /// In en, this message translates to:
+  /// **'An entry in the log was changed. Tell the other admins.'**
+  String get serverActivityChanged;
+
+  /// Shown when the audit log head signature is wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The log is not signed by this server’s own key. Tell the other admins.'**
+  String get serverActivitySignature;
+
+  /// Button: saves the whole audit log to a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy of the log'**
+  String get serverActivitySave;
+
+  /// Toast after saving the log.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get serverActivitySaved;
+
+  /// Empty activity list.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get serverActivityEmpty;
+
+  /// Shown while the audit log is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the log'**
+  String get serverActivityChecking;
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} created the notebook {name}'**
+  String serverActNotebookCreate(String who, String name);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} deleted the notebook {name}'**
+  String serverActNotebookDelete(String who, String name);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed someone’s role'**
+  String serverActRole(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} suspended someone'**
+  String serverActSuspend(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} let someone back in'**
+  String serverActResume(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} let someone in'**
+  String serverActJoin(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} made a code'**
+  String serverActCode(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} signed a device out'**
+  String serverActDevice(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} updated the server'**
+  String serverActUpdate(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} backed up the server'**
+  String serverActBackup(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} restored a backup'**
+  String serverActRestore(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed the backup key'**
+  String serverActBackupKey(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} saved a copy of the whole server'**
+  String serverActExport(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed Google or Microsoft sign-in'**
+  String serverActSignin(String who);
+
+  /// An activity line: a new admin asked for a big action.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} asked: {what}'**
+  String serverActRequest(String who, String what);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} agreed to a request'**
+  String serverActAgreed(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} declined a request'**
+  String serverActDeclined(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} trusted an admin'**
+  String serverActTrust(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed a setting'**
+  String serverActSettings(String who);
+
+  /// An activity line.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} signed everyone out'**
+  String serverActSignedOutAll(String who);
+
+  /// An activity line for anything without its own words.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed something on this server'**
+  String serverActOther(String who);
+
+  /// Who, when nobody did it (the server itself).
+  ///
+  /// In en, this message translates to:
+  /// **'The server'**
+  String get serverActServer;
+
+  /// Error: the account already has a Worker with the name Openote uses, and it isn't an Openote server.
+  ///
+  /// In en, this message translates to:
+  /// **'This account already has something called “{name}” that isn’t an Openote server. Openote won’t change it.'**
+  String cfErrTaken(String name);
+
+  /// Error under the address name field: characters a Cloudflare name can't have.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, numbers and hyphens only. It can’t start or end with a hyphen.'**
+  String get cfErrNameBad;
+
+  /// Error under the address name field: the name is already used in the account.
+  ///
+  /// In en, this message translates to:
+  /// **'This account already has something called “{name}”.'**
+  String cfErrNameTaken(String name);
+
+  /// Title: the Cloudflare account already has Openote servers; choose to update one or make a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers on this account'**
+  String get cfServerTitle;
+
+  /// Body of the choice between making a new server and updating one on a Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'This Cloudflare account already has an Openote server. Make another, or update one of them.'**
+  String get cfServerBody;
+
+  /// Choice: make another server on the Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new server'**
+  String get cfMakeNewServer;
+
+  /// One line under Make a new server.
+  ///
+  /// In en, this message translates to:
+  /// **'Its own address, notebooks and people. The others aren’t changed.'**
+  String get cfMakeNewHint;
+
+  /// Choice: update the Openote server with this name on the Cloudflare account.
+  ///
+  /// In en, this message translates to:
+  /// **'Update “{name}”'**
+  String cfUpdateServer(String name);
+
+  /// Field: the first part of the new server's web address (its Cloudflare Worker's name).
+  ///
+  /// In en, this message translates to:
+  /// **'Address name'**
+  String get cfAddressName;
+
+  /// Under the address name field: the full web address that results.
+  ///
+  /// In en, this message translates to:
+  /// **'Its address will be {address}'**
+  String cfAddressIs(String address);
+
+  /// Note when making a second server: the API token reaches every server on the account.
+  ///
+  /// In en, this message translates to:
+  /// **'This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.'**
+  String get cfSameTokenNote;
+
+  /// Quiet button: go back and paste another API token for the new server.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different token'**
+  String get cfDifferentToken;
+
+  /// Move to my server: shown above the list when this person has more than one Just me server.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which server to put it on.'**
+  String get serverMoveChoose;
+
+  /// Quiet button under the API token field when one is saved on this device: forgets it.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget the saved token'**
+  String get cfForgetToken;
+
+  /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon and colour'**
+  String get navIconAndColour;
+
+  /// Menu item on a page or notebook in the sidebar: puts a thin line above it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add divider'**
+  String get navAddDivider;
+
+  /// The thin line between pages or notebooks in the sidebar, while it is dragged and for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Divider'**
+  String get navDivider;
+
+  /// Menu item on a sidebar divider without a label: type a word to show on the line.
+  ///
+  /// In en, this message translates to:
+  /// **'Add label'**
+  String get navAddLabel;
+
+  /// Settings switch: show icons beside the names in the sidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sidebar icons'**
+  String get settingsSidebarIcons;
+
+  /// Read aloud for the button that goes back to the icon the item had before one was picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual icon'**
+  String get iconOwn;
+
+  /// Read aloud for the plus button, and the hint in the field: use an emoji as the icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get iconEmoji;
+
+  /// Read aloud for the button that takes a page's colour off.
+  ///
+  /// In en, this message translates to:
+  /// **'No colour'**
+  String get iconNoColour;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get iconBook;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get iconSchool;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Science'**
+  String get iconScience;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Biology'**
+  String get iconBiology;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maths'**
+  String get iconMaths;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sum'**
+  String get iconFunction;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get iconCode;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe'**
+  String get iconGlobe;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Law'**
+  String get iconLaw;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Art'**
+  String get iconArt;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get iconMusic;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Film'**
+  String get iconFilm;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sport'**
+  String get iconSport;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get iconFood;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get iconTravel;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get iconWork;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get iconHome;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get iconMoney;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart'**
+  String get iconHeart;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Nature'**
+  String get iconNature;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get iconIdea;
+
+  /// Read aloud for an icon in the icon panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get iconStar;
+
+  /// Caption under the Docker choice in Set up a server. Docker is a program's name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'On a device you own. Free'**
+  String get serverWhereDockerHint;
+
+  /// Title of the step that waits for Docker. Docker is a program's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker'**
+  String get dkTitle;
+
+  /// Docker is not on this device: what to do. The screen watches for Docker and moves on by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker runs the server. Install it and open it. This screen carries on by itself.'**
+  String get dkMissing;
+
+  /// Shown while Openote looks for Docker on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for Docker.'**
+  String get dkLooking;
+
+  /// Docker is installed but not running; Openote opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote is opening Docker. The first start can take a minute.'**
+  String get dkStarting;
+
+  /// A line of the Docker step while it is still looking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for Docker'**
+  String get dkLookingLine;
+
+  /// A line of the Docker step once Docker is found.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker found'**
+  String get dkFoundLine;
+
+  /// A line of the Docker step: waiting for it to run.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker running'**
+  String get dkRunningLine;
+
+  /// Button: open Docker's download page.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Docker'**
+  String get dkGet;
+
+  /// Step heading: choose the server's web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an address'**
+  String get dkPickAddress;
+
+  /// Field label: the first part of the server's web address, such as notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get dkAddressName;
+
+  /// Field label: which of the person's web addresses in Cloudflare the server goes under.
+  ///
+  /// In en, this message translates to:
+  /// **'Web address'**
+  String get dkAddressZone;
+
+  /// The Cloudflare account has no web address (zone) to put the server under.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has no web address yet. Add one to Cloudflare, then paste the token again.'**
+  String get dkNoZones;
+
+  /// Small print under the Cloudflare key for a Docker server.
+  ///
+  /// In en, this message translates to:
+  /// **'Used once. Not kept on this device.'**
+  String get dkKeyNote;
+
+  /// A step of setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker running'**
+  String get dkStepDocker;
+
+  /// A step of setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Server downloaded'**
+  String get dkStepDownload;
+
+  /// A step of setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Server started'**
+  String get dkStepServer;
+
+  /// A step of setting up on Docker: the web address is made in Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Address made'**
+  String get dkStepTunnel;
+
+  /// A step of setting up on Docker: the server answers from outside this network.
+  ///
+  /// In en, this message translates to:
+  /// **'Tested from outside'**
+  String get dkStepReady;
+
+  /// Error while setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker couldn’t download the server. Check this device is online.'**
+  String get dkErrPull;
+
+  /// Error: a container or web address of this name is not Openote's own, so it is left alone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already used by something else. Nothing was changed.'**
+  String dkErrTaken(String name);
+
+  /// Error: the new server did not answer from outside in time.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn’t answer from outside. Try again in a minute.'**
+  String get dkErrNotReady;
+
+  /// Error while setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote couldn’t save the server on this device.'**
+  String get dkErrFiles;
+
+  /// Error: Docker is no longer running.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker stopped. Open it and try again.'**
+  String get dkErrOff;
+
+  /// Error while setting up on Docker.
+  ///
+  /// In en, this message translates to:
+  /// **'Docker couldn’t start the server.'**
+  String get dkErrRun;
+
+  /// Button: go back and choose another web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Change address'**
+  String get dkChangeAddress;
+
+  /// Warning on the ready screen of a server running on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Others can only reach it while this device is on.'**
+  String get dkDeviceOn;
+
+  /// Error: the Cloudflare token for a Docker server lacks the permissions to make a tunnel or web address.
+  ///
+  /// In en, this message translates to:
+  /// **'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.'**
+  String get dkErrNoRights;
+
+  /// Name of a kind of diagram: shapes joined by arrows, step by step.
+  ///
+  /// In en, this message translates to:
+  /// **'Flowchart'**
+  String get insertFlowchart;
+
+  /// Tooltip on the bar above a flowchart shape: choose which shape it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get flowShape;
+
+  /// Name of a flowchart shape: the rounded one a chart starts or ends at.
+  ///
+  /// In en, this message translates to:
+  /// **'Start or end'**
+  String get flowStart;
+
+  /// Name of a flowchart shape: the rectangle, one step.
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get flowStep;
+
+  /// Name of a flowchart shape: the diamond, a question with more than one way on.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision'**
+  String get flowDecision;
+
+  /// Name of a flowchart shape: the parallelogram, something put in or given out.
+  ///
+  /// In en, this message translates to:
+  /// **'Input or output'**
+  String get flowInput;
+
+  /// Name of a flowchart shape: a sheet with a wavy bottom, a document.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get flowDocument;
+
+  /// The flowchart shape for a database or file store.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored data'**
+  String get flowData;
+
+  /// The flowchart shape that stands for a whole other flowchart.
+  ///
+  /// In en, this message translates to:
+  /// **'Another flowchart'**
+  String get flowSub;
+
+  /// A flowchart connector shape: carries on somewhere else on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump'**
+  String get flowJump;
+
+  /// Tooltip: how an arrow's line runs (corners, straight, curve).
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get flowRoute;
+
+  /// An arrow made of straight pieces that turn at right angles.
+  ///
+  /// In en, this message translates to:
+  /// **'Corners'**
+  String get flowRouteElbow;
+
+  /// A choice of an arrow's path: one straight line.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight'**
+  String get flowRouteStraight;
+
+  /// A choice of an arrow's path: a smooth curve.
+  ///
+  /// In en, this message translates to:
+  /// **'Curve'**
+  String get flowRouteCurve;
+
+  /// Tooltip on the bar above an arrow: which of its ends have an arrowhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrowheads'**
+  String get flowHeads;
+
+  /// A choice of arrowheads: only where the arrow arrives.
+  ///
+  /// In en, this message translates to:
+  /// **'At the end'**
+  String get flowHeadsEnd;
+
+  /// A choice of arrowheads: one at each end.
+  ///
+  /// In en, this message translates to:
+  /// **'Both ends'**
+  String get flowHeadsBoth;
+
+  /// A choice of arrowheads: a plain line.
+  ///
+  /// In en, this message translates to:
+  /// **'No arrowheads'**
+  String get flowHeadsNone;
+
+  /// Tooltip on the bar above an arrow: solid or dashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get flowLine;
+
+  /// A choice of line for an arrow: unbroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid'**
+  String get flowLineSolid;
+
+  /// A choice of line for an arrow: dashes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed'**
+  String get flowLineDashed;
+
+  /// Among the colours for a shape or arrow: the plain one.
+  ///
+  /// In en, this message translates to:
+  /// **'No colour'**
+  String get flowColourNone;
+
+  /// Tooltip on the + beside a flowchart shape. {keys} is the shortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Next shape ({keys})'**
+  String flowAdd(String keys);
+
+  /// Read out for a flowchart shape: which shape, then its words. Step: Boil water.
+  ///
+  /// In en, this message translates to:
+  /// **'{shape}: {text}'**
+  String a11yFlowShape(String shape, String text);
+
+  /// Read out for an arrow in a flowchart: what it joins, each as read out itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow from {from} to {to}'**
+  String a11yFlowArrow(String from, String to);
+
+  /// Read out for an arrow end that is on no shape: Arrow from Step to nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing'**
+  String get a11yFlowNothing;
+
+  /// Keyboard shortcuts list: Alt with an arrow key adds a flowchart shape on that side of the chosen one.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the next shape that way'**
+  String get kmFlowNext;
+
+  /// Written on the first arrow out of a Decision in a flowchart.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get flowYes;
+
+  /// Written on the second arrow out of a Decision in a flowchart.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get flowNo;
+
+  /// People: button that lifts the wrong-code block on joining.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock joining'**
+  String get serverUnblockJoin;
+
+  /// Tooltip for the unblock joining button.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets people who typed a wrong code too many times try again'**
+  String get serverUnblockJoinTip;
+
+  /// Toast after joining is unblocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining unblocked'**
+  String get serverUnblockedJoin;
+
+  /// Button on the Servers list and title of its dialog: finishes a server that is running and waiting for its setup code.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a server'**
+  String get serverFinishTitle;
+
+  /// Name of the text file the recovery code is saved in, without .txt. A file name: no : / or quotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote recovery code'**
+  String get serverRecoveryFile;
+
+  /// Join box: the check digit shows a digit is wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s a typing mistake in this code. Check each digit.'**
+  String get serverCodeMistyped;
+
+  /// Joining: refused because too many wrong codes were tried.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes were tried. Joining with a code works again in {minutes, plural, one{1 minute} other{{minutes} minutes}}.'**
+  String serverErrGuesses(int minutes);
+
+  /// Card for admins: joining with a code was blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining was blocked on {server}'**
+  String serverBlockTitle(String server);
+
+  /// Card for admins: wrong recovery codes were tried.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone tried to take over {server}'**
+  String serverBlockRecoveryTitle(String server);
+
+  /// Where the wrong codes came from; network is an internet address.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from {network}.'**
+  String serverBlockNetwork(int tries, String network);
+
+  /// The wrong codes came from the network this admin is on; network is an internet address.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from your own network, {network}.'**
+  String serverBlockHere(int tries, String network);
+
+  /// The whole server reached its limit.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from several networks.'**
+  String serverBlockAll(int tries);
+
+  /// Wrong recovery codes.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong recovery codes came from {network}.'**
+  String serverBlockRecovery(int tries, String network);
+
+  /// The block still holds; when it began and when it ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked {when}. Ends {time}'**
+  String serverBlockUntil(String when, String time);
+
+  /// The block has ended; when is a date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked {when}. Over now.'**
+  String serverBlockOver(String when);
+
+  /// Classes and notebooks whose code lets people in without approval.
+  ///
+  /// In en, this message translates to:
+  /// **'These let people in without asking, so check who joined: {names}'**
+  String serverBlockOpen(String names);
+
+  /// No code lets anyone in without approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can join without being let in.'**
+  String get serverBlockSafe;
+
+  /// Activity: the server blocked joining.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining was blocked after too many wrong codes'**
+  String get serverActBlocked;
+
+  /// Activity: the server blocked recovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery was blocked after too many wrong codes'**
+  String get serverActBlockedRecovery;
+
+  /// Activity.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} unblocked joining'**
+  String serverActUnblocked(String who);
+
+  /// Joining: this device is blocked because too many wrong codes were tried on it.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes were tried on this device. It can use a code again in {hours, plural, one{1 hour} other{{hours} hours}}.'**
+  String serverErrGuessesDevice(int hours);
+
+  /// Card for admins: one device was blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'A device was blocked on {server}'**
+  String serverBlockDeviceTitle(String server);
+
+  /// Card for admins: which signed-in device tried wrong codes.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from {device} at {network}, signed in as {person}.'**
+  String serverBlockDevice(
+      int tries, String device, String network, String person);
+
+  /// Card for admins: a device that is not signed in tried wrong codes.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries} wrong join codes came from one device at {network}. It is not signed in here.'**
+  String serverBlockDeviceUnknown(int tries, String network);
+
+  /// Button: lets one blocked device use codes again.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock device'**
+  String get serverUnblockDevice;
+
+  /// Tooltip of Unblock device.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets this device use a code again'**
+  String get serverUnblockDeviceTip;
+
+  /// Toast after Unblock device.
+  ///
+  /// In en, this message translates to:
+  /// **'Device unblocked'**
+  String get serverUnblockedDevice;
+
+  /// Activity: the server blocked one device.
+  ///
+  /// In en, this message translates to:
+  /// **'A device was blocked after too many wrong codes'**
+  String get serverActBlockedDevice;
+
+  /// Activity.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} unblocked a device'**
+  String serverActUnblockedDevice(String who);
+
+  /// Activity.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed the email alerts'**
+  String serverActMail(String who);
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the email alerts'**
+  String get serverApprovalMailConfig;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the email alerts'**
+  String get serverApprovalMailOff;
+
+  /// Activity window: button and title of the window that sets up emails to the admins.
+  ///
+  /// In en, this message translates to:
+  /// **'Email alerts'**
+  String get serverMailButton;
+
+  /// Tooltip of Email alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Get an email when someone attacks this server'**
+  String get serverMailTip;
+
+  /// Email alerts window: what is sent and how.
+  ///
+  /// In en, this message translates to:
+  /// **'The server emails you from your own mailbox when it blocks wrong codes, when the recovery code is used, and when someone becomes an admin.'**
+  String get serverMailBody;
+
+  /// Email alerts window: the address the emails are sent from.
+  ///
+  /// In en, this message translates to:
+  /// **'Send from'**
+  String get serverMailAddress;
+
+  /// Email alerts window: the mail server field, as smtp.example.com:465.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail server'**
+  String get serverMailServer;
+
+  /// Email alerts window: the user name at the mail server.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get serverMailUser;
+
+  /// Email alerts window: the mailbox password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get serverMailPassword;
+
+  /// Email alerts window: under the password field, for Gmail, iCloud, Yahoo and Fastmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an app password from your email account'**
+  String get serverMailPasswordHint;
+
+  /// Email alerts window: under the password field when one is kept already.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to keep it'**
+  String get serverMailPasswordKept;
+
+  /// Email alerts window: the addresses that get the emails.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to'**
+  String get serverMailTo;
+
+  /// Toast: the test email was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test email sent to {to}'**
+  String serverMailSent(String to);
+
+  /// Email alerts window: when the last email was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last email: {when}'**
+  String serverMailLast(String when);
+
+  /// Email alerts window: the last email could not be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'The email on {when} could not be sent. It is tried again.'**
+  String serverMailFailed(String when);
+
+  /// Email alerts window: button that turns them off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get serverMailOff;
+
+  /// Email alerts window: the mail server refused the sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'The mail server refused that password.'**
+  String get serverMailErrRefused;
+
+  /// Email alerts window: the mail server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'The mail server could not be reached.'**
+  String get serverMailErrReach;
+
+  /// Email alerts window: the mail server offers no encryption.
+  ///
+  /// In en, this message translates to:
+  /// **'That mail server has no secure connection, so the password was not sent.'**
+  String get serverMailErrInsecure;
+
+  /// Email alerts window: the mail server refused an address in Send to.
+  ///
+  /// In en, this message translates to:
+  /// **'The mail server refused an address in Send to.'**
+  String get serverMailErrTo;
+
+  /// Email alerts window: the port typed after the mail server is not one mail is sent on.
+  ///
+  /// In en, this message translates to:
+  /// **'Use port 465, 587 or 2525 for the mail server.'**
+  String get serverMailErrPort;
+
+  /// Email alerts window: this server is too old for email alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the server first. This version cannot send emails.'**
+  String get serverMailErrOld;
+
+  /// Insert button, and the title of the window it opens: diagrams and charts of every kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagram'**
+  String get insertDiagram;
+
+  /// Hint in the search box of the Diagram window.
+  ///
+  /// In en, this message translates to:
+  /// **'Search diagrams'**
+  String get diagramSearch;
+
+  /// Shown in the Diagram window when nothing matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching diagrams.'**
+  String get diagramNoMatch;
+
+  /// Heading in the Diagram window: diagrams made of shapes joined by arrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes and arrows'**
+  String get diagramGroupShapes;
+
+  /// Heading in the Diagram window: diagrams used in computing.
+  ///
+  /// In en, this message translates to:
+  /// **'Computing'**
+  String get diagramGroupComputing;
+
+  /// Heading in the Diagram window: diagrams used in science.
+  ///
+  /// In en, this message translates to:
+  /// **'Science'**
+  String get diagramGroupScience;
+
+  /// Name of a kind of diagram: a topic in the middle with ideas round it.
+  ///
+  /// In en, this message translates to:
+  /// **'Mind map'**
+  String get diagramMindMap;
+
+  /// Other words people may search for to find Mind map, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'brainstorm, ideas, spider diagram, topic'**
+  String get diagramMindMapWords;
+
+  /// Name of a kind of diagram: who reports to whom.
+  ///
+  /// In en, this message translates to:
+  /// **'Org chart'**
+  String get diagramOrgChart;
+
+  /// Other words people may search for to find Org chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'organisation, hierarchy, team, tree'**
+  String get diagramOrgChartWords;
+
+  /// Name of a kind of diagram: questions that branch into answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision tree'**
+  String get diagramDecisionTree;
+
+  /// Other words people may search for to find Decision tree, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'choices, options, probability, branches'**
+  String get diagramDecisionTreeWords;
+
+  /// Name of a kind of diagram: ideas joined by lines that say how they relate.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept map'**
+  String get diagramConceptMap;
+
+  /// Other words people may search for to find Concept map, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'ideas, relationships, links'**
+  String get diagramConceptMapWords;
+
+  /// Name of a kind of diagram: parents and children.
+  ///
+  /// In en, this message translates to:
+  /// **'Family tree'**
+  String get diagramFamilyTree;
+
+  /// Other words people may search for to find Family tree, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'genealogy, ancestors, pedigree, parents'**
+  String get diagramFamilyTreeWords;
+
+  /// Name of a kind of diagram: steps in a ring that start again.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle'**
+  String get diagramCycle;
+
+  /// Other words people may search for to find Cycle, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'circle, loop, ring, water cycle'**
+  String get diagramCycleWords;
+
+  /// Name of a kind of diagram: the tables of a database and how they join.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get diagramDatabase;
+
+  /// Other words people may search for to find Database, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'ER diagram, ERD, entity relationship, SQL, tables, schema'**
+  String get diagramDatabaseWords;
+
+  /// Name of a kind of diagram: the classes in a program (UML).
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get diagramClasses;
+
+  /// Other words people may search for to find Classes, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'UML, class diagram, object, inheritance'**
+  String get diagramClassesWords;
+
+  /// Name of a kind of diagram: the states a thing can be in and what moves it between them.
+  ///
+  /// In en, this message translates to:
+  /// **'States'**
+  String get diagramState;
+
+  /// Other words people may search for to find States, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'state machine, state diagram, UML, automaton'**
+  String get diagramStateWords;
+
+  /// Name of a kind of diagram: computers and what joins them.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get diagramNetwork;
+
+  /// Other words people may search for to find Network, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'server, router, internet, topology'**
+  String get diagramNetworkWords;
+
+  /// Name of a kind of diagram: what eats what.
+  ///
+  /// In en, this message translates to:
+  /// **'Food web'**
+  String get diagramFoodWeb;
+
+  /// Other words people may search for to find Food web, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'food chain, ecosystem, biology, animals'**
+  String get diagramFoodWebWords;
+
+  /// Other words people may search for to find Flowchart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'steps, algorithm, process, flow, program'**
+  String get diagramFlowchartWords;
+
+  /// Name of a shape in a diagram: an oval.
+  ///
+  /// In en, this message translates to:
+  /// **'Oval'**
+  String get flowEllipse;
+
+  /// Name of a shape in a diagram: a box with a heading ruled off and a list under it, for a database table or a class.
+  ///
+  /// In en, this message translates to:
+  /// **'List with a heading'**
+  String get flowEntity;
+
+  /// How an arrow ends: one thing on this side goes with many on the other, as in a database.
+  ///
+  /// In en, this message translates to:
+  /// **'One to many'**
+  String get flowHeadsMany;
+
+  /// Button beside a diagram: line its shapes up neatly.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy'**
+  String get flowTidy;
+
+  /// Button beside a diagram and item on its right-click menu: go through it one shape at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Step through'**
+  String get flowStepThrough;
+
+  /// Tooltip on the button at the end of stepping through a diagram: go back to its first shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get flowWalkAgain;
+
+  /// Heading in the Diagram window: charts drawn from numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Charts'**
+  String get diagramGroupCharts;
+
+  /// Name of a kind of chart: bars.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get chartBar;
+
+  /// Other words people may search for to find the Bar chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'bar chart, column chart, bar graph, compare'**
+  String get chartBarWords;
+
+  /// Name of a kind of chart: a line.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get chartLine;
+
+  /// Other words people may search for to find the Line chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'line chart, line graph, trend, over time'**
+  String get chartLineWords;
+
+  /// Name of a kind of chart: slices of a circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pie'**
+  String get chartPie;
+
+  /// Other words people may search for to find the Pie chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'pie chart, share, percent, slices'**
+  String get chartPieWords;
+
+  /// Name of a kind of chart: dots at two values each.
+  ///
+  /// In en, this message translates to:
+  /// **'Scatter'**
+  String get chartScatter;
+
+  /// Other words people may search for to find the Scatter chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'scatter plot, dots, correlation, best fit, xy'**
+  String get chartScatterWords;
+
+  /// Name of a kind of chart: bars made of parts on top of each other.
+  ///
+  /// In en, this message translates to:
+  /// **'Stacked'**
+  String get chartStacked;
+
+  /// Other words people may search for to find the Stacked chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'stacked bar, parts, total'**
+  String get chartStackedWords;
+
+  /// Name of a kind of chart: a line with the space under it filled.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get chartArea;
+
+  /// Other words people may search for to find the Area chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'area chart, filled line, over time'**
+  String get chartAreaWords;
+
+  /// Name of a kind of chart: how many values fall in each range.
+  ///
+  /// In en, this message translates to:
+  /// **'Histogram'**
+  String get chartHistogram;
+
+  /// Other words people may search for to find the Histogram, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'frequency, distribution, bins, statistics'**
+  String get chartHistogramWords;
+
+  /// Name of a kind of chart: the median and quarters of some numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Box plot'**
+  String get chartBox;
+
+  /// Other words people may search for to find the Box plot, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'box and whisker, median, quartiles, outliers, statistics'**
+  String get chartBoxWords;
+
+  /// Name of a kind of chart: values round a web.
+  ///
+  /// In en, this message translates to:
+  /// **'Radar'**
+  String get chartRadar;
+
+  /// Other words people may search for to find the Radar chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'spider chart, web, skills, compare'**
+  String get chartRadarWords;
+
+  /// Name of a kind of chart: a grid shaded by how much.
+  ///
+  /// In en, this message translates to:
+  /// **'Heat map'**
+  String get chartHeatmap;
+
+  /// Other words people may search for to find the Heat map, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'grid, matrix, intensity, shading'**
+  String get chartHeatmapWords;
+
+  /// Name of a kind of chart: tiles sized by how much.
+  ///
+  /// In en, this message translates to:
+  /// **'Treemap'**
+  String get chartTreemap;
+
+  /// Other words people may search for to find the Treemap, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'tiles, blocks, share, budget'**
+  String get chartTreemapWords;
+
+  /// Name of a kind of chart: bands showing how much goes from one thing to another.
+  ///
+  /// In en, this message translates to:
+  /// **'Flow'**
+  String get chartSankey;
+
+  /// Other words people may search for to find the Flow (Sankey) chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'sankey, energy, money, from and to'**
+  String get chartSankeyWords;
+
+  /// Name of a kind of chart: a triangle in layers.
+  ///
+  /// In en, this message translates to:
+  /// **'Pyramid'**
+  String get chartPyramid;
+
+  /// Other words people may search for to find the Pyramid, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'triangle, levels, layers, ecology'**
+  String get chartPyramidWords;
+
+  /// Name of a kind of chart: layers that get narrower.
+  ///
+  /// In en, this message translates to:
+  /// **'Funnel'**
+  String get chartFunnel;
+
+  /// Other words people may search for to find the Funnel, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'stages, conversion, sales, drop off'**
+  String get chartFunnelWords;
+
+  /// Name given to a column of numbers in a new chart, to be typed over. {n} is 1, 2, 3.
+  ///
+  /// In en, this message translates to:
+  /// **'Series {n}'**
+  String chartSeries(String n);
+
+  /// Tooltip on the button beside a chart that changes which kind it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of chart'**
+  String get chartKind;
+
+  /// Tooltip on the button beside a chart that opens its numbers to change them.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers'**
+  String get chartNumbers;
+
+  /// Hint in the box for a chart's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get chartTitle;
+
+  /// Tooltip on the button beside a chart that follows a table on the page: go to that table.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to table'**
+  String get chartGoToTable;
+
+  /// Tooltip on the button beside a chart that follows a table: keep the chart as it is from now on, whatever happens to the table.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate from table'**
+  String get chartUnlink;
+
+  /// Shown in place of a chart that has no numbers to draw.
+  ///
+  /// In en, this message translates to:
+  /// **'No numbers yet'**
+  String get chartNothing;
+
+  /// What a screen reader says for a chart. {kind} is its kind, such as Bar, and {data} its title or its names and numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} chart: {data}'**
+  String a11yChart(String kind, String data);
+
+  /// Name of a shape in a diagram that has no outline: only words.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get flowWords;
+
+  /// Name of a shape in a diagram that goes round other shapes, with a name at its top. Moving it moves what is in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame'**
+  String get flowFrame;
+
+  /// Message when Diagram is chosen on a Mermaid diagram with a mistake in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in this Mermaid text cannot be read.'**
+  String get diagramNotRead;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

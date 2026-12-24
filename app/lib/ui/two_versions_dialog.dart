@@ -44,6 +44,7 @@ String versionPreview(Map<String, dynamic>? box, L l) {
     'code' => l.insertCode,
     'file' => l.insertFile,
     'board' => l.insertBoard,
+    'shape' || 'connector' => l.insertFlowchart,
     'graph' => l.mathGraph,
     _ => l.twoVersionsBox,
   };

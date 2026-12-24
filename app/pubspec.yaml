@@ -96,6 +96,8 @@ dev_dependencies:
   video_player_platform_interface: ^6.9.0
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.1
 
@@ -137,6 +139,8 @@ flutter:
     # what the server's source builds. Read only when someone sets one up.
     - assets/server/openote-server.js
     - assets/server/openote-server.json
+    - assets/server/openote-server-node.mjs
+    - assets/server/openote-server-node.json
   # Bundled type (style guide §4.1): the app previously rendered in each OS's
   # system font, so no two platforms looked alike. Inter is the UI + note face,
   # JetBrains Mono the code face; both OFL-1.1 (texts beside the assets, rows

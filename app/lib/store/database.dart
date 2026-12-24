@@ -350,7 +350,7 @@ void _ensureSchema(CommonDatabase db) {
       parent_id TEXT REFERENCES nodes(id) ON DELETE CASCADE,
       title TEXT NOT NULL DEFAULT '',
       position TEXT NOT NULL,
-      color TEXT, level INTEGER NOT NULL DEFAULT 0,
+      color TEXT, icon TEXT, divider TEXT, level INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
       deleted_at INTEGER);
     CREATE INDEX IF NOT EXISTS idx_nodes_parent ON nodes(parent_id, position);
@@ -433,6 +433,17 @@ void _ensureSchema(CommonDatabase db) {
       pins TEXT NOT NULL,
       PRIMARY KEY (device, seq));
   ''');
+  // `icon` and `divider` came after the first notebooks did. Not a format
+  // bump: a build from before one names its columns in every statement, so it
+  // neither sees nor clears it.
+  final nodeColumns = {
+    for (final r in db.select('PRAGMA table_info(nodes);')) r['name']
+  };
+  for (final column in const ['icon', 'divider']) {
+    if (!nodeColumns.contains(column)) {
+      db.execute('ALTER TABLE nodes ADD COLUMN $column TEXT;');
+    }
+  }
   // `fts_pages` is likewise not created. It was created on every open and then
   // never written to or queried — sidebar search is a Dart `contains()` scan —
   // so its presence advertised a search index that held nothing. Notebook-wide

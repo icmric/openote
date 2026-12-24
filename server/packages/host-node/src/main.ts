@@ -8,7 +8,7 @@
 //   OPENOTE_PROCESSES           how many processes, default one per core
 //   OPENOTE_MAX_OPEN_NOTEBOOKS  notebooks held open at once, default from memory
 //   OPENOTE_DURABILITY          "full" (default) waits for the disk on every commit; "normal" is faster on a slow disk
-//   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default true
+//   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default false
 //   OPENOTE_TIME_ZONE (or TZ)   the server's time zone, offered at setup
 //   OPENOTE_SELF_UPDATE         "off" runs without the supervisor, so the server never updates itself
 //
@@ -20,7 +20,7 @@ import os from 'node:os';
 import { SERVER_VERSION } from '@openote/core';
 import { roleOf } from './cluster.js';
 import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
-import { backUpNow, backupsFor, listBackups, restore, scheduleBackups } from './backup.js';
+import { applyPendingRestore, backUpNow, backupsFor, listBackups, restore, scheduleBackups } from './backup.js';
 import { supervise } from './supervisor.js';
 import { markHealthy, NodeUpdater, RESTART } from './update.js';
 
@@ -60,7 +60,7 @@ export function settingsFrom(env: Record<string, string | undefined>): Settings 
   if (address.protocol !== 'https:' && address.protocol !== 'http:') throw new SettingError('OPENOTE_ADDRESS must start with https://.');
   if (address.pathname !== '/' || address.search || address.hash) throw new SettingError('OPENOTE_ADDRESS must be only the address, with nothing after the name.');
   if (env.OPENOTE_DURABILITY && !['full', 'normal'].includes(env.OPENOTE_DURABILITY.toLowerCase())) throw new SettingError('OPENOTE_DURABILITY must be full or normal.');
-  const trust = (env.OPENOTE_TRUST_PROXY ?? 'true').toLowerCase();
+  const trust = (env.OPENOTE_TRUST_PROXY ?? 'false').toLowerCase();
   if (!['true', 'false', '1', '0', 'yes', 'no'].includes(trust)) throw new SettingError('OPENOTE_TRUST_PROXY must be true or false.');
   const timeZone = env.OPENOTE_TIME_ZONE || env.TZ || undefined;
   if (timeZone) {
@@ -97,6 +97,8 @@ async function runWorker(s: Settings, i: number): Promise<void> {
 }
 
 async function runRouter(s: Settings): Promise<void> {
+  // A restore asked for in the Organisation window is swapped in first, before anything opens the data.
+  applyPendingRestore(s.base.data, stdoutLog);
   loadSecrets(s.base.data, s.base.env); // made once, before the other processes read it
   let stopping = false;
   const workers = new Map<number, ChildProcess>();
@@ -122,7 +124,12 @@ async function runRouter(s: Settings): Promise<void> {
   const updater = new NodeUpdater({ data: s.base.data, supervised, restart: () => stopWith(RESTART) });
   let node: RunningNode;
   try {
-    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}) }) });
+    node = await startNode({ ...s.base, role: roleOf(s.base.data, 0, s.processes), updater, ...(s.base.env?.OPENOTE_BACKUP_TIME === 'off' ? {} : { backups: backupsFor(s.base.data, s.base.env ?? {}, () => {
+      // The swap happens as the server starts again; only a supervised server does that by itself.
+      if (!supervised) return false;
+      setTimeout(() => stopWith(RESTART), 1000).unref();
+      return true;
+    }) }) });
   } catch (e) {
     stopping = true;
     for (const w of workers.values()) w.kill('SIGTERM');
@@ -171,11 +178,13 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
     const name = args[1];
     if (!name) {
       const all = listBackups(data);
-      say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name> [backup key]. For a backup copied from another machine, give the path of its folder.' : 'There are no backups yet.');
+      say(all.length ? 'Backups, newest first:\n  ' + all.join('\n  ') + '\nStop the server, then run: restore <name> [backup key] [--allow-unlocked, for a backup made before backups were locked]. For a backup copied from another machine, give the path of its folder.' : 'There are no backups yet.');
       process.exit(0);
     }
     try {
-      const r = restore(data, name, args[2] ?? env.OPENOTE_BACKUP_KEY);
+      // --allow-unlocked: a backup made before this server locked its backups, asked for by name.
+      const allow = args.includes('--allow-unlocked');
+      const r = restore(data, name, args.slice(2).find((a) => a !== '--allow-unlocked') ?? env.OPENOTE_BACKUP_KEY, Date.now(), allow);
       say(`Restored ${name}. What was here before is in ${r.replaced}. Start the server again.`);
       process.exit(0);
     } catch (e) {

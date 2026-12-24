@@ -20,5 +20,5 @@
     { "tag": "v2", "new_sqlite_classes": ["FileObject"] }
   ],
   "vars": { "FILE_STORE": "objects" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true, "redact_query_string": true }
 }

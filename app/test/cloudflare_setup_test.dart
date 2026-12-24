@@ -28,6 +28,12 @@ class _FakeCloudflare {
   final secrets = <String, String>{};
   int failUploadTimes = 0;
 
+  /// Other Workers in the account, by name: their settings (and so whether
+  /// they carry Openote's marker) and migration tag.
+  final others = <String, Map<String, dynamic>>{};
+  final otherTags = <String, String?>{};
+  final otherModules = <String, Uint8List>{};
+
   /// Uploads that land but answer as failed, as one that timed out can.
   int landThenFailTimes = 0;
 
@@ -64,7 +70,63 @@ class _FakeCloudflare {
     final body =
         await r.fold<BytesBuilder>(BytesBuilder(), (b, c) => b..add(c));
     final bytes = body.takeBytes();
+    final other = RegExp('^/accounts/$_acct/workers/(?:scripts|services)/'
+            r'([^/]+)(/.*)?$')
+        .firstMatch(path);
+    if (other != null && other[1] != 'openote') {
+      final n = other[1]!;
+      final rest = other[2] ?? '';
+      if (r.method == 'GET' && rest == '/settings') {
+        return others[n] == null
+            ? _reply(r, 404, null)
+            : _reply(r, 200, others[n]);
+      }
+      if (r.method == 'GET' && path.contains('/services/')) {
+        return others[n] == null
+            ? _reply(r, 404, null)
+            : _reply(r, 200, {
+                'default_environment': {
+                  'script': {'migration_tag': otherTags[n]}
+                }
+              });
+      }
+      if (r.method == 'PUT' && rest.isEmpty) {
+        final parts = _parts(r.headers.contentType!, bytes);
+        final md =
+            jsonDecode(utf8.decode(parts['metadata']!)) as Map<String, dynamic>;
+        final mig = md['migrations'] as Map?;
+        if (mig != null && mig['old_tag'] != otherTags[n]) {
+          return _reply(r, 400, null, errors: [
+            {'code': 10079, 'message': 'migration tag precondition failed'}
+          ]);
+        }
+        otherTags[n] = mig?['new_tag'] as String? ?? otherTags[n];
+        otherModules[n] = parts['index.js']!;
+        others[n] = {
+          'bindings': [
+            for (final b in (md['bindings'] as List).cast<Map>())
+              {'type': b['type'], 'name': b['name']}
+          ]
+        };
+        if (landThenFailTimes > 0) {
+          landThenFailTimes--;
+          return _reply(r, 500, null);
+        }
+        return _reply(r, 200, {'id': n});
+      }
+      if (r.method == 'PUT' && rest == '/secrets') {
+        return _reply(r, 200, {});
+      }
+      if (r.method == 'POST' && rest == '/subdomain') {
+        return _reply(r, 200, {'enabled': true, 'previews_enabled': false});
+      }
+    }
     switch ((r.method, path)) {
+      case ('GET', '/accounts/$_acct/workers/scripts'):
+        return _reply(r, 200, [
+          if (worker != null) {'id': 'openote'},
+          for (final n in others.keys) {'id': n},
+        ]);
       case ('GET', '/accounts'):
         return _reply(r, 200, accountList);
       case ('GET', '/accounts/$_acct/tokens/verify'):
@@ -249,6 +311,105 @@ void main() {
     expect(s.waitingForSetup, isTrue);
     // Nothing deleted, ever.
     expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+  });
+
+  const marker = {'type': 'plain_text', 'name': 'OPENOTE'};
+
+  test(
+      'a second server is made beside the first: its own Worker, its own '
+      'secrets and address, and the first is never touched', () async {
+    final first = setupWith(_Api('good-key', base: cf.base));
+    await first.checkKey();
+    await first.run();
+    final firstKey = cf.secrets['SESSION_KEY'];
+    final uploads = cf.calls.where((c) => c == 'PUT $_script').length;
+    cf.others['blog'] = {
+      'bindings': [
+        {'type': 'plain_text', 'name': 'SOMETHING'}
+      ]
+    };
+
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    await s.findServers();
+    expect(s.servers, ['openote']);
+    expect(s.workerNames, containsAll(['openote', 'blog']));
+    expect(s.subdomain, cf.subdomain);
+    expect(nextFreeWorkerName(s.workerNames), 'openote-2');
+    s
+      ..name = 'openote-2'
+      ..mustBeNew = true;
+    await s.run();
+    expect(s.origin, 'https://openote-2.${cf.subdomain}.workers.dev');
+    expect(s.waitingForSetup, isTrue);
+    expect(cf.others['openote-2'], isNotNull);
+    expect(
+        (cf.others['openote-2']!['bindings'] as List)
+            .any((b) => b['name'] == marker['name']),
+        isTrue);
+    // The first one: not uploaded again, same session key.
+    expect(cf.calls.where((c) => c == 'PUT $_script').length, uploads);
+    expect(cf.secrets['SESSION_KEY'], firstKey);
+    expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+    // The second one's own account and Worker, so it updates itself.
+    final md = cf.otherModules['openote-2'];
+    expect(md, module);
+  });
+
+  test(
+      'a new server is never put in place of one with that name, an Openote '
+      'one included; a bad name is refused before anything is uploaded',
+      () async {
+    final first = setupWith(_Api('good-key', base: cf.base));
+    await first.checkKey();
+    await first.run();
+    final uploads = cf.calls.where((c) => c.startsWith('PUT')).length;
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    s.mustBeNew = true;
+    await expectLater(
+        s.run(),
+        throwsA(
+            isA<CloudflareProblem>().having((e) => e.code, 'code', 'taken')));
+    for (final bad in ['', 'Openote', '-a', 'a-', 'a b', 'a.b', 'x' * 64]) {
+      final b = setupWith(_Api('good-key', base: cf.base))
+        ..mustBeNew = true
+        ..name = bad;
+      await b.checkKey();
+      await expectLater(
+          b.run(),
+          throwsA(isA<CloudflareProblem>()
+              .having((e) => e.code, 'code', 'bad_name')));
+    }
+    expect(cf.calls.where((c) => c.startsWith('PUT')).length, uploads);
+    expect(validWorkerName('openote-2'), isTrue);
+    expect(validWorkerName('x' * 63), isTrue);
+  });
+
+  test(
+      'a new server whose upload landed but answered as failed is finished '
+      'on Try again, not refused as taken', () async {
+    cf.landThenFailTimes = 1;
+    final s = setupWith(_Api('good-key', base: cf.base))
+      ..name = 'second'
+      ..mustBeNew = true;
+    await s.checkKey();
+    await expectLater(s.run(), throwsA(isA<CloudflareProblem>()));
+    expect(cf.others['second'], isNotNull);
+    await s.run();
+    expect(s.origin, contains('second.'));
+    expect(s.waitingForSetup, isTrue);
+  });
+
+  test('Update on one server finds only that Worker, by its address', () {
+    expect(
+        workerNameOfAddress('https://openote-2.eric.workers.dev'), 'openote-2');
+    expect(workerNameOfAddress('https://openote.eric.workers.dev/'), 'openote');
+    expect(workerNameOfAddress('https://notes.example.com'), isNull);
+    expect(workerNameOfAddress('https://a.b.c.workers.dev'), isNull);
+    expect(
+        nextFreeWorkerName(['openote', 'openote-2', 'openote-4']), 'openote-3');
+    expect(nextFreeWorkerName(['blog']), 'openote');
   });
 
   test('a wrong key is said to be one before anything is made', () async {

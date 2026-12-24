@@ -18,12 +18,14 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../sync/server_wire.dart' show normaliseCode;
+import '../sync/server_wire.dart' show codeDigitsPass, normaliseCode, serverOrigin;
 import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'server_window.dart' show showServerWindow;
+import 'server_notebooks.dart';
+import 'server_tile.dart';
 import 'servers_dialog.dart' show forgetServer;
 import 'toast.dart';
 
@@ -99,9 +101,9 @@ class JoinCodeFormatter extends TextInputFormatter {
       if (i < cursor) before++;
     }
     final r = raw.toString();
-    // Six digits are shown `482 916`. A letter, or a seventh character, turns
+    // Digits are shown `482 9167`. A letter, or an eighth character, turns
     // it into the older eight-character form below.
-    if (RegExp(r'^\d{0,6}$').hasMatch(r)) {
+    if (RegExp(r'^\d{0,7}$').hasMatch(r)) {
       final shown = r.length > 3 ? '${r.substring(0, 3)} ${r.substring(3)}' : r;
       final at = (before + (shown.length > 3 && before >= 3 ? 1 : 0))
           .clamp(0, shown.length);
@@ -128,20 +130,27 @@ class JoinCodeFormatter extends TextInputFormatter {
 
 /// What is wrong with a join code as typed, or null when there is nothing
 /// to say yet (empty, still being typed, or a whole valid code).
-enum JoinCodeProblem { badLetters, tooLong }
+enum JoinCodeProblem { badLetters, tooLong, mistyped }
 
 JoinCodeProblem? joinCodeProblem(String typed) {
   final raw = typed.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
-  if (RegExp(r'^\d{0,6}$').hasMatch(raw)) return null;
+  if (RegExp(r'^\d+$').hasMatch(raw)) {
+    if (raw.length < 7) return null;
+    if (raw.length == 7) {
+      return codeDigitsPass(raw) ? null : JoinCodeProblem.mistyped;
+    }
+    // Eight digits can be an eight-character code, but never with a 0 or 1.
+    if (raw.contains(RegExp('[01]'))) return JoinCodeProblem.tooLong;
+  }
   if (RegExp(r'[ILO01]').hasMatch(raw)) return JoinCodeProblem.badLetters;
   if (raw.length > 8) return JoinCodeProblem.tooLong;
   return null;
 }
 
-/// True only for a whole code: six digits as `482 916`, or the older 4-4 form
+/// True only for a whole code: digits as `482 9167`, or the 4-4 form
 /// with letters and numbers that codes use. The Next button is off until then.
 bool joinCodeReady(String typed) =>
-    (RegExp(r'^\d{3} \d{3}$').hasMatch(typed.trim()) ||
+    (RegExp(r'^\d{3} \d{3,4}$').hasMatch(typed.trim()) ||
         RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$').hasMatch(typed.trim())) &&
     normaliseCode(typed) != null;
 
@@ -150,6 +159,7 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'bad_address' => l.serverErrAddress,
       'bad_code' => l.serverErrCode,
       'offline' || 'bad_answer' => l.serverErrOffline,
+      'not_found' when e.extra['reason'] == 'mistyped' => l.serverErrCode,
       'not_found' => l.serverErrUnknownCode,
       'code_closed' => l.serverErrClosed,
       'member_id_invalid' => l.serverErrMemberId,
@@ -158,10 +168,16 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'no_key_store' => l.serverErrNoKeyStore,
       'upgrade_required' => l.serverErrUpdate,
       'wrong_server' => l.serverErrWrongServer,
+      'no_server_key' => l.serverErrNoServerKey,
+      'unknown_device' => l.serverErrUnknownDevice,
+      'rate_limited' when e.extra['reason'] == 'guesses' =>
+        l.serverErrGuesses(((e.retryAfter ?? 3600) / 60).ceil()),
+      'rate_limited' when e.extra['reason'] == 'device' =>
+        l.serverErrGuessesDevice(((e.retryAfter ?? 86400) / 3600).ceil()),
       'rate_limited' || 'busy' => l.serverErrBusy,
-      'not_whole' => l.serverErrNotWhole,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
+      'needs_approval' => l.serverErrNeedsApproval,
       'forbidden' when e.extra['reason'] == 'sign_in_required' =>
         l.serverErrSignInRequired,
       _ => l.serverErrGeneric,
@@ -194,6 +210,7 @@ class JoinServerDialog extends StatefulWidget {
       this.debugWaiting = false,
       this.debugProvider,
       this.debugSigningIn = false,
+      this.debugNotebooks,
       this.startAddress,
       this.startCode});
   final AppState app;
@@ -212,12 +229,19 @@ class JoinServerDialog extends StatefulWidget {
   final String? debugProvider;
   final bool debugSigningIn;
 
+  /// For the screenshots and tests: what the chosen server's list shows.
+  final ServerNotebooks? debugNotebooks;
+
   @override
   State<JoinServerDialog> createState() => _JoinServerDialogState();
 }
 
 class _JoinServerDialogState extends State<JoinServerDialog> {
+  static final _codeStyle =
+      OnoteType.mono.copyWith(fontSize: 26, height: 1.2, letterSpacing: 4);
+
   final _address = TextEditingController();
+  final _addressFocus = FocusNode();
   final _code = TextEditingController();
   final _name = TextEditingController();
   final _member = TextEditingController();
@@ -237,27 +261,85 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   Timer? _optionsTimer;
   ServerSignIn? _signIn;
 
-  /// The address box. Hidden once a server is known: the code is tried on each
-  /// server this device has joined, so only the first join asks for it
-  /// (owner, 20 Dec 2026).
-  bool _showAddress = true;
-  List<String> _knownOrigins = const [];
+  /// The servers this device is on, by name. The person says which one
+  /// the code is for, or types another's address. A code goes to that server
+  /// and no other: elsewhere it is a wrong guess, and that server's owner
+  /// could read it and use it.
+  List<ServerAccount> _known = const [];
+
+  /// The chosen server's address, [_another] for one not in the list, or null
+  /// until something is chosen.
+  String? _server;
+  static const _another = '';
+
+  static String _nameOf(ServerAccount a) =>
+      a.orgName.isEmpty ? Uri.parse(a.origin).host : a.orgName;
+
+  /// The chosen server, when this device is signed in there: its notebooks
+  /// are listed under the code box.
+  ServerAccount? get _signedIn {
+    final a = _known.where((a) => a.origin == _server).firstOrNull;
+    return a?.state == JoinState.approved ? a : null;
+  }
+
+  /// A notebook was got from the list, so the window has done something and
+  /// is closed rather than cancelled.
+  bool _got = false;
+
+  final _codeFocus = FocusNode();
+
+  bool get _showAddress => _known.isEmpty || _server == _another;
+
+  /// A whole code, and the server it is for.
+  bool get _ready =>
+      joinCodeReady(_code.text) && _address.text.trim().isNotEmpty;
+
+  /// Chooses the server at [address], from the list when it is there.
+  void _useAddress(String address) {
+    final origin = serverOrigin(address);
+    final known = _known.any((a) => a.origin == origin);
+    _server = known ? origin : _another;
+    _address.text = known ? origin! : address;
+  }
+
+  void _choose(String? server) {
+    if (server == null || _busy || server == _server) return;
+    setState(() {
+      _server = server;
+      _address.text = server;
+      _provider = widget.debugProvider;
+      _error = null;
+      _errorCode = null;
+    });
+    // Typed next, once the box is there.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        (server == _another ? _addressFocus : _codeFocus).requestFocus();
+      }
+    });
+    if (server != _another && widget.debugProvider == null) {
+      unawaited(_askOptions(server));
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     // A server already joined is offered, so the address is typed once.
-    final known = widget.app.serverAccounts();
-    if (known.isNotEmpty) _address.text = known.last.origin;
-    _knownOrigins = [for (final a in known.reversed) a.origin];
-    _showAddress = known.isEmpty;
+    final origins = <String>{};
+    _known = [
+      for (final a in widget.app.serverAccounts().reversed)
+        if (origins.add(a.origin)) a
+    ]..sort((a, b) {
+        final n = _nameOf(a).toLowerCase().compareTo(_nameOf(b).toLowerCase());
+        return n != 0 ? n : a.origin.compareTo(b.origin);
+      });
     if (widget.startAddress != null && widget.startCode != null) {
-      _address.text = widget.startAddress!;
+      _useAddress(widget.startAddress!);
       _code.text = widget.startCode!;
-      _showAddress = true;
       // Once drawn, look it up: the link already said everything.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && joinCodeReady(_code.text)) unawaited(_next());
+        if (mounted && _ready) unawaited(_next());
       });
     }
     // And the name given there, so it is typed once too.
@@ -279,10 +361,9 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   void _pasted(String text) {
     final got = splitInvite(text);
     if (got != null) {
-      _address.text = got.address;
-      _code.text = got.code;
       // A link or invite names its server, so that one is used.
-      _showAddress = true;
+      _useAddress(got.address);
+      _code.text = got.code;
     }
     // The Next button follows the code as it is typed.
     setState(() {});
@@ -292,12 +373,13 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         unawaited(_askOptions(_address.text));
       }
     });
-    // The sixth digit asks straight away: what the code joins appears without
-    // a button press.
+    // The last digit asks straight away: what the code joins appears without
+    // a button press. Never at the sixth, which an older code ends at: most
+    // codes have one more to come, and six of it would be a wrong guess.
     if (!_busy &&
         _step == _Step.code &&
-        joinCodeReady(_code.text) &&
-        RegExp(r'^\d{3} \d{3}$').hasMatch(_code.text.trim())) {
+        _ready &&
+        RegExp(r'^\d{3} \d{4}$').hasMatch(_code.text.trim())) {
       unawaited(_next());
     }
   }
@@ -307,6 +389,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     _closed = true;
     _optionsTimer?.cancel();
     unawaited(_signIn?.close());
+    _addressFocus.dispose();
+    _codeFocus.dispose();
     for (final c in [_address, _code, _name, _member, _email]) {
       c.dispose();
     }
@@ -368,7 +452,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         // any Add one of my devices code.
         await _run(() async {
           final found =
-              await ServerAccount.lookup(address: s.origin, code: r.code!);
+              await widget.app.lookupServerCode(s.origin, r.code!);
           _code.text = r.code!;
           if (!mounted) return;
           setState(() {
@@ -413,25 +497,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   Future<void> _next() async {
     var joinAtOnce = false;
     await _run(() async {
-      ServerLookup? found;
-      if (_showAddress || _knownOrigins.isEmpty) {
-        found = await ServerAccount.lookup(
-            address: _address.text, code: _code.text);
-      } else {
-        // The code is tried on each server this device is on, newest first.
-        ServerProblem? last;
-        for (final origin in _knownOrigins) {
-          try {
-            found =
-                await ServerAccount.lookup(address: origin, code: _code.text);
-            break;
-          } on ServerProblem catch (e) {
-            last = e;
-            if (e.code == 'offline' || e.code == 'bad_code') rethrow;
-          }
-        }
-        if (found == null) throw last ?? ServerProblem('not_found');
-      }
+      final found =
+          await widget.app.lookupServerCode(_address.text, _code.text);
       if (!mounted) return;
       // Already on this server and given a notebook: it just appears, with
       // no more questions (owner, 20 Dec 2026).
@@ -543,57 +610,102 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       case _Step.code:
         title = l.serverJoinTitle;
         body = [
-          Text(l.serverJoinBody, style: prose),
-          const SizedBox(height: 16),
+          if (_known.isNotEmpty) ...[
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
+              label: l.serverCodeFrom,
+              // Whole rows and part of the next, so it shows there is more:
+              // fewer once there are things to show under them.
+              child: ServerTiles(maxHeight: _server == null ? 310 : 218, tiles: [
+                for (final a in _known)
+                  ServerTile(
+                      label: _nameOf(a),
+                      address: Uri.parse(a.origin).authority,
+                      detail: _known
+                                  .where((o) => _nameOf(o) == _nameOf(a))
+                                  .length >
+                              1
+                          ? Uri.parse(a.origin).authority
+                          : null,
+                      selected: _server == a.origin,
+                      onTap: _busy ? null : () => _choose(a.origin)),
+                ServerTile(
+                    label: l.serverOtherServer,
+                    icon: Icons.add,
+                    selected: _server == _another,
+                    onTap: _busy ? null : () => _choose(_another)),
+              ]),
+            ),
+            if (_server != null) const SizedBox(height: 14),
+          ],
           if (_showAddress) ...[
             TextField(
+              key: const ValueKey('join-address'),
               controller: _address,
               enabled: !_busy,
+              focusNode: _addressFocus,
               autofocus: _address.text.isEmpty,
               style: OnoteType.mono.copyWith(fontSize: 13),
               decoration: InputDecoration(
                   isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 12),
                   labelText: l.serverAddress,
-                  helperText: l.serverAddressHelp,
                   // stays-english: an example address
                   hintText: 'notes.school.example'),
               onChanged: _pasted,
+              onSubmitted: (_) => _busy || !_ready ? null : _next(),
             ),
-            const SizedBox(height: 16),
-          ] else ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                  onPressed:
-                      _busy ? null : () => setState(() => _showAddress = true),
-                  child: Text(l.serverOtherServer)),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
           ],
-          TextField(
-            controller: _code,
-            enabled: !_busy,
-            autofocus: !_showAddress || _address.text.isNotEmpty,
-            textAlign: TextAlign.center,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            enableSuggestions: false,
-            inputFormatters: const [JoinCodeFormatter()],
-            style: OnoteType.mono.copyWith(fontSize: 20, letterSpacing: 3),
-            decoration: InputDecoration(
-                isDense: true,
-                labelText: l.serverCode,
-                helperText: l.serverCodeHelp,
-                errorText: switch (joinCodeProblem(_code.text)) {
-                  JoinCodeProblem.badLetters => l.serverCodeBadLetters,
-                  JoinCodeProblem.tooLong => l.serverCodeTooLong,
-                  null => null,
-                }),
-            onChanged: _pasted,
-            onSubmitted: (_) =>
-                _busy || !joinCodeReady(_code.text) ? null : _next(),
-          ),
-          if (_provider != null) ...[
+          if (_known.isEmpty || _server != null)
+            Semantics(
+              label: l.serverCode,
+              child: TextField(
+                key: const ValueKey('join-code'),
+                controller: _code,
+                enabled: !_busy,
+                focusNode: _codeFocus,
+                textAlign: TextAlign.center,
+                textCapitalization: TextCapitalization.characters,
+                autocorrect: false,
+                enableSuggestions: false,
+                inputFormatters: const [JoinCodeFormatter()],
+                style: _codeStyle,
+                decoration: InputDecoration(
+                    // stays-english: the shape of a code
+                    hintText: '000 0000',
+                    hintStyle: _codeStyle.copyWith(color: s.textDisabled),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 14),
+                    errorMaxLines: 3,
+                    errorText: switch (joinCodeProblem(_code.text)) {
+                      JoinCodeProblem.badLetters => l.serverCodeBadLetters,
+                      JoinCodeProblem.tooLong => l.serverCodeTooLong,
+                      JoinCodeProblem.mistyped => l.serverCodeMistyped,
+                      null => null,
+                    }),
+                onChanged: _pasted,
+                onSubmitted: (_) => _busy || !_ready ? null : _next(),
+              ),
+            ),
+          error(),
+          if (_signedIn case final a?) ...[
+            const SizedBox(height: 10),
+            ServerNotebookList(
+                key: ValueKey(a.org),
+                app: widget.app,
+                account: a,
+                onGot: () {
+                  if (mounted) setState(() => _got = true);
+                },
+                debugNotebooks: widget.debugNotebooks),
+          ],
+          // Not where this device is signed in already.
+          if (_provider != null &&
+              _signedIn == null &&
+              (_known.isEmpty || _server != null)) ...[
             const SizedBox(height: 20),
             Text(l.serverSignInOffered, style: help),
             const SizedBox(height: 8),
@@ -601,16 +713,15 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                 onPressed: _busy ? null : _signInStart,
                 child: Text(signInButtonText(l, _provider!))),
           ],
-          error(),
         ];
         actions = [
           TextButton(
               onPressed: _busy ? null : () => Navigator.pop(context),
-              child: Text(l.commonCancel)),
+              child: Text(_got ? l.commonClose : l.commonCancel)),
           FilledButton(
-              // Off until the code is whole and in the 4-4 form, so a code
-              // missing or adding a character is never sent.
-              onPressed: _busy || !joinCodeReady(_code.text) ? null : _next,
+              // Off until the code is whole and its server is known, so half a
+              // code, or one for somewhere else, is never sent.
+              onPressed: _busy || !_ready ? null : _next,
               child: Text(l.commonNext)),
         ];
       case _Step.details:

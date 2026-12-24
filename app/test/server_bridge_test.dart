@@ -65,12 +65,17 @@ class _FakeServer implements ServerLink {
   final List<({Map<String, dynamic> h, List<String> lines})> pushes = [];
   final Map<String, Uint8List> files = {};
   final List<String> uploads = [];
+  final List<String> tried = [];
   int lastSeq = 0;
   String epoch = 'e1';
   String level = 'write';
   List<Frame> catchUp = [];
   Map<String, dynamic>? Function(Map<String, dynamic> h)? refuse;
   int closeWith = 0;
+
+  /// The largest file taken, and the room left for files, or null.
+  int? maxFile;
+  int? room;
   int sendEvery = 2000;
 
   /// This device's log came in with a notebook moved from a cloud folder.
@@ -162,6 +167,13 @@ class _FakeServer implements ServerLink {
   Future<void> putFile(String nb, String id, Uint8List bytes,
       {required String mime}) async {
     expect(c.sha256.convert(bytes).toString(), id);
+    tried.add(id);
+    if (maxFile != null && bytes.length > maxFile!) {
+      throw ServerProblem('file_too_large', status: 413);
+    }
+    if (room != null && bytes.length > room!) {
+      throw ServerProblem('over_limit', status: 507);
+    }
     files[id] = bytes;
     uploads.add(id);
   }
@@ -172,8 +184,12 @@ class _FakeServer implements ServerLink {
   Future<Uint8List> segment(String url) async => throw UnimplementedError();
 }
 
-Frame _batch(int pos, String dev, int first, int last) {
-  final b = encodeBatch([for (var s = first; s <= last; s++) _line(dev, s)]);
+Frame _batch(int pos, String dev, int first, int last,
+    {Set<int> without = const {}}) {
+  final b = encodeBatch([
+    for (var s = first; s <= last; s++)
+      if (!without.contains(s)) _line(dev, s)
+  ]);
   return Frame({
     't': 'batch',
     'pos': pos,
@@ -288,6 +304,48 @@ void main() {
     expect(server.hellos, hasLength(2));
   });
 
+  test('a server moved and restored behind: every unsent edit, and what the new server '
+      'lacks, goes up in order after the connection is made again', () async {
+    // Working at the old address: lines 1-2 are sent, then it goes away and
+    // 3-4 are written (they are only in this device's own log).
+    store().appendLines(_me, [_line(_me, 1), _line(_me, 2)]);
+    final first = make();
+    await first.pull();
+    await _until(() => server.lastSeq == 2);
+    await _until(() => ServerNotebookState.load(dir.path).sent == 2);
+    store().appendLines(_me, [_line(_me, 3), _line(_me, 4)]);
+    // What the move does: the connection is closed (and pushes what it can).
+    await first.stop();
+
+    // The new server holds an older copy (a backup): only line 1, another epoch.
+    server = _FakeServer()
+      ..epoch = 'e2'
+      ..lastSeq = 1;
+    final again = make();
+    await again.pull();
+    await _until(() => server.lastSeq == 4);
+    expect(server.pushes.expand((p) => p.lines).toList(),
+        [_line(_me, 2), _line(_me, 3), _line(_me, 4)]);
+    // Nothing was dropped from the device's own log.
+    expect([for (final o in store().readDevice(_me)) o.seq], [1, 2, 3, 4]);
+    await _until(() => ServerNotebookState.load(dir.path).sent == 4);
+  });
+
+  test('a start asked for while a stop is still sending is not lost: the notebook '
+      'is connected afterwards, not closed for good', () async {
+    final b = make();
+    await b.pull();
+    await _until(() => b.linkState == ServerLinkState.connected);
+    store().appendLines(_me, [_line(_me, 1)]);
+    // Closed by switching away, then straight back (the stop sends first).
+    final stopping = b.stop();
+    b.start();
+    await stopping;
+    await _until(() => b.linkState == ServerLinkState.connected);
+    expect(server.hellos, hasLength(2));
+    await _until(() => server.lastSeq == 1);
+  });
+
   test('typing while a push is going out: what was asked for meanwhile '
       'still goes up', () async {
     server.sendEvery = 500;
@@ -319,9 +377,11 @@ void main() {
     server.sendEvery = 100;
     store().appendLines(_me, [_line(_me, 1)]);
     final b = make();
+    // Timed from before the first push: on a slow machine this test can notice
+    // that push late, when part of the half second has already gone.
+    final sw = Stopwatch()..start();
     await b.pull();
     await _until(() => server.lastSeq == 1);
-    final sw = Stopwatch()..start();
     store().appendLines(_me, [_line(_me, 2)]);
     await b.push();
     await _until(() => server.lastSeq == 2);
@@ -432,6 +492,61 @@ void main() {
     await b.pull();
     await _until(() => b.problem != null);
     expect(b.problem, ServerProblemKind.overLimit);
+  });
+
+  /// A file of [n] bytes in this device's folder, as `putBlob` leaves it.
+  String file(int n, int seed) {
+    final bytes = Uint8List.fromList(List.filled(n, seed));
+    final h = c.sha256.convert(bytes).toString();
+    store().writeBlob(h, bytes);
+    return h;
+  }
+
+  test('one file too big for the server is held, and the rest goes on: the '
+      'other files, the words, and what is typed after', () async {
+    final big = file(500, 1), small = file(50, 2);
+    server.maxFile = 100;
+    store().appendLines(_me, [
+      _line(_me, 1, op: 'blob.put', d: {'hash': 'sha256:$big', 'size': 500}),
+      _line(_me, 2),
+    ]);
+    final b = make();
+    await b.pull();
+    await _until(() => server.lastSeq == 2);
+    expect(b.problem, isNull);
+    expect(server.uploads, [small]);
+    expect(b.heldFiles, {big});
+    store().appendLines(_me, [_line(_me, 3)]);
+    await b.push();
+    await _until(() => server.lastSeq == 3);
+    // Not sent again with every edit.
+    expect(server.tried.where((h) => h == big), hasLength(1));
+
+    // Remembered: the next start knows the server lacks it, tries it again
+    // with nothing new to send, and it goes up once the limit is raised.
+    await b.stop();
+    server.maxFile = null;
+    final again = make();
+    expect(again.heldFiles, {big});
+    await again.pull();
+    await _until(() => again.heldFiles.isEmpty);
+    expect(server.files.keys, containsAll([big, small]));
+    expect(ServerNotebookState.load(dir.path).held, isEmpty);
+  });
+
+  test('no room for a file: smaller ones still go, and no bigger one is '
+      'sent only to be refused', () async {
+    final sizes = {for (final n in [300, 400, 500, 20]) file(n, n % 251): n};
+    server.room = 100;
+    store().appendLines(_me, [_line(_me, 1)]);
+    final b = make();
+    await b.pull();
+    await _until(() => server.lastSeq == 1);
+    expect(b.problem, isNull);
+    expect(server.uploads.map((h) => sizes[h]), [20]);
+    expect(b.heldFiles.map((h) => sizes[h]).toSet(), {300, 400, 500});
+    final order = [for (final h in server.tried) sizes[h]!]..remove(20);
+    expect(order, orderedEquals([...order]..sort((x, y) => y - x)));
   });
 
   test('a recorder writing under another id sends nothing', () async {
@@ -585,6 +700,19 @@ void main() {
       await b.push();
       await _until(() => server.lastSeq == 5);
       expect(server.pushes.single.h['firstSeq'], 5);
+    });
+
+    test('seqs missing inside a batch were missing when it moved: it carries on',
+        () async {
+      server.catchUp = [
+        _batch(1, _me, 1, 4, without: const {1, 3}),
+      ];
+      final b = carryOn();
+      await b.pull();
+      await _until(() => released.isNotEmpty);
+      expect(store().readDevice(_me).map((o) => o.seq), [2, 4]);
+      expect(b.problem, isNull);
+      expect(b.state.adopted, 4);
     });
 
     test('a gap in it: read-only with the moved banner, and nothing is sent',

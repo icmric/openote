@@ -121,6 +121,7 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
     maxOpenNotebooks: o.maxOpenNotebooks ?? defaultMaxOpen(),
     ...(o.updater ? { updater: o.updater } : {}),
     ...(o.backups ? { backups: o.backups } : {}),
+    ...(o.env?.OPENOTE_OFFSITE_PRIVATE === '1' ? { allowPrivateOffsite: true } : {}),
   });
   routed = {
     call: (kind, id, request) => (owns(kind, id) || !role ? actors.call(kind, id, request) : role.remote(kind, id, request)),

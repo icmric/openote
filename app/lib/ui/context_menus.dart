@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'diagram_from.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -7,12 +8,16 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../canvas/portal_view.dart';
 import '../media/pdf_pages.dart';
+import '../model/diagram_walk.dart' show waysOn;
 import '../model/models.dart';
 import '../state/app_state.dart';
+import '../state/flowchart_ops.dart';
+import 'flow_choices.dart';
 import '../theme/tokens.dart';
 import 'color_picker.dart';
 import 'insert_catalog.dart';
 import 'pdf_viewer_dialog.dart';
+import 'save_diagram.dart';
 import 'save_picture.dart';
 import 'toast.dart';
 
@@ -108,6 +113,7 @@ IconData _iconFor(ContextMenuButtonItem item, L l) => switch (item.type) {
       ContextMenuButtonType.custom => switch (item.label) {
           final s when s == l.menuSavePicture => Icons.download_outlined,
           final s when s == l.linkTitleEdit => Icons.link,
+          final s when s == l.insertDiagram => Icons.schema_outlined,
           final s when s == l.menuShowAsWindow =>
             Icons.picture_in_picture_alt_outlined,
           final s when s == l.reviewAddToDictionary => Icons.library_add_outlined,
@@ -273,11 +279,16 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
   if (!app.selectedIds.contains(b.id)) app.select(b.id);
   final l = L.of(context);
   final key = app.openKey;
+  final draw = diagramForBox(context, app, b, globalPos);
   final action = await showMenu<String>(
     context: context,
     position: RelativeRect.fromLTRB(
         globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
     items: [
+      if (b.type.isFlow && app.flowSelection.isNotEmpty) ...[
+        FlowMenuEntry(flowChoices(context, app, app.flowSelection)),
+        const PopupMenuDivider(),
+      ],
       // **No "Edit".** The owner: *"Please remove the edit button in the
       // right click menu as thats accesable by left clicking the boxes."*
       // Quite so — a left click has opened a box for editing since the
@@ -289,6 +300,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       _item('cut', Icons.cut_outlined, l.menuCut, shortcut: 'Ctrl+X'),
       _item('duplicate', Icons.copy_all_outlined, l.navMenuDuplicate,
           shortcut: 'Ctrl+D'),
+      if (draw != null)
+        _item('diagram', Icons.schema_outlined, l.insertDiagram),
       // An imported PDF slide is locked so the pen can't shove it around.
       // Without a way back out, "won't move" reads as a broken control rather
       // than a state — and the slides now land on the user's own page.
@@ -310,7 +323,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // The box itself gets attributes, starting with a fill. The picker
       // returns RRGGBBAA, so transparency comes with it — a translucent
       // highlight over a diagram is half of why anyone tints a box.
-      _item('bg', Icons.format_color_fill, l.menuBackgroundColour),
+      if (!b.type.isFlow)
+        _item('bg', Icons.format_color_fill, l.menuBackgroundColour),
       if (b.content['bg'] != null)
         _item('bg-clear', Icons.format_color_reset_outlined,
             l.menuRemoveBackground),
@@ -327,6 +341,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // In the right-click menu because that is where every browser and every
       // document editor puts "Save image as…", so it is the first place
       // anybody looks — and it costs the picture no chrome drawn over it.
+      if (b.type.isFlow || b.type == BlockType.chart)
+        _item('save-diagram', Icons.download_outlined, l.expSave),
       if (pictureIn(b) != null)
         _item('save-image', Icons.download_outlined, l.menuSavePicture),
       // **A window onto a page, or a line that points at one.** The owner
@@ -346,6 +362,10 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       if (app.canGroup)
         _item('group', Icons.group_work_outlined, l.menuGroup,
             shortcut: 'Ctrl+G'),
+      if (b.type == BlockType.shape && waysOn(app.blocks, b.id).isNotEmpty)
+        _item('walk', Icons.play_arrow_outlined, l.flowStepThrough),
+      if (b.type.isFlow && app.canTidy(app.flowSelection))
+        _item('tidy', Icons.account_tree_outlined, l.flowTidy),
       if (app.canUngroup)
         _item('ungroup', Icons.scatter_plot_outlined, l.menuUngroup,
             shortcut: 'Ctrl+Shift+G'),
@@ -366,6 +386,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
   if (now == null) return;
   b = now;
   switch (action) {
+    case 'diagram':
+      if (context.mounted) await draw!(context);
     case 'lock':
       app.pushUndo();
       if (b.locked) {
@@ -417,6 +439,23 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       }
     case 'save-image':
       if (context.mounted) await _saveImage(context, app, b);
+    case 'save-diagram':
+      if (!context.mounted) return;
+      final as = await showMenu<DiagramFormat>(
+        context: context,
+        position: RelativeRect.fromLTRB(
+            globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
+        items: [
+          for (final f in formatsFor(diagramOf(app)))
+            PopupMenuItem(
+                value: f,
+                height: 36,
+                child: Text(f.label, style: const TextStyle(fontSize: 13))),
+        ],
+      );
+      if (as != null && context.mounted && app.stillOpen(key)) {
+        await saveDiagram(context, app, as);
+      }
     case 'to-link':
       _turnIntoPageLink(app, b);
     case 'copy':
@@ -425,6 +464,10 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       app.cutSelectedBlocks();
     case 'duplicate':
       app.duplicateBlock(b.id);
+    case 'walk':
+      app.walkDiagram([now], from: now);
+    case 'tidy':
+      app.tidyDiagram(app.flowSelection);
     case 'group':
       app.groupSelected();
     case 'ungroup':

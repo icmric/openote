@@ -1,0 +1,378 @@
+/// The choices for a flowchart's shape or arrow, as icons: the bar beside the
+/// one that is chosen, and the same rows at the top of its right-click menu.
+///
+/// Built from one list ([flowChoices]), so the two cannot come to offer
+/// different things. Every icon has its name as a tooltip and no words beside
+/// it (style guide §8.1).
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../canvas/flow_view.dart';
+import '../l10n/l10n.dart';
+import '../model/flowchart.dart';
+import '../model/models.dart';
+import '../state/app_state.dart';
+import '../state/flowchart_ops.dart';
+import '../theme/section_palette.dart';
+import '../theme/tokens.dart';
+import 'color_picker.dart';
+import 'line_icons.dart';
+import 'notebook_details.dart' show colourName;
+
+const double kFlowChoiceWidth = 36, kFlowChoiceHeight = 32;
+
+/// One icon and what it does.
+class FlowChoice {
+  const FlowChoice(this.label, this.icon, this.pick, {this.on = false});
+  final String label;
+  final Widget icon;
+  final FutureOr<void> Function() pick;
+  final bool on;
+}
+
+/// A row of choices about one thing.
+class FlowChoices {
+  const FlowChoices(this.id, this.label, this.items, {this.columns = 1});
+  final String id;
+  final String label;
+  final List<FlowChoice> items;
+  final int columns;
+
+  /// What the bar's button shows: the choice in force.
+  FlowChoice get now => items.where((i) => i.on).firstOrNull ?? items.first;
+}
+
+/// What can be chosen for [blocks], all shapes and arrows. [context] outlives
+/// whatever shows the choices, because the colour picker opens over it.
+List<FlowChoices> flowChoices(
+    BuildContext context, AppState app, List<Block> blocks) {
+  final l = L.of(context);
+  final shapes = [for (final b in blocks) if (b.type == BlockType.shape) b];
+  final arrows = [for (final b in blocks) if (b.type == BlockType.connector) b];
+  // Looked up again when picked: another device's change replaces the boxes.
+  List<Block> live(List<Block> of) => [
+        for (final b in of)
+          if (app.blockById(b.id) case final now?) now
+      ];
+  T? shared<T>(List<Block> of, T Function(Block) read) {
+    final v = {for (final b in of) read(b)};
+    return v.length == 1 ? v.first : null;
+  }
+
+  FlowChoices arrow<T>(String id, String label, T Function(Block) read,
+          List<(T, Object?, String, LineGlyph)> all) =>
+      FlowChoices(id, label, [
+        for (final (value, wire, name, glyph) in all)
+          FlowChoice(name, LineIcon(glyph),
+              () => app.setFlowStyle(live(arrows), id, wire),
+              on: shared(arrows, read) == value),
+      ]);
+
+  final colour = shared(blocks, (b) => b.content['color']);
+  final own = colour is String && onoteColorFromHex(colour) != null;
+  return [
+    if (shapes.isNotEmpty)
+      FlowChoices('shape', l.flowShape, columns: 6, [
+        for (final k in FlowShape.values)
+          FlowChoice(flowShapeName(l, k), FlowShapeIcon(k),
+              () => app.setFlowShape(live(shapes), k),
+              on: shared(shapes, FlowShape.ofBlock) == k),
+      ])
+    else ...[
+      arrow('route', l.flowRoute, (b) => FlowRoute.of(b.content['route']), [
+        (FlowRoute.elbow, null, l.flowRouteElbow, LineGlyph.routeElbow),
+        (FlowRoute.straight, 'straight', l.flowRouteStraight,
+          LineGlyph.routeStraight),
+        (FlowRoute.curve, 'curve', l.flowRouteCurve, LineGlyph.routeCurve),
+      ]),
+      arrow('heads', l.flowHeads, (b) => FlowHeads.of(b.content['heads']), [
+        (FlowHeads.end, null, l.flowHeadsEnd, LineGlyph.headEnd),
+        (FlowHeads.both, 'both', l.flowHeadsBoth, LineGlyph.headBoth),
+        (FlowHeads.none, 'none', l.flowHeadsNone, LineGlyph.lineSolid),
+        (FlowHeads.many, 'many', l.flowHeadsMany, LineGlyph.headMany),
+      ]),
+      arrow('dash', l.flowLine, (b) => b.content['dash'] == true, [
+        (false, null, l.flowLineSolid, LineGlyph.lineSolid),
+        (true, true, l.flowLineDashed, LineGlyph.lineDashed),
+      ]),
+    ],
+    FlowChoices('color', l.navColour, columns: 5, [
+      FlowChoice(l.flowColourNone, const _Swatch(null),
+          () => app.setFlowStyle(live(blocks), 'color', null),
+          on: colour == null),
+      for (final h in sectionPalette)
+        FlowChoice(
+            colourName(l, h.token),
+            _Swatch(sectionColorIn(context, h.token)),
+            () => app.setFlowStyle(live(blocks), 'color', h.token),
+            on: colour == h.token),
+      FlowChoice(
+          l.colourMore,
+          own ? _Swatch(onoteColorFromHex(colour)) : const Icon(Icons.add, size: 20),
+          () async {
+        final hex = await showOnoteColorPicker(context, app,
+            initial: own ? colour : null,
+            kind: ColourFor.background,
+            title: l.navColour);
+        if (hex == null) return;
+        app.setFlowStyle(
+            live(blocks), 'color', hex == kColourNone ? null : hex);
+      }, on: own),
+    ]),
+  ];
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch(this.hue);
+  final Color? hue;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.surfaces;
+    return Container(
+      width: 18,
+      height: 18,
+      decoration: BoxDecoration(
+        color: hue == null ? s.canvas : flowFill(hue!, s.canvas),
+        border: Border.all(color: hue ?? s.textSecondary, width: 1.8),
+        borderRadius: BorderRadius.circular(5),
+      ),
+    );
+  }
+}
+
+/// The raised ground the bar and its lists stand on.
+class FlowPanel extends StatelessWidget {
+  const FlowPanel({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        elevation: 2,
+        color: context.surfaces.raised,
+        shape: RoundedRectangleBorder(
+          borderRadius: OnoteRadius.lgAll,
+          side: BorderSide(color: context.surfaces.border),
+        ),
+        child: Padding(padding: const EdgeInsets.all(3), child: child),
+      );
+}
+
+/// One icon, 36 by 32. [caret] says a list opens under it.
+class FlowChoiceButton extends StatelessWidget {
+  const FlowChoiceButton(
+      {super.key,
+      required this.label,
+      required this.icon,
+      required this.onPressed,
+      this.on = false,
+      this.caret = false,
+      this.focusable = false});
+  final String label;
+  final Widget icon;
+  final VoidCallback onPressed;
+  final bool on, caret;
+
+  /// In a menu the arrow keys walk the icons. Beside the shape they must not
+  /// take the keyboard from the words being typed in it.
+  final bool focusable;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = on ? scheme.primary : context.surfaces.textPrimary;
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: on,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          canRequestFocus: focusable,
+          borderRadius: OnoteRadius.mdAll,
+          onTap: onPressed,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: kFlowChoiceWidth),
+            height: kFlowChoiceHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              color: on ? scheme.primary.withValues(alpha: .13) : null,
+              borderRadius: OnoteRadius.mdAll,
+            ),
+            child: IconTheme(
+              data: IconThemeData(size: 20, color: color),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  icon,
+                  if (caret) Icon(Icons.arrow_drop_down, size: 16, color: color),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [of]'s icons in rows, as the bar's lists and the menu show them.
+class FlowChoiceGrid extends StatelessWidget {
+  const FlowChoiceGrid(this.of,
+      {super.key, this.onPicked, this.columns, this.focusable = false});
+  final FlowChoices of;
+  final int? columns;
+  final bool focusable;
+
+  /// Told before the choice is carried out, so what shows it can close.
+  final VoidCallback? onPicked;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = columns ?? of.columns;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      for (var i = 0; i < of.items.length; i += n)
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          for (final c in of.items.skip(i).take(n))
+            FlowChoiceButton(
+              label: c.label,
+              icon: c.icon,
+              on: c.on,
+              focusable: focusable,
+              onPressed: () {
+                onPicked?.call();
+                c.pick();
+              },
+            ),
+          // A short last row still lines up with the ones above it.
+          for (var j = of.items.length - i; j < n; j++)
+            const SizedBox(width: kFlowChoiceWidth),
+        ]),
+    ]);
+  }
+}
+
+/// The bar beside the chosen shapes and arrows. [actions] are the canvas's
+/// own, for anything chosen: group, delete.
+class FlowBar extends StatefulWidget {
+  const FlowBar(
+      {super.key,
+      required this.app,
+      required this.blocks,
+      required this.actions});
+  final AppState app;
+  final List<Block> blocks;
+  final List<(IconData, String, VoidCallback)> actions;
+
+  /// How wide the bar for [blocks] is, so the canvas can keep it in view.
+  static double widthFor(List<Block> blocks, int actions) =>
+      8 +
+      (blocks.any((b) => b.type == BlockType.shape) ? 2 : 4) * 50.0 +
+      9 +
+      actions * kFlowChoiceWidth;
+
+  @override
+  State<FlowBar> createState() => _FlowBarState();
+}
+
+class _FlowBarState extends State<FlowBar> {
+  /// Which list is open, by [FlowChoices.id].
+  String? _open;
+
+  @override
+  void didUpdateWidget(FlowBar old) {
+    super.didUpdateWidget(old);
+    // Another thing chosen: its bar starts closed.
+    if (old.blocks.map((b) => b.id).join() !=
+        widget.blocks.map((b) => b.id).join()) {
+      _open = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final choices = flowChoices(context, widget.app, widget.blocks);
+    return TapRegion(
+      onTapOutside: _open == null ? null : (_) => setState(() => _open = null),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FlowPanel(
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              for (final c in choices)
+                SizedBox(
+                  width: 50,
+                  child: FlowChoiceButton(
+                    label: c.label,
+                    icon: c.now.icon,
+                    caret: true,
+                    on: _open == c.id,
+                    onPressed: () => setState(
+                        () => _open = _open == c.id ? null : c.id),
+                  ),
+                ),
+              Container(
+                  width: 1,
+                  height: 20,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  color: context.surfaces.border),
+              for (final (icon, tip, act) in widget.actions)
+                FlowChoiceButton(
+                    label: tip, icon: Icon(icon, size: 18), onPressed: act),
+            ]),
+          ),
+          for (final (i, c) in choices.indexed)
+            if (c.id == _open)
+              Padding(
+                padding: EdgeInsets.only(top: 6, left: i * 50.0),
+                child: FlowPanel(
+                    child: FlowChoiceGrid(c,
+                        onPicked: () => setState(() => _open = null))),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The same choices as rows of a right-click menu.
+class FlowMenuEntry extends PopupMenuEntry<String> {
+  const FlowMenuEntry(this.choices, {super.key});
+  final List<FlowChoices> choices;
+
+  @override
+  double get height => choices.length * kFlowChoiceHeight * 2;
+
+  @override
+  bool represents(String? value) => false;
+
+  @override
+  State<FlowMenuEntry> createState() => _FlowMenuEntryState();
+}
+
+class _FlowMenuEntryState extends State<FlowMenuEntry> {
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, c) in widget.choices.indexed) ...[
+              if (i > 0) const SizedBox(height: 6),
+              FlowChoiceGrid(c,
+                  columns: 6,
+                  focusable: true,
+                  onPicked: () => Navigator.of(context).pop()),
+            ],
+          ],
+        ),
+      );
+}

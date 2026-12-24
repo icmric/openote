@@ -1,4 +1,7 @@
 import '../ui/touch_long_press.dart';
+import '../editor/chart_block_view.dart';
+import '../state/chart_ops.dart';
+import '../ui/diagram_from.dart' show changeChartKind;
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kMiddleMouseButton;
 import 'package:flutter/material.dart';
@@ -17,6 +20,7 @@ import '../editor/image_block_view.dart';
 import '../editor/math_block_view.dart';
 import '../editor/table_block_view.dart';
 import '../editor/text_block_view.dart';
+import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
@@ -25,6 +29,7 @@ import '../ui/color_picker.dart';
 import '../ui/context_menus.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'canvas_controller.dart';
+import 'flow_view.dart';
 import 'portal_view.dart';
 import 'resize_handle.dart';
 import '../ui/keyboard_map.dart' show keysIn;
@@ -309,6 +314,16 @@ class _BlockViewState extends State<BlockView> {
         app.pendingEmptyBlockId = b.id;
       }
       app.select(b.id, edit: true); // tap-to-edit (F-4)
+    } else if (b.type == BlockType.chart &&
+        selected &&
+        !_groupTakesGesture &&
+        app.tableOf(b) == null) {
+      // Chosen already, so a second click means its numbers.
+      app.select(b.id, edit: true);
+    } else if (b.type == BlockType.shape && selected && !_groupTakesGesture) {
+      // Chosen already, so a second click means the words in it.
+      app.pendingCaretGlobal = _pressGlobal;
+      app.select(b.id, edit: true);
     } else {
       app.select(b.id);
     }
@@ -658,6 +673,7 @@ class _BlockViewState extends State<BlockView> {
                     child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                      if (b.type == BlockType.chart) ..._chartButtons(ink),
                       _barButton(context, Icons.copy_all_outlined,
                           L.of(context).canvasDuplicate(keysIn(L.of(context), 'Ctrl+D')),
                           () => app.duplicateBlock(b.id), ink),
@@ -676,6 +692,25 @@ class _BlockViewState extends State<BlockView> {
         ),
       ),
     );
+  }
+
+  /// A chart's own buttons: which kind, and its numbers or the table they
+  /// come from.
+  List<Widget> _chartButtons(Color ink) {
+    final l = L.of(context);
+    final follows = app.tableOf(b) != null;
+    return [
+      _barButton(context, Icons.insert_chart_outlined, l.chartKind,
+          () => changeChartKind(context, app, b), ink),
+      if (follows) ...[
+        _barButton(context, Icons.table_chart_outlined, l.chartGoToTable,
+            () => app.goToTable(b), ink),
+        _barButton(context, Icons.link_off, l.chartUnlink,
+            () => app.separateChart(b), ink),
+      ] else
+        _barButton(context, Icons.table_chart_outlined, l.chartNumbers,
+            () => app.select(b.id, edit: !editing), ink),
+    ];
   }
 
   Widget _barButton(BuildContext context, IconData icon, String tip,
@@ -711,7 +746,9 @@ class _BlockViewState extends State<BlockView> {
       BlockType.embed => l.windowTitle,
       BlockType.board => l.insertBoard,
       BlockType.graph => l.a11yGraph(of('latex')),
+      BlockType.chart => chartLabel(l, b),
       BlockType.substitute => l.a11yEvaluate(of('latex')),
+      BlockType.shape => flowShapeLabel(l, b),
       _ => l.a11yUnknownBox,
     };
     return t.trim().isEmpty ? l.a11yUnknownBox : t.trim();
@@ -864,7 +901,12 @@ class _BlockViewState extends State<BlockView> {
           onUnlock: (pageId) => confirmWindowOnto(context, app, pageId)),
       BlockType.board => BoardBlockView(block: b, app: app),
       BlockType.graph => GraphBlockView(block: b, app: app),
+      BlockType.chart => ChartBlockView(block: b, app: app, dark: dark),
       BlockType.substitute => SubstituteBlockView(block: b, app: app),
+      BlockType.shape => FlowShapeView(
+          block: b,
+          onHeight: (h) => app.fitShape(b, h),
+          child: TextBlockView(block: b, app: app)),
       _ => Padding(
           padding: EdgeInsets.all(8),
           child: Text(L.of(context).a11yUnknownBox,
@@ -890,7 +932,12 @@ class _BlockViewState extends State<BlockView> {
     // both offer a bar at once even though the reserved strips overlap.
     // Suppressed entirely while _pendingEmpty — the box does not exist yet,
     // as far as the eye can tell, until the first character lands in it.
+    //
+    // A flowchart's shape has none at all: it is dragged by its body, and its
+    // handles are round it on the canvas (`flow_handles.dart`).
+    final isShape = b.type == BlockType.shape;
     final showChrome = !inkToolActive &&
+        !isShape &&
         !_locked &&
         !_pendingEmpty &&
         (_hover || selected || editing);
@@ -932,20 +979,29 @@ class _BlockViewState extends State<BlockView> {
       PointerDeviceKind.invertedStylus,
     };
 
+    // Only the edge and the name of a frame can be pressed: inside it are the
+    // page and what is on it.
+    final isFrame =
+        isShape && FlowShape.ofBlock(b) == FlowShape.frame && !editing;
     final body = MouseRegion(
+      hitTestBehavior: isFrame ? HitTestBehavior.deferToChild : null,
       onEnter: (_) => _setHover(body: true),
       onExit: (_) => _setHover(body: false),
       // An I-beam over a group nobody is holding would promise a caret that
       // the first click does not give — it selects the group instead.
       cursor: _editableType && !editing && !_groupTakesGesture
           ? SystemMouseCursors.text
-          : MouseCursor.defer,
+          : isShape && !editing
+              ? (selected ? SystemMouseCursors.move : SystemMouseCursors.click)
+              : MouseCursor.defer,
       child: TouchLongPress(
         onMenu: editing || PenButtons.suppressesMenu(app.penButton)
             ? null
             : (p) => showBlockMenu(context, app, b, p),
         child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+        behavior: isFrame
+            ? HitTestBehavior.deferToChild
+            : HitTestBehavior.opaque,
         supportedDevices: devices,
         onTap: editing ? null : _tap,
         onSecondaryTapUp: editing ||
@@ -965,9 +1021,17 @@ class _BlockViewState extends State<BlockView> {
           width: displayW,
           // A card sizes itself to its taller side (cards saved by an earlier
           // version carry a fixed height, which is simply not used).
-          height: b.type == BlockType.flashcard ? null : b.h,
+          // And a shape grows round its words.
+          // A chart being edited has its numbers under it.
+          height: b.type == BlockType.flashcard ||
+                  isShape ||
+                  b.type == BlockType.chart && editing
+              ? null
+              : b.h,
           constraints: const BoxConstraints(minHeight: 36),
-          decoration: !_pendingEmpty
+          decoration: isShape
+              ? null
+              : !_pendingEmpty
               ? BoxDecoration(
                   // A chosen fill beats the hover/selection surface: the border
                   // still carries those states, and a translucent tint the user
@@ -1076,7 +1140,7 @@ class _BlockViewState extends State<BlockView> {
               // block. Suppressed entirely for the ink tools and for locked
               // blocks, matching `showChrome`, so hovering never competes with
               // the pen.
-              if (!inkToolActive && !_locked)
+              if (!inkToolActive && !_locked && !isShape)
                 Positioned(
                   left: 0,
                   right: 0,

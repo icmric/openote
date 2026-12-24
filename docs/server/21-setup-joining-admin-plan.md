@@ -44,7 +44,7 @@ Each has an id, used in test names (`// S-J1`). *Done when* is what a test or sc
 - **S-J1** As a student with a code from my teacher, I type 6 digits and see what I am joining before I
   press Join. *Done when:* the summary card appears after the 6th digit; a wrong code says so plainly.
 - **S-J2** As a first-time member, I am asked only for my name. *Done when:* no address field when the
-  code is tried on a known server or came in a link.
+  code is for a chosen known server or came in a link.
 - **S-J3** As a member already on the server, the notebook just appears when I open a link or enter a
   code. *Done when:* no name step; the notebook is in the list.
 - **S-J4** As someone adding my own second device, I type the 6-digit code from my first device and become

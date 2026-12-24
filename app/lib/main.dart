@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'core/opened_links.dart';
 import 'core/pen_buttons.dart';
 import 'l10n/l10n.dart';
 import 'l10n/labels.dart' show writeProblemIn;
@@ -14,6 +15,7 @@ import 'package:flutter/services.dart' show BrowserContextMenu;
 import 'package:pdfrx/pdfrx.dart';
 
 import 'core/capabilities.dart';
+import 'core/background_run.dart';
 import 'core/single_instance.dart';
 import 'core/startup_args.dart';
 import 'media/video_playback.dart';
@@ -24,6 +26,7 @@ import 'theme/appearances.dart';
 import 'theme/onote_theme.dart';
 import 'ui/advanced_details.dart';
 import 'ui/app_shell.dart';
+import 'ui/first_close_note.dart';
 import 'ui/toast.dart' show toastRoutes;
 import 'ui/ui_scale_host.dart';
 
@@ -188,6 +191,8 @@ class _OpenoteBootState extends State<OpenoteBoot> {
       // Every LATER double-click arrives here, as a request file the new
       // process left behind before exiting. See core/single_instance.dart.
       _instance?.listen(app.openNotebookFile);
+      // On Android and macOS an opened `openote://join` link is not an argument.
+      unawaited(OpenedLinks.start(app.openNotebookFile));
       // Persist before the process goes away. Autosave is debounced, so without
       // this the last edits before a window close were silently lost — and the
       // SQLite handles never got a clean close (no WAL checkpoint).
@@ -197,24 +202,43 @@ class _OpenoteBootState extends State<OpenoteBoot> {
         // elsewhere when it comes back.
         onInactive: () => unawaited(app.pushFolderNow()),
         onResume: () => unawaited(app.pullFolderNow()),
+        onShow: () => _background?.shown(),
         onExitRequested: () async {
           // Saves first. If that fails, the window stays open ONCE, with the
           // reason in the status bar; a second, deliberate close leaves.
           // See AppState.requestExit for why it is not simply "refuse".
-          if (!await app.requestExit()) return AppExitResponse.cancel;
+          if (!await app.requestExit()) {
+            // The reason is on screen, so there has to be one.
+            unawaited(_background?.comeBack());
+            return AppExitResponse.cancel;
+          }
           await _instance?.dispose();
           return AppExitResponse.exit;
         },
       );
+      _background = BackgroundRun(app,
+          askFirst: _askFirstClose,
+          onHidden: (hidden) => _instance?.relaxed(hidden))
+        ..start();
       if (mounted) setState(() => _app = app);
     } catch (e, st) {
       if (mounted) setState(() => _error = (e, st));
     }
   }
 
+  BackgroundRun? _background;
+
+  Future<FirstClose?> _askFirstClose() async {
+    final context = _navigator.currentContext;
+    return context == null
+        ? FirstClose.keepRunning
+        : showFirstCloseNote(context);
+  }
+
   @override
   void dispose() {
     _lifecycle?.dispose();
+    _background?.dispose();
     // Stops the request poll. The lock itself is released by the OS when the
     // process goes, so this is about not leaving a timer behind in a hot
     // reload rather than about correctness on exit.
@@ -474,6 +498,10 @@ class OpenoteApp extends StatefulWidget {
   State<OpenoteApp> createState() => _OpenoteAppState();
 }
 
+/// The app's own navigator, for a question asked from outside any page: what
+/// closing the window does ([BackgroundRun]).
+final _navigator = GlobalKey<NavigatorState>();
+
 /// What the root MaterialApp's themes depend on besides the mode.
 String _appearanceKey(AppState app) =>
     '${app.lightAppearance.id}/${app.darkAppearance.id}';
@@ -503,6 +531,7 @@ class _OpenoteAppState extends State<OpenoteApp> {
         _builtAppearance = _appearanceKey(widget.app);
         _builtLocale = widget.app.uiLocale;
         return _built = MaterialApp(
+          navigatorKey: _navigator,
           navigatorObservers: [toastRoutes],
           title: 'Openote',
           localizationsDelegates: kOnoteLocalizations,

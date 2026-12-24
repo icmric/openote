@@ -12,12 +12,14 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
+import 'server_tile.dart';
+import 'servers_dialog.dart' show shownAddress;
 import 'toast.dart';
 
 /// Asks, moves, and says so. Does nothing when there is no "Just me" server.
 Future<void> showMoveToServerDialog(
     BuildContext context, AppState app, String nb, String title) async {
-  final servers = app.personalServers();
+  final servers = app.moveTargets();
   if (servers.isEmpty) return;
   final m = ScaffoldMessenger.maybeOf(context);
   final l = L.of(context);
@@ -25,37 +27,55 @@ Future<void> showMoveToServerDialog(
     context: context,
     builder: (_) => MoveToServerDialog(
         title: title,
-        orgName: servers.first.orgName,
-        leaves: app.moveToServerLeaves(nb),
-        move: (onProgress) => app.moveNotebookToServer(nb, servers.first,
-            onProgress: onProgress)),
+        targets: [
+          for (final a in servers)
+            MoveTarget(
+                name: a.orgName,
+                address: shownAddress(a.origin),
+                move: (onProgress) =>
+                    app.moveNotebookToServer(nb, a, onProgress: onProgress))
+        ],
+        leaves: app.moveToServerLeaves(nb)),
   );
   if (moved == true) {
-    m?.showToast(SnackBar(content: Text(l.serverMoved(title))));
+    final held = app.serverHeldFilePage(nb);
+    m?.showToast(SnackBar(
+        content: Text(held == null
+            ? l.serverMoved(title)
+            : l.serverFileHeld(held.isEmpty ? l.navUntitled : held))));
   }
+}
+
+/// One server a notebook can be moved to.
+class MoveTarget {
+  const MoveTarget(
+      {required this.name, required this.address, required this.move});
+
+  /// The server's name, and its address (which tells two of the same name
+  /// apart).
+  final String name, address;
+
+  /// Moves the notebook there; null when it moved, or the problem's code.
+  final Future<String?> Function(void Function(int done, int all) onProgress)
+      move;
 }
 
 class MoveToServerDialog extends StatefulWidget {
   const MoveToServerDialog(
       {super.key,
       required this.title,
-      required this.orgName,
-      required this.move,
+      required this.targets,
       this.leaves,
       this.debugProgress});
   final String title;
 
-  /// The server's name.
-  final String orgName;
+  /// Where it can go. With more than one, the person chooses.
+  final List<MoveTarget> targets;
 
   /// The cloud folder the notebook leaves on this device, by name, or null
   /// for one kept on this device only. The question then says that others
   /// need access shared again (owner, 18 December 2026).
   final String? leaves;
-
-  /// Moves the notebook; null when it moved, or the problem's code.
-  final Future<String?> Function(void Function(int done, int all) onProgress)
-      move;
 
   /// For the screenshots: show the dialog part-way through.
   final double? debugProgress;
@@ -66,12 +86,17 @@ class MoveToServerDialog extends StatefulWidget {
 
 class _MoveToServerDialogState extends State<MoveToServerDialog> {
   bool _busy = false;
+
+  /// The server chosen. With one to go to, it is that one; with several none
+  /// is chosen until the person picks (no server is chosen for them).
+  int? _chosen;
   double _progress = 0;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    if (widget.targets.length == 1) _chosen = 0;
     if (widget.debugProgress != null) {
       _busy = true;
       _progress = widget.debugProgress!;
@@ -80,12 +105,14 @@ class _MoveToServerDialogState extends State<MoveToServerDialog> {
 
   Future<void> _move() async {
     final l = L.of(context);
+    final at = _chosen;
+    if (at == null) return;
     setState(() {
       _busy = true;
       _error = null;
       _progress = 0;
     });
-    final code = await widget.move((done, all) {
+    final code = await widget.targets[at].move((done, all) {
       if (mounted && all > 0) setState(() => _progress = done / all);
     });
     if (!mounted) return;
@@ -112,9 +139,33 @@ class _MoveToServerDialogState extends State<MoveToServerDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.serverMoveBody(widget.orgName),
-                style: TextStyle(
-                    fontSize: 13, height: 1.45, color: s.textSecondary)),
+            if (widget.targets.length > 1) ...[
+              Text(l.serverMoveChoose,
+                  style: TextStyle(
+                      fontSize: 13, height: 1.45, color: s.textSecondary)),
+              const SizedBox(height: 10),
+              ServerTiles(tiles: [
+                for (var i = 0; i < widget.targets.length; i++)
+                  ServerTile(
+                      label: widget.targets[i].name,
+                      address: widget.targets[i].address,
+                      detail: widget.targets
+                                  .where(
+                                      (t) => t.name == widget.targets[i].name)
+                                  .length >
+                              1
+                          ? widget.targets[i].address
+                          : null,
+                      selected: _chosen == i,
+                      onTap: _busy ? null : () => setState(() => _chosen = i)),
+              ]),
+              const SizedBox(height: 10),
+              const SizedBox(height: 4),
+            ],
+            if (_chosen != null)
+              Text(l.serverMoveBody(widget.targets[_chosen!].name),
+                  style: TextStyle(
+                      fontSize: 13, height: 1.45, color: s.textSecondary)),
             if (widget.leaves case final folder?) ...[
               const SizedBox(height: 10),
               Text(l.serverMoveLeaves(folder),
@@ -146,7 +197,8 @@ class _MoveToServerDialogState extends State<MoveToServerDialog> {
             onPressed: _busy ? null : () => Navigator.pop(context, false),
             child: Text(l.commonCancel)),
         FilledButton(
-            onPressed: _busy ? null : _move, child: Text(l.serverMoveConfirm)),
+            onPressed: _busy || _chosen == null ? null : _move,
+            child: Text(l.serverMoveConfirm)),
       ],
     );
   }

@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../model/block_metrics.dart' show kTextBlockFontPx;
+import '../model/block_metrics.dart'
+    show kFlowFontPx, kFlowLineHeight, kTextBlockFontPx;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
+import '../model/flowchart.dart' show FlowShape, flowTextFromTop;
 import '../model/models.dart';
 import '../model/inline_atom.dart';
 import 'inline_table.dart';
@@ -95,7 +97,8 @@ class TextBlockView extends StatefulWidget {
   static TextStyle baseStyle(Block b,
           {required bool dark, bool onDocument = false, Color? ink}) =>
       TextStyle(
-        fontSize: (b.content['fontSize'] as num?)?.toDouble() ?? kTextBlockFontPx,
+        fontSize: (b.content['fontSize'] as num?)?.toDouble() ??
+            (b.type.isFlow ? kFlowFontPx : kTextBlockFontPx),
         height: _lineHeightOf(b),
         letterSpacing: letterSpacing,
         fontFamily: _fontFamilyOf(b.content['font'] as String?),
@@ -119,7 +122,7 @@ class TextBlockView extends StatefulWidget {
   /// deliberate choice is never overridden.
   static double _lineHeightOf(Block b) {
     final stored = (b.content['lineHeight'] as num?)?.toDouble();
-    if (stored == null) return 1.5; // hand-authored default
+    if (stored == null) return b.type.isFlow ? kFlowLineHeight : 1.5;
     if ((stored - _legacyImportLineHeight).abs() < 0.001) {
       return oneNoteLineHeight;
     }
@@ -137,6 +140,7 @@ class TextBlockView extends StatefulWidget {
   /// imports set `inset: 0`; older ones are recognised by carrying an explicit
   /// `fontSize`, which only the importer writes per box.
   static EdgeInsets insetFor(Block b) {
+    if (b.type.isFlow) return EdgeInsets.zero; // the shape leaves the room
     final explicit = (b.content['inset'] as num?)?.toDouble();
     if (explicit != null) {
       return EdgeInsets.all(explicit);
@@ -308,6 +312,8 @@ class _TextBlockViewState extends State<TextBlockView> {
       final blockId = widget.block.id;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        // A shape with nothing written in it is still a shape.
+        if (widget.block.type.isFlow) return;
         if (_engine.deserialize(widget.block.content).trim().isEmpty) {
           widget.app.removeBlock(widget.block.id, recordUndo: false);
           return;
@@ -430,7 +436,9 @@ class _TextBlockViewState extends State<TextBlockView> {
       app: widget.app,
       baseStyle: TextBlockView.baseStyle(widget.block,
           dark: dark,
-          onDocument: widget.app.overDocument(widget.block),
+          // A shape brings its own ground with it, slide or no slide.
+          onDocument: !widget.block.type.isFlow &&
+              widget.app.overDocument(widget.block),
           ink: context.surfaces.textPrimary),
       inset: TextBlockView.insetFor(widget.block),
       dark: dark,
@@ -443,7 +451,10 @@ class _TextBlockViewState extends State<TextBlockView> {
       // Suppressed entirely while pending (OneNote-style, no box shown
       // yet): a hint describing marks the student cannot even see a BOX
       // to type them into is worse than nothing at all.
-      hintText: widget.app.pendingEmptyBlockId == widget.block.id
+      centred: widget.block.type.isFlow &&
+          !flowTextFromTop(FlowShape.ofBlock(widget.block)),
+      hintText: widget.block.type.isFlow ||
+              widget.app.pendingEmptyBlockId == widget.block.id
           ? null
           : 'heading (#), list (-), task (- [ ]), bold (**)',
     );

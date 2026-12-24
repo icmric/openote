@@ -90,4 +90,54 @@ void main() {
     expect((await sent())['updatesAuto'], isTrue);
     expect((await sent(auto: false))['updatesAuto'], isFalse);
   });
+
+  group('a server just put at a new address', () {
+    Future<ServerSetup> go(_Settling Function(String) make,
+            {Duration wait = const Duration(seconds: 20)}) =>
+        ServerSetup.atNew('https://notes.example.org', 'x',
+            clientFor: make, wait: wait, every: Duration.zero);
+
+    test('that goes quiet for a moment after answering is tried again',
+        () async {
+      final fails = ['offline', 'busy', 'offline'];
+      var tries = 0;
+      await go((o) {
+        tries++;
+        return _Settling(o, fails.isEmpty ? null : fails.removeAt(0));
+      });
+      expect(tries, 4);
+    });
+
+    test('is not asked again when it gives a real answer', () async {
+      var tries = 0;
+      await expectLater(
+          go((o) {
+            tries++;
+            return _Settling(o, 'bad_answer');
+          }),
+          throwsA(isA<ServerProblem>()
+              .having((e) => e.code, 'code', 'bad_answer')));
+      expect(tries, 1);
+    });
+
+    test('that never answers is said to be out of reach', () async {
+      await expectLater(
+          go((o) => _Settling(o, 'offline'), wait: Duration.zero),
+          throwsA(
+              isA<ServerProblem>().having((e) => e.offline, 'offline', true)));
+    });
+  });
+}
+
+/// Answers discovery, then fails the code check with [problem] (null: works).
+class _Settling extends _Waiting {
+  _Settling(super.origin, this.problem);
+  final String? problem;
+
+  @override
+  Future<bool> setupCodeWorks(String code) async {
+    final p = problem;
+    if (p != null) throw ServerProblem(p);
+    return true;
+  }
 }

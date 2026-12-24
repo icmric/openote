@@ -24,6 +24,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
@@ -33,7 +34,12 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../markdown/md_lex.dart' show fenceEnd, openFence;
-import '../model/block_metrics.dart' show kTextBlockFontPx;
+import '../model/block_metrics.dart' show kFlowFontPx, kTextBlockFontPx;
+import '../canvas/flow_view.dart' show kFlowLine;
+import '../model/flowchart.dart';
+import '../theme/section_palette.dart' show sectionColorFor;
+import '../theme/tokens.dart' show OnoteSurfaces;
+import '../ui/color_picker.dart' show onoteColorFromHex;
 import '../canvas/ink_painter.dart' show colorFromHex;
 import '../editor/code_highlight.dart' show highlightCode;
 import '../editor/code_languages.dart' show languageFor;
@@ -43,6 +49,9 @@ import '../l10n/planner_words.dart' show clockIn, dayFullYearIn;
 import '../media/pdf_pages.dart';
 import '../math/graph_plot.dart';
 import '../math/substitute.dart';
+import '../canvas/drawing_view.dart';
+import '../editor/chart_block_view.dart' show chartDrawing;
+import '../model/drawing.dart';
 import '../model/models.dart';
 import '../model/inline_atom.dart';
 import '../state/app_state.dart';
@@ -272,8 +281,9 @@ Future<void> _addPageSheets(
     throw StateError('this page cannot be drawn (test)');
   }
   final data = app.pageId == pageId ? null : app.readPage(pageId);
-  final blocks = data?.blocks ?? app.blocks;
+  final blocks = withFramedArrows(data?.blocks ?? app.blocks);
   final props = data?.props ?? app.pageProps;
+  final flow = flowSceneOf(blocks);
 
   // Equations are painted BEFORE the document is laid out: rasterising a
   // widget is asynchronous and the sheet builder below is not. One image per
@@ -348,6 +358,16 @@ Future<void> _addPageSheets(
       for (final b in blocks)
         if (_overlaps(app, b, top, bottom)) b
     ]..sort((a, b) => a.z.compareTo(b.z));
+    // Arrows just under the lowest shape, as the page draws them.
+    final arrows = [
+      for (final b in visible)
+        if (b.type == BlockType.connector) b
+    ];
+    if (arrows.isNotEmpty) {
+      visible.removeWhere((b) => b.type == BlockType.connector);
+      final at = visible.indexWhere((b) => b.type == BlockType.shape);
+      visible.insertAll(at < 0 ? visible.length : at, arrows);
+    }
     if (visible.isEmpty && sheet > 0) continue;
 
     doc.addPage(pw.Page(
@@ -367,7 +387,7 @@ Future<void> _addPageSheets(
             for (final w in _bookmarkWidgets(pageId, marks))
               pw.Positioned(left: 0, top: 0, child: w),
           for (final b in visible)
-            if (_blockWidget(app, b, top, maths) case final w?) w,
+            if (_blockWidget(app, b, top, maths, flow) case final w?) w,
         ],
       ),
     ));
@@ -393,6 +413,8 @@ List<double> _sheetTops(
       while (moved) {
         moved = false;
         for (final b in blocks) {
+          // An arrow crosses from one sheet to the next with its chart.
+          if (b.type == BlockType.connector) continue;
           final h = hOf(b);
           if (b.y < cut && b.y + h > cut && b.y > top + 1 && h <= sheetPx) {
             cut = b.y;
@@ -445,6 +467,8 @@ _FlowPlan? _flowPlan(AppState app, List<Block> blocks, PageProps props) {
   if (blocks.isEmpty || props.isPaged) return null;
   if (_slideHeight(blocks, props.pageWidth) != null) return null;
   if (blocks.any((b) => b.content['background'] == true)) return null;
+  // A flowchart is where its pieces are.
+  if (blocks.any((b) => b.type.isFlow)) return null;
   final ordered = [...blocks]..sort((a, b) {
       final c = a.y.compareTo(b.y);
       return c != 0 ? c : a.x.compareTo(b.x);
@@ -728,13 +752,17 @@ bool _overlaps(AppState app, Block b, double top, double bottom) {
 /// Returns null for a block this exporter has nothing useful to say about, so
 /// an unknown future block type is skipped rather than drawn as a placeholder.
 pw.Widget? _blockWidget(AppState app, Block b, double sheetTop,
-    Map<String, Uint8List> maths) {
+    Map<String, Uint8List> maths, FlowScene flow) {
   final h = b.h ?? app.renderSizes[b.id]?.height ?? app.estimatedHeight(b);
   final left = b.x / _pxPerPoint;
   final top = (b.y - sheetTop) / _pxPerPoint;
   final w = b.w / _pxPerPoint;
 
-  final child = _blockChild(app, b, h, maths);
+  final child = switch (b.type) {
+    BlockType.shape => _flowShapeWidget(app, b, h, maths),
+    BlockType.connector => _flowArrowWidget(b, flow.pathOf(b), maths),
+    _ => _blockChild(app, b, h, maths),
+  };
   if (child == null) return null;
   return pw.Positioned(
     left: left,
@@ -755,6 +783,7 @@ pw.Widget? _blockChild(
       BlockType.table => _tableWidget(b),
       BlockType.embed => _embedWidget(app, b, h),
       BlockType.graph => _graphWidget(b, h),
+      BlockType.chart => _chartWidget(app, b, h),
       BlockType.substitute => _substituteWidget(b),
       // A card box, printed as both sides (dropped without a word before).
       BlockType.flashcard => _cardWidget(b.content['front'] as String? ?? '',
@@ -1011,7 +1040,7 @@ Future<Map<String, Uint8List>> _renderMaths(List<Block> blocks) async {
   final out = <String, Uint8List>{};
   final tried = <String>{};
   for (final b in blocks) {
-    if (b.type == BlockType.text) {
+    if (b.type.holdsText) {
       // **Inline maths inside prose** (task #78). `_stripInline` had no `$…$`
       // case, so an equation written into a sentence printed as its raw LaTeX
       // — backslashes and braces in the middle of the words — while only a
@@ -1244,7 +1273,8 @@ pw.Widget? _plainTextWidget(Block b,
           b.content['linearSource'] ??
           b.content['latex']) as String?;
   if (raw == null || raw.trim().isEmpty) return null;
-  final sizePx = (b.content['fontSize'] as num?)?.toDouble() ?? kTextBlockFontPx;
+  final sizePx = (b.content['fontSize'] as num?)?.toDouble() ??
+      (b.type.isFlow ? kFlowFontPx : kTextBlockFontPx);
   final size = sizePx / _pxPerPoint;
   // Code keeps a monospaced face — alignment IS the content in a code block.
   final mono =
@@ -1297,10 +1327,13 @@ pw.Widget? _plainTextWidget(Block b,
     // a blank line between paragraphs is content, and must still take a line.
     spans.add(pw.TextSpan(text: '\n', style: style));
   }
+  // Words in the middle of a shape are pushed up by a line that is not there.
+  if (b.type.isFlow) spans.removeLast();
   // `span` lets a flowing page break the text between two lines at a sheet's
   // end instead of through one.
   return pw.RichText(
       text: pw.TextSpan(children: spans),
+      textAlign: b.type.isFlow ? pw.TextAlign.center : null,
       overflow: spanning ? pw.TextOverflow.span : pw.TextOverflow.visible);
 }
 
@@ -1658,6 +1691,81 @@ pw.Widget? _substituteWidget(Block b) {
       style: const pw.TextStyle(fontSize: 10));
 }
 
+PdfColor _tint(String t, [double alpha = 1]) {
+  final c = paperTint(t);
+  return PdfColor(c.r, c.g, c.b, alpha);
+}
+
+/// A chart, drawn from the same marks as on the screen: its paths as paths,
+/// its words as words.
+pw.Widget _chartWidget(AppState app, Block b, double h) {
+  final drawn = chartDrawing(b, ui.Size(b.w, h), app.strings);
+  final ppp = _pxPerPoint;
+  return pw.SizedBox(
+    width: b.w / ppp,
+    height: h / ppp,
+    child: pw.Stack(children: [
+      pw.CustomPaint(
+        size: PdfPoint(b.w / ppp, h / ppp),
+        painter: (canvas, size) {
+          for (final m in drawn.marks.whereType<PathMark>()) {
+            if (m.fill case final f?) {
+              canvas
+                ..saveContext()
+                ..setGraphicState(PdfGraphicState(fillOpacity: m.alpha))
+                ..setFillColor(_tint(f));
+              _tracePath(canvas, m.path, ui.Offset.zero, size.y, ppp);
+              canvas
+                ..fillPath()
+                ..restoreContext();
+            }
+            if (m.stroke case final s?) {
+              canvas
+                ..setStrokeColor(_tint(s))
+                ..setLineWidth(m.width / ppp)
+                ..setLineCap(PdfLineCap.round)
+                ..setLineJoin(PdfLineJoin.round);
+              _tracePath(canvas, m.dash ? dashed(m.path) : m.path,
+                  ui.Offset.zero, size.y, ppp);
+              canvas.strokePath();
+            }
+          }
+        },
+      ),
+      for (final m in drawn.marks.whereType<WordMark>()) _chartWords(m, ppp),
+    ]),
+  );
+}
+
+/// Words lined up to a point. Their box is twice as wide as they are with the
+/// point in its middle, so that turning it turns them about the point.
+pw.Widget _chartWords(WordMark m, double ppp) {
+  final wide = measureWords(m.words, m.size, m.bold) * 1.2 + 4;
+  final high = m.size * 1.4;
+  return pw.Positioned(
+    left: (m.at.dx - wide) / ppp,
+    top: (m.at.dy - high / 2) / ppp,
+    child: pw.Transform.rotate(
+      angle: -m.turn,
+      child: pw.Container(
+        width: wide * 2 / ppp,
+        height: high / ppp,
+        padding: pw.EdgeInsets.only(
+            left: m.align < 0 ? wide / ppp : 0,
+            right: m.align > 0 ? wide / ppp : 0),
+        alignment: pw.Alignment(m.align.toDouble(), 0),
+        child: pw.Text(m.words,
+            maxLines: 1,
+            style: pw.TextStyle(
+                fontSize: m.size / ppp,
+                color: _tint(m.color),
+                fontWeight:
+                    m.bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
+      ),
+    ),
+  );
+}
+
 pw.Widget? _inkWidget(Block b, double h) {
   final raw = (b.content['strokes'] as List?) ?? const [];
   if (raw.isEmpty) return null;
@@ -1702,6 +1810,146 @@ pw.Widget? _inkWidget(Block b, double h) {
         }
       },
     ),
+  );
+}
+
+// ── Flowcharts ────────────────────────────────────────────────────────────
+
+/// The colour a shape or an arrow is drawn in on paper: the light theme's.
+PdfColor _flowColor(Block b) {
+  final v = b.content['color'];
+  final c = v is! String || v.isEmpty
+      ? OnoteSurfaces.light.textSecondary
+      : onoteColorFromHex(v) ?? sectionColorFor(v, false);
+  return PdfColor(c.r, c.g, c.b);
+}
+
+/// Put [path] on a PDF canvas, in the page px it is measured in. [at] is the
+/// top-left of the widget drawing it, whose box is [height] points tall.
+void _tracePath(
+    PdfGraphics canvas, ui.Path path, ui.Offset at, double height, double ppp) {
+  // PDF's y points up from the bottom-left.
+  double x(ui.Offset p) => (p.dx - at.dx) / ppp;
+  double y(ui.Offset p) => height - (p.dy - at.dy) / ppp;
+  for (final (:points, :closed) in tracedPath(path)) {
+    if (points.isEmpty) continue;
+    canvas.moveTo(x(points.first), y(points.first));
+    for (final p in points.skip(1)) {
+      canvas.lineTo(x(p), y(p));
+    }
+    if (closed) canvas.closePath();
+  }
+}
+
+pw.Widget _flowShapeWidget(
+    AppState app, Block b, double h, Map<String, Uint8List> maths) {
+  final kind = FlowShape.ofBlock(b), ppp = _pxPerPoint;
+  final rect = ui.Rect.fromLTWH(0, 0, b.w, h);
+  final line = _flowColor(b);
+  final words = flowPictureIn(b) != null
+      ? _textWidget(app, b, maths)
+      : _plainTextWidget(b, maths: maths);
+  return pw.SizedBox(
+    width: b.w / ppp,
+    height: h / ppp,
+    child: pw.CustomPaint(
+      size: PdfPoint(b.w / ppp, h / ppp),
+      painter: (canvas, size) {
+        final outline = flowOutline(kind, rect.deflate(kFlowLine / 2));
+        final inner = flowInnerLines(kind, rect.deflate(kFlowLine / 2));
+        // White, not clear, for a shape without a colour: what runs under it
+        // on the page does not show through it there either.
+        double tint(double v) => b.content['color'] == null ? 1 : 1 - (1 - v) * .14;
+        canvas
+          ..setFillColor(
+              PdfColor(tint(line.red), tint(line.green), tint(line.blue)))
+          ..setStrokeColor(line)
+          ..setLineWidth(kFlowLine / ppp)
+          ..setLineJoin(PdfLineJoin.round);
+        if (!flowHasOutline(kind)) return;
+        _tracePath(canvas, outline, ui.Offset.zero, size.y, ppp);
+        flowIsHollow(kind) ? canvas.strokePath() : canvas.fillAndStrokePath();
+        if (inner != null) {
+          _tracePath(canvas, inner, ui.Offset.zero, size.y, ppp);
+          canvas.strokePath();
+        }
+      },
+      child: words == null
+          ? null
+          : pw.Align(
+              alignment: flowTextFromTop(kind)
+                  ? pw.Alignment.topCenter
+                  : pw.Alignment.center,
+              child: pw.Transform.translate(
+                offset: PdfPoint(0, flowTextFromTop(kind)
+                    ? -7 / ppp
+                    : -flowTextShift(kind, b.w, h) / ppp),
+                child: pw.SizedBox(
+                    width: flowTextWidth(kind, b.w) / ppp, child: words),
+              ),
+            ),
+    ),
+  );
+}
+
+pw.Widget _flowArrowWidget(
+    Block b, FlowPath path, Map<String, Uint8List> maths) {
+  final ppp = _pxPerPoint, at = ui.Offset(b.x, b.y), h = b.h ?? 0;
+  final heads = FlowHeads.of(b.content['heads']);
+  final color = _flowColor(b);
+  final words = _plainTextWidget(b, maths: maths);
+  final arrow = pw.CustomPaint(
+    size: PdfPoint(b.w / ppp, h / ppp),
+    painter: (canvas, size) {
+      canvas
+        ..setStrokeColor(color)
+        ..setFillColor(color)
+        ..setLineWidth(kFlowLine / ppp)
+        ..setLineCap(PdfLineCap.round)
+        ..setLineJoin(PdfLineJoin.round);
+      if (b.content['dash'] == true) {
+        canvas.setLineDashPattern([6 / ppp, 5 / ppp]);
+      }
+      _tracePath(canvas, path.line(heads), at, size.y, ppp);
+      canvas
+        ..strokePath()
+        ..setLineDashPattern();
+      final prongs = path.headLines(heads);
+      if (prongs != null) {
+        _tracePath(canvas, prongs, at, size.y, ppp);
+        canvas.strokePath();
+      }
+      if (heads != FlowHeads.none) {
+        _tracePath(canvas, path.headShapes(heads), at, size.y, ppp);
+        canvas.fillPath();
+      }
+    },
+  );
+  const room = 220.0; // as wide as the words are let run on the page
+  final mid = path.middle - at;
+  return pw.SizedBox(
+    width: b.w / ppp,
+    height: h / ppp,
+    child: pw.Stack(overflow: pw.Overflow.visible, children: [
+      arrow,
+      if (words != null)
+        pw.Positioned(
+          left: (mid.dx - room / 2) / ppp,
+          top: (mid.dy - 100) / ppp,
+          child: pw.SizedBox(
+            width: room / ppp,
+            height: 200 / ppp,
+            child: pw.Center(
+              child: pw.Container(
+                color: PdfColors.white,
+                padding: pw.EdgeInsets.symmetric(
+                    horizontal: 6 / ppp, vertical: 2 / ppp),
+                child: words,
+              ),
+            ),
+          ),
+        ),
+    ]),
   );
 }
 

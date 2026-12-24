@@ -20,6 +20,9 @@
 // skeleton placeholder bars, which they never were. Math symbols (∧ ∨) still
 // box because they come from the *OS* fallback chain (`onoteFontFallback`),
 // which no test environment has. That one is a known artifact, not an app bug.
+import 'package:openote/state/chart_ops.dart';
+import 'package:openote/model/inline_atom.dart';
+import 'package:openote/model/chart.dart';
 import 'dart:async' show unawaited;
 import 'dart:convert' show jsonEncode;
 import 'dart:io';
@@ -30,11 +33,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:path/path.dart' as p;
+import 'package:openote/core/file_link.dart';
 import 'package:openote/editor/code_language_picker.dart';
 import 'package:openote/store/free_space.dart';
 import 'package:openote/onenote/graph_client.dart';
 import 'package:openote/onenote/graph_auth.dart';
 import 'package:openote/core/secret_store.dart';
+import 'package:openote/ui/file_link_dialog.dart';
+import 'package:openote/ui/first_close_note.dart';
+import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
 import 'package:openote/ui/onenote_cloud_dialog.dart';
 import 'package:openote/ui/merge_dialog.dart';
@@ -49,12 +57,21 @@ import 'package:openote/export/import_job.dart';
 import 'package:openote/export/import_status.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/state/class_sidebar.dart';
+import 'package:openote/ui/icon_colour_panel.dart';
+import 'package:openote/ui/sidebar.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/earlier_versions.dart';
 import 'package:openote/sync/mirrors.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
+import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/model/diagram_walk.dart';
+import 'package:openote/diagram/diagram_file.dart';
+import 'package:openote/model/flowchart.dart';
+import 'package:openote/state/flowchart_ops.dart';
+import 'package:openote/ui/diagram_picker.dart';
+import 'package:openote/ui/flow_choices.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
 import 'package:openote/ui/earlier_versions_dialog.dart';
@@ -66,20 +83,28 @@ import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/move_to_server_dialog.dart';
 import 'package:openote/ui/server_signin_dialog.dart';
 import 'package:openote/ui/share_dialog.dart';
+import 'package:openote/sync/server_audit.dart';
+import 'package:openote/ui/server_activity_dialog.dart';
+import 'package:openote/ui/server_mail_dialog.dart';
 import 'package:openote/ui/server_people_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
+import 'package:openote/ui/change_address_dialog.dart';
+import 'package:openote/ui/server_notebooks.dart';
 import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
+import 'package:openote/sync/server_blocks.dart';
 import 'package:openote/sync/server_sharing.dart';
 import 'package:openote/ui/open_notebook.dart';
 import 'package:openote/ui/open_notice_dialog.dart';
 import 'package:openote/ui/phone_shell.dart';
 import 'package:openote/ui/protect_dialog.dart';
+import 'package:openote/ui/search_results.dart';
 import 'package:openote/ui/settings_dialog.dart';
 import 'package:openote/ui/ui_scale_host.dart';
 
 import 'support/sqlite.dart';
+import 'support/wait.dart';
 import 'package:openote/sync/server_presence.dart';
 import 'package:openote/sync/server_account.dart';
 
@@ -139,6 +164,48 @@ VersionList _fakeTimes(AppState app, VersionCut cut) {
     at(y.subtract(const Duration(hours: 5)), 40),
     at(y.subtract(const Duration(days: 4)), 85, made: true),
   ]);
+}
+
+/// The chart on the design board: getting ready on the day of an exam.
+List<Block> _morning() {
+  Block shape(String id, FlowShape k, double x, double y, String text) =>
+      Block(
+          id: id,
+          type: BlockType.shape,
+          x: x,
+          y: y,
+          w: k.size.width,
+          h: k.size.height,
+          content: {
+            'shape': k.wire,
+            'text': text,
+            'color': k.color,
+          });
+  Block arrow(String from, String to, {String text = '', String? side}) =>
+      Block(type: BlockType.connector, x: 0, y: 0, content: {
+        'from': {'id': from, 'x': 0, 'y': 0, if (side != null) 'side': side},
+        'to': {'id': to, 'x': 0, 'y': 0},
+        'text': text,
+      });
+  return [
+    shape('alarm', FlowShape.start, 315, 130, 'Alarm rings'),
+    shape('exam', FlowShape.decision, 300, 226, 'Exam today?'),
+    shape('snooze', FlowShape.step, 555, 251, 'Snooze'),
+    shape('pack', FlowShape.step, 315, 382, 'Pack calculator'),
+    shape('room', FlowShape.io, 311, 486, 'Check the room'),
+    shape('go', FlowShape.start, 315, 590, 'Go to exam'),
+    shape('doc', FlowShape.document, 555, 382, 'Seat list'),
+    shape('db', FlowShape.data, 570, 500, 'Results'),
+    shape('sub', FlowShape.sub, 760, 390, 'Getting dressed'),
+    shape('jump', FlowShape.jump, 800, 510, 'A'),
+    arrow('alarm', 'exam'),
+    arrow('exam', 'snooze', text: 'No'),
+    arrow('snooze', 'alarm', side: 'top'),
+    arrow('exam', 'pack', text: 'Yes'),
+    arrow('pack', 'room'),
+    arrow('room', 'go'),
+    arrow('room', 'doc'),
+  ];
 }
 
 void main() {
@@ -330,6 +397,48 @@ void main() {
     });
   }
 
+  // **Someone guessed at a server's codes until it blocked them** (style
+  // guide §7k): the card its admins see.
+  for (final (b, device) in [
+    for (final b in Brightness.values)
+      for (final device in [false, true]) (b, device)
+  ]) {
+    final name = device ? 'server_block_device' : 'server_block';
+    testWidgets('${name.replaceAll('_', ' ')} ${b.name}', (t) async {
+      await run(t, '${name}_${b.name}', brightness: b, arrange: (app) {
+        final ws = Directory.systemTemp.createTempSync('onote_shot_block_');
+        addTearDown(() => ws.deleteSync(recursive: true));
+        const org = '0198f3c2-0000-7000-8000-00000000e001';
+        final d = Directory('${ws.path}/servers/$org')
+          ..createSync(recursive: true);
+        File('${d.path}/account.json').writeAsStringSync(jsonEncode({
+          'origin': 'https://notes.riverside.example',
+          'org': org,
+          'orgName': 'Riverside High School',
+          'device': '0198f3c2-0000-7000-8000-00000000d001',
+          'name': 'Eric',
+          'role': 'admin',
+          'state': 'pending',
+        }));
+        final now = DateTime.now();
+        app.debugBlockAlerts = [
+          BlockAlert(
+              ServerAccount.all(ws.path).single,
+              ServerBlock(
+                  at: now,
+                  until: DateTime(now.year, now.month, now.day, 15, 40),
+                  tries: device ? 10 : 40,
+                  network: '203.0.113.5',
+                  device: device ? 'ab12' : null,
+                  deviceName: device ? 'Lab PC 4' : '',
+                  person: device ? 'Sam Lee' : null,
+                  active: true),
+              const ['Year 10 Physics', 'Chess club']),
+        ];
+      });
+    });
+  }
+
   // **Classes in the sidebar** (docs/server/19, owner 5 December): a student
   // with a class, and a teacher with a student's work open.
   for (final b in Brightness.values) {
@@ -375,6 +484,69 @@ void main() {
     }
   }
 
+  // **Icons, colours and search across notebooks** (issue #117, 23 December).
+  for (final b in Brightness.values) {
+    for (final what in
+        ['icons', 'plain', 'panel', 'emoji', 'search', 'dividers']) {
+      testWidgets('sidebar $what ${b.name}', (t) async {
+        if (!_enabled) {
+          return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        }
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t, more: ['Recipes', 'Travel']);
+        await t.runAsync(() async {
+          final nbs = app.notebooks;
+          app.setNotebookIcon(nbs[0].id, 'school');
+          app.setNotebookIcon(nbs[1].id, 'food');
+          final sections =
+              app.nodes.where((n) => n.kind == NodeKind.section).toList();
+          app.setNodeIcon(sections.first.id, 'science');
+          final pages =
+              app.nodes.where((n) => n.kind == NodeKind.page).toList();
+          app.setNodeIcon(pages.first.id, 'function');
+          app.setNodeColor(pages.first.id, 'rose');
+          if (pages.length > 1) app.setNodeIcon(pages[1].id, 'e:🧪');
+          app.setSidebarIcons(what != 'plain');
+          if (what == 'dividers') {
+            app.addNotebookDivider(nbs[1].id);
+            app.addNotebookDivider(nbs[2].id);
+            app.labelNotebookDivider(
+                app.notebookRows.firstWhere(AppState.isNotebookDivider),
+                'Home');
+            app.setPageDivider(pages.last.id, 'Assignments');
+            if (pages.length > 1) app.setPageDivider(pages[1].id, '');
+          }
+        });
+        final name = 'sidebar_${what}_${b.name}';
+        if (what == 'icons' || what == 'plain' || what == 'dividers') {
+          return shot(t, app, b, name);
+        }
+        await shot(t, app, b, 'sidebar_icons_${b.name}');
+        if (what == 'search') {
+          await t.enterText(
+              find.descendant(
+                  of: find.byType(Sidebar), matching: find.byType(TextField)),
+              'the');
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 200));
+          await pumpUntil(t, () => find.descendant(of: find.byType(SearchResults), matching: find.byType(ListView)).evaluate().isNotEmpty,
+              what: 'search results');
+        } else {
+          final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page);
+          unawaited(showIconAndColour(t.element(find.byType(Sidebar)),
+              iconTargetFor(app, page), const Offset(230, 150)));
+          await t.pumpAndSettle();
+          if (what == 'emoji') {
+            await t.tap(find.bySemanticsLabel('Emoji').first);
+            await t.pumpAndSettle();
+          }
+        }
+        await expectLater(find.byType(MaterialApp),
+            matchesGoldenFile('goldens/$name.png'));
+      });
+    }
+  }
+
   // **The box and its bar, chosen** (owner, 1 Dec 2026: the bar "isnt formed
   // to the box at all"). One outline round both, the bar a tint inside it.
   for (final b in Brightness.values) {
@@ -384,6 +556,179 @@ void main() {
             arrange: (app) => app.select(app.blocks
                 .firstWhere((x) => x.type == BlockType.text)
                 .id)));
+  }
+  // **What each diagram starts as**, three to a page, with words in.
+  for (final b in Brightness.values) {
+    for (final (i, some) in const [
+      [DiagramKind.mindMap, DiagramKind.orgChart, DiagramKind.decisionTree],
+      [DiagramKind.conceptMap, DiagramKind.familyTree, DiagramKind.cycle],
+      [DiagramKind.database, DiagramKind.classes, DiagramKind.state],
+      [DiagramKind.network, DiagramKind.foodWeb, DiagramKind.flowchart],
+    ].indexed) {
+      testWidgets('diagrams $i ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = [];
+        for (final (j, k) in some.indexed) {
+          app.insertDiagram(k, Offset(j.isOdd ? 600 : 30, j < 2 ? 40 : 400));
+        }
+        const words = ['Water', 'Rain', 'Rivers', 'Sea', 'Clouds', 'Ice'];
+        for (final (n, s) in [
+          for (final x in app.blocks)
+            if (x.type == BlockType.shape) x
+        ].indexed) {
+          s.content['text'] = FlowShape.ofBlock(s) == FlowShape.entity
+              ? 'Student\nid\nname\nyear'
+              : words[n % words.length];
+        }
+        app.select(null);
+        await shot(t, app, b, 'diagrams_${i}_${b.name}');
+      });
+    }
+  }
+
+  // **Every kind of chart**, as it arrives, and one following a table with its
+  // buttons, and one with its numbers open.
+  for (final b in Brightness.values) {
+    for (final (i, some) in [
+      ChartKind.values.sublist(0, 6),
+      ChartKind.values.sublist(6, 12),
+      ChartKind.values.sublist(12),
+    ].indexed) {
+      testWidgets('charts $i ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = [];
+        for (final (j, k) in some.indexed) {
+          app.insertChart(
+              k,
+              chartStarter(k, (n) => String.fromCharCode(64 + n),
+                  (n) => 'Series $n'),
+              Offset(20 + (j % 3) * 340, 20 + (j ~/ 3) * 280))
+            ..w = 320
+            ..h = 250;
+        }
+        app.select(null);
+        await shot(t, app, b, 'charts_${i}_${b.name}');
+      });
+    }
+    for (final what in ['following', 'numbers']) {
+      testWidgets('chart $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        const cells = [
+          ['', 'Score'],
+          ['Maths', '95'],
+          ['Physics', '74'],
+          ['English', '65'],
+          ['Art', '88'],
+        ];
+        final atom = InlineAtom(
+            id: 't1', type: 'table', content: {'cells': cells});
+        app.blocks = [
+          Block(id: 'box', type: BlockType.text, x: 40, y: 60, w: 260, content: {
+            'text': 'Results\n\n${atom.reference('table')}\n',
+            'autoWidth': false,
+            'atoms': {'t1': atom.toJson()},
+          })
+        ];
+        final c = app.insertChart(ChartKind.bar, cells, const Offset(380, 60),
+            from: what == 'following' ? (block: 'box', atom: 't1') : null);
+        if (what == 'numbers') app.select(c.id, edit: true);
+        await shot(t, app, b, 'chart_${what}_${b.name}');
+      });
+    }
+  }
+
+  // **One from another app**: frames, words on their own, and what it can be
+  // saved as.
+  for (final b in Brightness.values) {
+    testWidgets('diagram from a file ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.blocks = [];
+      app.insertRead(
+          readDiagramText('flowchart LR\n'
+              ' user([Student]) --> web\n'
+              ' subgraph School\n web[Website] --> ok{Signed in?}\n'
+              ' ok -->|Yes| marks[(Marks)]\n ok -->|No| in[Sign in]\n end\n'
+              ' marks -.-> note@{shape: text, label: "Backed up each night"}')!,
+          const Offset(20, 40));
+      app.select(app.blocks.firstWhere((x) => x.content['text'] == 'Website').id);
+      await shot(t, app, b, 'diagram_file_${b.name}');
+      final l = lookupL(const Locale('en'));
+      await t.tapAt(t.getCenter(find.text('Website').first),
+          buttons: kSecondaryButton);
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_file_menu_${b.name}.png'));
+      await t.tap(find.text(l.expSave));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_file_save_${b.name}.png'));
+    });
+  }
+
+  // **Stepping through one**: a single way on, and a choice.
+  for (final b in Brightness.values) {
+    for (final what in ['next', 'choice']) {
+      testWidgets('diagram walk $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = _morning();
+        await shot(t, app, b, 'diagram_walk_${what}_${b.name}');
+        app.walkDiagram([
+          app.blocks.firstWhere((x) => x.type == BlockType.shape)
+        ]);
+        while (what == 'choice' &&
+            waysOn(app.blocks, app.diagramWalk.value!.at).length == 1) {
+          app.diagramWalk.value = app.diagramWalk.value!
+              .along(waysOn(app.blocks, app.diagramWalk.value!.at).single);
+        }
+        await t.pumpAndSettle();
+        await expectLater(find.byType(AppShell),
+            matchesGoldenFile('goldens/diagram_walk_${what}_${b.name}.png'));
+      });
+    }
+  }
+
+  // **A flowchart** (style guide §7n): the design board's own chart, with one
+  // shape chosen, then with an arrow chosen and its list open.
+  for (final b in Brightness.values) {
+    for (final what in ['shape', 'colours', 'arrow', 'typing']) {
+      testWidgets('flowchart $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        final chart = _morning();
+        app.blocks = chart;
+        app.select(chart
+            .firstWhere((x) => what == 'arrow'
+                ? x.content['text'] == 'No'
+                : x.content['text'] == 'Pack calculator')
+            .id);
+        if (what == 'shape') {
+          await shot(t, app, b, 'flowchart_${what}_${b.name}');
+          return;
+        }
+        if (what == 'typing') app.select(app.selectedBlockId, edit: true);
+        await shot(t, app, b, 'flowchart_${what}_${b.name}');
+        if (what == 'typing') return;
+        final l = lookupL(const Locale('en'));
+        await t.tap(find.descendant(
+            of: find.byType(FlowBar),
+            matching:
+                find.byTooltip(what == 'arrow' ? l.flowRoute : l.navColour)));
+        await t.pumpAndSettle();
+        await expectLater(find.byType(AppShell),
+            matchesGoldenFile('goldens/flowchart_${what}_open_${b.name}.png'));
+      });
+    }
   }
   testWidgets('shell light', (t) => run(t, 'shell_light'));
   testWidgets('shell dark',
@@ -892,6 +1237,9 @@ void main() {
       debugTouchPlatform = null;
     }
     app.cancelPendingSave();
+    // An app on an approved server keeps asking it things until it is closed.
+    await t.pumpWidget(const SizedBox());
+    app.dispose();
   }
 
   Future<void> openDrawer(WidgetTester t, AppState app, BuildContext c) async {
@@ -1074,6 +1422,61 @@ void main() {
     'open-git': (t, app, c) async => unawaited(showJoinFromGitDialog(c, app)),
     // Joining a server (style guide §7j), its three steps.
     'server-join': (t, app, c) async => unawaited(showJoinServerDialog(c, app)),
+    // On two servers already: which one the code is for.
+    'server-join-known': (t, app, c) async {
+      // Not approved, or the app starts asking it for join requests.
+      _twoServers(app, first: 'pending');
+      unawaited(showJoinServerDialog(c, app));
+    },
+    // The same with a server chosen, and with more servers than fit.
+    'server-join-chosen': (t, app, c) async {
+      _twoServers(app);
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => JoinServerDialog(
+              app: app,
+              debugProvider: '',
+              debugNotebooks: const (
+                mine: [
+                  ServerNotebook(id: 'n2', title: 'Holidays', level: 'manage'),
+                  ServerNotebook(
+                      id: 'n1', title: 'Recipes', level: 'manage', here: true),
+                ],
+                toJoin: [
+                  ServerNotebook(
+                      id: 'n4',
+                      title: 'Book club',
+                      owner: 'Sam',
+                      joinLevel: 'read',
+                      open: true),
+                  ServerNotebook(
+                      id: 'n5',
+                      title: 'Family history',
+                      owner: 'Lou',
+                      joinLevel: 'write'),
+                ]
+              ))));
+      await t.pumpAndSettle();
+      await t.tap(find.text("Eric's notebooks"));
+    },
+    'server-join-many': (t, app, c) async {
+      for (var i = 1; i <= 12; i++) {
+        File('${app.workspacePath}/servers/org-$i/account.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode({
+            'origin': 'https://notes$i.example',
+            'org': 'org-$i',
+            'orgName': i < 3 ? 'Chess club' : 'Class server $i',
+            'kind': 'school',
+            'device': 'dev',
+            'name': 'Eric',
+            'state': 'pending',
+          }));
+      }
+      unawaited(showJoinServerDialog(c, app));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Class server 10'));
+    },
     'server-join-details': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) =>
@@ -1162,9 +1565,27 @@ void main() {
     'server-setup-cf-key': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 6))),
+    'server-setup-cf-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 9))),
     'server-setup-cf-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 7))),
+    'server-finish': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, finish: true))),
+    'server-setup-docker-check': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 10))),
+    'server-setup-docker-missing': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 13))),
+    'server-setup-docker-key': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 11))),
+    'server-setup-docker-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => SetupServerDialog(app: app, debugStep: 12))),
     'server-setup-about': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 2))),
@@ -1183,32 +1604,7 @@ void main() {
     'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
     // Two servers joined: one approved, one still waiting for an answer.
     'servers-joined': (t, app, c) async {
-      final accounts = [
-        {
-          'origin': 'https://notes.example.workers.dev',
-          'org': 'org-a',
-          'orgName': "Eric's notebooks",
-          'kind': 'personal',
-          'device': 'dev-a',
-          'name': 'Eric',
-          'state': 'approved',
-          'role': 'admin',
-        },
-        {
-          'origin': 'https://notes.riverside.example',
-          'org': 'org-b',
-          'orgName': 'Riverside High School',
-          'kind': 'school',
-          'device': 'dev-b',
-          'name': 'Eric',
-          'state': 'pending',
-        },
-      ];
-      for (final a in accounts) {
-        File('${app.workspacePath}/servers/${a['org']}/account.json')
-          ..createSync(recursive: true)
-          ..writeAsStringSync(jsonEncode(a));
-      }
+      _twoServers(app);
       unawaited(showServersDialog(c, app));
     },
     'add-device': (t, app, c) async => unawaited(showOnoteDialog<void>(
@@ -1281,15 +1677,82 @@ void main() {
             origin: 'https://notes.riverside.example',
             me: 'me',
             call: (m, p, {body}) async => throw UnimplementedError(),
-            debugListing: const PeopleListing(people: [
+            debugListing: PeopleListing(people: [
               {'id': 'me', 'name': 'Ms Patel', 'role': 'admin', 'status': 'active'},
               {'id': 'p2', 'name': 'Mr Okafor', 'role': 'lead', 'status': 'active'},
               {'id': 'p3', 'name': 'Sam Lee', 'role': 'member', 'status': 'active'},
               {'id': 'p4', 'name': 'Kim Nguyen', 'role': 'member', 'status': 'suspended'},
-            ], requests: [
+              {
+                'id': 'p5',
+                'name': 'Dev Rao',
+                'role': 'admin',
+                'status': 'active',
+                'askUntil': DateTime(2026, 12, 30).millisecondsSinceEpoch
+              },
+            ], approvals: [
+              {
+                'id': 'a1',
+                'by': 'Dev Rao',
+                'label': 'notebook.delete',
+                'target': 'Year 9 maths',
+                'mine': false
+              },
+            ], canApprove: true, requests: [
               {'id': 'r1', 'scope': 'staff', 'name': 'Lou Brown'},
               {'id': 'r2', 'scope': 'space', 'name': 'Ari Chen'},
             ], staffCode: 'K7QM-2XPA')))),
+    'server-activity': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerActivityDialog(null,
+            debugEntries: [
+              for (final (i, e) in [
+                ('p5', 'admin.request', '{"what":"notebook.delete"}'),
+                ('p2', 'notebook.create', '{"title":"Year 9 science"}'),
+                ('me', 'person.suspend', '{}'),
+                ('me', 'server.backup', '{}'),
+                ('p2', 'notebook.delete', '{"title":"Old drafts"}'),
+              ].indexed)
+                AuditEntry({
+                  'id': 5 - i,
+                  'at': DateTime(2026, 12, 23, 9 - i).millisecondsSinceEpoch,
+                  'actor': e.$1,
+                  'action': e.$2,
+                  'target': 't',
+                  'detail': e.$3,
+                })
+            ],
+            debugNames: const {
+              'me': 'Ms Patel',
+              'p2': 'Mr Okafor',
+              'p5': 'Dev Rao'
+            },
+            debugCheck: const AuditCheck.ok(5, 0)))),
+    'server-mail': (t, app, c) async {
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => ServerMailDialog(
+              (m, p, {body}) async => {'configured': false})));
+      await t.pumpAndSettle();
+      await t.enterText(
+          find.descendant(
+              of: find.byType(ServerMailDialog),
+              matching: find.byType(TextField)).first,
+          'office@gmail.com');
+    },
+    'server-mail-other': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerMailDialog((m, p, {body}) async => {
+              'configured': true,
+              'address': 'office@riverside.example',
+              'host': 'smtp.riverside.example',
+              'port': 587,
+              'user': 'office',
+              'to': ['alex@riverside.example', 'it@riverside.example'],
+              'last': {
+                'at': DateTime(2026, 12, 23, 9).millisecondsSinceEpoch,
+                'ok': false
+              },
+            }))),
     'server-updates': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerUpdatesDialog(
@@ -1305,20 +1768,144 @@ void main() {
               'state': {'phase': 'idle'},
               'canInstall': null,
             }))),
+    // A link to a file on this device: making one, and the question a click
+    // asks (issue #117).
+    for (final (name, open) in <(String, void Function(BuildContext))>[
+      ('first-close', showFirstCloseNote),
+      ('link', (c) => showLinkDialog(c, label: 'slides')),
+      ('link-file', (c) => showLinkDialog(c,
+          label: 'slides', target: 'file:///home/sam/Uni/Slides/week1.pdf')),
+      ('link-file-open', (c) => openFileLink(
+          c, Uri.file(p.absolute('pubspec.yaml')).toString())),
+    ])
+      name: (t, app, c) async {
+        FileLink.debugSupported = true;
+        addTearDown(() => FileLink.debugSupported = null);
+        open(c);
+      },
+    // Cloudflare's server: its history to go back to, and the copy elsewhere.
+    'server-go-back': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerUpdatesDialog(
+            orgName: "Eric's notebooks",
+            origin: 'https://notes.example.workers.dev',
+            copies: ArchiveCopies(
+                current: () => null, start: (_) async => '', stop: () {}),
+            call: (m, p, {body}) async => p.startsWith('/api/v1/org/rollback')
+                ? {
+                    'available': true,
+                    'earliest':
+                        DateTime(2026, 11, 24).millisecondsSinceEpoch,
+                    'latest': DateTime(2026, 12, 23).millisecondsSinceEpoch,
+                  }
+                : p.startsWith('/api/v1/org/offsite')
+                    ? {'configured': false}
+                    : p.startsWith('/api/v1/org/backups')
+                        ? {'supported': false}
+                        : {
+                            'auto': true,
+                            'time': '03:00',
+                            'version': '1.0.0',
+                            'available': null,
+                            'history': [],
+                            'state': {'phase': 'idle'},
+                            'canInstall': null,
+                          }))),
+    'server-backups': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => ServerUpdatesDialog(
+            orgName: "Eric's notebooks",
+            origin: 'https://notes.example.workers.dev',
+            call: (m, p, {body}) async => p.startsWith('/api/v1/org/backups')
+                ? {
+                    'supported': true,
+                    'time': '02:00',
+                    'keep': 14,
+                    'last': {
+                      'ok': true,
+                      'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch,
+                      'bytes': 41 * 1024 * 1024,
+                      'check': {'ok': true, 'databases': 3, 'files': 2},
+                    },
+                    'key': {
+                      'set': true,
+                      'at': DateTime(2026, 12, 22).millisecondsSinceEpoch
+                    },
+                    'list': [
+                      {
+                        'name': 'nightly-20261222-020000',
+                        'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch,
+                        'encrypted': true
+                      }
+                    ],
+                  }
+                : {
+                    'auto': true,
+                    'time': '03:00',
+                    'version': '1.0.0',
+                    'available': null,
+                    'history': [],
+                    'state': {'phase': 'idle'},
+                    'canInstall': null,
+                  }))),
+    'server-address': (t, app, c) async {
+      final ws = Directory.systemTemp.createTempSync('onote_shot_address_');
+      Directory('${ws.path}/servers/org1').createSync(recursive: true);
+      File('${ws.path}/servers/org1/account.json').writeAsStringSync(jsonEncode({
+        'origin': 'https://old.example',
+        'org': 'org1',
+        'device': 'dev1',
+        'state': 'approved',
+      }));
+      final account = ServerAccount.all(ws.path).single;
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => ChangeAddressDialog(app: app, account: account)));
+    },
     'move-to-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => MoveToServerDialog(
             title: 'Kitchen',
-            orgName: "Eric's notebooks",
-            move: (_) async => null,
+            targets: [
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'notes.example.workers.dev',
+                  move: (_) async => null)
+            ],
             debugProgress: 0.4))),
+    'move-to-server-choose': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => MoveToServerDialog(
+            title: 'Kitchen',
+            targets: [
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'openote.alex.workers.dev',
+                  move: (_) async => null),
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'openote-2.alex.workers.dev',
+                  move: (_) async => null),
+              MoveTarget(
+                  name: 'Riverside High School',
+                  address: 'riverside.example.org',
+                  move: (_) async => null),
+              MoveTarget(
+                  name: 'Chess club',
+                  address: 'chess.example.org',
+                  move: (_) async => null),
+            ]))),
     'move-to-server-cloud': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => MoveToServerDialog(
             title: 'Kitchen',
-            orgName: "Eric's notebooks",
-            leaves: 'Google Drive',
-            move: (_) async => null))),
+            targets: [
+              MoveTarget(
+                  name: "Eric's notebooks",
+                  address: 'notes.example.workers.dev',
+                  move: (_) async => null)
+            ],
+            leaves: 'Google Drive'))),
     'open-folder': (t, app, c) async => unawaited(openNotebookFromFolder(c, app,
         messenger: ScaffoldMessenger.of(c))),
     'open-notice': (t, app, c) async => unawaited(showOpenNotebookNotice(
@@ -1430,6 +2017,22 @@ void main() {
       await t.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
     },
+    // The Diagram window: Recent, then every kind by its picture.
+    'diagram': (t, app, c) async {
+      unawaited(showDiagramPicker(c, recent: const ['flowchart', 'database']));
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
+    'diagram-search': (t, app, c) async {
+      unawaited(showDiagramPicker(c));
+      await t.pumpAndSettle();
+      await t.enterText(
+          find.descendant(
+              of: find.byType(DiagramPicker), matching: find.byType(TextField)),
+          'tree');
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
     // The same picker while searching: one list, the top row tinted.
     'code-language-search': (t, app, c) async {
       unawaited(showCodeLanguagePicker(c, current: 'text'));
@@ -1454,6 +2057,21 @@ void main() {
             more: d.key == 'merge' ? const ['Chemistry', 'School'] : const []);
       });
     }
+  }
+
+  // The server screens on a phone (390 x 844, touch): they must fit and not
+  // overflow. Pictures in goldens/dialog_<name>_phone.png.
+  for (final d in dialogs.entries.where((d) =>
+      d.key.startsWith('server') ||
+      d.key.startsWith('add-device') ||
+      d.key.startsWith('diagram') ||
+      d.key == 'share')) {
+    testWidgets('dialog ${d.key} phone', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await device(t, 'dialog_${d.key}_phone', const Size(390, 844),
+          touch: true, act: d.value, more: const []);
+    });
   }
 
   // ── The marker under a word the app corrected ──────────────────────────────
@@ -1633,6 +2251,36 @@ class _NoServer implements ShareActions {
   String? get me => 'p0';
   @override
   dynamic noSuchMethod(Invocation i) => throw UnsupportedError('no server');
+}
+
+/// One server joined and one still waiting for an answer.
+void _twoServers(AppState app, {String first = 'approved'}) {
+  final accounts = [
+        {
+          'origin': 'https://notes.example.workers.dev',
+          'org': 'org-a',
+          'orgName': "Eric's notebooks",
+          'kind': 'personal',
+          'device': 'dev-a',
+          'name': 'Eric',
+          'state': first,
+          'role': 'admin',
+        },
+        {
+          'origin': 'https://notes.riverside.example',
+          'org': 'org-b',
+          'orgName': 'Riverside High School',
+          'kind': 'school',
+          'device': 'dev-b',
+          'name': 'Eric',
+          'state': 'pending',
+        },
+      ];
+      for (final a in accounts) {
+        File('${app.workspacePath}/servers/${a['org']}/account.json')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode(a));
+      }
 }
 
 ServerLookup _physicsLookup() =>

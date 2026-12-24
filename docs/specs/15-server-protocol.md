@@ -43,7 +43,7 @@ MUST still check every received op's `(device, seq)` run as it would for a folde
 | File id, blob | 64 lowercase hex characters (SHA-256 of the plaintext bytes) |
 | File id, media | `^[A-Za-z0-9._-]{1,128}$`, the `media/` file name (spec 10 §3.7) |
 | Log id | a device id, or a device id followed by ` (n)` for an imported conflict copy, `n` 1 to 999 |
-| Short code | 6 digits, shown `482 916` (from 20 Dec 2026; earlier codes were 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, shown `XXXX-XXXX`, and a server still accepts them); a receiver MUST accept any case and ignore one `-` or space |
+| Short code | 7 digits, shown `482 9167`: 6 random digits and a check digit (Damm's algorithm, vectors `codes.json`), so a mistyped code is caught without asking the server. A receiver MUST treat a wrong check digit as no code, and a server MUST NOT count it as a guess. Codes that sign a device or an administrator in, and codes made before 20 Dec 2026, are 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, shown `XXXX-XXXX`; codes made from 20 to 24 Dec 2026 were 6 digits. A server still accepts them all; a receiver MUST accept any case and ignore one `-` or space |
 | Origin | `https://` + host (lowercase) + `:port` only when not 443. No trailing slash |
 | SHA-256 in a signed string | lowercase hex |
 
@@ -213,6 +213,11 @@ token>"}`:
 - `open: false` comes with `reason`: `paused`, `replaced`, `closed`, `full`, `expired`.
 - A link is `https://<host>/j/<token>`, `<token>` 32 random bytes in base64url. Opening it in a browser
   shows a page offering to open the app; the app takes the host and token from it.
+- A client SHOULD sign a look-up by code, with its `publicKey` and `platform` in the body unless it is a
+  registered device. A signature that is given must be right (`bad_signature`). After 10 wrong codes in a
+  day the server refuses that key's codes for a day: `rate_limited` with `reason: "device"`. Wrong
+  codes from a device registered here count for that device and the whole server, not its network. A client
+  MUST NOT try one code at several servers: it sends it only to the server the person says it is for.
 
 ### 5.2 Ask to join
 
@@ -403,7 +408,8 @@ Header:
 
 - `ref` is the client's own number for matching the answer, unique per connection.
 - `log` MUST be the sending device's own id, except during an import (§11).
-- `refs` lists file ids the ops in this batch refer to and this log has not referred to before.
+- `refs` lists the file ids the ops in this batch refer to. A file let go (§9.4) is taken back by a batch
+  that lists it, so a client MUST list every one, also those its log referred to before.
 - A server MUST store the batch and only then send `ack`. It MUST then relay it.
 
 **Rules a server MUST apply to a non-import push:**
@@ -482,6 +488,7 @@ before any frame sent after the `segment` message. A server MUST NOT seal the ne
 | `GET …/upload/<upload>` → `{"parts": [1, 2, 4]}` | write | What has arrived |
 | `POST …/upload/<upload>/done` | write | Finish |
 | `GET /api/v1/n/<id>/files/<file id>` with optional `Range` | read | Download |
+| `POST /api/v1/n/<id>/files/let-go` `{"ids": [...], "epoch": "…", "pos": n}` → `{"letGo": [...]}` | write | Replaced versions of a file, no longer needed (§9.4) |
 
 A server MUST check a blob's SHA-256 against its id while blobs are not encrypted, and refuse a
 mismatch (`digest_mismatch`). Uploading an id that exists is not an error and changes nothing.
@@ -496,6 +503,25 @@ origin.
 
 Before an upload starts, a server MUST refuse `file_too_large` (over the organisation's largest file)
 or `over_limit` (the person's storage would pass their limit), each with `limit` and `used` in bytes.
+
+### 9.4 Letting go of replaced files
+
+A file that is edited in place (a Word page) leaves its old version behind on every save. A client asks
+the server to let go of versions replaced more than 30 days ago. It MUST first have applied everything up
+to `pos` in history `epoch`, and MUST NOT name a file that anything in the notebook still uses: a page, the
+recycle bin, or an edit it has not sent yet.
+
+The server lets go of an id only if it was stored at least 30 days ago, the caller uploaded it or has
+`manage`, `epoch` is the notebook's own, and no batch after `pos` lists it in `refs`. The rest are left
+alone, without an error; `letGo` names those that were let go.
+
+- It stops counting toward the person's limit at once.
+- Its bytes stay for 30 days more, longer than a server can go back in time, and it can still be downloaded.
+- A batch that lists it in `refs` in that time takes it back, whatever the limit is. `missing` does not name it,
+  except on its last day, so that it is sent again before it could go.
+- After that its bytes are removed for good and `missing` names it like any file the server never had.
+
+An older server answers `not_found`, and the client carries on without it.
 
 ## 10. Presence
 
@@ -520,7 +546,7 @@ Only on WebSockets opened with `live: true`. Never stored.
 | `PATCH /api/v1/notebooks/<id>` `{"title"?, "state"?}` | session + signed, manage | Rename; pause, resume, archive |
 | `DELETE /api/v1/notebooks/<id>` | session + signed, manage | To the bin |
 | `POST /api/v1/n/<id>/import` | session + signed, manage | Open an import: only for an empty `personal` notebook. While open, nobody else may connect |
-| `push` with `"import": true` | in an import | `log` may be any log id (§2.1); holes allowed; `firstSeq` must be above the stored `lastSeq` |
+| `push` with `"import": true` | in an import | `log` may be any log id (§2.1); holes allowed; `firstSeq` must be above the stored `lastSeq`. The range may cover seqs the body does not have, to say they are missing for good: a client SHOULD make the ranges of a device's log meet, from 1, as only then may that device carry it on |
 | `POST /api/v1/n/<id>/import/done` | session + signed, manage | Close the import; the notebook gets a new epoch |
 
 ## 12. Management API
@@ -551,6 +577,27 @@ removing the server, ending all sessions.
 
 **Two admins.** Moving or removing the server, where the organisation has two or more admins, makes a
 pending action another admin must approve (`POST /api/v1/org/pending/<id>/approve`) within 24 hours.
+
+**New admins (docs/server/23).** An admin made within the last 7 days, and not trusted by an
+established admin, is never blocked: a big action (`notebook.delete` of someone else's notebook,
+`space.archive`, `backup.restore`, `backup.key`, `server.export`, `server.update`,
+`server.updates-settings`, `signin.config`, `signin.off`, `mail.config`, `mail.off`, `limits`) answers `202 {"request": "<id>",
+"state": "open"}` and waits for an established admin. `GET /api/v1/org/approvals` lists what waits
+(`items[]`: `id`, `by`, `person`, `label` (the code above), `target`, `created`, `mine`, `state`;
+`canApprove`), `POST /api/v1/org/approvals/<id>/approve` (`{"trust": true}` also ends the asking for
+that person) and `…/decline` (the asker's own decline withdraws it) decide it, and `POST
+/api/v1/org/people/<id>/trust` ends the asking early. A person row carries `askUntil` (a time, or
+null). Requests expire after 3 days, and at most 20 are open. Removing or suspending a new admin
+needs one established admin and no second agreement.
+
+**The admin log.** `GET /api/v1/org/audit` lists entries newest first (id, at, actor, action,
+target, detail). `GET /api/v1/org/audit/chain?after=<n>&limit=<k>` (admins) lists them oldest first
+with `prev` and `hash`, and the head `{n, hash, at, key, signature}`. The hash of an entry is the
+SHA-256 (hex) of `prev`, `id`, `at`, `actor` (empty if none), `device` (empty if none), `action`,
+`target` and `detail` (the stored JSON text), one to a line; the first `prev` is 64 zeros. The head
+signature is the organisation key's Ed25519 signature over `openote-audit-v1\n<n>\n<hash>\n<at>`.
+Entries are never deleted or changed, a restore never rolls the log back (it is carried across it),
+and backups hold it.
 
 ## 13. Errors
 

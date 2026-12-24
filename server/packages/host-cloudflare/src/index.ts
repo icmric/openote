@@ -9,14 +9,17 @@ import {
   type ActorHost,
   type ActorKind,
   type Blobs,
+  type History,
   type Live,
   type LiveSocket,
   type Log,
   type Secrets,
   type Updater,
+  KEEP_MS,
   mayStart,
   notStarted,
 } from '@openote/core';
+import { cloudflareDial } from './dial.js';
 import { DurableSql } from './sql.js';
 import { NoBlobs, R2Blobs } from './r2.js';
 import { FileObject, ObjectBlobs } from './objects.js';
@@ -97,6 +100,19 @@ function liveOf(ctx: DurableObjectState): Live {
   };
 }
 
+/** Cloudflare's point-in-time recovery of this object's own storage (30 days). */
+function historyOf(ctx: DurableObjectState): History {
+  const storage = ctx.storage;
+  return {
+    earliest: (now) => now - KEEP_MS,
+    current: () => storage.getCurrentBookmark(),
+    at: (time) => storage.getBookmarkForTime(time),
+    restoreOnNextStart: (bookmark) => storage.onNextSessionRestoreBookmark(bookmark),
+    // After the answer has gone out: ending the run is what makes the restore happen.
+    restart: () => void setTimeout(() => ctx.abort('rollback'), 200),
+  };
+}
+
 /** Shared by both object classes: builds the core actor once, remembering its id for alarms. */
 abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> extends DurableObject<Env> {
   private actor: A | null = null;
@@ -132,6 +148,8 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
       },
       actors: actorsOf(this.env),
       live: this.hasLive ? liveOf(this.ctx) : null,
+      history: historyOf(this.ctx),
+      ...(this.kind === 'org' ? { dial: cloudflareDial } : {}),
       ...(this.updater() ? { updater: this.updater()! } : {}),
     });
     return this.actor;
@@ -139,7 +157,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
 
   override fetch(request: Request): Promise<Response> {
     // A notebook with no storage yet is made only by the org, so a made-up id writes nothing.
-    if (!this.actor && !mayStart(this.kind, request) && !this.started()) return Promise.resolve(notStarted());
+    if (!this.actor && !mayStart(this.kind, request) && !this.started()) return Promise.resolve(notStarted(request));
     return this.actorFor(request.headers.get(ID_HEADER)).fetch(request);
   }
 

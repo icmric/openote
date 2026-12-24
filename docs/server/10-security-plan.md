@@ -68,10 +68,37 @@ A stolen token (from memory, a log, a proxy) must not be enough to run the schoo
 
 ### 3.4 Codes
 
-Codes that sign a device or an administrator in are 8 characters from 31 (about 8.5 × 10¹¹); codes for joining a class or notebook are 6 digits, kept safe by the limits below rather than by length, link tokens 32 random bytes, recovery codes
-24 characters; all stored only as hashes. Code lookups are rate-limited per address and per code, and
-after 10 wrong guesses from one network (an IPv6 /64 counts as one) it waits an hour, and the whole server stops answering wrong guesses after 200 an hour. A guessed class code still only asks to join
-a class that, by default, needs a teacher's approval. Device and sign-in codes expire (15 minutes, 24
+Codes that sign a device or an administrator in are 8 characters from 31 (about 8.5 × 10¹¹). Codes for
+joining a class or notebook are 6 random digits and a check digit, kept safe by the limits below rather
+than by length. Link tokens are 32 random bytes and recovery codes 24 characters; both are stored only as
+hashes.
+
+**Guess limits.** The whole server takes 200 wrong codes an hour, and one network (an IPv6 /64 counts as
+one) 40, because a whole school is often one network. The check digit is public and gives a guesser
+nothing: a million codes are still possible. It means one wrong digit or two swapped ones, and nine in ten
+of any other mistake, are caught in the app and never counted, so honest typing does not reach the limit.
+Links carry a token nobody can guess, so they are not limited and still work while typed codes are blocked.
+
+**A device that keeps guessing.** The app signs its look-ups, so the server stops that device alone after 10
+wrong codes in a day, for a day from the last one, and tells the admins which device and, when it is signed in,
+whose. It is known by its key and not its id, so nobody can get another device blocked. Its later tries count
+for nothing, so its network is not used up. The rest of its syncing goes on. A guesser who does not use the app
+signs nothing and meets the network limit instead. A device already signed in here is counted by itself
+and towards the whole server's 200, never against its network, and its network's block does not stop it.
+
+**A code goes only to the server it is for.** The app asks which server when it knows some, and never tries
+a code at each. Elsewhere it would count as a wrong guess (a class of students who also have a server at
+home would use up their school's limit with correct codes) and show that server's owner a working code.
+
+**When a limit is reached**, it is written once to the log (`join.blocked`: what was tried, from which
+network, until when), and every admin's app shows it (`GET /api/v1/org/limits`), for a week. A wrong code
+matches nothing, so nobody can say which class it was meant for; admins are told instead which codes let
+people straight in without approval, since only those are at risk. The server can also email them (25). An admin can lift the per-network blocks
+(`POST /api/v1/org/limits/clear`, logged as `server.limits-cleared`), or one device's (`{"device": "<key>"}`); the server-wide count stays, so
+guessing is no easier.
+
+A guessed class code still only asks to join a class that, by default, needs a teacher's approval. Where
+the approval is turned off, a guessed code gets in. Device and sign-in codes expire (15 minutes, 24
 hours) and work once.
 
 ## 4. Authorisation

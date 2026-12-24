@@ -258,15 +258,10 @@ class SingleInstance {
 
   /// Start watching for later double-clicks. [onOpen] gets an absolute path.
   ///
-  /// [raise] exists so a test can pass a no-op, and it is not a nicety:
-  /// [WindowFocus.raiseSelf] finds a window by class and title, and a test run
-  /// on the developer's own machine would find the developer's own running
-  /// Openote and un-minimise it. A test suite that rearranges your desktop is
-  /// a test suite you stop running.
+  /// [raise] exists so a test can pass its own and see that it was asked.
   void listen(void Function(String path) onOpen, {bool Function()? raise}) {
-    _poll?.cancel();
     final bringToFront = raise ?? WindowFocus.raiseSelf;
-    _poll = Timer.periodic(pollInterval, (_) {
+    _look = () {
       final paths = takeRequests(_dir);
       if (paths.isEmpty) return;
       // Front first, then switch. The notebook change is instant and the
@@ -277,12 +272,25 @@ class SingleInstance {
       for (final path in paths) {
         if (path.isNotEmpty) onOpen(path);
       }
-    });
+    };
+    relaxed(false);
+  }
+
+  void Function()? _look;
+
+  /// Look less often while the window is closed and the app only keeps running:
+  /// it is all day, and well inside [handOffTimeout].
+  void relaxed(bool on) {
+    final look = _look;
+    if (look == null) return;
+    _poll?.cancel();
+    _poll = Timer.periodic(on ? pollInterval * 3 : pollInterval, (_) => look());
   }
 
   Future<void> dispose() async {
     _poll?.cancel();
     _poll = null;
+    _look = null;
     final lock = _lock;
     _lock = null;
     try {

@@ -6,6 +6,7 @@ import '../model/inline_atom.dart';
 import 'package:flutter/material.dart';
 
 import '../core/picture_bytes.dart';
+import '../core/file_link.dart';
 import '../core/platform_open.dart';
 import '../l10n/planner_words.dart' show weekdayShortIn;
 import '../l10n/study_words.dart' show shortDateIn;
@@ -19,6 +20,7 @@ import '../theme/tokens.dart';
 import 'md_lex.dart';
 import 'md_syntax.dart';
 import 'md_table.dart';
+import '../ui/file_link_dialog.dart';
 import '../ui/toast.dart';
 import 'word_mark.dart';
 
@@ -94,10 +96,14 @@ class MarkdownView extends StatefulWidget {
     this.mathLinkTint,
     this.atomHost,
     this.mark,
+    this.centred = false,
   });
 
   final String text;
   final TextStyle baseStyle;
+
+  /// Each line in the middle, as in a flowchart's shape.
+  final bool centred;
 
   /// **One word to light up**, by where it starts in [text] (the raw text): the
   /// word Review writing is on. The fill is drawn behind the word as the page
@@ -327,10 +333,17 @@ class _MarkdownViewState extends State<MarkdownView> {
       }
       children.add(_withTagGutter(i, rendered));
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final column = Column(
+      crossAxisAlignment: widget.centred
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: children.isEmpty ? [Text(' ', style: baseStyle)] : children,
+    );
+    if (!widget.centred) return column;
+    return SizedBox(
+      width: double.infinity,
+      child: DefaultTextStyle.merge(textAlign: TextAlign.center, child: column),
     );
   }
 
@@ -1155,13 +1168,15 @@ class _ExternalLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final file = FileLink.isFileLink(url);
     return Tooltip(
-      message: url,
+      message: file ? FileLink.parse(url)?.path ?? url : url,
       waitDuration: const Duration(milliseconds: 400),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: () async {
+            if (file) return openFileLink(context, url);
             final ok = await PlatformOpen.url(url);
             if (!ok && context.mounted) {
               ScaffoldMessenger.of(context).showToast(

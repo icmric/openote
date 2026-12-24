@@ -54,6 +54,12 @@ class ServerNotebookState {
   String? title;
   String? kind;
 
+  /// Files the server would not take (hash to its code: `file_too_large`, or
+  /// `over_limit` for one that does not fit what is left). The changes around
+  /// them went up; kept here so they are tried again, and never forgotten, on
+  /// the next start.
+  Map<String, String> held = {};
+
   /// Device → name, from `welcome.people` (only those this person may see).
   Map<String, String> people = {};
 
@@ -72,6 +78,9 @@ class ServerNotebookState {
         s.state = j['state'] as String? ?? 'active';
         s.title = j['title'] as String?;
         s.kind = j['kind'] as String?;
+        if (j['held'] case final Map h) {
+          s.held = {for (final e in h.entries) '${e.key}': '${e.value}'};
+        }
         final ppl = j['people'];
         if (ppl is Map) {
           s.people = {
@@ -100,6 +109,7 @@ class ServerNotebookState {
         'title': title,
         'kind': kind,
         'people': people,
+        if (held.isNotEmpty) 'held': held,
       }),
       createParent: true);
 }
@@ -154,7 +164,7 @@ class ServerInbox {
   final Set<String> _imported = {};
 
   /// Write this device's own log from what the server holds of it, checked
-  /// op by op with no gap, as for any other device's live log. Only while
+  /// op by op, with no gap between batches. Only while
   /// nothing else writes that log (the bridge holds the app's recorder off)
   /// and only from where [ServerNotebookState.adopted] says it got to.
   /// Otherwise this device's own batches are skipped: the recorder wrote them.
@@ -267,7 +277,9 @@ class ServerInbox {
       _moveHave(pos);
       return false;
     }
-    // This device's own log is written strictly, gap or not on the server.
+    // This device's own log is written strictly: its batches must meet. A seq
+    // missing inside one was missing when the log was moved, so nothing here
+    // can ever have it.
     final imported = !adopt && _imported.contains(log);
     final have = _lastOf(log);
     if (last <= have) {
@@ -302,11 +314,11 @@ class ServerInbox {
         }
         prev = op.seq;
       } else {
-        if (op.seq != expect) {
+        if (adopt ? op.seq < expect || op.seq > last : op.seq != expect) {
           _hold(log, 'seq ${op.seq} where $expect belongs');
           return false;
         }
-        expect++;
+        expect = op.seq + 1;
       }
       if (op.seq > have) keep.add(op.line);
     }
