@@ -15137,6 +15137,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'maths, inequality, interval, integers'**
   String get diagramNumberLineWords;
+
+  /// Button beside a flowchart and item on its right-click menu: go through it from its start, working out its sums as it goes.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get flowRun;
+
+  /// Tooltip on a button while running a flowchart: carry on without stopping at each shape, until it ends or needs an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Run to the end'**
+  String get flowRunOn;
+
+  /// Tooltip on a button beside the code of a flowchart: put that code on the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to page'**
+  String get flowCodeToPage;
+
+  /// Shown while running a flowchart: a step uses {name}, and no step before it gave {name} a value.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no value yet'**
+  String flowNoValue(String name);
+
+  /// Shown while running a flowchart: the sum in this step cannot be done.
+  ///
+  /// In en, this message translates to:
+  /// **'This can’t be worked out'**
+  String get flowCantWork;
+
+  /// Shown while running a flowchart that may never end: it has done this many steps and stopped to let the person decide.
+  ///
+  /// In en, this message translates to:
+  /// **'Still going after {count} steps'**
+  String flowStillGoing(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

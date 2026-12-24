@@ -9719,4 +9719,30 @@ class LPt extends L {
   @override
   String get diagramNumberLineWords =>
       'matemática, desigualdade, intervalo, inteiros';
+
+  @override
+  String get flowRun => 'Executar';
+
+  @override
+  String get flowRunOn => 'Executar até o fim';
+
+  @override
+  String get flowCodeToPage => 'Adicionar à página';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name ainda não tem valor';
+  }
+
+  @override
+  String get flowCantWork => 'Não é possível calcular';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Ainda em andamento após $countString etapas';
+  }
 }

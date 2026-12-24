@@ -183,6 +183,62 @@ void main() {
       app.cancelPendingSave();
     });
 
+    testWidgets('one with sums in it is run', (t) async {
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      await pump(t);
+      String words(String id) => switch (id) {
+            'Alarm' => 'Start',
+            'ask' => 'Input n',
+            'Exam?' => 'n > 5?',
+            'Pack' => 'Print "big"',
+            _ => 'Print n',
+          };
+      app.blocks = [
+        ...morning().where((b) => b.id != 'Alarm>Exam?' && b.id != 'Snooze>Alarm'),
+        shape('ask', 200, 200, 'io'),
+        arrow('Alarm', 'ask'),
+        arrow('ask', 'Exam?'),
+      ];
+      for (final b in app.blocks) {
+        if (b.type == BlockType.shape) b.content['text'] = words(b.id);
+      }
+      app.select('Pack');
+      await t.pump();
+      expect(find.byTooltip('Step through'), findsNothing);
+      await t.tap(find.byTooltip('Run'));
+      await settle(t);
+      await t.tap(card(find.byTooltip('Run to the end')));
+      await settle(t);
+      expect(app.diagramWalk.value!.at, 'ask', reason: 'it needs an answer');
+      await t.enterText(card(find.byType(TextField)), '9');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await settle(t);
+      expect(app.diagramWalk.value!.at, 'Exam?');
+      // Worked out, so there is one way and it says which.
+      expect(card(find.text('Yes')), findsOneWidget);
+      expect(card(find.text('No')), findsNothing);
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(t);
+      expect(app.diagramWalk.value!.at, 'Pack');
+      expect(card(find.text('big')), findsOneWidget);
+
+      // Its code goes on the page, and one undo takes it off again.
+      await t.tap(card(find.byTooltip('Code')));
+      await settle(t);
+      await t.tap(card(find.byTooltip('Add to page')));
+      await settle(t);
+      expect(app.diagramWalk.value, isNull);
+      final code = app.blocks.singleWhere((b) => b.type == BlockType.code);
+      expect(code.content['language'], 'python');
+      expect(code.content['source'], contains('if n > 5:\n    print("big")\nelse:'));
+      expect(code.x, greaterThan(660), reason: 'clear of the diagram');
+      app.undo();
+      expect(app.blocks.where((b) => b.type == BlockType.code), isEmpty);
+      app.cancelPendingSave();
+      await t.pump(const Duration(seconds: 1));
+      app.cancelPendingSave();
+    });
+
     testWidgets('the keys go on, back, and between the choices', (t) async {
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       await pump(t);

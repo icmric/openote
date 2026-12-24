@@ -22,6 +22,7 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 | Tidy and every other layout | `model/diagram_layout.dart` |
 | A diagram before it is on a page, which everything makes: the window, a list, a file, an AI helper | `model/diagram_plan.dart`, `state/diagram_blocks.dart` |
 | Step through | `model/diagram_walk.dart`, `canvas/diagram_walk_view.dart` |
+| Run: a flowchart's sums, and its Python | `model/flow_code.dart`, `model/flow_python.dart`, `canvas/diagram_walk_view.dart` |
 | Study: a diagram's words as flashcards | `study/flashcards.dart`, `ui/diagram_card.dart` (`card` on a shape) |
 | Charts | `model/chart.dart`, `model/chart_drawing.dart`, `state/chart_ops.dart` |
 | One picture for the page, SVG, PNG and PDF | `model/drawing.dart`, `export/diagram_drawing.dart` |
@@ -87,9 +88,25 @@ in `AppShell._canvasKeys`, what they do is in `flowchart_ops.dart` (`flowNext`,
 shape is typed over, `AppState.flowThroughId` names it: the arrow keys are then
 still the diagram's.
 
+## Running a flowchart
+
+- `FlowProgram.of` reads the words of a chart, in any of the seven languages at
+  once, and is null when nothing in it can be worked out. Words that are not a
+  sum are passed by, and a question about something the chart does not hold is
+  left for the person. Nothing is guessed: `1,000` could be a thousand or one,
+  so it is not read.
+- It has its own small interpreter. It can do sums, words and lists, and reach
+  nothing outside the chart. After 10,000 steps it stops and says so.
+- `flowPython` writes loops as `while` and questions as `if`. Where arrows
+  cross in and out of loops, it writes one loop that keeps the number of the
+  step. 3,000 made-up charts gave the same in Python as in Openote, and a test
+  does 400 more where there is a Python.
+- Known limits: a whole number out of a division prints as `3.0` in Python and
+  `3` in Openote, and *Input* makes a number of anything that looks like one.
+- There is no AI tool that runs one, and there must not be.
+
 ## Next, in order
 
-1. **Run** a flowchart and show its code.
-2. Obsidian canvas and Visio files.
+1. Obsidian canvas and Visio files.
 
 Turning a sketch into shapes is being built apart from this.

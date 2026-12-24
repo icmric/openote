@@ -1808,7 +1808,7 @@ class _PageCanvasState extends State<PageCanvas> {
     // do, so the row stays one button wide in the ordinary case.
     final actions = <(IconData, String, VoidCallback)>[
       if (app.canWalk(flow))
-        (Icons.play_arrow_outlined, l.flowStepThrough,
+        (Icons.play_arrow_outlined, app.canRun(flow) ? l.flowRun : l.flowStepThrough,
           () => app.walkDiagram(flow)),
       if (app.canTidy(flow))
         (Icons.account_tree_outlined, l.flowTidy, () => app.tidyDiagram(flow)),

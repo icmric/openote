@@ -9741,4 +9741,30 @@ class LIt extends L {
   @override
   String get diagramNumberLineWords =>
       'matematica, disuguaglianza, intervallo, interi';
+
+  @override
+  String get flowRun => 'Esegui';
+
+  @override
+  String get flowRunOn => 'Esegui fino alla fine';
+
+  @override
+  String get flowCodeToPage => 'Aggiungi alla pagina';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name non ha ancora un valore';
+  }
+
+  @override
+  String get flowCantWork => 'Non si può calcolare';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Ancora in corso dopo $countString passaggi';
+  }
 }

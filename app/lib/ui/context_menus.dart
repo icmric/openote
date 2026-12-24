@@ -369,7 +369,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
         _item('group', Icons.group_work_outlined, l.menuGroup,
             shortcut: 'Ctrl+G'),
       if (b.type == BlockType.shape && waysOn(app.blocks, b.id).isNotEmpty)
-        _item('walk', Icons.play_arrow_outlined, l.flowStepThrough),
+        _item('walk', Icons.play_arrow_outlined,
+            app.canRun([b]) ? l.flowRun : l.flowStepThrough),
       if (b.type.isFlow && app.canTidy(app.flowSelection))
         _item('tidy', Icons.account_tree_outlined, l.flowTidy),
       if (cards.isNotEmpty)

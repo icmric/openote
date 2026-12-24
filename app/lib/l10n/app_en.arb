@@ -11890,5 +11890,17 @@
   "diagramNumberLine": "Number line",
   "@diagramNumberLine": {"description": "A diagram: numbers in order along a line, with a part of it marked."},
   "diagramNumberLineWords": "maths, inequality, interval, integers",
-  "@diagramNumberLineWords": {"description": "Other words somebody may search for this diagram by, with commas between."}
+  "@diagramNumberLineWords": {"description": "Other words somebody may search for this diagram by, with commas between."},
+  "flowRun": "Run",
+  "@flowRun": {"description": "Button beside a flowchart and item on its right-click menu: go through it from its start, working out its sums as it goes."},
+  "flowRunOn": "Run to the end",
+  "@flowRunOn": {"description": "Tooltip on a button while running a flowchart: carry on without stopping at each shape, until it ends or needs an answer."},
+  "flowCodeToPage": "Add to page",
+  "@flowCodeToPage": {"description": "Tooltip on a button beside the code of a flowchart: put that code on the page."},
+  "flowNoValue": "{name} has no value yet",
+  "@flowNoValue": {"description": "Shown while running a flowchart: a step uses {name}, and no step before it gave {name} a value.", "placeholders": {"name": {"type": "String"}}},
+  "flowCantWork": "This can’t be worked out",
+  "@flowCantWork": {"description": "Shown while running a flowchart: the sum in this step cannot be done."},
+  "flowStillGoing": "Still going after {count} steps",
+  "@flowStillGoing": {"description": "Shown while running a flowchart that may never end: it has done this many steps and stopped to let the person decide.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}}
 }

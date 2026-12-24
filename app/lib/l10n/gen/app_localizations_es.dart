@@ -9731,4 +9731,30 @@ class LEs extends L {
   @override
   String get diagramNumberLineWords =>
       'matemáticas, desigualdad, intervalo, enteros';
+
+  @override
+  String get flowRun => 'Ejecutar';
+
+  @override
+  String get flowRunOn => 'Ejecutar hasta el final';
+
+  @override
+  String get flowCodeToPage => 'Añadir a la página';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name aún no tiene valor';
+  }
+
+  @override
+  String get flowCantWork => 'Esto no se puede calcular';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Sigue tras $countString pasos';
+  }
 }

@@ -1497,6 +1497,26 @@ Approved by the owner from a drawing, 24 December. The mouse is never needed.
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
 
+### 7n.3a Run
+
+- A flowchart with sums in it (*total = total + n*, *Input n*, *n > 5?*) is
+  **run** as it is gone through. The same button and menu row then say *Run*,
+  and it always begins at the start. One that is only words says *Step through*
+  as before, and nobody is asked which they want.
+- It is the same card with more in it, from the top: the values as chips, what
+  was shown, the code when it is asked for, then the buttons. A value the last
+  step changed has a primary border and tint.
+- A question that can be worked out has one Primary button, with the words on
+  that arrow. One that cannot is a choice, as in Step through.
+- Beside the Primary button, ⏩ (Standard) goes on to the end, or to where the
+  person has to do something. A field takes the place of both for an answer,
+  and Enter goes on.
+- A step that cannot be done says why in one line with the warning icon, and
+  goes no further. Openote never guesses at a sum.
+- **Code** is an icon beside close. The lines of the shape it is at are tinted.
+  Copy and *Add to page* are icons in its corner.
+- An AI helper can make and change a flowchart, and can never run one.
+
 ### 7n.3b Study
 
 - *Make flashcards* on the right-click menu of a diagram makes one of every
@@ -1652,6 +1672,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Numbers** | A chart's own table | data, dataset |
 | **Tidy** | Lining a whole diagram up | auto-layout, arrange |
 | **Step through** | Following a diagram one shape at a time | play, present, walk |
+| **Run** | Doing what something says: a code box, or a flowchart with sums in it | execute, play, start |
 | **Shape** | One step, decision or other piece of a diagram. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump*, *Oval*, *List with a heading*, *Text*, *Frame* | node, symbol, container |
 | **Arrow** | The line joining two shapes | connector, edge |
 | **Card** | One item on a board. Nothing else is called a card | |

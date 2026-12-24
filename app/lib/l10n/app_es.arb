@@ -2504,5 +2504,11 @@
   "diagramPunnett": "Punnett",
   "diagramPunnettWords": "cuadro, genética, alelos, cruce, dominante, recesivo, biología",
   "diagramNumberLine": "Recta numérica",
-  "diagramNumberLineWords": "matemáticas, desigualdad, intervalo, enteros"
+  "diagramNumberLineWords": "matemáticas, desigualdad, intervalo, enteros",
+  "flowRun": "Ejecutar",
+  "flowRunOn": "Ejecutar hasta el final",
+  "flowCodeToPage": "Añadir a la página",
+  "flowNoValue": "{name} aún no tiene valor",
+  "flowCantWork": "Esto no se puede calcular",
+  "flowStillGoing": "Sigue tras {count} pasos"
 }

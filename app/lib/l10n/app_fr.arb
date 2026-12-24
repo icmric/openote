@@ -2504,5 +2504,11 @@
   "diagramPunnett": "Punnett",
   "diagramPunnettWords": "échiquier, génétique, allèles, croisement, dominant, récessif, biologie",
   "diagramNumberLine": "Droite graduée",
-  "diagramNumberLineWords": "maths, inégalité, intervalle, entiers"
+  "diagramNumberLineWords": "maths, inégalité, intervalle, entiers",
+  "flowRun": "Exécuter",
+  "flowRunOn": "Exécuter jusqu’à la fin",
+  "flowCodeToPage": "Ajouter à la page",
+  "flowNoValue": "{name} n’a pas encore de valeur",
+  "flowCantWork": "Impossible à calculer",
+  "flowStillGoing": "Toujours en cours après {count} étapes"
 }

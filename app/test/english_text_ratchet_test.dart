@@ -38,6 +38,8 @@ const _englishFiles = <String, String>{
   'math/math_inventory.dart':
       'English names and search words; mathSymbolName words them on screen',
   'model/block_schema.dart': 'the page format as an AI helper reads it',
+  'model/flow_code.dart': 'what a flowchart is read by, in all seven languages',
+  'model/flow_python.dart': 'Python',
   'onenote/mathml_latex.dart': 'LaTeX symbol names',
   'planner/ics.dart': 'calendar file diagnostics',
   'spell/autocorrect_table.dart': 'English spelling data',

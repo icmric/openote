@@ -1,35 +1,78 @@
 /// Going through a diagram one shape at a time, along its arrows.
 ///
 /// Nothing is decided for anybody: where there is more than one way on, the
-/// person picks. It holds ids only and looks the shapes up as they are now, so
+/// person picks, unless the diagram is a sum that says which. It holds ids only and looks the shapes up as they are now, so
 /// a diagram changed half way through is walked as it is.
 library;
 
+import 'flow_code.dart';
 import 'flowchart.dart';
 import 'models.dart';
 
 class DiagramWalk {
-  const DiagramWalk._(this.page, this.steps);
+  const DiagramWalk._(this.page, this.steps, this.states);
 
-  /// A walk that begins at the shape [id] of [page].
-  DiagramWalk.from(String page, String id) : this._(page, [(null, id)]);
+  /// A walk that begins at the shape [id] of [page], and works out [run] as it
+  /// goes if there is one.
+  factory DiagramWalk.from(String page, String id, [FlowProgram? run]) =>
+      DiagramWalk._(page, [(null, id)],
+          run == null ? null : [run.into(id, FlowState.none)]);
 
   final String page;
 
   /// Each shape so far, and the arrow that led to it: null for the first.
   final List<(String?, String)> steps;
 
-  String get at => steps.last.$2;
+  /// What was worked out at each of [steps]. Null when only going through.
+  final List<FlowState>? states;
 
-  DiagramWalk along(WayOn way) =>
-      DiagramWalk._(page, [...steps, (way.arrow.id, way.to.id)]);
+  String get at => steps.last.$2;
+  FlowState? get state => states?.last;
+
+  /// On along [way]. [from] is the state it is left in, when an answer was
+  /// given that going back should ask for again.
+  DiagramWalk along(WayOn way, [FlowProgram? run, FlowState? from]) =>
+      DiagramWalk._(page, [...steps, (way.arrow.id, way.to.id)],
+          states == null
+              ? null
+              : [
+                  ...states!,
+                  run?.into(way.to.id, from ?? state!) ?? from ?? state!,
+                ]);
+
+  /// The same place, once what it waits for has been [typed]: on to the next
+  /// shape if that was all.
+  DiagramWalk told(FlowProgram run, String typed) {
+    final now = run.told(at, state!, typed);
+    if (now.trouble == null && run.waitsFor(at, now) == null) {
+      if (run.onward(at, now).way case final way?) return along(way, run, now);
+    }
+    return DiagramWalk._(page, steps, [...states!.take(steps.length - 1), now]);
+  }
+
+  /// As far as it goes by itself: to the end, or to where the person has to do
+  /// something, or for [most] steps.
+  ({DiagramWalk walk, bool more}) onward(FlowProgram run, {int most = 10000}) {
+    final to = [...steps], all = [...states!];
+    for (var i = 0; i < most; i++) {
+      final id = to.last.$2, s = all.last;
+      final way = s.trouble != null || run.waitsFor(id, s) != null
+          ? null
+          : run.onward(id, s).way;
+      if (way == null) return (walk: DiagramWalk._(page, to, all), more: false);
+      to.add((way.arrow.id, way.to.id));
+      all.add(run.into(way.to.id, s));
+    }
+    return (walk: DiagramWalk._(page, to, all), more: true);
+  }
+
+  DiagramWalk _first(int n) =>
+      DiagramWalk._(page, steps.sublist(0, n), states?.sublist(0, n));
 
   /// One step back. Null at the first.
-  DiagramWalk? get back => steps.length < 2
-      ? null
-      : DiagramWalk._(page, steps.sublist(0, steps.length - 1));
+  DiagramWalk? get back => steps.length < 2 ? null : _first(steps.length - 1);
 
-  DiagramWalk get again => DiagramWalk._(page, [steps.first]);
+  DiagramWalk get again => _first(1);
 
   /// This walk as far as the shapes and arrows it went by are still among
   /// [blocks]. Null when even its first is gone.
@@ -45,7 +88,7 @@ class DiagramWalk {
         ? null
         : n == steps.length
             ? this
-            : DiagramWalk._(page, steps.sublist(0, n));
+            : _first(n);
   }
 }
 
@@ -55,24 +98,31 @@ typedef WayOn = ({Block arrow, Block to});
 /// The ways on from the shape [id], in the order they were drawn. A line with
 /// no arrowhead, or a one-to-many, joins two things without leading anywhere;
 /// one with a head at each end leads both ways.
-List<WayOn> waysOn(List<Block> blocks, String id) {
+List<WayOn> waysOn(List<Block> blocks, String id) =>
+    allWaysOn(blocks, id)[id] ?? const [];
+
+/// The ways on from every shape there is one from, or from [only].
+Map<String, List<WayOn>> allWaysOn(List<Block> blocks, [String? only]) {
   final shapes = {
     for (final b in blocks)
       if (b.type == BlockType.shape) b.id: b
   };
-  return [
-    for (final c in blocks)
-      if (c.type == BlockType.connector)
-        if (FlowHeads.of(c.content['heads']) case final heads
-            when heads == FlowHeads.end || heads == FlowHeads.both)
-          if ((flowFrom(c).id == id
-                  ? shapes[flowTo(c).id]
-                  : heads == FlowHeads.both && flowTo(c).id == id
-                      ? shapes[flowFrom(c).id]
-                      : null)
-              case final to?)
-            (arrow: c, to: to)
-  ];
+  final out = <String, List<WayOn>>{};
+  void way(String? from, Block arrow, String? to) {
+    if (from == null || !shapes.containsKey(from)) return;
+    if (only != null && from != only) return;
+    if (shapes[to] case final b?) (out[from] ??= []).add((arrow: arrow, to: b));
+  }
+
+  for (final c in blocks) {
+    if (c.type != BlockType.connector) continue;
+    final heads = FlowHeads.of(c.content['heads']);
+    if (heads != FlowHeads.end && heads != FlowHeads.both) continue;
+    final a = flowFrom(c).id, b = flowTo(c).id;
+    way(a, c, b);
+    if (heads == FlowHeads.both && a != b) way(b, c, a);
+  }
+  return out;
 }
 
 /// Where the diagram made of [diagram] begins: its Start, or else the first
@@ -83,15 +133,15 @@ Block? walkStart(List<Block> diagram) {
     for (final b in diagram)
       if (b.type == BlockType.shape) b
   ]..sort((a, b) => a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x));
-  final ways = {for (final s in shapes) s.id: waysOn(diagram, s.id)};
-  if (ways.values.every((w) => w.isEmpty)) return null;
+  final ways = allWaysOn(diagram);
+  if (ways.isEmpty) return null;
   final led = {
     for (final w in ways.values)
       for (final way in w) way.to.id
   };
   final open = [
     for (final s in shapes)
-      if (ways[s.id]!.isNotEmpty) s
+      if (ways.containsKey(s.id)) s
   ];
   final first = [
     for (final s in open)

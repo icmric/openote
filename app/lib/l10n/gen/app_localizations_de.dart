@@ -9762,4 +9762,30 @@ class LDe extends L {
   @override
   String get diagramNumberLineWords =>
       'Mathe, Ungleichung, Intervall, ganze Zahlen';
+
+  @override
+  String get flowRun => 'Ausführen';
+
+  @override
+  String get flowRunOn => 'Bis zum Ende ausführen';
+
+  @override
+  String get flowCodeToPage => 'Zur Seite hinzufügen';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name hat noch keinen Wert';
+  }
+
+  @override
+  String get flowCantWork => 'Das lässt sich nicht berechnen';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Läuft nach $countString Schritten noch';
+  }
 }

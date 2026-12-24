@@ -2504,5 +2504,11 @@
   "diagramPunnett": "Punnett",
   "diagramPunnettWords": "Quadrat, Genetik, Allele, Kreuzung, dominant, rezessiv, Biologie",
   "diagramNumberLine": "Zahlenstrahl",
-  "diagramNumberLineWords": "Mathe, Ungleichung, Intervall, ganze Zahlen"
+  "diagramNumberLineWords": "Mathe, Ungleichung, Intervall, ganze Zahlen",
+  "flowRun": "Ausführen",
+  "flowRunOn": "Bis zum Ende ausführen",
+  "flowCodeToPage": "Zur Seite hinzufügen",
+  "flowNoValue": "{name} hat noch keinen Wert",
+  "flowCantWork": "Das lässt sich nicht berechnen",
+  "flowStillGoing": "Läuft nach {count} Schritten noch"
 }

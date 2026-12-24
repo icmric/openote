@@ -9214,4 +9214,30 @@ class LZh extends L {
 
   @override
   String get diagramNumberLineWords => '数学, 不等式, 区间, 整数';
+
+  @override
+  String get flowRun => '运行';
+
+  @override
+  String get flowRunOn => '运行到最后';
+
+  @override
+  String get flowCodeToPage => '添加到页面';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name 还没有值';
+  }
+
+  @override
+  String get flowCantWork => '无法计算';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString 步后仍在运行';
+  }
 }

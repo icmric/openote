@@ -9775,4 +9775,30 @@ class LFr extends L {
 
   @override
   String get diagramNumberLineWords => 'maths, inégalité, intervalle, entiers';
+
+  @override
+  String get flowRun => 'Exécuter';
+
+  @override
+  String get flowRunOn => 'Exécuter jusqu’à la fin';
+
+  @override
+  String get flowCodeToPage => 'Ajouter à la page';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name n’a pas encore de valeur';
+  }
+
+  @override
+  String get flowCantWork => 'Impossible à calculer';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Toujours en cours après $countString étapes';
+  }
 }

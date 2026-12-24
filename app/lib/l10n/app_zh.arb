@@ -2504,5 +2504,11 @@
   "diagramPunnett": "庞氏表",
   "diagramPunnettWords": "棋盘法, 等位基因, 杂交, 显性, 隐性, 生物",
   "diagramNumberLine": "数轴",
-  "diagramNumberLineWords": "数学, 不等式, 区间, 整数"
+  "diagramNumberLineWords": "数学, 不等式, 区间, 整数",
+  "flowRun": "运行",
+  "flowRunOn": "运行到最后",
+  "flowCodeToPage": "添加到页面",
+  "flowNoValue": "{name} 还没有值",
+  "flowCantWork": "无法计算",
+  "flowStillGoing": "{count} 步后仍在运行"
 }

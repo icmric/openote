@@ -66,6 +66,8 @@ import 'package:openote/sync/op_log.dart';
 import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/diagram/mermaid.dart';
+import 'package:openote/model/diagram_plan.dart';
 import 'package:openote/model/diagram_walk.dart';
 import 'package:openote/diagram/diagram_file.dart';
 import 'package:openote/model/flowchart.dart';
@@ -622,6 +624,54 @@ void main() {
       app.select(null);
       await shot(t, app, b, 'diagrams_grown_${b.name}');
     });
+  }
+
+  // **A flowchart that is run**: waiting for an answer, at a question with its
+  // code open, and one that says something that has no value.
+  for (final b in Brightness.values) {
+    for (final what in ['asks', 'code', 'wrong']) {
+      testWidgets('diagram run $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = [];
+        app.insertPlan(
+            readMermaid('flowchart TD\n a([Start]) --> n[/Input n/]\n'
+                ' n --> t["total = 0<br/>i = 1"]\n t --> q{"i <= n?"}\n'
+                ' q -->|Yes| s["total = total + ${what == 'wrong' ? 'item' : 'i'}<br/>Print i, total<br/>i = i + 1"]\n'
+                ' s --> q\n q -->|No| p[/Print total/]\n p --> z([End])')! as DiagramPlan,
+            const Offset(260, 20));
+        app.select(null);
+        await shot(t, app, b, 'diagram_run_${what}_${b.name}');
+        app.walkDiagram([app.blocks.first]);
+        Future<void> settle() async {
+          for (var i = 0; i < 8; i++) {
+            await t.pump(const Duration(milliseconds: 100));
+          }
+        }
+
+        await settle();
+        await t.tap(find.bySemanticsLabel('Next'));
+        await settle();
+        if (what != 'asks') {
+          await t.enterText(find.byType(TextField).last, '3');
+          await t.testTextInput.receiveAction(TextInputAction.done);
+          await settle();
+          if (what == 'wrong') {
+            await t.tap(find.byTooltip('Run to the end'));
+          } else {
+            for (var i = 0; i < 4; i++) {
+              await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+              await settle();
+            }
+            await t.tap(find.byTooltip('Code'));
+          }
+          await settle();
+        }
+        await expectLater(find.byType(MaterialApp),
+            matchesGoldenFile('goldens/diagram_run_${what}_${b.name}.png'));
+      });
+    }
   }
 
   // **Every kind of chart**, as it arrives, and one following a table with its

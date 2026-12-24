@@ -9640,4 +9640,30 @@ class LEn extends L {
 
   @override
   String get diagramNumberLineWords => 'maths, inequality, interval, integers';
+
+  @override
+  String get flowRun => 'Run';
+
+  @override
+  String get flowRunOn => 'Run to the end';
+
+  @override
+  String get flowCodeToPage => 'Add to page';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name has no value yet';
+  }
+
+  @override
+  String get flowCantWork => 'This can’t be worked out';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Still going after $countString steps';
+  }
 }

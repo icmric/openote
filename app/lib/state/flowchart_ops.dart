@@ -12,6 +12,7 @@ import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
 import '../model/diagram_starters.dart';
 import '../model/diagram_walk.dart';
+import '../model/flow_code.dart';
 import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
@@ -115,12 +116,47 @@ extension FlowchartOps on AppState {
 
   /// Go through the diagram [chosen] is in from its start, or from [from].
   /// Nothing happens where there is no arrow to follow.
+  /// One with sums in it is run, and that is always from its start: a sum half
+  /// way down needs the ones before it.
   void walkDiagram(List<Block> chosen, {Block? from}) {
     final pageId = this.pageId;
-    final start = walkStart(wholeDiagram(chosen));
+    final all = wholeDiagram(chosen), start = walkStart(all);
     if (start == null || pageId == null) return;
     select(null);
-    diagramWalk.value = DiagramWalk.from(pageId, (from ?? start).id);
+    final run = FlowProgram.of(all, start.id);
+    diagramWalk.value = DiagramWalk.from(
+        pageId, (run == null ? from ?? start : start).id, run);
+  }
+
+  /// Whether going through the diagram [chosen] is in works something out.
+  bool canRun(List<Block> chosen) {
+    final all = wholeDiagram(chosen), start = walkStart(all);
+    return start != null && FlowProgram.of(all, start.id) != null;
+  }
+
+  /// Put [code] on the page beside the diagram the shape [id] is in.
+  void addFlowCode(String id, String code) {
+    final shape = blockById(id);
+    if (shape == null) return;
+    var r = blockRect(shape);
+    for (final b in wholeDiagram([shape])) {
+      if (b.type == BlockType.shape) r = r.expandToInclude(blockRect(b));
+    }
+    var at = Offset(r.right + 48, r.top);
+    final size = Size(400, 40 + 19.0 * code.split('\n').length);
+    if (blocks.any((b) =>
+        b.type != BlockType.connector && blockRect(b).overlaps(at & size))) {
+      at = Offset(r.left,
+          blocks.fold(r.bottom, (m, b) => math.max(m, blockRect(b).bottom)) + 32);
+    }
+    diagramWalk.value = null;
+    final b = addBlock(Block(
+        type: BlockType.code,
+        x: at.dx,
+        y: at.dy,
+        w: size.width,
+        content: {'language': 'python', 'source': code}));
+    select(b.id);
   }
 
   /// The shapes that flashcards are made from when [chosen] is: those there are
