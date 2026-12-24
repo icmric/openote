@@ -11,6 +11,6 @@ to a KV store under `notes`; the last line is `END`.
    Both have the Durable Objects of `packages/host-cloudflare/wrangler.jsonc`, `SESSION_KEY` and the same
    `SETUP_TOKEN`. The second also has `DRIVER` (class `Driver`), a KV store `OUT`, the first Worker as the
    service `OTHER`, and the cron `* * * * *`.
-3. Read `notes` after about ten minutes, then delete both Workers and the store.
+3. Read `notes` after about 25 minutes, then delete both Workers and the store.
 
 Never on a Worker that holds a real server.

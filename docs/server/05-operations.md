@@ -213,8 +213,23 @@ The audit trail survives: what it held after the chosen time is carried across (
 "server.rollback" says who went back, to when, and until when the earlier state is kept. Going back
 again from a copy keeps its own copy, so it can be flipped back once more.
 
-Not yet: asking another admin to agree first when there are two or more (the admin-approval design), and
-CLOUDPROOF
+A new admin asks an established one first (23).
+
+**How exact the time is.** Cloudflare writes a change into its history about two minutes late, and a time gives
+what had been written by then, so the state can be up to that much earlier than the time chosen. So
+(`core/src/util/history.ts`):
+
+- a notebook made just before the time, not in its own history yet, goes to its first moment that is; one only
+  minutes old stays as it is. A notebook whose history should be there and is not stops the whole thing, with
+  nothing moved;
+- the server's first ten minutes, from its setup or from a restored archive, cannot be chosen;
+- an organisation found empty afterwards goes forward again by itself (`server.rollback-failed` in the log), and
+  a notebook found empty goes back to where it was.
+
+**Tried on Cloudflare itself** (24 Dec 2026, a throwaway server made for it, `server/tools/cloudflare-check`):
+notebooks, a picture, a second person, a notebook deleted afterwards and one made afterwards; an archive of it
+into another Worker; going back, writing and removing someone there; and the owner's undo. The local runtime
+has the calls but keeps no history, so a change to this is tried that way again.
 
 **Docker backups are the organisation's** (plan §2). The server helps:
 
