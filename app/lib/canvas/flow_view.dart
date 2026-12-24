@@ -130,8 +130,10 @@ class _RenderFlowShape extends RenderShiftedBox {
     size = constraints.constrain(_sizeFor(c.size.height));
     (c.parentData! as BoxParentData).offset = Offset(
         (size.width - c.size.width) / 2,
-        (size.height - c.size.height) / 2 +
-            flowTextShift(_w.kind, size.width, size.height));
+        flowTextFromTop(_w.kind)
+            ? 7
+            : (size.height - c.size.height) / 2 +
+                flowTextShift(_w.kind, size.width, size.height));
     final tell = _w.onHeight, stored = _w.stored, need = size.height;
     if (tell != null && (stored == null || need > stored + .5)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -189,6 +191,8 @@ class _ShapeIconPainter extends CustomPainter {
       FlowShape.document => const Rect.fromLTWH(3, 4, 18, 17),
       FlowShape.data => const Rect.fromLTWH(4, 3, 16, 18),
       FlowShape.jump => const Rect.fromLTWH(3, 3, 18, 18),
+      FlowShape.ellipse => const Rect.fromLTWH(1.5, 5, 21, 14),
+      FlowShape.entity => const Rect.fromLTWH(3, 4, 18, 16),
       FlowShape.step || FlowShape.sub => const Rect.fromLTWH(2.5, 5, 19, 14),
     };
     final pen = Paint()
@@ -285,6 +289,8 @@ class FlowArrowPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round;
       final line = a.path.line(a.heads);
       canvas.drawPath(a.dashed ? _dashes(line) : line, pen);
+      final prongs = a.path.headLines(a.heads);
+      if (prongs != null) canvas.drawPath(prongs, pen);
       if (a.heads != FlowHeads.none) {
         canvas.drawPath(a.path.headShapes(a.heads), Paint()..color = a.color);
       }
@@ -454,7 +460,7 @@ Widget flowWords(BuildContext context, Block b) =>
       child: MarkdownView(
           text: '${b.content['text'] ?? ''}',
           baseStyle: flowTextStyle(context, b),
-          centred: true),
+          centred: !flowTextFromTop(FlowShape.ofBlock(b))),
     );
 
 /// What a screen reader says for a shape: what it is, then what is in it.
@@ -485,4 +491,6 @@ String flowShapeName(L l, FlowShape s) => switch (s) {
       FlowShape.data => l.flowData,
       FlowShape.sub => l.flowSub,
       FlowShape.jump => l.flowJump,
+      FlowShape.ellipse => l.flowEllipse,
+      FlowShape.entity => l.flowEntity,
     };

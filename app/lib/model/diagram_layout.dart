@@ -1,0 +1,448 @@
+/// Where a diagram's shapes go when Openote lines them up: what Tidy does, how
+/// a new diagram arrives, and what a list, a file or an AI helper that says
+/// only what joins what is drawn with.
+///
+/// Pure arithmetic over sizes and joins. The same shapes and arrows always
+/// give the same picture, so two devices that tidy the same diagram agree.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui';
+
+/// The way a diagram is laid out. [name] is what a file says (`layout` on a
+/// shape); never change one once released.
+enum DiagramLayout {
+  /// Layers, first at the top: a flowchart, an org chart, a tree.
+  down,
+
+  /// Layers, first at the left.
+  right,
+
+  /// One in the middle, with branches out of both sides.
+  mind,
+
+  /// Round a circle, in the order the arrows go.
+  ring;
+
+  static DiagramLayout? of(Object? wire) => values.asNameMap()[wire];
+}
+
+/// Between two shapes in one layer, and between two layers.
+const double _kBeside = 36, _kLayer = 56;
+
+/// The centre of every shape in [sizes], for the joins [edges] (from, to).
+///
+/// [sizes] is in reading order, which decides what the joins leave open. A
+/// join to something that is not there is passed over. The result starts at
+/// the origin.
+Map<String, Offset> layOutDiagram(Map<String, Size> sizes,
+    List<(String, String)> edges, DiagramLayout how) {
+  if (sizes.isEmpty) return const {};
+  final joins = [
+    for (final (a, b) in {...edges})
+      if (a != b && sizes.containsKey(a) && sizes.containsKey(b)) (a, b)
+  ];
+  final out = <String, Offset>{};
+  var x = 0.0;
+  for (final part in _parts(sizes.keys, joins)) {
+    final mine = {for (final id in part) id: sizes[id]!};
+    final own = [for (final j in joins) if (mine.containsKey(j.$1)) j];
+    final at = switch (how) {
+      DiagramLayout.down => _layers(mine, own, down: true),
+      DiagramLayout.right => _layers(mine, own, down: false),
+      DiagramLayout.mind => _mind(mine, own),
+      DiagramLayout.ring => _ring(mine, own),
+    };
+    final box = _bounds(mine, at);
+    final by = Offset(x - box.left, -box.top);
+    for (final e in at.entries) {
+      out[e.key] = e.value + by;
+    }
+    x += box.width + _kLayer;
+  }
+  return out;
+}
+
+Rect _bounds(Map<String, Size> sizes, Map<String, Offset> at) {
+  Rect? r;
+  for (final e in at.entries) {
+    final s = sizes[e.key]!;
+    final b = Rect.fromCenter(center: e.value, width: s.width, height: s.height);
+    r = r?.expandToInclude(b) ?? b;
+  }
+  return r ?? Rect.zero;
+}
+
+/// The pieces nothing joins, each in reading order.
+List<List<String>> _parts(Iterable<String> ids, List<(String, String)> joins) {
+  final beside = <String, List<String>>{for (final id in ids) id: []};
+  for (final (a, b) in joins) {
+    beside[a]!.add(b);
+    beside[b]!.add(a);
+  }
+  final part = <String, int>{};
+  var n = 0;
+  for (final id in ids) {
+    if (part.containsKey(id)) continue;
+    final todo = [id];
+    part[id] = n;
+    while (todo.isNotEmpty) {
+      for (final next in beside[todo.removeLast()]!) {
+        if (part.containsKey(next)) continue;
+        part[next] = n;
+        todo.add(next);
+      }
+    }
+    n++;
+  }
+  final out = List.generate(n, (_) => <String>[]);
+  for (final id in ids) {
+    out[part[id]!].add(id);
+  }
+  return out;
+}
+
+/// [joins] with the ones that go back round a loop turned about, so that
+/// following them always gets somewhere new.
+List<(String, String)> _withoutLoops(
+    Iterable<String> ids, List<(String, String)> joins) {
+  final out = <String, List<int>>{for (final id in ids) id: []};
+  final arrivals = <String, int>{for (final id in ids) id: 0};
+  for (final (i, (a, b)) in joins.indexed) {
+    out[a]!.add(i);
+    arrivals[b] = arrivals[b]! + 1;
+  }
+  final turned = <int>{};
+  // 1 while the walk is inside it, 2 once done.
+  final seen = <String, int>{};
+  void walk(String start) {
+    if (seen.containsKey(start)) return;
+    // By hand rather than by recursion: a chain can be thousands long.
+    final stack = [(start, 0)];
+    seen[start] = 1;
+    while (stack.isNotEmpty) {
+      final (id, i) = stack.removeLast();
+      final mine = out[id]!;
+      if (i >= mine.length) {
+        seen[id] = 2;
+        continue;
+      }
+      stack.add((id, i + 1));
+      final to = joins[mine[i]].$2;
+      if (seen[to] == 1) {
+        turned.add(mine[i]);
+      } else if (seen[to] == null) {
+        seen[to] = 1;
+        stack.add((to, 0));
+      }
+    }
+  }
+
+  for (final id in ids) {
+    if (arrivals[id] == 0) walk(id);
+  }
+  ids.forEach(walk);
+  return [
+    for (final (i, (a, b)) in joins.indexed) turned.contains(i) ? (b, a) : (a, b)
+  ];
+}
+
+/// Layers, each shape one further than the furthest that leads to it.
+Map<String, Offset> _layers(
+    Map<String, Size> sizes, List<(String, String)> given,
+    {required bool down}) {
+  final joins = _withoutLoops(sizes.keys, given);
+  final into = <String, List<String>>{for (final id in sizes.keys) id: []};
+  final outOf = <String, List<String>>{for (final id in sizes.keys) id: []};
+  for (final (a, b) in joins) {
+    outOf[a]!.add(b);
+    into[b]!.add(a);
+  }
+  final layer = <String, int>{};
+  final waiting = {for (final id in sizes.keys) id: into[id]!.length};
+  final ready = [for (final id in sizes.keys) if (waiting[id] == 0) id];
+  for (final id in ready) {
+    layer[id] = 0;
+  }
+  for (var i = 0; i < ready.length; i++) {
+    for (final to in outOf[ready[i]]!) {
+      layer[to] = math.max(layer[to] ?? 0, layer[ready[i]]! + 1);
+      if ((waiting[to] = waiting[to]! - 1) == 0) ready.add(to);
+    }
+  }
+  // A start that leads only to something far on sits just before it.
+  for (final id in ready.reversed) {
+    if (into[id]!.isEmpty && outOf[id]!.isNotEmpty) {
+      layer[id] =
+          outOf[id]!.map((to) => layer[to]!).reduce(math.min) - 1;
+    }
+  }
+
+  // An arrow over several layers keeps a lane in each, so that it is ordered
+  // with the shapes it passes and has somewhere to run.
+  final rows = List.generate(
+      layer.values.reduce(math.max) + 1, (_) => <String>[]);
+  for (final id in sizes.keys) {
+    rows[layer[id]!].add(id);
+  }
+  final ups = <String, List<String>>{}, downs = <String, List<String>>{};
+  void tie(String a, String b) {
+    (downs[a] ??= []).add(b);
+    (ups[b] ??= []).add(a);
+  }
+
+  var lane = 0;
+  for (final (a, b) in joins) {
+    var last = a;
+    for (var l = layer[a]! + 1; l < layer[b]!; l++) {
+      final id = '\u0000${lane++}';
+      rows[l].add(id);
+      tie(last, id);
+      last = id;
+    }
+    tie(last, b);
+  }
+
+  // Order: each shape near the middle of what it is joined to, up and down a
+  // few times, keeping the order with the fewest crossings.
+  var best = [for (final r in rows) [...r]];
+  var fewest = _crossings(best, downs);
+  for (var pass = 0; pass < 12 && fewest > 0; pass++) {
+    final goingDown = pass.isEven;
+    final order = goingDown
+        ? [for (var i = 1; i < rows.length; i++) i]
+        : [for (var i = rows.length - 2; i >= 0; i--) i];
+    for (final i in order) {
+      final beside = rows[goingDown ? i - 1 : i + 1];
+      final place = {for (final (n, id) in beside.indexed) id: n};
+      final was = {for (final (n, id) in rows[i].indexed) id: n};
+      double middle(String id) {
+        final to = (goingDown ? ups : downs)[id] ?? const [];
+        if (to.isEmpty) return was[id]!.toDouble();
+        return to.fold(0, (s, t) => s + place[t]!) / to.length;
+      }
+
+      final want = {for (final id in rows[i]) id: middle(id)};
+      rows[i].sort((a, b) {
+        final d = want[a]!.compareTo(want[b]!);
+        return d != 0 ? d : was[a]! - was[b]!;
+      });
+    }
+    final n = _crossings(rows, downs);
+    if (n < fewest) {
+      fewest = n;
+      best = [for (final r in rows) [...r]];
+    }
+  }
+
+  // Along each layer: as near as it can be to the middle of its neighbours,
+  // never closer than the gap. Ends on the way up, which puts a parent over
+  // the middle of its children.
+  double long(String id) {
+    final s = sizes[id];
+    return s == null ? 0 : (down ? s.width : s.height);
+  }
+
+  double deep(String id) {
+    final s = sizes[id];
+    return s == null ? 0 : (down ? s.height : s.width);
+  }
+
+  final x = <String, double>{};
+  for (final r in best) {
+    var at = 0.0;
+    for (final id in r) {
+      x[id] = at + long(id) / 2;
+      at += long(id) + _kBeside;
+    }
+  }
+  void settle(List<String> row, Map<String, List<String>> to) {
+    x.addAll(_spread(row, long, {
+      for (final id in row)
+        id: (to[id]?.isEmpty ?? true)
+            ? x[id]!
+            : to[id]!.fold(0.0, (s, t) => s + x[t]!) / to[id]!.length
+    }));
+  }
+
+  for (var pass = 0; pass < 8; pass++) {
+    for (var i = 1; i < best.length; i++) {
+      settle(best[i], ups);
+    }
+    for (var i = best.length - 2; i >= 0; i--) {
+      settle(best[i], downs);
+    }
+  }
+
+  final out = <String, Offset>{};
+  var y = 0.0;
+  for (final r in best) {
+    final tall = r.map(deep).fold(0.0, math.max);
+    for (final id in r) {
+      if (!sizes.containsKey(id)) continue;
+      out[id] = down
+          ? Offset(x[id]!, y + tall / 2)
+          : Offset(y + tall / 2, x[id]!);
+    }
+    y += tall + _kLayer;
+  }
+  return out;
+}
+
+/// How many joins cross between neighbouring layers.
+int _crossings(List<List<String>> rows, Map<String, List<String>> downs) {
+  var n = 0;
+  for (var i = 0; i + 1 < rows.length; i++) {
+    final place = {for (final (k, id) in rows[i + 1].indexed) id: k};
+    final ends = [
+      for (final id in rows[i])
+        ...([for (final to in downs[id] ?? const <String>[]) place[to]!]..sort())
+    ];
+    // Counted with a tree of running totals: a page can hold hundreds.
+    final tree = List.filled(rows[i + 1].length + 1, 0);
+    for (final (seen, e) in ends.indexed) {
+      var before = 0;
+      for (var k = e + 1; k > 0; k -= k & -k) {
+        before += tree[k];
+      }
+      n += seen - before;
+      for (var k = e + 1; k < tree.length; k += k & -k) {
+        tree[k]++;
+      }
+    }
+  }
+  return n;
+}
+
+/// Places along a line as near to [want] as can be, in [row]'s order, with a
+/// gap between: the least-squares answer, found by pooling the ones that
+/// would overlap and moving each pool as one.
+Map<String, double> _spread(List<String> row, double Function(String) long,
+    Map<String, double> want) {
+  final offset = <double>[];
+  var at = 0.0;
+  for (final (i, id) in row.indexed) {
+    if (i > 0) at += (long(row[i - 1]) + long(id)) / 2 + _kBeside;
+    offset.add(at);
+  }
+  final pools = <(double sum, int count)>[];
+  for (final (i, id) in row.indexed) {
+    var pool = (want[id]! - offset[i], 1);
+    while (pools.isNotEmpty &&
+        pools.last.$1 / pools.last.$2 > pool.$1 / pool.$2) {
+      final p = pools.removeLast();
+      pool = (p.$1 + pool.$1, p.$2 + pool.$2);
+    }
+    pools.add(pool);
+  }
+  final out = <String, double>{};
+  var i = 0;
+  for (final (sum, count) in pools) {
+    for (var k = 0; k < count; k++, i++) {
+      out[row[i]] = sum / count + offset[i];
+    }
+  }
+  return out;
+}
+
+/// The first thing in the middle, its branches shared between the two sides.
+Map<String, Offset> _mind(
+    Map<String, Size> sizes, List<(String, String)> joins) {
+  final leaves = <String, List<String>>{for (final id in sizes.keys) id: []};
+  final arrivals = {for (final id in sizes.keys) id: 0};
+  for (final (a, b) in joins) {
+    leaves[a]!.add(b);
+    leaves[b]!.add(a);
+    arrivals[b] = arrivals[b]! + 1;
+  }
+  final middle = sizes.keys.reduce((a, b) {
+    final d = arrivals[a]! - arrivals[b]!;
+    if (d != 0) return d < 0 ? a : b;
+    return leaves[b]!.length > leaves[a]!.length ? b : a;
+  });
+  // The tree out from the middle. A join across it is drawn, not followed.
+  final under = <String, List<String>>{};
+  final seen = {middle};
+  final queue = [middle];
+  for (var i = 0; i < queue.length; i++) {
+    for (final to in leaves[queue[i]]!) {
+      if (seen.add(to)) {
+        (under[queue[i]] ??= []).add(to);
+        queue.add(to);
+      }
+    }
+  }
+  final weight = <String, double>{};
+  for (final id in queue.reversed) {
+    final kids = [for (final k in under[id] ?? const <String>[]) weight[k]!];
+    weight[id] = math.max(sizes[id]!.height + _kBeside,
+        kids.fold<double>(0, (s, w) => s + w));
+  }
+  // Right first, in order, until it holds half; the rest down the left.
+  final branches = under[middle] ?? const <String>[];
+  final total = branches.fold(0.0, (s, b) => s + weight[b]!);
+  final right = <String>[], left = <String>[];
+  var held = 0.0;
+  for (final b in branches) {
+    if (right.isEmpty || held + weight[b]! / 2 <= total / 2) {
+      right.add(b);
+      held += weight[b]!;
+    } else {
+      left.add(b);
+    }
+  }
+  final out = <String, Offset>{middle: Offset.zero};
+  for (final (side, dir) in [(right, 1.0), (left, -1.0)]) {
+    if (side.isEmpty) continue;
+    final ids = <String>[middle, ...side];
+    for (var i = 1; i < ids.length; i++) {
+      ids.addAll(under[ids[i]] ?? const []);
+    }
+    final at = _layers({
+      for (final id in ids) id: sizes[id]!
+    }, [
+      for (final b in side) (middle, b),
+      for (final id in ids.skip(1))
+        for (final k in under[id] ?? const <String>[]) (id, k)
+    ], down: false);
+    final m = at[middle]!;
+    for (final id in ids.skip(1)) {
+      final d = at[id]! - m;
+      out[id] = Offset(d.dx * dir, d.dy);
+    }
+  }
+  return out;
+}
+
+/// Round a circle, clockwise from the top.
+Map<String, Offset> _ring(
+    Map<String, Size> sizes, List<(String, String)> joins) {
+  final next = <String, List<String>>{};
+  for (final (a, b) in joins) {
+    (next[a] ??= []).add(b);
+  }
+  final order = <String>[];
+  final left = {...sizes.keys};
+  while (left.isNotEmpty) {
+    String? id = left.first;
+    while (id != null) {
+      left.remove(id);
+      order.add(id);
+      id = next[id]?.where(left.contains).firstOrNull;
+    }
+  }
+  if (order.length == 1) return {order.single: Offset.zero};
+  final widest = sizes.values.map((s) => s.width).reduce(math.max);
+  final tallest = sizes.values.map((s) => s.height).reduce(math.max);
+  final turn = 2 * math.pi / order.length;
+  // Wide enough that neighbours miss each other whichever way they lie.
+  final apart = math.sqrt(widest * widest + tallest * tallest) + _kBeside;
+  final r = math.max(apart / (2 * math.sin(turn / 2)), apart / 2);
+  // Shapes are wider than tall, so a circle would leave the top and the
+  // bottom standing off.
+  final ry = math.max(r * .7, (tallest + _kLayer) / (2 * math.sin(math.min(turn, math.pi) / 2)) * .8);
+  return {
+    for (final (i, id) in order.indexed)
+      id: Offset(r * math.sin(turn * i), -ry * math.cos(turn * i)),
+  };
+}

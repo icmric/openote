@@ -1799,9 +1799,14 @@ pw.Widget _flowShapeWidget(Block b, double h, Map<String, Uint8List> maths) {
       },
       child: words == null
           ? null
-          : pw.Center(
+          : pw.Align(
+              alignment: flowTextFromTop(kind)
+                  ? pw.Alignment.topCenter
+                  : pw.Alignment.center,
               child: pw.Transform.translate(
-                offset: PdfPoint(0, -flowTextShift(kind, b.w, h) / ppp),
+                offset: PdfPoint(0, flowTextFromTop(kind)
+                    ? -7 / ppp
+                    : -flowTextShift(kind, b.w, h) / ppp),
                 child: pw.SizedBox(
                     width: flowTextWidth(kind, b.w) / ppp, child: words),
               ),
@@ -1832,6 +1837,11 @@ pw.Widget _flowArrowWidget(
       canvas
         ..strokePath()
         ..setLineDashPattern();
+      final prongs = path.headLines(heads);
+      if (prongs != null) {
+        _tracePath(canvas, prongs, at, size.y, ppp);
+        canvas.strokePath();
+      }
       if (heads != FlowHeads.none) {
         _tracePath(canvas, path.headShapes(heads), at, size.y, ppp);
         canvas.fillPath();
