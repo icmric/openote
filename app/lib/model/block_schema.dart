@@ -206,8 +206,11 @@ const List<BlockSchema> blockSchemas = [
     keys: [
       ContentKey('kind', 'string',
           'bar, line, pie, scatter, stacked, area, histogram, box, radar, '
-              'heatmap, treemap, sankey, pyramid or funnel. sankey reads its '
-              'rows as from, to, how much.',
+              'heatmap, treemap, sankey, pyramid, funnel or gantt. sankey reads '
+              'its rows as from, to, how much. gantt reads its as what, start, '
+              'how long: a start is a number, or a day as 2026-02-28 with how '
+              'long in days or the last day. A row with only a name heads those '
+              'under it.',
           required: true),
       ContentKey('cells', 'list',
           'Rows of cell strings, as a table has: names across the top and '
@@ -298,8 +301,13 @@ const List<BlockSchema> blockSchemas = [
           'layout',
           'string',
           'How Tidy lines up the diagram it is in: down, up, right, left, mind (a '
-              'middle with branches both sides) or ring. Leave out for '
-              'whichever way its arrows already go.'),
+              'middle with branches both sides) or ring. placed, line and '
+              'lifelines are for one where every place means something (a '
+              'circuit, a timeline, a sequence): Tidy leaves it alone. Leave '
+              'out for whichever way its arrows already go.'),
+      ContentKey('stem', 'number',
+          'How tall it is where a line hangs from it down the rest of its box, '
+              'as in a sequence diagram.'),
       ContentKey('fill', 'string',
           'An exact fill: RRGGBB, page, or none. Leave out for a pale tint of '
               'color.'),

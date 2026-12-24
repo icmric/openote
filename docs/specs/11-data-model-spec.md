@@ -241,7 +241,9 @@ shapes, with its text as its name). A reader that meets another draws it as `ste
 `RRGGBB`; without it, or empty, the shape has no colour. A new shape is written
 with its kind's own colour, so a reader never works one out. `layout` is how
 the diagram it is in is lined up when asked: `down`, `up`, `right`, `left`,
-`mind` or `ring`. It moves nothing by itself. A picture at the start of a
+`mind` or `ring`. It moves nothing by itself. `placed`, `line` (things along a
+line) and `lifelines` (a sequence diagram) say that where each shape is means
+something, so it is never lined up. A reader that meets another treats it as `placed`. A picture at the start of a
 shape's text is drawn above its words. Being in a frame is worked out from
 where the shapes are and is not stored.
 
@@ -275,6 +277,7 @@ none still has the shape, its words and what it is joined to. A colour is
 | both | `exact` | Its colours are not changed for a dark theme |
 | shape | `fill`, `fillAlpha` | An exact fill. With an alpha it is seen through |
 | shape | `path` | Its own outline: runs of `x, y` pairs, from 0 to 100 across and down its box |
+| shape | `stem` | How tall its outline is, where a line hangs from the middle of it down the rest of its box: somebody in a sequence diagram |
 | shape | `band`, `bandFill` | How deep the strip for a frame's name is, and its fill |
 | shape | `align`, `valign`, `pad`, `turn` | Where its words are. `turn: 270` runs them up the side |
 | connector | `tips`, `tipSize` | What is at each end, first and last: `none`, `arrow`, `open`, `hollow`, `diamond`, `hollowDiamond`, `dot`, `hollowDot`, `bar`, `cross`, `one`, `onlyOne`, `many`, `oneMany`, `zeroOne`, `zeroMany`. A writer keeps `heads` the nearest to them |
@@ -288,11 +291,14 @@ Giving a shape another colour or kind takes away the keys that say otherwise.
 ### 4.4 Charts
 
 A `chart` is one block. `kind` is `bar`, `line`, `pie`, `scatter`, `stacked`,
-`area`, `histogram`, `box`, `radar`, `heatmap`, `treemap`, `sankey`, `pyramid`
-or `funnel`. A reader that meets another draws it as `bar` and keeps the value.
+`area`, `histogram`, `box`, `radar`, `heatmap`, `treemap`, `sankey`, `pyramid`,
+`funnel` or `gantt`. A reader that meets another draws it as `bar` and keeps the value.
 
 - **`color`** is the section colour its first numbers are drawn in, and the
   others follow it round the list. Without it the first is `ink`.
+- **A `gantt`'s rows** are what, start, how long. A start is a number, or a day
+  as `2026-02-28` (a time can follow, `2026-02-28T09:30`). How long is then in
+  days, or is the last day. A row with only a name heads those under it.
 - **`cells` is always the chart's own copy of its numbers**, as rows of strings
   in the shape of a table's (§5.2). `table` names the block whose table it
   follows, and `atom` which table when that block is text. While that table is

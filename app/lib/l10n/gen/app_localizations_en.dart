@@ -9239,7 +9239,7 @@ class LEn extends L {
   String get diagramGroupComputing => 'Computing';
 
   @override
-  String get diagramGroupScience => 'Science';
+  String get diagramGroupScience => 'Science and maths';
 
   @override
   String get diagramMindMap => 'Mind map';
@@ -9488,4 +9488,156 @@ class LEn extends L {
 
   @override
   String get flowNoCards => 'Remove flashcards';
+
+  @override
+  String get diagramGroupPlans => 'Plans';
+
+  @override
+  String get diagramGroupComparing => 'Comparing';
+
+  @override
+  String get diagramProcess => 'Process';
+
+  @override
+  String get diagramProcessWords =>
+      'swimlanes, lanes, who does what, business, BPMN';
+
+  @override
+  String get diagramTimeline => 'Timeline';
+
+  @override
+  String get diagramTimelineWords => 'history, events, dates, order, years';
+
+  @override
+  String get chartGantt => 'Gantt';
+
+  @override
+  String get chartGanttWords => 'project plan, schedule, tasks, deadlines';
+
+  @override
+  String get diagramCriticalPath => 'Critical path';
+
+  @override
+  String get diagramCriticalPathWords =>
+      'CPM, PERT, project network, dependencies, longest path';
+
+  @override
+  String get diagramJourney => 'Journey';
+
+  @override
+  String get diagramJourneyWords =>
+      'customer journey, user journey, experience, mood, feelings';
+
+  @override
+  String get diagramVenn => 'Venn';
+
+  @override
+  String get diagramVennWords =>
+      'sets, overlap, circles, in common, union, intersection';
+
+  @override
+  String get diagramQuadrant => 'Quadrant';
+
+  @override
+  String get diagramQuadrantWords =>
+      'matrix, urgent important, priorities, effort impact, two by two';
+
+  @override
+  String get diagramSwot => 'SWOT';
+
+  @override
+  String get diagramSwotWords =>
+      'strengths, weaknesses, opportunities, threats, analysis';
+
+  @override
+  String get swotStrengths => 'Strengths';
+
+  @override
+  String get swotWeaknesses => 'Weaknesses';
+
+  @override
+  String get swotOpportunities => 'Opportunities';
+
+  @override
+  String get swotThreats => 'Threats';
+
+  @override
+  String get diagramFishbone => 'Fishbone';
+
+  @override
+  String get diagramFishboneWords =>
+      'Ishikawa, cause and effect, root cause, problem';
+
+  @override
+  String get diagramSequence => 'Sequence';
+
+  @override
+  String get diagramSequenceWords => 'UML, messages, lifeline, protocol, calls';
+
+  @override
+  String get diagramSystem => 'System';
+
+  @override
+  String get diagramSystemWords =>
+      'architecture, C4, components, services, cloud';
+
+  @override
+  String get diagramLogicGates => 'Logic gates';
+
+  @override
+  String get diagramLogicGatesWords =>
+      'AND, OR, NOT, digital, boolean, electronics';
+
+  @override
+  String get diagramGit => 'Git';
+
+  @override
+  String get diagramGitWords => 'branches, commits, merge, version control';
+
+  @override
+  String get diagramCircuit => 'Circuit';
+
+  @override
+  String get diagramCircuitWords =>
+      'electricity, resistor, battery, lamp, switch, physics';
+
+  @override
+  String get diagramForces => 'Forces';
+
+  @override
+  String get diagramForcesWords =>
+      'free body, physics, gravity, friction, vectors';
+
+  @override
+  String get diagramRays => 'Rays';
+
+  @override
+  String get diagramRaysWords => 'light, lens, optics, focus, image, physics';
+
+  @override
+  String get diagramEnergyLevels => 'Energy levels';
+
+  @override
+  String get diagramEnergyLevelsWords =>
+      'electrons, atom, photon, emission, spectrum, chemistry';
+
+  @override
+  String get diagramPedigree => 'Pedigree';
+
+  @override
+  String get diagramPedigreeWords =>
+      'genetics, inheritance, trait, biology, generations';
+
+  @override
+  String get diagramPunnett => 'Punnett square';
+
+  @override
+  String get diagramPunnettWords =>
+      'genetics, alleles, cross, dominant, recessive, biology';
+
+  @override
+  String get diagramNumberLine => 'Number line';
+
+  @override
+  String get diagramNumberLineWords => 'maths, inequality, interval, integers';
 }

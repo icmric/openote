@@ -36,7 +36,8 @@ enum ChartKind implements AnyDiagram {
   treemap,
   sankey,
   pyramid,
-  funnel;
+  funnel,
+  gantt;
 
   static ChartKind of(Object? wire) => values.asNameMap()[wire] ?? bar;
 }
@@ -223,7 +224,8 @@ final _number = RegExp(
 List<ChartKind> chartsFor(List<List<String>> cells) {
   // from, to, how much
   final d = ChartData.of(cells);
-  if (d.isEmpty) return const [];
+  final plan = [if (tasksIn(cells).dated) ChartKind.gantt];
+  if (d.isEmpty) return plan;
   final one = d.series.length == 1;
   final values = [
     for (final s in d.series)
@@ -234,6 +236,7 @@ List<ChartKind> chartsFor(List<List<String>> cells) {
   final parts = values.every((v) => v >= 0) && values.any((v) => v > 0);
   final many = values.length > 1;
   return [
+    ...plan,
     ChartKind.bar,
     if (many) ChartKind.line,
     if (one && parts && many) ChartKind.pie,
@@ -273,6 +276,58 @@ List<Flow> flowsIn(List<List<String>> cells) {
   }
   return out;
 }
+
+/// One line of a plan of work: when it starts and ends, in days, or neither for
+/// the name of the part of it that the lines under it are.
+typedef Task = ({String name, double? start, double? end});
+
+/// Rows of "what, start, how long". The start is a number or a day written
+/// `2026-02-28`, and then how long is in days, or is the last day. Any other
+/// way of writing a day could be read as two different ones, so is not read.
+({List<Task> tasks, bool dated}) tasksIn(List<List<String>> cells) {
+  final out = <Task>[];
+  bool? dated;
+  for (final (i, r) in cells.indexed) {
+    if (r.every((c) => c.trim().isEmpty)) continue;
+    String at(int c) => c < r.length ? ChartData._plain(r[c]) : '';
+    final day = dayIn(at(1)), last = dayIn(at(2));
+    final from = day ?? numberIn(at(1), comma: ChartData._usesComma([at(1)]));
+    final many = numberIn(at(2), comma: ChartData._usesComma([at(2)]));
+    if (from == null) {
+      final bare = at(1).isEmpty && at(2).isEmpty;
+      if (bare && at(0).isNotEmpty) {
+        out.add((name: at(0), start: null, end: null));
+      } else if (i > 0) {
+        return const (tasks: [], dated: false);
+      }
+      continue; // Names over the columns.
+    }
+    dated ??= day != null;
+    if (dated != (day != null)) return const (tasks: [], dated: false);
+    final end = last != null && dated
+        ? last + (last == last.roundToDouble() ? 1 : 0)
+        : from + (many ?? 0);
+    out.add((name: at(0), start: from, end: math.max(from, end)));
+  }
+  if (dated == null) return const (tasks: [], dated: false);
+  return (tasks: out, dated: dated);
+}
+
+final _day = RegExp(r'^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?$');
+
+/// The day [t] says, counted from the first of 1970, or null.
+double? dayIn(String t) {
+  final m = _day.firstMatch(t.trim());
+  if (m == null) return null;
+  int n(int i) => int.parse(m.group(i) ?? '0');
+  final at = DateTime.utc(n(1), n(2), n(3), n(4), n(5));
+  if (at.month != n(2) || at.day != n(3)) return null; // The 31st of June.
+  return at.millisecondsSinceEpoch / Duration.millisecondsPerDay;
+}
+
+DateTime dayAt(double day) => DateTime.fromMillisecondsSinceEpoch(
+    (day * Duration.millisecondsPerDay).round(),
+    isUtc: true);
 
 /// The rows a piece of writing holds, when every line of it is a name and a
 /// number: "Maths: 82", "Maths 82", or cells with tabs between. Null when any
@@ -340,5 +395,9 @@ List<List<String>> chartStarter(
       ],
     ChartKind.pyramid => table([[1], [2], [3], [4]]),
     ChartKind.funnel => table([[100], [60], [35], [12]]),
+    ChartKind.gantt => [
+        for (final (i, (from, long)) in const [(0, 3), (2, 4), (5, 3), (8, 2)].indexed)
+          [row(i + 1), '$from', '$long'],
+      ],
   };
 }

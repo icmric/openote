@@ -3,12 +3,14 @@
 /// come through here.
 library;
 
+import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 
 import '../model/diagram_kinds.dart';
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
+import '../model/diagram_starters.dart';
 import '../model/diagram_walk.dart';
 import '../model/flow_look.dart';
 import '../model/flowchart.dart';
@@ -27,8 +29,27 @@ const double _kFlowSaidGap = 92;
 extension FlowchartOps on AppState {
   /// A new diagram with its top-left at [at], its first shape ready to type
   /// in. One step of undo.
-  Block insertDiagram(DiagramKind kind, Offset at) => insertPlan(
-      DiagramPlan.starter(kind, yes: strings.flowYes, no: strings.flowNo), at);
+  Block insertDiagram(DiagramKind kind, Offset at) {
+    final l = strings;
+    if (!kind.isPlaced) {
+      return insertPlan(
+          DiagramPlan.starter(kind, yes: l.flowYes, no: l.flowNo), at);
+    }
+    final first = insertPlan(
+        placedStarter(kind, swot: [
+          l.swotStrengths, l.swotWeaknesses, l.swotOpportunities, l.swotThreats, //
+        ]),
+        at);
+    // Its first box is to be written in, where that is what it starts with.
+    if (const {
+      DiagramKind.process, DiagramKind.timeline, DiagramKind.criticalPath, //
+      DiagramKind.journey, DiagramKind.venn, DiagramKind.fishbone,
+      DiagramKind.sequence, DiagramKind.system, DiagramKind.forces,
+    }.contains(kind)) {
+      writeOver(first);
+    }
+    return first;
+  }
 
   /// Put [plan] on the page with its top-left at [at]. One step of undo.
   Block insertPlan(DiagramPlan plan, Offset at) {
@@ -85,6 +106,7 @@ extension FlowchartOps on AppState {
   /// Whether [chosen] are part of something there is a way to line up.
   bool canTidy(List<Block> chosen) =>
       chosen.isNotEmpty &&
+      !chosen.any(isPlaced) &&
       wholeDiagram(chosen)
               .where((b) => b.type == BlockType.shape)
               .take(2)
@@ -146,13 +168,18 @@ extension FlowchartOps on AppState {
   Block? addFlowShape(Block from, FlowSide side,
       {FlowShape? kind, Offset? centre, Block? beside, FlowSide? along}) {
     if (from.type != BlockType.shape) return null;
+    if (isPlaced(from) && centre == null && kind == null) {
+      return _onePlaced(from, side);
+    }
     pushUndo();
     // In a mind map or a database the next one is one more of the same: like
     // the last thing out of this one, or else like this one. In a flowchart
     // it is a step.
     final layout = from.content['layout'];
     Block? like = beside;
-    if (kind == null && like == null && layout != null) {
+    if (kind == null && like == null && isPlaced(from)) {
+      like = from;
+    } else if (kind == null && like == null && layout != null) {
       final last = blocks
           .where((c) =>
               c.type == BlockType.connector && flowFrom(c).id == from.id)
@@ -180,6 +207,201 @@ extension FlowchartOps on AppState {
     _join(from, side, next);
     writeOver(next);
     return next;
+  }
+
+  /// One more in a diagram whose places mean something: made just as [from]
+  /// is, where the next of its kind goes.
+  Block? _onePlaced(Block from, FlowSide side) {
+    final across = side.out.dx != 0;
+    if (from.content['layout'] == kLifelineLayout) {
+      final all = _lifelinesWith(from), i = all.indexOf(from);
+      if (!across) {
+        if (side != FlowSide.bottom || all.length < 2) return null;
+        final c = _say(from, all[i + 1 < all.length ? i + 1 : i - 1]);
+        select(c.id, edit: true);
+        return c;
+      }
+      pushUndo();
+      final last = all.last;
+      final step = all.length > 1 ? last.x - all[all.length - 2].x : last.w + 70;
+      return _alike(last, Offset(math.max(step, last.w + 20), 0), all.length);
+    }
+    if (from.content['layout'] == kLineLayout && across) {
+      if (_oneAlong(from) case final next?) return next;
+    }
+    final r = blockRect(from);
+    pushUndo();
+    // Straight out, or else a row over: never on top of anything.
+    final taken = [
+      for (final b in blocks)
+        if (b.type == BlockType.shape && !isFrame(b)) blockRect(b)
+    ];
+    final aside = across ? Offset(0, r.height + 24) : Offset(r.width + 24, 0);
+    final out = Offset(side.out.dx * (r.width + kFlowGap),
+        side.out.dy * (r.height + kFlowGap));
+    var by = out;
+    for (var i = 0; i < 12; i++) {
+      by = out + aside * i.toDouble();
+      final to = r.shift(by);
+      if (to.left >= 0 && to.top >= 0 && !taken.any(to.inflate(4).overlaps)) break;
+    }
+    final next = _alike(from, by, null);
+    addBlock(
+        _arrow(from, side, next, {
+          for (final e in _arrowLike(from.id)?.content.entries ??
+              const <MapEntry<String, dynamic>>[])
+            if (const {'route', 'heads', 'color', 'lineWidth', 'tips', 'radius'}
+                .contains(e.key))
+              e.key: e.value,
+        }),
+        recordUndo: false,
+        exact: true);
+    return next;
+  }
+
+  /// Another [b], [by] from it and with nothing written in it. The [nth] of a
+  /// row has the colour that is next.
+  Block _alike(Block b, Offset by, int? nth) {
+    final r = blockRect(b).shift(by);
+    final next = flowShapeBlock(FlowShape.ofBlock(b), r)
+      ..content = {
+        ...b.content,
+        'text': '',
+        if (nth != null) 'color': kPlacedColours[nth % kPlacedColours.length],
+      };
+    next.content.remove('card');
+    addBlock(next, recordUndo: false, exact: true);
+    writeOver(next);
+    return next;
+  }
+
+  /// One more along the line [from] is joined to: after the last there is, on
+  /// the other side of it, and the line made longer when it runs out.
+  Block? _oneAlong(Block from) {
+    bool onLine(Block c) =>
+        c.type == BlockType.connector &&
+        flowTo(c).on != null &&
+        flowFrom(c).id != null;
+    final mine = blocks.where((c) => onLine(c) && flowFrom(c).id == from.id).firstOrNull;
+    final line = mine == null ? null : blockById(flowTo(mine).id ?? '');
+    if (line == null || !FlowLook.of(line).hasOwnPath) return null;
+    final along = [
+      for (final c in blocks)
+        if (onLine(c) && flowTo(c).id == line.id)
+          if (blockById(flowFrom(c).id!) case final b?) (box: b, arrow: c)
+    ]..sort((a, b) => a.box.x.compareTo(b.box.x));
+    final l = blockRect(line), last = along.last, at = blockRect(last.box);
+    bool over(Block b) => blockRect(b).center.dy < l.center.dy;
+    final xs = {for (final a in along) a.box.x.round()}.toList()..sort();
+    final step = xs.length > 1
+        ? (xs.last - xs[xs.length - 2]).toDouble()
+        : at.width + 12;
+    // Two to a place, as a fish has bones, or one after another.
+    final paired = along.length > xs.length;
+    final here = along.where((a) => a.box.x.round() == xs.last).length;
+    final fill = paired && here == 1;
+    final dx = fill ? 0.0 : step;
+    final top = paired && !fill || !over(last.box);
+    final beside = along.where((a) => over(a.box) == top).lastOrNull;
+    final y = beside != null
+        ? blockRect(beside.box).top
+        : 2 * l.center.dy - at.bottom;
+    pushUndo();
+    final met = l.left + flowTo(last.arrow).on!.dx * l.width;
+    final more = met + dx + math.min(l.right - met, step) - l.right;
+    if (more > 0) {
+      for (final c in blocks) {
+        if (c.type != BlockType.connector || flowFrom(c).id != line.id) continue;
+        final end = blockById(flowTo(c).id ?? '');
+        if (end == null || (flowFrom(c).on?.dx ?? 0) < .99) continue;
+        moveBy(end, more, 0);
+        updateBlock(end);
+      }
+      _stretch(line, more, 0);
+    }
+    final next = _alike(last.box, Offset(dx, y - at.top), along.length);
+    final c = Block(type: BlockType.connector, x: 0, y: 0, content: {
+      ...last.arrow.content,
+      'text': '',
+      if (last.arrow.content['color'] == last.box.content['color'])
+        'color': next.content['color'],
+      'from': FlowEnd(
+              id: next.id, at: Offset.zero, on: Offset(flowFrom(last.arrow).on?.dx ?? .5, top ? 1 : 0))
+          .toJson(),
+      'to': FlowEnd(
+              id: line.id,
+              at: Offset.zero,
+              on: Offset((met + dx - line.x) / line.w, .5))
+          .toJson(),
+    });
+    addBlock(framedArrow(c, flow.pathOf(c)), recordUndo: false, exact: true);
+    return next;
+  }
+
+  /// Make [b] larger by [w] and [h], with every arrow on it still where it is.
+  /// One at its very end stays at the end.
+  void _stretch(Block b, double w, double h) {
+    final r = blockRect(b);
+    b
+      ..w = r.width + w
+      ..h = r.height + h;
+    updateBlock(b);
+    double at(double v, double was, double now) => v > .99 ? v : v * was / now;
+    for (final c in blocks) {
+      if (c.type != BlockType.connector || !flowTouches(c, b.id)) continue;
+      c.content = {
+        ...c.content,
+        for (final (k, e) in [('from', flowFrom(c)), ('to', flowTo(c))])
+          if (e.id == b.id && e.on != null)
+            k: FlowEnd(
+                    id: e.id,
+                    side: e.side,
+                    at: e.at,
+                    on: Offset(at(e.on!.dx, r.width, b.w), at(e.on!.dy, r.height, b.h!)))
+                .toJson(),
+      };
+      framedArrow(c, flow.pathOf(c));
+      updateBlock(c);
+    }
+  }
+
+  /// Everybody in the sequence diagram [one] is in, from the left: those whose
+  /// lines start where its line does.
+  List<Block> _lifelinesWith(Block one) => [
+        for (final b in blocks)
+          if (b.type == BlockType.shape &&
+              b.content['layout'] == kLifelineLayout &&
+              (blockRect(b).top - blockRect(one).top).abs() < 60)
+            b
+      ]..sort((a, b) => a.x.compareTo(b.x));
+
+  /// The next thing [a] says to [b], under all that was said before.
+  Block _say(Block a, Block b) {
+    const apart = 45.0;
+    pushUndo();
+    final all = _lifelinesWith(a), ids = {for (final x in all) x.id};
+    var last = blockRect(a).top + (FlowLook.of(a).stem ?? 0);
+    for (final c in blocks) {
+      if (c.type != BlockType.connector || !ids.contains(flowFrom(c).id)) continue;
+      last = math.max(last, flow.pathOf(c).start.dy);
+    }
+    final y = last + apart;
+    for (final x in all) {
+      final more = y + apart - blockRect(x).bottom;
+      if (more > 0) _stretch(x, 0, more);
+    }
+    FlowEnd on(Block x) => FlowEnd(
+        id: x.id,
+        at: Offset.zero,
+        on: Offset(.5, (y - blockRect(x).top) / blockRect(x).height));
+    final c = Block(type: BlockType.connector, x: 0, y: 0, content: {
+      'from': on(a).toJson(),
+      'to': on(b).toJson(),
+      'text': '',
+      'route': 'straight',
+      'heads': 'end',
+    });
+    return addBlock(framedArrow(c, flow.pathOf(c)), recordUndo: false, exact: true);
   }
 
   /// Write in [b] while the arrow keys still draw ([flowThroughId]).
@@ -374,6 +596,12 @@ extension FlowchartOps on AppState {
         from.type != BlockType.shape ||
         to.type != BlockType.shape) {
       return null;
+    }
+    if (from.content['layout'] == kLifelineLayout &&
+        to.content['layout'] == kLifelineLayout) {
+      final c = _say(from, to);
+      select(c.id);
+      return c;
     }
     for (final c in blocks) {
       if (c.type == BlockType.connector &&

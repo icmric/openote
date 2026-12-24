@@ -14382,10 +14382,10 @@ abstract class L {
   /// **'Computing'**
   String get diagramGroupComputing;
 
-  /// Heading in the Diagram window: diagrams used in science.
+  /// Heading in the Diagram window: diagrams used in science and maths.
   ///
   /// In en, this message translates to:
-  /// **'Science'**
+  /// **'Science and maths'**
   String get diagramGroupScience;
 
   /// Name of a kind of diagram: a topic in the middle with ideas round it.
@@ -14861,6 +14861,282 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Remove flashcards'**
   String get flowNoCards;
+
+  /// Heading in the Diagram window: diagrams of time and work.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get diagramGroupPlans;
+
+  /// Heading in the Diagram window: diagrams for comparing things.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing'**
+  String get diagramGroupComparing;
+
+  /// A diagram: steps in lanes, one lane for each person or team.
+  ///
+  /// In en, this message translates to:
+  /// **'Process'**
+  String get diagramProcess;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'swimlanes, lanes, who does what, business, BPMN'**
+  String get diagramProcessWords;
+
+  /// A diagram: events in order along a line.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get diagramTimeline;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'history, events, dates, order, years'**
+  String get diagramTimelineWords;
+
+  /// A chart: work laid out over time, a bar for each piece.
+  ///
+  /// In en, this message translates to:
+  /// **'Gantt'**
+  String get chartGantt;
+
+  /// Other words somebody may search for this chart by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'project plan, schedule, tasks, deadlines'**
+  String get chartGanttWords;
+
+  /// A diagram: the order jobs must be done in, with the longest way through marked.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical path'**
+  String get diagramCriticalPath;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'CPM, PERT, project network, dependencies, longest path'**
+  String get diagramCriticalPathWords;
+
+  /// A diagram: the steps somebody goes through and how good or bad each feels.
+  ///
+  /// In en, this message translates to:
+  /// **'Journey'**
+  String get diagramJourney;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'customer journey, user journey, experience, mood, feelings'**
+  String get diagramJourneyWords;
+
+  /// A diagram: circles that overlap where things are shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Venn'**
+  String get diagramVenn;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'sets, overlap, circles, in common, union, intersection'**
+  String get diagramVennWords;
+
+  /// A diagram: four squares, by how much of each of two things something is.
+  ///
+  /// In en, this message translates to:
+  /// **'Quadrant'**
+  String get diagramQuadrant;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'matrix, urgent important, priorities, effort impact, two by two'**
+  String get diagramQuadrantWords;
+
+  /// A diagram: strengths, weaknesses, opportunities and threats. Use the name it is known by in the language.
+  ///
+  /// In en, this message translates to:
+  /// **'SWOT'**
+  String get diagramSwot;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'strengths, weaknesses, opportunities, threats, analysis'**
+  String get diagramSwotWords;
+
+  /// Heading of a box in a SWOT diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Strengths'**
+  String get swotStrengths;
+
+  /// Heading of a box in a SWOT diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Weaknesses'**
+  String get swotWeaknesses;
+
+  /// Heading of a box in a SWOT diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunities'**
+  String get swotOpportunities;
+
+  /// Heading of a box in a SWOT diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Threats'**
+  String get swotThreats;
+
+  /// A diagram: a problem and its causes, like the bones of a fish.
+  ///
+  /// In en, this message translates to:
+  /// **'Fishbone'**
+  String get diagramFishbone;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'Ishikawa, cause and effect, root cause, problem'**
+  String get diagramFishboneWords;
+
+  /// A diagram: messages between people or programs, in order down the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Sequence'**
+  String get diagramSequence;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'UML, messages, lifeline, protocol, calls'**
+  String get diagramSequenceWords;
+
+  /// A diagram: the parts of a computer system and who uses it.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get diagramSystem;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'architecture, C4, components, services, cloud'**
+  String get diagramSystemWords;
+
+  /// A diagram: AND, OR and NOT gates joined by wires.
+  ///
+  /// In en, this message translates to:
+  /// **'Logic gates'**
+  String get diagramLogicGates;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'AND, OR, NOT, digital, boolean, electronics'**
+  String get diagramLogicGatesWords;
+
+  /// A diagram: commits on branches that leave and come back.
+  ///
+  /// In en, this message translates to:
+  /// **'Git'**
+  String get diagramGit;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'branches, commits, merge, version control'**
+  String get diagramGitWords;
+
+  /// A diagram: an electric circuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Circuit'**
+  String get diagramCircuit;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'electricity, resistor, battery, lamp, switch, physics'**
+  String get diagramCircuitWords;
+
+  /// A diagram: a thing and the forces on it.
+  ///
+  /// In en, this message translates to:
+  /// **'Forces'**
+  String get diagramForces;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'free body, physics, gravity, friction, vectors'**
+  String get diagramForcesWords;
+
+  /// A diagram: how light goes through a lens.
+  ///
+  /// In en, this message translates to:
+  /// **'Rays'**
+  String get diagramRays;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'light, lens, optics, focus, image, physics'**
+  String get diagramRaysWords;
+
+  /// A diagram: the levels electrons fall between.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy levels'**
+  String get diagramEnergyLevels;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'electrons, atom, photon, emission, spectrum, chemistry'**
+  String get diagramEnergyLevelsWords;
+
+  /// A diagram: how a trait passes down a family.
+  ///
+  /// In en, this message translates to:
+  /// **'Pedigree'**
+  String get diagramPedigree;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'genetics, inheritance, trait, biology, generations'**
+  String get diagramPedigreeWords;
+
+  /// A diagram: a square of what two parents can pass on.
+  ///
+  /// In en, this message translates to:
+  /// **'Punnett square'**
+  String get diagramPunnett;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'genetics, alleles, cross, dominant, recessive, biology'**
+  String get diagramPunnettWords;
+
+  /// A diagram: numbers in order along a line, with a part of it marked.
+  ///
+  /// In en, this message translates to:
+  /// **'Number line'**
+  String get diagramNumberLine;
+
+  /// Other words somebody may search for this diagram by, with commas between.
+  ///
+  /// In en, this message translates to:
+  /// **'maths, inequality, interval, integers'**
+  String get diagramNumberLineWords;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

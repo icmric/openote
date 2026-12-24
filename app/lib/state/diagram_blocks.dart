@@ -13,6 +13,7 @@ import '../model/block_metrics.dart'
     show kFlowFontPx, kFlowLabelWidth, kFlowLineHeight;
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
+import '../model/diagram_starters.dart' show kPlacedLayouts;
 import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
@@ -321,8 +322,12 @@ List<Block> wholeDiagramIn(List<Block> page, Iterable<Block> from) {
   ];
 }
 
+/// Where [b] is means something: a day along a line, a wire in a circuit.
+bool isPlaced(Block b) => kPlacedLayouts.contains(b.content['layout']);
+
 /// Whether the diagram [all] has anything in it that Tidy could move.
 bool canTidyBlocks(List<Block> all) {
+  if (all.any(isPlaced)) return false;
   final shapes = all.where((b) => b.type == BlockType.shape);
   return shapes.length > 1 && !shapes.every((b) => b.locked);
 }

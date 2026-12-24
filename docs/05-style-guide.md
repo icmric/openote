@@ -1380,9 +1380,14 @@ mouse as it was, where a pen changes what the mouse does.
   search at the top, *Recent* under it, then headings with everything. Nothing
   folds out (the owner turned down a menu that grew a second list).
 - **A tile is a small picture with its name under it**, 76 by 46, drawn in the
-  section colours with the canvas's own fills. The pictures are drawn by hand
-  in code (`chart_picture.dart`), not from numbers. The tile Enter would take
+  section colours with the canvas's own fills. The pictures of charts are drawn by
+  hand in code (`chart_picture.dart`), not from numbers. A diagram whose parts
+  each have a place (*Timeline*, *Venn*, *Circuit*) is its own picture made
+  small (`placed_picture.dart`). The tile Enter would take
   has the selection tint.
+- **Headings, in order:** *Shapes and arrows*, *Charts*, *Plans*, *Comparing*,
+  *Computing*, *Science and maths*. A chart goes where somebody would look for it:
+  *Gantt* is a plan, and *Pyramid* and *Funnel* compare.
 - **Opened from something on the page** (right-click a table, highlighted
   numbers, a list, or Mermaid text), it shows only what fits, the likeliest
   first, with no headings. The menu has no Diagram row when nothing fits.
@@ -1465,6 +1470,21 @@ Approved by the owner from a drawing, 24 December. The mouse is never needed.
 - **Backspace** in an empty new shape takes it away and goes back. **Ctrl+J**
   joins to a shape already there: the arrow keys pick it, Enter joins.
 - The page slides, no further than it must, to keep what is chosen in view.
+
+### 7n.2c Diagrams where the place means something
+
+- **They are made of the same shapes and arrows**, so everything else in §7n holds.
+  Tidy is not offered, because it would take a circuit apart.
+- **They start with no words**, except letters and numbers that are the same in
+  every language (*B* and *b*, *n = 1*) and the four names of a SWOT.
+- **One more is made just like the last**: the same shape, size and arrow, in the
+  next colour. On a timeline it goes at the end, on the other side, and the line
+  grows. A fishbone has two to a place and its head moves along. In a sequence
+  diagram, across is one more person and down is the next thing said.
+- **A Gantt chart** is a chart, so its numbers are in a table: what, start, how
+  long. The scale is in days, weeks from a Monday, or months, written the
+  reader's way. Colours go by the parts of the plan where it has them. Something
+  that takes no time is a diamond.
 
 ### 7n.3 Step through
 

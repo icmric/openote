@@ -5,7 +5,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../canvas/drawing_view.dart';
-import '../l10n/formats.dart' show decimalsIn;
+import '../l10n/formats.dart' show daysIn, decimalsIn;
 import '../l10n/l10n.dart';
 import '../model/chart.dart';
 import '../model/chart_drawing.dart';
@@ -25,7 +25,8 @@ Drawing chartDrawing(Block b, Size size, L l) => drawChart(
     title: '${b.content['title'] ?? ''}',
     color: chartColours(b.content['color']).first,
     measure: measureWords,
-    format: decimalsIn(l));
+    format: decimalsIn(l),
+    day: daysIn(l));
 
 class ChartBlockView extends StatefulWidget {
   const ChartBlockView(
@@ -190,12 +191,17 @@ class _NumbersState extends State<_Numbers> {
 /// first few names and numbers.
 String chartLabel(L l, Block b) {
   final title = '${b.content['title'] ?? ''}'.trim();
-  final d = chartData(b);
+  final d = chartData(b), kind = ChartKind.of(b.content['kind']);
   final format = decimalsIn(l);
   return l.a11yChart(
       title.isNotEmpty
           ? title
-          : [
+          : kind == ChartKind.gantt
+              ? [
+                  for (final t in tasksIn(TableData.from(b.content).cells).tasks.take(12))
+                    t.name
+                ].join(', ')
+              : [
               for (var i = 0; i < d.rows && i < 12; i++)
                 [
                   d.labels[i],
@@ -204,5 +210,5 @@ String chartLabel(L l, Block b) {
                       '${d.before}${format(v)}${d.after}'
                 ].join(' ')
             ].join(', '),
-      diagramNames(l, ChartKind.of(b.content['kind'])).$1);
+      diagramNames(l, kind).$1);
 }

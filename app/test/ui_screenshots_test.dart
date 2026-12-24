@@ -69,6 +69,7 @@ import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/diagram_walk.dart';
 import 'package:openote/diagram/diagram_file.dart';
 import 'package:openote/model/flowchart.dart';
+import 'package:openote/state/diagram_blocks.dart' show isPlaced;
 import 'package:openote/state/flowchart_ops.dart';
 import 'package:openote/ui/diagram_picker.dart';
 import 'package:openote/ui/flow_choices.dart';
@@ -564,6 +565,13 @@ void main() {
       [DiagramKind.conceptMap, DiagramKind.familyTree, DiagramKind.cycle],
       [DiagramKind.database, DiagramKind.classes, DiagramKind.state],
       [DiagramKind.network, DiagramKind.foodWeb, DiagramKind.flowchart],
+      [DiagramKind.process, DiagramKind.timeline, DiagramKind.criticalPath],
+      [DiagramKind.journey, DiagramKind.venn, DiagramKind.quadrant],
+      [DiagramKind.swot, DiagramKind.fishbone, DiagramKind.sequence],
+      [DiagramKind.system, DiagramKind.logicGates, DiagramKind.git],
+      [DiagramKind.circuit, DiagramKind.forces, DiagramKind.rays],
+      [DiagramKind.energyLevels, DiagramKind.pedigree, DiagramKind.punnett],
+      [DiagramKind.numberLine],
     ].indexed) {
       testWidgets('diagrams $i ${b.name}', (t) async {
         if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
@@ -576,7 +584,14 @@ void main() {
         const words = ['Water', 'Rain', 'Rivers', 'Sea', 'Clouds', 'Ice'];
         for (final (n, s) in [
           for (final x in app.blocks)
-            if (x.type == BlockType.shape) x
+            // Not over a sign: only where somebody would write.
+            if (x.type == BlockType.shape &&
+                (!isPlaced(x) ||
+                    x.content['text'] == '' &&
+                        x.w > 50 &&
+                        x.h! > 40 &&
+                        FlowShape.ofBlock(x) != FlowShape.words))
+              x
         ].indexed) {
           s.content['text'] = FlowShape.ofBlock(s) == FlowShape.entity
               ? 'Student\nid\nname\nyear'
@@ -2101,6 +2116,14 @@ void main() {
       await t.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
     },
+    for (final (name, down) in const [('below', 620.0), ('end', 3000.0)])
+      'diagram-$name': (t, app, c) async {
+        unawaited(showDiagramPicker(c));
+        await t.pumpAndSettle();
+        await t.drag(find.byType(ListView).last, Offset(0, -down));
+        await t.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+      },
     'diagram-search': (t, app, c) async {
       unawaited(showDiagramPicker(c));
       await t.pumpAndSettle();

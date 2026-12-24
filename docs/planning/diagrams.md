@@ -18,6 +18,7 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 | Part | Where |
 |---|---|
 | The window, the kinds it offers and their starting shapes | `ui/diagram_picker.dart`, `model/diagram_kinds.dart` |
+| Diagrams whose parts each have a place: timeline, sequence, circuit and 16 more | `model/diagram_starters.dart`, `ui/placed_picture.dart` |
 | Tidy and every other layout | `model/diagram_layout.dart` |
 | A diagram before it is on a page, which everything makes: the window, a list, a file, an AI helper | `model/diagram_plan.dart`, `state/diagram_blocks.dart` |
 | Step through | `model/diagram_walk.dart`, `canvas/diagram_walk_view.dart` |
@@ -80,11 +81,8 @@ still the diagram's.
 
 ## Next, in order
 
-1. The rest of the list: process and lanes, system, timeline, Gantt, critical
-   path, journey, Venn, quadrant, SWOT, fishbone, sequence, logic gates, Git,
-   circuit, forces, rays, energy levels, pedigree, Punnett, number line.
-2. Mermaid text for the kinds drawn from it.
-3. **Run** a flowchart and show its code.
-4. Obsidian canvas and Visio files.
+1. Mermaid text for the kinds drawn from it.
+2. **Run** a flowchart and show its code.
+3. Obsidian canvas and Visio files.
 
 Turning a sketch into shapes is being built apart from this.

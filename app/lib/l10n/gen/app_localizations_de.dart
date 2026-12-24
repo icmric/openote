@@ -9355,7 +9355,7 @@ class LDe extends L {
   String get diagramGroupComputing => 'Informatik';
 
   @override
-  String get diagramGroupScience => 'Naturwissenschaft';
+  String get diagramGroupScience => 'Naturwissenschaft und Mathe';
 
   @override
   String get diagramMindMap => 'Mindmap';
@@ -9607,4 +9607,159 @@ class LDe extends L {
 
   @override
   String get flowNoCards => 'Karteikarten entfernen';
+
+  @override
+  String get diagramGroupPlans => 'Pläne';
+
+  @override
+  String get diagramGroupComparing => 'Vergleichen';
+
+  @override
+  String get diagramProcess => 'Prozess';
+
+  @override
+  String get diagramProcessWords =>
+      'Swimlanes, Schwimmbahnen, Zuständigkeiten, Ablauf, BPMN';
+
+  @override
+  String get diagramTimeline => 'Zeitstrahl';
+
+  @override
+  String get diagramTimelineWords =>
+      'Zeitleiste, Geschichte, Ereignisse, Daten, Jahre';
+
+  @override
+  String get chartGantt => 'Gantt';
+
+  @override
+  String get chartGanttWords => 'Projektplan, Zeitplan, Aufgaben, Termine';
+
+  @override
+  String get diagramCriticalPath => 'Kritischer Pfad';
+
+  @override
+  String get diagramCriticalPathWords =>
+      'CPM, PERT, Netzplan, Abhängigkeiten, längster Weg';
+
+  @override
+  String get diagramJourney => 'Journey';
+
+  @override
+  String get diagramJourneyWords =>
+      'Customer Journey, Nutzerreise, Erlebnis, Stimmung, Gefühle';
+
+  @override
+  String get diagramVenn => 'Venn';
+
+  @override
+  String get diagramVennWords =>
+      'Mengen, Überschneidung, Kreise, Gemeinsamkeiten, Schnittmenge';
+
+  @override
+  String get diagramQuadrant => 'Quadranten';
+
+  @override
+  String get diagramQuadrantWords =>
+      'Matrix, dringend wichtig, Eisenhower, Prioritäten, Aufwand Nutzen';
+
+  @override
+  String get diagramSwot => 'SWOT';
+
+  @override
+  String get diagramSwotWords =>
+      'Stärken, Schwächen, Chancen, Risiken, Analyse';
+
+  @override
+  String get swotStrengths => 'Stärken';
+
+  @override
+  String get swotWeaknesses => 'Schwächen';
+
+  @override
+  String get swotOpportunities => 'Chancen';
+
+  @override
+  String get swotThreats => 'Risiken';
+
+  @override
+  String get diagramFishbone => 'Fischgräte';
+
+  @override
+  String get diagramFishboneWords => 'Ishikawa, Ursache und Wirkung, Problem';
+
+  @override
+  String get diagramSequence => 'Sequenz';
+
+  @override
+  String get diagramSequenceWords =>
+      'UML, Nachrichten, Lebenslinie, Protokoll, Aufrufe';
+
+  @override
+  String get diagramSystem => 'System';
+
+  @override
+  String get diagramSystemWords =>
+      'Architektur, C4, Komponenten, Dienste, Cloud';
+
+  @override
+  String get diagramLogicGates => 'Logikgatter';
+
+  @override
+  String get diagramLogicGatesWords =>
+      'AND, OR, NOT, digital, boolesch, Elektronik';
+
+  @override
+  String get diagramGit => 'Git';
+
+  @override
+  String get diagramGitWords => 'Branches, Commits, Merge, Versionsverwaltung';
+
+  @override
+  String get diagramCircuit => 'Stromkreis';
+
+  @override
+  String get diagramCircuitWords =>
+      'Schaltplan, Widerstand, Batterie, Lampe, Schalter, Physik';
+
+  @override
+  String get diagramForces => 'Kräfte';
+
+  @override
+  String get diagramForcesWords =>
+      'Freikörperbild, Physik, Schwerkraft, Reibung, Vektoren';
+
+  @override
+  String get diagramRays => 'Strahlengang';
+
+  @override
+  String get diagramRaysWords =>
+      'Licht, Linse, Optik, Brennpunkt, Bild, Physik';
+
+  @override
+  String get diagramEnergyLevels => 'Energieniveaus';
+
+  @override
+  String get diagramEnergyLevelsWords =>
+      'Elektronen, Atom, Photon, Emission, Spektrum, Chemie';
+
+  @override
+  String get diagramPedigree => 'Stammbaumanalyse';
+
+  @override
+  String get diagramPedigreeWords =>
+      'Genetik, Vererbung, Merkmal, Biologie, Generationen';
+
+  @override
+  String get diagramPunnett => 'Punnett-Quadrat';
+
+  @override
+  String get diagramPunnettWords =>
+      'Genetik, Allele, Kreuzung, dominant, rezessiv, Biologie';
+
+  @override
+  String get diagramNumberLine => 'Zahlenstrahl';
+
+  @override
+  String get diagramNumberLineWords =>
+      'Mathe, Ungleichung, Intervall, ganze Zahlen';
 }

@@ -9327,7 +9327,7 @@ class LEs extends L {
   String get diagramGroupComputing => 'Informática';
 
   @override
-  String get diagramGroupScience => 'Ciencias';
+  String get diagramGroupScience => 'Ciencias y matemáticas';
 
   @override
   String get diagramMindMap => 'Mapa mental';
@@ -9576,4 +9576,159 @@ class LEs extends L {
 
   @override
   String get flowNoCards => 'Quitar fichas';
+
+  @override
+  String get diagramGroupPlans => 'Planes';
+
+  @override
+  String get diagramGroupComparing => 'Comparar';
+
+  @override
+  String get diagramProcess => 'Proceso';
+
+  @override
+  String get diagramProcessWords =>
+      'carriles, calles, quién hace qué, negocio, BPMN';
+
+  @override
+  String get diagramTimeline => 'Línea de tiempo';
+
+  @override
+  String get diagramTimelineWords =>
+      'historia, sucesos, fechas, cronología, años';
+
+  @override
+  String get chartGantt => 'Gantt';
+
+  @override
+  String get chartGanttWords => 'plan de proyecto, calendario, tareas, plazos';
+
+  @override
+  String get diagramCriticalPath => 'Ruta crítica';
+
+  @override
+  String get diagramCriticalPathWords =>
+      'CPM, PERT, red del proyecto, dependencias, camino más largo';
+
+  @override
+  String get diagramJourney => 'Recorrido';
+
+  @override
+  String get diagramJourneyWords =>
+      'viaje del cliente, experiencia, estado de ánimo, emociones';
+
+  @override
+  String get diagramVenn => 'Venn';
+
+  @override
+  String get diagramVennWords =>
+      'conjuntos, solapamiento, círculos, en común, unión, intersección';
+
+  @override
+  String get diagramQuadrant => 'Cuadrantes';
+
+  @override
+  String get diagramQuadrantWords =>
+      'matriz, urgente importante, prioridades, esfuerzo impacto';
+
+  @override
+  String get diagramSwot => 'DAFO';
+
+  @override
+  String get diagramSwotWords =>
+      'FODA, fortalezas, debilidades, oportunidades, amenazas, análisis';
+
+  @override
+  String get swotStrengths => 'Fortalezas';
+
+  @override
+  String get swotWeaknesses => 'Debilidades';
+
+  @override
+  String get swotOpportunities => 'Oportunidades';
+
+  @override
+  String get swotThreats => 'Amenazas';
+
+  @override
+  String get diagramFishbone => 'Espina de pescado';
+
+  @override
+  String get diagramFishboneWords =>
+      'Ishikawa, causa y efecto, causa raíz, problema';
+
+  @override
+  String get diagramSequence => 'Secuencia';
+
+  @override
+  String get diagramSequenceWords =>
+      'UML, mensajes, línea de vida, protocolo, llamadas';
+
+  @override
+  String get diagramSystem => 'Sistema';
+
+  @override
+  String get diagramSystemWords =>
+      'arquitectura, C4, componentes, servicios, nube';
+
+  @override
+  String get diagramLogicGates => 'Puertas lógicas';
+
+  @override
+  String get diagramLogicGatesWords =>
+      'AND, OR, NOT, digital, booleano, electrónica';
+
+  @override
+  String get diagramGit => 'Git';
+
+  @override
+  String get diagramGitWords => 'ramas, commits, fusión, control de versiones';
+
+  @override
+  String get diagramCircuit => 'Circuito';
+
+  @override
+  String get diagramCircuitWords =>
+      'electricidad, resistencia, pila, bombilla, interruptor, física';
+
+  @override
+  String get diagramForces => 'Fuerzas';
+
+  @override
+  String get diagramForcesWords =>
+      'cuerpo libre, física, gravedad, rozamiento, vectores';
+
+  @override
+  String get diagramRays => 'Rayos';
+
+  @override
+  String get diagramRaysWords => 'luz, lente, óptica, foco, imagen, física';
+
+  @override
+  String get diagramEnergyLevels => 'Niveles de energía';
+
+  @override
+  String get diagramEnergyLevelsWords =>
+      'electrones, átomo, fotón, emisión, espectro, química';
+
+  @override
+  String get diagramPedigree => 'Genealogía genética';
+
+  @override
+  String get diagramPedigreeWords =>
+      'pedigrí, herencia, rasgo, biología, generaciones';
+
+  @override
+  String get diagramPunnett => 'Cuadro de Punnett';
+
+  @override
+  String get diagramPunnettWords =>
+      'genética, alelos, cruce, dominante, recesivo, biología';
+
+  @override
+  String get diagramNumberLine => 'Recta numérica';
+
+  @override
+  String get diagramNumberLineWords =>
+      'matemáticas, desigualdad, intervalo, enteros';
 }
