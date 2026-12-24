@@ -1804,6 +1804,8 @@ class _PageCanvasState extends State<PageCanvas> {
     // with a pen in the other either. Offered only when there is something to
     // do, so the row stays one button wide in the ordinary case.
     final actions = <(IconData, String, VoidCallback)>[
+      if (app.canTidy(flow))
+        (Icons.account_tree_outlined, l.flowTidy, () => app.tidyDiagram(flow)),
       if (app.canGroup)
         (Icons.group_work_outlined, l.canvasGroupSelection(keysIn(l, 'Ctrl+G')), app.groupSelected),
       if (app.canUngroup)

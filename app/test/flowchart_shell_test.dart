@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -76,7 +77,7 @@ void main() {
       (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);
-    final first = app.insertFlowchart(const Offset(300, 160));
+    final first = app.insertDiagram(DiagramKind.flowchart, const Offset(300, 160));
     await settle(t);
     await alt(t, LogicalKeyboardKey.arrowDown);
     expect(of(BlockType.shape), hasLength(2));
@@ -92,7 +93,7 @@ void main() {
   testWidgets('Esc, Delete and undo', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);
-    final first = app.insertFlowchart(const Offset(300, 160));
+    final first = app.insertDiagram(DiagramKind.flowchart, const Offset(300, 160));
     await settle(t);
     await alt(t, LogicalKeyboardKey.arrowDown);
     await t.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -112,7 +113,7 @@ void main() {
   testWidgets('typing over a chosen shape writes in it', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await shell(t);
-    app.insertFlowchart(const Offset(300, 160));
+    app.insertDiagram(DiagramKind.flowchart, const Offset(300, 160));
     await settle(t);
     await t.sendKeyEvent(LogicalKeyboardKey.escape);
     await settle(t);

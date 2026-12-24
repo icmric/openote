@@ -9352,4 +9352,109 @@ class LFr extends L {
   @override
   String get serverMailErrOld =>
       'Mettez d’abord le serveur à jour. Cette version ne peut pas envoyer d’e-mails.';
+
+  @override
+  String get insertDiagram => 'Diagramme';
+
+  @override
+  String get diagramSearch => 'Rechercher un diagramme';
+
+  @override
+  String get diagramNoMatch => 'Aucun diagramme correspondant.';
+
+  @override
+  String get diagramGroupShapes => 'Formes et flèches';
+
+  @override
+  String get diagramGroupComputing => 'Informatique';
+
+  @override
+  String get diagramGroupScience => 'Sciences';
+
+  @override
+  String get diagramMindMap => 'Carte mentale';
+
+  @override
+  String get diagramMindMapWords =>
+      'remue-méninges, idées, schéma heuristique, sujet';
+
+  @override
+  String get diagramOrgChart => 'Hiérarchie';
+
+  @override
+  String get diagramOrgChartWords => 'organisation, équipe, arbre, structure';
+
+  @override
+  String get diagramDecisionTree => 'Arbre de décision';
+
+  @override
+  String get diagramDecisionTreeWords =>
+      'choix, options, probabilité, branches';
+
+  @override
+  String get diagramConceptMap => 'Carte conceptuelle';
+
+  @override
+  String get diagramConceptMapWords => 'idées, relations, liens';
+
+  @override
+  String get diagramFamilyTree => 'Arbre généalogique';
+
+  @override
+  String get diagramFamilyTreeWords => 'généalogie, ancêtres, famille, parents';
+
+  @override
+  String get diagramCycle => 'Cycle';
+
+  @override
+  String get diagramCycleWords => 'cercle, boucle, anneau, cycle de l’eau';
+
+  @override
+  String get diagramDatabase => 'Base de données';
+
+  @override
+  String get diagramDatabaseWords =>
+      'ER, ERD, entité association, SQL, tables, schéma';
+
+  @override
+  String get diagramClasses => 'Classes';
+
+  @override
+  String get diagramClassesWords =>
+      'UML, diagramme de classes, objet, héritage';
+
+  @override
+  String get diagramState => 'États';
+
+  @override
+  String get diagramStateWords => 'machine à états, automate, UML, transition';
+
+  @override
+  String get diagramNetwork => 'Réseau';
+
+  @override
+  String get diagramNetworkWords => 'serveur, routeur, internet, topologie';
+
+  @override
+  String get diagramFoodWeb => 'Réseau trophique';
+
+  @override
+  String get diagramFoodWebWords =>
+      'chaîne alimentaire, écosystème, biologie, animaux';
+
+  @override
+  String get diagramFlowchartWords =>
+      'logigramme, étapes, algorithme, processus, flux';
+
+  @override
+  String get flowEllipse => 'Ovale';
+
+  @override
+  String get flowEntity => 'Liste avec titre';
+
+  @override
+  String get flowHeadsMany => 'Un à plusieurs';
+
+  @override
+  String get flowTidy => 'Ranger';
 }

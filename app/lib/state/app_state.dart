@@ -9869,6 +9869,16 @@ class AppState extends ChangeNotifier
   /// How many the picker's Recent shows.
   static const int kRecentCodeLanguages = 4;
 
+  /// The diagrams put on a page lately, by [DiagramKind] name, newest first:
+  /// Recent in the Diagram window.
+  List<String> recentDiagrams = const [];
+
+  void rememberDiagram(String kind) {
+    recentDiagrams =
+        [kind, ...recentDiagrams.where((r) => r != kind)].take(4).toList();
+    _repo.setSetting('recentDiagrams', recentDiagrams);
+  }
+
   void rememberCodeLanguage(String id) {
     final recent = [id, ...recentCodeLanguages.where((r) => r != id)]
         .take(kRecentCodeLanguages)
@@ -11324,6 +11334,8 @@ class AppState extends ChangeNotifier
     if (nsc is bool) navSectionsCollapsed = nsc;
     final lcl = _repo.getSetting('lastCodeLanguage');
     if (lcl is String && lcl.isNotEmpty) lastCodeLanguage = lcl;
+    final rd = _repo.getSetting('recentDiagrams');
+    if (rd is List) recentDiagrams = rd.whereType<String>().take(4).toList();
     final rcl = _repo.getSetting('recentCodeLanguages');
     if (rcl is List) {
       recentCodeLanguages = [

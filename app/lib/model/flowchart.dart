@@ -313,7 +313,7 @@ Offset flowAnchor(FlowShape s, Rect r, FlowSide side) {
 
 /// How far down an entity's name is ruled off from what is under it: a line of
 /// a shape's words with room either side.
-const double kFlowEntityHead = 27;
+const double kFlowEntityHead = 25;
 
 /// How wide the words may be in a shape [w] wide.
 double flowTextWidth(FlowShape s, double w) => math.max(

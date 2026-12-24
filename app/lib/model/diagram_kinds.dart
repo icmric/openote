@@ -41,7 +41,7 @@ enum DiagramKind {
       DiagramGroup.shapes,
       DiagramLayout.down,
       [FlowShape.start, FlowShape.start, FlowShape.start],
-      [(0, 1), (0, 2), (1, 2)],
+      [(0, 1), (0, 2)],
       colors: ['ink', 'fern', 'brass'],
       route: 'straight'),
   familyTree(

@@ -353,6 +353,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       if (app.canGroup)
         _item('group', Icons.group_work_outlined, l.menuGroup,
             shortcut: 'Ctrl+G'),
+      if (b.type.isFlow && app.canTidy(app.flowSelection))
+        _item('tidy', Icons.account_tree_outlined, l.flowTidy),
       if (app.canUngroup)
         _item('ungroup', Icons.scatter_plot_outlined, l.menuUngroup,
             shortcut: 'Ctrl+Shift+G'),
@@ -432,6 +434,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       app.cutSelectedBlocks();
     case 'duplicate':
       app.duplicateBlock(b.id);
+    case 'tidy':
+      app.tidyDiagram(app.flowSelection);
     case 'group':
       app.groupSelected();
     case 'ungroup':

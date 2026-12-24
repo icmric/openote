@@ -13871,7 +13871,7 @@ abstract class L {
   /// **'That token can’t make the address. Make a new one with Open Cloudflare, which ticks what it needs.'**
   String get dkErrNoRights;
 
-  /// Insert button: puts down the first shape of a flowchart.
+  /// Name of a kind of diagram: shapes joined by arrows, step by step.
   ///
   /// In en, this message translates to:
   /// **'Flowchart'**
@@ -14357,6 +14357,204 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Update the server first. This version cannot send emails.'**
   String get serverMailErrOld;
+
+  /// Insert button, and the title of the window it opens: diagrams and charts of every kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagram'**
+  String get insertDiagram;
+
+  /// Hint in the search box of the Diagram window.
+  ///
+  /// In en, this message translates to:
+  /// **'Search diagrams'**
+  String get diagramSearch;
+
+  /// Shown in the Diagram window when nothing matches the search.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching diagrams.'**
+  String get diagramNoMatch;
+
+  /// Heading in the Diagram window: diagrams made of shapes joined by arrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes and arrows'**
+  String get diagramGroupShapes;
+
+  /// Heading in the Diagram window: diagrams used in computing.
+  ///
+  /// In en, this message translates to:
+  /// **'Computing'**
+  String get diagramGroupComputing;
+
+  /// Heading in the Diagram window: diagrams used in science.
+  ///
+  /// In en, this message translates to:
+  /// **'Science'**
+  String get diagramGroupScience;
+
+  /// Name of a kind of diagram: a topic in the middle with ideas round it.
+  ///
+  /// In en, this message translates to:
+  /// **'Mind map'**
+  String get diagramMindMap;
+
+  /// Other words people may search for to find Mind map, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'brainstorm, ideas, spider diagram, topic'**
+  String get diagramMindMapWords;
+
+  /// Name of a kind of diagram: who reports to whom.
+  ///
+  /// In en, this message translates to:
+  /// **'Org chart'**
+  String get diagramOrgChart;
+
+  /// Other words people may search for to find Org chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'organisation, hierarchy, team, tree'**
+  String get diagramOrgChartWords;
+
+  /// Name of a kind of diagram: questions that branch into answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision tree'**
+  String get diagramDecisionTree;
+
+  /// Other words people may search for to find Decision tree, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'choices, options, probability, branches'**
+  String get diagramDecisionTreeWords;
+
+  /// Name of a kind of diagram: ideas joined by lines that say how they relate.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept map'**
+  String get diagramConceptMap;
+
+  /// Other words people may search for to find Concept map, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'ideas, relationships, links'**
+  String get diagramConceptMapWords;
+
+  /// Name of a kind of diagram: parents and children.
+  ///
+  /// In en, this message translates to:
+  /// **'Family tree'**
+  String get diagramFamilyTree;
+
+  /// Other words people may search for to find Family tree, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'genealogy, ancestors, pedigree, parents'**
+  String get diagramFamilyTreeWords;
+
+  /// Name of a kind of diagram: steps in a ring that start again.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle'**
+  String get diagramCycle;
+
+  /// Other words people may search for to find Cycle, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'circle, loop, ring, water cycle'**
+  String get diagramCycleWords;
+
+  /// Name of a kind of diagram: the tables of a database and how they join.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get diagramDatabase;
+
+  /// Other words people may search for to find Database, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'ER diagram, ERD, entity relationship, SQL, tables, schema'**
+  String get diagramDatabaseWords;
+
+  /// Name of a kind of diagram: the classes in a program (UML).
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get diagramClasses;
+
+  /// Other words people may search for to find Classes, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'UML, class diagram, object, inheritance'**
+  String get diagramClassesWords;
+
+  /// Name of a kind of diagram: the states a thing can be in and what moves it between them.
+  ///
+  /// In en, this message translates to:
+  /// **'States'**
+  String get diagramState;
+
+  /// Other words people may search for to find States, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'state machine, state diagram, UML, automaton'**
+  String get diagramStateWords;
+
+  /// Name of a kind of diagram: computers and what joins them.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get diagramNetwork;
+
+  /// Other words people may search for to find Network, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'server, router, internet, topology'**
+  String get diagramNetworkWords;
+
+  /// Name of a kind of diagram: what eats what.
+  ///
+  /// In en, this message translates to:
+  /// **'Food web'**
+  String get diagramFoodWeb;
+
+  /// Other words people may search for to find Food web, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'food chain, ecosystem, biology, animals'**
+  String get diagramFoodWebWords;
+
+  /// Other words people may search for to find Flowchart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'steps, algorithm, process, flow, program'**
+  String get diagramFlowchartWords;
+
+  /// Name of a shape in a diagram: an oval.
+  ///
+  /// In en, this message translates to:
+  /// **'Oval'**
+  String get flowEllipse;
+
+  /// Name of a shape in a diagram: a box with a heading ruled off and a list under it, for a database table or a class.
+  ///
+  /// In en, this message translates to:
+  /// **'List with a heading'**
+  String get flowEntity;
+
+  /// How an arrow ends: one thing on this side goes with many on the other, as in a database.
+  ///
+  /// In en, this message translates to:
+  /// **'One to many'**
+  String get flowHeadsMany;
+
+  /// Button beside a diagram: line its shapes up neatly.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy'**
+  String get flowTidy;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

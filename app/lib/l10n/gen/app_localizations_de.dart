@@ -9341,4 +9341,108 @@ class LDe extends L {
   @override
   String get serverMailErrOld =>
       'Aktualisiere zuerst den Server. Diese Version kann keine E-Mails senden.';
+
+  @override
+  String get insertDiagram => 'Diagramm';
+
+  @override
+  String get diagramSearch => 'Diagramme suchen';
+
+  @override
+  String get diagramNoMatch => 'Keine passenden Diagramme.';
+
+  @override
+  String get diagramGroupShapes => 'Formen und Pfeile';
+
+  @override
+  String get diagramGroupComputing => 'Informatik';
+
+  @override
+  String get diagramGroupScience => 'Naturwissenschaft';
+
+  @override
+  String get diagramMindMap => 'Mindmap';
+
+  @override
+  String get diagramMindMapWords =>
+      'Brainstorming, Ideen, Gedankenkarte, Thema';
+
+  @override
+  String get diagramOrgChart => 'Hierarchie';
+
+  @override
+  String get diagramOrgChartWords => 'Organigramm, Organisation, Team, Baum';
+
+  @override
+  String get diagramDecisionTree => 'Entscheidungsbaum';
+
+  @override
+  String get diagramDecisionTreeWords =>
+      'Auswahl, Optionen, Wahrscheinlichkeit, Verzweigung';
+
+  @override
+  String get diagramConceptMap => 'Begriffskarte';
+
+  @override
+  String get diagramConceptMapWords => 'Ideen, Beziehungen, Verbindungen';
+
+  @override
+  String get diagramFamilyTree => 'Stammbaum';
+
+  @override
+  String get diagramFamilyTreeWords => 'Genealogie, Ahnen, Familie, Eltern';
+
+  @override
+  String get diagramCycle => 'Kreislauf';
+
+  @override
+  String get diagramCycleWords => 'Kreis, Schleife, Zyklus, Wasserkreislauf';
+
+  @override
+  String get diagramDatabase => 'Datenbank';
+
+  @override
+  String get diagramDatabaseWords =>
+      'ER-Diagramm, ERD, Entität, Beziehung, SQL, Tabellen, Schema';
+
+  @override
+  String get diagramClasses => 'Klassen';
+
+  @override
+  String get diagramClassesWords => 'UML, Klassendiagramm, Objekt, Vererbung';
+
+  @override
+  String get diagramState => 'Zustände';
+
+  @override
+  String get diagramStateWords =>
+      'Zustandsautomat, Zustandsdiagramm, UML, Automat';
+
+  @override
+  String get diagramNetwork => 'Netzwerk';
+
+  @override
+  String get diagramNetworkWords => 'Server, Router, Internet, Topologie';
+
+  @override
+  String get diagramFoodWeb => 'Nahrungsnetz';
+
+  @override
+  String get diagramFoodWebWords => 'Nahrungskette, Ökosystem, Biologie, Tiere';
+
+  @override
+  String get diagramFlowchartWords =>
+      'Ablaufdiagramm, Programmablaufplan, Schritte, Algorithmus, Prozess, Programm';
+
+  @override
+  String get flowEllipse => 'Oval';
+
+  @override
+  String get flowEntity => 'Liste mit Überschrift';
+
+  @override
+  String get flowHeadsMany => 'Eins zu viele';
+
+  @override
+  String get flowTidy => 'Aufräumen';
 }

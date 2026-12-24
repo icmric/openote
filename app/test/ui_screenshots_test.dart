@@ -62,7 +62,10 @@ import 'package:openote/sync/mirrors.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
+import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/flowchart.dart';
+import 'package:openote/state/flowchart_ops.dart';
+import 'package:openote/ui/diagram_picker.dart';
 import 'package:openote/ui/flow_choices.dart';
 import 'package:openote/ui/app_shell.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
@@ -549,6 +552,37 @@ void main() {
                 .firstWhere((x) => x.type == BlockType.text)
                 .id)));
   }
+  // **What each diagram starts as**, three to a page, with words in.
+  for (final b in Brightness.values) {
+    for (final (i, some) in const [
+      [DiagramKind.mindMap, DiagramKind.orgChart, DiagramKind.decisionTree],
+      [DiagramKind.conceptMap, DiagramKind.familyTree, DiagramKind.cycle],
+      [DiagramKind.database, DiagramKind.classes, DiagramKind.state],
+      [DiagramKind.network, DiagramKind.foodWeb, DiagramKind.flowchart],
+    ].indexed) {
+      testWidgets('diagrams $i ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = [];
+        for (final (j, k) in some.indexed) {
+          app.insertDiagram(k, Offset(j.isOdd ? 600 : 30, j < 2 ? 40 : 400));
+        }
+        const words = ['Water', 'Rain', 'Rivers', 'Sea', 'Clouds', 'Ice'];
+        for (final (n, s) in [
+          for (final x in app.blocks)
+            if (x.type == BlockType.shape) x
+        ].indexed) {
+          s.content['text'] = FlowShape.ofBlock(s) == FlowShape.entity
+              ? 'Student\nid\nname\nyear'
+              : words[n % words.length];
+        }
+        app.select(null);
+        await shot(t, app, b, 'diagrams_${i}_${b.name}');
+      });
+    }
+  }
+
   // **A flowchart** (style guide §7n): the design board's own chart, with one
   // shape chosen, then with an arrow chosen and its list open.
   for (final b in Brightness.values) {
@@ -1869,6 +1903,22 @@ void main() {
       await t.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
     },
+    // The Diagram window: Recent, then every kind by its picture.
+    'diagram': (t, app, c) async {
+      unawaited(showDiagramPicker(c, recent: const ['flowchart', 'database']));
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
+    'diagram-search': (t, app, c) async {
+      unawaited(showDiagramPicker(c));
+      await t.pumpAndSettle();
+      await t.enterText(
+          find.descendant(
+              of: find.byType(DiagramPicker), matching: find.byType(TextField)),
+          'tree');
+      await t.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+    },
     // The same picker while searching: one list, the top row tinted.
     'code-language-search': (t, app, c) async {
       unawaited(showCodeLanguagePicker(c, current: 'text'));
@@ -1900,6 +1950,7 @@ void main() {
   for (final d in dialogs.entries.where((d) =>
       d.key.startsWith('server') ||
       d.key.startsWith('add-device') ||
+      d.key.startsWith('diagram') ||
       d.key == 'share')) {
     testWidgets('dialog ${d.key} phone', (t) async {
       if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');

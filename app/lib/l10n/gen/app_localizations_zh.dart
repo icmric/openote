@@ -8820,4 +8820,103 @@ class LZh extends L {
 
   @override
   String get serverMailErrOld => '请先更新服务器。此版本无法发送邮件。';
+
+  @override
+  String get insertDiagram => '图表';
+
+  @override
+  String get diagramSearch => '搜索图表';
+
+  @override
+  String get diagramNoMatch => '没有匹配的图表。';
+
+  @override
+  String get diagramGroupShapes => '形状和箭头';
+
+  @override
+  String get diagramGroupComputing => '计算机';
+
+  @override
+  String get diagramGroupScience => '科学';
+
+  @override
+  String get diagramMindMap => '思维导图';
+
+  @override
+  String get diagramMindMapWords => '脑图, 头脑风暴, 想法, 主题';
+
+  @override
+  String get diagramOrgChart => '组织结构图';
+
+  @override
+  String get diagramOrgChartWords => '组织, 层级, 团队, 树';
+
+  @override
+  String get diagramDecisionTree => '决策树';
+
+  @override
+  String get diagramDecisionTreeWords => '选择, 选项, 概率, 分支';
+
+  @override
+  String get diagramConceptMap => '概念图';
+
+  @override
+  String get diagramConceptMapWords => '想法, 关系, 联系';
+
+  @override
+  String get diagramFamilyTree => '家谱';
+
+  @override
+  String get diagramFamilyTreeWords => '家族, 族谱, 祖先, 父母';
+
+  @override
+  String get diagramCycle => '循环图';
+
+  @override
+  String get diagramCycleWords => '循环, 圆环, 水循环';
+
+  @override
+  String get diagramDatabase => '数据库';
+
+  @override
+  String get diagramDatabaseWords => 'ER图, ERD, 实体关系, SQL, 表, 模式';
+
+  @override
+  String get diagramClasses => '类图';
+
+  @override
+  String get diagramClassesWords => 'UML, 类, 对象, 继承';
+
+  @override
+  String get diagramState => '状态图';
+
+  @override
+  String get diagramStateWords => '状态机, UML, 自动机, 转换';
+
+  @override
+  String get diagramNetwork => '网络图';
+
+  @override
+  String get diagramNetworkWords => '服务器, 路由器, 互联网, 拓扑';
+
+  @override
+  String get diagramFoodWeb => '食物网';
+
+  @override
+  String get diagramFoodWebWords => '食物链, 生态系统, 生物, 动物';
+
+  @override
+  String get diagramFlowchartWords => '步骤, 算法, 过程, 流程, 程序';
+
+  @override
+  String get flowEllipse => '椭圆';
+
+  @override
+  String get flowEntity => '带标题的列表';
+
+  @override
+  String get flowHeadsMany => '一对多';
+
+  @override
+  String get flowTidy => '整理';
 }

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/canvas/flow_view.dart';
 import 'package:openote/canvas/page_canvas.dart';
 import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -128,7 +129,7 @@ void main() {
   drawing('insert, type, then + makes the next shape joined and ready to '
       'type in', (t) async {
     await pump(t);
-    final first = app.insertFlowchart(const Offset(300, 200));
+    final first = app.insertDiagram(DiagramKind.flowchart, const Offset(300, 200));
     await t.pump();
     await t.pump();
     expect(app.editingBlockId, first.id);
@@ -157,7 +158,7 @@ void main() {
 
   drawing('an empty shape stays when it is left', (t) async {
     await pump(t);
-    app.insertFlowchart(const Offset(300, 200));
+    app.insertDiagram(DiagramKind.flowchart, const Offset(300, 200));
     await t.pump();
     await click(t, const Offset(900, 700));
     expect(shapes(), hasLength(1));
@@ -335,8 +336,14 @@ void main() {
     final b = app.addFlowShape(a, FlowSide.bottom)!;
     expect(FlowShape.ofBlock(b), FlowShape.step);
     expect(b.content['color'], 'ink');
-    expect({for (final s in FlowShape.values) s.color}.length,
-        FlowShape.values.length, reason: 'each shape has its own');
+    // Of the eight a flowchart is drawn with. An oval and a list are for
+    // other diagrams, and there are only eight colours.
+    final own = [
+      for (final s in FlowShape.values)
+        if (s != FlowShape.ellipse && s != FlowShape.entity) s.color
+    ];
+    expect(own.toSet(), hasLength(own.length),
+        reason: 'each shape has its own');
     app.setFlowShape([b], FlowShape.decision);
     expect(b.content['color'], 'brass', reason: 'the colour of its new kind');
     app.setFlowStyle([b], 'color', 'rose');

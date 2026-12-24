@@ -9303,4 +9303,109 @@ class LPt extends L {
   @override
   String get serverMailErrOld =>
       'Atualize primeiro o servidor. Esta versão não consegue enviar e-mails.';
+
+  @override
+  String get insertDiagram => 'Diagrama';
+
+  @override
+  String get diagramSearch => 'Pesquisar diagramas';
+
+  @override
+  String get diagramNoMatch => 'Nenhum diagrama correspondente.';
+
+  @override
+  String get diagramGroupShapes => 'Formas e setas';
+
+  @override
+  String get diagramGroupComputing => 'Informática';
+
+  @override
+  String get diagramGroupScience => 'Ciências';
+
+  @override
+  String get diagramMindMap => 'Mapa mental';
+
+  @override
+  String get diagramMindMapWords => 'brainstorming, ideias, aranha, tema';
+
+  @override
+  String get diagramOrgChart => 'Organograma';
+
+  @override
+  String get diagramOrgChartWords => 'organização, hierarquia, equipe, árvore';
+
+  @override
+  String get diagramDecisionTree => 'Árvore de decisão';
+
+  @override
+  String get diagramDecisionTreeWords =>
+      'escolhas, opções, probabilidade, ramos';
+
+  @override
+  String get diagramConceptMap => 'Mapa conceitual';
+
+  @override
+  String get diagramConceptMapWords => 'ideias, relações, ligações';
+
+  @override
+  String get diagramFamilyTree => 'Árvore genealógica';
+
+  @override
+  String get diagramFamilyTreeWords =>
+      'genealogia, antepassados, família, pais';
+
+  @override
+  String get diagramCycle => 'Ciclo';
+
+  @override
+  String get diagramCycleWords => 'círculo, laço, anel, ciclo da água';
+
+  @override
+  String get diagramDatabase => 'Banco de dados';
+
+  @override
+  String get diagramDatabaseWords =>
+      'ER, ERD, entidade relacionamento, SQL, tabelas, esquema';
+
+  @override
+  String get diagramClasses => 'Classes';
+
+  @override
+  String get diagramClassesWords => 'UML, diagrama de classes, objeto, herança';
+
+  @override
+  String get diagramState => 'Estados';
+
+  @override
+  String get diagramStateWords =>
+      'máquina de estados, autômato, UML, transição';
+
+  @override
+  String get diagramNetwork => 'Rede';
+
+  @override
+  String get diagramNetworkWords => 'servidor, roteador, internet, topologia';
+
+  @override
+  String get diagramFoodWeb => 'Teia alimentar';
+
+  @override
+  String get diagramFoodWebWords =>
+      'cadeia alimentar, ecossistema, biologia, animais';
+
+  @override
+  String get diagramFlowchartWords =>
+      'passos, algoritmo, processo, fluxo, programa';
+
+  @override
+  String get flowEllipse => 'Oval';
+
+  @override
+  String get flowEntity => 'Lista com título';
+
+  @override
+  String get flowHeadsMany => 'Um para muitos';
+
+  @override
+  String get flowTidy => 'Organizar';
 }

@@ -231,7 +231,7 @@ const List<BlockSchema> blockSchemas = [
   ),
   BlockSchema(
     type: 'shape',
-    summary: 'One shape of a flowchart. Join shapes with connector blocks, '
+    summary: 'One shape of a diagram. Join shapes with connector blocks, '
         'which may name shapes sent in the same call by any id you give them. '
         'Leave w, h, x and y out for sensible ones.',
     keys: [
@@ -240,20 +240,28 @@ const List<BlockSchema> blockSchemas = [
           'string',
           'start (or end), step, decision, io (input or output), document, '
               'data (stored data), sub (another flowchart) or jump (carries on '
-              'at the same letter elsewhere). Default step.'),
+              'at the same letter elsewhere), ellipse, or entity (a table or '
+              'class: its first line is the name, the rest are listed under '
+              'it). Default step.'),
       ContentKey('text', 'string', 'The words in it: Markdown, kept short.'),
       ContentKey(
           'color',
           'string',
           'coral, brass, lime, fern, sky, ink, orchid, rose or RRGGBB. Leave '
               'out for the usual colour of its shape, or give "" for none.'),
+      ContentKey(
+          'layout',
+          'string',
+          'How Tidy lines up the diagram it is in: down, right, mind (a '
+              'middle with branches both sides) or ring. Leave out for '
+              'whichever way its arrows already go.'),
     ],
     mistakes: {'kind': 'shape', 'label': 'text', 'colour': 'color'},
     example: {'shape': 'decision', 'text': 'Done?', 'color': 'brass'},
   ),
   BlockSchema(
     type: 'connector',
-    summary: 'An arrow between two shapes of a flowchart. Its path is worked '
+    summary: 'An arrow between two shapes of a diagram. Its path is worked '
         'out from the shapes and never stored.',
     keys: [
       ContentKey(
@@ -266,7 +274,8 @@ const List<BlockSchema> blockSchemas = [
           required: true),
       ContentKey('text', 'string', 'Words on the line, such as Yes or No.'),
       ContentKey('route', 'string', 'elbow (default), straight or curve.'),
-      ContentKey('heads', 'string', 'end (default), both or none.'),
+      ContentKey('heads', 'string', 'end (default), both, none, or many (one '
+          'to many, in a database).'),
       ContentKey('dash', 'bool', 'A dashed line.'),
       ContentKey('color', 'string', 'As for a shape, but none if left out.'),
     ],

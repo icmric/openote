@@ -25,7 +25,7 @@ extension FlowchartOps on AppState {
           ..content.addAll({
             if (kind.colors != null) 'color': kind.colors![i],
             // What Tidy lines it up as, and what is added to it is part of.
-            if (kind.layout != DiagramLayout.down) 'layout': kind.layout.name,
+            if (kind != DiagramKind.flowchart) 'layout': kind.layout.name,
           })
     ];
     final centres = layOutDiagram({
@@ -44,7 +44,9 @@ extension FlowchartOps on AppState {
       addBlock(b, recordUndo: false, exact: made.length > 1);
     }
     for (final (i, (a, b)) in kind.joins.indexed) {
-      final c = _arrow(made[a], null, made[b], {
+      final (out, into) =
+          _sidesFor(kind.layout, made[a], blockRect(made[a]), blockRect(made[b]));
+      final c = _arrow(made[a], out, made[b], into: into, {
         if (kind.answers) 'text': i.isEven ? strings.flowYes : strings.flowNo,
         if (kind.route != null) 'route': kind.route,
         if (kind.heads != null) 'heads': kind.heads,
@@ -112,6 +114,15 @@ extension FlowchartOps on AppState {
     ];
   }
 
+  /// Whether [chosen] are part of something there is a way to line up.
+  bool canTidy(List<Block> chosen) =>
+      chosen.isNotEmpty &&
+      wholeDiagram(chosen)
+              .where((b) => b.type == BlockType.shape)
+              .take(2)
+              .length >
+          1;
+
   /// Line up the whole of the diagram [chosen] is in, about where it is now.
   /// A pinned shape stays where it is and the rest go round it.
   void tidyDiagram(Iterable<Block> chosen) {
@@ -128,9 +139,10 @@ extension FlowchartOps on AppState {
     final joins = [
       for (final c in arrows) (flowFrom(c).id!, flowTo(c).id!)
     ];
+    final how = _layoutOf(shapes, rects, joins);
     final centres = layOutDiagram({
       for (final e in rects.entries) e.key: e.value.size
-    }, joins, _layoutOf(shapes, rects, joins));
+    }, joins, how);
     final pinned = [for (final b in shapes) if (b.locked) b];
     final Offset by;
     if (pinned.isEmpty) {
@@ -160,15 +172,49 @@ extension FlowchartOps on AppState {
       clampBlockToPage(b);
       updateBlock(b);
     }
+    final now = {for (final b in shapes) b.id: b};
     for (final c in arrows) {
       // Which side an arrow leaves by was right for where things were.
+      final a = now[flowFrom(c).id]!, b = now[flowTo(c).id]!;
+      final (out, into) = _sidesFor(how, a, blockRect(a), blockRect(b));
       c.content = {
         ...c.content,
-        for (final k in const ['from', 'to'])
-          k: {...c.content[k] as Map}..remove('side'),
+        'from': FlowEnd(id: a.id, side: out, at: Offset.zero).toJson(),
+        'to': FlowEnd(id: b.id, side: into, at: Offset.zero).toJson(),
       };
       framedArrow(c, flow.pathOf(c));
       updateBlock(c);
+    }
+  }
+
+  /// Which sides an arrow leaves by and arrives at, so that everything out of
+  /// one shape leaves it together. Null where the arrow can find its own way.
+  static (FlowSide?, FlowSide?) _sidesFor(
+      DiagramLayout how, Block from, Rect a, Rect b) {
+    switch (how) {
+      case DiagramLayout.down:
+        if (b.bottom <= a.top) return (FlowSide.right, FlowSide.right);
+        if (b.top < a.bottom) return (null, null);
+        // The ways out of a question go to its sides, as they are drawn.
+        final dx = b.center.dx - a.center.dx;
+        return (
+          FlowShape.ofBlock(from) == FlowShape.decision &&
+                  dx.abs() > a.width / 2
+              ? (dx > 0 ? FlowSide.right : FlowSide.left)
+              : FlowSide.bottom,
+          FlowSide.top
+        );
+      case DiagramLayout.right:
+        if (b.right <= a.left) return (FlowSide.bottom, FlowSide.bottom);
+        return b.left < a.right
+            ? (null, null)
+            : (FlowSide.right, FlowSide.left);
+      case DiagramLayout.mind:
+        if (b.left >= a.right) return (FlowSide.right, FlowSide.left);
+        if (b.right <= a.left) return (FlowSide.left, FlowSide.right);
+        return (null, null);
+      case DiagramLayout.ring:
+        return (null, null);
     }
   }
 
@@ -203,16 +249,33 @@ extension FlowchartOps on AppState {
 
   /// The next shape out of [side] of [from], joined to it, ready to type in.
   Block? addFlowShape(Block from, FlowSide side,
-      {FlowShape kind = FlowShape.step, Offset? centre}) {
+      {FlowShape? kind, Offset? centre}) {
     if (from.type != BlockType.shape) return null;
     pushUndo();
+    // In a mind map or a database the next one is one more of the same: like
+    // the last thing out of this one, or else like this one. In a flowchart
+    // it is a step.
+    final layout = from.content['layout'];
+    Block? like;
+    if (kind == null && layout != null) {
+      final last = blocks
+          .where((c) =>
+              c.type == BlockType.connector && flowFrom(c).id == from.id)
+          .lastOrNull;
+      like = blocks
+              .where((b) => last != null && b.id == flowTo(last).id)
+              .firstOrNull ??
+          (FlowShape.ofBlock(from) == FlowShape.decision ? null : from);
+    }
+    kind ??= like == null ? FlowShape.step : FlowShape.ofBlock(like);
     final at = centre == null
         ? _roomFor(kind, blockRect(from), side)
         : _onPage(kind, Rect.fromCenter(
             center: centre, width: kind.size.width, height: kind.size.height));
     final next = _shape(kind, at);
     // Part of the same diagram, so lined up as it is.
-    if (from.content['layout'] case final l?) next.content['layout'] = l;
+    if (layout != null) next.content['layout'] = layout;
+    if (like?.content['color'] case final c?) next.content['color'] = c;
     addBlock(next, recordUndo: false, exact: true);
     _join(from, side, next);
     select(next.id, edit: true);
@@ -262,10 +325,11 @@ extension FlowchartOps on AppState {
   }
 
   Block _arrow(
-      Block from, FlowSide? side, Block to, Map<String, dynamic> content) {
+      Block from, FlowSide? side, Block to, Map<String, dynamic> content,
+      {FlowSide? into}) {
     final c = Block(type: BlockType.connector, x: 0, y: 0, content: {
       'from': FlowEnd(id: from.id, side: side, at: Offset.zero).toJson(),
-      'to': FlowEnd(id: to.id, at: Offset.zero).toJson(),
+      'to': FlowEnd(id: to.id, side: into, at: Offset.zero).toJson(),
       'text': '',
       ...content,
     });
