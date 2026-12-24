@@ -6191,6 +6191,21 @@ class LZh extends L {
   String get drawShapes => '形状';
 
   @override
+  String get drawAutoShapes => '自动形状';
+
+  @override
+  String get drawAutoShapesTip => '绘制时自动把形状变规整。关闭时，在形状末尾停住即可。';
+
+  @override
+  String get menuMakeShapes => '转换为形状';
+
+  @override
+  String get settingsHoldForShape => '停住以变成规整形状';
+
+  @override
+  String get settingsHoldForShapeHint => '画一条线、一个方框或圆，并在末尾停住。';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,

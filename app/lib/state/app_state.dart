@@ -8638,6 +8638,30 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
+  /// **Hold still at the end of a stroke for a neat shape.** On by default;
+  /// Settings ▸ Pen and touch turns it off.
+  bool holdForShape = true;
+  void setHoldForShape(bool v) {
+    holdForShape = v;
+    _repo.setSetting('holdForShape', v);
+    notifyListeners();
+  }
+
+  /// **Neaten every shape as it is drawn**, with no holding. Off until chosen
+  /// on the Draw tab, because a big round letter is a circle too.
+  bool autoShapes = false;
+  void setAutoShapes(bool v) {
+    autoShapes = v;
+    _repo.setSetting('autoShapes', v);
+    // Choosing it is choosing to draw, as picking a shape is, and to draw by
+    // hand.
+    if (v) {
+      inkShape = null;
+      if (tool != Tool.pen && tool != Tool.highlighter) setTool(Tool.pen);
+    }
+    notifyListeners();
+  }
+
   TouchDrawing touchDrawing = TouchDrawing.auto;
 
   void setTouchDrawing(TouchDrawing v) {
@@ -11503,6 +11527,10 @@ class AppState extends ChangeNotifier
     if (hte is bool) holdToErase = hte;
     final ste = _repo.getSetting('scribbleToErase');
     if (ste is bool) scribbleToErase = ste;
+    final hfs = _repo.getSetting('holdForShape');
+    if (hfs is bool) holdForShape = hfs;
+    final aus = _repo.getSetting('autoShapes');
+    if (aus is bool) autoShapes = aus;
     final td = _repo.getSetting('touchDrawing') as String?;
     if (td != null) {
       touchDrawing = TouchDrawing.values.asNameMap()[td] ?? touchDrawing;

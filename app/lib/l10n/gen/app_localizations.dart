@@ -10193,6 +10193,36 @@ abstract class L {
   /// **'Shapes'**
   String get drawShapes;
 
+  /// Draw: the name under the button that neatens every shape as it is drawn. Not Snap, which is the page's grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto shapes'**
+  String get drawAutoShapes;
+
+  /// Draw: the tooltip of Auto shapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Neatens shapes as you draw them. With this off, hold still at the end of one.'**
+  String get drawAutoShapesTip;
+
+  /// Right-click on chosen pen strokes: turns rough shapes into neat ones, and boxes joined by arrows into a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Make shapes'**
+  String get menuMakeShapes;
+
+  /// Settings, Pen and touch: holding the pen still at the end of a stroke makes it a neat shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold still for a neat shape'**
+  String get settingsHoldForShape;
+
+  /// Under settingsHoldForShape: how to do it.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a line, box or circle and hold still at the end.'**
+  String get settingsHoldForShapeHint;
+
   /// A maths symbol’s name, shown on hover and searched. {id} is the symbol’s id. Empty means the English name is used (function abbreviations and Greek letters).
   ///
   /// In en, this message translates to:

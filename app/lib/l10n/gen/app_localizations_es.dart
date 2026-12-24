@@ -6514,6 +6514,23 @@ class LEs extends L {
   String get drawShapes => 'Formas';
 
   @override
+  String get drawAutoShapes => 'Autoformas';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Perfecciona las formas mientras las dibujas. Si está desactivado, mantente quieto al final de una.';
+
+  @override
+  String get menuMakeShapes => 'Convertir en formas';
+
+  @override
+  String get settingsHoldForShape => 'Mantener quieto para una forma perfecta';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Dibuja una línea, un rectángulo o un círculo y mantente quieto al final.';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,

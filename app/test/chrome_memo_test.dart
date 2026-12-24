@@ -51,7 +51,7 @@ const _actionsOnly = {
   'insertFlashcard',
   'recolorSelectedInk', 'redo', 'refresh', 'rememberCustomColor',
   'setPenButton', 'clearFormatting', 'insertLineBelow', 'setLineStyle',
-  'setInkShape',
+  'setInkShape', 'setAutoShapes',
   'setActiveBlockFont',
   'setActiveBlockFontSize', 'setAngleMode', 'setBackground', 'setEraserMode',
   'setInkColor', 'setPageLayout', 'setPickingInkColor', 'setTagDue', 'setTool',

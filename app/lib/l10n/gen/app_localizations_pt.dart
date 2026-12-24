@@ -6510,6 +6510,23 @@ class LPt extends L {
   String get drawShapes => 'Formas';
 
   @override
+  String get drawAutoShapes => 'Formas auto';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Ajusta as formas enquanto você desenha. Com isto desligado, fique parado no final de uma forma.';
+
+  @override
+  String get menuMakeShapes => 'Converter em formas';
+
+  @override
+  String get settingsHoldForShape => 'Ficar parado para uma forma perfeita';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Desenhe uma linha, um retângulo ou um círculo e fique parado no final.';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,

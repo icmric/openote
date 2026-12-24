@@ -6542,6 +6542,23 @@ class LFr extends L {
   String get drawShapes => 'Formes';
 
   @override
+  String get drawAutoShapes => 'Formes auto';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Rend les formes nettes pendant que vous dessinez. Si c’est désactivé, restez immobile à la fin d’une forme.';
+
+  @override
+  String get menuMakeShapes => 'Convertir en formes';
+
+  @override
+  String get settingsHoldForShape => 'Maintenir immobile pour une forme nette';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Dessinez une ligne, un rectangle ou un cercle et restez immobile à la fin.';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,

@@ -6540,6 +6540,23 @@ class LDe extends L {
   String get drawShapes => 'Formen';
 
   @override
+  String get drawAutoShapes => 'Auto-Formen';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Glättet Formen beim Zeichnen. Ist es aus, halte am Ende einer Form still.';
+
+  @override
+  String get menuMakeShapes => 'In Formen umwandeln';
+
+  @override
+  String get settingsHoldForShape => 'Für eine saubere Form stillhalten';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Zeichne eine Linie, ein Rechteck oder einen Kreis und halte am Ende still.';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,
