@@ -14801,6 +14801,120 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Something in this Mermaid text cannot be read.'**
   String get diagramNotRead;
+
+  /// A place the server can copy to.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive'**
+  String get serverOffsiteKindGoogle;
+
+  /// A place the server can copy to.
+  ///
+  /// In en, this message translates to:
+  /// **'OneDrive'**
+  String get serverOffsiteKindOneDrive;
+
+  /// Under Google Drive and OneDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'The server reaches only the copies it puts there'**
+  String get serverOffsiteDriveHint;
+
+  /// Button: starts signing in to Google Drive or OneDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get serverOffsiteSignIn;
+
+  /// Button: the server is no longer signed in to Google Drive or OneDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get serverOffsiteSignInAgain;
+
+  /// Above a code to type at a web page. {site} is the page's address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter this code at {site}, on any device.'**
+  String serverOffsiteCodeHow(String site);
+
+  /// Button: opens the web page where the code is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open page'**
+  String get serverOffsiteOpenPage;
+
+  /// While the person signs in at the web page.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the sign-in…'**
+  String get serverOffsiteWaiting;
+
+  /// The sign-in at the web page was refused or not finished.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in was not finished. Try again.'**
+  String get serverOffsiteErrDeclined;
+
+  /// The last copy did not fit in the Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'No room left there for a copy. Free some space, then copy again.'**
+  String get serverOffsiteErrFull;
+
+  /// The server's sign-in to the Drive has ended.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is no longer signed in there. Nothing is being copied.'**
+  String get serverOffsiteErrSignIn;
+
+  /// A copy is under way but the place did not answer just now.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy was interrupted. It carries on by itself.'**
+  String get serverOffsiteTrying;
+
+  /// The server is being put back to an earlier time.
+  ///
+  /// In en, this message translates to:
+  /// **'Going back now. This can take a few minutes.'**
+  String get serverRollbackRunning;
+
+  /// Part of the warning before going back to an earlier time.
+  ///
+  /// In en, this message translates to:
+  /// **'People and devices removed since then can get in again. Check them afterwards.'**
+  String get serverRollbackBack;
+
+  /// Activity log. {who} is an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} put the server back to an earlier time'**
+  String serverActRollback(String who);
+
+  /// Activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Going back to an earlier time did not work'**
+  String get serverActRollbackFailed;
+
+  /// Activity log. {who} is an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} changed where the server is copied to'**
+  String serverActOffsite(String who);
+
+  /// Activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'A copy to another place did not work'**
+  String get serverActOffsiteFailed;
+
+  /// A big action waiting for approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop copying to another place'**
+  String get serverApprovalOffsiteOff;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

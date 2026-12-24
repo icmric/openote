@@ -9577,4 +9577,77 @@ class LDe extends L {
   @override
   String get diagramNotRead =>
       'Etwas in diesem Mermaid-Text kann nicht gelesen werden.';
+
+  @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint =>
+      'Der Server erreicht nur die Kopien, die er dort ablegt';
+
+  @override
+  String get serverOffsiteSignIn => 'Anmelden';
+
+  @override
+  String get serverOffsiteSignInAgain => 'Erneut anmelden';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return 'Gib diesen Code auf $site ein, auf einem beliebigen Gerät.';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => 'Seite öffnen';
+
+  @override
+  String get serverOffsiteWaiting => 'Warten auf die Anmeldung …';
+
+  @override
+  String get serverOffsiteErrDeclined =>
+      'Die Anmeldung wurde nicht abgeschlossen. Versuche es erneut.';
+
+  @override
+  String get serverOffsiteErrFull =>
+      'Dort ist kein Platz mehr für eine Kopie. Schaffe Platz und kopiere dann erneut.';
+
+  @override
+  String get serverOffsiteErrSignIn =>
+      'Der Server ist dort nicht mehr angemeldet. Es wird nichts kopiert.';
+
+  @override
+  String get serverOffsiteTrying =>
+      'Die Kopie wurde unterbrochen. Sie wird von selbst fortgesetzt.';
+
+  @override
+  String get serverRollbackRunning =>
+      'Der Server wird gerade zurückgesetzt. Das kann einige Minuten dauern.';
+
+  @override
+  String get serverRollbackBack =>
+      'Seitdem entfernte Personen und Geräte haben wieder Zugriff. Prüfe sie danach.';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who hat den Server auf einen früheren Zeitpunkt zurückgesetzt';
+  }
+
+  @override
+  String get serverActRollbackFailed =>
+      'Das Zurücksetzen auf einen früheren Zeitpunkt hat nicht geklappt';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who hat geändert, wohin der Server kopiert wird';
+  }
+
+  @override
+  String get serverActOffsiteFailed =>
+      'Eine Kopie an einen anderen Ort hat nicht geklappt';
+
+  @override
+  String get serverApprovalOffsiteOff =>
+      'Kopieren an einen anderen Ort beenden';
 }

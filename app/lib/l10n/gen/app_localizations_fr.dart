@@ -9590,4 +9590,75 @@ class LFr extends L {
 
   @override
   String get diagramNotRead => 'Une partie de ce texte Mermaid est illisible.';
+
+  @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint =>
+      'Le serveur n’accède qu’aux copies qu’il y dépose';
+
+  @override
+  String get serverOffsiteSignIn => 'Se connecter';
+
+  @override
+  String get serverOffsiteSignInAgain => 'Se reconnecter';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return 'Saisis ce code sur $site, sur n’importe quel appareil.';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => 'Ouvrir la page';
+
+  @override
+  String get serverOffsiteWaiting => 'En attente de la connexion…';
+
+  @override
+  String get serverOffsiteErrDeclined =>
+      'La connexion n’a pas été terminée. Réessaie.';
+
+  @override
+  String get serverOffsiteErrFull =>
+      'Il n’y a plus de place là-bas pour une copie. Libère de l’espace, puis relance la copie.';
+
+  @override
+  String get serverOffsiteErrSignIn =>
+      'Le serveur n’y est plus connecté. Rien n’est copié.';
+
+  @override
+  String get serverOffsiteTrying =>
+      'La copie a été interrompue. Elle reprend d’elle-même.';
+
+  @override
+  String get serverRollbackRunning =>
+      'Retour en arrière en cours. Cela peut prendre quelques minutes.';
+
+  @override
+  String get serverRollbackBack =>
+      'Les personnes et appareils retirés depuis retrouvent leur accès. Vérifie-les ensuite.';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who a ramené le serveur à un moment antérieur';
+  }
+
+  @override
+  String get serverActRollbackFailed =>
+      'Le retour à un moment antérieur a échoué';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who a changé l’endroit où le serveur est copié';
+  }
+
+  @override
+  String get serverActOffsiteFailed => 'Une copie ailleurs a échoué';
+
+  @override
+  String get serverApprovalOffsiteOff => 'Arrêter de copier ailleurs';
 }

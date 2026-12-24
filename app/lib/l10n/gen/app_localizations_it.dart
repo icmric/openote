@@ -9557,4 +9557,76 @@ class LIt extends L {
   @override
   String get diagramNotRead =>
       'Qualcosa in questo testo Mermaid non si può leggere.';
+
+  @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint =>
+      'Il server raggiunge solo le copie che vi mette';
+
+  @override
+  String get serverOffsiteSignIn => 'Accedi';
+
+  @override
+  String get serverOffsiteSignInAgain => 'Accedi di nuovo';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return 'Inserisci questo codice su $site, da qualsiasi dispositivo.';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => 'Apri pagina';
+
+  @override
+  String get serverOffsiteWaiting => 'In attesa dell’accesso…';
+
+  @override
+  String get serverOffsiteErrDeclined =>
+      'L’accesso non è stato completato. Riprova.';
+
+  @override
+  String get serverOffsiteErrFull =>
+      'Lì non c’è più spazio per una copia. Libera spazio, poi copia di nuovo.';
+
+  @override
+  String get serverOffsiteErrSignIn =>
+      'Il server non è più connesso lì. Non viene copiato nulla.';
+
+  @override
+  String get serverOffsiteTrying =>
+      'La copia si è interrotta. Riprende da sola.';
+
+  @override
+  String get serverRollbackRunning =>
+      'Ritorno in corso. Può richiedere alcuni minuti.';
+
+  @override
+  String get serverRollbackBack =>
+      'Persone e dispositivi rimossi da allora tornano ad avere accesso. Controllali dopo.';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who ha riportato il server a un momento precedente';
+  }
+
+  @override
+  String get serverActRollbackFailed =>
+      'Il ritorno a un momento precedente non è riuscito';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who ha cambiato dove viene copiato il server';
+  }
+
+  @override
+  String get serverActOffsiteFailed =>
+      'Una copia in un altro posto non è riuscita';
+
+  @override
+  String get serverApprovalOffsiteOff => 'Smetti di copiare in un altro posto';
 }

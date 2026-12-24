@@ -9546,4 +9546,74 @@ class LEs extends L {
   @override
   String get diagramNotRead =>
       'Algo en este texto de Mermaid no se puede leer.';
+
+  @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint =>
+      'El servidor solo accede a las copias que guarda allí';
+
+  @override
+  String get serverOffsiteSignIn => 'Iniciar sesión';
+
+  @override
+  String get serverOffsiteSignInAgain => 'Iniciar sesión de nuevo';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return 'Introduce este código en $site, en cualquier dispositivo.';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => 'Abrir página';
+
+  @override
+  String get serverOffsiteWaiting => 'Esperando el inicio de sesión…';
+
+  @override
+  String get serverOffsiteErrDeclined =>
+      'El inicio de sesión no se completó. Inténtalo de nuevo.';
+
+  @override
+  String get serverOffsiteErrFull =>
+      'No queda espacio allí para una copia. Libera espacio y copia de nuevo.';
+
+  @override
+  String get serverOffsiteErrSignIn =>
+      'El servidor ya no tiene la sesión iniciada allí. No se está copiando nada.';
+
+  @override
+  String get serverOffsiteTrying => 'La copia se interrumpió. Continúa sola.';
+
+  @override
+  String get serverRollbackRunning =>
+      'Volviendo atrás. Puede tardar unos minutos.';
+
+  @override
+  String get serverRollbackBack =>
+      'Las personas y los dispositivos quitados desde entonces vuelven a tener acceso. Revísalos después.';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who devolvió el servidor a un momento anterior';
+  }
+
+  @override
+  String get serverActRollbackFailed =>
+      'No se pudo volver a un momento anterior';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who cambió adónde se copia el servidor';
+  }
+
+  @override
+  String get serverActOffsiteFailed => 'Una copia a otro lugar no funcionó';
+
+  @override
+  String get serverApprovalOffsiteOff => 'Dejar de copiar a otro lugar';
 }

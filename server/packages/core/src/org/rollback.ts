@@ -322,7 +322,7 @@ export async function rollbackStart(a: OrgActor, call: Call): Promise<Response> 
     a.env.log.event('rollback.no-bookmark', { error: String(e) });
     fail('bad_request', 'at', { field: 'at' });
   }
-  a.audit(null, w.device.id, 'server.rollback-asked', `org:${a.org().id}`, { to, by: w.person.name });
+  a.audit(w.person, w.device.id, 'server.rollback-asked', `org:${a.org().id}`, { to, by: w.person.name });
   const rec = await begin(a, { to, orgMark, marks: null, by: { id: w.person.id, name: w.person.name }, device: w.device.id });
   return json({ ok: true, to: rec.to, keptUntil: rec.until, notebooks: rec.notebooks }, 202);
 }
