@@ -582,8 +582,18 @@ Block _fitted(PlanShape s, Block b) {
     return b;
   }
   if (s.kind == FlowShape.words && s.extra?['turn'] == null) {
+    final most = math.max(box.width * 1.35, box.width + 16);
+    // There was only room for the lines they have, so none of them ran on
+    // there: one that would here is in a font a lot wider than the one we lack.
+    final lines = words.split('\n').length;
+    if (text.width > most && box.height < text.height * (lines + .6) / lines) {
+      font = math.max(6, (font * most / text.width * 10).floor() / 10);
+      b.content['fontSize'] = font;
+      text.dispose();
+      text = _written(words, font, high, mono)..layout();
+    }
     final w = text.width + 22 + kCentredInset.horizontal;
-    if (text.width <= math.max(box.width * 1.35, box.width + 16)) {
+    if (text.width <= most) {
       b
         ..x = switch (s.align) {
           -1 => box.left - 10,
