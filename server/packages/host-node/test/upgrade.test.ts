@@ -3,13 +3,13 @@
 // process on a temporary data folder; the new one is this source's bundle started on the same
 // folder, which is what an update does. Skipped unless OPENOTE_OLD_BUNDLE names the old bundle
 // (server/tools/upgrade-check.sh builds one from a git ref and sets it).
-import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SERVER_VERSION } from '@openote/core';
 import { TestDevice } from '../../testkit/src/client.js';
+import { startProgram, type Program } from './programs.js';
 import { fetcher, freePort, socketOf, tempData, TEST_ENV } from './support.js';
 
 const OLD = process.env.OPENOTE_OLD_BUNDLE;
@@ -17,57 +17,22 @@ const NEW = process.env.OPENOTE_NEW_BUNDLE ?? path.resolve(import.meta.dirname, 
 const j = async (r: Response) => ({ status: r.status, body: (await r.json()) as Record<string, any> });
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
-// OPENOTE_HOST=cloudflare runs the Cloudflare build in its own local runtime (wrangler dev, the same
-// Durable Object storage kept between the two runs) instead of the Node one.
+// OPENOTE_HOST=cloudflare runs the Cloudflare build instead of the Node one.
 const CLOUDFLARE = process.env.OPENOTE_HOST === 'cloudflare';
-const WRANGLER = path.resolve(import.meta.dirname, '../../../node_modules/.bin/wrangler');
+const HOST = CLOUDFLARE ? 'cloudflare' : 'node';
 
-const running: ChildProcess[] = [];
+const running: Program[] = [];
 const folders: string[] = [];
-afterEach(() => {
-  for (const p of running.splice(0)) kill(p);
+afterEach(async () => {
+  for (const p of running.splice(0)) await p.stop();
   for (const f of folders.splice(0)) fs.rmSync(f, { recursive: true, force: true });
 });
-
 async function run(bundle: string, data: string, port: number): Promise<string> {
-  const origin = `http://127.0.0.1:${port}`;
-  const p = CLOUDFLARE ? cloudflare(bundle, data, port) : spawn(process.execPath, [bundle], {
-    env: { ...process.env, ...TEST_ENV, OPENOTE_ADDRESS: origin, OPENOTE_PORT: String(port), OPENOTE_DATA: data, OPENOTE_PROCESSES: '1', OPENOTE_TRUST_PROXY: 'false' },
-    stdio: 'ignore',
-  });
+  const p = await startProgram(HOST, bundle, data, port);
   running.push(p);
-  for (let i = 0; i < 300; i++) {
-    try {
-      if ((await fetch(`${origin}/.well-known/openote`)).ok) return origin;
-    } catch {
-      /* not up yet */
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('server did not start');
+  return p.origin;
 }
-
-/** The Cloudflare build as a worker on this machine; `data` holds the config and the stored state. */
-function cloudflare(bundle: string, data: string, port: number): ChildProcess {
-  const cfg = path.join(data, 'wrangler.jsonc');
-  fs.copyFileSync(bundle, path.join(data, 'worker.js'));
-  fs.writeFileSync(cfg, JSON.stringify({
-    name: 'openote-server', main: 'worker.js', compatibility_date: '2026-11-15', workers_dev: true,
-    durable_objects: { bindings: [{ name: 'ORG', class_name: 'OrgObject' }, { name: 'NOTEBOOK', class_name: 'NotebookObject' }, { name: 'FILESTORE', class_name: 'FileObject' }] },
-    migrations: [{ tag: 'v1', new_sqlite_classes: ['OrgObject', 'NotebookObject'] }, { tag: 'v2', new_sqlite_classes: ['FileObject'] }],
-    vars: { FILE_STORE: 'objects' },
-  }));
-  return spawn(WRANGLER, ['dev', '--config', cfg, '--port', String(port), '--persist-to', path.join(data, 'state'), '--var', `SESSION_KEY:${TEST_ENV.OPENOTE_SESSION_KEY}`, '--var', `SETUP_TOKEN:${TEST_ENV.OPENOTE_SETUP_TOKEN}`], {
-    cwd: data, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore', detached: true,
-  });
-}
-const kill = (p: ChildProcess) => (CLOUDFLARE && p.pid ? process.kill(-p.pid, 'SIGTERM') : p.kill('SIGTERM'));
-const stop = async (_origin: string) => {
-  const p = running.pop()!;
-  const gone = new Promise((r) => p.once('exit', r));
-  kill(p);
-  await gone;
-};
+const stop = () => running.pop()!.stop();
 
 describe.skipIf(!OLD)('updating a server that already holds people, devices, notebooks and pictures', () => {
   it(`keeps all of it${CLOUDFLARE ? ' (Cloudflare)' : ''}, devices carry on without joining again, and what was unsent is taken`, async () => {
@@ -121,7 +86,7 @@ describe.skipIf(!OLD)('updating a server that already holds people, devices, not
     };
     expect(JSON.stringify(before.people)).toContain('Recipes');
     const oldWell = await j(await f('/.well-known/openote'));
-    await stop(origin);
+    await stop();
 
     // ── The update: this source on the same folder ─────────────────────────────
     origin = await run(NEW, data, port);

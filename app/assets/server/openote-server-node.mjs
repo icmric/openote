@@ -2368,7 +2368,7 @@ var require_websocket = __commonJS({
     var net4 = __require("net");
     var querystring = __require("querystring");
     var tls2 = __require("tls");
-    var { randomBytes: randomBytes2, createHash: createHash4 } = __require("crypto");
+    var { randomBytes: randomBytes2, createHash: createHash5 } = __require("crypto");
     var { Duplex, Readable: Readable4 } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -3075,7 +3075,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash4("sha1").update(key + GUID2).digest("base64");
+        const digest = createHash5("sha1").update(key + GUID2).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3460,7 +3460,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = __require("events");
     var http4 = __require("http");
     var { Duplex } = __require("stream");
-    var { createHash: createHash4 } = __require("crypto");
+    var { createHash: createHash5 } = __require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3774,7 +3774,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash4("sha1").update(key + GUID2).digest("base64");
+        const digest = createHash5("sha1").update(key + GUID2).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -4605,6 +4605,56 @@ CREATE TABLE mail_queue (
   detail TEXT NOT NULL,
   actor TEXT
 );
+`,
+  /* 14: the copy kept somewhere else, again: Google Drive and OneDrive too, and it picks up where it left
+        off. Takes over from `offsite`, which an older build still finds, empty. Neither table is in an archive. */
+  `-- additive
+CREATE TABLE copy_place (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  kind TEXT NOT NULL,
+  tag TEXT NOT NULL,
+  url TEXT NOT NULL DEFAULT '',
+  bucket TEXT NOT NULL DEFAULT '',
+  region TEXT NOT NULL DEFAULT '',
+  path TEXT NOT NULL DEFAULT '',
+  user TEXT NOT NULL DEFAULT '',
+  secret TEXT NOT NULL,
+  account TEXT NOT NULL DEFAULT '',
+  archive_key TEXT NOT NULL,
+  keep INTEGER NOT NULL DEFAULT 7,
+  last_at INTEGER,
+  last_ok INTEGER,
+  last_error TEXT,
+  last_pages INTEGER,
+  run_set TEXT,
+  run_cursor TEXT,
+  run_pages INTEGER NOT NULL DEFAULT 0,
+  run_started INTEGER,
+  fails INTEGER NOT NULL DEFAULT 0,
+  tries INTEGER NOT NULL DEFAULT 0,
+  next_at INTEGER NOT NULL DEFAULT 0,
+  tidy INTEGER NOT NULL DEFAULT 0,
+  known TEXT NOT NULL DEFAULT '[]',
+  memory TEXT NOT NULL DEFAULT '{}',
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO copy_place (id, kind, tag, url, bucket, region, path, user, secret, archive_key, keep, updated_by, updated_at)
+  SELECT 1, kind, lower(hex(randomblob(3))), url, bucket, region, path, user, secret, archive_key, keep, updated_by, updated_at FROM offsite;
+DELETE FROM offsite;
+CREATE TABLE copy_signin (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  kind TEXT NOT NULL,
+  device_code TEXT NOT NULL,
+  user_code TEXT NOT NULL,
+  url TEXT NOT NULL,
+  interval_ms INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  next_at INTEGER NOT NULL,
+  archive_key TEXT NOT NULL,
+  keep INTEGER NOT NULL,
+  person_id TEXT NOT NULL
+);
 `
 ];
 
@@ -4635,7 +4685,8 @@ var Q = {
   requestInsert: "INSERT INTO admin_request (id, by_person, by_device, route, method, path, query, body, label, target, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   requestGet: "SELECT * FROM admin_request WHERE id = ?",
   requestOpen: "SELECT * FROM admin_request WHERE state = 'open' AND created_at > ? ORDER BY created_at",
-  requestSet: "UPDATE admin_request SET state = ?, decided_by = ?, decided_at = ?, result = ? WHERE id = ?",
+  requestSet: "UPDATE admin_request SET state = ?, decided_by = ?, decided_at = ?, result = ?, body = NULL WHERE id = ?",
+  requestApproved: "SELECT 1 AS n FROM admin_request WHERE by_person = ? AND route = ? AND state = 'done' AND decided_at > ? LIMIT 1",
   adminsActive: "SELECT * FROM person WHERE role = 'admin' AND status = 'active'",
   personSetStatus: "UPDATE person SET status = ?, updated_at = ? WHERE id = ?",
   personSeen: "UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
@@ -4872,8 +4923,8 @@ async function checkSignedRequest(args) {
   if (Math.abs(args.now - args.header.time) > SIGNATURE_WINDOW_MS) return "clock";
   const sig = fromB64url(args.header.signature);
   if (!sig) return "bad_signature";
-  const text = requestText(args.origin, args.method, args.pathAndQuery, args.header.time, hex(await sha256(args.body)));
-  return await verifyEd25519(args.publicKey, utf8(text), sig) ? null : "bad_signature";
+  const text2 = requestText(args.origin, args.method, args.pathAndQuery, args.header.time, hex(await sha256(args.body)));
+  return await verifyEd25519(args.publicKey, utf8(text2), sig) ? null : "bad_signature";
 }
 
 // packages/core/src/auth/token.ts
@@ -21495,10 +21546,10 @@ async function getJson(f, url, init) {
     throw new OidcError("provider", "could not reach the provider");
   }
   if (!res.ok) throw new OidcError("provider", `the provider answered ${res.status}`);
-  const text = await res.text();
-  if (text.length > MAX_BODY) throw new OidcError("provider", "the provider answered too much");
+  const text2 = await res.text();
+  if (text2.length > MAX_BODY) throw new OidcError("provider", "the provider answered too much");
   try {
-    const v = JSON.parse(text);
+    const v = JSON.parse(text2);
     if (typeof v === "object" && v !== null && !Array.isArray(v)) return v;
   } catch {
   }
@@ -21626,9 +21677,9 @@ async function prove(a, call) {
   const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(proofText(call.origin, nonce))));
   return json({ signature: b64url(sig) });
 }
-async function signText(a, text) {
+async function signText(a, text2) {
   const k = await load(a);
-  return b64url(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(text))));
+  return b64url(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(text2))));
 }
 
 // packages/core/src/auth/codes.ts
@@ -21809,9 +21860,9 @@ async function flush(a, ids = a.dirty) {
     })
   );
   if (!ok) {
-    const soon = a.env.clock.now() + 1e4;
+    const soon2 = a.env.clock.now() + 1e4;
     const at = await a.env.scheduler.getAlarm();
-    if (at === null || at > soon) await a.env.scheduler.setAlarm(soon);
+    if (at === null || at > soon2) await a.env.scheduler.setAlarm(soon2);
   }
   return ok;
 }
@@ -22544,6 +22595,7 @@ function established(a) {
   const oldest = [...all].sort((x, y) => (x.admin_since ?? 0) - (y.admin_since ?? 0) || x.created_at - y.created_at)[0];
   return oldest ? [oldest] : [];
 }
+var wasApproved = (a, w, route) => !!a.env.sql.one(Q.requestApproved, w.person.id, route, a.env.clock.now() - 864e5);
 var mustAsk = (a, w) => isNew(a, w.person) && established(a).some((p) => p.id !== w.person.id);
 var registry = /* @__PURE__ */ new Map();
 var keyOf = (r) => `${r.method} ${r.path}`;
@@ -23577,6 +23629,522 @@ function pickLang(orgLocale, acceptLanguage) {
   return "en";
 }
 
+// packages/core/src/archive/lock.ts
+var ARCHIVE_FORMAT = 1;
+async function keyFor(code, id) {
+  const c = normaliseRecoveryCode(code);
+  if (!c) fail("bad_request", "That is not an archive key. It has 24 letters and numbers, in groups of four.", { field: "key" });
+  const base = await crypto.subtle.importKey("raw", utf8(c), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: utf8(id), info: utf8("openote-archive-v1") },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+var aad = (id, n, last) => utf8(`${id}:${n}:${last ? 1 : 0}`);
+async function lockPage(code, id, n, last, plain3) {
+  const key = await keyFor(code, id);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad(id, n, last) }, key, utf8(JSON.stringify(plain3))));
+  return { openote_archive: ARCHIVE_FORMAT, id, n, last, iv: b64url(iv), ct: b64url(ct) };
+}
+async function openPage(code, line) {
+  const l = line;
+  if (!l || typeof l !== "object" || typeof l.openote_archive !== "number") fail("bad_request", "This is not an Openote archive.");
+  if (l.openote_archive > ARCHIVE_FORMAT) fail("bad_request", "This archive is from a newer Openote. Update this server first.");
+  if (typeof l.id !== "string" || l.id.length > 64 || !Number.isInteger(l.n) || l.n < 0 || typeof l.last !== "boolean" || typeof l.iv !== "string" || typeof l.ct !== "string") fail("bad_request", "This archive is damaged.");
+  const iv = fromB64url(l.iv);
+  const ct = fromB64url(l.ct);
+  if (!iv || iv.length !== 12 || !ct || ct.length < 16) fail("bad_request", "This archive is damaged.");
+  const key = await keyFor(code, l.id);
+  try {
+    const plain3 = await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad(l.id, l.n, l.last) }, key, ct);
+    const obj = JSON.parse(fromUtf8(new Uint8Array(plain3)));
+    return { id: l.id, n: l.n, last: l.last, plain: obj };
+  } catch {
+    fail("bad_request", "That archive key does not open this archive, or the archive was changed.", { field: "key" });
+    throw new Error("unreachable");
+  }
+}
+
+// packages/core/src/notebook/schema.ts
+var NOTEBOOK_MIGRATIONS = [
+  /* 1 */
+  `
+CREATE TABLE meta (
+  notebook_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  last_pos INTEGER NOT NULL DEFAULT 0,
+  epoch TEXT NOT NULL,
+  acl_version INTEGER NOT NULL DEFAULT 0,
+  state TEXT NOT NULL,
+  importing INTEGER NOT NULL DEFAULT 0,
+  generation INTEGER NOT NULL DEFAULT 0,
+  see_each_other INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE log (
+  log_id TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  origin TEXT NOT NULL CHECK (origin IN ('live','import','import-copy')),
+  last_seq INTEGER NOT NULL DEFAULT 0,
+  bytes INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  withdrawn_at INTEGER
+);
+CREATE TABLE access (
+  person_id TEXT PRIMARY KEY,
+  level TEXT NOT NULL CHECK (level IN ('read','write','manage')),
+  name TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT 'member'
+);
+CREATE TABLE access_device (
+  device_id TEXT PRIMARY KEY,
+  person_id TEXT NOT NULL
+);
+CREATE TABLE batch (
+  pos INTEGER PRIMARY KEY,
+  log_id TEXT NOT NULL REFERENCES log(log_id),
+  first_seq INTEGER NOT NULL,
+  last_seq INTEGER NOT NULL,
+  codec TEXT NOT NULL,
+  key_id TEXT,
+  nonce BLOB,
+  size INTEGER NOT NULL,
+  digest BLOB NOT NULL,
+  refs TEXT NOT NULL DEFAULT '[]',
+  received_at INTEGER NOT NULL,
+  bytes BLOB,
+  segment_id TEXT
+);
+CREATE INDEX batch_log ON batch(log_id, first_seq);
+CREATE TABLE segment (
+  id TEXT PRIMARY KEY,
+  first_pos INTEGER NOT NULL,
+  last_pos INTEGER NOT NULL,
+  size INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE device_doc (
+  device_id TEXT PRIMARY KEY,
+  doc TEXT NOT NULL,
+  pos INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE file (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('blob','media')),
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('uploading','ready')),
+  uploaded_by TEXT NOT NULL,
+  upload_id TEXT,
+  parts INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE file_ref (
+  file_id TEXT NOT NULL,
+  log_id TEXT NOT NULL,
+  PRIMARY KEY (file_id, log_id)
+);
+`,
+  /* 2: resumable uploads (build plan 12 §13, 4c) */
+  `
+CREATE TABLE upload (
+  id TEXT PRIMARY KEY,
+  file_id TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  mime TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE upload_part (
+  upload_id TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  size INTEGER NOT NULL,
+  PRIMARY KEY (upload_id, n)
+);
+`,
+  /* 3: import and signed requests (build plan 12 §13, 4e) */
+  `
+ALTER TABLE access_device ADD COLUMN public_key TEXT;
+ALTER TABLE meta ADD COLUMN import_device TEXT;
+CREATE TABLE seen_signature (
+  signature TEXT PRIMARY KEY,
+  at INTEGER NOT NULL
+);
+CREATE INDEX seen_signature_at ON seen_signature(at);
+`,
+  /* 4: files let go (spec 15 §9.4). A row moves here from `file`, and goes when its bytes do. */
+  `
+CREATE TABLE file_let_go (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  uploaded_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  let_go_at INTEGER NOT NULL
+);
+CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
+`
+];
+
+// packages/core/src/archive/pages.ts
+var PAGE_BYTES = 512 * 1024;
+var CHUNK = 256 * 1024;
+var MAX_BLOB = 64 * 1024 ** 3;
+var ORG_SKIP = /* @__PURE__ */ new Set(["schema_version", "schema_step", "challenge", "seen_signature", "rate_limit", "server_update", "release_event", "backup_event", "offsite", "copy_place", "copy_signin", "mail", "mail_queue"]);
+var NB_SKIP = /* @__PURE__ */ new Set(["schema_version", "schema_step", "seen_signature", "upload", "upload_part"]);
+var WHERE = { file: "state = 'ready'", secret_hash: "name IN ('recovery', 'org-key')" };
+function tablesOf(sql, who) {
+  const skip = who === "org" ? ORG_SKIP : NB_SKIP;
+  return sql.all("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY rowid").map((r) => r.name).filter((n) => !n.startsWith("sqlite_") && !n.startsWith("_") && !skip.has(n) && !n.endsWith("_aside"));
+}
+var q = (name) => `"${name.replace(/"/g, '""')}"`;
+var IDENT = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+var encodeValue = (v) => v instanceof Uint8Array ? { $b: b64url(v) } : v;
+function decodeValue(v) {
+  if (v === null || typeof v === "string" || typeof v === "number") return v;
+  if (typeof v === "object" && v !== null && typeof v.$b === "string") {
+    const b = fromB64url(v.$b);
+    if (b) return b;
+  }
+  return fail("bad_request", "This archive is damaged.");
+}
+function dumpRows(sql, tables, cur, budget, only2 = {}) {
+  const records = [];
+  let used = 0;
+  let { t, r } = cur;
+  while (t < tables.length) {
+    const table2 = tables[t];
+    const where2 = [WHERE[table2], only2[table2]].map((w) => w ? ` AND ${w}` : "").join("");
+    const rows = sql.all(`SELECT rowid AS "_r", * FROM ${q(table2)} WHERE rowid > ?${where2} ORDER BY rowid LIMIT ${table2 === "batch" ? 8 : 200}`, r);
+    if (rows.length === 0) {
+      t++;
+      r = 0;
+      continue;
+    }
+    const out5 = [];
+    for (const row3 of rows) {
+      const { _r, ...rest } = row3;
+      const enc4 = {};
+      for (const [k, v] of Object.entries(rest)) enc4[k] = encodeValue(v);
+      out5.push(enc4);
+      r = Number(_r);
+      used += JSON.stringify(enc4).length;
+      if (used >= budget) break;
+    }
+    records.push({ t: "rows", table: table2, rows: out5 });
+    if (used >= budget) return { records, next: { t, r } };
+  }
+  return { records, next: null };
+}
+function loadRows(sql, who, table2, rows) {
+  if (typeof table2 !== "string" || !IDENT.test(table2) || !tablesOf(sql, who).includes(table2) || !Array.isArray(rows)) fail("bad_request", "This archive is damaged.");
+  const cols = new Set(sql.all(`PRAGMA table_info(${q(table2)})`).map((c) => c.name));
+  for (const row3 of rows) {
+    if (typeof row3 !== "object" || row3 === null) fail("bad_request", "This archive is damaged.");
+    const keys = Object.keys(row3).filter((k) => cols.has(k));
+    if (keys.length === 0) continue;
+    const values = keys.map((k) => decodeValue(row3[k]));
+    try {
+      sql.run(`INSERT OR REPLACE INTO ${q(table2)} (${keys.map(q).join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`, ...values);
+    } catch (e) {
+      if (!/FOREIGN KEY constraint failed/i.test(String(e))) throw e;
+    }
+  }
+}
+function wipe(sql, who, except = []) {
+  for (const t of tablesOf(sql, who).reverse()) if (!except.includes(t)) sql.run(`DELETE FROM ${q(t)}`);
+}
+var STORED = [
+  { prefix: "seg", sql: "SELECT id FROM segment WHERE id > ? ORDER BY id LIMIT 1" },
+  { prefix: "file", sql: "SELECT id FROM file WHERE state = 'ready' AND id > ? ORDER BY id LIMIT 1" },
+  { prefix: "file", sql: "SELECT id FROM file_let_go WHERE id > ? ORDER BY id LIMIT 1" }
+];
+async function readAll(body3) {
+  const parts2 = [];
+  let n = 0;
+  const reader = body3.getReader();
+  for (; ; ) {
+    const { done: done2, value } = await reader.read();
+    if (done2) break;
+    parts2.push(value);
+    n += value.length;
+  }
+  const out5 = new Uint8Array(new ArrayBuffer(n));
+  let at = 0;
+  for (const p of parts2) {
+    out5.set(p, at);
+    at += p.length;
+  }
+  return out5;
+}
+async function exportNotebook(env, cursor) {
+  if (cursor !== null) checkNbCursor(env.id, cursor);
+  const tables = tablesOf(env.sql, "notebook");
+  const records = [];
+  if (cursor === null) records.push({ t: "nb", nb: env.id, schema: env.sql.one("SELECT version FROM schema_version")?.version ?? 0 });
+  if (cursor === null || cursor.s === "t") {
+    const c2 = cursor ?? { s: "t", t: 0, r: 0, top: env.sql.one("SELECT last_pos AS top FROM meta")?.top ?? 0 };
+    const d = dumpRows(env.sql, tables, c2, PAGE_BYTES, c2.top === void 0 ? {} : { batch: `pos <= ${Math.trunc(c2.top)}` });
+    for (const r of d.records) records.push({ ...r, nb: env.id });
+    if (d.next) return { records, next: { s: "t", ...d.next, ...c2.top === void 0 ? {} : { top: c2.top } } };
+    cursor = { s: "b", p: 0, after: "", key: null, off: 0, total: 0 };
+    if (records.length > 1) return { records, next: cursor };
+  }
+  const c = { ...cursor };
+  let used = 0;
+  while (used < PAGE_BYTES) {
+    if (c.key !== null) {
+      const length = Math.min(CHUNK, c.total - c.off);
+      let bytes = new Uint8Array(0);
+      if (length > 0) {
+        const got = await env.blobs.get(c.key, { offset: c.off, length });
+        if (!got) fail("busy", "A file went missing while the archive was being made.");
+        bytes = await readAll(got.body);
+        if (bytes.length !== length) fail("busy", "A file changed while the archive was being made.");
+      }
+      records.push({ t: "blob", nb: env.id, key: c.key, off: c.off, total: c.total, b: b64url(bytes) });
+      used += length;
+      c.off += length;
+      if (c.off >= c.total) c.key = null;
+      continue;
+    }
+    if (c.p >= STORED.length) return { records, next: null };
+    const from = STORED[c.p];
+    const id = env.sql.one(from.sql, c.after)?.id;
+    if (id === void 0) {
+      c.p++;
+      c.after = "";
+      continue;
+    }
+    c.after = id;
+    const key = `${from.prefix}/${env.id}/${id}`;
+    const head = await env.blobs.head(key);
+    if (!head) {
+      env.log.event("archive.file-missing", { notebook: env.id, key });
+      used += 1024;
+      continue;
+    }
+    c.key = key;
+    c.off = 0;
+    c.total = head.size;
+  }
+  return { records, next: c };
+}
+var nat = (v, max2 = Number.MAX_SAFE_INTEGER) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= max2;
+function checkNbCursor(id, c) {
+  const x = c;
+  const bad = () => fail("bad_request", "cursor", { field: "cursor" });
+  if (typeof x !== "object" || x === null) return bad();
+  if (x.s === "t") {
+    if (!nat(x.t) || !nat(x.r) || !(x.top === void 0 || nat(x.top))) bad();
+    return;
+  }
+  const own = BLOB_KEY(id);
+  const key = (k) => typeof k === "string" && own.test(k);
+  if (x.s !== "b" || !nat(x.p, STORED.length) || typeof x.after !== "string" || x.after.length > 200) return bad();
+  if (!(x.key === null || key(x.key)) || !nat(x.off) || !nat(x.total) || x.off > x.total) return bad();
+}
+var BLOB_KEY = (id) => new RegExp(`^(file|seg)/${id}/[A-Za-z0-9._-]{1,200}$`);
+var tmpKey = (key, off) => `import-tmp/${key}/${off}`;
+async function importNotebook(env, records) {
+  if (!Array.isArray(records)) fail("bad_request", "This archive is damaged.");
+  for (const rec of records) {
+    if (typeof rec !== "object" || rec === null) fail("bad_request", "This archive is damaged.");
+    if (rec.t === "nb") {
+      if (rec.nb !== env.id) fail("bad_request", "This archive is damaged.");
+      if (Number(rec.schema) > NOTEBOOK_MIGRATIONS.length) fail("bad_request", "This archive is from a newer Openote. Update this server first.");
+      env.sql.tx(() => wipe(env.sql, "notebook"));
+    } else if (rec.t === "rows") {
+      if (rec.nb !== env.id) fail("bad_request", "This archive is damaged.");
+      env.sql.tx(() => loadRows(env.sql, "notebook", rec.table, rec.rows));
+    } else if (rec.t === "blob") {
+      if (rec.nb !== env.id || typeof rec.key !== "string" || !BLOB_KEY(env.id).test(rec.key) || typeof rec.b !== "string") fail("bad_request", "This archive is damaged.");
+      const key = rec.key;
+      const off = Number(rec.off);
+      const total = Number(rec.total);
+      const bytes = fromB64url(rec.b);
+      if (!bytes || !Number.isSafeInteger(off) || !Number.isSafeInteger(total) || off < 0 || total > MAX_BLOB || off + bytes.length > total) fail("bad_request", "This archive is damaged.");
+      if (off === 0 && bytes.length === total) {
+        await env.blobs.put(key, bytes, total);
+      } else if (off + bytes.length < total) {
+        await env.blobs.put(tmpKey(key, off), bytes, bytes.length);
+      } else {
+        if (!await env.blobs.head(tmpKey(key, 0)) && (await env.blobs.head(key))?.size === total) continue;
+        const pieces = [];
+        for (let o = 0; o < off; o += CHUNK) pieces.push(tmpKey(key, o));
+        let at = 0;
+        const stream = new ReadableStream({
+          async pull(ctl) {
+            if (at < pieces.length) {
+              const got = await env.blobs.get(pieces[at++]);
+              if (!got) return ctl.error(new Error("a piece of a file is missing"));
+              ctl.enqueue(await readAll(got.body));
+            } else {
+              if (bytes.length) ctl.enqueue(bytes);
+              ctl.close();
+            }
+          }
+        });
+        await env.blobs.put(key, stream, total);
+        await env.blobs.delete(pieces);
+      }
+    } else {
+      fail("bad_request", "This archive is damaged.");
+    }
+  }
+}
+function finishNotebook(env) {
+  env.sql.run("UPDATE meta SET last_pos = MAX(last_pos, COALESCE((SELECT MAX(pos) FROM batch), 0))");
+  env.sql.run("UPDATE log SET last_seq = COALESCE((SELECT MAX(last_seq) FROM batch WHERE batch.log_id = log.log_id), 0)");
+  env.sql.run("UPDATE meta SET epoch = ?, importing = 0", crypto.randomUUID());
+}
+
+// packages/core/src/archive/org.ts
+var UUID = /^[0-9a-f-]{36}$/;
+var IMPORT = "import";
+var nextNotebook = (a, after) => a.env.sql.one("SELECT id FROM notebook WHERE state != 'deleted' AND id > ? ORDER BY id LIMIT 1", after ?? "")?.id ?? null;
+async function askNotebook(a, id, route, body3) {
+  const res = await a.env.actors.call(
+    "notebook",
+    id,
+    new Request(`https://internal/api/v1/n/${id}/${route}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", [`${INTERNAL_PREFIX}caller`]: "org" },
+      body: JSON.stringify(body3)
+    })
+  );
+  if (res.status === 400 && route === "_export") fail("bad_request", "cursor", { field: "cursor" });
+  if (!res.ok) fail("busy", `a notebook did not answer (${res.status})`);
+  return await res.json();
+}
+async function archiveExport(a, call) {
+  requireAdmin(call.who);
+  const body3 = call.json();
+  if (typeof body3.key !== "string") fail("bad_request", "key", { field: "key" });
+  const page2 = await exportPage(a, body3.key, body3.cursor ?? null, () => a.audit(call.who.person, call.who.device.id, "org.archive", `org:${a.org().id}`));
+  return json(page2);
+}
+async function exportPage(a, key, from, onLast) {
+  const cur = from ?? { id: crypto.randomUUID(), n: 0, stage: "o", o: { t: 0, r: 0 } };
+  const place = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+  if (typeof cur !== "object" || cur === null || typeof cur.id !== "string" || cur.id.length > 64 || !place(cur.n)) fail("bad_request", "cursor", { field: "cursor" });
+  const sql = a.env.sql;
+  const records = [];
+  let next;
+  if (cur.stage === "o") {
+    if (cur.n === 0) {
+      const o = a.org();
+      records.push({ t: "head", format: ARCHIVE_FORMAT, name: o.name, kind: o.kind, at: a.env.clock.now(), server: SERVER_VERSION, orgSchema: ORG_MIGRATIONS.length });
+    }
+    if (cur.o != null && !(typeof cur.o === "object" && place(cur.o.t) && place(cur.o.r))) fail("bad_request", "cursor", { field: "cursor" });
+    const d = dumpRows(sql, tablesOf(sql, "org"), cur.o ?? { t: 0, r: 0 }, PAGE_BYTES);
+    records.push(...d.records);
+    if (d.next) next = { id: cur.id, n: cur.n + 1, stage: "o", o: d.next };
+    else {
+      const first = nextNotebook(a, null);
+      next = first ? { id: cur.id, n: cur.n + 1, stage: "n", nb: first, c: null } : null;
+    }
+  } else {
+    const nb = cur.nb;
+    const row3 = typeof nb === "string" && UUID.test(nb) ? sql.one("SELECT state FROM notebook WHERE id = ?", nb) : void 0;
+    if (!row3) fail("bad_request", "cursor", { field: "cursor" });
+    const got = row3.state === "deleted" ? { records: [], next: null } : await askNotebook(a, nb, "_export", { cursor: cur.c ?? null });
+    records.push(...got.records);
+    if (got.next) next = { id: cur.id, n: cur.n + 1, stage: "n", nb, c: got.next };
+    else {
+      const following = nextNotebook(a, nb);
+      next = following ? { id: cur.id, n: cur.n + 1, stage: "n", nb: following, c: null } : null;
+    }
+  }
+  if (next === null) {
+    const deleted = dumpRows(sql, ["notebook"], { t: 0, r: 0 }, Number.MAX_SAFE_INTEGER, { notebook: "state = 'deleted'" });
+    records.push(...deleted.records);
+    onLast();
+  }
+  const line = await lockPage(key, cur.id, cur.n, next === null, { records });
+  return { line, next };
+}
+function dropHalfImport(a) {
+  const sql = a.env.sql;
+  if (!sql.one(Q.secretHashGet, IMPORT)) return;
+  sql.tx(() => {
+    wipe(sql, "org");
+    a.ensureOrg();
+  });
+}
+async function archiveImport(a, call) {
+  const body3 = call.json();
+  await setupAllowed(a, typeof body3.code === "string" ? body3.code : null);
+  if (typeof body3.key !== "string") fail("bad_request", "key", { field: "key" });
+  const page2 = await openPage(body3.key, body3.line);
+  const sql = a.env.sql;
+  const now3 = a.env.clock.now();
+  const seen = sql.one(Q.secretHashGet, IMPORT)?.hash;
+  const [seenId, seenN] = seen ? seen.split(":") : ["", ""];
+  if (page2.n === 0) {
+    const head = page2.plain.records?.[0];
+    if (!head || head.t !== "head") fail("bad_request", "This archive is damaged.");
+    if (Number(head.format) > ARCHIVE_FORMAT || Number(head.orgSchema) > ORG_MIGRATIONS.length) fail("bad_request", "This archive is from a newer Openote. Update this server first.");
+    sql.tx(() => wipe(sql, "org", ["org", "secret_hash"]));
+    sql.run("DELETE FROM secret_hash WHERE name != ?", IMPORT);
+  } else if (!(seenId === page2.id && (Number(seenN) === page2.n - 1 || Number(seenN) === page2.n))) {
+    fail("bad_request", "The pages of this archive came in the wrong order. Start again from the first page.");
+  }
+  const finish4 = async (id) => {
+    const got = await askNotebook(a, id, "_import", { finish: true });
+    sql.run("UPDATE notebook SET access_version = MAX(access_version, ?) + 1, access_pushed = -1 WHERE id = ?", Number(got.aclVersion) || 0, id);
+  };
+  const forNotebooks = /* @__PURE__ */ new Map();
+  for (const rec of page2.plain.records ?? []) {
+    if (typeof rec !== "object" || rec === null) fail("bad_request", "This archive is damaged.");
+    if (rec.t === "head") continue;
+    if (typeof rec.nb === "string") {
+      if (!UUID.test(rec.nb)) fail("bad_request", "This archive is damaged.");
+      const list2 = forNotebooks.get(rec.nb) ?? [];
+      list2.push(rec);
+      forNotebooks.set(rec.nb, list2);
+    } else if (rec.t === "rows") {
+      sql.tx(() => {
+        if (rec.table === "org") {
+          sql.run("DELETE FROM org");
+          loadRows(sql, "org", "org", rec.rows);
+          sql.run("UPDATE org SET state = 'setup', moved_to = NULL");
+        } else {
+          loadRows(sql, "org", rec.table, rec.rows);
+        }
+      });
+    } else {
+      fail("bad_request", "This archive is damaged.");
+    }
+  }
+  for (const id of [...forNotebooks.keys()]) if (!sql.one("SELECT 1 AS x FROM notebook WHERE id = ?", id)) forNotebooks.delete(id);
+  for (const [id, records] of forNotebooks) {
+    if (records[0]?.t === "nb") {
+      const before = sql.one("SELECT id FROM notebook WHERE state != 'deleted' AND id < ? AND access_pushed != -1 ORDER BY id DESC LIMIT 1", id)?.id;
+      if (before) await finish4(before);
+    }
+    await askNotebook(a, id, "_import", { records });
+  }
+  if (page2.last) {
+    if (sql.one(Q.countActiveAdmins).n < 1) fail("bad_request", "This archive has no admin who can sign in.");
+    for (const r of sql.all("SELECT id FROM notebook WHERE state != 'deleted' AND access_pushed != -1")) await finish4(r.id);
+    sql.run("UPDATE org SET state = 'active', updated_at = ?", now3);
+    sql.run("DELETE FROM secret_hash WHERE name = ?", IMPORT);
+    a.audit(null, null, "org.restored", `org:${a.org().id}`);
+    await a.env.scheduler.setAlarm(now3);
+  } else {
+    sql.run(Q.secretHashPut, IMPORT, `${page2.id}:${page2.n}`, now3);
+  }
+  return json({ ok: true, last: page2.last, ...page2.last ? { name: a.org().name } : {} });
+}
+
 // packages/core/src/org/pages.ts
 var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function wordsOf(a, req) {
@@ -23613,10 +24181,10 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .actions{display:flex;gap:8px;justify-content:center;margin-top:10px}.small{padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.small svg{flex:none}`;
 var DOWNLOAD = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.5 6.8 8 10.2l3.5-3.4M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function recoveryPanel(w, origin, code) {
-  const text = `${w.recovery}: ${code}\r
+  const text2 = `${w.recovery}: ${code}\r
 ${w.address}: ${origin}\r
 `;
-  const href = `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`;
+  const href = `data:text/plain;charset=utf-8,${encodeURIComponent(text2)}`;
   return `<p class="code">${esc(code)}</p><div class="actions"><a class="button outlined small" download="${esc(w.fileName)}.txt" href="${esc(href)}">${DOWNLOAD}${esc(w.download)}</a></div>`;
 }
 function codePanel(steps, w, origin, code) {
@@ -23721,6 +24289,7 @@ async function setupFinish(a, req, call) {
   const sql = a.env.sql;
   const now3 = a.env.clock.now();
   const recoveryHash = await sha256(recovery);
+  dropHalfImport(a);
   const adminId = crypto.randomUUID();
   sql.tx(() => {
     if (sql.run(Q.orgFinishSetup, name, kind, timeZone, locale, now3).changes !== 1) fail("not_found");
@@ -24445,8 +25014,8 @@ function passThrough(body3, hash) {
 // packages/core/src/org/audit.ts
 var GENESIS = "0".repeat(64);
 function entryHash(prev, r) {
-  const text = [prev, r.id, r.at, r.actor ?? "", r.device ?? "", r.action, r.target, r.detail].join("\n");
-  return hex(new Sha256().update(utf8(text)).digest());
+  const text2 = [prev, r.id, r.at, r.actor ?? "", r.device ?? "", r.action, r.target, r.detail].join("\n");
+  return hex(new Sha256().update(utf8(text2)).digest());
 }
 function append(a, actor, device, action, target, detail) {
   const sql = a.env.sql;
@@ -24507,6 +25076,12 @@ var DAY2 = 864e5;
 var KEEP_MS = 29 * DAY2;
 var PENDING = "org/rollback/pending";
 var DONE = "org/rollback/done/";
+var CALLS = 300;
+var TOGETHER = 6;
+var STEP = 24;
+var NEXT_MS = 1e3;
+var TRIES = 60;
+var running = /* @__PURE__ */ new WeakMap();
 var enc2 = (v) => new TextEncoder().encode(JSON.stringify(v));
 async function readRecord(a, key) {
   const got = await a.env.blobs.get(key);
@@ -24535,14 +25110,16 @@ async function rollbackGet(a, call) {
   const h = a.env.history;
   const now3 = a.env.clock.now();
   const last = h ? await lastDone(a) : null;
+  const going = running.get(a);
   const created = Number(a.org().created_at);
   return json({
     available: !!h,
+    running: !!going && going.phase !== "renew",
     ...h ? { earliest: Math.max(h.earliest(now3), created), latest: now3 } : {},
     last: last ? { to: last.r.to, at: last.r.at, by: last.r.by.name, kept: last.r.until > now3, keptUntil: last.r.until } : null
   });
 }
-async function askNotebook(a, id, body3) {
+async function askNotebook2(a, id, body3) {
   const res = await a.env.actors.call(
     "notebook",
     id,
@@ -24553,29 +25130,136 @@ async function askNotebook(a, id, body3) {
     })
   );
   if (!res.ok) fail("busy", `a notebook did not answer (${res.status})`);
-  return (await res.json()).undo ?? null;
+  return await res.json();
 }
-async function goBack(a, to, by, device) {
+async function askFirmly(a, id, body3) {
+  for (let i = 0; ; i++) {
+    try {
+      return await askNotebook2(a, id, body3);
+    } catch (e) {
+      if (i >= 2) throw e;
+    }
+  }
+}
+async function some(rec, max2, each) {
+  for (let n = 0; n < max2 && rec.left.length; ) {
+    const now3 = rec.left.slice(0, Math.min(TOGETHER, max2 - n));
+    const got = await Promise.allSettled(now3.map(each));
+    n += now3.length;
+    const bad = got.find((g) => g.status === "rejected");
+    rec.left = rec.left.filter((id) => {
+      const i = now3.indexOf(id);
+      return i < 0 || got[i].status === "rejected";
+    });
+    if (bad) throw bad.reason;
+  }
+}
+var later = async (a) => {
+  const at = a.env.clock.now() + NEXT_MS;
+  const have = await a.env.scheduler.getAlarm();
+  if (have === null || have > at) await a.env.scheduler.setAlarm(at);
+};
+async function arm(a) {
+  const rec = running.get(a);
+  if (rec && rec.phase !== "org") await later(a);
+}
+var where = (rec, id) => rec.marks ? { bookmark: rec.marks[id] } : { to: rec.to };
+async function advance(a, rec) {
   const h = a.env.history;
-  const now3 = a.env.clock.now();
-  if (!Number.isFinite(to) || to >= now3 || to < Math.max(h.earliest(now3), Number(a.org().created_at))) fail("bad_request", "at", { field: "at" });
-  a.audit(null, device, "server.rollback-asked", `org:${a.org().id}`, { to, by: by.name });
-  const orgBookmark = await h.at(to);
-  const ids = a.env.sql.all("SELECT id FROM notebook WHERE created_at <= ?", to).map((r) => r.id);
-  const audit2 = a.env.sql.all(Q.auditAfter, 0, 1e6);
-  const rec = { v: 1, to, at: now3, by, device, undo: { org: "", notebooks: {} }, until: now3 + 30 * DAY2, audit: audit2, notebooks: ids.length };
-  await writeRecord(a, PENDING, rec);
+  let calls = CALLS;
+  running.set(a, rec);
   try {
-    for (const id of ids) await askNotebook(a, id, { to, check: true });
-    for (const id of ids) rec.undo.notebooks[id] = await askNotebook(a, id, { to });
-    rec.undo.org = await h.restoreOnNextStart(orgBookmark);
-    await writeRecord(a, PENDING, rec);
+    if (rec.phase === "check") {
+      const before = rec.left.length;
+      await some(rec, calls, async (id) => {
+        const r = await askFirmly(a, id, { ...where(rec, id), check: true });
+        rec.undo.notebooks[id] = r.empty ? "" : r.undo;
+      });
+      calls -= before - rec.left.length;
+      if (!rec.left.length) {
+        const all = rec.marks ? Object.keys(rec.marks) : idsAt(a, rec.to);
+        rec.left = all.filter((id) => rec.undo.notebooks[id] !== "");
+        for (const id of all) if (rec.undo.notebooks[id] === "") delete rec.undo.notebooks[id];
+        rec.notebooks = rec.left.length;
+        rec.phase = "move";
+      }
+      await writeRecord(a, PENDING, rec);
+    }
+    if (rec.phase === "move") {
+      while (rec.left.length && calls > 0) {
+        const before = rec.left.length;
+        try {
+          await some(rec, Math.min(calls, STEP), async (id) => {
+            const r = await askFirmly(a, id, where(rec, id));
+            if (!rec.resumed) rec.undo.notebooks[id] = r.undo;
+            rec.runs[id] = r.run;
+          });
+        } finally {
+          await writeRecord(a, PENDING, rec);
+        }
+        calls -= before - rec.left.length;
+      }
+      if (!rec.left.length) {
+        rec.phase = "org";
+        rec.audit = a.env.sql.all(Q.auditAfter, 0, 1e6);
+        rec.undo.org = await h.current();
+        await writeRecord(a, PENDING, rec);
+      }
+    }
+    if (rec.phase === "org") {
+      await h.restoreOnNextStart(rec.orgMark);
+      h.restart();
+      return;
+    }
   } catch (e) {
-    await a.env.blobs.delete([PENDING]).catch(() => void 0);
+    await unwind(a, rec, e);
     throw e;
   }
-  h.restart();
+  await later(a);
+}
+async function unwind(a, rec, why) {
+  const maybe = new Set(rec.phase === "move" ? rec.left.slice(0, STEP) : []);
+  const moved = rec.phase === "check" ? [] : Object.entries(rec.undo.notebooks).filter(([id, mark]) => mark && (rec.runs[id] || maybe.has(id)));
+  a.env.log.event("rollback.failed", { phase: rec.phase, moved: moved.length, error: String(why) });
+  const back = { ...rec, phase: "renew", left: [], runs: {}, tries: 0 };
+  let lost = 0;
+  for (const [id, mark] of moved) {
+    try {
+      const r = await askFirmly(a, id, { bookmark: mark });
+      back.runs[id] = r.run;
+      back.left.push(id);
+    } catch (e) {
+      lost++;
+      a.env.log.event("rollback.unwind-failed", { notebook: id, error: String(e) });
+    }
+  }
+  a.audit(null, rec.device, "server.rollback-failed", `org:${a.org().id}`, { to: rec.to, by: rec.by.name, ...lost ? { notPutBack: lost } : {} });
+  if (lost) {
+    back.undo = { org: await a.env.history.current().catch(() => ""), notebooks: rec.undo.notebooks };
+    if (back.undo.org) await writeRecord(a, doneKey(rec), back).catch(() => void 0);
+  }
+  if (back.left.length) {
+    back.undo = { org: "", notebooks: {} };
+    running.set(a, back);
+    await writeRecord(a, PENDING, back).catch(() => void 0);
+    await later(a);
+    return;
+  }
+  running.delete(a);
+  await a.env.blobs.delete([PENDING]).catch(() => void 0);
+}
+var doneKey = (rec) => `${DONE}${String(rec.at).padStart(15, "0")}`;
+var idsAt = (a, to) => a.env.sql.all("SELECT id FROM notebook WHERE created_at <= ?", to).map((r) => r.id);
+async function begin2(a, r) {
+  const now3 = a.env.clock.now();
+  const left = r.marks ? Object.keys(r.marks) : idsAt(a, r.to);
+  const rec = { v: 2, phase: "check", left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now3, by: r.by, device: r.device, undo: { org: "", notebooks: {} }, until: now3 + 30 * DAY2, audit: [], notebooks: left.length };
+  await writeRecord(a, PENDING, rec);
+  await advance(a, rec);
   return rec;
+}
+async function notRunning(a) {
+  if (running.has(a) || await readRecord(a, PENDING)) fail("busy", "already going back", { retryAfter: 60 });
 }
 async function rollbackStart(a, call) {
   const w = call.who;
@@ -24584,7 +25268,20 @@ async function rollbackStart(a, call) {
   const body3 = call.json();
   if (typeof body3.at !== "number") fail("bad_request", "at", { field: "at" });
   if (typeof body3.confirm !== "string" || body3.confirm.trim() !== a.org().name) fail("confirm_required", "type the name of this server", { field: "confirm" });
-  const rec = await goBack(a, body3.at, { id: w.person.id, name: w.person.name }, w.device.id);
+  const to = body3.at;
+  const h = a.env.history;
+  const now3 = a.env.clock.now();
+  if (!Number.isFinite(to) || to >= now3 || to < Math.max(h.earliest(now3), Number(a.org().created_at))) fail("bad_request", "at", { field: "at" });
+  await notRunning(a);
+  let orgMark = "";
+  try {
+    orgMark = await h.at(to);
+  } catch (e) {
+    a.env.log.event("rollback.no-bookmark", { error: String(e) });
+    fail("bad_request", "at", { field: "at" });
+  }
+  a.audit(w.person, w.device.id, "server.rollback-asked", `org:${a.org().id}`, { to, by: w.person.name });
+  const rec = await begin2(a, { to, orgMark, marks: null, by: { id: w.person.id, name: w.person.name }, device: w.device.id });
   return json({ ok: true, to: rec.to, keptUntil: rec.until, notebooks: rec.notebooks }, 202);
 }
 async function rollbackUndo(a, call) {
@@ -24602,513 +25299,85 @@ async function rollbackUndo(a, call) {
   const last = await lastDone(a);
   const now3 = a.env.clock.now();
   if (!last || last.r.until <= now3) fail("not_found", "nothing kept");
-  const h = a.env.history;
+  await notRunning(a);
   const { undo } = last.r;
-  const rec = { v: 1, to: last.r.at, at: now3, by: { id: null, name: "setup and recovery codes" }, device: null, undo: { org: "", notebooks: {} }, until: now3 + 30 * DAY2, audit: a.env.sql.all(Q.auditAfter, 0, 1e6), notebooks: Object.keys(undo.notebooks).length };
-  await writeRecord(a, PENDING, rec);
-  try {
-    for (const [id, bookmark] of Object.entries(undo.notebooks)) await askNotebook(a, id, { bookmark, check: true });
-    for (const [id, bookmark] of Object.entries(undo.notebooks)) rec.undo.notebooks[id] = await askNotebook(a, id, { bookmark });
-    rec.undo.org = await h.restoreOnNextStart(undo.org);
-    await writeRecord(a, PENDING, rec);
-  } catch (e) {
-    await a.env.blobs.delete([PENDING]).catch(() => void 0);
-    throw e;
-  }
-  h.restart();
+  await begin2(a, { to: last.r.at, orgMark: undo.org, marks: undo.notebooks, by: { id: null, name: "setup and recovery codes" }, device: null });
   return json({ ok: true }, 202);
 }
 async function afterStart(a) {
-  if (!a.env.history) return;
+  const h = a.env.history;
+  if (!h) return;
   const rec = await readRecord(a, PENDING);
-  if (!rec || !rec.undo.org) return;
-  const sql = a.env.sql;
-  const lastId = sql.one(Q.auditLast)?.id ?? 0;
-  if (lastId >= (rec.audit[rec.audit.length - 1]?.id ?? 0)) return;
-  sql.tx(() => {
-    carryIn(a, JSON.stringify(rec.audit));
-    append(a, rec.by.id, rec.device, "server.rollback", `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
+  if (!rec) return;
+  running.set(a, rec);
+  if (rec.phase === "org") {
+    const sql = a.env.sql;
+    const lastId = sql.one(Q.auditLast)?.id ?? 0;
+    if (lastId >= (rec.audit[rec.audit.length - 1]?.id ?? 0)) {
+      rec.tries++;
+      await writeRecord(a, PENDING, rec);
+      if (rec.tries > 3) return unwind(a, rec, "the organisation did not go back");
+      await h.restoreOnNextStart(rec.orgMark);
+      h.restart();
+      return;
+    }
+    sql.tx(() => {
+      carryIn(a, JSON.stringify(rec.audit));
+      append(a, rec.by.id, rec.device, "server.rollback", `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
+    });
+    await writeRecord(a, doneKey(rec), { ...rec, left: [], runs: {}, marks: null, phase: "renew" });
+    rec.phase = "renew";
+    rec.tries = 0;
+    rec.left = Object.keys(rec.undo.notebooks);
+    rec.audit = [];
+    await writeRecord(a, PENDING, rec);
+    await later(a);
+  } else if (rec.phase === "move") rec.resumed = true;
+  await onAlarm(a);
+}
+async function onAlarm(a) {
+  const rec = running.get(a);
+  if (!rec || !a.env.history) return;
+  if (rec.phase === "org") return;
+  if (rec.phase !== "renew") return void await advance(a, rec).catch(() => void 0);
+  const waiting = [];
+  const todo = rec.left;
+  rec.left = todo.slice(0, CALLS);
+  const rest = todo.slice(CALLS);
+  await some(rec, CALLS, async (id) => {
+    try {
+      const r = await askNotebook2(a, id, { renew: rec.runs[id] ?? "" });
+      if (r.same) return void waiting.push(id);
+      const have = a.env.sql.one("SELECT access_version FROM notebook WHERE id = ?", id);
+      if (have) {
+        if ((r.aclVersion ?? 0) > have.access_version) a.env.sql.run("UPDATE notebook SET access_version = ? WHERE id = ?", r.aclVersion, id);
+        touch(a, [id]);
+      }
+    } catch (e) {
+      a.env.log.event("rollback.renew-failed", { notebook: id, error: String(e) });
+      waiting.push(id);
+    }
   });
-  await writeRecord(a, `${DONE}${String(rec.at).padStart(15, "0")}`, rec);
+  rec.left = [...rest, ...waiting];
+  if (rec.left.length && (rest.length || ++rec.tries < TRIES)) {
+    await writeRecord(a, PENDING, rec);
+    return later(a);
+  }
+  if (rec.left.length) a.env.log.event("rollback.renew-left", { notebooks: rec.left.length });
+  running.delete(a);
   await a.env.blobs.delete([PENDING]);
 }
 
-// packages/core/src/archive/lock.ts
-var ARCHIVE_FORMAT = 1;
-async function keyFor(code, id) {
-  const c = normaliseRecoveryCode(code);
-  if (!c) fail("bad_request", "That is not an archive key. It has 24 letters and numbers, in groups of four.", { field: "key" });
-  const base = await crypto.subtle.importKey("raw", utf8(c), "HKDF", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt: utf8(id), info: utf8("openote-archive-v1") },
-    base,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"]
-  );
-}
-var aad = (id, n, last) => utf8(`${id}:${n}:${last ? 1 : 0}`);
-async function lockPage(code, id, n, last, plain2) {
-  const key = await keyFor(code, id);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad(id, n, last) }, key, utf8(JSON.stringify(plain2))));
-  return { openote_archive: ARCHIVE_FORMAT, id, n, last, iv: b64url(iv), ct: b64url(ct) };
-}
-async function openPage(code, line) {
-  const l = line;
-  if (!l || typeof l !== "object" || typeof l.openote_archive !== "number") fail("bad_request", "This is not an Openote archive.");
-  if (l.openote_archive > ARCHIVE_FORMAT) fail("bad_request", "This archive is from a newer Openote. Update this server first.");
-  if (typeof l.id !== "string" || l.id.length > 64 || !Number.isInteger(l.n) || l.n < 0 || typeof l.last !== "boolean" || typeof l.iv !== "string" || typeof l.ct !== "string") fail("bad_request", "This archive is damaged.");
-  const iv = fromB64url(l.iv);
-  const ct = fromB64url(l.ct);
-  if (!iv || iv.length !== 12 || !ct || ct.length < 16) fail("bad_request", "This archive is damaged.");
-  const key = await keyFor(code, l.id);
-  try {
-    const plain2 = await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad(l.id, l.n, l.last) }, key, ct);
-    const obj = JSON.parse(fromUtf8(new Uint8Array(plain2)));
-    return { id: l.id, n: l.n, last: l.last, plain: obj };
-  } catch {
-    fail("bad_request", "That archive key does not open this archive, or the archive was changed.", { field: "key" });
-    throw new Error("unreachable");
-  }
-}
-
-// packages/core/src/notebook/schema.ts
-var NOTEBOOK_MIGRATIONS = [
-  /* 1 */
-  `
-CREATE TABLE meta (
-  notebook_id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL,
-  last_pos INTEGER NOT NULL DEFAULT 0,
-  epoch TEXT NOT NULL,
-  acl_version INTEGER NOT NULL DEFAULT 0,
-  state TEXT NOT NULL,
-  importing INTEGER NOT NULL DEFAULT 0,
-  generation INTEGER NOT NULL DEFAULT 0,
-  see_each_other INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL
-);
-CREATE TABLE log (
-  log_id TEXT PRIMARY KEY,
-  device_id TEXT NOT NULL,
-  person_id TEXT NOT NULL,
-  origin TEXT NOT NULL CHECK (origin IN ('live','import','import-copy')),
-  last_seq INTEGER NOT NULL DEFAULT 0,
-  bytes INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL,
-  withdrawn_at INTEGER
-);
-CREATE TABLE access (
-  person_id TEXT PRIMARY KEY,
-  level TEXT NOT NULL CHECK (level IN ('read','write','manage')),
-  name TEXT NOT NULL DEFAULT '',
-  role TEXT NOT NULL DEFAULT 'member'
-);
-CREATE TABLE access_device (
-  device_id TEXT PRIMARY KEY,
-  person_id TEXT NOT NULL
-);
-CREATE TABLE batch (
-  pos INTEGER PRIMARY KEY,
-  log_id TEXT NOT NULL REFERENCES log(log_id),
-  first_seq INTEGER NOT NULL,
-  last_seq INTEGER NOT NULL,
-  codec TEXT NOT NULL,
-  key_id TEXT,
-  nonce BLOB,
-  size INTEGER NOT NULL,
-  digest BLOB NOT NULL,
-  refs TEXT NOT NULL DEFAULT '[]',
-  received_at INTEGER NOT NULL,
-  bytes BLOB,
-  segment_id TEXT
-);
-CREATE INDEX batch_log ON batch(log_id, first_seq);
-CREATE TABLE segment (
-  id TEXT PRIMARY KEY,
-  first_pos INTEGER NOT NULL,
-  last_pos INTEGER NOT NULL,
-  size INTEGER NOT NULL,
-  created_at INTEGER NOT NULL
-);
-CREATE TABLE device_doc (
-  device_id TEXT PRIMARY KEY,
-  doc TEXT NOT NULL,
-  pos INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-);
-CREATE TABLE file (
-  id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('blob','media')),
-  mime TEXT NOT NULL,
-  size INTEGER NOT NULL,
-  state TEXT NOT NULL CHECK (state IN ('uploading','ready')),
-  uploaded_by TEXT NOT NULL,
-  upload_id TEXT,
-  parts INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL
-);
-CREATE TABLE file_ref (
-  file_id TEXT NOT NULL,
-  log_id TEXT NOT NULL,
-  PRIMARY KEY (file_id, log_id)
-);
-`,
-  /* 2: resumable uploads (build plan 12 §13, 4c) */
-  `
-CREATE TABLE upload (
-  id TEXT PRIMARY KEY,
-  file_id TEXT NOT NULL,
-  size INTEGER NOT NULL,
-  mime TEXT NOT NULL,
-  person_id TEXT NOT NULL,
-  created_at INTEGER NOT NULL
-);
-CREATE TABLE upload_part (
-  upload_id TEXT NOT NULL,
-  n INTEGER NOT NULL,
-  size INTEGER NOT NULL,
-  PRIMARY KEY (upload_id, n)
-);
-`,
-  /* 3: import and signed requests (build plan 12 §13, 4e) */
-  `
-ALTER TABLE access_device ADD COLUMN public_key TEXT;
-ALTER TABLE meta ADD COLUMN import_device TEXT;
-CREATE TABLE seen_signature (
-  signature TEXT PRIMARY KEY,
-  at INTEGER NOT NULL
-);
-CREATE INDEX seen_signature_at ON seen_signature(at);
-`,
-  /* 4: files let go (spec 15 §9.4). A row moves here from `file`, and goes when its bytes do. */
-  `
-CREATE TABLE file_let_go (
-  id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL,
-  mime TEXT NOT NULL,
-  size INTEGER NOT NULL,
-  uploaded_by TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  let_go_at INTEGER NOT NULL
-);
-CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
-`
-];
-
-// packages/core/src/archive/pages.ts
-var PAGE_BYTES = 512 * 1024;
-var CHUNK = 256 * 1024;
-var MAX_BLOB = 64 * 1024 ** 3;
-var ORG_SKIP = /* @__PURE__ */ new Set(["schema_version", "schema_step", "challenge", "seen_signature", "rate_limit", "server_update", "release_event", "backup_event", "offsite", "mail", "mail_queue"]);
-var NB_SKIP = /* @__PURE__ */ new Set(["schema_version", "schema_step", "seen_signature", "upload", "upload_part"]);
-var WHERE = { file: "state = 'ready'", secret_hash: "name IN ('recovery', 'org-key')" };
-function tablesOf(sql, who) {
-  const skip = who === "org" ? ORG_SKIP : NB_SKIP;
-  return sql.all("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY rowid").map((r) => r.name).filter((n) => !n.startsWith("sqlite_") && !skip.has(n) && !n.endsWith("_aside"));
-}
-var q = (name) => `"${name.replace(/"/g, '""')}"`;
-var IDENT = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
-var encodeValue = (v) => v instanceof Uint8Array ? { $b: b64url(v) } : v;
-function decodeValue(v) {
-  if (v === null || typeof v === "string" || typeof v === "number") return v;
-  if (typeof v === "object" && v !== null && typeof v.$b === "string") {
-    const b = fromB64url(v.$b);
-    if (b) return b;
-  }
-  return fail("bad_request", "This archive is damaged.");
-}
-function dumpRows(sql, tables, cur, budget) {
-  const records = [];
-  let used = 0;
-  let { t, r } = cur;
-  while (t < tables.length) {
-    const table2 = tables[t];
-    const where = WHERE[table2] ? ` AND ${WHERE[table2]}` : "";
-    const rows = sql.all(`SELECT rowid AS "_r", * FROM ${q(table2)} WHERE rowid > ?${where} ORDER BY rowid LIMIT 200`, r);
-    if (rows.length === 0) {
-      t++;
-      r = 0;
-      continue;
-    }
-    const out5 = [];
-    for (const row3 of rows) {
-      const { _r, ...rest } = row3;
-      const enc4 = {};
-      for (const [k, v] of Object.entries(rest)) enc4[k] = encodeValue(v);
-      out5.push(enc4);
-      r = Number(_r);
-      used += JSON.stringify(enc4).length;
-      if (used >= budget) break;
-    }
-    records.push({ t: "rows", table: table2, rows: out5 });
-    if (used >= budget) return { records, next: { t, r } };
-  }
-  return { records, next: null };
-}
-function loadRows(sql, who, table2, rows) {
-  if (typeof table2 !== "string" || !IDENT.test(table2) || !tablesOf(sql, who).includes(table2) || !Array.isArray(rows)) fail("bad_request", "This archive is damaged.");
-  const cols = new Set(sql.all(`PRAGMA table_info(${q(table2)})`).map((c) => c.name));
-  for (const row3 of rows) {
-    if (typeof row3 !== "object" || row3 === null) fail("bad_request", "This archive is damaged.");
-    const keys = Object.keys(row3).filter((k) => cols.has(k));
-    if (keys.length === 0) continue;
-    sql.run(`INSERT OR REPLACE INTO ${q(table2)} (${keys.map(q).join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`, ...keys.map((k) => decodeValue(row3[k])));
-  }
-}
-function wipe(sql, who, except = []) {
-  for (const t of tablesOf(sql, who).reverse()) if (!except.includes(t)) sql.run(`DELETE FROM ${q(t)}`);
-}
-var prefixes = (id) => [`file/${id}/`, `seg/${id}/`];
-async function readAll(body3) {
-  const parts2 = [];
-  let n = 0;
-  const reader = body3.getReader();
-  for (; ; ) {
-    const { done: done2, value } = await reader.read();
-    if (done2) break;
-    parts2.push(value);
-    n += value.length;
-  }
-  const out5 = new Uint8Array(new ArrayBuffer(n));
-  let at = 0;
-  for (const p of parts2) {
-    out5.set(p, at);
-    at += p.length;
-  }
-  return out5;
-}
-async function exportNotebook(env, cursor) {
-  if (cursor !== null) checkNbCursor(env.id, cursor);
-  const tables = tablesOf(env.sql, "notebook");
-  const records = [];
-  if (cursor === null) records.push({ t: "nb", nb: env.id, schema: env.sql.one("SELECT version FROM schema_version")?.version ?? 0 });
-  if (cursor === null || cursor.s === "t") {
-    const c2 = cursor ?? { s: "t", t: 0, r: 0 };
-    const d = dumpRows(env.sql, tables, c2, PAGE_BYTES);
-    for (const r of d.records) records.push({ ...r, nb: env.id });
-    if (d.next) return { records, next: { s: "t", ...d.next } };
-    cursor = { s: "b", p: 0, more: true, lc: null, keys: [], key: null, off: 0, total: 0 };
-    if (records.length > 1) return { records, next: cursor };
-  }
-  const c = { ...cursor, keys: [...cursor.keys] };
-  let used = 0;
-  while (used < PAGE_BYTES) {
-    if (c.key !== null) {
-      const length = Math.min(CHUNK, c.total - c.off);
-      let bytes = new Uint8Array(0);
-      if (length > 0) {
-        const got = await env.blobs.get(c.key, { offset: c.off, length });
-        if (!got) fail("busy", "A file went missing while the archive was being made.");
-        bytes = await readAll(got.body);
-        if (bytes.length !== length) fail("busy", "A file changed while the archive was being made.");
-      }
-      records.push({ t: "blob", nb: env.id, key: c.key, off: c.off, total: c.total, b: b64url(bytes) });
-      used += length;
-      c.off += length;
-      if (c.off >= c.total) c.key = null;
-    } else if (c.keys.length) {
-      const key = c.keys.shift();
-      const head = await env.blobs.head(key);
-      if (!head) continue;
-      c.key = key;
-      c.off = 0;
-      c.total = head.size;
-    } else if (c.more) {
-      const r = await env.blobs.list(prefixes(env.id)[c.p], c.lc ?? void 0);
-      c.keys = r.keys;
-      c.lc = r.cursor;
-      c.more = r.cursor !== null;
-    } else if (c.p + 1 < prefixes(env.id).length) {
-      c.p++;
-      c.more = true;
-      c.lc = null;
-    } else {
-      return { records, next: null };
-    }
-  }
-  return { records, next: c };
-}
-var nat = (v, max2 = Number.MAX_SAFE_INTEGER) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= max2;
-function checkNbCursor(id, c) {
-  const x = c;
-  const bad = () => fail("bad_request", "cursor", { field: "cursor" });
-  if (typeof x !== "object" || x === null) return bad();
-  if (x.s === "t") {
-    if (!nat(x.t) || !nat(x.r)) bad();
-    return;
-  }
-  const own = BLOB_KEY(id);
-  const key = (k) => typeof k === "string" && own.test(k);
-  if (x.s !== "b" || !nat(x.p, 1) || typeof x.more !== "boolean" || !(x.lc === null || typeof x.lc === "string" && x.lc.length <= 400)) return bad();
-  if (!Array.isArray(x.keys) || x.keys.length > 1e3 || !x.keys.every(key)) return bad();
-  if (!(x.key === null || key(x.key)) || !nat(x.off) || !nat(x.total) || x.off > x.total) return bad();
-}
-var BLOB_KEY = (id) => new RegExp(`^(file|seg)/${id}/[A-Za-z0-9._-]{1,200}$`);
-var tmpKey = (key, off) => `import-tmp/${key}/${off}`;
-async function importNotebook(env, records) {
-  if (!Array.isArray(records)) fail("bad_request", "This archive is damaged.");
-  for (const rec of records) {
-    if (typeof rec !== "object" || rec === null) fail("bad_request", "This archive is damaged.");
-    if (rec.t === "nb") {
-      if (rec.nb !== env.id) fail("bad_request", "This archive is damaged.");
-      if (Number(rec.schema) > NOTEBOOK_MIGRATIONS.length) fail("bad_request", "This archive is from a newer Openote. Update this server first.");
-      env.sql.tx(() => wipe(env.sql, "notebook"));
-    } else if (rec.t === "rows") {
-      if (rec.nb !== env.id) fail("bad_request", "This archive is damaged.");
-      env.sql.tx(() => loadRows(env.sql, "notebook", rec.table, rec.rows));
-    } else if (rec.t === "blob") {
-      if (rec.nb !== env.id || typeof rec.key !== "string" || !BLOB_KEY(env.id).test(rec.key) || typeof rec.b !== "string") fail("bad_request", "This archive is damaged.");
-      const key = rec.key;
-      const off = Number(rec.off);
-      const total = Number(rec.total);
-      const bytes = fromB64url(rec.b);
-      if (!bytes || !Number.isSafeInteger(off) || !Number.isSafeInteger(total) || off < 0 || total > MAX_BLOB || off + bytes.length > total) fail("bad_request", "This archive is damaged.");
-      if (off === 0 && bytes.length === total) {
-        await env.blobs.put(key, bytes, total);
-      } else if (off + bytes.length < total) {
-        await env.blobs.put(tmpKey(key, off), bytes, bytes.length);
-      } else {
-        const pieces = [];
-        for (let o = 0; o < off; o += CHUNK) pieces.push(tmpKey(key, o));
-        let at = 0;
-        const stream = new ReadableStream({
-          async pull(ctl) {
-            if (at < pieces.length) {
-              const got = await env.blobs.get(pieces[at++]);
-              if (!got) return ctl.error(new Error("a piece of a file is missing"));
-              ctl.enqueue(await readAll(got.body));
-            } else {
-              if (bytes.length) ctl.enqueue(bytes);
-              ctl.close();
-            }
-          }
-        });
-        await env.blobs.put(key, stream, total);
-        await env.blobs.delete(pieces);
-      }
-    } else {
-      fail("bad_request", "This archive is damaged.");
-    }
-  }
-}
-function finishNotebook(env) {
-  env.sql.run("UPDATE meta SET epoch = ?, importing = 0", crypto.randomUUID());
-}
-
-// packages/core/src/archive/org.ts
-var UUID = /^[0-9a-f-]{36}$/;
-var IMPORT = "import";
-var nextNotebook = (a, after) => a.env.sql.one("SELECT id FROM notebook WHERE state != 'deleted' AND id > ? ORDER BY id LIMIT 1", after ?? "")?.id ?? null;
-async function askNotebook2(a, id, route, body3) {
-  const res = await a.env.actors.call(
-    "notebook",
-    id,
-    new Request(`https://internal/api/v1/n/${id}/${route}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", [`${INTERNAL_PREFIX}caller`]: "org" },
-      body: JSON.stringify(body3)
-    })
-  );
-  if (res.status === 400 && route === "_export") fail("bad_request", "cursor", { field: "cursor" });
-  if (!res.ok) fail("busy", `a notebook did not answer (${res.status})`);
-  return await res.json();
-}
-async function archiveExport(a, call) {
-  requireAdmin(call.who);
-  const body3 = call.json();
-  if (typeof body3.key !== "string") fail("bad_request", "key", { field: "key" });
-  const page2 = await exportPage(a, body3.key, body3.cursor ?? null, () => a.audit(call.who.person, call.who.device.id, "org.archive", `org:${a.org().id}`));
-  return json(page2);
-}
-async function exportPage(a, key, from, onLast) {
-  const cur = from ?? { id: crypto.randomUUID(), n: 0, stage: "o", o: { t: 0, r: 0 } };
-  const place = (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
-  if (typeof cur !== "object" || cur === null || typeof cur.id !== "string" || cur.id.length > 64 || !place(cur.n)) fail("bad_request", "cursor", { field: "cursor" });
-  const sql = a.env.sql;
-  const records = [];
-  let next;
-  if (cur.stage === "o") {
-    if (cur.n === 0) {
-      const o = a.org();
-      records.push({ t: "head", format: ARCHIVE_FORMAT, name: o.name, kind: o.kind, at: a.env.clock.now(), server: SERVER_VERSION, orgSchema: ORG_MIGRATIONS.length });
-    }
-    if (cur.o != null && !(typeof cur.o === "object" && place(cur.o.t) && place(cur.o.r))) fail("bad_request", "cursor", { field: "cursor" });
-    const d = dumpRows(sql, tablesOf(sql, "org"), cur.o ?? { t: 0, r: 0 }, PAGE_BYTES);
-    records.push(...d.records);
-    if (d.next) next = { id: cur.id, n: cur.n + 1, stage: "o", o: d.next };
-    else {
-      const first = nextNotebook(a, null);
-      next = first ? { id: cur.id, n: cur.n + 1, stage: "n", nb: first, c: null } : null;
-    }
-  } else {
-    const nb = cur.nb;
-    if (typeof nb !== "string" || !UUID.test(nb) || !sql.one("SELECT 1 AS x FROM notebook WHERE id = ? AND state != 'deleted'", nb)) fail("bad_request", "cursor", { field: "cursor" });
-    const got = await askNotebook2(a, nb, "_export", { cursor: cur.c ?? null });
-    records.push(...got.records);
-    if (got.next) next = { id: cur.id, n: cur.n + 1, stage: "n", nb, c: got.next };
-    else {
-      const following = nextNotebook(a, nb);
-      next = following ? { id: cur.id, n: cur.n + 1, stage: "n", nb: following, c: null } : null;
-    }
-  }
-  if (next === null) onLast();
-  const line = await lockPage(key, cur.id, cur.n, next === null, { records });
-  return { line, next };
-}
-async function archiveImport(a, call) {
-  const body3 = call.json();
-  await setupAllowed(a, typeof body3.code === "string" ? body3.code : null);
-  if (typeof body3.key !== "string") fail("bad_request", "key", { field: "key" });
-  const page2 = await openPage(body3.key, body3.line);
-  const sql = a.env.sql;
-  const now3 = a.env.clock.now();
-  const seen = sql.one(Q.secretHashGet, IMPORT)?.hash;
-  const [seenId, seenN] = seen ? seen.split(":") : ["", ""];
-  if (page2.n === 0) {
-    const head = page2.plain.records?.[0];
-    if (!head || head.t !== "head") fail("bad_request", "This archive is damaged.");
-    if (Number(head.format) > ARCHIVE_FORMAT || Number(head.orgSchema) > ORG_MIGRATIONS.length) fail("bad_request", "This archive is from a newer Openote. Update this server first.");
-    sql.tx(() => wipe(sql, "org", ["org", "secret_hash"]));
-    sql.run("DELETE FROM secret_hash WHERE name != ?", IMPORT);
-  } else if (!(seenId === page2.id && (Number(seenN) === page2.n - 1 || Number(seenN) === page2.n))) {
-    fail("bad_request", "The pages of this archive came in the wrong order. Start again from the first page.");
-  }
-  const forNotebooks = /* @__PURE__ */ new Map();
-  for (const rec of page2.plain.records ?? []) {
-    if (typeof rec !== "object" || rec === null) fail("bad_request", "This archive is damaged.");
-    if (rec.t === "head") continue;
-    if (typeof rec.nb === "string") {
-      if (!UUID.test(rec.nb)) fail("bad_request", "This archive is damaged.");
-      const list2 = forNotebooks.get(rec.nb) ?? [];
-      list2.push(rec);
-      forNotebooks.set(rec.nb, list2);
-    } else if (rec.t === "rows") {
-      sql.tx(() => {
-        if (rec.table === "org") {
-          sql.run("DELETE FROM org");
-          loadRows(sql, "org", "org", rec.rows);
-          sql.run("UPDATE org SET state = 'setup', moved_to = NULL");
-        } else {
-          loadRows(sql, "org", rec.table, rec.rows);
-        }
-      });
-    } else {
-      fail("bad_request", "This archive is damaged.");
-    }
-  }
-  for (const [id, records] of forNotebooks) await askNotebook2(a, id, "_import", { records });
-  if (page2.last) {
-    if (sql.one(Q.countActiveAdmins).n < 1) fail("bad_request", "This archive has no admin who can sign in.");
-    for (const r of sql.all("SELECT id FROM notebook WHERE state != 'deleted'")) await askNotebook2(a, r.id, "_import", { finish: true });
-    sql.run("UPDATE org SET state = 'active', updated_at = ?", now3);
-    sql.run("DELETE FROM secret_hash WHERE name = ?", IMPORT);
-    a.audit(null, null, "org.restored", `org:${a.org().id}`);
-  } else {
-    sql.run(Q.secretHashPut, IMPORT, `${page2.id}:${page2.n}`, now3);
-  }
-  return json({ ok: true, last: page2.last, ...page2.last ? { name: a.org().name } : {} });
+// packages/core/src/offsite/apps.ts
+var BUILT_IN = {};
+var appFor = (kind, own) => {
+  const app = own?.[kind] ?? BUILT_IN[kind];
+  return app?.id ? app : null;
+};
+function driveAppsFrom(google, microsoft) {
+  const [id, secret] = (google ?? "").trim().split(/\s+/);
+  const ms = (microsoft ?? "").trim();
+  return { ...id ? { google: { id, ...secret ? { secret } : {} } } : {}, ...ms ? { microsoft: { id: ms } } : {} };
 }
 
 // packages/core/src/offsite/sigv4.ts
@@ -25144,12 +25413,20 @@ async function signV4(i) {
 
 // packages/core/src/offsite/target.ts
 var TargetError = class extends Error {
-  constructor(code, message3) {
+  constructor(code, message3, wait2 = 0) {
     super(message3);
     this.code = code;
+    this.wait = wait2;
   }
   code;
+  wait;
 };
+function waitOf(res, now3) {
+  const v = res.headers.get("retry-after");
+  if (!v) return 0;
+  const ms = /^\d+$/.test(v.trim()) ? Number(v) * 1e3 : Date.parse(v) - now3;
+  return Number.isFinite(ms) ? Math.min(Math.max(ms, 0), 864e5) : 0;
+}
 function addressProblem(raw, allowHttp) {
   let u;
   try {
@@ -25172,10 +25449,11 @@ function addressProblem(raw, allowHttp) {
 var amzNow = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 var pathOf = (...parts2) => parts2.filter(Boolean).join("/").replace(/\/+/g, "/");
 var encodePath = (p) => p.split("/").map(uriEncode).join("/");
+var ANSWER_MS = 6e4;
 async function run(f, url, init) {
   let res;
   try {
-    res = await f(url, { ...init, redirect: "manual" });
+    res = await f(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(ANSWER_MS) });
   } catch (e) {
     throw new TargetError("unreachable", String(e));
   }
@@ -25202,42 +25480,60 @@ var S3 = class {
     if (res.status === 401 || res.status === 403) throw new TargetError("refused", `${res.status}`);
     return res;
   }
-  async put(name, bytes) {
-    const res = await this.call("PUT", this.base(pathOf(this.c.path, name)), bytes);
-    if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`);
+  async put(set, name, bytes) {
+    const res = await this.call("PUT", this.base(pathOf(this.c.path, set, name)), bytes);
+    if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`, waitOf(res, this.now()));
   }
-  async list(prefix) {
+  /** One page of a listing: the names under `prefix`, or (`folders`) what comes before the next slash. */
+  async page(prefix, folders, token) {
+    const q2 = `?${token ? `continuation-token=${uriEncode(token)}&` : ""}${folders ? "delimiter=%2F&" : ""}list-type=2&prefix=${uriEncode(prefix)}`;
+    const res = await this.call("GET", `${this.c.url.replace(/\/+$/, "")}/${encodePath(this.c.bucket)}${q2}`);
+    if (!res.ok) throw new TargetError("bad_answer", `list ${res.status}`, waitOf(res, this.now()));
+    const xml = await res.text();
+    const names = [...xml.matchAll(folders ? /<CommonPrefixes>\s*<Prefix>([^<]*)<\/Prefix>/g : /<Key>([^<]*)<\/Key>/g)].map((m) => unxml(m[1]));
+    const next = /<NextContinuationToken>([^<]*)<\/NextContinuationToken>/.exec(xml);
+    return { names, next: next ? unxml(next[1]) : null };
+  }
+  async sets(mine) {
+    const root = this.c.path ? `${this.c.path}/` : "";
     const out5 = [];
     let token = null;
-    const root = pathOf(this.c.path, prefix);
-    for (let i = 0; i < 100; i++) {
-      const q2 = `?list-type=2&prefix=${uriEncode(root)}${token ? `&continuation-token=${uriEncode(token)}` : ""}`;
-      const res = await this.call("GET", `${this.c.url.replace(/\/+$/, "")}/${encodePath(this.c.bucket)}${q2}`);
-      if (!res.ok) throw new TargetError("bad_answer", `list ${res.status}`);
-      const xml = await res.text();
-      for (const m of xml.matchAll(/<Key>([^<]*)<\/Key>/g)) out5.push(unxml(m[1]).slice(this.c.path ? this.c.path.length + 1 : 0));
-      const next = /<NextContinuationToken>([^<]*)<\/NextContinuationToken>/.exec(xml);
-      if (!next) break;
-      token = unxml(next[1]);
+    for (let i = 0; i < 10; i++) {
+      const p = await this.page(`${root}openote-`, true, token);
+      out5.push(...p.names.map((n) => n.slice(root.length).replace(/\/$/, "")));
+      token = p.next;
+      if (!token) break;
     }
-    return out5;
+    return out5.filter((n) => mine.test(n));
   }
-  async remove(names) {
-    for (const n of names) {
-      const res = await this.call("DELETE", this.base(pathOf(this.c.path, n)));
-      if (!res.ok && res.status !== 404) throw new TargetError("bad_answer", `delete ${res.status}`);
+  async has(set, name) {
+    const key = pathOf(this.c.path, set, name);
+    return (await this.page(key, false, null)).names.includes(key);
+  }
+  async drop(set, room) {
+    const p = await this.page(`${pathOf(this.c.path, set)}/`, false, null);
+    const done2 = `${pathOf(this.c.path, set)}/DONE`;
+    const keys = [done2, ...p.names.filter((n) => n !== done2)];
+    for (const k of keys.slice(0, Math.max(room - 1, 1))) {
+      const res = await this.call("DELETE", this.base(k));
+      if (!res.ok && res.status !== 404) throw new TargetError("bad_answer", `delete ${res.status}`, waitOf(res, this.now()));
     }
+    return keys.length <= Math.max(room - 1, 1) && !p.next;
   }
 };
 var WebDav = class {
-  constructor(c, f) {
+  constructor(c, f, m, now3) {
     this.c = c;
     this.f = f;
+    this.m = m;
+    this.now = now3;
   }
   c;
   f;
+  m;
+  now;
   auth() {
-    return { Authorization: `Basic ${btoa(`${this.c.user}:${this.c.secret}`)}` };
+    return { Authorization: `Basic ${btoa(String.fromCharCode(...new TextEncoder().encode(`${this.c.user}:${this.c.secret}`)))}` };
   }
   url(name) {
     return `${this.c.url.replace(/\/+$/, "")}/${encodePath(pathOf(this.c.path, name))}`;
@@ -25247,76 +25543,306 @@ var WebDav = class {
     if (res.status === 401 || res.status === 403) throw new TargetError("refused", `${res.status}`);
     return res;
   }
-  async folders(name) {
-    const parts2 = pathOf(this.c.path, name).split("/").filter(Boolean);
-    const dirs = parts2.slice(0, -1);
+  async makeFolders(set) {
     let acc = "";
-    for (const d of dirs) {
+    for (const d of pathOf(this.c.path, set).split("/").filter(Boolean)) {
       acc = pathOf(acc, d);
       const res = await this.call("MKCOL", `${this.c.url.replace(/\/+$/, "")}/${encodePath(acc)}`);
-      if (!res.ok && res.status !== 405 && res.status !== 409 && res.status !== 301) throw new TargetError("bad_answer", `folder ${res.status}`);
+      if (!res.ok && res.status !== 405 && res.status !== 409 && res.status !== 301) throw new TargetError("bad_answer", `folder ${res.status}`, waitOf(res, this.now()));
     }
+    this.m.set = set;
   }
-  async put(name, bytes) {
-    await this.folders(name);
-    const res = await this.call("PUT", this.url(name), { body: bytes, headers: { "Content-Type": "application/octet-stream" } });
-    if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`);
+  async put(set, name, bytes) {
+    const send2 = () => this.call("PUT", this.url(pathOf(set, name)), { body: bytes, headers: { "Content-Type": "application/octet-stream" } });
+    if (this.m.set !== set) await this.makeFolders(set);
+    let res = await send2();
+    if (res.status === 404 || res.status === 409) {
+      await this.makeFolders(set);
+      res = await send2();
+    }
+    if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`, waitOf(res, this.now()));
   }
-  async list(prefix) {
+  async inside(dir) {
+    const res = await this.call("PROPFIND", `${this.url(dir).replace(/\/+$/, "")}/`, { headers: { Depth: "1", "Content-Type": "application/xml" }, body: '<?xml version="1.0" encoding="utf-8"?><propfind xmlns="DAV:"><prop><resourcetype/></prop></propfind>' });
+    if (res.status === 404) return [];
+    if (res.status !== 207) throw new TargetError("bad_answer", `list ${res.status}`, waitOf(res, this.now()));
+    const root = plain(new URL(this.url(dir)).pathname);
     const out5 = [];
-    const walk = async (dir, depth) => {
-      const res = await this.call("PROPFIND", this.url(dir), { headers: { Depth: "1" } });
-      if (res.status === 404) return;
-      if (res.status !== 207 && !res.ok) throw new TargetError("bad_answer", `list ${res.status}`);
-      const xml = await res.text();
-      const root = new URL(this.url(dir)).pathname.replace(/\/+$/, "");
-      for (const m of xml.matchAll(/<[A-Za-z0-9]*:?href>([^<]*)<\/[A-Za-z0-9]*:?href>/g)) {
-        const p = decodeURIComponent(unxml(m[1])).replace(/^https?:\/\/[^/]+/, "");
-        const trimmed = p.replace(/\/+$/, "");
-        if (trimmed === decodeURIComponent(root)) continue;
-        const rel = trimmed.slice(decodeURIComponent(root).length + 1);
-        if (!rel || rel.includes("/")) continue;
-        const name = pathOf(dir, rel);
-        if (p.endsWith("/")) {
-          if (depth < 3) await walk(name, depth + 1);
-        } else out5.push(name);
-      }
-    };
-    await walk(prefix.replace(/\/+$/, ""), 0);
+    for (const m of (await res.text()).matchAll(/<(?:[A-Za-z0-9_-]+:)?href[^>]*>([^<]*)<\//g)) {
+      const p = plain(unxml(m[1]).trim().replace(/^https?:\/\/[^/]+/i, ""));
+      const rel = p.startsWith(`${root}/`) ? p.slice(root.length + 1) : "";
+      if (rel && !rel.includes("/")) out5.push(rel);
+    }
     return out5;
   }
-  async remove(names) {
-    for (const n of names) {
-      const res = await this.call("DELETE", this.url(n));
-      if (!res.ok && res.status !== 404) throw new TargetError("bad_answer", `delete ${res.status}`);
+  async sets(mine) {
+    return (await this.inside("")).filter((n) => mine.test(n));
+  }
+  async has(set, name) {
+    return (await this.inside(set)).includes(name);
+  }
+  async drop(set) {
+    for (const url of [this.url(pathOf(set, "DONE")), `${this.url(set)}/`]) {
+      const res = await this.call("DELETE", url);
+      if (!res.ok && res.status !== 404 || res.status === 207) throw new TargetError("bad_answer", `delete ${res.status}`, waitOf(res, this.now()));
     }
+    return true;
+  }
+};
+function plain(p) {
+  try {
+    p = decodeURIComponent(p);
+  } catch {
+  }
+  return p.replace(/\/+$/, "");
+}
+var Drive = class {
+  constructor(c, f, m, now3, app) {
+    this.c = c;
+    this.f = f;
+    this.m = m;
+    this.now = now3;
+    this.app = app;
+  }
+  c;
+  f;
+  m;
+  now;
+  app;
+  async token(fresh = false) {
+    if (fresh || !this.m.token || (this.m.tokenUntil ?? 0) < this.now() + 12e4) {
+      const t = await refresh(this.f, this.c.kind, this.app, this.m.refresh ?? this.c.secret);
+      this.m.token = t.access;
+      this.m.tokenUntil = this.now() + t.expiresIn * 1e3;
+      if (t.refresh) this.m.refresh = t.refresh;
+    }
+    return this.m.token;
+  }
+  async call(method, url, init = {}) {
+    const go = async (fresh) => run(this.f, url, { method, headers: { ...init.headers, Authorization: `Bearer ${await this.token(fresh)}` }, ...init.body === void 0 ? {} : { body: init.body } });
+    let res = await go(false);
+    if (res.status === 401) res = await go(true);
+    if (res.ok || res.status === 404) return res;
+    const why = await res.text().catch(() => "");
+    const wait2 = waitOf(res, this.now());
+    if (res.status === 401) throw new TargetError("signin", "401");
+    if (res.status === 507 || /storageQuotaExceeded|quotaLimitReached|insufficientStorage/i.test(why)) throw new TargetError("full", `${res.status}`);
+    if (res.status === 429 || res.status >= 500 || /rateLimitExceeded/i.test(why)) throw new TargetError("unreachable", `${method} ${res.status}`, wait2);
+    throw new TargetError(res.status === 403 ? "refused" : "bad_answer", `${method} ${res.status}`);
+  }
+};
+var G = "https://www.googleapis.com/drive/v3/files";
+var FOLDER = "application/vnd.google-apps.folder";
+var ROOT_NAME = "Openote backups";
+var GoogleDrive = class extends Drive {
+  async find(q2) {
+    const out5 = [];
+    let token = "";
+    for (let i = 0; i < 10; i++) {
+      const res = await this.call("GET", `${G}?${new URLSearchParams({ q: `${q2} and trashed = false`, fields: "nextPageToken,files(id,name)", pageSize: "200", spaces: "drive", ...token ? { pageToken: token } : {} })}`);
+      if (!res.ok) throw new TargetError("bad_answer", `find ${res.status}`);
+      const b = await res.json();
+      out5.push(...b.files ?? []);
+      token = b.nextPageToken ?? "";
+      if (!token) break;
+    }
+    return out5;
+  }
+  async folder(meta) {
+    const res = await this.call("POST", `${G}?fields=id`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...meta, mimeType: FOLDER }) });
+    if (!res.ok) throw new TargetError("bad_answer", `folder ${res.status}`);
+    return (await res.json()).id;
+  }
+  async root(make) {
+    if (this.m.root) return this.m.root;
+    const there = await this.find(`appProperties has { key='openote' and value='backups' } and mimeType = '${FOLDER}'`);
+    const id = there[0]?.id ?? (make ? await this.folder({ name: ROOT_NAME, appProperties: { openote: "backups" } }) : null);
+    if (id) this.m.root = id;
+    return id;
+  }
+  async setIds(set) {
+    const root = await this.root(false);
+    return root ? (await this.find(`'${root}' in parents and name = '${set}' and mimeType = '${FOLDER}'`)).map((f) => f.id) : [];
+  }
+  async put(set, name, bytes, again = false) {
+    if (this.m.set !== set || !this.m.setId) {
+      delete this.m.root;
+      const root = await this.root(true);
+      this.m.setId = (await this.setIds(set))[0] ?? await this.folder({ name: set, parents: [root] });
+      this.m.set = set;
+    }
+    const old = again ? (await this.find(`'${this.m.setId}' in parents and name = '${name}'`))[0]?.id : void 0;
+    const edge = "openote-part";
+    const meta = JSON.stringify(old ? {} : { name, parents: [this.m.setId] });
+    const enc4 = new TextEncoder();
+    const head = enc4.encode(`--${edge}\r
+Content-Type: application/json; charset=UTF-8\r
+\r
+${meta}\r
+--${edge}\r
+Content-Type: application/octet-stream\r
+\r
+`);
+    const tail = enc4.encode(`\r
+--${edge}--\r
+`);
+    const body3 = new Uint8Array(head.length + bytes.length + tail.length);
+    body3.set(head);
+    body3.set(bytes, head.length);
+    body3.set(tail, head.length + bytes.length);
+    const res = await this.call(old ? "PATCH" : "POST", `https://www.googleapis.com/upload/drive/v3/files${old ? `/${old}` : ""}?uploadType=multipart&fields=id`, { headers: { "Content-Type": `multipart/related; boundary=${edge}` }, body: body3 });
+    if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`);
+  }
+  async sets(mine) {
+    const root = await this.root(false);
+    if (!root) return [];
+    return [...new Set((await this.find(`'${root}' in parents and mimeType = '${FOLDER}'`)).map((f) => f.name).filter((n) => mine.test(n)))];
+  }
+  async has(set, name) {
+    for (const id of await this.setIds(set)) if ((await this.find(`'${id}' in parents and name = '${name}'`)).length) return true;
+    return false;
+  }
+  async drop(set) {
+    for (const id of await this.setIds(set)) await this.call("DELETE", `${G}/${id}`);
+    return true;
+  }
+};
+var MS = "https://graph.microsoft.com/v1.0/me/drive/special/approot";
+var OneDrive = class extends Drive {
+  async put(set, name, bytes) {
+    const res = await this.call("PUT", `${MS}:/${set}/${name}:/content`, { headers: { "Content-Type": "application/octet-stream" }, body: bytes });
+    if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`);
+  }
+  async sets(mine) {
+    const out5 = [];
+    let url = `${MS}/children?$select=name&$top=200`;
+    for (let i = 0; i < 10 && url?.startsWith("https://graph.microsoft.com/"); i++) {
+      const res = await this.call("GET", url);
+      if (!res.ok) return [];
+      const b = await res.json();
+      out5.push(...(b.value ?? []).map((f) => f.name));
+      url = b["@odata.nextLink"];
+    }
+    return out5.filter((n) => mine.test(n));
+  }
+  async has(set, name) {
+    return (await this.call("GET", `${MS}:/${set}/${name}?$select=id`)).ok;
+  }
+  async drop(set) {
+    await this.call("DELETE", `${MS}:/${set}/DONE`);
+    await this.call("DELETE", `${MS}:/${set}`);
+    return true;
   }
 };
 var unxml = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
-function makeTarget(c, f, now3) {
-  return c.kind === "s3" ? new S3(c, f, now3) : new WebDav(c, f);
+function makeTarget(c, f, now3, m, app) {
+  if (c.kind === "s3") return new S3(c, f, now3);
+  if (c.kind === "webdav") return new WebDav(c, f, m, now3);
+  if (!app) throw new TargetError("signin", "no registration for this kind");
+  return c.kind === "google" ? new GoogleDrive(c, f, m, now3, app) : new OneDrive(c, f, m, now3, app);
+}
+
+// packages/core/src/offsite/oauth.ts
+var SCOPE = {
+  google: "https://www.googleapis.com/auth/drive.file",
+  microsoft: "Files.ReadWrite.AppFolder offline_access"
+};
+var START = {
+  google: "https://oauth2.googleapis.com/device/code",
+  microsoft: "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode"
+};
+var TOKEN = {
+  google: "https://oauth2.googleapis.com/token",
+  microsoft: "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+};
+async function post(f, url, fields) {
+  let res;
+  try {
+    res = await f(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams(fields).toString(), redirect: "manual" });
+  } catch (e) {
+    throw new TargetError("unreachable", String(e));
+  }
+  const body3 = await res.json().catch(() => ({}));
+  return { status: res.status, body: typeof body3 === "object" && body3 !== null ? body3 : {} };
+}
+var text = (v) => typeof v === "string" ? v : "";
+var whole = (v, or) => Number.isFinite(Number(v)) && Number(v) > 0 ? Math.ceil(Number(v)) : or;
+async function startDevice(f, kind, app) {
+  const { status: status2, body: body3 } = await post(f, START[kind], { client_id: app.id, scope: SCOPE[kind] });
+  const url = text(body3.verification_url) || text(body3.verification_uri);
+  if (status2 !== 200 || !text(body3.device_code) || !text(body3.user_code) || !url.startsWith("https://")) throw new TargetError("bad_answer", `device code ${status2} ${text(body3.error) || text(body3.error_code)}`);
+  return { deviceCode: text(body3.device_code), userCode: text(body3.user_code), url, interval: whole(body3.interval, 5), expiresIn: whole(body3.expires_in, 900) };
+}
+async function pollDevice(f, kind, app, deviceCode2) {
+  const { status: status2, body: body3 } = await post(f, TOKEN[kind], { client_id: app.id, ...app.secret ? { client_secret: app.secret } : {}, device_code: deviceCode2, grant_type: "urn:ietf:params:oauth:grant-type:device_code" });
+  if (status2 === 200) {
+    const t = tokensOf(body3);
+    const allowed = kind === "google" ? text(body3.scope).split(" ").includes(SCOPE.google) : /files\.readwrite\.appfolder/i.test(text(body3.scope));
+    if (!t.refresh || !allowed) return { state: "declined" };
+    return { state: "done", tokens: { ...t, refresh: t.refresh } };
+  }
+  switch (text(body3.error)) {
+    case "authorization_pending":
+      return { state: "waiting" };
+    case "slow_down":
+      return { state: "slower" };
+    case "access_denied":
+    case "authorization_declined":
+    case "admin_policy_enforced":
+    case "org_internal":
+      return { state: "declined" };
+    case "expired_token":
+    case "invalid_grant":
+    case "bad_verification_code":
+      return { state: "expired" };
+  }
+  if (status2 >= 500 || status2 === 429) return { state: "slower" };
+  throw new TargetError("bad_answer", `token ${status2} ${text(body3.error)}`);
+}
+async function refresh(f, kind, app, token) {
+  const { status: status2, body: body3 } = await post(f, TOKEN[kind], { client_id: app.id, ...app.secret ? { client_secret: app.secret } : {}, refresh_token: token, grant_type: "refresh_token", ...kind === "microsoft" ? { scope: SCOPE.microsoft } : {} });
+  if (status2 === 200 && text(body3.access_token)) return tokensOf(body3);
+  if (["invalid_grant", "interaction_required", "consent_required", "login_required"].includes(text(body3.error))) throw new TargetError("signin", `refresh ${text(body3.error)}`);
+  throw new TargetError(status2 === 429 || status2 >= 500 ? "unreachable" : "bad_answer", `refresh ${status2} ${text(body3.error)}`);
+}
+function tokensOf(body3) {
+  return { access: text(body3.access_token), expiresIn: whole(body3.expires_in, 3600), ...text(body3.refresh_token) ? { refresh: text(body3.refresh_token) } : {} };
 }
 
 // packages/core/src/offsite/run.ts
-var HOUR2 = 36e5;
+var MINUTE = 6e4;
+var HOUR2 = 60 * MINUTE;
 var EVERY = 22 * HOUR2;
-var PAGES_PER_STEP = 20;
 var STEP_MS = 15e3;
-var SET = /^openote-archive-[0-9]{8}-[0-9]{6}$/;
-var row = (a) => a.env.sql.one("SELECT * FROM offsite WHERE id = 1");
+var AGAIN = [MINUTE, 5 * MINUTE, 15 * MINUTE, 30 * MINUTE, HOUR2];
+var BUDGET = { calls: 200, pages: 20 };
+var row = (a) => a.env.sql.one("SELECT * FROM copy_place WHERE id = 1");
 var fetcher = (a) => a.env.fetch ?? ((u, i) => fetch(u, i));
-var targetOf = (a, r) => makeTarget({ kind: r.kind, url: r.url, bucket: r.bucket, region: r.region, path: r.path, user: r.user, secret: r.secret }, fetcher(a), () => a.env.clock.now());
+var isDrive = (k) => k === "google" || k === "microsoft";
+function targetOf(a, r, memory2) {
+  let n = 0;
+  const f = fetcher(a);
+  const counted = (u, i) => (n++, f(u, i));
+  const c = { kind: r.kind, url: r.url, bucket: r.bucket, region: r.region, path: r.path, user: r.user, secret: r.secret };
+  return { t: makeTarget(c, counted, () => a.env.clock.now(), memory2, isDrive(r.kind) ? appFor(r.kind, a.env.driveApps) : null), calls: () => n };
+}
+var setName = (r, ms) => `openote-archive-${stamp(ms)}-${r.tag}`;
+var mineOf = (r) => new RegExp(`^openote-archive-[0-9]{8}-[0-9]{6}-${r.tag}$`);
 var stamp = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z/, "").replace("T", "-");
 function out2(a) {
   const r = row(a);
-  if (!r) return { configured: false };
+  const kinds = ["s3", "webdav", ...["google", "microsoft"].filter((k) => appFor(k, a.env.driveApps))];
+  if (!r) return { configured: false, kinds };
   return {
     configured: true,
+    kinds,
     kind: r.kind,
-    where: `${new URL(r.url).host}${r.kind === "s3" ? `/${r.bucket}` : ""}${r.path ? `/${r.path}` : ""}`,
+    where: isDrive(r.kind) ? r.account : `${new URL(r.url).host}${r.kind === "s3" ? `/${r.bucket}` : ""}${r.path ? `/${r.path}` : ""}`,
     keep: r.keep,
     last: r.last_at === null ? null : { at: r.last_at, ok: r.last_ok === 1, ...r.last_ok === 1 ? { pages: r.last_pages } : { error: r.last_error } },
-    running: r.run_set !== null
+    running: r.run_set !== null,
+    // The last try did not get through; it is tried again by itself.
+    waiting: r.run_set !== null && r.tries > 0
   };
 }
 function offsiteGet(a, call) {
@@ -25324,67 +25850,164 @@ function offsiteGet(a, call) {
   return json(out2(a));
 }
 function configFrom(a, b) {
-  const text = (k, max2 = 300) => {
+  const text2 = (k, max2 = 300) => {
     const v = b[k];
     if (typeof v !== "string" || v.length > max2) fail("bad_request", k, { field: k });
     return v.trim();
   };
   const kind = b.kind === "s3" || b.kind === "webdav" ? b.kind : fail("bad_request", "kind", { field: "kind" });
-  const url = text("url", 500);
+  const url = text2("url", 500);
   const why = addressProblem(url, !!a.env.allowPrivateOffsite);
   if (why) fail("bad_request", why, { field: "url" });
-  const path8 = text("path", 200).replace(/^\/+|\/+$/g, "");
+  const path8 = text2("path", 200).replace(/^\/+|\/+$/g, "");
   if (path8.split("/").some((p) => p === ".." || p === ".")) fail("bad_request", "path", { field: "path" });
-  const bucket = kind === "s3" ? text("bucket", 100) : "";
+  const bucket = kind === "s3" ? text2("bucket", 100) : "";
   if (kind === "s3" && !/^[A-Za-z0-9._-]{1,100}$/.test(bucket)) fail("bad_request", "bucket", { field: "bucket" });
-  const user = text("user");
-  const secret = text("secret", 500);
+  const user = text2("user");
+  const secret = text2("secret", 500);
   if (!user || !secret) fail("bad_request", "secret", { field: user ? "secret" : "user" });
-  return { kind, url, bucket, region: kind === "s3" ? text("region", 40) || "us-east-1" : "", path: path8, user, secret };
+  return { kind, url, bucket, region: kind === "s3" ? text2("region", 40) || "us-east-1" : "", path: path8, user, secret };
 }
 var FAILED = "unreachable";
 var reasonOf = (e) => e instanceof TargetError ? e.code : "other";
+var toldOf = (kind, e) => isDrive(kind) && (reasonOf(e) === "signin" || reasonOf(e) === "full") ? reasonOf(e) : FAILED;
+function keyFrom(b) {
+  if (b.key === void 0) return newRecoveryCode();
+  const k = typeof b.key === "string" ? normaliseRecoveryCode(b.key) : null;
+  if (!k) fail("bad_request", "key", { field: "key" });
+  return k;
+}
+var keepFrom = (b) => typeof b.keep === "number" && Number.isInteger(b.keep) && b.keep >= 1 && b.keep <= 60 ? b.keep : 7;
+async function probe(a, c, memory2) {
+  const { t } = targetOf(a, c, memory2);
+  const set = `openote-test-${stamp(a.env.clock.now())}`;
+  await t.put(set, "DONE", new TextEncoder().encode("openote"));
+  await t.drop(set, 10);
+  delete memory2.set;
+  delete memory2.setId;
+}
+async function keepPlace(a, p) {
+  const { c } = p;
+  const tag = [...randomBytes(3)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  a.env.sql.tx(() => {
+    a.env.sql.run("DELETE FROM copy_place");
+    a.env.sql.run(
+      "INSERT INTO copy_place (id, kind, tag, url, bucket, region, path, user, secret, archive_key, keep, memory, account, updated_by, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      c.kind,
+      tag,
+      c.url,
+      c.bucket,
+      c.region,
+      c.path,
+      c.user,
+      c.secret,
+      p.key,
+      p.keep,
+      JSON.stringify(p.memory),
+      p.account,
+      p.person.id,
+      a.env.clock.now()
+    );
+  });
+  a.audit(p.person, p.device, "offsite.set", `org:${a.org().id}`, { kind: c.kind, ...isDrive(c.kind) ? {} : { host: new URL(c.url).host } });
+  await arm2(a);
+}
 async function offsitePut(a, call) {
   const w = call.who;
   requireAdmin(w);
   const b = call.json();
   if (typeof b.confirm !== "string" || b.confirm.trim() !== a.org().name) fail("confirm_required", "type the name of this server", { field: "confirm" });
   const c = configFrom(a, b);
-  const keep = typeof b.keep === "number" && Number.isInteger(b.keep) && b.keep >= 1 && b.keep <= 60 ? b.keep : 7;
-  const t = targetOf(a, c);
-  const probe = `.openote-test-${stamp(a.env.clock.now())}`;
+  const key = keyFrom(b);
+  const memory2 = {};
   try {
-    await t.put(probe, new TextEncoder().encode("openote"));
-    await t.remove([probe]);
+    await probe(a, c, memory2);
   } catch (e) {
     a.env.log.event("offsite.refused", { code: reasonOf(e) });
     fail("bad_request", "the place could not be used", { field: "url", why: FAILED });
   }
-  const key = newRecoveryCode();
-  const now3 = a.env.clock.now();
-  a.env.sql.run("DELETE FROM offsite");
-  a.env.sql.run(
-    "INSERT INTO offsite (id, kind, url, bucket, region, path, user, secret, archive_key, keep, updated_by, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    c.kind,
-    c.url,
-    c.bucket,
-    c.region,
-    c.path,
-    c.user,
-    c.secret,
-    key,
-    keep,
-    w.person.id,
-    now3
-  );
-  a.audit(w.person, w.device.id, "offsite.set", `org:${a.org().id}`, { kind: c.kind, host: new URL(c.url).host });
-  await arm(a);
+  await keepPlace(a, { c, key, keep: keepFrom(b), memory: memory2, account: "", person: w.person, device: w.device.id });
   return json({ ...out2(a), key }, 201);
+}
+var signInRow = (a) => a.env.sql.one("SELECT * FROM copy_signin WHERE id = 1");
+async function offsiteSignIn(a, call) {
+  const w = call.who;
+  requireAdmin(w);
+  const b = call.json();
+  if (typeof b.confirm !== "string" || b.confirm.trim() !== a.org().name) fail("confirm_required", "type the name of this server", { field: "confirm" });
+  const kind = isDrive(String(b.kind)) ? b.kind : fail("bad_request", "kind", { field: "kind" });
+  const app = appFor(kind, a.env.driveApps);
+  if (!app) fail("bad_request", "this server cannot do that", { field: "kind" });
+  const key = keyFrom(b);
+  if (call.approved) return json({ approved: true });
+  try {
+    const d = await startDevice(fetcher(a), kind, app);
+    const now3 = a.env.clock.now();
+    a.env.sql.run("DELETE FROM copy_signin");
+    a.env.sql.run(
+      "INSERT INTO copy_signin (id, kind, device_code, user_code, url, interval_ms, expires_at, next_at, archive_key, keep, person_id) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      kind,
+      d.deviceCode,
+      d.userCode,
+      d.url,
+      d.interval * 1e3,
+      now3 + d.expiresIn * 1e3,
+      now3 + d.interval * 1e3,
+      key,
+      keepFrom(b),
+      w.person.id
+    );
+    return json({ state: "waiting", code: d.userCode, url: d.url, expires: now3 + d.expiresIn * 1e3, interval: d.interval }, 201);
+  } catch (e) {
+    a.env.log.event("offsite.sign-in-failed", { code: reasonOf(e), error: String(e) });
+    return fail("busy", "the sign-in could not be started", { retryAfter: 60 });
+  }
+}
+async function offsiteSignInGet(a, call) {
+  const w = call.who;
+  requireAdmin(w);
+  const s = signInRow(a);
+  if (!s || s.person_id !== w.person.id) return json({ state: "none" });
+  const now3 = a.env.clock.now();
+  const end = (state) => {
+    a.env.sql.run("DELETE FROM copy_signin WHERE device_code = ?", s.device_code);
+    return json({ state });
+  };
+  if (now3 >= s.expires_at) return end("expired");
+  const waiting = () => json({ state: "waiting", code: s.user_code, url: s.url, expires: s.expires_at, interval: s.interval_ms / 1e3 });
+  if (now3 < s.next_at) return waiting();
+  a.env.sql.run("UPDATE copy_signin SET next_at = ? WHERE id = 1", now3 + s.interval_ms);
+  const app = appFor(s.kind, a.env.driveApps);
+  if (!app) return end("failed");
+  try {
+    const got = await pollDevice(fetcher(a), s.kind, app, s.device_code);
+    if (got.state === "waiting") return waiting();
+    if (got.state === "slower") {
+      a.env.sql.run("UPDATE copy_signin SET interval_ms = interval_ms + 5000, next_at = ? WHERE id = 1", now3 + s.interval_ms + 5e3);
+      return waiting();
+    }
+    if (got.state !== "done") return end(got.state);
+    if (a.env.sql.run("DELETE FROM copy_signin WHERE device_code = ?", s.device_code).changes === 0) return json({ state: "done" });
+    const c = { kind: s.kind, url: "", bucket: "", region: "", path: "", user: "", secret: got.tokens.refresh };
+    const memory2 = { token: got.tokens.access, tokenUntil: now3 + got.tokens.expiresIn * 1e3 };
+    try {
+      await probe(a, c, memory2);
+    } catch (e) {
+      a.env.log.event("offsite.refused", { code: reasonOf(e) });
+      return json({ state: "failed", why: toldOf(s.kind, e) });
+    }
+    await keepPlace(a, { c, key: s.archive_key, keep: s.keep, memory: memory2, account: "", person: w.person, device: w.device.id });
+    return json({ state: "done" });
+  } catch (e) {
+    a.env.log.event("offsite.sign-in-failed", { code: reasonOf(e), error: String(e) });
+    if (reasonOf(e) === "unreachable") return waiting();
+    return end("failed");
+  }
 }
 function offsiteDelete(a, call) {
   const w = call.who;
   requireAdmin(w);
-  a.env.sql.run("DELETE FROM offsite");
+  a.env.sql.run("DELETE FROM copy_place");
   a.audit(w.person, w.device.id, "offsite.off", `org:${a.org().id}`);
   return json({ configured: false });
 }
@@ -25392,75 +26015,105 @@ async function offsiteNow(a, call) {
   const w = call.who;
   requireAdmin(w);
   if (!row(a)) fail("not_found");
-  await begin2(a);
-  await arm(a);
+  begin3(a);
+  a.env.sql.run("UPDATE copy_place SET next_at = 0 WHERE id = 1");
+  await arm2(a);
   a.audit(w.person, w.device.id, "offsite.now", `org:${a.org().id}`);
   return json(out2(a), 202);
 }
-async function begin2(a) {
+function begin3(a) {
   const r = row(a);
   if (!r || r.run_set !== null) return;
   const now3 = a.env.clock.now();
-  a.env.sql.run("UPDATE offsite SET run_set = ?, run_cursor = NULL, run_pages = 0, run_started = ? WHERE id = 1", `openote-archive-${stamp(now3)}`, now3);
+  a.env.sql.run("UPDATE copy_place SET run_set = ?, run_cursor = NULL, run_pages = 0, run_started = ?, tries = 0, next_at = 0, tidy = 0 WHERE id = 1", setName(r, now3), now3);
 }
-async function onAlarm(a) {
+function dueAt(r) {
+  if (r.last_at === null) return 0;
+  return r.last_at + (r.last_ok === 1 ? EVERY : Math.min(HOUR2 * Math.pow(2, r.fails), EVERY));
+}
+async function onAlarm2(a) {
   let r = row(a);
   if (!r) return;
   const now3 = a.env.clock.now();
-  if (r.run_set === null) {
-    const wait2 = r.last_ok === 1 ? EVERY : Math.min(HOUR2 * Math.pow(2, r.fails), EVERY);
-    if (r.last_at !== null && now3 - r.last_at < wait2) return;
-    await begin2(a);
+  if (r.run_set === null && now3 >= dueAt(r)) {
+    begin3(a);
     r = row(a);
   }
+  if (r.run_set === null && !r.tidy || now3 < r.next_at) return;
+  const running2 = r.run_set !== null;
+  const memory2 = JSON.parse(r.memory);
+  let failed = null;
   try {
-    await step(a, r);
+    await (running2 ? step(a, r, memory2) : tidy(a, r, memory2));
   } catch (e) {
-    a.env.sql.run("UPDATE offsite SET run_set = NULL, run_cursor = NULL, run_pages = 0, last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1 WHERE id = 1", a.env.clock.now(), FAILED);
-    a.env.log.event("offsite.failed", { code: reasonOf(e) });
-    a.audit(null, null, "offsite.failed", `org:${a.org().id}`, { code: FAILED });
+    failed = e;
   }
+  a.env.sql.run("UPDATE copy_place SET memory = ? WHERE id = 1 AND tag = ?", JSON.stringify(memory2), r.tag);
+  if (failed === null) return;
+  const code = reasonOf(failed);
+  a.env.log.event(running2 ? "offsite.trouble" : "offsite.tidy-trouble", { code, tries: r.tries + 1, error: String(failed) });
+  const wait2 = AGAIN[r.tries];
+  if (wait2 !== void 0 && code !== "signin" && (code !== "full" || r.tries < 1)) {
+    a.env.sql.run("UPDATE copy_place SET tries = tries + 1, next_at = ? WHERE id = 1 AND tag = ?", a.env.clock.now() + Math.max(wait2, failed instanceof TargetError ? failed.wait : 0), r.tag);
+    return;
+  }
+  if (!running2) return void a.env.sql.run("UPDATE copy_place SET tidy = 0, tries = 0, next_at = 0 WHERE id = 1 AND tag = ?", r.tag);
+  const told = toldOf(r.kind, failed);
+  a.env.sql.run("UPDATE copy_place SET run_set = NULL, run_cursor = NULL, run_pages = 0, last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1, tries = 0, next_at = 0, tidy = ? WHERE id = 1 AND tag = ?", a.env.clock.now(), told, told === "signin" ? 0 : 1, r.tag);
+  a.env.log.event("offsite.failed", { code });
+  a.audit(null, null, "offsite.failed", `org:${a.org().id}`, { code: told });
 }
-async function arm(a) {
+async function arm2(a) {
   const r = row(a);
   if (!r) return;
   const now3 = a.env.clock.now();
-  const at = r.run_set !== null ? now3 + 2e3 : (r.last_at ?? now3) + (r.last_ok === 1 || r.last_at === null ? r.last_at === null ? 0 : EVERY : Math.min(HOUR2 * Math.pow(2, r.fails), EVERY));
+  const at = Math.max(r.run_set !== null || r.tidy ? Math.max(now3 + 2e3, r.next_at) : dueAt(r), now3 + 500);
   const have = await a.env.scheduler.getAlarm();
-  if (have === null || at < have) await a.env.scheduler.setAlarm(Math.max(at, now3 + 500));
+  if (have === null || at < have) await a.env.scheduler.setAlarm(at);
 }
-async function step(a, r) {
-  const t = targetOf(a, r);
+async function step(a, r, memory2) {
+  const { t, calls } = targetOf(a, r, memory2);
+  const max2 = a.env.outgoing ?? BUDGET;
   const started = a.env.clock.now();
   let cursor = r.run_cursor ? JSON.parse(r.run_cursor) : null;
   let pages = r.run_pages;
   const set = r.run_set;
-  for (let i = 0; i < PAGES_PER_STEP; i++) {
+  let again = r.tries > 0;
+  let done2 = r.run_cursor === "null";
+  if (done2) cursor = null;
+  for (let i = 0; i < max2.pages && !done2; i++) {
     const page2 = await exportPage(a, r.archive_key, cursor, () => void 0);
+    await t.put(set, `${String(pages + 1).padStart(6, "0")}.jsonl`, new TextEncoder().encode(`${JSON.stringify(page2.line)}
+`), again);
+    again = false;
     pages++;
-    await t.put(`${set}/${String(pages).padStart(6, "0")}.jsonl`, new TextEncoder().encode(`${JSON.stringify(page2.line)}
-`));
     cursor = page2.next;
-    if (cursor === null) {
-      await t.put(`${set}/DONE`, new TextEncoder().encode(JSON.stringify({ pages, at: a.env.clock.now(), server: a.org().name })));
-      await prune(a, r, t);
-      a.env.sql.run("UPDATE offsite SET run_set = NULL, run_cursor = NULL, run_pages = 0, last_at = ?, last_ok = 1, last_error = NULL, last_pages = ?, fails = 0 WHERE id = 1", a.env.clock.now(), pages);
-      return;
-    }
-    a.env.sql.run("UPDATE offsite SET run_cursor = ?, run_pages = ? WHERE id = 1", JSON.stringify(cursor), pages);
-    if (a.env.clock.now() - started > STEP_MS) break;
+    done2 = cursor === null;
+    a.env.sql.run("UPDATE copy_place SET run_cursor = ?, run_pages = ?, tries = 0, next_at = 0 WHERE id = 1 AND tag = ?", JSON.stringify(cursor), pages, r.tag);
+    if (calls() + 6 > max2.calls || a.env.clock.now() - started > STEP_MS) break;
   }
+  if (!done2 || calls() + 6 > max2.calls) return;
+  await t.put(set, "DONE", new TextEncoder().encode(JSON.stringify({ pages, at: a.env.clock.now() })), again);
+  a.env.sql.run("UPDATE copy_place SET run_set = NULL, run_cursor = NULL, run_pages = 0, last_at = ?, last_ok = 1, last_error = NULL, last_pages = ?, fails = 0, tries = 0, next_at = 0, tidy = 1, known = ? WHERE id = 1 AND tag = ?", a.env.clock.now(), pages, JSON.stringify([...JSON.parse(r.known), set]), r.tag);
 }
-async function prune(a, r, t) {
-  const names = await t.list("");
-  const sets = /* @__PURE__ */ new Map();
-  for (const n of names) {
-    const [set, ...rest] = n.split("/");
-    if (set && rest.length === 1 && SET.test(set)) sets.set(set, [...sets.get(set) ?? [], n]);
+async function tidy(a, r, memory2) {
+  const { t, calls } = targetOf(a, r, memory2);
+  const max2 = (a.env.outgoing ?? BUDGET).calls;
+  const there = (await t.sets(mineOf(r))).sort().reverse();
+  const known = new Set(JSON.parse(r.known).filter((s) => there.includes(s)));
+  let finished = 0;
+  for (const set of there) {
+    if (calls() + 6 > max2) return void a.env.sql.run("UPDATE copy_place SET known = ? WHERE id = 1 AND tag = ?", JSON.stringify([...known]), r.tag);
+    if (finished < r.keep && (known.has(set) || await t.has(set, "DONE"))) {
+      finished++;
+      known.add(set);
+      continue;
+    }
+    known.delete(set);
+    a.env.sql.run("UPDATE copy_place SET known = ? WHERE id = 1 AND tag = ?", JSON.stringify([...known]), r.tag);
+    if (!await t.drop(set, max2 - calls() - 1)) return;
   }
-  const finished = [...sets.entries()].filter(([, files]) => files.some((f) => f.endsWith("/DONE"))).map(([s]) => s).sort();
-  const drop2 = finished.slice(0, Math.max(0, finished.length - r.keep));
-  for (const s of drop2) await t.remove([...sets.get(s) ?? []].sort().reverse());
+  a.env.sql.run("UPDATE copy_place SET tidy = 0, tries = 0, next_at = 0, known = ? WHERE id = 1 AND tag = ?", JSON.stringify([...known]), r.tag);
 }
 
 // packages/core/src/mail/smtp.ts
@@ -25481,10 +26134,10 @@ var b64 = (b) => {
   return btoa(s);
 };
 var lines76 = (s) => s.replace(/.{76}(?=.)/g, "$&\r\n");
-function headerText(text) {
+function headerText(text2) {
   const words = [];
   let part2 = "";
-  for (const ch of text) {
+  for (const ch of text2) {
     if (utf8(part2 + ch).length > 42) {
       words.push(part2);
       part2 = "";
@@ -25781,14 +26434,14 @@ var zh2 = {
   end: "\u5B8C\u6574\u5217\u8868\u89C1 Openote \u7684\u201C\u6D3B\u52A8\u201D\u3002"
 };
 var MAIL_WORDS = { en: en2, de: de2, es: es2, fr: fr2, it: it2, pt: pt2, zh: zh2 };
-var fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => k in values ? String(values[k]) : m);
+var fill = (text2, values) => text2.replace(/\{(\w+)\}/g, (m, k) => k in values ? String(values[k]) : m);
 
 // packages/core/src/mail/alerts.ts
-var MINUTE = 6e4;
-var HOUR3 = 60 * MINUTE;
+var MINUTE2 = 6e4;
+var HOUR3 = 60 * MINUTE2;
 var DAY3 = 24 * HOUR3;
 var GATHER_MS = HOUR3;
-var RETRY_MS = 5 * MINUTE;
+var RETRY_MS = 5 * MINUTE2;
 var RETRY_MAX_MS = 12 * HOUR3;
 var KEEP_MS2 = 3 * DAY3;
 var QUEUE_MAX = 50;
@@ -25828,27 +26481,27 @@ async function mailPut(a, call) {
   const w = call.who;
   requireAdmin(w);
   const b = call.json();
-  const text = (k, max2) => {
+  const text2 = (k, max2) => {
     const v = b[k];
     if (typeof v !== "string" || !v.trim() || v.length > max2 || /[\u0000-\u001f\u007f]/.test(v)) fail("bad_request", k, { field: k });
     return v.trim();
   };
-  const from = text("address", 254);
+  const from = text2("address", 254);
   if (!isAddress(from)) fail("bad_request", "address", { field: "address" });
-  const typed = text("host", 253).toLowerCase();
+  const typed = text2("host", 253).toLowerCase();
   if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(typed)) fail("bad_request", "host", { field: "host" });
   const why = addressProblem(`https://${typed}`, !!a.env.allowPrivateOffsite);
   if (why) fail("bad_request", why, { field: "host" });
   const host = new URL(`https://${typed}`).hostname;
   const port = b.port;
   if (typeof port !== "number" || !MAIL_PORTS.includes(port)) fail("bad_request", "port", { field: "host", why: "port" });
-  const user = text("user", 254);
+  const user = text2("user", 254);
   const to = Array.isArray(b.to) ? [...new Set(b.to.map((x) => typeof x === "string" ? x.trim() : ""))] : [];
   if (!to.length || to.length > TO_MAX || !to.every(isAddress)) fail("bad_request", "to", { field: "to" });
   const lang = LANGS.includes(b.lang) ? b.lang : "en";
   const had = row2(a);
   const same = had && had.host === host && had.port === port && had.user === user;
-  const secret = b.secret === void 0 && same ? had.secret : text("secret", 500);
+  const secret = b.secret === void 0 && same ? had.secret : text2("secret", 500);
   await test(a, call, { host, port, user, secret, from }, to, lang);
   const now3 = a.env.clock.now();
   a.env.sql.run(
@@ -25891,14 +26544,14 @@ function notice(a, actor, action, target, detail) {
   sql.run("INSERT INTO mail_queue (at, action, target, detail, actor) VALUES (?, ?, ?, ?, ?)", a.env.clock.now(), action, target, JSON.stringify(detail), actor);
   return true;
 }
-async function arm2(a) {
+async function arm3(a) {
   const r = row2(a);
   if (!r || !a.env.sql.one("SELECT 1 FROM mail_queue LIMIT 1")) return;
   const at = Math.max(r.next_at, a.env.clock.now() + 500);
   const have = await a.env.scheduler.getAlarm();
   if (have === null || at < have) await a.env.scheduler.setAlarm(at);
 }
-async function onAlarm2(a) {
+async function onAlarm3(a) {
   const r = row2(a);
   const sql = a.env.sql;
   const now3 = a.env.clock.now();
@@ -25918,7 +26571,7 @@ async function onAlarm2(a) {
     a.env.log.event("mail.failed", { code });
   }
 }
-var plain = (s) => oneLine(s).replace(/[./:@\\]+/g, " ").trim();
+var plain2 = (s) => oneLine(s).replace(/[./:@\\]+/g, " ").trim();
 var PLATFORM = { windows: "Windows", macos: "Mac", linux: "Linux", android: "Android", ios: "iPhone, iPad", web: "Web" };
 function compose(a, waiting, lang) {
   const w = MAIL_WORDS[lang] ?? MAIL_WORDS.en;
@@ -25930,7 +26583,7 @@ function compose(a, waiting, lang) {
   } catch {
     when = new Intl.DateTimeFormat("en-AU", { ...style, timeZone: "UTC" });
   }
-  const nameOf = (id) => plain(id && a.env.sql.one(Q.personGet, id)?.name || "") || w.unnamed;
+  const nameOf = (id) => plain2(id && a.env.sql.one(Q.personGet, id)?.name || "") || w.unnamed;
   const subjects = /* @__PURE__ */ new Set();
   const parts2 = [];
   let codes2 = false;
@@ -25942,7 +26595,7 @@ function compose(a, waiting, lang) {
       const network = b.network ?? "";
       if (b.what === "device") {
         const person2 = personOfDevice(a, b.device);
-        const device = [plain(b.label ?? "") && `\u201C${plain(b.label ?? "")}\u201D`, PLATFORM[b.platform ?? ""], person2 ? fill(w.signedIn, { name: plain(person2) }) : fill(w.notSignedIn, { network })].filter(Boolean).join(", ");
+        const device = [plain2(b.label ?? "") && `\u201C${plain2(b.label ?? "")}\u201D`, PLATFORM[b.platform ?? ""], person2 ? fill(w.signedIn, { name: plain2(person2) }) : fill(w.notSignedIn, { network })].filter(Boolean).join(", ");
         line = fill(w.device, { tries: b.tries, device });
       } else line = fill(b.what === "recovery" ? w.recovery : b.network === null ? w.all : w.network, { tries: b.tries, network });
       line += ` ${fill(w.until, { time: when.format(b.until) })}`;
@@ -25959,7 +26612,7 @@ function compose(a, waiting, lang) {
 ${line}`);
   }
   if (codes2) {
-    const open3 = openCodes(a).map((c) => plain(c.name) || w.staff);
+    const open3 = openCodes(a).map((c) => plain2(c.name) || w.staff);
     parts2.push(open3.length ? fill(w.open, { names: open3.join(", ") }) : w.safe);
   }
   parts2.push(w.end);
@@ -26011,10 +26664,10 @@ function listedDigest(sums, name) {
   }
   return found;
 }
-function parseManifest(text) {
+function parseManifest(text2) {
   let m;
   try {
-    m = JSON.parse(text);
+    m = JSON.parse(text2);
   } catch {
     return null;
   }
@@ -26069,15 +26722,15 @@ async function newestRelease(fetch2, base, keys) {
   const [sums, sig] = await Promise.all([download(fetch2, base + SUMS, 1e5), download(fetch2, base + SUMS_SIG, 1e3)]);
   if (!sums || !sig) throw new UpdateProblem("offline", "no signed sums");
   if (!await verifySums(sums, sig, keys)) throw new UpdateProblem("not_signed");
-  const text = new TextDecoder().decode(sums);
-  const want = listedDigest(text, MANIFEST);
+  const text2 = new TextDecoder().decode(sums);
+  const want = listedDigest(text2, MANIFEST);
   if (!want) throw new UpdateProblem("bad_release", "no server in this release");
   const raw = await download(fetch2, base + MANIFEST, 1e5);
   if (!raw) throw new UpdateProblem("offline", "no manifest");
   if (toHex(await sha256(raw)) !== want) throw new UpdateProblem("bad_file", MANIFEST);
   const manifest = parseManifest(new TextDecoder().decode(raw));
   if (!manifest) throw new UpdateProblem("bad_release", "manifest");
-  return { manifest, sums: text };
+  return { manifest, sums: text2 };
 }
 async function releaseFile(fetch2, base, r, name) {
   const want = listedDigest(r.sums, name);
@@ -26089,9 +26742,9 @@ async function releaseFile(fetch2, base, r, name) {
 }
 
 // packages/core/src/org/update.ts
-var MINUTE2 = 6e4;
+var MINUTE3 = 6e4;
 var DAY4 = 864e5;
-var INSTALL_WAIT = 15 * MINUTE2;
+var INSTALL_WAIT = 15 * MINUTE3;
 function updateRow(a) {
   a.env.sql.run(Q.updateEnsure);
   return a.env.sql.one(Q.updateGet);
@@ -26121,7 +26774,7 @@ var timeOf = (a) => a.setting("updates.time");
 function spread(a) {
   let h = 0;
   for (const c of a.org().id) h = h * 31 + c.charCodeAt(0) >>> 0;
-  return h % (30 * MINUTE2);
+  return h % (30 * MINUTE3);
 }
 function scheduleCheck(a) {
   const at = nextLocalTime(a.env.clock.now(), a.org().time_zone, timeOf(a)) + spread(a);
@@ -26280,20 +26933,43 @@ async function updatesPatch(a, call) {
   await ensureUpdateAlarm(a);
   return updatesGet(a, call);
 }
+var jobs = /* @__PURE__ */ new WeakMap();
+var JOB_ANSWER_MS = 2e4;
+var LATE = /* @__PURE__ */ Symbol("late");
+function soon(p) {
+  let timer;
+  return Promise.race([p, new Promise((r) => timer = setTimeout(() => r(LATE), JOB_ANSWER_MS))]).finally(() => clearTimeout(timer));
+}
+async function backupsOut(a, b) {
+  const job = jobs.get(a);
+  const problem = await b.restoreProblem?.() ?? null;
+  return {
+    supported: true,
+    time: a.setting("backup.time"),
+    keep: a.setting("backup.keep"),
+    last: await b.last(),
+    key: await b.key(),
+    list: await b.list(),
+    running: job?.state === "running" ? job.kind : await b.busy?.() ? "backup" : null,
+    restoreFailed: problem !== null || job?.kind === "restore" && job.state === "failed"
+  };
+}
 async function backupsGet(a, call) {
   requireAdmin(call.who);
   const b = a.env.backups;
-  if (!b) return json({ supported: false });
-  return json({ supported: true, time: a.setting("backup.time"), keep: a.setting("backup.keep"), last: await b.last(), key: await b.key(), list: await b.list() });
+  return json(b ? await backupsOut(a, b) : { supported: false });
 }
 async function backupsNow(a, call) {
   const w = call.who;
   requireAdmin(w);
   const b = a.env.backups;
   if (!b) fail("maintenance", "this host keeps no backups", { retryAfter: 0 });
-  const r = await b.now();
-  a.audit(w.person, w.device.id, "server.backup", `server:${SERVER_VERSION}`, { ok: r.ok });
-  return json({ supported: true, time: a.setting("backup.time"), keep: a.setting("backup.keep"), last: r, key: await b.key(), list: await b.list() });
+  if (jobs.get(a)?.state === "running" || await b.busy?.()) fail("busy", "a backup is already being made or opened", { retryAfter: 30 });
+  jobs.set(a, { kind: "backup", state: "running" });
+  const done2 = b.now().then((r) => a.audit(w.person, w.device.id, "server.backup", `server:${SERVER_VERSION}`, { ok: r.ok })).finally(() => jobs.delete(a));
+  done2.catch(() => void 0);
+  await soon(done2);
+  return json(await backupsOut(a, b));
 }
 async function backupsRestore(a, call) {
   const w = call.who;
@@ -26304,12 +26980,32 @@ async function backupsRestore(a, call) {
   if (typeof body3.name !== "string") fail("bad_request", "name", { field: "name" });
   if (typeof body3.confirm !== "string" || body3.confirm.trim() !== a.org().name) fail("confirm_required", "type the name of this server", { field: "confirm" });
   const key = typeof body3.key === "string" && body3.key.trim() ? body3.key.trim() : void 0;
+  if (jobs.get(a)?.state === "running" || await b.busy?.()) fail("busy", "a backup is already being made or opened", { retryAfter: 30 });
   a.audit(w.person, w.device.id, "server.restore", `server:${SERVER_VERSION}`, { backup: body3.name });
   await b.keepAudit(carryOut(a));
-  const r = await b.restore(body3.name, key);
+  jobs.set(a, { kind: "restore", state: "running" });
+  const work = b.restore(body3.name, key).then(
+    async (r2) => {
+      if (r2.ok) {
+        jobs.delete(a);
+        await b.keepAudit(carryOut(a));
+      } else {
+        jobs.set(a, { kind: "restore", state: "failed" });
+        await b.keepAudit("");
+        a.audit(w.person, w.device.id, "server.restore-failed", `server:${SERVER_VERSION}`, { backup: body3.name });
+      }
+      return r2;
+    },
+    (e) => {
+      jobs.set(a, { kind: "restore", state: "failed" });
+      throw e;
+    }
+  );
+  work.catch(() => void 0);
+  const r = await soon(work);
+  if (r === LATE) return json({ ok: true, restarting: true, opening: true }, 202);
   if (!r.ok) {
-    await b.keepAudit("");
-    a.audit(w.person, w.device.id, "server.restore-failed", `server:${SERVER_VERSION}`, { backup: body3.name });
+    jobs.delete(a);
     fail("bad_request", r.message, { field: r.problem === "key" ? "key" : "name" });
   }
   return json({ ok: true, restarting: r.restarting }, 202);
@@ -26425,8 +27121,10 @@ var routes2 = [
   { method: "POST", path: "/api/v1/org/backups/now", auth: "session+signed", handle: (a, _r, _p, c) => backupsNow(a, c) },
   gated({ method: "POST", path: "/api/v1/org/backups/restore", auth: "session+signed", handle: (a, _r, _p, c) => backupsRestore(a, c) }, "backup.restore"),
   { method: "GET", path: "/api/v1/org/offsite", auth: "session+signed", handle: (a, _r, _p, c) => offsiteGet(a, c) },
-  { method: "PUT", path: "/api/v1/org/offsite", auth: "session+signed", handle: (a, _r, _p, c) => offsitePut(a, c) },
-  { method: "DELETE", path: "/api/v1/org/offsite", auth: "session+signed", handle: (a, _r, _p, c) => offsiteDelete(a, c) },
+  gated({ method: "PUT", path: "/api/v1/org/offsite", auth: "session+signed", handle: (a, _r, _p, c) => offsitePut(a, c) }, "offsite.set"),
+  gated({ method: "POST", path: "/api/v1/org/offsite/sign-in", auth: "session+signed", handle: (a, _r, _p, c) => offsiteSignIn(a, c) }, "offsite.set", { when: (a, c) => !wasApproved(a, c.who, "POST /api/v1/org/offsite/sign-in") }),
+  { method: "GET", path: "/api/v1/org/offsite/sign-in", auth: "session+signed", handle: (a, _r, _p, c) => offsiteSignInGet(a, c) },
+  gated({ method: "DELETE", path: "/api/v1/org/offsite", auth: "session+signed", handle: (a, _r, _p, c) => offsiteDelete(a, c) }, "offsite.off"),
   { method: "POST", path: "/api/v1/org/offsite/now", auth: "session+signed", handle: (a, _r, _p, c) => offsiteNow(a, c) },
   { method: "GET", path: "/api/v1/org/mail", auth: "session+signed", handle: (a, _r, _p, c) => mailGet(a, c) },
   gated({ method: "PUT", path: "/api/v1/org/mail", auth: "session+signed", handle: (a, _r, _p, c) => mailPut(a, c) }, "mail.config"),
@@ -26434,7 +27132,7 @@ var routes2 = [
   { method: "GET", path: "/api/v1/org/limits", auth: "session+signed", handle: (a, _r, _p, c) => joinBlocks(a, c) },
   { method: "POST", path: "/api/v1/org/limits/clear", auth: "session+signed", handle: (a, _r, _p, c) => clearJoinBlocks(a, c) },
   { method: "GET", path: "/api/v1/org/rollback", auth: "session+signed", handle: (a, _r, _p, c) => rollbackGet(a, c) },
-  { method: "POST", path: "/api/v1/org/rollback", auth: "session+signed", handle: (a, _r, _p, c) => rollbackStart(a, c) },
+  gated({ method: "POST", path: "/api/v1/org/rollback", auth: "session+signed", handle: (a, _r, _p, c) => rollbackStart(a, c) }, "server.rollback"),
   { method: "POST", path: "/api/v1/org/rollback/undo", auth: "open", handle: (a, _r, _p, c) => rollbackUndo(a, c) },
   gated({ method: "POST", path: "/api/v1/org/backups/key", auth: "session+signed", handle: (a, _r, _p, c) => backupsKey(a, c) }, "backup.key"),
   gated({ method: "POST", path: "/api/v1/org/archive", auth: "session+signed", handle: (a, _r, _p, c) => archiveExport(a, c) }, "server.export"),
@@ -26514,25 +27212,30 @@ var OrgActor = class {
     if (this.dirty.size) await flush(this);
     if (this.mailWaiting) {
       this.mailWaiting = false;
-      await arm2(this);
+      await arm3(this);
     }
     return res;
   }
   /** The daily clean-up (build plan 12 §5): expired codes, challenges, requests, rate counters, old audit. */
   async alarm() {
     if (this.badStart) return this.refuseBadStart().catch(() => void 0);
+    if (!this.alarmChecked) await this.ensureAlarm();
+    else await onAlarm(this);
+    if (this.dirty.size) await flush(this);
     await onUpdateAlarm(this);
+    await onAlarm3(this);
     await onAlarm2(this);
-    await onAlarm(this);
     await this.daily();
     await ensureUpdateAlarm(this);
-    await arm(this);
     await arm2(this);
+    await arm3(this);
+    await arm(this);
   }
   async daily() {
     const now3 = this.env.clock.now();
     const sql = this.env.sql;
     if (!await retryUnpushed(this)) return;
+    if (sql.one(Q.notebookUnpushed)) return this.env.scheduler.setAlarm(now3 + 1e3);
     if (this.lastDaily !== null && now3 - this.lastDaily < DAY5 - 6e4) {
       await this.env.scheduler.setAlarm(this.lastDaily + DAY5);
       return;
@@ -27058,12 +27761,12 @@ function here(a, s, c, at, m) {
   }
   if (first) void ensureSweep(a);
 }
-function tellGone(a, gone) {
+function tellGone(a, gone2) {
   for (const o of a.env.live.sockets()) {
     const oa = att(o);
-    if (!oa || oa.s === gone.s || !oa.ready || !oa.live) continue;
+    if (!oa || oa.s === gone2.s || !oa.ready || !oa.live) continue;
     const row3 = a.env.sql.one(Q2.accessOfDevice, oa.d);
-    if (row3 && a.visibleTo({ person: oa.p, role: row3.role })(gone.p)) sendJson(o, { t: "gone", device: gone.d });
+    if (row3 && a.visibleTo({ person: oa.p, role: row3.role })(gone2.p)) sendJson(o, { t: "gone", device: gone2.d });
   }
 }
 async function ensureSweep(a) {
@@ -27545,18 +28248,27 @@ var routes3 = [
     const b = await req.json();
     if (b.finish) finishNotebook(a.env);
     else await importNotebook(a.env, b.records);
-    return json({ ok: true });
+    return json({ ok: true, aclVersion: a.meta()?.acl_version ?? 0 });
   } },
   { method: "POST", path: "/api/v1/n/:id/_rollback", auth: "internal", handle: async (a, req) => {
     const h = a.env.history;
     if (!h) return json({ error: "not_found" }, 404);
     const b = await req.json();
+    if (typeof b.renew === "string") {
+      if (b.renew === a.run) return json({ same: true });
+      if (a.meta()) {
+        a.env.sql.run("UPDATE meta SET epoch = ?", crypto.randomUUID());
+        closeAll(a, { t: "bye", reason: "busy", retryAfter: 0 });
+      }
+      return json({ aclVersion: a.meta()?.acl_version ?? 0 });
+    }
+    if (!a.meta() && typeof b.bookmark !== "string") return json({ empty: true });
     const mark = typeof b.bookmark === "string" ? b.bookmark : typeof b.to === "number" ? await h.at(b.to) : null;
     if (!mark) return json({ error: "bad_request" }, 400);
-    if (b.check) return json({ ok: true });
+    if (b.check) return json({ undo: await h.current() });
     const undo = await h.restoreOnNextStart(mark);
     h.restart();
-    return json({ undo });
+    return json({ undo, run: a.run });
   } },
   { method: "GET", path: "/api/v1/n/:id/since", auth: "session", handle: (a, req, _p, c) => a.since(req, c) },
   { method: "GET", path: "/api/v1/n/:id/wait", auth: "session", handle: (a, req, _p, c) => a.waitFor(req, c) },
@@ -27586,6 +28298,8 @@ var NotebookActor = class {
   env;
   /** Long-polls waiting for a position above theirs (spec §6.6). */
   waiters = /* @__PURE__ */ new Set();
+  /** Names this run of the actor, so a caller can tell whether it has restarted. */
+  run = crypto.randomUUID();
   meta() {
     return this.env.sql.one(Q2.metaGet);
   }
@@ -27937,15 +28651,15 @@ var NotebookActor = class {
   }
   putDeviceDoc(c, ref, doc) {
     if (typeof doc !== "object" || doc === null || Array.isArray(doc)) throw new ApiError("bad_request", "doc", { field: "doc" });
-    const text = JSON.stringify(doc);
-    if (new TextEncoder().encode(text).length > DEVICE_DOC_LIMIT) throw new ApiError("too_large", "doc", { limit: DEVICE_DOC_LIMIT });
+    const text2 = JSON.stringify(doc);
+    if (new TextEncoder().encode(text2).length > DEVICE_DOC_LIMIT) throw new ApiError("too_large", "doc", { limit: DEVICE_DOC_LIMIT });
     const sql = this.env.sql;
     const same = sql.one(Q2.deviceDocGet, c.device);
-    if (same && same.doc === text) return { t: "ack", ref, pos: same.pos };
+    if (same && same.doc === text2) return { t: "ack", ref, pos: same.pos };
     if (!recent(deviceDocTimes, this, c.device, 1e4, 6)) throw new ApiError("rate_limited", "too many device documents", { retryAfter: 10 });
     const pos = sql.tx(() => {
       const p = sql.one(Q2.metaNextPos).last_pos;
-      sql.run(Q2.deviceDocPut, c.device, text, p, this.env.clock.now());
+      sql.run(Q2.deviceDocPut, c.device, text2, p, this.env.clock.now());
       return p;
     });
     this.wakeWaiters();
@@ -27977,13 +28691,13 @@ function concatAll(parts2) {
   return out5;
 }
 function plainBatch(body3) {
-  let text;
+  let text2;
   try {
-    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body3);
+    text2 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body3);
   } catch {
     return false;
   }
-  const lines = text.split("\n");
+  const lines = text2.split("\n");
   if (lines[lines.length - 1] === "") lines.pop();
   if (lines.length === 0) return false;
   for (const l of lines) {
@@ -28065,8 +28779,8 @@ async function sendResponse(res, r, head) {
   });
 }
 async function refuseUpgrade(socket, r) {
-  const text = r.body ? await r.text() : "";
-  const body3 = Buffer.from(text, "utf8");
+  const text2 = r.body ? await r.text() : "";
+  const body3 = Buffer.from(text2, "utf8");
   const lines = [`HTTP/1.1 ${r.status} ${r.statusText || "Refused"}`];
   r.headers.forEach((v, k) => {
     if (k !== "content-length" && k !== "connection") lines.push(`${k}: ${v}`);
@@ -28074,8 +28788,8 @@ async function refuseUpgrade(socket, r) {
   lines.push(`content-length: ${body3.length}`, "connection: close", "", "");
   socket.end(Buffer.concat([Buffer.from(lines.join("\r\n"), "utf8"), body3]));
 }
-function plainRefusal(socket, status2, text) {
-  void refuseUpgrade(socket, new Response(text, { status: status2 }));
+function plainRefusal(socket, status2, text2) {
+  void refuseUpgrade(socket, new Response(text2, { status: status2 }));
 }
 
 // packages/host-node/src/paths.ts
@@ -28286,7 +29000,7 @@ function guardedFetch(lookup2 = guardedLookup()) {
     if (net2.isIP(bare) && isPrivateAddress(bare)) return reject(new Error("private address"));
     const headers = {};
     new Headers(init.headers).forEach((v, k) => headers[k] = v);
-    const req = https.request(u, { method: init.method ?? "GET", headers, lookup: lookup2, timeout: 6e4 }, (res) => {
+    const req = https.request(u, { method: init.method ?? "GET", headers, lookup: lookup2, timeout: 6e4, ...init.signal ? { signal: init.signal } : {} }, (res) => {
       const out5 = new Headers();
       for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === void 0 ? [] : [v]) out5.append(k, x);
       const status2 = res.statusCode ?? 502;
@@ -28528,10 +29242,10 @@ var NodeLive = class {
       const d = isBinary ? new Uint8Array(data) : data.toString("utf8");
       queue = queue.then(() => this.handler().liveMessage(socket, d)).catch(() => socket.close(1011, "error"));
     });
-    let gone = false;
+    let gone2 = false;
     const done2 = () => {
-      if (gone) return;
-      gone = true;
+      if (gone2) return;
+      gone2 = true;
       this.open.delete(socket);
       queue = queue.then(() => this.handler().liveClose(socket));
       if (this.open.size === 0) this.onIdle?.();
@@ -28599,7 +29313,7 @@ var LocalActors = class {
       ...kind === "org" && this.o.updater ? { updater: this.o.updater } : {},
       ...kind === "org" && this.o.backups ? { backups: this.o.backups } : {},
       ...kind === "org" && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut },
-      ...kind === "org" ? { dial: nodeDial({ allowPrivate: this.o.allowPrivateOffsite ?? false }) } : {}
+      ...kind === "org" ? { driveApps: driveAppsFrom(process.env.OPENOTE_GOOGLE_DRIVE_APP, process.env.OPENOTE_ONEDRIVE_APP), dial: nodeDial({ allowPrivate: this.o.allowPrivateOffsite ?? false }) } : {}
     };
     const s = { kind, id, sql, live, busy: 0, used: this.o.clock.now(), actor: null };
     s.actor = kind === "org" ? new OrgActor(env) : new NotebookActor(env);
@@ -29005,9 +29719,9 @@ async function startNode(o) {
   const addr = server.address();
   const port = addr && typeof addr === "object" ? addr.port : 0;
   actors.start();
-  const tidy = role?.worker ? null : setInterval(() => void blobs.tidy().catch(() => void 0), 36e5);
-  if (tidy) {
-    tidy.unref();
+  const tidy2 = role?.worker ? null : setInterval(() => void blobs.tidy().catch(() => void 0), 36e5);
+  if (tidy2) {
+    tidy2.unref();
     void blobs.tidy().catch(() => void 0);
   }
   let stopped = null;
@@ -29020,7 +29734,7 @@ async function startNode(o) {
     stop: () => stopped ??= stopAll()
   };
   async function stopAll() {
-    if (tidy) clearInterval(tidy);
+    if (tidy2) clearInterval(tidy2);
     actors.stop();
     await Promise.all(
       [server, inner].map((s) => {
@@ -29046,6 +29760,7 @@ import crypto5 from "node:crypto";
 import fs7 from "node:fs";
 import path6 from "node:path";
 import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
+import { createHash as createHash4 } from "node:crypto";
 
 // packages/host-node/src/backup-crypto.ts
 import crypto4 from "node:crypto";
@@ -29277,9 +29992,7 @@ function readKeyFile(data) {
 }
 function writeKeyFile(data, k) {
   fs7.mkdirSync(data, { recursive: true, mode: 448 });
-  const tmp = keyPath(data) + ".tmp";
-  fs7.writeFileSync(tmp, JSON.stringify(k) + "\n", { mode: 384 });
-  fs7.renameSync(tmp, keyPath(data));
+  writeWhole(keyPath(data), JSON.stringify(k) + "\n");
 }
 function makeBackupKey(data, now3 = Date.now()) {
   const code = newBackupKey();
@@ -29329,23 +30042,50 @@ function sqliteFiles(dir) {
   if (fs7.existsSync(dir)) walk(dir);
   return out5;
 }
+function settle(p) {
+  let fd = null;
+  try {
+    fd = fs7.openSync(p, "r");
+    fs7.fsyncSync(fd);
+  } catch (e) {
+    if (fs7.existsSync(p) && !fs7.statSync(p).isDirectory()) throw e;
+  } finally {
+    if (fd !== null) fs7.closeSync(fd);
+  }
+}
+function writeWhole(file, text2) {
+  const tmp = `${file}.new`;
+  fs7.writeFileSync(tmp, text2, { mode: 384, flush: true });
+  fs7.renameSync(tmp, file);
+  settle(path6.dirname(file));
+}
+var gone = (e) => e.code === "ENOENT";
+function noteOf(dir) {
+  try {
+    return JSON.parse(fs7.readFileSync(path6.join(dir, "backup.json"), "utf8"));
+  } catch {
+    return null;
+  }
+}
+var VERSION3 = /^[0-9a-f]+\.[0-9a-f]{8}-[0-9a-f-]{27}$/;
 function copyDatabase(from, to, dk) {
   fs7.mkdirSync(path6.dirname(to), { recursive: true, mode: 448 });
-  const plain2 = dk ? `${to}.plain` : to;
-  const db = new DatabaseSync2(from);
+  const plain3 = dk ? `${to}.plain` : to;
+  const db = new DatabaseSync2(from, { readOnly: true });
   try {
     db.exec("PRAGMA busy_timeout = 10000");
-    db.exec(`VACUUM INTO '${plain2.replace(/'/g, "''")}'`);
+    db.exec(`VACUUM INTO '${plain3.replace(/'/g, "''")}'`);
   } finally {
     db.close();
   }
   if (dk) {
     try {
-      encryptFile(plain2, to, dk);
+      encryptFile(plain3, to, dk);
     } finally {
-      fs7.rmSync(plain2, { force: true });
+      fs7.rmSync(plain3, { force: true });
     }
   }
+  settle(to);
 }
 function sizeOf(dir) {
   let n = 0;
@@ -29371,12 +30111,12 @@ function checkBackup(data, name) {
     fs7.mkdirSync(tmp, { recursive: true, mode: 448 });
     const databases = [...sqliteFiles(path6.join(dir, "org")), ...sqliteFiles(path6.join(dir, "notebooks")), ...fs7.existsSync(path6.join(dir, "alarms.sqlite")) ? [path6.join(dir, "alarms.sqlite")] : []];
     for (const f of databases) {
-      let plain2 = f;
+      let plain3 = f;
       if (dk) {
-        plain2 = path6.join(tmp, "db.sqlite");
-        decryptFile(f, plain2, dk);
+        plain3 = path6.join(tmp, "db.sqlite");
+        decryptFile(f, plain3, dk);
       }
-      const db = new DatabaseSync2(plain2, { readOnly: true });
+      const db = new DatabaseSync2(plain3, { readOnly: true });
       try {
         const r = db.prepare("PRAGMA quick_check").get();
         if (r.quick_check !== "ok") throw new Error(`${path6.relative(dir, f)} is damaged.`);
@@ -29390,14 +30130,44 @@ function checkBackup(data, name) {
       if (dk) verifyFile(secrets, dk);
       else JSON.parse(fs7.readFileSync(secrets, "utf8"));
     }
+    const turn = Math.floor((noteOf(dir)?.at ?? 0) / 864e5) % 14;
+    const whole3 = (p, etag) => {
+      if (dk) return verifyFile(p, dk);
+      if (etag === null) return;
+      const h = createHash4("sha256");
+      const fd = fs7.openSync(p, "r");
+      try {
+        const buf = Buffer.alloc(1024 * 1024);
+        for (let n; (n = fs7.readSync(fd, buf, 0, buf.length, null)) > 0; ) h.update(buf.subarray(0, n));
+      } finally {
+        fs7.closeSync(fd);
+      }
+      if (h.digest("hex") !== etag) throw new Error(`${path6.relative(dir, p)} is damaged.`);
+    };
     const walk = (d) => {
       for (const e of fs7.readdirSync(d, { withFileTypes: true })) {
         const p = path6.join(d, e.name);
-        if (e.isDirectory()) walk(p);
-        else if (fs7.statSync(p).nlink === 1 || !dk) {
-          if (dk) verifyFile(p, dk);
-          out5.files++;
+        if (e.isDirectory()) {
+          walk(p);
+          continue;
         }
+        const due = fs7.statSync(p).nlink === 1 || createHash4("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
+        if (!e.name.endsWith(".json")) {
+          if (due && !VERSION3.test(e.name)) whole3(p, null);
+          if (!VERSION3.test(e.name)) out5.files++;
+          continue;
+        }
+        let note = p;
+        if (dk) {
+          note = path6.join(tmp, "note.json");
+          decryptFile(p, note, dk);
+        }
+        const m = JSON.parse(fs7.readFileSync(note, "utf8"));
+        const bytes = p.slice(0, -"json".length) + m.ver;
+        if (!fs7.existsSync(bytes)) throw new Error(`${path6.relative(dir, bytes)} is missing.`);
+        if (!dk && fs7.statSync(bytes).size !== m.size) throw new Error(`${path6.relative(dir, bytes)} is damaged.`);
+        if (due || fs7.statSync(bytes).nlink === 1) whole3(bytes, m.etag);
+        out5.files++;
       }
     };
     if (fs7.existsSync(path6.join(dir, "files"))) walk(path6.join(dir, "files"));
@@ -29409,69 +30179,162 @@ function checkBackup(data, name) {
   }
   return out5;
 }
+var Busy = class extends Error {
+};
+function atWork(data) {
+  const f = path6.join(backupsDir(data), "busy.json");
+  try {
+    const { pid, at, began } = JSON.parse(fs7.readFileSync(f, "utf8"));
+    return pid !== process.pid && isRunning(pid) && startOf(pid) === began && Date.now() - at < 12 * 36e5;
+  } catch {
+    return false;
+  }
+}
+function only(data) {
+  const f = path6.join(backupsDir(data), "busy.json");
+  fs7.mkdirSync(backupsDir(data), { recursive: true, mode: 448 });
+  if (atWork(data)) throw new Busy("A backup is already being made or opened.");
+  fs7.writeFileSync(f, JSON.stringify({ pid: process.pid, at: Date.now(), began: startOf(process.pid) }), { mode: 384 });
+  return () => fs7.rmSync(f, { force: true });
+}
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === "EPERM";
+  }
+}
+function startOf(pid) {
+  try {
+    const stat = fs7.readFileSync(`/proc/${pid}/stat`, "utf8");
+    return `${fs7.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim()}:${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
+  } catch {
+    return null;
+  }
+}
+function clearLeftovers(data) {
+  const root = backupsDir(data);
+  const p = readPending(data);
+  for (const dir of [root, data]) {
+    for (const n of fs7.existsSync(dir) ? fs7.readdirSync(dir) : []) {
+      const ours = dir === root ? /^nightly-\d{8}-\d{6}\.(part|check)$|^restoring-\d{8}-\d{6}$/ : /^restoring-\d{8}-\d{6}$/;
+      if (ours.test(n) && path6.join(dir, n) !== p?.staged) fs7.rmSync(path6.join(dir, n), { recursive: true, force: true });
+    }
+  }
+}
+function copyStored(from, to, before, dk) {
+  const put = (src, dst, had) => {
+    if (fs7.existsSync(dst)) return;
+    if (had && fs7.existsSync(had)) {
+      try {
+        return fs7.linkSync(had, dst);
+      } catch {
+      }
+    }
+    if (dk) encryptFile(src, dst, dk);
+    else fs7.copyFileSync(src, dst);
+    settle(dst);
+  };
+  for (const e of fs7.readdirSync(from, { withFileTypes: true })) {
+    const src = path6.join(from, e.name);
+    const dst = path6.join(to, e.name);
+    const had = before && path6.join(before.dir, e.name);
+    if (e.isDirectory()) {
+      fs7.mkdirSync(dst, { recursive: true, mode: 448 });
+      copyStored(src, dst, before && { ...before, dir: had }, dk);
+      settle(dst);
+      continue;
+    }
+    if (e.name.includes(".tmp") || VERSION3.test(e.name)) continue;
+    if (!e.name.endsWith(".json")) {
+      put(src, dst, had);
+      continue;
+    }
+    for (let i = 0; ; i++) {
+      try {
+        const note = fs7.readFileSync(src);
+        const ver = `${e.name.slice(0, -"json".length)}${JSON.parse(note.toString("utf8")).ver}`;
+        const hadVer = before && fs7.existsSync(path6.join(before.dir, ver)) ? path6.join(before.dir, ver) : null;
+        put(path6.join(from, ver), path6.join(to, ver), hadVer);
+        if (hadVer && before.notes) put(src, dst, had);
+        else {
+          const plain3 = `${dst}.plain`;
+          fs7.writeFileSync(plain3, note, { mode: 384 });
+          put(plain3, dst, null);
+          fs7.rmSync(plain3, { force: true });
+        }
+        break;
+      } catch (err) {
+        if (!gone(err)) throw err;
+        if (!fs7.existsSync(src)) break;
+        if (i >= 5) throw err;
+      }
+    }
+  }
+}
 function backUpNow(data, now3 = Date.now(), keep = 14) {
   const name = `nightly-${stamp2(now3)}`;
   const root = backupsDir(data);
   const part2 = path6.join(root, `${name}.part`);
   let result;
+  let free = null;
   try {
-    fs7.mkdirSync(root, { recursive: true, mode: 448 });
-    fs7.rmSync(part2, { recursive: true, force: true });
+    free = only(data);
+    clearLeftovers(data);
     fs7.mkdirSync(part2, { mode: 448 });
     const keyFile = readKeyFile(data);
     const dk = keyFile ? Buffer.from(keyFile.dk, "base64") : null;
-    if (keyFile) fs7.writeFileSync(path6.join(part2, "key.json"), JSON.stringify(backupKeyFile(keyFile)) + "\n");
+    if (keyFile) fs7.writeFileSync(path6.join(part2, "key.json"), JSON.stringify(backupKeyFile(keyFile)) + "\n", { flush: true });
     for (const dir of ["org", "notebooks"]) {
-      for (const f of sqliteFiles(path6.join(data, dir))) copyDatabase(f, path6.join(part2, path6.relative(data, f)), dk);
+      for (const f of sqliteFiles(path6.join(data, dir))) {
+        try {
+          copyDatabase(f, path6.join(part2, path6.relative(data, f)), dk);
+        } catch (e) {
+          if (fs7.existsSync(f)) throw e;
+        }
+      }
     }
     if (fs7.existsSync(alarmsFile(data))) copyDatabase(alarmsFile(data), path6.join(part2, path6.basename(alarmsFile(data))), dk);
     if (fs7.existsSync(secretsFile(data))) {
       const to = path6.join(part2, path6.basename(secretsFile(data)));
       if (dk) encryptFile(secretsFile(data), to, dk);
       else fs7.copyFileSync(secretsFile(data), to);
+      settle(to);
     }
-    const last = listBackups(data)[0];
-    const previous = last && isEncrypted(path6.join(root, last)) === !!dk ? last : void 0;
-    const copyFiles = (from, to, before) => {
-      for (const e of fs7.readdirSync(from, { withFileTypes: true })) {
-        const src = path6.join(from, e.name);
-        const dst = path6.join(to, e.name);
-        if (e.isDirectory()) {
-          fs7.mkdirSync(dst, { recursive: true, mode: 448 });
-          copyFiles(src, dst, before ? path6.join(before, e.name) : null);
-        } else if (!e.name.endsWith(".tmp")) {
-          const had = before && fs7.existsSync(path6.join(before, e.name)) ? path6.join(before, e.name) : null;
-          try {
-            if (had) fs7.linkSync(had, dst);
-            else if (dk) encryptFile(src, dst, dk);
-            else fs7.copyFileSync(src, dst);
-          } catch {
-            if (dk) encryptFile(src, dst, dk);
-            else fs7.copyFileSync(src, dst);
-          }
-        }
-      }
-    };
+    const last = listBackups(data).find((n) => noteOf(path6.join(root, n))?.bad !== true);
+    const previous = last && isEncrypted(path6.join(root, last)) === !!dk ? path6.join(root, last) : null;
     if (fs7.existsSync(filesDir(data))) {
       fs7.mkdirSync(path6.join(part2, "files"), { mode: 448 });
-      copyFiles(filesDir(data), path6.join(part2, "files"), previous ? path6.join(root, previous, "files") : null);
+      copyStored(filesDir(data), path6.join(part2, "files"), previous ? { dir: path6.join(previous, "files"), notes: (noteOf(previous)?.format ?? 0) >= 3 } : null, dk);
     }
-    fs7.writeFileSync(path6.join(part2, "backup.json"), JSON.stringify({ format: 2, at: now3, encrypted: !!dk }) + "\n");
+    const note = { format: 3, at: now3, encrypted: !!dk };
+    fs7.writeFileSync(path6.join(part2, "backup.json"), JSON.stringify(note) + "\n", { flush: true });
+    settle(part2);
     fs7.renameSync(part2, path6.join(root, name));
-    for (const old of listBackups(data).slice(Math.max(1, keep))) fs7.rmSync(path6.join(root, old), { recursive: true, force: true });
+    settle(root);
     result = { ok: true, at: now3, name, bytes: sizeOf(path6.join(root, name)) };
     result.check = checkBackup(data, name);
+    if (result.check.ok) {
+      for (const old of listBackups(data).slice(Math.max(1, keep))) fs7.rmSync(path6.join(root, old), { recursive: true, force: true });
+    } else {
+      writeWhole(path6.join(root, name, "backup.json"), JSON.stringify({ ...note, bad: true }) + "\n");
+    }
   } catch (e) {
-    try {
-      fs7.rmSync(part2, { recursive: true, force: true });
-    } catch {
+    if (free) {
+      try {
+        fs7.rmSync(part2, { recursive: true, force: true });
+      } catch {
+      }
     }
     result = { ok: false, at: now3, error: e instanceof Error ? e.message : String(e) };
+    if (e instanceof Busy) return result;
   }
   try {
-    fs7.writeFileSync(lastFile(data), JSON.stringify(result) + "\n", { mode: 384 });
+    writeWhole(lastFile(data), JSON.stringify(result) + "\n");
   } catch {
   }
+  free?.();
   return result;
 }
 function lastBackup(data) {
@@ -29481,12 +30344,20 @@ function lastBackup(data) {
     return null;
   }
 }
-function untilNext(time, now3 = /* @__PURE__ */ new Date()) {
+function lastDue(time, now3 = /* @__PURE__ */ new Date()) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(time);
   const at = new Date(now3);
   at.setHours(m ? Math.min(23, Number(m[1])) : 2, m ? Math.min(59, Number(m[2])) : 0, 0, 0);
-  if (at.getTime() <= now3.getTime()) at.setDate(at.getDate() + 1);
-  return at.getTime() - now3.getTime();
+  if (at.getTime() > now3.getTime()) at.setDate(at.getDate() - 1);
+  return at.getTime();
+}
+var RETRY_MS3 = 36e5;
+function backupDue(data, time, now3 = Date.now()) {
+  if (!fs7.existsSync(path6.join(data, "org", "org.sqlite"))) return false;
+  const last = lastBackup(data);
+  if (!last || last.at > now3) return listBackups(data).length === 0 || lastDue(time, new Date(now3)) > (noteOf(path6.join(backupsDir(data), listBackups(data)[0]))?.at ?? 0);
+  if (!last.ok) return now3 - last.at >= RETRY_MS3;
+  return last.at < lastDue(time, new Date(now3));
 }
 function backupSettings(data, env = {}) {
   let time = env.OPENOTE_BACKUP_TIME || "02:00";
@@ -29509,23 +30380,17 @@ function backupSettings(data, env = {}) {
   }
   return { time, keep };
 }
-function backupsFor(data, env = {}, restartToRestore = () => false) {
+function backupsFor(data, env = {}, restartToRestore = () => false, work = inline(data, env)) {
   return {
     list: async () => listBackups(data).map((name) => {
-      let at = 0;
-      try {
-        at = JSON.parse(fs7.readFileSync(path6.join(backupDir(data, name), "backup.json"), "utf8")).at;
-      } catch {
-      }
-      return { name, at, encrypted: isEncrypted(backupDir(data, name)) };
+      const note = noteOf(backupDir(data, name));
+      return { name, at: note?.at ?? 0, encrypted: isEncrypted(backupDir(data, name)), ...note?.bad ? { bad: true } : {} };
     }).filter((b) => b.at > 0),
     restore: async (name, key) => {
       if (!NAME2.test(name)) return { ok: false, problem: "backup", message: "There is no such backup." };
-      try {
-        requestRestore(data, name, key);
-      } catch (e) {
-        return { ok: false, problem: e instanceof WrongKey ? "key" : "backup", message: e instanceof Error ? e.message : String(e) };
-      }
+      const r = await work.open(name, key);
+      if (!r.ok) return r;
+      writePending(data, r.pending);
       return { ok: true, restarting: restartToRestore() };
     },
     keepAudit: async (json2) => {
@@ -29535,29 +30400,38 @@ function backupsFor(data, env = {}, restartToRestore = () => false) {
     takeAudit: () => {
       const f = path6.join(data, "audit-carry.json");
       if (!fs7.existsSync(f)) return null;
-      const text = fs7.readFileSync(f, "utf8");
+      const text2 = fs7.readFileSync(f, "utf8");
       fs7.rmSync(f, { force: true });
-      return text;
+      return text2;
     },
     last: async () => lastBackup(data),
-    now: async () => backUpNow(data, Date.now(), backupSettings(data, env).keep),
+    now: () => work.backup(),
+    busy: async () => atWork(data),
+    restoreProblem: async () => lastRestoreProblem(data),
     key: async () => keyState(data),
     makeKey: async () => makeBackupKey(data)
   };
 }
-function scheduleBackups(data, env, log) {
-  let timer;
-  const arm3 = () => {
-    timer = setTimeout(() => {
-      const { keep } = backupSettings(data, env);
-      const r = backUpNow(data, Date.now(), keep);
-      log.event(r.ok ? "backup.done" : "backup.failed", { name: r.name, bytes: r.bytes, error: r.error });
-      arm3();
-    }, untilNext(backupSettings(data, env).time));
-    timer.unref();
-  };
-  arm3();
-  return () => clearTimeout(timer);
+function openForRestore(data, name, key) {
+  try {
+    return { ok: true, pending: openBackup(data, name, key, Date.now(), false) };
+  } catch (e) {
+    return { ok: false, problem: e instanceof WrongKey ? "key" : "backup", message: e instanceof Error ? e.message : String(e) };
+  }
+}
+var inline = (data, env) => ({
+  backup: async () => backUpNow(data, Date.now(), backupSettings(data, env).keep),
+  open: async (name, key) => openForRestore(data, name, key)
+});
+function scheduleBackups(data, env, log, work = inline(data, env), every = 5 * 6e4) {
+  let busy = false;
+  const timer = setInterval(() => {
+    if (busy || !backupDue(data, backupSettings(data, env).time)) return;
+    busy = true;
+    work.backup().then((r) => log.event(r.ok ? "backup.done" : "backup.failed", { name: r.name, bytes: r.bytes, error: r.error, ...r.check && !r.check.ok ? { check: r.check.error } : {} })).catch((e) => log.event("backup.failed", { error: String(e) })).finally(() => busy = false);
+  }, every);
+  timer.unref();
+  return () => clearInterval(timer);
 }
 function copyTree(from, to, dk) {
   fs7.mkdirSync(to, { recursive: true, mode: 448 });
@@ -29565,9 +30439,13 @@ function copyTree(from, to, dk) {
     const src = path6.join(from, e.name);
     const dst = path6.join(to, e.name);
     if (e.isDirectory()) copyTree(src, dst, dk);
-    else if (dk) decryptFile(src, dst, dk);
-    else fs7.copyFileSync(src, dst);
+    else {
+      if (dk) decryptFile(src, dst, dk);
+      else fs7.copyFileSync(src, dst);
+      settle(dst);
+    }
   }
+  settle(to);
 }
 function backupDir(data, name) {
   if (NAME2.test(name)) return path6.join(backupsDir(data), name);
@@ -29576,7 +30454,8 @@ function backupDir(data, name) {
   throw new Error(`"${name}" is not a backup (they look like nightly-20261222-020000).`);
 }
 function restore(data, name, key, now3 = Date.now(), allowUnlocked = false) {
-  return swapIn(data, stageRestore(data, name, key, now3, allowUnlocked), now3);
+  requestRestore(data, name, key, now3, allowUnlocked);
+  return finishRestore(data);
 }
 function stageRestore(data, name, key, now3, allowUnlocked = false) {
   const from = backupDir(data, name);
@@ -29588,8 +30467,11 @@ function stageRestore(data, name, key, now3, allowUnlocked = false) {
     lock = JSON.parse(fs7.readFileSync(path6.join(from, "key.json"), "utf8"));
     dk = openDataKey(key, lock);
   }
-  const staged = path6.join(backupsDir(data), `restoring-${stamp2(now3)}`);
+  const root = sameDisk(data);
+  const staged = path6.join(root, `restoring-${stamp2(now3)}`);
   fs7.rmSync(staged, { recursive: true, force: true });
+  const room = fs7.statfsSync(root);
+  if (room.bavail * room.bsize < sizeOf(from) * 1.05) throw new Error("There is not enough room on the server to open this backup.");
   fs7.mkdirSync(staged, { recursive: true, mode: 448 });
   try {
     for (const item of ["org", "notebooks", "files"]) {
@@ -29600,7 +30482,9 @@ function stageRestore(data, name, key, now3, allowUnlocked = false) {
       if (!fs7.existsSync(p)) continue;
       if (dk) decryptFile(p, path6.join(staged, item), dk);
       else fs7.copyFileSync(p, path6.join(staged, item));
+      settle(path6.join(staged, item));
     }
+    if (!fs7.existsSync(path6.join(staged, "org", "org.sqlite"))) throw new Error("The backup has no server in it.");
     for (const f of [...sqliteFiles(path6.join(staged, "org")), ...sqliteFiles(path6.join(staged, "notebooks"))]) {
       const db = new DatabaseSync2(f);
       try {
@@ -29611,50 +30495,132 @@ function stageRestore(data, name, key, now3, allowUnlocked = false) {
         db.close();
       }
     }
+    evenAccess(staged, now3);
+    settle(staged);
   } catch (e) {
     fs7.rmSync(staged, { recursive: true, force: true });
     throw e;
   }
   return { dir: staged, lock: dk && lock ? { dk: dk.toString("base64"), pub: lock.pub, wrapped: lock.wrapped } : null };
 }
-function swapIn(data, st, now3) {
-  const staged = st.dir;
-  const aside = path6.join(backupsDir(data), `replaced-${stamp2(now3)}`);
-  fs7.mkdirSync(aside, { recursive: true, mode: 448 });
-  for (const item of ["org", "notebooks", "files", "alarms.sqlite", "alarms.sqlite-wal", "alarms.sqlite-shm"]) {
-    const p = path6.join(data, item);
-    if (fs7.existsSync(p)) fs7.renameSync(p, path6.join(aside, item));
+function evenAccess(staged, now3) {
+  const org = new DatabaseSync2(path6.join(staged, "org", "org.sqlite"));
+  try {
+    if (!org.prepare("SELECT 1 FROM sqlite_master WHERE name = 'notebook'").get()) return;
+    const set = org.prepare("UPDATE notebook SET access_version = MAX(access_version, ?) + 1 WHERE id = ?");
+    for (const f of sqliteFiles(path6.join(staged, "notebooks"))) {
+      const db2 = new DatabaseSync2(f, { readOnly: true });
+      try {
+        const m = db2.prepare("SELECT acl_version FROM meta").get();
+        if (m) set.run(m.acl_version, path6.basename(f, ".sqlite"));
+      } finally {
+        db2.close();
+      }
+    }
+  } finally {
+    org.close();
   }
-  for (const item of ["org", "notebooks", "files", "alarms.sqlite"]) {
-    const p = path6.join(staged, item);
-    if (fs7.existsSync(p)) fs7.renameSync(p, path6.join(data, item));
+  const alarms = path6.join(staged, "alarms.sqlite");
+  if (!fs7.existsSync(alarms)) return;
+  const db = new DatabaseSync2(alarms);
+  try {
+    db.prepare("INSERT INTO alarm (kind, id, at) VALUES ('org', 'org', ?) ON CONFLICT (kind, id) DO UPDATE SET at = excluded.at").run(now3);
+  } finally {
+    db.close();
   }
-  if (fs7.existsSync(path6.join(staged, "secrets.json"))) {
-    if (fs7.existsSync(secretsFile(data))) fs7.renameSync(secretsFile(data), path6.join(aside, "secrets.json"));
-    fs7.renameSync(path6.join(staged, "secrets.json"), secretsFile(data));
-  }
-  if (st.lock) writeKeyFile(data, { format: 1, dk: st.lock.dk, pub: st.lock.pub, wrapped: st.lock.wrapped, createdAt: now3 });
-  fs7.rmSync(staged, { recursive: true, force: true });
-  return { replaced: aside };
+}
+function sameDisk(data) {
+  const root = backupsDir(data);
+  fs7.mkdirSync(root, { recursive: true, mode: 448 });
+  return fs7.statSync(root).dev === fs7.statSync(data).dev ? root : data;
 }
 var pendingFile = (data) => path6.join(backupsDir(data), "restore-pending.json");
-function requestRestore(data, name, key, now3 = Date.now()) {
-  const st = stageRestore(data, name, key, now3);
-  fs7.writeFileSync(pendingFile(data), JSON.stringify({ format: 1, name, staged: path6.basename(st.dir), lock: st.lock, at: now3 }), { mode: 384 });
-}
-function applyPendingRestore(data, log, now3 = Date.now()) {
-  const f = pendingFile(data);
-  if (!fs7.existsSync(f)) return;
+var problemFile = (data) => path6.join(backupsDir(data), "restore-problem.json");
+function readPending(data) {
   try {
-    const p = JSON.parse(fs7.readFileSync(f, "utf8"));
-    const dir = path6.join(backupsDir(data), path6.basename(p.staged));
-    if (!fs7.existsSync(dir)) throw new Error("the opened backup is gone");
-    const r = swapIn(data, { dir, lock: p.lock }, now3);
-    log.event("backup.restored", { name: p.name, replaced: r.replaced });
+    const p = JSON.parse(fs7.readFileSync(pendingFile(data), "utf8"));
+    return p.format === 2 ? p : null;
   } catch (e) {
-    log.event("backup.restore-failed", { error: String(e) });
+    if (gone(e)) return null;
+    throw e;
+  }
+}
+function lastRestoreProblem(data) {
+  try {
+    return JSON.parse(fs7.readFileSync(problemFile(data), "utf8"));
+  } catch {
+    return null;
+  }
+}
+var PARTS = ["org", "notebooks", "files", "alarms.sqlite", "alarms.sqlite-wal", "alarms.sqlite-shm", "secrets.json"];
+function requestRestore(data, name, key, now3 = Date.now(), allowUnlocked = false) {
+  writePending(data, openBackup(data, name, key, now3, allowUnlocked));
+}
+var writePending = (data, p) => writeWhole(pendingFile(data), JSON.stringify(p));
+function openBackup(data, name, key, now3, allowUnlocked) {
+  const free = only(data);
+  try {
+    fs7.rmSync(pendingFile(data), { force: true });
+    clearLeftovers(data);
+    const st = stageRestore(data, name, key, now3, allowUnlocked);
+    return { format: 2, name, staged: st.dir, aside: path6.join(sameDisk(data), `replaced-${stamp2(now3)}`), items: PARTS.filter((i) => fs7.existsSync(path6.join(st.dir, i))), lock: st.lock, at: now3 };
   } finally {
-    fs7.rmSync(f, { force: true });
+    free();
+  }
+}
+function finishRestore(data) {
+  const p = readPending(data);
+  if (!p) return null;
+  const at = (dir, item) => path6.join(dir, item);
+  const swapped = (item) => p.items.includes(item) && !fs7.existsSync(at(p.staged, item));
+  const mine = PARTS.filter((i) => i !== "secrets.json" || p.items.includes(i));
+  const move = (from, to) => {
+    fs7.renameSync(from, to);
+    settle(path6.dirname(from));
+    settle(path6.dirname(to));
+  };
+  const there = fs7.existsSync(p.staged);
+  let failed = p.back ?? (there ? void 0 : "the opened backup is gone");
+  if (!failed) {
+    try {
+      fs7.mkdirSync(p.aside, { recursive: true, mode: 448 });
+      for (const item of mine) {
+        if (swapped(item)) continue;
+        if (fs7.existsSync(at(data, item))) move(at(data, item), at(p.aside, item));
+        if (p.items.includes(item)) move(at(p.staged, item), at(data, item));
+      }
+      if (p.lock) writeKeyFile(data, { format: 1, dk: p.lock.dk, pub: p.lock.pub, wrapped: p.lock.wrapped, createdAt: p.at });
+      fs7.rmSync(problemFile(data), { force: true });
+      fs7.rmSync(pendingFile(data), { force: true });
+      fs7.rmSync(p.staged, { recursive: true, force: true });
+      return { replaced: p.aside };
+    } catch (e) {
+      failed = e;
+      writePending(data, { ...p, back: String(e) });
+    }
+  }
+  for (const item of [...mine].reverse()) {
+    if (there && swapped(item) && fs7.existsSync(at(data, item))) move(at(data, item), at(p.staged, item));
+    if (fs7.existsSync(at(p.aside, item)) && !fs7.existsSync(at(data, item))) move(at(p.aside, item), at(data, item));
+  }
+  writeWhole(problemFile(data), JSON.stringify({ at: p.at, name: p.name }));
+  fs7.rmSync(pendingFile(data), { force: true });
+  fs7.rmSync(p.staged, { recursive: true, force: true });
+  try {
+    fs7.rmdirSync(p.aside);
+  } catch {
+  }
+  throw new Error(`The restore could not be put in place, so the server is as it was. ${String(failed)}`);
+}
+function applyPendingRestore(data, log) {
+  let name;
+  try {
+    name = readPending(data)?.name;
+    const r = finishRestore(data);
+    if (r) log.event("backup.restored", { name, replaced: r.replaced });
+  } catch (e) {
+    log.event("backup.restore-failed", { name, error: String(e) });
+    if (fs7.existsSync(pendingFile(data))) throw e;
   }
 }
 
@@ -29662,13 +30628,13 @@ function applyPendingRestore(data, log, now3 = Date.now()) {
 import { fork } from "node:child_process";
 import fs8 from "node:fs";
 import path7 from "node:path";
-var TRIES = 2;
+var TRIES2 = 2;
 var KEEP_BACKUPS = 3;
 function choose(data, image) {
   const s = readState(data);
   if (s.trial) {
     const file = checkedBuild(data, s.trial);
-    if (file && s.tries < TRIES && compareVersions(s.trial.version, SERVER_VERSION) > 0) {
+    if (file && s.tries < TRIES2 && compareVersions(s.trial.version, SERVER_VERSION) > 0) {
       writeState(data, { ...s, tries: s.tries + 1 });
       return { file, version: s.trial.version, trial: true };
     }
@@ -29743,7 +30709,7 @@ async function supervise(data, image) {
 // packages/host-node/src/main.ts
 var SettingError = class extends Error {
 };
-function whole(name, v, fallback, min, max2) {
+function whole2(name, v, fallback, min, max2) {
   if (v === void 0 || v === "") return fallback;
   if (!/^\d+$/.test(v) || Number(v) < min || Number(v) > max2) throw new SettingError(`${name} must be a whole number from ${min} to ${max2}, not "${v}".`);
   return Number(v);
@@ -29778,14 +30744,14 @@ function settingsFrom(env) {
       throw new SettingError(`OPENOTE_TIME_ZONE "${timeZone}" is not a time zone, e.g. Australia/Sydney.`);
     }
   }
-  const processes = whole("OPENOTE_PROCESSES", env.OPENOTE_PROCESSES, os2.availableParallelism(), 1, 256);
-  const open3 = whole("OPENOTE_MAX_OPEN_NOTEBOOKS", env.OPENOTE_MAX_OPEN_NOTEBOOKS, defaultMaxOpen(memoryLimit()), 1, 1e6);
+  const processes = whole2("OPENOTE_PROCESSES", env.OPENOTE_PROCESSES, os2.availableParallelism(), 1, 256);
+  const open3 = whole2("OPENOTE_MAX_OPEN_NOTEBOOKS", env.OPENOTE_MAX_OPEN_NOTEBOOKS, defaultMaxOpen(memoryLimit()), 1, 1e6);
   return {
     processes,
     base: {
       data: env.OPENOTE_DATA || "/data",
       address: address.origin,
-      listen: { port: whole("OPENOTE_PORT", env.OPENOTE_PORT, 8080, 1, 65535) },
+      listen: { port: whole2("OPENOTE_PORT", env.OPENOTE_PORT, 8080, 1, 65535) },
       trustProxy: ["true", "1", "yes"].includes(trust2),
       ...timeZone ? { timeZone } : {},
       // Shared between the notebook processes; the router holds only the organisation.
@@ -29832,7 +30798,7 @@ async function runRouter(s) {
       if (!supervised) return false;
       setTimeout(() => stopWith(RESTART), 1e3).unref();
       return true;
-    }) } });
+    }, workFor(s)) } });
   } catch (e) {
     stopping = true;
     for (const w of workers.values()) w.kill("SIGTERM");
@@ -29848,27 +30814,56 @@ async function runRouter(s) {
   stopWith = (code) => {
     if (stopping) return;
     stopping = true;
-    const gone = [...workers.values()].map(
+    const gone2 = [...workers.values()].map(
       (w) => new Promise((resolve2) => {
         if (w.exitCode !== null || w.signalCode !== null) return resolve2();
         w.once("exit", () => resolve2());
         w.kill("SIGTERM");
       })
     );
-    void Promise.all([node.stop(), ...gone]).finally(() => process.exit(code));
+    void Promise.all([node.stop(), ...gone2]).finally(() => process.exit(code));
   };
   if (s.base.env?.OPENOTE_BACKUP_TIME !== "off") {
-    scheduleBackups(s.base.data, s.base.env ?? {}, stdoutLog);
+    scheduleBackups(s.base.data, s.base.env ?? {}, stdoutLog, workFor(s));
   }
   const stop = () => stopWith(0);
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
 }
+var JOB_MS = 6 * 36e5;
+function jobProcess(s, ask2) {
+  return new Promise((resolve2, reject) => {
+    const child = fork2(process.argv[1], ["backup-job"], { env: { ...process.env, OPENOTE_PROCESS: "" }, execArgv: process.execArgv, stdio: ["ignore", "inherit", "inherit", "ipc"] });
+    const timer = setTimeout(() => child.kill("SIGKILL"), JOB_MS);
+    timer.unref();
+    let answer = null;
+    child.on("message", (m) => answer = { value: m });
+    child.on("error", (e) => (clearTimeout(timer), reject(e)));
+    child.on("exit", (code, signal) => {
+      clearTimeout(timer);
+      if (answer) resolve2(answer.value);
+      else reject(new Error(`the backup process ended (${signal ?? code})`));
+    });
+    child.send({ ...ask2, data: s.base.data });
+  });
+}
+var workFor = (s) => ({
+  backup: () => jobProcess(s, { job: "backup" }).catch((e) => ({ ok: false, at: Date.now(), error: String(e) })),
+  open: (name, key) => jobProcess(s, { job: "open", name, ...key ? { key } : {} }).catch((e) => ({ ok: false, problem: "backup", message: String(e) }))
+});
+function runJob(env) {
+  process.once("message", (m) => {
+    const ask2 = m;
+    const work = inline(ask2.data, env);
+    void (ask2.job === "open" ? work.open(ask2.name, ask2.key) : work.backup()).then((r) => process.send(r, void 0, void 0, () => process.exit(0)));
+  });
+  process.on("disconnect", () => void 0);
+}
 function backupCommand(args, env) {
   const data = env.OPENOTE_DATA || "/data";
   const say = (t) => process.stdout.write(t + "\n");
   if (args[0] === "backup") {
-    const r = backUpNow(data);
+    const r = backUpNow(data, Date.now(), backupSettings(data, env).keep);
     say(r.ok ? `Backed up to ${r.name}.` : `The backup failed: ${r.error}`);
     process.exit(r.ok ? 0 : 1);
   }
@@ -29892,6 +30887,7 @@ function backupCommand(args, env) {
   return false;
 }
 async function main(env = process.env) {
+  if (process.argv[2] === "backup-job" && process.send) return runJob(env);
   if (!env.OPENOTE_PROCESS && ["backup", "restore"].includes(process.argv[2] ?? "")) backupCommand(process.argv.slice(2), env);
   let s;
   try {

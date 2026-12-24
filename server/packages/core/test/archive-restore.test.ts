@@ -123,3 +123,23 @@ describe('an archive put into a new server', () => {
     expect((await k.push(nb, line(2), { firstSeq: 2 })).status).not.toBe(200);
   });
 });
+
+describe('what belongs to the host', () => {
+  it('stays out of an archive, and is not emptied by one', async () => {
+    const { s, admin, ids } = await home(1);
+    const host = (t: TestServer, kind: 'org' | 'notebook', id: string, v: string) => {
+      const { sql } = t.actorOf(kind, id).env;
+      sql.run('CREATE TABLE IF NOT EXISTS _host (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+      sql.run("INSERT INTO _host (k, v) VALUES ('id', ?)", v);
+    };
+    host(s, 'org', 'org', 'old');
+    host(s, 'notebook', ids[0]!, 'old');
+    const key = showRecoveryCode(newRecoveryCode());
+    const lines = await take(s, admin, key);
+    const fresh = new TestServer();
+    await fresh.fetch('/.well-known/openote');
+    host(fresh, 'org', 'org', 'new');
+    for (const l of lines) expect((await put(fresh, key, l)).status).toBe(200);
+    expect(fresh.actorOf('org', 'org').env.sql.one<{ v: string }>("SELECT v FROM _host WHERE k = 'id'")).toEqual({ v: 'new' });
+  });
+});

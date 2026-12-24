@@ -27,7 +27,9 @@ export function tablesOf(sql: Sql, who: 'org' | 'notebook'): string[] {
   return sql
     .all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY rowid")
     .map((r) => r.name)
-    .filter((n) => !n.startsWith('sqlite_') && !skip.has(n) && !n.endsWith('_aside'));
+    // A name that starts with `_` is the host's own: `_host` holds an object's id on Cloudflare, and the
+    // `_cf_…` ones are Cloudflare's, which refuses to have them read or emptied.
+    .filter((n) => !n.startsWith('sqlite_') && !n.startsWith('_') && !skip.has(n) && !n.endsWith('_aside'));
 }
 
 const q = (name: string) => `"${name.replace(/"/g, '""')}"`;
