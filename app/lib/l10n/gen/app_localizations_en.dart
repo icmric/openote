@@ -8048,10 +8048,8 @@ class LEn extends L {
       'That address can’t be used. It must start with https and not be on a private network.';
 
   @override
-  String get serverOffsiteErrRefused => 'The place refused that sign-in.';
-
-  @override
-  String get serverOffsiteErrReach => 'The place could not be reached.';
+  String get serverOffsiteErrReach =>
+      'That did not work. Check the address and the sign-in.';
 
   @override
   String get serverOffsiteErrField => 'Check the details and try again.';

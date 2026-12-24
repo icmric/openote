@@ -8155,10 +8155,8 @@ class LFr extends L {
       'Cette adresse est inutilisable. Elle doit commencer par https et ne pas être sur un réseau privé.';
 
   @override
-  String get serverOffsiteErrRefused => 'Cet endroit a refusé cette connexion.';
-
-  @override
-  String get serverOffsiteErrReach => 'Cet endroit est injoignable.';
+  String get serverOffsiteErrReach =>
+      'Cela n’a pas fonctionné. Vérifie l’adresse et la connexion.';
 
   @override
   String get serverOffsiteErrField => 'Vérifie les informations et réessaie.';

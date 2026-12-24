@@ -25,6 +25,7 @@ export interface Target {
   remove(names: string[]): Promise<void>;
 }
 
+/** `code` is for the server's own log only: see `FAILED` in run.ts. */
 export class TargetError extends Error {
   constructor(readonly code: 'address' | 'refused' | 'unreachable' | 'bad_answer', message: string) {
     super(message);
@@ -59,7 +60,9 @@ const encodePath = (p: string) => p.split('/').map(uriEncode).join('/');
 async function run(f: Fetch, url: string, init: RequestInit): Promise<Response> {
   let res: Response;
   try {
-    res = await f(url, { ...init, redirect: 'error' });
+    // Never followed: a redirect comes back as its own status, which every caller takes as a failure.
+    // Not 'error': Cloudflare Workers reject that before sending anything.
+    res = await f(url, { ...init, redirect: 'manual' });
   } catch (e) {
     throw new TargetError('unreachable', String(e));
   }

@@ -87,7 +87,13 @@ function configFrom(a: OrgActor, b: Record<string, unknown>): Config {
   return { kind: kind as 's3' | 'webdav', url, bucket, region: kind === 's3' ? text('region', 40) || 'us-east-1' : '', path, user, secret };
 }
 
-const problemOf = (e: unknown): { code: string; message: string } => (e instanceof TargetError ? { code: e.code, message: e.message } : { code: 'unreachable', message: String(e) });
+/**
+ * The one answer an admin gets when a place does not work, whatever went wrong there. Telling "no answer",
+ * "wrong answer" and "sign-in refused" apart would let an admin use the server to find out what is listening
+ * where. Which it was goes to the server's own log.
+ */
+const FAILED = 'unreachable';
+const reasonOf = (e: unknown): string => (e instanceof TargetError ? e.code : 'other');
 
 /**
  * `PUT /api/v1/org/offsite` `{kind, url, bucket?, region?, path?, user, secret, keep?, confirm}`: sets the place and
@@ -106,8 +112,8 @@ export async function offsitePut(a: OrgActor, call: Call): Promise<Response> {
     await t.put(probe, new TextEncoder().encode('openote'));
     await t.remove([probe]);
   } catch (e) {
-    const p = problemOf(e);
-    fail('bad_request', p.code === 'refused' ? 'the place refused the sign-in' : 'the place could not be reached', { field: p.code === 'refused' ? 'secret' : 'url', why: p.code });
+    a.env.log.event('offsite.refused', { code: reasonOf(e) });
+    fail('bad_request', 'the place could not be used', { field: 'url', why: FAILED });
   }
   const key = newRecoveryCode();
   const now = a.env.clock.now();
@@ -162,10 +168,9 @@ export async function onAlarm(a: OrgActor): Promise<void> {
   try {
     await step(a, r);
   } catch (e) {
-    const p = problemOf(e);
-    a.env.sql.run('UPDATE offsite SET run_set = NULL, run_cursor = NULL, run_pages = 0, last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1 WHERE id = 1', a.env.clock.now(), p.code);
-    a.env.log.event('offsite.failed', { code: p.code });
-    a.audit(null, null, 'offsite.failed', `org:${a.org().id}`, { code: p.code });
+    a.env.sql.run('UPDATE offsite SET run_set = NULL, run_cursor = NULL, run_pages = 0, last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1 WHERE id = 1', a.env.clock.now(), FAILED);
+    a.env.log.event('offsite.failed', { code: reasonOf(e) });
+    a.audit(null, null, 'offsite.failed', `org:${a.org().id}`, { code: FAILED });
   }
 }
 

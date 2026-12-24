@@ -10558,11 +10558,7 @@
   "@serverOffsiteErrUrl": {
     "description": "Copy to another place window: the address cannot be used."
   },
-  "serverOffsiteErrRefused": "The place refused that sign-in.",
-  "@serverOffsiteErrRefused": {
-    "description": "Copy to another place window: the place refused the sign-in."
-  },
-  "serverOffsiteErrReach": "The place could not be reached.",
+  "serverOffsiteErrReach": "That did not work. Check the address and the sign-in.",
   "@serverOffsiteErrReach": {
     "description": "Copy to another place window: the place could not be reached."
   },
