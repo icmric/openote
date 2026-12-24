@@ -99,13 +99,23 @@ const routes: R[] = [
       // Org only (the internal caller header): go back to a time, or to a bookmark kept for undoing.
       const h = a.env.history;
       if (!h) return json({ error: 'not_found' }, 404);
-      const b = (await req.json()) as { to?: number; bookmark?: string; check?: boolean };
+      const b = (await req.json()) as { to?: number; bookmark?: string; check?: boolean; renew?: string };
+      if (typeof b.renew === 'string') {
+        // Afterwards: a new epoch, unless this is still the run that was to end (it would be lost with it).
+        if (b.renew === a.run) return json({ same: true });
+        if (a.meta()) {
+          a.env.sql.run('UPDATE meta SET epoch = ?', crypto.randomUUID());
+          live.closeAll(a, { t: 'bye', reason: 'busy', retryAfter: 0 });
+        }
+        return json({ aclVersion: a.meta()?.acl_version ?? 0 });
+      }
+      if (!a.meta() && typeof b.bookmark !== 'string') return json({ empty: true });
       const mark = typeof b.bookmark === 'string' ? b.bookmark : typeof b.to === 'number' ? await h.at(b.to) : null;
       if (!mark) return json({ error: 'bad_request' }, 400);
-      if (b.check) return json({ ok: true });
+      if (b.check) return json({ undo: await h.current() });
       const undo = await h.restoreOnNextStart(mark);
       h.restart();
-      return json({ undo });
+      return json({ undo, run: a.run });
     } },
   { method: 'GET', path: '/api/v1/n/:id/since', auth: 'session', handle: (a, req, _p, c) => a.since(req, c!) },
   { method: 'GET', path: '/api/v1/n/:id/wait', auth: 'session', handle: (a, req, _p, c) => a.waitFor(req, c!) },
@@ -132,6 +142,8 @@ const router = new Router<NotebookActor, Caller | null>(routes, (a, req, auth) =
 export class NotebookActor {
   /** Long-polls waiting for a position above theirs (spec §6.6). */
   private readonly waiters = new Set<{ pos: number; wake: () => void }>();
+  /** Names this run of the actor, so a caller can tell whether it has restarted. */
+  readonly run = crypto.randomUUID();
 
   constructor(readonly env: ActorEnv) {
     migrate(env.sql, NOTEBOOK_MIGRATIONS);

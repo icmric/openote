@@ -160,7 +160,7 @@ const routes: R[] = [
   { method: 'GET', path: '/api/v1/org/limits', auth: 'session+signed', handle: (a, _r, _p, c) => joinBlocks(a, c) },
   { method: 'POST', path: '/api/v1/org/limits/clear', auth: 'session+signed', handle: (a, _r, _p, c) => clearJoinBlocks(a, c) },
   { method: 'GET', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackGet(a, c) },
-  { method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/rollback', auth: 'session+signed', handle: (a, _r, _p, c) => rollback.rollbackStart(a, c) }, 'server.rollback'),
   { method: 'POST', path: '/api/v1/org/rollback/undo', auth: 'open', handle: (a, _r, _p, c) => rollback.rollbackUndo(a, c) },
   gated({ method: 'POST', path: '/api/v1/org/backups/key', auth: 'session+signed', handle: (a, _r, _p, c) => update.backupsKey(a, c) }, 'backup.key'),
   gated({ method: 'POST', path: '/api/v1/org/archive', auth: 'session+signed', handle: (a, _r, _p, c) => archive.archiveExport(a, c) }, 'server.export'),
@@ -260,6 +260,9 @@ export class OrgActor {
   /** The daily clean-up (build plan 12 §5): expired codes, challenges, requests, rate counters, old audit. */
   async alarm(): Promise<void> {
     if (this.badStart) return this.refuseBadStart().catch(() => undefined);
+    if (!this.alarmChecked) await this.ensureAlarm();
+    else await rollback.onAlarm(this);
+    if (this.dirty.size) await flush(this);
     await update.onUpdateAlarm(this);
     await mail.onAlarm(this);
     await offsite.onAlarm(this);
@@ -267,6 +270,7 @@ export class OrgActor {
     await update.ensureUpdateAlarm(this);
     await offsite.arm(this);
     await mail.arm(this);
+    await rollback.arm(this);
   }
 
   private async daily(): Promise<void> {

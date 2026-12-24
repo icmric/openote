@@ -9,6 +9,12 @@
 // secret in the Cloudflare account, and the recovery code, which the owner holds. The admin window
 // only says that a copy exists and until when.
 //
+// It goes in steps, and the record says which one it is at, so a step that fails puts back what had moved
+// and a server that stops part-way carries on when it next starts: every notebook is first asked whether
+// it can go back, then each goes, then the organisation, and then every notebook gets a new epoch (so
+// devices send again what the earlier state lacks, and no edit lands on a position used before). A large
+// server takes several alarms, because a host allows only so many calls in one run.
+//
 // The audit trail survives: what was written in it after the time chosen is carried across, then
 // "server.rollback" says who went back, to when, and from where.
 import { INTERNAL_PREFIX } from '../internal.js';
@@ -21,6 +27,7 @@ import { append as appendAudit, carryIn, type AuditRow as AuditChainRow } from '
 import { Q } from './queries.js';
 import type { OrgActor } from './actor.js';
 import type { Call } from './gate.js';
+import { touch } from './access.js';
 
 const DAY = 86_400_000;
 /** Cloudflare keeps 30 days; a day less, so the earliest offered is still there when it is used. */
@@ -28,13 +35,35 @@ export const KEEP_MS = 29 * DAY;
 const PENDING = 'org/rollback/pending';
 const DONE = 'org/rollback/done/';
 
+/** Calls to notebooks in one run: well under the 1,000 Cloudflare's free plan allows, with room for the file store's. */
+const CALLS = 300;
+/** Notebooks asked at once. */
+const TOGETHER = 6;
+/** Notebooks moved between two writes of the record. */
+const STEP = 24;
+const NEXT_MS = 1000;
+/** How often a notebook that does not answer, or has not restarted yet, is asked again before it is left. */
+const TRIES = 60;
+
 interface Undo {
   org: string;
   notebooks: Record<string, string>;
 }
 type AuditRow = AuditChainRow;
+type Phase = 'check' | 'move' | 'org' | 'renew';
 interface Record_ {
-  v: 1;
+  v: 2;
+  phase: Phase;
+  /** Notebooks still to do in this phase. */
+  left: string[];
+  /** Where each goes: a time, or (undoing) its own bookmark. */
+  marks: Record<string, string> | null;
+  orgMark: string;
+  /** Which run of each notebook was told to restart, so a new epoch is given only to the one after it. */
+  runs: Record<string, string>;
+  tries: number;
+  /** Set when a stop interrupted `move`: a notebook still in `left` may already have gone. */
+  resumed?: boolean;
   /** The time that was gone back to. */
   to: number;
   /** When it was asked for. */
@@ -49,6 +78,9 @@ interface Record_ {
   /** Notebooks that were put back. */
   notebooks: number;
 }
+
+/** The rollback under way, for this run of the actor; the record in the file store is what lasts. */
+const running = new WeakMap<OrgActor, Record_>();
 
 const enc = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
 async function readRecord(a: OrgActor, key: string): Promise<Record_ | null> {
@@ -81,9 +113,11 @@ export async function rollbackGet(a: OrgActor, call: Call): Promise<Response> {
   const h = a.env.history;
   const now = a.env.clock.now();
   const last = h ? await lastDone(a) : null;
+  const going = running.get(a);
   const created = Number(a.org().created_at);
   return json({
     available: !!h,
+    running: !!going && going.phase !== 'renew',
     ...(h ? { earliest: Math.max(h.earliest(now), created), latest: now } : {}),
     last: last
       ? { to: last.r.to, at: last!.r.at, by: last.r.by.name, kept: last.r.until > now, keptUntil: last.r.until }
@@ -91,7 +125,17 @@ export async function rollbackGet(a: OrgActor, call: Call): Promise<Response> {
   });
 }
 
-async function askNotebook(a: OrgActor, id: string, body: unknown): Promise<string | null> {
+interface Answer {
+  undo?: string;
+  run?: string;
+  /** This notebook never held anything, so there is nothing to put back. */
+  empty?: boolean;
+  /** The run that was to end is still going. */
+  same?: boolean;
+  aclVersion?: number;
+}
+
+async function askNotebook(a: OrgActor, id: string, body: unknown): Promise<Answer> {
   const res = await a.env.actors.call(
     'notebook',
     id,
@@ -102,39 +146,160 @@ async function askNotebook(a: OrgActor, id: string, body: unknown): Promise<stri
     }),
   );
   if (!res.ok) fail('busy', `a notebook did not answer (${res.status})`);
-  return ((await res.json()) as { undo?: string }).undo ?? null;
+  return (await res.json()) as Answer;
 }
 
-/**
- * Puts every notebook and then the organisation back to `to`. The notebooks are asked first and the
- * record is written before the organisation's own storage goes, so nothing is lost if one step fails:
- * a failed step leaves the record unapplied and the server as it was.
- */
-async function goBack(a: OrgActor, to: number, by: Record_['by'], device: string | null): Promise<Record_> {
+/** The same, asked up to three times: one dropped call must not undo a whole server's worth of work. */
+async function askFirmly(a: OrgActor, id: string, body: unknown): Promise<Answer> {
+  for (let i = 0; ; i++) {
+    try {
+      return await askNotebook(a, id, body);
+    } catch (e) {
+      if (i >= 2) throw e;
+    }
+  }
+}
+
+/** Runs `each` for the notebooks left in this phase, a few at once, up to `max` of them. A failure stops it. */
+async function some(rec: Record_, max: number, each: (id: string) => Promise<void>): Promise<void> {
+  for (let n = 0; n < max && rec.left.length; ) {
+    const now = rec.left.slice(0, Math.min(TOGETHER, max - n));
+    const got = await Promise.allSettled(now.map(each));
+    n += now.length;
+    const bad = got.find((g) => g.status === 'rejected');
+    rec.left = rec.left.filter((id) => { const i = now.indexOf(id); return i < 0 || got[i]!.status === 'rejected'; });
+    if (bad) throw (bad as PromiseRejectedResult).reason;
+  }
+}
+
+const later = async (a: OrgActor) => {
+  const at = a.env.clock.now() + NEXT_MS;
+  const have = await a.env.scheduler.getAlarm();
+  if (have === null || have > at) await a.env.scheduler.setAlarm(at);
+};
+
+/** Keeps the next step's wake-up when something else has set a later one. */
+export async function arm(a: OrgActor): Promise<void> {
+  const rec = running.get(a);
+  if (rec && rec.phase !== 'org') await later(a);
+}
+
+/** What a notebook is told: go back to its bookmark or to the time. */
+const where = (rec: Record_, id: string) => (rec.marks ? { bookmark: rec.marks[id] } : { to: rec.to });
+
+/** Carries the rollback on as far as one run may. Throws when it cannot be done; whatever had moved is then back. */
+async function advance(a: OrgActor, rec: Record_): Promise<void> {
   const h = a.env.history!;
-  const now = a.env.clock.now();
-  if (!Number.isFinite(to) || to >= now || to < Math.max(h.earliest(now), Number(a.org().created_at))) fail('bad_request', 'at', { field: 'at' });
-  a.audit(null, device, 'server.rollback-asked', `org:${a.org().id}`, { to, by: by.name });
-  // Everything this can fail on comes before anything is changed.
-  const orgBookmark = await h.at(to);
-  // Every notebook the earlier state knew (also one deleted since). One made after `to` is not in it, so it is left alone.
-  const ids = a.env.sql.all<{ id: string }>('SELECT id FROM notebook WHERE created_at <= ?', to).map((r) => r.id);
-  const audit = a.env.sql.all<AuditRow>(Q.auditAfter, 0, 1_000_000);
-  const rec: Record_ = { v: 1, to, at: now, by, device, undo: { org: '', notebooks: {} }, until: now + 30 * DAY, audit, notebooks: ids.length };
-  // The record first (with what is known), so the audit rows are safe before anything moves.
-  await writeRecord(a, PENDING, rec);
+  let calls = CALLS;
+  running.set(a, rec);
   try {
-    // First only ask whether each can be put back, so a notebook that cannot stops it before anything has moved.
-    for (const id of ids) await askNotebook(a, id, { to, check: true });
-    for (const id of ids) rec.undo.notebooks[id] = (await askNotebook(a, id, { to })) as string;
-    rec.undo.org = await h.restoreOnNextStart(orgBookmark);
-    await writeRecord(a, PENDING, rec);
+    if (rec.phase === 'check') {
+      const before = rec.left.length;
+      // First only ask whether each can be put back, so a notebook that cannot stops it before anything has moved.
+      await some(rec, calls, async (id) => {
+        const r = await askFirmly(a, id, { ...where(rec, id), check: true });
+        rec.undo.notebooks[id] = r.empty ? '' : r.undo!;
+      });
+      calls -= before - rec.left.length;
+      if (!rec.left.length) {
+        const all = rec.marks ? Object.keys(rec.marks) : idsAt(a, rec.to);
+        rec.left = all.filter((id) => rec.undo.notebooks[id] !== '');
+        for (const id of all) if (rec.undo.notebooks[id] === '') delete rec.undo.notebooks[id];
+        rec.notebooks = rec.left.length;
+        rec.phase = 'move';
+      }
+      await writeRecord(a, PENDING, rec);
+    }
+    if (rec.phase === 'move') {
+      while (rec.left.length && calls > 0) {
+        const before = rec.left.length;
+        try {
+          await some(rec, Math.min(calls, STEP), async (id) => {
+            const r = await askFirmly(a, id, where(rec, id));
+            // After a stop it may already have gone back, and what it calls "before" is then the earlier state:
+            // the one taken by the check is the right one.
+            if (!rec.resumed) rec.undo.notebooks[id] = r.undo!;
+            rec.runs[id] = r.run!;
+          });
+        } finally {
+          await writeRecord(a, PENDING, rec);
+        }
+        calls -= before - rec.left.length;
+      }
+      if (!rec.left.length) {
+        rec.phase = 'org';
+        // What is written from here on is lost if the organisation goes back, so this is the last thing it does.
+        rec.audit = a.env.sql.all<AuditRow>(Q.auditAfter, 0, 1_000_000);
+        rec.undo.org = await h.current();
+        await writeRecord(a, PENDING, rec);
+      }
+    }
+    if (rec.phase === 'org') {
+      await h.restoreOnNextStart(rec.orgMark);
+      h.restart();
+      return;
+    }
   } catch (e) {
-    await a.env.blobs.delete([PENDING]).catch(() => undefined);
+    await unwind(a, rec, e);
     throw e;
   }
-  h.restart();
+  await later(a);
+}
+
+/** Puts back every notebook that had moved, and forgets the rollback. */
+async function unwind(a: OrgActor, rec: Record_, why: unknown): Promise<void> {
+  // Those told to go, and the few being told when it failed: they may have gone though no answer came. The
+  // rest never left and are not touched.
+  const maybe = new Set(rec.phase === 'move' ? rec.left.slice(0, STEP) : []);
+  const moved = rec.phase === 'check' ? [] : Object.entries(rec.undo.notebooks).filter(([id, mark]) => mark && (rec.runs[id] || maybe.has(id)));
+  a.env.log.event('rollback.failed', { phase: rec.phase, moved: moved.length, error: String(why) });
+  const back: Record_ = { ...rec, phase: 'renew', left: [], runs: {}, tries: 0 };
+  let lost = 0;
+  for (const [id, mark] of moved) {
+    try {
+      const r = await askFirmly(a, id, { bookmark: mark });
+      back.runs[id] = r.run!;
+      back.left.push(id);
+    } catch (e) {
+      lost++;
+      a.env.log.event('rollback.unwind-failed', { notebook: id, error: String(e) });
+    }
+  }
+  a.audit(null, rec.device, 'server.rollback-failed', `org:${a.org().id}`, { to: rec.to, by: rec.by.name, ...(lost ? { notPutBack: lost } : {}) });
+  if (lost) {
+    // Their earlier state is still kept: the owner's undo (setup and recovery codes) reaches it.
+    back.undo = { org: await a.env.history!.current().catch(() => ''), notebooks: rec.undo.notebooks };
+    if (back.undo.org) await writeRecord(a, doneKey(rec), back).catch(() => undefined);
+  }
+  if (back.left.length) {
+    // They get a new epoch too: a device may have written while they were back.
+    back.undo = { org: '', notebooks: {} };
+    running.set(a, back);
+    await writeRecord(a, PENDING, back).catch(() => undefined);
+    await later(a);
+    return;
+  }
+  running.delete(a);
+  await a.env.blobs.delete([PENDING]).catch(() => undefined);
+}
+
+const doneKey = (rec: Record_) => `${DONE}${String(rec.at).padStart(15, '0')}`;
+
+/** Every notebook the earlier state knew (also one deleted since). One made after `to` is not in it, so it is left alone. */
+const idsAt = (a: OrgActor, to: number): string[] => a.env.sql.all<{ id: string }>('SELECT id FROM notebook WHERE created_at <= ?', to).map((r) => r.id);
+
+async function begin(a: OrgActor, r: { to: number; orgMark: string; marks: Record<string, string> | null; by: Record_['by']; device: string | null }): Promise<Record_> {
+  const now = a.env.clock.now();
+  const left = r.marks ? Object.keys(r.marks) : idsAt(a, r.to);
+  const rec: Record_ = { v: 2, phase: 'check', left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now, by: r.by, device: r.device, undo: { org: '', notebooks: {} }, until: now + 30 * DAY, audit: [], notebooks: left.length };
+  await writeRecord(a, PENDING, rec);
+  await advance(a, rec);
   return rec;
+}
+
+/** One at a time: a second one would take the first one's half-way state for the state to keep. */
+async function notRunning(a: OrgActor): Promise<void> {
+  if (running.has(a) || (await readRecord(a, PENDING))) fail('busy', 'already going back', { retryAfter: 60 });
 }
 
 /** `POST /api/v1/org/rollback` `{at, confirm}`: put the whole server back to an earlier time. */
@@ -145,7 +310,20 @@ export async function rollbackStart(a: OrgActor, call: Call): Promise<Response> 
   const body = call.json<{ at?: unknown; confirm?: unknown }>();
   if (typeof body.at !== 'number') fail('bad_request', 'at', { field: 'at' });
   if (typeof body.confirm !== 'string' || body.confirm.trim() !== a.org().name) fail('confirm_required', 'type the name of this server', { field: 'confirm' });
-  const rec = await goBack(a, body.at as number, { id: w.person.id, name: w.person.name }, w.device.id);
+  const to = body.at as number;
+  const h = a.env.history!;
+  const now = a.env.clock.now();
+  if (!Number.isFinite(to) || to >= now || to < Math.max(h.earliest(now), Number(a.org().created_at))) fail('bad_request', 'at', { field: 'at' });
+  await notRunning(a);
+  let orgMark = '';
+  try {
+    orgMark = await h.at(to);
+  } catch (e) {
+    a.env.log.event('rollback.no-bookmark', { error: String(e) });
+    fail('bad_request', 'at', { field: 'at' });
+  }
+  a.audit(null, w.device.id, 'server.rollback-asked', `org:${a.org().id}`, { to, by: w.person.name });
+  const rec = await begin(a, { to, orgMark, marks: null, by: { id: w.person.id, name: w.person.name }, device: w.device.id });
   return json({ ok: true, to: rec.to, keptUntil: rec.until, notebooks: rec.notebooks }, 202);
 }
 
@@ -169,39 +347,83 @@ export async function rollbackUndo(a: OrgActor, call: Call): Promise<Response> {
   const last = await lastDone(a);
   const now = a.env.clock.now();
   if (!last || last.r.until <= now) fail('not_found', 'nothing kept');
-  const h = a.env.history!;
+  await notRunning(a);
   const { undo } = last!.r;
-  const rec: Record_ = { v: 1, to: last!.r.at, at: now, by: { id: null, name: 'setup and recovery codes' }, device: null, undo: { org: '', notebooks: {} }, until: now + 30 * DAY, audit: a.env.sql.all<AuditRow>(Q.auditAfter, 0, 1_000_000), notebooks: Object.keys(undo.notebooks).length };
-  await writeRecord(a, PENDING, rec);
-  try {
-    for (const [id, bookmark] of Object.entries(undo.notebooks)) await askNotebook(a, id, { bookmark, check: true });
-    for (const [id, bookmark] of Object.entries(undo.notebooks)) rec.undo.notebooks[id] = (await askNotebook(a, id, { bookmark })) as string;
-    rec.undo.org = await h.restoreOnNextStart(undo.org);
-    await writeRecord(a, PENDING, rec);
-  } catch (e) {
-    await a.env.blobs.delete([PENDING]).catch(() => undefined);
-    throw e;
-  }
-  h.restart();
+  await begin(a, { to: last!.r.at, orgMark: undo.org, marks: undo.notebooks, by: { id: null, name: 'setup and recovery codes' }, device: null });
   return json({ ok: true }, 202);
 }
 
 /**
- * The first request after a start: if a rollback has just happened, carry the audit trail across and say it happened.
- * The record then moves to where `undo` finds it.
+ * At a start, before anything is answered: when the organisation has just gone back, the audit trail is
+ * carried across and says so. A rollback that a stop interrupted carries on by alarm.
  */
 export async function afterStart(a: OrgActor): Promise<void> {
-  if (!a.env.history) return;
+  const h = a.env.history;
+  if (!h) return;
   const rec = await readRecord(a, PENDING);
-  if (!rec || !rec.undo.org) return;
-  const sql = a.env.sql;
-  // Only once the storage really is the earlier one: until then the log still holds everything the record carries.
-  const lastId = sql.one<{ id: number }>(Q.auditLast)?.id ?? 0;
-  if (lastId >= (rec.audit[rec.audit.length - 1]?.id ?? 0)) return;
-  sql.tx(() => {
-    carryIn(a, JSON.stringify(rec.audit));
-    appendAudit(a, rec.by.id, rec.device, 'server.rollback', `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
+  if (!rec) return;
+  running.set(a, rec);
+  if (rec.phase === 'org') {
+    const sql = a.env.sql;
+    // Only once the storage really is the earlier one: until then the log still holds everything the record carries.
+    const lastId = sql.one<{ id: number }>(Q.auditLast)?.id ?? 0;
+    if (lastId >= (rec.audit[rec.audit.length - 1]?.id ?? 0)) {
+      // Stopped between saying so and doing it: once more, a few times at most.
+      rec.tries++;
+      await writeRecord(a, PENDING, rec);
+      if (rec.tries > 3) return unwind(a, rec, 'the organisation did not go back');
+      await h.restoreOnNextStart(rec.orgMark);
+      h.restart();
+      return;
+    }
+    sql.tx(() => {
+      carryIn(a, JSON.stringify(rec.audit));
+      appendAudit(a, rec.by.id, rec.device, 'server.rollback', `org:${a.org().id}`, JSON.stringify({ to: rec.to, by: rec.by.name, keptUntil: rec.until, notebooks: rec.notebooks }));
+    });
+    // Kept where `undo` finds it. The rest is only the notebooks' new epochs.
+    await writeRecord(a, doneKey(rec), { ...rec, left: [], runs: {}, marks: null, phase: 'renew' });
+    rec.phase = 'renew';
+    rec.tries = 0;
+    rec.left = Object.keys(rec.undo.notebooks);
+    rec.audit = [];
+    await writeRecord(a, PENDING, rec);
+    // The earlier state may have no wake-up set for its copies and alerts: this one sets them all again.
+    await later(a);
+  } else if (rec.phase === 'move') rec.resumed = true;
+  await onAlarm(a);
+}
+
+/** The alarm's part: carries on a rollback that needs more than one run. */
+export async function onAlarm(a: OrgActor): Promise<void> {
+  const rec = running.get(a);
+  if (!rec || !a.env.history) return;
+  if (rec.phase === 'org') return;
+  if (rec.phase !== 'renew') return void (await advance(a, rec).catch(() => undefined)); // said in the log and the audit trail
+  const waiting: string[] = [];
+  const todo = rec.left;
+  rec.left = todo.slice(0, CALLS);
+  const rest = todo.slice(CALLS);
+  await some(rec, CALLS, async (id) => {
+    try {
+      const r = await askNotebook(a, id, { renew: rec.runs[id] ?? '' });
+      if (r.same) return void waiting.push(id);
+      // The notebook's list of who may use it can be newer than the organisation's idea of it: sent again, above both.
+      const have = a.env.sql.one<{ access_version: number }>('SELECT access_version FROM notebook WHERE id = ?', id);
+      if (have) {
+        if ((r.aclVersion ?? 0) > have.access_version) a.env.sql.run('UPDATE notebook SET access_version = ? WHERE id = ?', r.aclVersion!, id);
+        touch(a, [id]);
+      }
+    } catch (e) {
+      a.env.log.event('rollback.renew-failed', { notebook: id, error: String(e) });
+      waiting.push(id);
+    }
   });
-  await writeRecord(a, `${DONE}${String(rec.at).padStart(15, '0')}`, rec);
+  rec.left = [...rest, ...waiting];
+  if (rec.left.length && (rest.length || ++rec.tries < TRIES)) {
+    await writeRecord(a, PENDING, rec);
+    return later(a);
+  }
+  if (rec.left.length) a.env.log.event('rollback.renew-left', { notebooks: rec.left.length });
+  running.delete(a);
   await a.env.blobs.delete([PENDING]);
 }
