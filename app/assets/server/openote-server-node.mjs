@@ -4655,6 +4655,10 @@ CREATE TABLE copy_signin (
   keep INTEGER NOT NULL,
   person_id TEXT NOT NULL
 );
+`,
+  /* 15: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */
+  `
+ALTER TABLE notebook ADD COLUMN web_view INTEGER NOT NULL DEFAULT 0;
 `
 ];
 
@@ -4770,6 +4774,7 @@ var Q = {
   notebookPushed: "UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?",
   notebookUnpushed: "SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100",
   notebooksOfSpace: "SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at",
+  notebookSetWeb: "UPDATE notebook SET web_view = ? WHERE id = ?",
   notebooksAll: "SELECT id FROM notebook WHERE state != 'deleted'",
   partOf: "SELECT * FROM notebook WHERE space_id = ? AND kind = 'part' AND owner_id = ?",
   notebooksOfPerson: "SELECT DISTINCT notebook_id AS id FROM access_grant WHERE subject = ? OR subject IN (SELECT 'space:' || space_id || ':' || space_role FROM space_member WHERE person_id = ? AND ended_at IS NULL)",
@@ -4781,7 +4786,7 @@ var Q = {
   grantsKeepOnly: "DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?",
   spaceMembersByRole: "SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL",
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
-  devicesOfPersonIds: "SELECT id, public_key FROM device WHERE person_id = ? AND revoked_at IS NULL",
+  devicesOfPersonIds: "SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL",
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",
   spaceUpdate: "UPDATE space SET name = ?, color = ?, join_mode = ?, join_closes_at = ?, join_limit = ?, options = ?, updated_at = ? WHERE id = ?",
@@ -4980,6 +4985,7 @@ async function readToken(keys, token, now3) {
 // packages/core/src/org/gate.ts
 var ARCHIVE_IMPORT = "/api/v1/org/archive/import";
 var ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
+var WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
 async function gate(actor, req, auth) {
   const url = new URL(req.url);
   const body3 = req.method === "GET" || req.method === "HEAD" ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === "setup" ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
@@ -5046,6 +5052,7 @@ async function session(actor, req) {
   if (person2.status === "pending") fail("person_pending");
   if (person2.status !== "active") fail("unauthorised", "not active");
   if (org.state === "moved") fail("org_moved", "moved", { to: org.moved_to });
+  if (device.platform === "web" && !WEB_MAY.test(new URL(req.url).pathname)) fail("forbidden", "not for a web browser", { reason: "web_device" });
   return { person: person2, device, token };
 }
 async function signed(actor, req, call, mustBe) {
@@ -5103,6 +5110,10 @@ var SETTINGS = {
   // `personal.allowed` alone.
   "personal.othersMayAdd": { school: true, business: true, personal: false },
   "storage.limit.personal": { school: null, business: null, personal: null },
+  // Whether a notebook's manager may open it to web browsers (docs/server/27). Off on a school or
+  // business server until an admin allows it; on for "Just me", where the owner is the admin. Each
+  // notebook is still off until its manager turns it on (Eric, 24 Dec 2026).
+  "web.allowed": { school: false, business: false, personal: true },
   "personal.membersMayShare": { school: false, business: true, personal: true },
   "links.allowed": { school: false, business: true, personal: true },
   "ai.allowedByDefault": { school: true, business: true, personal: true },
@@ -5132,6 +5143,7 @@ var EDITABLE = {
   // Bytes, at least 1 MB. A person already over a lower limit loses nothing: only new writing is refused.
   "storage.limit.member": (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 1e6,
   "personal.othersMayAdd": (v) => typeof v === "boolean",
+  "web.allowed": (v) => typeof v === "boolean",
   // Lowering it signs nobody out: it applies from the next device that joins.
   "devices.max": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 20,
   // Docker's nightly backup (05 §5): when, and how many nights are kept.
@@ -21813,8 +21825,15 @@ var notebooksOfPerson = (a, personId) => a.env.sql.all(Q.notebooksOfPerson, `per
 var notebooksOfSpace = (a, spaceId) => a.env.sql.all(Q.notebooksOfSpace, spaceId).map((r) => r.id);
 function copyOf(a, nb) {
   const levels = resolve(a, nb);
+  const webOk = nb.web_view === 1 && a.setting("web.allowed");
   const devices = [];
-  for (const p of levels.keys()) for (const d of a.env.sql.all(Q.devicesOfPersonIds, p)) devices.push({ id: d.id, person: p, key: b64url(d.public_key) });
+  for (const p of levels.keys()) {
+    for (const d of a.env.sql.all(Q.devicesOfPersonIds, p)) {
+      if (d.platform === "web") {
+        if (webOk) devices.push({ id: d.id, person: p, key: b64url(d.public_key), web: true });
+      } else devices.push({ id: d.id, person: p, key: b64url(d.public_key) });
+    }
+  }
   const sql = a.env.sql;
   return {
     aclVersion: nb.access_version,
@@ -22393,6 +22412,10 @@ async function join(a, req, call) {
   const code = await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail("code_closed", reason, { reason });
+  if (b.platform === "web") {
+    const nb = code.scope === "notebook" && code.notebook_id ? a.env.sql.one(Q.notebookGet, code.notebook_id) : void 0;
+    if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !a.setting("web.allowed")) fail("forbidden", "web viewing is off", { reason: "web_off" });
+  }
   if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
   const sql = a.env.sql;
   const now3 = a.env.clock.now();
@@ -22653,6 +22676,23 @@ async function approve2(a, call, id, req) {
   requireAdmin(w);
   const r = open(a, id);
   if (r.by_person === w.person.id) fail("forbidden", "another admin must approve");
+  const running2 = runningOf(a);
+  if (running2.has(r.id)) fail("busy", "this request is already being approved", { retryAfter: 5 });
+  running2.add(r.id);
+  try {
+    return await decide(a, call, r, req);
+  } finally {
+    running2.delete(r.id);
+  }
+}
+var inFlight = /* @__PURE__ */ new WeakMap();
+var runningOf = (a) => {
+  let s = inFlight.get(a);
+  if (!s) inFlight.set(a, s = /* @__PURE__ */ new Set());
+  return s;
+};
+async function decide(a, call, r, req) {
+  const w = call.who;
   if (!established(a).some((p) => p.id === w.person.id)) fail("forbidden", "only an established admin can approve");
   const asker = a.env.sql.one(Q.personGet, r.by_person);
   const device = a.env.sql.one(Q.deviceGet, r.by_device);
@@ -22782,7 +22822,7 @@ function requests(a, call) {
     next: null
   });
 }
-function decide(a, call, id, yes) {
+function decide2(a, call, id, yes) {
   const w = call.who;
   const sql = a.env.sql;
   const r = sql.one(Q.joinGet, id);
@@ -23117,6 +23157,7 @@ function settingsPatch(a, call) {
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v, w.person.id, t);
   });
+  if (changes.some(([k]) => k === "web.allowed")) touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
   a.audit(w.person, w.device.id, "org.settings", `org:${a.org().id}`, Object.fromEntries(changes));
   return settingsGet(a, call);
 }
@@ -23805,6 +23846,10 @@ CREATE TABLE file_let_go (
   let_go_at INTEGER NOT NULL
 );
 CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
+`,
+  /* 6: a browser is a device that may only read (docs/server/27). The Org actor says which devices are browsers. */
+  `
+ALTER TABLE access_device ADD COLUMN web INTEGER NOT NULL DEFAULT 0;
 `
 ];
 
@@ -24737,8 +24782,23 @@ function sharing(a, call, id) {
     people: peopleOf(a, nb),
     requests: sql.all(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
-    discover: discoverOf(a, nb.id)
+    discover: discoverOf(a, nb.id),
+    // Whether people can read it in a web browser, and whether this server allows that at all (27).
+    web: { on: nb.web_view === 1, allowed: a.setting("web.allowed") }
   });
+}
+function webPut(a, call, id) {
+  const nb = managed(a, call, id);
+  const b = call.body.length ? call.json() : {};
+  if (typeof b.on !== "boolean") fail("bad_request", "on is true or false", { field: "on" });
+  if (b.on && !a.setting("web.allowed")) fail("forbidden", "web viewing is off on this server", { reason: "web_off" });
+  const want = b.on ? 1 : 0;
+  if (nb.web_view !== want) {
+    a.env.sql.run(Q.notebookSetWeb, want, nb.id);
+    touch(a, [nb.id]);
+    a.audit(call.who.person, call.who.device.id, "notebook.web", `notebook:${nb.id}`, { on: b.on });
+  }
+  return json({ web: { on: b.on, allowed: a.setting("web.allowed") } });
 }
 async function shareCode(a, call, id) {
   const w = call.who;
@@ -27122,8 +27182,8 @@ var routes2 = [
   { method: "DELETE", path: "/api/v1/join/:id", auth: "signed", handle: (a, _r, p, c) => withdraw(a, c, p.id) },
   { method: "POST", path: "/api/v1/join/:id/confirm", auth: "signed", handle: (a, _r, p, c) => confirm(a, c, p.id) },
   { method: "GET", path: "/api/v1/org/requests", auth: "session+signed", handle: (a, _r, _p, c) => requests(a, c) },
-  { method: "POST", path: "/api/v1/org/requests/:id/approve", auth: "session+signed", handle: (a, _r, p, c) => decide(a, c, p.id, true) },
-  { method: "POST", path: "/api/v1/org/requests/:id/decline", auth: "session+signed", handle: (a, _r, p, c) => decide(a, c, p.id, false) },
+  { method: "POST", path: "/api/v1/org/requests/:id/approve", auth: "session+signed", handle: (a, _r, p, c) => decide2(a, c, p.id, true) },
+  { method: "POST", path: "/api/v1/org/requests/:id/decline", auth: "session+signed", handle: (a, _r, p, c) => decide2(a, c, p.id, false) },
   { method: "GET", path: "/api/v1/org/codes", auth: "session+signed", handle: (a, _r, _p, c) => codes(a, c) },
   { method: "POST", path: "/api/v1/org/codes", auth: "session+signed", handle: (a, _r, _p, c) => makeCode2(a, c) },
   { method: "POST", path: "/api/v1/org/codes/:id/pause", auth: "session+signed", handle: (a, _r, p, c) => codeState(a, c, p.id, "pause") },
@@ -27158,6 +27218,7 @@ var routes2 = [
   { method: "PATCH", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personPatch(a, c, p.id, p.person) },
   { method: "DELETE", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personRemove(a, c, p.id, p.person) },
   { method: "POST", path: "/api/v1/notebooks/:id/stop-sharing", auth: "session+signed", handle: (a, _r, p, c) => stopSharing(a, c, p.id) },
+  { method: "PUT", path: "/api/v1/notebooks/:id/web", auth: "session+signed", handle: (a, _r, p, c) => webPut(a, c, p.id) },
   { method: "PUT", path: "/api/v1/notebooks/:id/discover", auth: "session+signed", handle: (a, _r, p, c) => discoverPut(a, c, p.id) },
   { method: "POST", path: "/api/v1/notebooks/:id/join", auth: "session+signed", handle: (a, _r, p, c) => discoverJoin(a, c, p.id) },
   { method: "GET", path: "/api/v1/discover", auth: "session+signed", handle: (a, _r, _p, c) => discoverList(a, c) },
@@ -27489,13 +27550,14 @@ var Q2 = {
   accessClear: "DELETE FROM access",
   accessDeviceClear: "DELETE FROM access_device",
   accessInsert: "INSERT INTO access (person_id, level, name, role) VALUES (?, ?, ?, ?)",
-  accessDeviceInsert: "INSERT INTO access_device (device_id, person_id, public_key) VALUES (?, ?, ?)",
+  accessDeviceInsert: "INSERT INTO access_device (device_id, person_id, public_key, web) VALUES (?, ?, ?, ?)",
   accessDeviceKey: "SELECT public_key FROM access_device WHERE device_id = ?",
   signatureSeen: "INSERT INTO seen_signature (signature, at) VALUES (?, ?) ON CONFLICT (signature) DO NOTHING",
   signaturePrune: "DELETE FROM seen_signature WHERE at < ?",
   importOpen: "UPDATE meta SET importing = 1, import_device = ?",
   importClose: "UPDATE meta SET importing = 0, import_device = NULL, epoch = ?",
-  accessOfDevice: "SELECT a.level, a.person_id, a.name, a.role FROM access_device d JOIN access a ON a.person_id = d.person_id WHERE d.device_id = ?",
+  // A browser reads and never writes, whatever its person may do from an app (docs/server/27).
+  accessOfDevice: "SELECT CASE WHEN d.web = 1 THEN 'read' ELSE a.level END AS level, a.person_id, a.name, a.role FROM access_device d JOIN access a ON a.person_id = d.person_id WHERE d.device_id = ?",
   accessAll: "SELECT person_id, level, name, role FROM access ORDER BY person_id",
   accessDevicesAll: "SELECT device_id, person_id FROM access_device ORDER BY device_id",
   logGet: "SELECT * FROM log WHERE log_id = ?",
@@ -28454,7 +28516,7 @@ var NotebookActor = class {
       sql.run(Q2.accessClear);
       sql.run(Q2.accessDeviceClear);
       for (const p of copy.people) sql.run(Q2.accessInsert, p.id, p.level, p.name ?? "", p.role ?? "member");
-      for (const d of copy.devices) sql.run(Q2.accessDeviceInsert, d.id, d.person, d.key ?? null);
+      for (const d of copy.devices) sql.run(Q2.accessDeviceInsert, d.id, d.person, d.key ?? null, d.web ? 1 : 0);
       sql.run(Q2.metaSetAccess, copy.aclVersion, copy.state, copy.generation ?? 0, copy.seeEachOther ? 1 : 0);
       return true;
     });
