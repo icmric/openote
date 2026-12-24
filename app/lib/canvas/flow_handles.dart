@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
@@ -138,8 +139,7 @@ class _FlowHandlesState extends State<FlowHandles> {
   Path? _targetPath() {
     final b = _pull?.over == null ? null : app.blockById(_pull!.over!);
     if (b == null) return null;
-    return flowOutline(
-        FlowShape.ofBlock(b), _onScreen(app.blockRect(b)).inflate(5));
+    return FlowLook.of(b).outline(_onScreen(app.blockRect(b)).inflate(5));
   }
 
   // ── A shape ────────────────────────────────────────────────────────────
@@ -355,9 +355,11 @@ class _FlowHandlesState extends State<FlowHandles> {
           painter: FlowArrowPainter([
             (
               path: path,
-              heads: FlowHeads.of(arrow?.content['heads']),
-              dashed: arrow?.content['dash'] == true,
+              tips: FlowTips.of(arrow?.content),
+              dash: arrow == null ? null : ArrowLook.of(arrow).dash,
               color: Theme.of(context).colorScheme.primary,
+              under: context.surfaces.canvas,
+              radius: null,
               width: 2.2 / c.scale,
             )
           ]),

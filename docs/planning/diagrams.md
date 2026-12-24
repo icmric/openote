@@ -41,10 +41,26 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
   Mermaid diagrams. Of the 193 Mermaid diagrams of a kind covered, 186 open and
   the other 7 have mistakes in them. The files are not in the repository. The
   tests use small ones written for them.
-- **Not tried:** opening what Openote saves in draw.io and Excalidraw themselves.
+- **Compared side by side with the real apps**, 24 December: how draw.io 33.0.9,
+  Excalidraw 0.18.1 and Mermaid 13 draw all of those files, and how draw.io and
+  Excalidraw (0.18.1 and the newest build) draw what Openote saves.
+  The page itself was compared too, not only the exported picture: it once
+  spaced letters out and stretched small icons, which the picture did not.
+- What Openote saves carries its own copy of each shape. It is used only while
+  a sum of everything another app could change still matches, so a change made
+  there always wins (`diagram/saved.dart`).
 
-Known limits: strong fills in an Excalidraw file come in as a pale tint of the
-same colour, and its hand-drawn look is not kept.
+Known limits:
+
+- Excalidraw's hand-drawn lines, hatching and handwriting font are not kept.
+- Excalidraw has no bold, italics or second colour in one text, so those are
+  not seen there. They are back when the file comes back.
+- Inter becomes Helvetica in the other apps, so words are a little narrower.
+- A draw.io cloud icon has only its name in the file. It is a box in the
+  icon's colour with that name.
+- Mermaid files say what is joined and not where it is, so they get Openote's
+  own layout and look, with any colours the file sets.
+- Excalidraw draws its arrowheads, dashes and rounded corners in sizes of its own.
 
 ## Next, in order
 

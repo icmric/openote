@@ -1424,6 +1424,12 @@ mouse as it was, where a pen changes what the mouse does.
   outline and no fill. Moving it moves what is in it.
 - **A shape can hold a picture**, above its words. That is how another tool's
   icon looks as it did there.
+- **A diagram from another app looks as it did there**: exact colours, lines,
+  outlines, words and arrow ends (`flow_look.dart`). On a dark page fills
+  stay, and a line or words that would be lost there are drawn lighter.
+  Picking a colour or another shape makes it one of Openote's.
+- **Words on an arrow never cover another arrow's**: shapes stand far enough
+  apart for them, and two arrows between the same shapes run side by side.
 - **One to many** ends in three prongs in place of an arrowhead.
 - **Tidy** lines the whole diagram up and keeps to the way it already goes. It
   leaves pinned shapes where they are. One undo takes it all back.
@@ -1461,6 +1467,8 @@ mouse as it was, where a pen changes what the mouse does.
 *Save as* on the right-click menu opens a second menu of format names alone:
 *PNG, SVG, draw.io, Excalidraw, Mermaid*. A format that cannot hold the diagram
 is not in it. A PNG and an SVG are drawn as on paper, whatever the theme.
+A saved draw.io or Excalidraw file looks the same there, and comes back into
+Openote exactly as it went unless somebody changed it in between.
 
 ## 8. Canvas interaction guidelines
 

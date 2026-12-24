@@ -17,7 +17,17 @@ typedef PlanPicture = ({Uint8List bytes, Size size});
 
 class PlanShape {
   const PlanShape(this.kind, this.words,
-      {this.color, this.box, this.extra, this.picture, this.within, this.align = 0});
+      {this.color,
+      this.box,
+      this.extra,
+      this.picture,
+      this.within,
+      this.align = 0,
+      this.size,
+      this.round = false,
+      this.asIs = false,
+      this.inner,
+      this.group});
   final FlowShape kind;
   final String words;
 
@@ -34,11 +44,26 @@ class PlanShape {
   /// right. Their box is brought in to fit them, which keeps them there.
   final int align;
 
+  /// How big it is, for one that is not as big as its words need.
+  final Size? size;
+
+  /// It was Openote's own: [box] is already as big as its words make it.
+  final bool asIs;
+
+  /// As tall as it is wide, however long its words are.
+  final bool round;
+
+  /// The way what is in this frame goes, where that is not the diagram's way.
+  final DiagramLayout? inner;
+
   /// Shown in it, over its words.
   final PlanPicture? picture;
 
-  /// Anything else to keep with it.
+  /// Anything else to keep with it: how it looks (`flow_look.dart`).
   final Map<String, dynamic>? extra;
+
+  /// The shapes with the same number are picked up as one.
+  final int? group;
 }
 
 class PlanArrow {
@@ -51,7 +76,10 @@ class PlanArrow {
       this.leaves,
       this.arrives,
       this.start,
-      this.end});
+      this.end,
+      this.leavesAt,
+      this.arrivesAt,
+      this.extra});
 
   /// Places in [DiagramPlan.shapes]. Null for an end that is on no shape,
   /// which is then at [start] or [end].
@@ -63,6 +91,28 @@ class PlanArrow {
 
   /// The sides it leaves and arrives by, where that was chosen.
   final FlowSide? leaves, arrives;
+
+  /// Exactly where, as [FlowEnd.on] says it.
+  final Offset? leavesAt, arrivesAt;
+
+  /// Anything else to keep with it, as for a shape.
+  final Map<String, dynamic>? extra;
+
+  /// The same arrow, looking like this.
+  PlanArrow dressed(String? color, Map<String, dynamic> look) =>
+      PlanArrow(from, to,
+          words: words,
+          color: color ?? this.color,
+          route: route,
+          heads: heads,
+          dashed: dashed,
+          leaves: leaves,
+          arrives: arrives,
+          start: start,
+          end: end,
+          leavesAt: leavesAt,
+          arrivesAt: arrivesAt,
+          extra: {...?extra, ...look});
 }
 
 /// A line drawn freely. [color] is `RRGGBB`, or null for the page's own.
@@ -72,10 +122,14 @@ class DiagramPlan {
   const DiagramPlan(this.shapes, this.arrows,
       {this.layout = DiagramLayout.down,
       this.keep = true,
+      this.title = '',
       this.lines = const []});
   final List<PlanShape> shapes;
   final List<PlanArrow> arrows;
   final DiagramLayout layout;
+
+  /// Written over all of it.
+  final String title;
 
   /// Lines that are nobody's arrow. Put down as ink.
   final List<PlanLine> lines;
@@ -83,6 +137,10 @@ class DiagramPlan {
   /// Whether Tidy, and what is added later, keep to [layout]. A flowchart does
   /// not: it goes the way its arrows go.
   final bool keep;
+
+  /// The same diagram with [title] over it.
+  DiagramPlan titled(String title) => DiagramPlan(shapes, arrows,
+      layout: layout, keep: keep, title: title, lines: lines);
 
   /// Every shape says where it stands.
   bool get placed => !isEmpty && shapes.every((s) => s.box != null);

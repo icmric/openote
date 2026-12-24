@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import '../l10n/l10n.dart';
 import '../markdown/md_render.dart' show MarkdownView;
 import '../model/diagram_walk.dart';
+import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
@@ -116,7 +117,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
     for (final id in {for (final s in walk.steps) s.$2}) {
       final b = app.blockById(id)!;
       been.addPath(
-          flowOutline(FlowShape.ofBlock(b), app.blockRect(b).inflate(1)),
+          FlowLook.of(b).outline(app.blockRect(b).inflate(1)),
           Offset.zero);
     }
     final at = app.blockById(walk.at)!;
@@ -126,7 +127,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
         ..scaleByDouble(c.scale, c.scale, 1, 1),
       veil: context.surfaces.canvas.withValues(alpha: .68),
       been: been,
-      at: flowOutline(FlowShape.ofBlock(at), app.blockRect(at)),
+      at: FlowLook.of(at).outline(app.blockRect(at)),
       ring: flowHue(context, at) ?? primary,
       arrows: [
         for (final id in {for (final s in walk.steps) s.$1})
@@ -225,7 +226,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                                       style: TextStyle(color: s.textSecondary))
                                   : MarkdownView(
                                       text: words,
-                                      centred: true,
+                                      align: TextAlign.center,
                                       baseStyle: TextStyle(
                                           fontSize: 16,
                                           height: 1.35,

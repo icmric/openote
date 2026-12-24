@@ -92,7 +92,7 @@ class _Chart {
             ..lineTo(b.dx, b.dy),
           stroke: colour,
           width: width,
-          dash: dash));
+          dash: dash ? kDash : null));
 
   void say(Rect r, String words) => spots.add((
         area: Path()..addRect(r),

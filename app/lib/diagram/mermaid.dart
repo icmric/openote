@@ -6,15 +6,18 @@
 /// the words.
 library;
 
+import 'dart:ui' show Size;
+
 import '../model/chart.dart';
 import '../model/diagram_kinds.dart';
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
+import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/outline.dart';
 import '../model/page_stats.dart' show plainTextOf;
-import 'loose.dart' show oneColour;
+import 'loose.dart' show alphaOf, hexOf;
 
 /// A chart as another app wrote it.
 typedef PlanChart = ({
@@ -93,13 +96,24 @@ Object? readMermaid(String text) {
   final m = _heading.firstMatch(first.$2);
   if (m == null) return null;
   final all = text.split('\n');
+  // Settings can come anywhere, and run over several lines.
+  final under = all
+      .skip(first.$1 + 1)
+      .join('\n')
+      .replaceAll(RegExp(r'^[ \t]*%%\{.*?\}%%', multiLine: true, dotAll: true), '');
   final lines = [
-    for (final l in all.skip(first.$1 + 1))
+    for (final l in under.split('\n'))
       if (!l.trimLeft().startsWith('%%')) l.trimRight()
   ];
   final rest = m.group(2)!.trim();
+  // `title:` in the settings before it.
+  final title = _said([
+        for (final l in all.take(first.$1))
+          if (RegExp(r'^title\s*:\s*(.+)$').firstMatch(l) case final t?) t.group(1)!
+      ].firstOrNull ??
+      '');
   try {
-    return switch (m.group(1)!) {
+    final read = switch (m.group(1)!) {
       'graph' || 'flowchart' || 'flowchart-elk' =>
         _Flow().read([rest.replaceFirst(RegExp(r'^\w*'), ''), ...lines],
             RegExp(r'^\w*').stringMatch(rest)!),
@@ -112,6 +126,7 @@ Object? readMermaid(String text) {
       'radar' || 'radar-beta' => _radar(lines),
       _ => _xy(lines),
     };
+    return read is DiagramPlan && title.isNotEmpty ? read.titled(title) : read;
   } on _NotRead {
     return null;
   }
@@ -148,6 +163,69 @@ String _said(String s) {
       .trim();
 }
 
+typedef _Css = Map<String, String>;
+
+_Css _css(String s) => {
+      for (final p in s.split(RegExp(r'[,;](?![^(]*\))')))
+        if (p.indexOf(':') case final at when at > 0)
+          p.substring(0, at).trim(): p
+              .substring(at + 1)
+              .replaceAll('!important', '')
+              .trim()
+    };
+
+/// How something with [css] looks here: the colour of its line, and the rest.
+(String?, Map<String, dynamic>) _lookOf(_Css css) {
+  String? colour(String k) => switch (css[k]) {
+        final c? => hexOf(c, alphaOf(c)),
+        _ => null,
+      };
+  double? number(String? s) =>
+      double.tryParse(RegExp(r'^[\d.]+').stringMatch(s ?? '') ?? '');
+  bool none(String k) => const {'none', 'transparent'}.contains(css[k]);
+  final fill = colour('fill'), line = colour('stroke'), text = colour('color');
+  final wide = none('stroke') ? 0.0 : number(css['stroke-width']);
+  final dash = [
+    for (final n in (css['stroke-dasharray'] ?? '').split(RegExp(r'[\s,]+')))
+      if (number(n) case final v? when v > 0) v
+  ];
+  return (
+    line ?? (fill == null ? null : _darker(fill)),
+    {
+      if (none('fill')) 'fill': 'none' else if (fill != null) 'fill': fill,
+      if (text != null) 'textColor': text,
+      if (wide != null) 'lineWidth': wide,
+      if (dash.isNotEmpty) ...{
+        'dash': true,
+        'dashes': [dash.first, dash.length > 1 ? dash[1] : dash.first],
+      },
+    }
+  );
+}
+
+String _darker(String hex) {
+  final v = int.parse(hex, radix: 16);
+  int n(int shift) => ((v >> shift & 255) * .68).round();
+  return (n(16) << 16 | n(8) << 8 | n(0)).toRadixString(16).padLeft(6, '0').toUpperCase();
+}
+
+/// `tips` for an arrow, and the `heads` that is nearest for what does not know
+/// them.
+({String? heads, Map<String, dynamic>? extra}) _ends(FlowTip start, FlowTip end,
+    [Map<String, dynamic> more = const {}]) {
+  final heads = FlowTips(start, end).heads;
+  final plain = FlowTips.heads(heads) == FlowTips(start, end);
+  return (
+    heads: heads == FlowHeads.end ? null : heads.name,
+    extra: plain && more.isEmpty
+        ? null
+        : {
+            if (!plain) 'tips': [start.name, end.name],
+            ...more,
+          }
+  );
+}
+
 /// Shapes and arrows as they are met, by name.
 class _Made {
   final ids = <String, int>{};
@@ -155,6 +233,18 @@ class _Made {
   final words = <String>[];
   final within = <int?>[];
   final colours = <String?>[];
+  final extras = <int, Map<String, dynamic>>{};
+  final sizes = <int, Size>{};
+  final circles = <int>{};
+
+  /// The way that is written in a frame.
+  final ways = <int, DiagramLayout>{};
+
+  /// What `classDef` says of a name, what has that name, and what `style` says
+  /// of one thing.
+  final styles = <String, _Css>{};
+  final styled = <String, List<String>>{};
+  final own = <String, _Css>{};
   final arrows = <PlanArrow>[];
 
   int shape(String id, {FlowShape? kind, String? said, int? inside}) {
@@ -184,12 +274,94 @@ class _Made {
     arrows.add(a);
   }
 
+  /// Whether [line] is about how things look, and if so what it says of that.
+  bool styling(String line) {
+    final m = RegExp(r'^(classDef|class|cssClass|style)\s+(.+)$').firstMatch(line);
+    if (m == null) return false;
+    final rest = m.group(2)!.trim().replaceFirst(RegExp(r';$'), '');
+    if (m.group(1) == 'class' || m.group(1) == 'cssClass') {
+      final c = RegExp(r'^(.+?)\s+([\w-]+)$').firstMatch(rest);
+      for (final n in c?.group(1)!.replaceAll('"', '').split(',') ?? const <String>[]) {
+        (styled[n.trim()] ??= []).add(c!.group(2)!);
+      }
+      return c != null;
+    }
+    final c = RegExp(r'^(\S+(?:\s*,\s*[\w-]+(?=[\s,]))*)\s+(.*)$').firstMatch(rest);
+    for (final n in c?.group(1)!.split(',') ?? const <String>[]) {
+      final to = m.group(1) == 'style' ? own : styles;
+      to[n.trim()] = {...?to[n.trim()], ..._css(c!.group(2)!)};
+    }
+    return true;
+  }
+
+  void _dress() {
+    for (final MapEntry(key: id, value: i) in ids.entries) {
+      final css = {
+        if (kinds[i] != FlowShape.frame) ...?styles['default'],
+        for (final n in styled[id] ?? const <String>[]) ...?styles[n],
+        ...?own[id],
+      };
+      if (css.isEmpty) continue;
+      final (color, look) = _lookOf(css);
+      if (color != null) colours[i] = color;
+      if (look.isNotEmpty) extras[i] = {...?extras[i], ...look};
+    }
+  }
+
+  /// The way what is in each frame goes: as it says, unless an arrow goes in or
+  /// out of it. It then goes with what is round it.
+  Map<int, DiagramLayout> _inner(DiagramLayout layout) {
+    bool isIn(int i, int f) {
+      for (int? at = within[i]; at != null; at = within[at]) {
+        if (at == f) return true;
+      }
+      return false;
+    }
+
+    final out = <int, DiagramLayout>{};
+    DiagramLayout of(int? f) => f == null
+        ? layout
+        : out[f] ??= () {
+            final round = of(within[f]);
+            if (arrows.any((a) => isIn(a.from!, f) != isIn(a.to!, f))) return round;
+            return ways[f] ?? round;
+          }();
+    for (var i = 0; i < kinds.length; i++) {
+      if (kinds[i] == FlowShape.frame) of(i);
+    }
+    return out;
+  }
+
   DiagramPlan plan(DiagramLayout layout, {bool keep = true}) {
     if (kinds.isEmpty) throw const _NotRead();
+    _dress();
+    final inner = _inner(layout);
     return DiagramPlan([
       for (var i = 0; i < kinds.length; i++)
-        PlanShape(kinds[i], words[i], color: colours[i], within: within[i])
-    ], arrows, layout: layout, keep: keep);
+        PlanShape(kinds[i], words[i],
+            color: colours[i],
+            within: within[i],
+            size: sizes[i],
+            round: circles.contains(i),
+            inner: inner[i],
+            extra: extras[i])
+    ], [
+      for (final a in arrows)
+        if (_on(a) case final f?)
+          // On a frame that is dark, or light in a dark theme, it is still to
+          // be seen.
+          a.dressed(a.color ?? (tintLight(f) > .3 ? '211F1B' : 'FFFFFF'), const {}) // stays-english: a colour
+        else
+          a
+    ], layout: layout, keep: keep);
+  }
+
+  /// The colour chosen for the frame both ends of [a] are in.
+  String? _on(PlanArrow a) {
+    final f = within[a.from!];
+    if (f == null || within[a.to!] != f) return null;
+    final fill = extras[f]?['fill'];
+    return fill is String && isOwnTint(fill) ? fill : null;
   }
 }
 
@@ -267,32 +439,34 @@ const _named = {
   return null;
 }
 
+DiagramLayout _way(String s) => switch (s) {
+      'LR' => DiagramLayout.right,
+      'RL' => DiagramLayout.left,
+      'BT' => DiagramLayout.up,
+      _ => DiagramLayout.down,
+    };
+
 class _Flow {
   final made = _Made();
   final frames = <int>[];
-  final styles = <String, String?>{};
-  final styled = <String, String>{};
-  var strokes = <String, String?>{};
+
+  /// What each arrow is in [_Made.arrows], in the order they were written, and
+  /// what `linkStyle` says of them.
+  final links = <int?>[];
+  final dressed = <int?, _Css>{};
 
   DiagramPlan read(List<String> lines, String way) {
     for (final s in _statements(lines)) {
       _statement(s);
     }
     if (frames.isNotEmpty) throw const _NotRead(); // One never ended.
-    strokes.addAll({
-      for (final e in styled.entries)
-        if (styles[e.value] case final c?) e.key: c
-    });
-    for (final e in strokes.entries) {
-      final i = made.ids[e.key];
-      if (i != null && e.value != null) made.colours[i] = e.value;
+    for (final (n, i) in links.indexed) {
+      final css = {...?dressed[null], ...?dressed[n]};
+      if (i == null || css.isEmpty) continue;
+      final (color, look) = _lookOf(css..remove('fill'));
+      made.arrows[i] = made.arrows[i].dressed(color, look);
     }
-    return made.plan(switch (way) {
-      'LR' => DiagramLayout.right,
-      'RL' => DiagramLayout.left,
-      'BT' => DiagramLayout.up,
-      _ => DiagramLayout.down,
-    }, keep: way == 'RL' || way == 'BT');
+    return made.plan(_way(way), keep: way == 'RL' || way == 'BT');
   }
 
   /// Lines, split again where a `;` ends one, and joined where a label in
@@ -324,15 +498,6 @@ class _Flow {
     if (quoted) throw const _NotRead();
   }
 
-  static String? _colourIn(String css) {
-    String? of(String k) =>
-        RegExp('(?:^|[,;\\s])$k\\s*:\\s*([^,;]+(?:\\([^)]*\\))?)')
-            .firstMatch(css)
-            ?.group(1);
-    // The filling is what makes a Mermaid shape the colour it is.
-    return oneColour(of('fill'), of('stroke'));
-  }
-
   void _statement(String s) {
     if (s.isEmpty) return;
     final word = RegExp(r'^\w+').stringMatch(s) ?? '';
@@ -358,23 +523,21 @@ class _Flow {
           if (frames.isEmpty) throw const _NotRead();
           frames.removeLast();
           return;
-        case 'classDef':
-          final m = RegExp(r'^(\S+)\s+(.*)$').firstMatch(rest);
+        case 'classDef' || 'class' || 'style':
+          made.styling(s);
+          return;
+        case 'direction':
+          if (frames.lastOrNull case final f?) made.ways[f] = _way(rest);
+          return;
+        case 'linkStyle':
+          final m = RegExp(r'^(default|[\d\s,]+?)\s+(?:interpolate\s+\w+\s*)?(.*)$')
+              .firstMatch(rest);
           for (final n in m?.group(1)!.split(',') ?? const <String>[]) {
-            styles[n] = _colourIn(m!.group(2)!);
+            final k = int.tryParse(n.trim());
+            dressed[k] = {...?dressed[k], ..._css(m!.group(2)!)};
           }
           return;
-        case 'class':
-          final m = RegExp(r'^(.+?)\s+(\S+)$').firstMatch(rest);
-          for (final n in m?.group(1)!.split(',') ?? const <String>[]) {
-            styled[n.trim()] = m!.group(2)!;
-          }
-          return;
-        case 'style':
-          final m = RegExp(r'^(\S+)\s+(.*)$').firstMatch(rest);
-          if (m != null) strokes[m.group(1)!] = _colourIn(m.group(2)!);
-          return;
-        case 'direction' || 'linkStyle' || 'click' || 'accTitle' || 'accDescr':
+        case 'click' || 'accTitle' || 'accDescr':
           return;
       }
     }
@@ -412,11 +575,17 @@ class _Flow {
       if (s.startsWith(':::', at)) {
         final c = RegExp(r'[\w-]+').matchAsPrefix(s, at + 3);
         if (c != null) {
-          styled[id] = c.group(0)!;
+          (made.styled[id] ??= []).add(c.group(0)!);
           at = c.end;
         }
       }
       final known = made.ids.containsKey(id);
+      if (kind case final k?) {
+        final i = made.shape(id, inside: frames.lastOrNull);
+        k == FlowShape.ellipse || k == FlowShape.jump
+            ? made.circles.add(i)
+            : made.circles.remove(i);
+      }
       // Named again without its shape is the same shape. What is first met in
       // a frame is in it, and so is what is met there before any other.
       final i = made.shape(id, kind: kind, said: said, inside: frames.lastOrNull);
@@ -472,15 +641,24 @@ class _Flow {
       final to = nodes();
       for (final a in from) {
         for (final b in to) {
-          if (line.startsWith('~')) continue;
+          if (line.startsWith('~')) {
+            links.add(null);
+            continue;
+          }
+          FlowTip tip(String t) => switch (t) {
+                '' => FlowTip.none,
+                'o' => FlowTip.dot,
+                'x' => FlowTip.cross,
+                _ => FlowTip.arrow,
+              };
+          final ends = _ends(tip(tail), tip(head),
+              {if (line.contains('=')) 'lineWidth': 2.8});
+          links.add(a == b ? null : made.arrows.length);
           made.arrow(PlanArrow(a, b,
               words: said,
               dashed: line.contains('.'),
-              heads: head.isNotEmpty && tail.isNotEmpty
-                  ? 'both'
-                  : head.isEmpty
-                      ? 'none'
-                      : null));
+              heads: ends.heads,
+              extra: ends.extra));
         }
       }
       from = to;
@@ -525,7 +703,7 @@ DiagramPlan _mindMap(List<String> lines) {
 
 class _States {
   final made = _Made();
-  final inside = <int>[];
+  final inside = <int>[], bars = <int>[];
 
   DiagramPlan read(List<String> lines) {
     var way = '';
@@ -550,12 +728,16 @@ class _States {
         continue;
       }
       if (s.isEmpty || s == '--' || s.startsWith('hide ')) continue;
-      if (RegExp(r'^(classDef|class|style|accTitle|accDescr|scale)\b').hasMatch(s)) {
+      if (made.styling(s) || RegExp(r'^(accTitle|accDescr|scale)\b').hasMatch(s)) {
         continue;
       }
       var m = RegExp(r'^direction\s+(\w+)').firstMatch(s);
       if (m != null) {
-        if (inside.isEmpty) way = m.group(1)!;
+        if (inside.isEmpty) {
+          way = m.group(1)!;
+        } else {
+          made.ways[inside.last] = _way(m.group(1)!);
+        }
         continue;
       }
       if (s == '}') {
@@ -585,9 +767,13 @@ class _States {
         if (as.contains('choice')) {
           made.kinds[i] = FlowShape.decision;
           made.words[i] = '';
+          made.sizes[i] = const Size(34, 34);
         } else if (as.contains('fork') || as.contains('join')) {
-          made.kinds[i] = FlowShape.jump;
+          made.kinds[i] = FlowShape.step;
           made.words[i] = '';
+          bars.add(i);
+          made.colours[i] = 'text';
+          made.extras[i] = {'fill': 'text', 'radius': 2};
         }
         if (m.group(4) != null) {
           made.kinds[i] = FlowShape.frame;
@@ -595,15 +781,20 @@ class _States {
         }
         continue;
       }
-      m = RegExp(r'^(\[\*\]|[^\s:]+?)(?::::\w+)?\s*-->\s*(\[\*\]|[^\s:]+)(?::::\w+)?\s*(?::\s*(.*))?$')
-          .firstMatch(s);
+      // `A:::name` says how it looks, wherever it is written.
+      final s0 = s.replaceAllMapped(RegExp(r'([^\s:]+):::([\w-]+)'), (c) {
+        (made.styled[c.group(1)!] ??= []).add(c.group(2)!);
+        return c.group(1)!;
+      });
+      m = RegExp(r'^(\[\*\]|[^\s:]+?)\s*-->\s*(\[\*\]|[^\s:]+)\s*(?::\s*(.*))?$')
+          .firstMatch(s0);
       if (m != null) {
         final a = _state(m.group(1)!), b = _state(m.group(2)!, last: true);
         made.arrow(PlanArrow(a, b,
             words: _said(m.group(3) ?? ''), route: 'curve'));
         continue;
       }
-      m = RegExp(r'^([^\s:]+)\s*:\s*(.+)$').firstMatch(s);
+      m = RegExp(r'^([^\s:]+)\s*:\s*(.+)$').firstMatch(s0);
       if (m != null) {
         final id = m.group(1)!, known = made.ids.containsKey(id);
         final i = _state(id), w = _said(m.group(2)!);
@@ -612,19 +803,22 @@ class _States {
             : w;
         continue;
       }
-      if (RegExp(r'^\S+$').hasMatch(s)) {
-        _state(s);
+      if (RegExp(r'^\S+$').hasMatch(s0)) {
+        _state(s0);
         continue;
       }
       throw const _NotRead();
     }
     if (inside.isNotEmpty) throw const _NotRead();
-    return made.plan(switch (way) {
-      'LR' => DiagramLayout.right,
-      'RL' => DiagramLayout.left,
-      'BT' => DiagramLayout.up,
-      _ => DiagramLayout.down,
-    });
+    // Across the way that the arrows into it go.
+    final to = _way(way), inner = made._inner(to);
+    for (final i in bars) {
+      final on = made.within[i] == null ? to : inner[made.within[i]]!;
+      made.sizes[i] = on == DiagramLayout.down || on == DiagramLayout.up
+          ? const Size(90, 8)
+          : const Size(8, 90);
+    }
+    return made.plan(to);
   }
 
   int _state(String id, {bool last = false}) {
@@ -633,11 +827,18 @@ class _States {
       // Where it starts, or where it ends: one of each in every frame.
       return made.shape('[*] $on $last',
           kind: FlowShape.jump, said: '', inside: on)
-        ..let((i) => made.colours[i] = last ? 'coral' : 'fern');
+        ..let((i) {
+          made
+            ..colours[i] = 'text'
+            ..sizes[i] = const Size(20, 20)
+            ..extras[i] = last
+                ? const {'fill': 'page', 'bandFill': 'text'}
+                : const {'fill': 'text'};
+        });
     }
     final known = made.ids.containsKey(id);
     return made.shape(id,
-        kind: known ? null : FlowShape.start, inside: on)
+        kind: known ? null : FlowShape.step, inside: on)
       ..let((i) {
         if (!known) made.colours[i] = 'ink';
       });
@@ -665,7 +866,8 @@ DiagramPlan _entities(List<String> lines) {
   for (final raw in lines) {
     final s = raw.trim();
     if (s.isEmpty ||
-        RegExp(r'^(classDef|class|style|accTitle|accDescr|title)\b').hasMatch(s)) {
+        open == null && made.styling(s) ||
+        RegExp(r'^(accTitle|accDescr|title)\b').hasMatch(s)) {
       continue;
     }
     if (open != null) {
@@ -678,7 +880,7 @@ DiagramPlan _entities(List<String> lines) {
       if (m == null) throw const _NotRead();
       final keys = m.group(3)!.trim(), note = _said(m.group(4) ?? '');
       made.words[open] = [
-        '${made.words[open]}\n${m.group(2)} ${m.group(1)}',
+        '${made.words[open]}\n${m.group(1)} ${m.group(2)}',
         if (keys.isNotEmpty) keys,
         if (note.isNotEmpty) '($note)',
       ].join(' ');
@@ -699,29 +901,35 @@ DiagramPlan _entities(List<String> lines) {
         .firstMatch(s);
     if (m == null) throw const _NotRead();
     final a = entity(m.group(1)!), b = entity(m.group(5)!);
-    final manyA = m.group(2)!.startsWith('}'), manyB = m.group(4)!.endsWith('{');
-    made.arrow(PlanArrow(manyA && !manyB ? b : a, manyA && !manyB ? a : b,
+    FlowTip tip(String s) => switch ((s.contains(RegExp('[{}]')), s.contains('o'))) {
+          (true, true) => FlowTip.zeroMany,
+          (true, false) => FlowTip.oneMany,
+          (false, true) => FlowTip.zeroOne,
+          (false, false) => FlowTip.onlyOne,
+        };
+    final ends = _ends(tip(m.group(2)!), tip(m.group(4)!));
+    made.arrow(PlanArrow(a, b,
         words: _said(m.group(6) ?? ''),
         dashed: m.group(3) == '..',
-        heads: manyA && manyB
-            ? 'both'
-            : manyA || manyB
-                ? 'many'
-                : 'none'));
+        heads: ends.heads,
+        extra: ends.extra));
   }
   if (open != null) throw const _NotRead();
-  return made.plan(way == 'LR' ? DiagramLayout.right : DiagramLayout.down);
+  return made.plan(_way(way));
 }
 
 DiagramPlan _classes(List<String> lines) {
   final made = _Made();
-  var way = '', ups = 0;
+  var way = '';
+  final methods = <int, List<String>>{};
   int? open;
   final spaces = <int>[];
   String generic(String s) => s.replaceAllMapped(
       RegExp(r'~([^~]*)~'), (m) => '<${m.group(1)}>');
   int cls(String id, [String? label]) {
     final plain = id.replaceAll('`', '').replaceFirst(RegExp(r'~.*$'), '');
+    // Named before what it is in was opened.
+    if (made.ids[plain] case final i?) made.within[i] ??= spaces.lastOrNull;
     return made.shape(plain,
         kind: FlowShape.entity,
         said: label != null
@@ -734,10 +942,29 @@ DiagramPlan _classes(List<String> lines) {
 
   void member(int i, String s) {
     final what = RegExp(r'^<<(.+)>>$').firstMatch(s);
-    made.words[i] = what != null
-        ? made.words[i].replaceFirstMapped(
-            RegExp(r'^[^\n]*'), (m) => '${m.group(0)} «${what.group(1)}»')
-        : '${made.words[i]}\n${generic(s).replaceAll(RegExp(r'[*$]$'), '')}';
+    if (what != null) {
+      made.words[i] = made.words[i].replaceFirstMapped(
+          RegExp(r'^[^\n]*'), (m) => '${m.group(0)} «${what.group(1)}»');
+      return;
+    }
+    // One with `*` after it is for others to fill in, and one with `$` is the
+    // class's own.
+    final does = RegExp(r'^(.*\))\s*([*$])?\s*(.*?)([*$])?$').firstMatch(s);
+    final by = does?.group(2) ?? RegExp(r'[*$]$').stringMatch(s);
+    var t = generic(does != null
+        ? [
+            does.group(1)!,
+            if (does.group(3)!.isNotEmpty) does.group(3)!.replaceFirst(RegExp(r'^:\s*'), '')
+          ].join(' : ')
+        : by == null
+            ? s
+            : s.substring(0, s.length - 1).trim());
+    if (by != null) t = by == '*' ? '*$t*' : '<u>$t</u>';
+    if (s.contains('(')) {
+      (methods[i] ??= []).add(t);
+    } else {
+      made.words[i] = '${made.words[i]}\n$t';
+    }
   }
 
   for (final raw in lines) {
@@ -755,8 +982,17 @@ DiagramPlan _classes(List<String> lines) {
       spaces.removeLast();
       continue;
     }
-    if (RegExp(r'^(classDef|cssClass|style|click|link|callback|accTitle|accDescr|note)\b')
-        .hasMatch(s)) {
+    if (RegExp(r'^note\s+(?:for\s+(\S+)\s+)?"([^"]*)"').firstMatch(s) case final n?) {
+      final on = n.group(1) == null ? null : cls(n.group(1)!);
+      final i = made.shape('note ${made.kinds.length}',
+          kind: FlowShape.document,
+          said: _said(n.group(2)!),
+          inside: on == null ? null : made.within[on]);
+      if (on != null) made.arrow(PlanArrow(on, i, dashed: true, heads: 'none'));
+      continue;
+    }
+    if (RegExp(r'^(?:classDef|cssClass|style)\b').hasMatch(s) && made.styling(s) ||
+        RegExp(r'^(click|link|callback|accTitle|accDescr|note)\b').hasMatch(s)) {
       continue;
     }
     if (RegExp(r'^direction\s+(\w+)').firstMatch(s) case final m?) {
@@ -772,14 +1008,17 @@ DiagramPlan _classes(List<String> lines) {
       continue;
     }
     const id = r'(`[^`]+`|[^\s:{}\[\]"<>|*]+)';
-    m = RegExp('^class\\s+$id\\s*(?:\\[(.*?)\\])?\\s*(?::::\\w+)?\\s*(\\{)?\\s*(.*?)(\\})?\$')
+    m = RegExp('^class\\s+$id\\s*(?:\\[(.*?)\\])?\\s*(?::::([\\w-]+))?\\s*(\\{)?\\s*(.*?)(\\})?\$')
         .firstMatch(s);
     if (m != null) {
       final i = cls(m.group(1)!, m.group(2));
-      if (m.group(3) != null) {
-        if (m.group(4)!.isNotEmpty) member(i, m.group(4)!);
-        if (m.group(5) == null) open = i;
-      } else if (m.group(4)!.isNotEmpty) {
+      if (m.group(3) case final c?) {
+        (made.styled[m.group(1)!.replaceAll('`', '')] ??= []).add(c);
+      }
+      if (m.group(4) != null) {
+        if (m.group(5)!.isNotEmpty) member(i, m.group(5)!);
+        if (m.group(6) == null) open = i;
+      } else if (m.group(5)!.isNotEmpty) {
         throw const _NotRead();
       }
       continue;
@@ -801,17 +1040,20 @@ DiagramPlan _classes(List<String> lines) {
           [many[0].isEmpty ? '1' : many[0], many[1].isEmpty ? '1' : many[1]].join(' : '),
         _said(m.group(8) ?? ''),
       ].where((t) => t.isNotEmpty).join('\n');
-      // At its left end an arrow points the other way.
-      final back = left.isNotEmpty && right.isEmpty;
-      if (back) ups++;
-      made.arrow(PlanArrow(back ? b : a, back ? a : b,
+      FlowTip tip(String s) => switch (s) {
+            '' => FlowTip.none,
+            '<|' || '|>' => FlowTip.hollow,
+            '*' => FlowTip.diamond,
+            'o' => FlowTip.hollowDiamond,
+            '()' => FlowTip.hollowDot,
+            _ => FlowTip.arrow,
+          };
+      final ends = _ends(tip(left), tip(right));
+      made.arrow(PlanArrow(a, b,
           words: said,
           dashed: m.group(4) == '..',
-          heads: left.isEmpty && right.isEmpty
-              ? 'none'
-              : left.isNotEmpty && right.isNotEmpty
-                  ? 'both'
-                  : null));
+          heads: ends.heads,
+          extra: ends.extra));
       continue;
     }
     m = RegExp('^$id\\s*:\\s*(.+)\$').firstMatch(s);
@@ -819,11 +1061,15 @@ DiagramPlan _classes(List<String> lines) {
     member(cls(m.group(1)!), m.group(2)!);
   }
   if (open != null || spaces.isNotEmpty) throw const _NotRead();
-  final up = ups * 2 > made.arrows.length;
-  return made.plan(switch (way) {
-    'LR' => up ? DiagramLayout.left : DiagramLayout.right,
-    _ => up ? DiagramLayout.up : DiagramLayout.down,
-  });
+  for (final MapEntry(key: i, value: m) in methods.entries) {
+    // A line between what it has and what it does.
+    made.words[i] = [
+      made.words[i],
+      if (made.words[i].contains('\n')) '---',
+      ...m
+    ].join('\n');
+  }
+  return made.plan(_way(way));
 }
 
 // ── Charts ───────────────────────────────────────────────────────────────

@@ -7,12 +7,17 @@ import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 
-import '../model/block_metrics.dart' show kFlowFontPx, kFlowLineHeight;
+import '../core/ids.dart' show newId;
+import '../editor/onote_text_editor.dart' show kCentredInset;
+import '../model/block_metrics.dart' 
+    show kFlowFontPx, kFlowLabelWidth, kFlowLineHeight;
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
+import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
+import '../theme/onote_theme.dart' show onoteFontFallback;
 
 Rect _rect(Block b) => Rect.fromLTWH(b.x, b.y, b.w, b.h ?? 60);
 
@@ -22,9 +27,11 @@ Rect _rect(Block b) => Rect.fromLTWH(b.x, b.y, b.w, b.h ?? 60);
 /// out: that takes the page it is on ([framedArrow]).
 List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
     {String Function(PlanShape) said = _words}) {
+  final groups = <int, String>{};
   final made = [
     for (final s in plan.shapes)
-      _fitted(s, flowShapeBlock(s.kind, s.box ?? Offset.zero & _sizeFor(s.kind, s.words))
+      (s.asIs ? _asIs : _fitted)(s, flowShapeBlock(s.kind, s.box ?? Offset.zero & (s.size ??
+              (s.round ? _roundFor(s.words) : _sizeFor(s.kind, s.words))))
         ..content.addAll({
           'text': said(s),
           if (s.color != null) 'color': s.color,
@@ -32,10 +39,15 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
           if (plan.keep && !plan.placed) 'layout': plan.layout.name,
           ...?s.extra,
         }))
+        ..groupId = s.group == null ? null : groups[s.group!] ??= newId()
   ];
   if (!plan.placed) {
+    final round = {for (final s in plan.shapes) s.within};
     final rects = layOutFramed({
-      for (final b in made) b.id: Size(b.w, b.h!)
+      for (final (i, b) in made.indexed)
+        b.id: round.contains(i)
+            ? _leastFrame('${b.content['text']}')
+            : Size(b.w, b.h!)
     }, [
       for (final j in plan.arrows)
         if (j.from != null && j.to != null)
@@ -43,9 +55,25 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
     ], plan.layout, {
       for (final (i, s) in plan.shapes.indexed)
         if (s.within case final f?) made[i].id: made[f].id
+    }, labels: _labelSizes([
+      for (final j in plan.arrows)
+        if (j.from != null && j.to != null)
+          (made[j.from!].id, made[j.to!].id, j.words)
+    ]), ways: {
+      for (final (i, s) in plan.shapes.indexed)
+        if (s.inner case final way?) made[i].id: way
     });
     for (final b in made) {
       _putAt(b, rects[b.id]!);
+    }
+    if (plan.title.isNotEmpty) {
+      final all = rects.values.reduce((a, b) => a.expandToInclude(b));
+      final size = _sizeFor(FlowShape.words, plan.title);
+      made.add(flowShapeBlock(
+          FlowShape.words,
+          Rect.fromLTWH(all.center.dx - size.width / 2,
+              all.top - size.height - 16, size.width, size.height))
+        ..content['text'] = plan.title);
     }
   }
   // The page is moved to as one: each shape kept on it by itself would pile
@@ -58,7 +86,15 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
     for (final l in plan.lines)
       for (final p in l.points) p & Size.zero,
   ]);
-  final added = <Block>[];
+  // Which way the arrows between two shapes go: as the frame they are in does.
+  DiagramLayout wayOf(PlanArrow j) {
+    for (int? f = plan.shapes[j.from!].within; f != null; f = plan.shapes[f].within) {
+      if (plan.shapes[f].inner case final way?) return way;
+    }
+    return plan.layout;
+  }
+
+  final added = <Block>[], arrows = <Block>[];
   for (final l in plan.lines) {
     if (_inkOf(l, by) case final ink?) added.add(ink);
   }
@@ -67,9 +103,14 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
       ..x += by.dx
       ..y += by.dy;
   }
-  // A frame goes behind all there is, so the largest is put down last.
-  final frames = [for (final b in made) if (isFrame(b)) b]
-    ..sort((a, b) => (a.w * a.h!).compareTo(b.w * b.h!));
+  // A frame goes behind all there is, so the one furthest back is put down
+  // last: the first of them where they are in order already, or the largest.
+  var frames = [for (final b in made) if (isFrame(b)) b];
+  if (plan.placed) {
+    frames = frames.reversed.toList();
+  } else {
+    frames.sort((a, b) => (a.w * a.h!).compareTo(b.w * b.h!));
+  }
   for (final b in [...made.where((b) => !isFrame(b)), ...frames]) {
     added.add(b);
   }
@@ -78,23 +119,170 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
     final b = j.to == null ? null : made[j.to!];
     final (out, into) = plan.placed || a == null || b == null
         ? (j.leaves, j.arrives)
-        : _sidesFor(plan.layout, a, _rect(a), _rect(b));
-    FlowEnd end(Block? on, FlowSide? side, Offset? loose) => FlowEnd(
-        id: on?.id, side: side, at: loose == null ? Offset.zero : loose + by);
-    added.add(Block(type: BlockType.connector, x: 0, y: 0, content: {
-      'from': end(a, out, j.start).toJson(),
-      'to': end(b, into, j.end).toJson(),
+        : _sidesFor(wayOf(j), a, _rect(a), _rect(b));
+    // A shape can have come out another size than it was drawn.
+    Offset? where(Offset? at, int? i) {
+      final box = i == null ? null : plan.shapes[i].box;
+      if (at == null || box == null) return at;
+      final r = _rect(made[i!]).shift(-by);
+      if (r == box) return at;
+      return Offset((box.left + at.dx * box.width - r.left) / r.width,
+          (box.top + at.dy * box.height - r.top) / r.height);
+    }
+
+    FlowEnd end(Block? on, FlowSide? side, Offset? loose, Offset? where) =>
+        FlowEnd(
+            id: on?.id,
+            side: side,
+            at: loose == null ? Offset.zero : loose + by,
+            on: where);
+    arrows.add(Block(type: BlockType.connector, x: 0, y: 0, content: {
+      'from': end(a, out, j.start, where(j.leavesAt, j.from)).toJson(),
+      'to': end(b, into, j.end, where(j.arrivesAt, j.to)).toJson(),
       'text': j.words,
       if (j.route != null) 'route': j.route,
       if (j.heads != null) 'heads': j.heads,
       if (j.color != null) 'color': j.color,
       if (j.dashed) 'dash': true,
+      ...?j.extra,
     }));
   }
+  added.addAll(arrows);
+  if (!plan.placed) _toldApart(added, arrows);
   return added;
 }
 
 String _words(PlanShape s) => s.words;
+Block _asIs(PlanShape s, Block b) => b;
+
+/// How big the words on the joins [said] (from, to, words) are.
+Map<(String, String), Size> _labelSizes(Iterable<(String, String, String)> said) {
+  final out = <(String, String), Size>{};
+  for (final (a, b, w) in said) {
+    if (w.trim().isEmpty) continue;
+    final s = _labelSize(w), was = out[(a, b)] ?? Size.zero;
+    out[(a, b)] = Size(math.max(was.width, s.width), was.height + s.height);
+  }
+  return out;
+}
+
+Size _labelSize(String words) {
+  final t = _written(words, kFlowFontPx)..layout(maxWidth: kFlowLabelWidth);
+  final size = Size(t.width + 12, t.height + 4);
+  t.dispose();
+  return size;
+}
+
+/// Arrows that would lie on one another set side by side, and words that would
+/// be over a shape or other words moved along the arrow they are on, among
+/// [all] the boxes of a diagram that has just been lined up.
+void _toldApart(List<Block> all, List<Block> arrows) {
+  final same = <Object, List<Block>>{};
+  for (final c in arrows) {
+    final a = flowFrom(c), b = flowTo(c);
+    if (a.id == null || b.id == null) continue;
+    (same[(a.id, b.id)] ??= []).add(c);
+  }
+  final shapes = {
+    for (final b in all) if (b.type == BlockType.shape) b.id: b
+  };
+  // Where along a side: only a straight side is met anywhere along it.
+  Offset? spot(FlowEnd e, double at) {
+    final kind = FlowShape.ofBlock(shapes[e.id]!);
+    if (e.side == null ||
+        !const {FlowShape.step, FlowShape.sub, FlowShape.entity, FlowShape.frame}
+            .contains(kind)) {
+      return null;
+    }
+    return switch (e.side!) {
+      FlowSide.top => Offset(at, 0),
+      FlowSide.bottom => Offset(at, 1),
+      FlowSide.left => Offset(0, at),
+      FlowSide.right => Offset(1, at),
+    };
+  }
+
+  for (final run in same.values) {
+    if (run.length < 2 || run.length > 8) continue;
+    for (final (i, c) in run.indexed) {
+      final at = (i + 1) / (run.length + 1);
+      c.content = {
+        ...c.content,
+        for (final (k, e) in [('from', flowFrom(c)), ('to', flowTo(c))])
+          k: FlowEnd(id: e.id, side: e.side, at: e.at, on: spot(e, at)).toJson(),
+      };
+    }
+  }
+  // Arrows that end in different ways would make a blot of one place.
+  final ends = <Object, List<(Block, String, FlowEnd, FlowEnd)>>{};
+  for (final c in arrows) {
+    final a = flowFrom(c), b = flowTo(c);
+    if (a.id == null || b.id == null) continue;
+    (ends[(a.id, a.side)] ??= []).add((c, 'from', a, b));
+    (ends[(b.id, b.side)] ??= []).add((c, 'to', b, a));
+  }
+  for (final run in ends.values) {
+    if (run.length < 2 || run.length > 8) continue;
+    if ({
+          for (final (c, k, _, _) in run)
+            k == 'from' ? FlowTips.of(c.content).start : FlowTips.of(c.content).end
+        }.length <
+        2) {
+      continue;
+    }
+    if (spot(run.first.$3, .5) == null) continue;
+    final up = run.first.$3.side!.out.dy != 0;
+    double far(FlowEnd e) {
+      final c = _rect(shapes[e.id]!).center;
+      return up ? c.dx : c.dy;
+    }
+
+    final order = [...run.indexed]..sort((x, y) {
+        final d = far(x.$2.$4).compareTo(far(y.$2.$4));
+        return d != 0 ? d : x.$1 - y.$1;
+      });
+    for (final (i, (_, (c, k, e, _))) in order.indexed) {
+      c.content = {
+        ...c.content,
+        k: FlowEnd(
+                id: e.id,
+                side: e.side,
+                at: e.at,
+                on: spot(e, (i + 1) / (run.length + 1)))
+            .toJson(),
+      };
+    }
+  }
+  final worded = [
+    for (final c in arrows) if ('${c.content['text'] ?? ''}'.trim().isNotEmpty) c
+  ];
+  if (worded.isEmpty || worded.length > 400) return;
+  final scene = flowSceneOf(all);
+  final taken = [
+    for (final b in shapes.values) if (!isFrame(b)) _rect(b)
+  ];
+  for (final c in worded) {
+    final path = scene.pathOf(c), size = _labelSize('${c.content['text']}');
+    var best = .5, least = double.infinity;
+    for (final t in const [.5, .6, .4, .7, .3, .8, .2]) {
+      final r = Rect.fromCenter(
+          center: path.along(t), width: size.width, height: size.height);
+      var over = 0.0;
+      for (final o in taken) {
+        final x = o.intersect(r);
+        if (x.width > 0 && x.height > 0) over += x.width * x.height;
+      }
+      if (over < least - 1) {
+        best = t;
+        least = over;
+      }
+      if (over < 1) break;
+    }
+    taken.add(Rect.fromCenter(
+        center: path.along(best), width: size.width, height: size.height));
+    if (best != .5) c.content['label'] = [best, 0, 0];
+  }
+}
 
 /// Every shape joined to one of [from], however far off, with the arrows
 /// between them.
@@ -166,7 +354,8 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
     for (final b in page) {
       if ((within.containsKey(b.id) || frames.contains(b)) &&
           !b.locked &&
-          !shapes.contains(b)) {
+          !shapes.contains(b) &&
+          !shapes.any((s) => s.groupId != null && s.groupId == b.groupId)) {
         shapes.add(b);
       }
     }
@@ -184,9 +373,12 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
   final tidy = layOutFramed({
     for (final b in shapes)
       b.id: pinned.isEmpty && isFrame(b)
-          ? const Size(160, 0)
+          ? _leastFrame('${b.content['text'] ?? ''}')
           : rects[b.id]!.size
-  }, joins, how, pinned.isEmpty ? within : const {});
+  }, joins, how, pinned.isEmpty ? within : const {}, labels: _labelSizes([
+    for (final c in arrows)
+      (flowFrom(c).id!, flowTo(c).id!, '${c.content['text'] ?? ''}')
+  ]));
   final Offset by;
   if (pinned.isEmpty) {
     final corner = rects.values.reduce((a, b) => a.expandToInclude(b)).topLeft;
@@ -223,6 +415,17 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
       changed.add(f);
     }
   }
+  // Words and pictures that are one with a shape go where it goes.
+  for (final b in shapes) {
+    if (b.groupId == null || b.locked) continue;
+    final to = rectOf(b).topLeft - rects[b.id]!.topLeft;
+    if (to == Offset.zero) continue;
+    for (final o in page) {
+      if (o.groupId != b.groupId || o.locked || rects.containsKey(o.id)) continue;
+      move(o, to.dx, to.dy);
+      changed.add(o);
+    }
+  }
   final now = {for (final b in shapes) b.id: b};
   for (final c in arrows) {
     // Which side an arrow leaves by was right for where things were.
@@ -232,9 +435,12 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
       ...c.content,
       'from': FlowEnd(id: a.id, side: out, at: Offset.zero).toJson(),
       'to': FlowEnd(id: b.id, side: into, at: Offset.zero).toJson(),
-    };
+    }
+      ..remove('bends')
+      ..remove('label');
     changed.add(c);
   }
+  _toldApart(page.where((b) => b.type == BlockType.shape).toList(), arrows);
   return changed;
 }
 
@@ -293,12 +499,27 @@ Size _sizeFor(FlowShape kind, String words) {
   final size = kind.size;
   if (words.trim().isEmpty) return size;
   final text = _written(words, kFlowFontPx);
+  if (kind == FlowShape.entity) {
+    // A list: each of its lines kept on one, and no taller than it is long.
+    text.layout();
+    final w = (text.width + size.width - flowTextWidth(kind, size.width) + 4)
+        .clamp(110.0, 420.0);
+    text.layout(maxWidth: flowTextWidth(kind, w));
+    final h = flowHeightFor(kind, text.height + 2);
+    text.dispose();
+    return Size(w, math.max(34, h));
+  }
+  final lines = plainTextOf(words).trim().split('\n').length;
   for (final by in const [1.0, 1.25, 1.6, 2.0]) {
     final w = size.width * by;
-    final room = flowTextWidth(kind, w);
+    // As much as the page has for them.
+    final room = flowTextWidth(kind, w) - kCentredInset.horizontal - .5;
     text.layout(maxWidth: room);
     final h = flowHeightFor(kind, text.height + 2);
-    if (by == 2 || (h <= size.height && text.minIntrinsicWidth <= room)) {
+    // Wider is no help to words that are on lines of their own already.
+    final whole = text.computeLineMetrics().length == lines;
+    if (by == 2 ||
+        ((h <= size.height || whole) && text.minIntrinsicWidth <= room)) {
       text.dispose();
       return Size(w, math.max(size.height, h));
     }
@@ -306,13 +527,37 @@ Size _sizeFor(FlowShape kind, String words) {
   return size;
 }
 
-TextPainter _written(String words, double font) => TextPainter(
+/// As big as [words] need in a circle.
+Size _roundFor(String words) {
+  final t = _written(words, kFlowFontPx)..layout(maxWidth: 150);
+  final d = math.max(56.0, Offset(t.width + 10, t.height + 6).distance);
+  t.dispose();
+  return Size.square(d.ceilToDouble());
+}
+
+/// The least a frame round something is: as wide as its name.
+Size _leastFrame(String name) {
+  final t = _written(name, kFlowFontPx)..layout();
+  final w = math.min(t.width, 360.0) + 26;
+  t.dispose();
+  return Size(w, 0);
+}
+
+/// Words that are bold at the start of a line are wider all along it.
+final _bold = RegExp(r'^\W{0,3}\*\*', multiLine: true);
+
+TextPainter _written(String words, double font,
+        [double? high, bool mono = false]) =>
+    TextPainter(
     text: TextSpan(
         text: plainTextOf(words).trim(),
         style: TextStyle(
-            fontFamily: 'Inter',
+            fontFamily: mono ? 'JetBrains Mono' : 'Inter',
+            // As the page has them: a word in Chinese is in one of these.
+            fontFamilyFallback: onoteFontFallback,
             fontSize: font,
-            height: kFlowLineHeight)),
+            fontWeight: _bold.hasMatch(words) ? FontWeight.w600 : null,
+            height: high ?? kFlowLineHeight)),
     textAlign: TextAlign.center,
     textDirection: TextDirection.ltr);
 
@@ -321,9 +566,11 @@ TextPainter _written(String words, double font) => TextPainter(
 /// then in more room.
 Block _fitted(PlanShape s, Block b) {
   final box = s.box, words = s.words.trim();
-  if (box == null || words.isEmpty || s.kind == FlowShape.frame) return b;
+  if (box == null || words.isEmpty) return b;
+  final mono = b.content['font'] == 'mono';
+  final high = (b.content['lineHeight'] as num?)?.toDouble();
   var font = (b.content['fontSize'] as num?)?.toDouble() ?? kFlowFontPx;
-  var text = _written(words, font)..layout();
+  var text = _written(words, font, high, mono)..layout();
   if (s.picture != null) {
     // Its name goes under it.
     b.h = box.height + text.height + 14;
@@ -334,13 +581,13 @@ Block _fitted(PlanShape s, Block b) {
     text.dispose();
     return b;
   }
-  if (s.kind == FlowShape.words) {
-    final w = text.width + 22;
-    if (w <= box.width * 1.35 + 22) {
+  if (s.kind == FlowShape.words && s.extra?['turn'] == null) {
+    final w = text.width + 22 + kCentredInset.horizontal;
+    if (text.width <= math.max(box.width * 1.35, box.width + 16)) {
       b
         ..x = switch (s.align) {
-          -1 => box.left - 11,
-          1 => box.right - w + 11,
+          -1 => box.left - 10,
+          1 => box.right - w + 10,
           _ => box.center.dx - w / 2,
         }
         ..w = w;
@@ -352,25 +599,36 @@ Block _fitted(PlanShape s, Block b) {
       return b;
     }
   }
-  final room = flowTextWidth(s.kind, box.width);
+  final look = FlowLook.of(b), room = look.textRoom(box.size) - 6.5;
+  // Another app's letters are narrower or wider than these. Words that were on
+  // one line there are kept on one here, by being a little smaller.
+  final whole = text.width <= room * 1.2;
+  // Its longest word. Once it is laid out in too little room, it says less.
+  final word = text.minIntrinsicWidth / font;
   while (true) {
     text.layout(maxWidth: room);
-    final high = flowHeightFor(s.kind, text.height);
-    final fits = high <= box.height + 8 && text.minIntrinsicWidth <= room;
-    if (fits || font <= 8) {
-      if (!fits) {
+    final need = look.turned ? text.height : look.heightFor(text.height);
+    final fits = need <= (look.turned ? box.width : box.height) + 1 &&
+        word * font <= room &&
+        (!whole || text.computeLineMetrics().length <= words.split('\n').length);
+    if (fits || font <= 6) {
+      if (!fits && !look.turned && need > box.height) {
         b
-          ..y = box.center.dy - high / 2
-          ..h = high;
+          ..y = box.center.dy - need / 2
+          ..h = need;
       }
       break;
     }
     text.dispose();
-    font = math.max(8, font - 1);
-    text = _written(words, font);
+    font = math.max(6, font - .5);
+    text = _written(words, font, high, mono);
   }
   text.dispose();
-  if (font != kFlowFontPx) b.content['fontSize'] = font;
+  if (font != kFlowFontPx) {
+    b.content['fontSize'] = font;
+  } else {
+    b.content.remove('fontSize');
+  }
   return b;
 }
 

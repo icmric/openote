@@ -9,6 +9,7 @@ import 'package:flutter/painting.dart';
 import '../model/diagram_kinds.dart';
 import '../model/diagram_plan.dart';
 import '../model/diagram_walk.dart';
+import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../store/repository.dart' show Repository;
@@ -278,7 +279,8 @@ extension FlowchartOps on AppState {
       if (b.type != BlockType.shape) continue;
       final old = FlowShape.ofBlock(b), was = old.size, r = blockRect(b);
       b.content = {
-        ...b.content,
+        for (final e in b.content.entries)
+          if (!kFlowShapeKeys.contains(e.key)) e.key: e.value,
         'shape': kind.wire,
         if (b.content['color'] == old.color) 'color': kind.color,
       };
@@ -295,14 +297,21 @@ extension FlowchartOps on AppState {
   }
 
   /// Set or, with null, clear one thing about [of]: a colour, an arrow's
-  /// route, heads or dashes.
+  /// route, heads or dashes. What another app said about the same thing in
+  /// more detail goes with it.
   void setFlowStyle(List<Block> of, String key, Object? value) {
     if (of.isEmpty) return;
     pushUndo();
+    final over = switch (key) {
+      'color' => const {...kFlowColourKeys, 'exact'},
+      'heads' => const {'tips', 'tipSize'},
+      'route' => const {'bends', 'label', 'radius'},
+      _ => const <String>{},
+    };
     for (final b in of) {
       b.content = {
         for (final e in b.content.entries)
-          if (e.key != key) e.key: e.value,
+          if (e.key != key && !over.contains(e.key)) e.key: e.value,
         if (value != null) key: value,
       };
       updateBlock(b);
@@ -318,7 +327,9 @@ extension FlowchartOps on AppState {
     c.content = {
       ...c.content,
       key: FlowEnd(id: to?.id, at: at).toJson(c.content[key]),
-    };
+    }
+      ..remove('bends')
+      ..remove('label');
     framedArrow(c, flow.pathOf(c));
     updateBlock(c);
   }
