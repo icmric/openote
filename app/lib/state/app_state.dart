@@ -32,6 +32,7 @@ import '../export/md_common.dart' show plainLine;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
 import '../l10n/l10n.dart';
 import '../model/block_metrics.dart';
+import '../model/diagram_walk.dart';
 import '../model/flowchart.dart';
 import '../model/history.dart';
 import '../model/inline_atom.dart';
@@ -8732,6 +8733,9 @@ class AppState extends ChangeNotifier
   /// How far the selection has been dragged since the drag began and has not
   /// yet been written into the blocks. Zero outside a drag.
   final ValueNotifier<Offset> dragOffset = ValueNotifier(Offset.zero);
+
+  /// A diagram being gone through one shape at a time. Null when none is.
+  final ValueNotifier<DiagramWalk?> diagramWalk = ValueNotifier(null);
 
   /// Is [b] carried by the drag in progress? A locked block never is: the
   /// selection moves without it, as it always has.

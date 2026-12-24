@@ -2407,5 +2407,7 @@
   "flowEllipse": "Óvalo",
   "flowEntity": "Lista con título",
   "flowHeadsMany": "Uno a muchos",
-  "flowTidy": "Ordenar"
+  "flowTidy": "Ordenar",
+  "flowStepThrough": "Paso a paso",
+  "flowWalkAgain": "Empezar de nuevo"
 }

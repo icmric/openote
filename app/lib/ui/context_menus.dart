@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../canvas/portal_view.dart';
 import '../media/pdf_pages.dart';
+import '../model/diagram_walk.dart' show waysOn;
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../state/flowchart_ops.dart';
@@ -353,6 +354,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       if (app.canGroup)
         _item('group', Icons.group_work_outlined, l.menuGroup,
             shortcut: 'Ctrl+G'),
+      if (b.type == BlockType.shape && waysOn(app.blocks, b.id).isNotEmpty)
+        _item('walk', Icons.play_arrow_outlined, l.flowStepThrough),
       if (b.type.isFlow && app.canTidy(app.flowSelection))
         _item('tidy', Icons.account_tree_outlined, l.flowTidy),
       if (app.canUngroup)
@@ -434,6 +437,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       app.cutSelectedBlocks();
     case 'duplicate':
       app.duplicateBlock(b.id);
+    case 'walk':
+      app.walkDiagram([now], from: now);
     case 'tidy':
       app.tidyDiagram(app.flowSelection);
     case 'group':

@@ -11698,5 +11698,9 @@
   "flowHeadsMany": "One to many",
   "@flowHeadsMany": {"description": "How an arrow ends: one thing on this side goes with many on the other, as in a database."},
   "flowTidy": "Tidy",
-  "@flowTidy": {"description": "Button beside a diagram: line its shapes up neatly."}
+  "@flowTidy": {"description": "Button beside a diagram: line its shapes up neatly."},
+  "flowStepThrough": "Step through",
+  "@flowStepThrough": {"description": "Button beside a diagram and item on its right-click menu: go through it one shape at a time."},
+  "flowWalkAgain": "Start again",
+  "@flowWalkAgain": {"description": "Tooltip on the button at the end of stepping through a diagram: go back to its first shape."}
 }

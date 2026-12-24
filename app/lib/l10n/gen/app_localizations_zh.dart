@@ -8919,4 +8919,10 @@ class LZh extends L {
 
   @override
   String get flowTidy => '整理';
+
+  @override
+  String get flowStepThrough => '逐步查看';
+
+  @override
+  String get flowWalkAgain => '重新开始';
 }

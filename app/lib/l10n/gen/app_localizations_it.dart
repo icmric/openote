@@ -9427,4 +9427,10 @@ class LIt extends L {
 
   @override
   String get flowTidy => 'Riordina';
+
+  @override
+  String get flowStepThrough => 'Passo per passo';
+
+  @override
+  String get flowWalkAgain => 'Ricomincia';
 }

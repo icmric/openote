@@ -9328,4 +9328,10 @@ class LEn extends L {
 
   @override
   String get flowTidy => 'Tidy';
+
+  @override
+  String get flowStepThrough => 'Step through';
+
+  @override
+  String get flowWalkAgain => 'Start again';
 }

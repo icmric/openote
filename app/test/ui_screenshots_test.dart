@@ -63,6 +63,7 @@ import 'package:openote/sync/op_log.dart';
 import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/model/diagram_walk.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/state/flowchart_ops.dart';
 import 'package:openote/ui/diagram_picker.dart';
@@ -579,6 +580,30 @@ void main() {
         }
         app.select(null);
         await shot(t, app, b, 'diagrams_${i}_${b.name}');
+      });
+    }
+  }
+
+  // **Stepping through one**: a single way on, and a choice.
+  for (final b in Brightness.values) {
+    for (final what in ['next', 'choice']) {
+      testWidgets('diagram walk $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = _morning();
+        await shot(t, app, b, 'diagram_walk_${what}_${b.name}');
+        app.walkDiagram([
+          app.blocks.firstWhere((x) => x.type == BlockType.shape)
+        ]);
+        while (what == 'choice' &&
+            waysOn(app.blocks, app.diagramWalk.value!.at).length == 1) {
+          app.diagramWalk.value = app.diagramWalk.value!
+              .along(waysOn(app.blocks, app.diagramWalk.value!.at).single);
+        }
+        await t.pumpAndSettle();
+        await expectLater(find.byType(AppShell),
+            matchesGoldenFile('goldens/diagram_walk_${what}_${b.name}.png'));
       });
     }
   }

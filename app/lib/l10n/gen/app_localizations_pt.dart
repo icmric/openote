@@ -9408,4 +9408,10 @@ class LPt extends L {
 
   @override
   String get flowTidy => 'Organizar';
+
+  @override
+  String get flowStepThrough => 'Passo a passo';
+
+  @override
+  String get flowWalkAgain => 'Recomeçar';
 }

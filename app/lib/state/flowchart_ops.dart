@@ -7,6 +7,7 @@ import 'dart:ui';
 
 import '../model/diagram_kinds.dart';
 import '../model/diagram_layout.dart';
+import '../model/diagram_walk.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import 'app_state.dart';
@@ -122,6 +123,19 @@ extension FlowchartOps on AppState {
               .take(2)
               .length >
           1;
+
+  /// Go through the diagram [chosen] is in from its start, or from [from].
+  /// Nothing happens where there is no arrow to follow.
+  void walkDiagram(List<Block> chosen, {Block? from}) {
+    final pageId = this.pageId;
+    final start = walkStart(wholeDiagram(chosen));
+    if (start == null || pageId == null) return;
+    select(null);
+    diagramWalk.value = DiagramWalk.from(pageId, (from ?? start).id);
+  }
+
+  bool canWalk(List<Block> chosen) =>
+      chosen.isNotEmpty && walkStart(wholeDiagram(chosen)) != null;
 
   /// Line up the whole of the diagram [chosen] is in, about where it is now.
   /// A pinned shape stays where it is and the rest go round it.

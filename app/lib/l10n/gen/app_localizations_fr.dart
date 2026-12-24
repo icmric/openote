@@ -9457,4 +9457,10 @@ class LFr extends L {
 
   @override
   String get flowTidy => 'Ranger';
+
+  @override
+  String get flowStepThrough => 'Pas à pas';
+
+  @override
+  String get flowWalkAgain => 'Recommencer';
 }

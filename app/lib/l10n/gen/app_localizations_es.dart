@@ -9417,4 +9417,10 @@ class LEs extends L {
 
   @override
   String get flowTidy => 'Ordenar';
+
+  @override
+  String get flowStepThrough => 'Paso a paso';
+
+  @override
+  String get flowWalkAgain => 'Empezar de nuevo';
 }

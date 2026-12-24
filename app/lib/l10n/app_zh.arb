@@ -2407,5 +2407,7 @@
   "flowEllipse": "椭圆",
   "flowEntity": "带标题的列表",
   "flowHeadsMany": "一对多",
-  "flowTidy": "整理"
+  "flowTidy": "整理",
+  "flowStepThrough": "逐步查看",
+  "flowWalkAgain": "重新开始"
 }

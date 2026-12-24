@@ -14555,6 +14555,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Tidy'**
   String get flowTidy;
+
+  /// Button beside a diagram and item on its right-click menu: go through it one shape at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Step through'**
+  String get flowStepThrough;
+
+  /// Tooltip on the button at the end of stepping through a diagram: go back to its first shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get flowWalkAgain;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

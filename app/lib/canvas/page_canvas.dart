@@ -23,6 +23,7 @@ import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
 import 'flow_handles.dart';
+import 'diagram_walk_view.dart';
 import 'flow_view.dart';
 import 'ink_handles.dart';
 import 'ink_transform.dart' show OrientedFrame;
@@ -1804,6 +1805,9 @@ class _PageCanvasState extends State<PageCanvas> {
     // with a pen in the other either. Offered only when there is something to
     // do, so the row stays one button wide in the ordinary case.
     final actions = <(IconData, String, VoidCallback)>[
+      if (app.canWalk(flow))
+        (Icons.play_arrow_outlined, l.flowStepThrough,
+          () => app.walkDiagram(flow)),
       if (app.canTidy(flow))
         (Icons.account_tree_outlined, l.flowTidy, () => app.tidyDiagram(flow)),
       if (app.canGroup)
@@ -2315,6 +2319,8 @@ class _PageCanvasState extends State<PageCanvas> {
                   Positioned.fill(
                     child: FlowHandles(app: app, controller: controller),
                   ),
+                Positioned.fill(
+                    child: DiagramWalkView(app: app, controller: controller)),
                 // Over a shape's handles, as a list it opens falls across them,
                 // and under a drawing's, whose turning handle can sit on it.
                 ..._selectionActions(context),

@@ -9445,4 +9445,10 @@ class LDe extends L {
 
   @override
   String get flowTidy => 'Aufräumen';
+
+  @override
+  String get flowStepThrough => 'Schritt für Schritt';
+
+  @override
+  String get flowWalkAgain => 'Von vorn';
 }
