@@ -261,6 +261,23 @@ export function patchPerson(a: OrgActor, call: Call, id: string): Response {
   return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
 }
 
+/** A person renames themselves (owner, 24 Dec 2026): the name others see in People and Share. Only the
+ *  name, only their own; everything shown from the person row follows at once. */
+export function renameMe(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  const b = parsed<{ name?: string }>(call, 'personPatch');
+  const name = typeof b.name === 'string' ? b.name.trim() : '';
+  if (!name) fail('bad_request', 'name');
+  if (name !== w.person.name) {
+    a.env.sql.tx(() => {
+      a.env.sql.run(Q.personSetName, name, now(a), w.person.id);
+      touch(a, notebooksOfPerson(a, w.person.id));
+    });
+    a.audit(w.person, w.device.id, 'person.rename', `person:${w.person.id}`);
+  }
+  return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, w.person.id)!, false));
+}
+
 /** What an admin proposal asks for besides a role: these are kept in `new_role`. */
 const SUSPEND = 'suspend';
 const SIGN_IN = 'sign-in';

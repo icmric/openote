@@ -38,8 +38,8 @@ JoinState _joinState(String s) => switch (s) {
 /// or more than one of either, is left as typed: null.
 ({String address, String code})? splitInvite(String text) {
   // A join link carries both: `https://<server address>/j/4829167`.
-  final onlyLink =
-      RegExp(r'^https?://[^\s/]+/j/(\d{3})(\d{3,4})/?$').firstMatch(text.trim());
+  final onlyLink = RegExp(r'^https?://[^\s/]+/j/(\d{3})(\d{3,4})/?$')
+      .firstMatch(text.trim());
   if (onlyLink != null) {
     return (
       address: _originOf(text.trim()),
@@ -345,8 +345,8 @@ class ServerAccount {
         return null;
       }
       await _ensureKey(org);
-      return ServerIdentity(
-          device, DeviceKey.fromSeed(unb64url(SecretStore.read(keyName(org))!)));
+      return ServerIdentity(device,
+          DeviceKey.fromSeed(unb64url(SecretStore.read(keyName(org))!)));
     } on ServerProblem catch (e) {
       if (e.code == 'offline') rethrow;
       return null;
@@ -598,6 +598,8 @@ class ServerAccount {
     session = fresh;
     person = fresh.person['id'] as String? ?? person;
     role = fresh.person['role'] as String? ?? role;
+    final pn = fresh.person['name'];
+    if (pn is String && pn.trim().isNotEmpty) name = pn.trim();
     addNotebooks = fresh.org['addNotebooks'] as bool? ?? addNotebooks;
     final n = fresh.org['name'];
     if (n is String && n.isNotEmpty) orgName = n;
@@ -633,10 +635,11 @@ class ServerAccount {
         about['state'] != 'active') {
       throw ServerProblem('wrong_server');
     }
-    final n = nonce?.call() ?? b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
+    final n = nonce?.call() ??
+        b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
     final sig = await c.prove(n);
-    final proved = DeviceKey.verify(unb64url(known),
-        utf8.encode('openote-org-v1\n$o\n$n'), unb64url(sig));
+    final proved = DeviceKey.verify(
+        unb64url(known), utf8.encode('openote-org-v1\n$o\n$n'), unb64url(sig));
     if (!proved) throw ServerProblem('wrong_server');
     final fresh = await c.signIn(id);
     if (fresh.org['id'] != org || fresh.org['key'] != known) {
@@ -655,6 +658,19 @@ class ServerAccount {
     final id = _identity;
     if (id == null) throw ServerProblem('no_key');
     return client.manage(method, path, id, body: body);
+  }
+
+  /// **Rename the person** on the server: the name the others see in People
+  /// and Share. Other devices of this person pick it up when they next sign
+  /// in. A server older than this answers `not_found` (said as an error).
+  Future<void> renameMe(String newName) async {
+    final n = newName.trim();
+    if (n.isEmpty) return;
+    // stays-english: an HTTP method, never shown
+    final r = await manage('PATCH', '/api/v1/me', body: {'name': n});
+    final got = r['name'];
+    name = got is String && got.isNotEmpty ? got : n;
+    _save();
   }
 
   /// **Forget this server on this device** (docs/server/15 B1). Moves the

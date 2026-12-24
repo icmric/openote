@@ -358,6 +358,11 @@ void main() {
       }
       // Signed in by now: the first person is the server's admin.
       expect(acc.isAdmin, isTrue);
+      // The person renames themselves; the server and a fresh sign-in agree.
+      await acc.renameMe('Alexandra');
+      expect(acc.name, 'Alexandra');
+      await acc.ensureSession(again: true);
+      expect(acc.name, 'Alexandra');
       // ignore: avoid_print
       print('$word: moving a notebook answered ${result ?? 'moved'}');
     }, skip: skip, timeout: _long);

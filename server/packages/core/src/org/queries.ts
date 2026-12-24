@@ -29,6 +29,7 @@ export const Q = {
   requestOpen: "SELECT * FROM admin_request WHERE state = 'open' AND created_at > ? ORDER BY created_at",
   requestSet: 'UPDATE admin_request SET state = ?, decided_by = ?, decided_at = ?, result = ? WHERE id = ?',
   adminsActive: "SELECT * FROM person WHERE role = 'admin' AND status = 'active'",
+  personSetName: 'UPDATE person SET name = ?, updated_at = ? WHERE id = ?',
   personSetStatus: 'UPDATE person SET status = ?, updated_at = ? WHERE id = ?',
   personSeen: 'UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
   personList: 'SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?',
