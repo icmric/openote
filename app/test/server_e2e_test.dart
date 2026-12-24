@@ -237,8 +237,8 @@ void main() {
 
     // A file with no room for it on the server (a member has 1 MB here)
     // stays on B, said on its page, and the words around it still arrive.
-    final big = Uint8List.fromList(
-        List<int>.generate(1200000, (i) => (i * 13) % 253));
+    final big =
+        Uint8List.fromList(List<int>.generate(1200000, (i) => (i * 13) % 253));
     final bigHash = repos['B']!.putBlob(nbB, big, 'application/pdf');
     b.blocks = [
       ...b.blocks,
@@ -318,6 +318,50 @@ void main() {
     expect(again.waitingForSetup, isFalse);
     expect(again.setupCode, isNull);
   }, skip: skip, timeout: _long);
+
+  // A School and a Business server, set up from the app as a person would
+  // (the "Just me" one is covered above): the first admin joins, the server
+  // is the kind asked for, it is offered as somewhere a notebook can go, and
+  // moving a notebook there either works or says why not. Run one at a time:
+  // each needs its own fresh server (--plain-name "a School server").
+  for (final kind in [ServerKind.school, ServerKind.business]) {
+    final word = kind == ServerKind.school ? 'School' : 'Business';
+    test(
+        'a $word server set up from the app: its first admin joins, and it is '
+        'offered when a notebook is moved', () async {
+      final setup = await ServerSetup.at(_server!);
+      await setup.checkCode(_setup!);
+      final made = await setup.finish(
+          code: _setup!,
+          kind: kind,
+          name: '$word test',
+          adminName: 'Alex',
+          recoveryCode: newRecoveryCode(),
+          locale: 'en-AU');
+      final a = await device('A');
+      final acc = await a.joinServer(
+          address: made.address, code: made.code, name: 'Alex');
+      expect(acc.kind, kind.name);
+      expect(acc.state, JoinState.approved);
+      expect(a.moveTargets().map((x) => x.org), contains(acc.org));
+
+      await a.createNotebook('Kitchen');
+      await a.addSection(nameIt: false);
+      final nb = a.notebookId!;
+      final result = await a.moveNotebookToServer(nb, acc);
+      // A server that takes personal notebooks takes this one; one that does
+      // not says so by a code, and the notebook here is untouched.
+      if (result == null) {
+        expect(a.isServerNotebook(nb), isTrue);
+      } else {
+        expect(a.isServerNotebook(nb), isFalse, reason: result);
+      }
+      // Signed in by now: the first person is the server's admin.
+      expect(acc.isAdmin, isTrue);
+      // ignore: avoid_print
+      print('$word: moving a notebook answered ${result ?? 'moved'}');
+    }, skip: skip, timeout: _long);
+  }
 
   test(
       'a notebook on this device moves to a "Just me" server, keeps its '
@@ -530,7 +574,11 @@ void main() {
     final pageId = a.pageId!;
     a.blocks = [
       Block(
-          id: 't1', type: BlockType.text, x: 0, y: 0, content: {'text': 'tomatoes'}),
+          id: 't1',
+          type: BlockType.text,
+          x: 0,
+          y: 0,
+          content: {'text': 'tomatoes'}),
     ];
     a.markDirty();
     await a.flushSave();
@@ -635,10 +683,8 @@ void main() {
     await repo.flushWorkspace();
     first.dispose();
     repo.dispose();
-    final log = Directory(p.join(logDir, 'ops'))
-        .listSync()
-        .whereType<File>()
-        .single;
+    final log =
+        Directory(p.join(logDir, 'ops')).listSync().whereType<File>().single;
     final lines = log.readAsLinesSync();
     final gone = lines.indexWhere((l) => l.contains('"text":"one"'));
     expect(gone, greaterThan(0));
@@ -855,8 +901,8 @@ void main() {
     await a.flushSave();
     expect(await a.moveNotebookToServer(nb, accA), isNull);
     final sharing = a.sharingFor(nb)!;
-    final code = (await sharing.makeCode('write', open: true))
-        .codeFor('write')!;
+    final code =
+        (await sharing.makeCode('write', open: true)).codeFor('write')!;
     final b = await device('B');
     final accB =
         await b.joinServer(address: _server!, code: code.short, name: 'Kim');
