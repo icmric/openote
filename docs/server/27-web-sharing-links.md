@@ -29,7 +29,9 @@ A browser is treated as one more **device** with `platform = web` (already a leg
 2. The owner sees it in Share, tagged *web browser*, with Let in / Decline. Same as app requests, including
    "Let people in without asking" per code, and email alerts (25).
 3. **A web device is capped at Can view, whatever the code says.** Enforced by the server on every request
-   (writes, uploads, grant changes refused), not by the page. A *Can edit* link opened on the web asks for
+   (writes, uploads, grant changes refused), not by the page. A browser is known by the platform it names when it
+   asks to join, so a hand-made client could name another platform; the owner then sees an ordinary device and
+   approves it like one. The owner's approval of the person is the real gate, the web cap protects the honest viewer. A *Can edit* link opened on the web asks for
    view only; editing still needs Openote.
 4. Owner can turn web viewing off per notebook (*Also open on the web*), **off by default everywhere** (Eric, §0).
    The owner turns it on per notebook; School and Business also need an admin to allow it for the server.
@@ -108,3 +110,9 @@ thread can do on CI): replay time for a large notebook, memory for big ink, and 
 touches dart:io anywhere else. Sizes are known: the web build is 64 MB on disk, `main.dart.js` 10.6 MB
 (3.1 MB gzipped), the largest file 7.2 MB, so Cloudflare's 25 MB file limit is no obstacle. The first
 usable viewer build can drop pdfium and the desktop-only parts.
+
+## 7. Built so far (24 Dec)
+
+- Server: `web` devices capped at read; per notebook switch (`PUT /api/v1/notebooks/:id/web`), server setting `web.allowed` (off on school and business, on for Just me; each notebook still off until switched on); browsers may only join through a notebook code that is open to them; browser sessions can use only `/api/v1/me/devices` on the organisation side. Tests: `server/packages/core/test/web-viewer.test.ts`.
+- App: server client has a fetch transport and a polling channel, so it compiles for the web (`server_http_*`, `PollingChannel`, `server_deflate_*`).
+- Not yet: the viewer app itself (join, waiting, reading screens), serving it from the server, the Share toggle, the landing page button.
