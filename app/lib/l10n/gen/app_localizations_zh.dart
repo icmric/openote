@@ -8861,7 +8861,7 @@ class LZh extends L {
   String get diagramGroupComputing => '计算机';
 
   @override
-  String get diagramGroupScience => '科学';
+  String get diagramGroupScience => '科学与数学';
 
   @override
   String get diagramMindMap => '思维导图';
@@ -9160,6 +9160,176 @@ class LZh extends L {
 
   @override
   String get kmFlowJoin => '与已有形状连接';
+
+  @override
+  String get flowMakeCards => '制作记忆卡';
+
+  @override
+  String get flowNoCards => '移除记忆卡';
+
+  @override
+  String get diagramGroupPlans => '计划';
+
+  @override
+  String get diagramGroupComparing => '比较';
+
+  @override
+  String get diagramProcess => '流程泳道';
+
+  @override
+  String get diagramProcessWords => '泳道图, 业务流程, 分工, BPMN';
+
+  @override
+  String get diagramTimeline => '时间线';
+
+  @override
+  String get diagramTimelineWords => '历史, 事件, 日期, 年表';
+
+  @override
+  String get chartGantt => '甘特图';
+
+  @override
+  String get chartGanttWords => '项目计划, 进度, 任务, 截止日期';
+
+  @override
+  String get diagramCriticalPath => '关键路径';
+
+  @override
+  String get diagramCriticalPathWords => 'CPM, PERT, 网络计划, 依赖, 最长路径';
+
+  @override
+  String get diagramJourney => '旅程图';
+
+  @override
+  String get diagramJourneyWords => '用户旅程, 客户体验, 心情, 感受';
+
+  @override
+  String get diagramVenn => '韦恩图';
+
+  @override
+  String get diagramVennWords => '集合, 重叠, 圆, 共同点, 并集, 交集';
+
+  @override
+  String get diagramQuadrant => '四象限';
+
+  @override
+  String get diagramQuadrantWords => '矩阵, 紧急重要, 优先级, 投入产出';
+
+  @override
+  String get diagramSwot => 'SWOT';
+
+  @override
+  String get diagramSwotWords => '优势, 劣势, 机会, 威胁, 分析';
+
+  @override
+  String get swotStrengths => '优势';
+
+  @override
+  String get swotWeaknesses => '劣势';
+
+  @override
+  String get swotOpportunities => '机会';
+
+  @override
+  String get swotThreats => '威胁';
+
+  @override
+  String get diagramFishbone => '鱼骨图';
+
+  @override
+  String get diagramFishboneWords => '石川图, 因果图, 根本原因, 问题';
+
+  @override
+  String get diagramSequence => '时序图';
+
+  @override
+  String get diagramSequenceWords => 'UML, 消息, 生命线, 协议, 调用';
+
+  @override
+  String get diagramSystem => '系统';
+
+  @override
+  String get diagramSystemWords => '架构图, C4, 组件, 服务, 云';
+
+  @override
+  String get diagramLogicGates => '逻辑门';
+
+  @override
+  String get diagramLogicGatesWords => '与门, 或门, 非门, 数字电路, 布尔';
+
+  @override
+  String get diagramGit => 'Git';
+
+  @override
+  String get diagramGitWords => '分支, 提交, 合并, 版本控制';
+
+  @override
+  String get diagramCircuit => '电路';
+
+  @override
+  String get diagramCircuitWords => '电阻, 电池, 灯泡, 开关, 物理';
+
+  @override
+  String get diagramForces => '受力图';
+
+  @override
+  String get diagramForcesWords => '隔离体图, 物理, 重力, 摩擦, 矢量';
+
+  @override
+  String get diagramRays => '光路图';
+
+  @override
+  String get diagramRaysWords => '光, 透镜, 光学, 焦点, 成像, 物理';
+
+  @override
+  String get diagramEnergyLevels => '能级图';
+
+  @override
+  String get diagramEnergyLevelsWords => '电子, 原子, 光子, 发射, 光谱, 化学';
+
+  @override
+  String get diagramPedigree => '系谱图';
+
+  @override
+  String get diagramPedigreeWords => '遗传, 性状, 生物, 世代';
+
+  @override
+  String get diagramPunnett => '庞氏表';
+
+  @override
+  String get diagramPunnettWords => '棋盘法, 等位基因, 杂交, 显性, 隐性, 生物';
+
+  @override
+  String get diagramNumberLine => '数轴';
+
+  @override
+  String get diagramNumberLineWords => '数学, 不等式, 区间, 整数';
+
+  @override
+  String get flowRun => '运行';
+
+  @override
+  String get flowRunOn => '运行到最后';
+
+  @override
+  String get flowCodeToPage => '添加到页面';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name 还没有值';
+  }
+
+  @override
+  String get flowCantWork => '无法计算';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString 步后仍在运行';
+  }
 
   @override
   String get serverCodeOpenFile => '打开已保存的文件';

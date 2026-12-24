@@ -28,7 +28,6 @@ import 'package:openote/ui/command_button.dart';
 import 'package:openote/ui/pen_size_button.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
-import 'package:openote/ui/color_picker.dart';
 import 'package:openote/ui/command_bar.dart';
 
 import 'support/app.dart';

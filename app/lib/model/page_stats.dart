@@ -255,8 +255,12 @@ String plainTextOf(String markdown) {
   for (final line in markdown.split('\n')) {
     out.writeln(_inlineText(_stripLineMarkers(line)));
   }
-  return out.toString();
+  return out.toString().replaceAll(_unseen, '');
 }
+
+/// What keeps a mark from being read as one, in words that came from another
+/// app (`plainly` in `diagram/loose.dart`). Nothing to a reader, or a search.
+final RegExp _unseen = RegExp('[\u2060\ufeff]');
 
 /// Bullets, numbers, checkboxes, quote marks and heading hashes: punctuation
 /// of the layout, not of the sentence.

@@ -26,8 +26,10 @@ library;
 
 import '../core/escape_html.dart';
 import '../model/card_upgrade.dart' show cardIdOf;
+import '../model/flowchart.dart';
 import '../model/inline_atom.dart';
 import '../model/models.dart';
+import '../model/page_stats.dart' show plainTextOf;
 import '../model/tags.dart';
 
 /// Where a card came from, so review can jump back to the note.
@@ -42,7 +44,11 @@ class Flashcard {
     required this.kind,
     this.atomId,
     this.objects = const {},
+    this.isShape = false,
   });
+
+  /// It is a shape in a diagram, asked for by leaving its words out.
+  final bool isShape;
 
   /// The card's own objects (a code block in a side), so the study panel
   /// draws them as they are on the page. Empty for a card that has none.
@@ -117,8 +123,24 @@ final _definitionSplits = [
 /// - **Definition** tag → split on `term — meaning`; term is the front.
 /// - A `==highlight==` inside a tagged line becomes a **cloze** blank, which
 ///   beats a whole-line recall for a fact buried in a sentence.
-List<Flashcard> cardsFromBlock(
-    Block block, String pageId, String pageTitle) {
+List<Flashcard> cardsFromBlock(Block block, String pageId, String pageTitle,
+    {List<Block> page = const []}) {
+  if (block.type == BlockType.shape) {
+    final words = shapeAnswer(block);
+    if (block.content['card'] != true || words.isEmpty) return const [];
+    return [
+      Flashcard(
+        pageId: pageId,
+        pageTitle: pageTitle,
+        blockId: block.id,
+        line: 0,
+        front: _askedInWords(block, page),
+        back: words,
+        kind: TagKind.question,
+        isShape: true,
+      )
+    ];
+  }
   // A card the user placed on the page directly (Insert > Flashcard). It is
   // ONE card and it needs no parsing — the front and back are already the two
   // things they typed. Emitting it here rather than anywhere else is what
@@ -239,6 +261,33 @@ List<Flashcard> cardsFromBlock(
     }
   }
   return out;
+}
+
+/// What a flashcard made from the shape [b] answers. Empty for none.
+String shapeAnswer(Block b) =>
+    b.type != BlockType.shape || FlowShape.ofBlock(b) == FlowShape.frame
+        ? ''
+        : plainTextOf(flowPictureIn(b)?.words ?? '${b.content['text'] ?? ''}')
+            .trim();
+
+/// The question of [b]'s card where it can only be words, as in Anki: what
+/// leads to it and what it leads to, the same in every language.
+String _askedInWords(Block b, List<Block> page) {
+  final by = {for (final o in page) o.id: o};
+  String beside(bool before) => {
+        for (final c in page)
+          if (c.type == BlockType.connector)
+            if ((before ? flowTo(c).id : flowFrom(c).id) == b.id)
+              if (by[before ? flowFrom(c).id : flowTo(c).id] case final o?)
+                if (o.id != b.id && shapeAnswer(o).isNotEmpty)
+                  shapeAnswer(o).split('\n').first
+      }.take(4).join(', ');
+  final before = beside(true), after = beside(false);
+  return [
+    if (before.isNotEmpty) before,
+    '**?**',
+    if (after.isNotEmpty) after,
+  ].join(' → ');
 }
 
 /// The cards that are objects in a paragraph, in the order they appear.

@@ -288,7 +288,8 @@ flowchart LR
       // Its first line is right, and then something is not.
       expect(readMermaid('flowchart TD\n a --> '), isNull);
       expect(readMermaid('flowchart TD\n subgraph x\n a'), isNull);
-      expect(readMermaid('sequenceDiagram\n A->>B: hi'), isNull);
+      expect(readMermaid('sequenceDiagram\n A->>B'), isNotNull);
+      expect(readMermaid('sequenceDiagram\n A->>B: hi\n loop x'), isNull);
     });
 
     test('nothing takes long, or throws, whatever it is given', () {

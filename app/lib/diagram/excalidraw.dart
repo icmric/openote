@@ -8,7 +8,6 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import '../canvas/drawing_view.dart' show measureWords;
-import '../core/picture_bytes.dart' show looksWhole;
 import '../model/block_metrics.dart'
     show kFlowFontPx, kFlowLabelWidth, kFlowLineHeight;
 import '../model/diagram_plan.dart';
@@ -244,7 +243,7 @@ DiagramPlan? readExcalidraw(String text) {
         boxes.add(b);
       case 'image':
         final data = files[e['fileId']], r = at(e);
-        final bytes = _picture(data is Map ? '${data['dataURL'] ?? ''}' : '');
+        final bytes = pictureIn(data is Map ? '${data['dataURL'] ?? ''}' : '');
         boxes.add(bytes == null
             ? missingPicture(id, r, order: order)
             : LooseBox(id, FlowShape.words, r,
@@ -360,23 +359,6 @@ DiagramPlan? readExcalidraw(String text) {
   return planOf(boxes, arrows,
       lines: ink,
       page: state is Map ? hexOf('${state['viewBackgroundColor'] ?? ''}') : null);
-}
-
-/// The picture in [url], when it is there and is one.
-Uint8List? _picture(String url) {
-  final comma = url.indexOf(',');
-  if (comma < 0 || !url.startsWith('data:')) return null;
-  final data = url.substring(comma + 1);
-  try {
-    final bytes = url.substring(0, comma).contains('base64')
-        ? base64.decode(base64.normalize(data))
-        : utf8.encode(Uri.decodeComponent(data));
-    return looksWhole(bytes) ? bytes : null;
-  } on FormatException {
-    return null;
-  } on ArgumentError {
-    return null; // A `%` with nothing after it.
-  }
 }
 
 FlowTip _tip(String name) => switch (name) {

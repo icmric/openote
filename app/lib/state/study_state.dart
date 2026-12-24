@@ -298,8 +298,9 @@ class StudyState extends ChangeNotifier {
         if (n.id == openId) continue; // the live half, below
         if (!tagged.contains(n.id)) continue;
         if (_doc.isPageLocked(n.id)) continue;
-        for (final b in _doc.readPageShared(n.id).blocks) {
-          out.addAll(cardsFromBlock(b, n.id, n.title));
+        final page = _doc.readPageShared(n.id).blocks;
+        for (final b in page) {
+          out.addAll(cardsFromBlock(b, n.id, n.title, page: page));
         }
       }
       // Only the unscoped build sees the whole notebook, so only it may
@@ -335,7 +336,8 @@ class StudyState extends ChangeNotifier {
     if (live == null) {
       final out = <Flashcard>[];
       for (final b in _doc.blocks) {
-        out.addAll(cardsFromBlock(b, open.id, open.title));
+        out.addAll(cardsFromBlock(b, open.id, open.title,
+            page: _doc.blocks));
       }
       _liveDeckCache = (key: liveKey, cards: live = out);
     }
