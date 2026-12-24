@@ -4687,7 +4687,7 @@ CREATE TABLE copy_signin (
   person_id TEXT NOT NULL
 );
 `,
-  /* 15: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */
+  /* 16 once the Organisation change (its 15) is in: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */
   `
 ALTER TABLE notebook ADD COLUMN web_view INTEGER NOT NULL DEFAULT 0;
 `
