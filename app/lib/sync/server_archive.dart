@@ -8,8 +8,8 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 
+import '../store/fs.dart';
 import 'server_client.dart' show ServerProblem;
 
 /// The server's management call: `(method, path, {body})`.

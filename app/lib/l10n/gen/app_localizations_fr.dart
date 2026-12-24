@@ -9734,4 +9734,48 @@ class LFr extends L {
 
   @override
   String get barPenThicker => 'Plus épais';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Demander à voir « $what »';
+  }
+
+  @override
+  String get viewerYourName => 'Votre nom';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Demander à $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'le propriétaire';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'En attente de $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'Le propriétaire a été prévenu. Cette page ouvre le carnet toute seule dès que vous êtes accepté.';
+
+  @override
+  String get viewerDeclined => 'Vous n’avez pas été accepté.';
+
+  @override
+  String get viewerClosed =>
+      'Ce lien ne s’ouvre pas sur le web. Demandez au propriétaire, ou ouvrez-le dans Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get viewerTryAgain => 'Réessayer';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'Vous lisez $what. Pour modifier, ouvrez-le dans Openote.';
+  }
 }

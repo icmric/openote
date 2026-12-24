@@ -9702,4 +9702,48 @@ class LIt extends L {
 
   @override
   String get barPenThicker => 'Più spesso';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Chiedi di vedere “$what”';
+  }
+
+  @override
+  String get viewerYourName => 'Il tuo nome';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Chiedi a $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'il proprietario';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'In attesa di $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'Il proprietario è stato avvisato. Questa pagina apre il quaderno da sola appena vieni accettato.';
+
+  @override
+  String get viewerDeclined => 'Non sei stato accettato.';
+
+  @override
+  String get viewerClosed =>
+      'Questo link non si apre sul web. Chiedi al proprietario, oppure aprilo in Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Impossibile raggiungere il server. Controlla la connessione e riprova.';
+
+  @override
+  String get viewerTryAgain => 'Riprova';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'Stai leggendo $what. Per modificare, aprilo in Openote.';
+  }
 }

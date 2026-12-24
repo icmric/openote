@@ -2490,5 +2490,16 @@
   "serverBackupKeyFile": "Openote 备份密钥",
   "deviceBrowser": "浏览器",
   "barPenThinner": "更细",
-  "barPenThicker": "更粗"
+  "barPenThicker": "更粗",
+  "viewerAskTitle": "申请查看“{what}”",
+  "viewerYourName": "你的名字",
+  "viewerAsk": "询问 {owner}",
+  "viewerAskOwner": "所有者",
+  "viewerWaitingTitle": "正在等待 {owner}",
+  "viewerWaitingBody": "已通知所有者。获准后，此页面会自动打开笔记本。",
+  "viewerDeclined": "你没有获准进入。",
+  "viewerClosed": "此链接无法在网页上打开。请询问所有者，或在 Openote 中打开。",
+  "viewerOffline": "无法连接到服务器。请检查网络后重试。",
+  "viewerTryAgain": "重试",
+  "viewerReadingBanner": "你正在阅读 {what}。要编辑，请在 Openote 中打开。"
 }

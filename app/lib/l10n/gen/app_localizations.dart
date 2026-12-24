@@ -15053,6 +15053,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Thicker'**
   String get barPenThicker;
+
+  /// Web viewer: heading of the card that asks to read a shared notebook. {what} is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask to view “{what}”'**
+  String viewerAskTitle(String what);
+
+  /// Web viewer: label of the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get viewerYourName;
+
+  /// Web viewer: the button that sends the request. {owner} is who is asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {owner}'**
+  String viewerAsk(String owner);
+
+  /// Web viewer: who is asked when the owner is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'the owner'**
+  String get viewerAskOwner;
+
+  /// Web viewer: heading while the request waits. {owner} is who decides.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {owner}'**
+  String viewerWaitingTitle(String owner);
+
+  /// Web viewer: what happens while waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner has been told. This page opens the notebook by itself once you are let in.'**
+  String get viewerWaitingBody;
+
+  /// Web viewer: the request was declined.
+  ///
+  /// In en, this message translates to:
+  /// **'You were not let in.'**
+  String get viewerDeclined;
+
+  /// Web viewer: this notebook is not open to browsers, or the link is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'This link does not open on the web. Ask the owner, or open it in Openote.'**
+  String get viewerClosed;
+
+  /// Web viewer: the server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server. Check your connection and try again.'**
+  String get viewerOffline;
+
+  /// Web viewer: button to try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get viewerTryAgain;
+
+  /// Web viewer: the line across the top. {what} is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'You are reading {what}. To edit, open it in Openote.'**
+  String viewerReadingBanner(String what);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

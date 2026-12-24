@@ -2490,5 +2490,16 @@
   "serverBackupKeyFile": "Openote-Sicherungsschlüssel",
   "deviceBrowser": "Ein Browser",
   "barPenThinner": "Dünner",
-  "barPenThicker": "Dicker"
+  "barPenThicker": "Dicker",
+  "viewerAskTitle": "„{what}“ ansehen anfragen",
+  "viewerYourName": "Dein Name",
+  "viewerAsk": "{owner} fragen",
+  "viewerAskOwner": "die Besitzerin oder den Besitzer",
+  "viewerWaitingTitle": "Warten auf {owner}",
+  "viewerWaitingBody": "Die Besitzerin oder der Besitzer wurde informiert. Diese Seite öffnet das Notizbuch von selbst, sobald du hineindarfst.",
+  "viewerDeclined": "Du wurdest nicht hineingelassen.",
+  "viewerClosed": "Dieser Link lässt sich nicht im Web öffnen. Frag die Besitzerin oder den Besitzer, oder öffne ihn in Openote.",
+  "viewerOffline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.",
+  "viewerTryAgain": "Noch einmal",
+  "viewerReadingBanner": "Du liest {what}. Zum Bearbeiten öffne es in Openote."
 }

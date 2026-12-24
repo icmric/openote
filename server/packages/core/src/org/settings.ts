@@ -26,9 +26,9 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   // `personal.allowed` alone.
   'personal.othersMayAdd': { school: true, business: true, personal: false },
   'storage.limit.personal': { school: null, business: null, personal: null },
-  // Whether a notebook's manager may open it to web browsers (docs/server/27). Off on a school or
-  // business server until an admin allows it; on for "Just me", where the owner is the admin. Each
-  // notebook is still off until its manager turns it on (Eric, 24 Dec 2026).
+  // Whether a notebook's manager may open it to web browsers (docs/server/27). Off on a server shared by
+  // several people until an admin allows it; on for "Just me", where the owner is the admin. Each notebook
+  // is still off until its manager turns it on (Eric, 24 Dec 2026).
   'web.allowed': { school: false, business: false, personal: true },
   'personal.membersMayShare': { school: false, business: true, personal: true },
   'links.allowed': { school: false, business: true, personal: true },

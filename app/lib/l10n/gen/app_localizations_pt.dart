@@ -9680,4 +9680,48 @@ class LPt extends L {
 
   @override
   String get barPenThicker => 'Mais grosso';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Pedir para ver “$what”';
+  }
+
+  @override
+  String get viewerYourName => 'O teu nome';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Perguntar a $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'o proprietário';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'A aguardar $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'O proprietário foi avisado. Esta página abre o caderno sozinha assim que fores aceite.';
+
+  @override
+  String get viewerDeclined => 'Não foste aceite.';
+
+  @override
+  String get viewerClosed =>
+      'Esta ligação não abre na web. Pergunta ao proprietário, ou abre-a no Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Não foi possível chegar ao servidor. Verifica a ligação e tenta de novo.';
+
+  @override
+  String get viewerTryAgain => 'Tentar de novo';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'Estás a ler $what. Para editar, abre-o no Openote.';
+  }
 }

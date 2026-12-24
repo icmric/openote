@@ -9689,4 +9689,48 @@ class LEs extends L {
 
   @override
   String get barPenThicker => 'Más grueso';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Pedir ver «$what»';
+  }
+
+  @override
+  String get viewerYourName => 'Tu nombre';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Preguntar a $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'el propietario';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'Esperando a $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'Se ha avisado al propietario. Esta página abre el cuaderno sola en cuanto te dejen entrar.';
+
+  @override
+  String get viewerDeclined => 'No te dejaron entrar.';
+
+  @override
+  String get viewerClosed =>
+      'Este enlace no se abre en la web. Pregunta al propietario, o ábrelo en Openote.';
+
+  @override
+  String get viewerOffline =>
+      'No se pudo llegar al servidor. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get viewerTryAgain => 'Reintentar';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'Estás leyendo $what. Para editar, ábrelo en Openote.';
+  }
 }

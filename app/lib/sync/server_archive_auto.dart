@@ -8,10 +8,15 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' hide Directory, File, FileMode, FileStat,
+    FileSystemEntity, FileSystemEntityType, FileSystemException,
+    OSError, RandomAccessFile;
 
 import 'package:crypto/crypto.dart';
 
+import 'package:path/path.dart' as p;
+
+import '../store/fs.dart';
 import 'server_archive.dart';
 
 /// How long between copies. A little under a day, so an app opened at the
@@ -113,13 +118,13 @@ Future<File> saveArchiveCopy({
   final mine = <(String, File)>[];
   await for (final e in dir.list()) {
     final when =
-        e is File ? ours.firstMatch(e.uri.pathSegments.last)?.group(1) : null;
+        e is File ? ours.firstMatch(p.basename(e.path))?.group(1) : null;
     if (when != null) mine.add((when, e as File));
   }
   mine.sort((a, b) => a.$1.compareTo(b.$1));
   for (final (_, old)
       in mine.take(mine.length > keep ? mine.length - keep : 0)) {
-    if (old.uri.pathSegments.last == out.uri.pathSegments.last) continue;
+    if (p.basename(old.path) == p.basename(out.path)) continue;
     try {
       await old.delete();
     } on FileSystemException {

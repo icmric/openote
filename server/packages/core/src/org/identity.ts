@@ -198,7 +198,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
       mine: mine.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id })),
     },
     spaces: a.env.sql.all(Q.spacesOfPerson, person.id),
-    notebooks: notebooksFor(a, person.id),
+    notebooks: notebooksFor(a, person.id, device.platform === 'web'),
   };
 }
 

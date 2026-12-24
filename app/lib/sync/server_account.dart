@@ -8,13 +8,16 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' hide Directory, File, FileMode, FileStat,
+    FileSystemEntity, FileSystemEntityType, FileSystemException,
+    OSError, RandomAccessFile;
 import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
 
 import '../core/secret_store.dart';
 import '../store/atomic_write.dart';
+import '../store/fs.dart';
 import 'server_client.dart';
 import 'server_wire.dart';
 

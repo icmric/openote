@@ -9602,4 +9602,48 @@ class LEn extends L {
 
   @override
   String get barPenThicker => 'Thicker';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Ask to view “$what”';
+  }
+
+  @override
+  String get viewerYourName => 'Your name';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Ask $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'the owner';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'Waiting for $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'The owner has been told. This page opens the notebook by itself once you are let in.';
+
+  @override
+  String get viewerDeclined => 'You were not let in.';
+
+  @override
+  String get viewerClosed =>
+      'This link does not open on the web. Ask the owner, or open it in Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Could not reach the server. Check your connection and try again.';
+
+  @override
+  String get viewerTryAgain => 'Try again';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'You are reading $what. To edit, open it in Openote.';
+  }
 }

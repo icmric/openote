@@ -9178,4 +9178,45 @@ class LZh extends L {
 
   @override
   String get barPenThicker => '更粗';
+
+  @override
+  String viewerAskTitle(String what) {
+    return '申请查看“$what”';
+  }
+
+  @override
+  String get viewerYourName => '你的名字';
+
+  @override
+  String viewerAsk(String owner) {
+    return '询问 $owner';
+  }
+
+  @override
+  String get viewerAskOwner => '所有者';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return '正在等待 $owner';
+  }
+
+  @override
+  String get viewerWaitingBody => '已通知所有者。获准后，此页面会自动打开笔记本。';
+
+  @override
+  String get viewerDeclined => '你没有获准进入。';
+
+  @override
+  String get viewerClosed => '此链接无法在网页上打开。请询问所有者，或在 Openote 中打开。';
+
+  @override
+  String get viewerOffline => '无法连接到服务器。请检查网络后重试。';
+
+  @override
+  String get viewerTryAgain => '重试';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return '你正在阅读 $what。要编辑，请在 Openote 中打开。';
+  }
 }

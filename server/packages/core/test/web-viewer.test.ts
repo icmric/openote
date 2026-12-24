@@ -65,6 +65,18 @@ describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', (
     expect(s.accessCopy(nb).people[maya.person!.id]).toBe('write');
   });
 
+  it('a browser is told only of notebooks opened to it, and at read', async () => {
+    const { s, admin, nb, code, browser, setWeb } = await eric();
+    const other = crypto.randomUUID();
+    expect((await admin.req('POST', '/api/v1/notebooks', { id: other, title: 'Private', kind: 'personal' })).status).toBe(201);
+    await setWeb(true);
+    const c = await code('write');
+    const { d: maya } = await browser(c.short);
+    const first = await j(await maya.signIn());
+    expect(first.body.notebooks.map((n: { id: string; level: string }) => [n.id, n.level])).toEqual([[nb, 'read']]);
+    void s;
+  });
+
   it('turning it off again shuts the browser out at once, and the person keeps their app devices', async () => {
     const { s, nb, code, browser, setWeb } = await eric();
     await setWeb(true);

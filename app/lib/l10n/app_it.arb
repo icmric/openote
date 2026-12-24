@@ -2490,5 +2490,16 @@
   "serverBackupKeyFile": "Chiave di backup di Openote",
   "deviceBrowser": "Un browser",
   "barPenThinner": "Più sottile",
-  "barPenThicker": "Più spesso"
+  "barPenThicker": "Più spesso",
+  "viewerAskTitle": "Chiedi di vedere “{what}”",
+  "viewerYourName": "Il tuo nome",
+  "viewerAsk": "Chiedi a {owner}",
+  "viewerAskOwner": "il proprietario",
+  "viewerWaitingTitle": "In attesa di {owner}",
+  "viewerWaitingBody": "Il proprietario è stato avvisato. Questa pagina apre il quaderno da sola appena vieni accettato.",
+  "viewerDeclined": "Non sei stato accettato.",
+  "viewerClosed": "Questo link non si apre sul web. Chiedi al proprietario, oppure aprilo in Openote.",
+  "viewerOffline": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
+  "viewerTryAgain": "Riprova",
+  "viewerReadingBanner": "Stai leggendo {what}. Per modificare, aprilo in Openote."
 }

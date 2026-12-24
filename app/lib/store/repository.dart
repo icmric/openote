@@ -288,7 +288,9 @@ class Repository {
   // restore is lossless; purge removes the file for good.
   final List<NotebookRef> trashedNotebooks = [];
 
-  static Future<Repository> open() async {
+  /// [seedDemo] false for the web viewer, which opens on a shared notebook and
+  /// not on the demo.
+  static Future<Repository> open({bool seedDemo = true}) async {
     final dir = await resolveWorkspaceDir();
     final repo = Repository._(dir);
     await repo._loadWorkspace();
@@ -298,7 +300,7 @@ class Repository {
       // See store/demo_notebook.dart, which is content and no machinery.
       if (workspaceIsOnDisk) {
         await repo.createNotebook(repo._strings.defaultNotebookName);
-      } else {
+      } else if (seedDemo) {
         await seedDemoNotebook(repo);
       }
     }

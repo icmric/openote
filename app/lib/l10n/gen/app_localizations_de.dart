@@ -9723,4 +9723,48 @@ class LDe extends L {
 
   @override
   String get barPenThicker => 'Dicker';
+
+  @override
+  String viewerAskTitle(String what) {
+    return '„$what“ ansehen anfragen';
+  }
+
+  @override
+  String get viewerYourName => 'Dein Name';
+
+  @override
+  String viewerAsk(String owner) {
+    return '$owner fragen';
+  }
+
+  @override
+  String get viewerAskOwner => 'die Besitzerin oder den Besitzer';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'Warten auf $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'Die Besitzerin oder der Besitzer wurde informiert. Diese Seite öffnet das Notizbuch von selbst, sobald du hineindarfst.';
+
+  @override
+  String get viewerDeclined => 'Du wurdest nicht hineingelassen.';
+
+  @override
+  String get viewerClosed =>
+      'Dieser Link lässt sich nicht im Web öffnen. Frag die Besitzerin oder den Besitzer, oder öffne ihn in Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.';
+
+  @override
+  String get viewerTryAgain => 'Noch einmal';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'Du liest $what. Zum Bearbeiten öffne es in Openote.';
+  }
 }
