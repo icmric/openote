@@ -11,6 +11,8 @@ import 'package:openote/sync/server_client.dart';
 import 'package:openote/sync/server_http.dart';
 import 'package:openote/sync/server_wire.dart';
 
+import 'support/wait.dart';
+
 class _Fake implements ServerHttp {
   _Fake(this.onSend);
   final HttpAnswer Function(String method, Uri url) onSend;
@@ -25,7 +27,7 @@ class _Fake implements ServerHttp {
       List<int> body, Duration timeout) async {
     calls.add('$method ${url.path}?${url.query}');
     // A real network yields to the event loop; without this a polling loop never lets a timer run.
-    await Future<void>.delayed(const Duration(milliseconds: 1));
+    await Future<void>.delayed(const Duration(milliseconds: 1)); // sleep-ok: stands in for the network yielding to the event loop
     return onSend(method, url);
   }
 
@@ -72,9 +74,7 @@ void main() {
     final sub = ch.messages.listen((f) => got.add('${f.type}:${f.header['pos'] ?? ''}'));
     ch.send({'t': 'hello', 'have': 0, 'epoch': null, 'live': true});
     // Wait until the second round has been delivered.
-    for (var i = 0; i < 100 && got.length < 3; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    await eventually(() => got.length >= 3, what: 'the second round');
     await ch.close();
     await sub.cancel();
     // The second welcome is dropped: it would only repeat the first.
