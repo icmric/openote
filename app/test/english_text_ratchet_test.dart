@@ -26,6 +26,7 @@ import 'support/english_scan.dart';
 
 /// Files whose words are not for the reader, or are not words.
 const _englishFiles = <String, String>{
+  'diagram/visio.dart': 'the names of things in a Visio file',
   'api/diagram_report.dart': 'what an AI helper reads about a diagram',
   'api/mcp_server.dart': 'protocol errors, read by programs',
   'api/mcp_tools.dart': 'instructions an AI helper reads',
@@ -38,6 +39,8 @@ const _englishFiles = <String, String>{
   'math/math_inventory.dart':
       'English names and search words; mathSymbolName words them on screen',
   'model/block_schema.dart': 'the page format as an AI helper reads it',
+  'model/flow_code.dart': 'what a flowchart is read by, in all seven languages',
+  'model/flow_python.dart': 'Python',
   'onenote/mathml_latex.dart': 'LaTeX symbol names',
   'planner/ics.dart': 'calendar file diagnostics',
   'spell/autocorrect_table.dart': 'English spelling data',

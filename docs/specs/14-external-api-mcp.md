@@ -137,7 +137,7 @@ Content nouns are page JSON (§2). Ids are the stable UUIDs of OPEN-12.
 | `rename_page` | `pageId`, `title` | `{pageId, title}` | also takes a section id |
 | `move_page` | `pageId`, `sectionId?`, `afterPageId?`, `level?` | `{pageId, sectionId, level}` | carries its subpages; same notebook only |
 | `delete_page` | `pageId` | `{deleted}` | soft delete — the recycle bin, undoable on the open notebook |
-| `create_diagram` | `pageId`, `mermaid?` or `shapes: [{id, text, shape?, color?, in?}]` and `arrows: [{from, to, text?, heads?, dashed?}]`, `layout?`, `x?`, `y?` | `{added, blocks}` | the caller says what joins what and Openote places it (`state/diagram_blocks.dart`), with frames round what is `in` them. Ordinary `shape` and `connector` boxes, or a `chart` from Mermaid's numbers |
+| `create_diagram` | `pageId`, `mermaid?` or `shapes: [{id, text, shape?, color?, in?}]` and `arrows: [{from, to, text?, heads?, dashed?}]`, `layout?`, `x?`, `y?` | `{added, blocks}` | the caller says what joins what and Openote places it (`state/diagram_blocks.dart`), with frames round what is `in` them. Ordinary `shape` and `connector` boxes, or a `chart` from Mermaid's numbers. A sequence, timeline, Git graph and the other kinds with places come from `mermaid` |
 | `tidy_diagram` | `pageId`, `blockId` (any shape or arrow in it) | `{blocks}` | the same as Tidy: lines a diagram up after a change, and leaves pinned shapes |
 | `create_flashcards` | `pageId`, `cards: [{front, back}]` | `{added}` | writes `?[front](back)` lines — the study system's own on-page form, so decks/scheduling pick them up with no new machinery |
 

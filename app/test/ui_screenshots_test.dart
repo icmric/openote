@@ -66,9 +66,12 @@ import 'package:openote/sync/op_log.dart';
 import 'package:openote/theme/appearances.dart';
 import 'package:openote/theme/onote_theme.dart';
 import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/diagram/mermaid.dart';
+import 'package:openote/model/diagram_plan.dart';
 import 'package:openote/model/diagram_walk.dart';
 import 'package:openote/diagram/diagram_file.dart';
 import 'package:openote/model/flowchart.dart';
+import 'package:openote/state/diagram_blocks.dart' show isPlaced;
 import 'package:openote/state/flowchart_ops.dart';
 import 'package:openote/ui/diagram_picker.dart';
 import 'package:openote/ui/flow_choices.dart';
@@ -564,6 +567,13 @@ void main() {
       [DiagramKind.conceptMap, DiagramKind.familyTree, DiagramKind.cycle],
       [DiagramKind.database, DiagramKind.classes, DiagramKind.state],
       [DiagramKind.network, DiagramKind.foodWeb, DiagramKind.flowchart],
+      [DiagramKind.process, DiagramKind.timeline, DiagramKind.criticalPath],
+      [DiagramKind.journey, DiagramKind.venn, DiagramKind.quadrant],
+      [DiagramKind.swot, DiagramKind.fishbone, DiagramKind.sequence],
+      [DiagramKind.system, DiagramKind.logicGates, DiagramKind.git],
+      [DiagramKind.circuit, DiagramKind.forces, DiagramKind.rays],
+      [DiagramKind.energyLevels, DiagramKind.pedigree, DiagramKind.punnett],
+      [DiagramKind.numberLine],
     ].indexed) {
       testWidgets('diagrams $i ${b.name}', (t) async {
         if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
@@ -576,7 +586,14 @@ void main() {
         const words = ['Water', 'Rain', 'Rivers', 'Sea', 'Clouds', 'Ice'];
         for (final (n, s) in [
           for (final x in app.blocks)
-            if (x.type == BlockType.shape) x
+            // Not over a sign: only where somebody would write.
+            if (x.type == BlockType.shape &&
+                (!isPlaced(x) ||
+                    x.content['text'] == '' &&
+                        x.w > 50 &&
+                        x.h! > 40 &&
+                        FlowShape.ofBlock(x) != FlowShape.words))
+              x
         ].indexed) {
           s.content['text'] = FlowShape.ofBlock(s) == FlowShape.entity
               ? 'Student\nid\nname\nyear'
@@ -584,6 +601,75 @@ void main() {
         }
         app.select(null);
         await shot(t, app, b, 'diagrams_${i}_${b.name}');
+      });
+    }
+  }
+
+  // **Added to with the arrow keys**: a timeline, a fishbone and a sequence.
+  for (final b in Brightness.values) {
+    testWidgets('diagrams grown ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.blocks = [];
+      final line = app.insertDiagram(DiagramKind.timeline, const Offset(30, 30));
+      app.addFlowShape(app.addFlowShape(line, FlowSide.right)!, FlowSide.right);
+      app.insertDiagram(DiagramKind.fishbone, const Offset(30, 290));
+      final bone = app.blocks.lastWhere((x) =>
+          x.type == BlockType.shape && x.content['color'] == 'brass');
+      app.addFlowShape(app.addFlowShape(bone, FlowSide.right)!, FlowSide.right);
+      final who = app.insertDiagram(DiagramKind.sequence, const Offset(840, 290));
+      app.addFlowShape(who, FlowSide.bottom)!.content['text'] = 'Ask again';
+      app.addFlowShape(who, FlowSide.right);
+      app.select(null);
+      await shot(t, app, b, 'diagrams_grown_${b.name}');
+    });
+  }
+
+  // **A flowchart that is run**: waiting for an answer, at a question with its
+  // code open, and one that says something that has no value.
+  for (final b in Brightness.values) {
+    for (final what in ['asks', 'code', 'wrong']) {
+      testWidgets('diagram run $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = [];
+        app.insertPlan(
+            readMermaid('flowchart TD\n a([Start]) --> n[/Input n/]\n'
+                ' n --> t["total = 0<br/>i = 1"]\n t --> q{"i <= n?"}\n'
+                ' q -->|Yes| s["total = total + ${what == 'wrong' ? 'item' : 'i'}<br/>Print i, total<br/>i = i + 1"]\n'
+                ' s --> q\n q -->|No| p[/Print total/]\n p --> z([End])')! as DiagramPlan,
+            const Offset(260, 20));
+        app.select(null);
+        await shot(t, app, b, 'diagram_run_${what}_${b.name}');
+        app.walkDiagram([app.blocks.first]);
+        Future<void> settle() async {
+          for (var i = 0; i < 8; i++) {
+            await t.pump(const Duration(milliseconds: 100));
+          }
+        }
+
+        await settle();
+        await t.tap(find.bySemanticsLabel('Next'));
+        await settle();
+        if (what != 'asks') {
+          await t.enterText(find.byType(TextField).last, '3');
+          await t.testTextInput.receiveAction(TextInputAction.done);
+          await settle();
+          if (what == 'wrong') {
+            await t.tap(find.byTooltip('Run to the end'));
+          } else {
+            for (var i = 0; i < 4; i++) {
+              await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+              await settle();
+            }
+            await t.tap(find.byTooltip('Code'));
+          }
+          await settle();
+        }
+        await expectLater(find.byType(MaterialApp),
+            matchesGoldenFile('goldens/diagram_run_${what}_${b.name}.png'));
       });
     }
   }
@@ -670,6 +756,36 @@ void main() {
       await t.pumpAndSettle();
       await expectLater(find.byType(MaterialApp),
           matchesGoldenFile('goldens/diagram_file_save_${b.name}.png'));
+    });
+  }
+
+  // **Studying one**: its words as flashcards, asked and answered.
+  for (final b in Brightness.values) {
+    testWidgets('diagram study ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      app.blocks = [];
+      app.insertRead(
+          readDiagramText('flowchart TD\n sea([Sea]) --> up[Evaporation]\n'
+              ' up --> sky[Condensation]\n sky --> rain{Cold enough?}\n'
+              ' rain -->|Yes| snow[Snow]\n rain -->|No| wet[Rain]\n'
+              ' snow --> river[(Rivers)]\n wet --> river')!,
+          const Offset(20, 40));
+      final all = app.cardShapes([app.blocks.first]);
+      app.setShapeCards(all, true);
+      app.select(null);
+      app.showPanel(SidePanelKind.study);
+      await shot(t, app, b, 'diagram_study_${b.name}');
+      final l = lookupL(const Locale('en'));
+      await t.tap(find.widgetWithText(FilledButton, l.studyReview));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_study_asked_${b.name}.png'));
+      await t.tap(find.textContaining(l.studyShowAnswer));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('goldens/diagram_study_answer_${b.name}.png'));
     });
   }
 
@@ -2117,6 +2233,14 @@ void main() {
       await t.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
     },
+    for (final (name, down) in const [('below', 620.0), ('end', 3000.0)])
+      'diagram-$name': (t, app, c) async {
+        unawaited(showDiagramPicker(c));
+        await t.pumpAndSettle();
+        await t.drag(find.byType(ListView).last, Offset(0, -down));
+        await t.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+      },
     'diagram-search': (t, app, c) async {
       unawaited(showDiagramPicker(c));
       await t.pumpAndSettle();

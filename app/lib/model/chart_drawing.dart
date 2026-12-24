@@ -16,8 +16,9 @@ Drawing drawChart(ChartKind kind, List<List<String>> cells, Size size,
         {String title = '',
         String? color,
         required Measure measure,
-        required String Function(double) format}) =>
-    _kept(_Chart(kind, cells, size, measure, format, color).draw(title.trim()), measure);
+        required String Function(double) format,
+        String Function(DateTime, {bool hour})? day}) =>
+    _kept(_Chart(kind, cells, size, measure, format, color, day).draw(title.trim()), measure);
 
 /// [d] with every word on it: moved in from an edge it would run over, and cut
 /// if it is wider than the whole.
@@ -59,7 +60,7 @@ List<double> chartTicks(double lo, double hi, {int about = 5}) {
 
 class _Chart {
   _Chart(this.kind, this.cells, this.size, this.measure, this._format,
-      String? color)
+      String? color, this._day)
       : d = ChartData.of(cells),
         _colours = chartColours(color);
 
@@ -71,6 +72,7 @@ class _Chart {
   final Size size;
   final Measure measure;
   final String Function(double) _format;
+  final String Function(DateTime, {bool hour})? _day;
   final ChartData d;
   final marks = <Mark>[];
   final spots = <Spot>[];
@@ -124,6 +126,13 @@ class _Chart {
       if (flows.isNotEmpty) _sankey(room, flows);
       return Drawing(size, marks, spots);
     }
+    if (kind == ChartKind.gantt) {
+      final plan = tasksIn(cells);
+      if (plan.tasks.isNotEmpty && room.width > 60 && room.height > 40) {
+        _gantt(room, plan.tasks, plan.dated);
+      }
+      return Drawing(size, marks, spots);
+    }
     if (d.isEmpty || room.width < 30 || room.height < 30) {
       return Drawing(size, marks, spots);
     }
@@ -170,7 +179,7 @@ class _Chart {
         _treemap(room);
       case ChartKind.pyramid || ChartKind.funnel:
         _layers(room);
-      case ChartKind.sankey:
+      case ChartKind.sankey || ChartKind.gantt:
         break;
     }
     return Drawing(size, marks, spots);
@@ -486,6 +495,102 @@ class _Chart {
         ));
       }
     }
+  }
+
+  /// Each piece of work across the time it takes.
+  void _gantt(Rect room, List<Task> tasks, bool dated) {
+    final timed = [for (final t in tasks) if (t.start != null) t];
+    final least = timed.map((t) => t.start!).reduce(math.min);
+    var most = timed.map((t) => t.end!).reduce(math.max);
+    if (most <= least) most = least + 1;
+    final names = [
+      for (final t in tasks)
+        cutToFit(t.name, room.width * .36, _words, measure, bold: t.start == null)
+    ];
+    final side = [
+      for (final (i, t) in names.indexed) measure(t, _words, tasks[i].start == null)
+    ].reduce(math.max);
+    plot = Rect.fromLTRB(room.left + (side > 0 ? side + 10 : 0), room.top,
+        room.right - 10, room.bottom - 20);
+    final hours = dated && most - least < 2;
+    String when(double v) => !dated
+        ? _format(v)
+        : _day?.call(dayAt(v), hour: hours) ??
+            dayAt(v).toIso8601String().substring(hours ? 11 : 5, hours ? 16 : 10);
+    final ticks = dated
+        ? _dayTicks(least, most, (plot.width / 56).floor().clamp(2, 10))
+        : chartTicks(least, most, about: (plot.width / 50).floor().clamp(2, 10));
+    lo = math.min(least, ticks.first);
+    hi = math.max(most, ticks.last);
+    double x(double v) => plot.left + (v - lo) / (hi - lo) * plot.width;
+    for (final t in ticks) {
+      line(Offset(x(t), plot.top), Offset(x(t), plot.bottom), width: .8);
+      marks.add(WordMark(when(t), Offset(x(t), plot.bottom + 11), color: Tint.soft));
+    }
+    final slot = plot.height / tasks.length;
+    final deep = math.min(slot * .66, 22.0);
+    final parted = tasks.any((t) => t.start == null);
+    // As with the names under a chart: thinned out where they would run
+    // together.
+    final every = math.max(1, (13 / slot).ceil());
+    var part = -1, shown = 0;
+    for (final (i, t) in tasks.indexed) {
+      final y = plot.top + slot * (i + .5);
+      if (i % every == 0) {
+        marks.add(WordMark(names[i], Offset(room.left, y),
+            align: -1, bold: t.start == null));
+      }
+      if (t.start == null) {
+        part++;
+        continue;
+      }
+      // A colour for each part of the plan, or for each piece of work.
+      final c = _colour(parted ? math.max(0, part) : shown++);
+      final a = x(t.start!), b = x(t.end!);
+      if (t.end == t.start) {
+        // No time at all is a moment to reach.
+        final r = math.min(deep / 2, 8.0);
+        marks.add(PathMark(
+            Path()
+              ..addPolygon([
+                Offset(a, y - r), Offset(a + r, y), Offset(a, y + r), Offset(a - r, y), //
+              ], true),
+            fill: c));
+      } else {
+        rect(Rect.fromLTRB(a, y - deep / 2, math.max(b, a + 2), y + deep / 2), c,
+            round: math.min(_corner, deep / 3));
+      }
+      final last = dated && !hours && t.end! > t.start! ? t.end! - 1 : t.end!;
+      say(Rect.fromLTRB(a - 6, y - slot / 2, math.max(b, a + 6), y + slot / 2), [
+        if (t.name.isNotEmpty) '${t.name}: ',
+        when(t.start!),
+        if (last > t.start!) ' – ${when(last)}',
+      ].join());
+    }
+  }
+
+  /// Days for a scale from [from] to [to], no more than [most] of them: whole
+  /// weeks from a Monday, or the first of a month, once there are many.
+  List<double> _dayTicks(double from, double to, int most) {
+    for (final step in const [1 / 24, 1 / 8, .25, .5, 1.0, 2.0, 7.0, 14.0]) {
+      if ((to - from) / step > most) continue;
+      // The first of 1970 was a Thursday.
+      final off = step >= 7 ? 4.0 : 0.0;
+      final a = ((from - off) / step + 1e-6).floor();
+      return [
+        for (var i = a; (i - 1) * step + off < to - 1e-6; i++) i * step + off
+      ];
+    }
+    final first = dayAt(from), last = dayAt(to);
+    final months = (last.year - first.year) * 12 + last.month - first.month + 1;
+    final step = const [1, 2, 3, 6].where((s) => months / s <= most).firstOrNull ??
+        12 * (months / 12 / most).ceil();
+    final m = step >= 12 ? 1 : (first.month - 1) ~/ step * step + 1;
+    return [
+      for (var i = 0; i == 0 || i - step < months + first.month - m; i += step)
+        DateTime.utc(first.year, m + i).millisecondsSinceEpoch /
+            Duration.millisecondsPerDay
+    ];
   }
 
   void _histogram(Rect room) {

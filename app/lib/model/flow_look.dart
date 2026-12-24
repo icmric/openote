@@ -140,11 +140,26 @@ class FlowLook {
     return out.isEmpty ? null : out;
   }();
 
-  bool get hasOwnPath => _paths != null;
+  bool get hasOwnPath => _paths != null || stem != null;
+
+  /// How tall its outline is, where a line hangs from the middle of that down
+  /// the rest of it: somebody in a sequence diagram, and their line.
+  late final double? stem = _number(_c['stem'], 1, 400);
 
   /// The points of an outline of its own in [r], and whether each run of them
   /// comes round to where it began. Null for a kind's own outline.
   List<({List<Offset> points, bool closed})>? runsIn(Rect r) {
+    if (stem case final s? when s < r.height) {
+      final top = Rect.fromLTWH(r.left, r.top, r.width, s);
+      return [
+        ..._runs(top) ?? tracedPath(_plain(top)),
+        (points: [top.bottomCenter, r.bottomCenter], closed: false),
+      ];
+    }
+    return _runs(r);
+  }
+
+  List<({List<Offset> points, bool closed})>? _runs(Rect r) {
     final paths = _paths;
     if (paths == null) return null;
     Offset at(Offset o) =>
@@ -167,6 +182,11 @@ class FlowLook {
       }
       return p;
     }
+    return _plain(r);
+  }
+
+  /// The outline of its kind.
+  Path _plain(Rect r) {
     final round = _number(_c['radius'], 0, 1000);
     if (round != null && _boxy) {
       return Path()
@@ -183,7 +203,7 @@ class FlowLook {
 
   /// Lines inside the outline, stroked only.
   Path? inner(Rect r) {
-    if (_paths != null) return null;
+    if (hasOwnPath) return null;
     final b = band;
     if (b == null || !(kind == FlowShape.frame || kind == FlowShape.entity)) {
       return flowInnerLines(kind, r);
@@ -248,6 +268,9 @@ class FlowLook {
 
   /// The part of a shape as big as [box] that its words are in.
   Rect _room(Size box) {
+    if (stem case final s?) {
+      return Rect.fromLTWH(0, 0, box.width, math.min(s, box.height));
+    }
     final b = kind == FlowShape.frame ? band : null;
     if (b == null) return Offset.zero & box;
     return turned
@@ -278,7 +301,7 @@ class FlowLook {
     // Nothing written in it needs no room, so an icon can be a small one.
     if ('${_c['text'] ?? ''}'.trim().isEmpty) return 0;
     if (_isPicture) return textH;
-    if (turned || kind == FlowShape.frame && band != null) return 0;
+    if (turned || stem != null || kind == FlowShape.frame && band != null) return 0;
     if (pad case final p?) return textH + p.dy * (valign == 0 ? 2 : 1);
     return hasOwnPath ? textH : flowHeightFor(kind, textH);
   }

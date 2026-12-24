@@ -45,3 +45,18 @@ String Function(double) decimalsIn(L l) {
     return a > 0 && a < .1 ? fine.format(v) : f.format(v);
   };
 }
+
+/// Writes a day the reader's way, short enough for a scale: "5 Jan". With
+/// [hour], the time.
+String Function(DateTime, {bool hour}) daysIn(L l) {
+  try {
+    final day = DateFormat.MMMd(l.localeName), time = DateFormat.Hm(l.localeName);
+    return (t, {hour = false}) => (hour ? time : day).format(t);
+  } on Exception {
+    // The names of the months come with the first window. Before it, as when
+    // something is saved with none open, a day is written the one way that is
+    // the same everywhere.
+    return (t, {hour = false}) =>
+        t.toIso8601String().substring(hour ? 11 : 5, hour ? 16 : 10);
+  }
+}

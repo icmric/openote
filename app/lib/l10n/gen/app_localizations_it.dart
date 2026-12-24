@@ -9368,7 +9368,7 @@ class LIt extends L {
   String get diagramGroupComputing => 'Informatica';
 
   @override
-  String get diagramGroupScience => 'Scienze';
+  String get diagramGroupScience => 'Scienze e matematica';
 
   @override
   String get diagramMindMap => 'Mappa mentale';
@@ -9684,6 +9684,192 @@ class LIt extends L {
 
   @override
   String get kmFlowJoin => 'Collegala a una forma esistente';
+
+  @override
+  String get flowMakeCards => 'Crea schede';
+
+  @override
+  String get flowNoCards => 'Rimuovi schede';
+
+  @override
+  String get diagramGroupPlans => 'Piani';
+
+  @override
+  String get diagramGroupComparing => 'Confrontare';
+
+  @override
+  String get diagramProcess => 'Processo';
+
+  @override
+  String get diagramProcessWords => 'corsie, chi fa cosa, azienda, BPMN';
+
+  @override
+  String get diagramTimeline => 'Linea del tempo';
+
+  @override
+  String get diagramTimelineWords => 'storia, eventi, date, cronologia, anni';
+
+  @override
+  String get chartGantt => 'Gantt';
+
+  @override
+  String get chartGanttWords =>
+      'piano di progetto, programma, attività, scadenze';
+
+  @override
+  String get diagramCriticalPath => 'Percorso critico';
+
+  @override
+  String get diagramCriticalPathWords =>
+      'CPM, PERT, reticolo di progetto, dipendenze, cammino più lungo';
+
+  @override
+  String get diagramJourney => 'Percorso';
+
+  @override
+  String get diagramJourneyWords =>
+      'viaggio del cliente, esperienza, umore, emozioni';
+
+  @override
+  String get diagramVenn => 'Venn';
+
+  @override
+  String get diagramVennWords =>
+      'insiemi, sovrapposizione, cerchi, in comune, unione, intersezione';
+
+  @override
+  String get diagramQuadrant => 'Quadranti';
+
+  @override
+  String get diagramQuadrantWords =>
+      'matrice, urgente importante, priorità, sforzo impatto';
+
+  @override
+  String get diagramSwot => 'SWOT';
+
+  @override
+  String get diagramSwotWords =>
+      'punti di forza, punti deboli, opportunità, minacce, analisi';
+
+  @override
+  String get swotStrengths => 'Punti di forza';
+
+  @override
+  String get swotWeaknesses => 'Punti deboli';
+
+  @override
+  String get swotOpportunities => 'Opportunità';
+
+  @override
+  String get swotThreats => 'Minacce';
+
+  @override
+  String get diagramFishbone => 'Lisca di pesce';
+
+  @override
+  String get diagramFishboneWords =>
+      'Ishikawa, causa ed effetto, causa radice, problema';
+
+  @override
+  String get diagramSequence => 'Sequenza';
+
+  @override
+  String get diagramSequenceWords =>
+      'UML, messaggi, linea di vita, protocollo, chiamate';
+
+  @override
+  String get diagramSystem => 'Sistema';
+
+  @override
+  String get diagramSystemWords =>
+      'architettura, C4, componenti, servizi, cloud';
+
+  @override
+  String get diagramLogicGates => 'Porte logiche';
+
+  @override
+  String get diagramLogicGatesWords =>
+      'AND, OR, NOT, digitale, booleano, elettronica';
+
+  @override
+  String get diagramGit => 'Git';
+
+  @override
+  String get diagramGitWords => 'rami, commit, merge, controllo di versione';
+
+  @override
+  String get diagramCircuit => 'Circuito';
+
+  @override
+  String get diagramCircuitWords =>
+      'elettricità, resistenza, pila, lampadina, interruttore, fisica';
+
+  @override
+  String get diagramForces => 'Forze';
+
+  @override
+  String get diagramForcesWords =>
+      'corpo libero, fisica, gravità, attrito, vettori';
+
+  @override
+  String get diagramRays => 'Raggi';
+
+  @override
+  String get diagramRaysWords => 'luce, lente, ottica, fuoco, immagine, fisica';
+
+  @override
+  String get diagramEnergyLevels => 'Livelli energetici';
+
+  @override
+  String get diagramEnergyLevelsWords =>
+      'elettroni, atomo, fotone, emissione, spettro, chimica';
+
+  @override
+  String get diagramPedigree => 'Albero genetico';
+
+  @override
+  String get diagramPedigreeWords =>
+      'genetica, ereditarietà, tratto, biologia, generazioni';
+
+  @override
+  String get diagramPunnett => 'Punnett';
+
+  @override
+  String get diagramPunnettWords =>
+      'quadrato, genetica, alleli, incrocio, dominante, recessivo, biologia';
+
+  @override
+  String get diagramNumberLine => 'Retta numerica';
+
+  @override
+  String get diagramNumberLineWords =>
+      'matematica, disuguaglianza, intervallo, interi';
+
+  @override
+  String get flowRun => 'Esegui';
+
+  @override
+  String get flowRunOn => 'Esegui fino alla fine';
+
+  @override
+  String get flowCodeToPage => 'Aggiungi alla pagina';
+
+  @override
+  String flowNoValue(String name) {
+    return '$name non ha ancora un valore';
+  }
+
+  @override
+  String get flowCantWork => 'Non si può calcolare';
+
+  @override
+  String flowStillGoing(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Ancora in corso dopo $countString passaggi';
+  }
 
   @override
   String get serverCodeOpenFile => 'Apri un file salvato';

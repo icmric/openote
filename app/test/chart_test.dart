@@ -172,7 +172,10 @@ void main() {
       for (final k in ChartKind.values) {
         final cells = chartStarter(
             k, (n) => String.fromCharCode(64 + n), (n) => 'Series $n');
-        expect(chartsFor(cells), contains(k), reason: k.name);
+        // Numbers alone could be anything, so a plan is only offered for days.
+        k == ChartKind.gantt
+            ? expect(tasksIn(cells).tasks, hasLength(4))
+            : expect(chartsFor(cells), contains(k), reason: k.name);
         expect(_draw(k, cells).marks, isNotEmpty, reason: k.name);
       }
     });

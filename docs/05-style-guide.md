@@ -1381,9 +1381,14 @@ mouse as it was, where a pen changes what the mouse does.
   search at the top, *Recent* under it, then headings with everything. Nothing
   folds out (the owner turned down a menu that grew a second list).
 - **A tile is a small picture with its name under it**, 76 by 46, drawn in the
-  section colours with the canvas's own fills. The pictures are drawn by hand
-  in code (`chart_picture.dart`), not from numbers. The tile Enter would take
+  section colours with the canvas's own fills. The pictures of charts are drawn by
+  hand in code (`chart_picture.dart`), not from numbers. A diagram whose parts
+  each have a place (*Timeline*, *Venn*, *Circuit*) is its own picture made
+  small (`placed_picture.dart`). The tile Enter would take
   has the selection tint.
+- **Headings, in order:** *Shapes and arrows*, *Charts*, *Plans*, *Comparing*,
+  *Computing*, *Science and maths*. A chart goes where somebody would look for it:
+  *Gantt* is a plan, and *Pyramid* and *Funnel* compare.
 - **Opened from something on the page** (right-click a table, highlighted
   numbers, a list, or Mermaid text), it shows only what fits, the likeliest
   first, with no headings. The menu has no Diagram row when nothing fits.
@@ -1489,6 +1494,21 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
 - **Not sure means nothing happens.** No message, no choice to make. One undo
   gives the drawing back as it was.
 
+### 7n.2d Diagrams where the place means something
+
+- **They are made of the same shapes and arrows**, so everything else in §7n holds.
+  Tidy is not offered, because it would take a circuit apart.
+- **They start with no words**, except letters and numbers that are the same in
+  every language (*B* and *b*, *n = 1*) and the four names of a SWOT.
+- **One more is made just like the last**: the same shape, size and arrow, in the
+  next colour. On a timeline it goes at the end, on the other side, and the line
+  grows. A fishbone has two to a place and its head moves along. In a sequence
+  diagram, across is one more person and down is the next thing said.
+- **A Gantt chart** is a chart, so its numbers are in a table: what, start, how
+  long. The scale is in days, weeks from a Monday, or months, written the
+  reader's way. Colours go by the parts of the plan where it has them. Something
+  that takes no time is a diamond.
+
 ### 7n.3 Step through
 
 - Everything but the way taken fades, and **a card at the foot of the page**
@@ -1499,6 +1519,38 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   Primary: Openote never suggests an answer (owner, 24 December).
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
+
+### 7n.3a Run
+
+- A flowchart with sums in it (*total = total + n*, *Input n*, *n > 5?*) is
+  **run** as it is gone through. The same button and menu row then say *Run*,
+  and it always begins at the start. One that is only words says *Step through*
+  as before, and nobody is asked which they want.
+- It is the same card with more in it, from the top: the values as chips, what
+  was shown, the code when it is asked for, then the buttons. A value the last
+  step changed has a primary border and tint.
+- A question that can be worked out has one Primary button, with the words on
+  that arrow. One that cannot is a choice, as in Step through.
+- Beside the Primary button, ⏩ (Standard) goes on to the end, or to where the
+  person has to do something. A field takes the place of both for an answer,
+  and Enter goes on.
+- A step that cannot be done says why in one line with the warning icon, and
+  goes no further. Openote never guesses at a sum.
+- **Code** is an icon beside close. The lines of the shape it is at are tinted.
+  Copy and *Add to page* are icons in its corner.
+- An AI helper can make and change a flowchart, and can never run one.
+
+### 7n.3b Study
+
+- *Make flashcards* on the right-click menu of a diagram makes one of every
+  shape in it that has words, or of the ones chosen where there are several.
+  The same row then says *Remove flashcards*. Frames and arrows are never one.
+- **The question is the diagram itself**, as it is on the page, with a **?** in
+  place of that shape's words and a 2 px frame in the primary colour round it.
+  Turning the card puts the words back. It is never drawn smaller than three
+  quarters, so a big diagram is shown in part, about the shape asked for.
+- Where a card can only be words (Anki), it says what leads to the shape and
+  what it leads to: *Sea → **?** → Rain*.
 
 ### 7n.4 Charts
 
@@ -1519,10 +1571,11 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
 ### 7n.5 Save as
 
 *Save as* on the right-click menu opens a second menu of format names alone:
-*PNG, SVG, draw.io, Excalidraw, Mermaid*. A format that cannot hold the diagram
+*PNG, SVG, draw.io, Excalidraw, Obsidian, Mermaid*. A format that cannot hold the diagram
 is not in it. A PNG and an SVG are drawn as on paper, whatever the theme.
-A saved draw.io or Excalidraw file looks the same there, and comes back into
-Openote exactly as it went unless somebody changed it in between.
+A saved draw.io or Excalidraw file looks the same there. An Obsidian one has the
+same words, colours and arrows on Obsidian's own cards. All three come back into
+Openote exactly as they went unless somebody changed them in between.
 
 ## 8. Canvas interaction guidelines
 
@@ -1643,6 +1696,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Numbers** | A chart's own table | data, dataset |
 | **Tidy** | Lining a whole diagram up | auto-layout, arrange |
 | **Step through** | Following a diagram one shape at a time | play, present, walk |
+| **Run** | Doing what something says: a code box, or a flowchart with sums in it | execute, play, start |
 | **Shape** | One step, decision or other piece of a diagram. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump*, *Oval*, *List with a heading*, *Text*, *Frame* | node, symbol, container |
 | **Arrow** | The line joining two shapes | connector, edge |
 | **Auto shapes**, **Make shapes** | Rough drawings made neat: as they are drawn, or from what is chosen. Not *Snap*, which is the page's grid | ink to shape, recognise, convert |

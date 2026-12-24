@@ -6,18 +6,23 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Added
 
+- **Diagrams.** *Insert, Diagram* has flowcharts, mind maps, databases,
+  timelines, Gantt charts, circuits and more, and charts of numbers that follow
+  a table as you type in it. Press the + beside a shape for the next one,
+  already joined. Arrows follow when a shape moves, and the arrow keys draw one
+  without the mouse. Two people can draw in one diagram at once.
+- **Step through, run and study a diagram.** Go through it one step at a time,
+  work out the sums in a flowchart and copy it as Python, or make flashcards
+  that ask for the words in the diagram itself.
+- **Diagrams from other apps.** Drop in a Visio, draw.io, Excalidraw, Obsidian
+  canvas or Mermaid file and it opens as shapes you can change. *Save as* on the
+  right-click menu writes PNG, SVG, draw.io, Excalidraw, Obsidian and Mermaid.
 - **Draw a rough shape and hold still for a neat one.** Lines, arrows, circles,
   ovals, boxes, triangles, diamonds and shapes of up to eight sides, in the
   colour and size you drew them. Keep holding and pull to change the size.
   Beside a diagram, a box or an arrow becomes a real part of it. *Auto shapes*
   on the Draw tab does it without holding, and *Make shapes* in the right-click
   menu does it to drawings already there. Undo gives your drawing back.
-- **Flowcharts.** *Insert, Flowchart* puts down the first shape. Press the +
-  beside a shape for the next one, already joined, or pull the + onto another
-  shape to join the two. Arrows follow when a shape moves. There are eight
-  shapes, each with its own colour that you can change, words on arrows, and
-  Alt+arrow to draw from the keyboard. PDF export draws the chart, and Markdown export writes it as
-  Mermaid. Two people can draw in one chart at once.
 - **LSL in code cells** ([#114](https://github.com/icmric/openote/issues/114)).
   Second Life's scripting language is at the end of the common languages.
   Keywords and events, types, built-in `ll` functions and constants such as

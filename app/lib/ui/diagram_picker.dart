@@ -20,6 +20,7 @@ import '../model/flowchart.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'placed_picture.dart';
 
 /// Opens the window. Null when it is closed without a choice. [only] is what
 /// is offered, the likeliest first, when it is not everything.
@@ -29,18 +30,37 @@ Future<AnyDiagram?> showDiagramPicker(BuildContext context,
         context: context,
         builder: (_) => DiagramPicker(recent: recent, only: only));
 
-/// Everything the window offers, in its order: shapes and arrows, charts, then
-/// the ones for a subject.
+/// Everything the window offers, in its order: shapes and arrows, charts, plans
+/// and comparing, then the ones for a subject.
 final List<AnyDiagram> allDiagrams = [
   for (final (_, of) in _headings) ...of,
 ];
 
 final List<(String Function(L), List<AnyDiagram>)> _headings = [
   ((l) => l.diagramGroupShapes, _in(DiagramGroup.shapes)),
-  ((l) => l.diagramGroupCharts, ChartKind.values),
+  (
+    (l) => l.diagramGroupCharts,
+    [
+      for (final k in ChartKind.values)
+        if (!_elsewhere.contains(k)) k
+    ]
+  ),
+  ((l) => l.diagramGroupPlans, [
+    DiagramKind.timeline,
+    ChartKind.gantt,
+    ..._in(DiagramGroup.plans).where((k) => k != DiagramKind.timeline),
+  ]),
+  ((l) => l.diagramGroupComparing, [
+    ..._in(DiagramGroup.comparing),
+    ChartKind.pyramid,
+    ChartKind.funnel,
+  ]),
   ((l) => l.diagramGroupComputing, _in(DiagramGroup.computing)),
   ((l) => l.diagramGroupScience, _in(DiagramGroup.science)),
 ];
+
+/// Drawn from numbers, but looked for under what they are for.
+const _elsewhere = {ChartKind.pyramid, ChartKind.funnel, ChartKind.gantt};
 
 List<AnyDiagram> _in(DiagramGroup g) =>
     [for (final k in DiagramKind.values) if (k.group == g) k];
@@ -76,6 +96,83 @@ List<AnyDiagram> _in(DiagramGroup g) =>
       DiagramKind.state => (l.diagramState, l.diagramStateWords),
       DiagramKind.network => (l.diagramNetwork, l.diagramNetworkWords),
       DiagramKind.foodWeb => (l.diagramFoodWeb, l.diagramFoodWebWords),
+      DiagramKind.process => (
+          l.diagramProcess,
+          l.diagramProcessWords
+        ),
+      DiagramKind.timeline => (
+          l.diagramTimeline,
+          l.diagramTimelineWords
+        ),
+      DiagramKind.criticalPath => (
+          l.diagramCriticalPath,
+          l.diagramCriticalPathWords
+        ),
+      DiagramKind.journey => (
+          l.diagramJourney,
+          l.diagramJourneyWords
+        ),
+      DiagramKind.venn => (
+          l.diagramVenn,
+          l.diagramVennWords
+        ),
+      DiagramKind.quadrant => (
+          l.diagramQuadrant,
+          l.diagramQuadrantWords
+        ),
+      DiagramKind.swot => (
+          l.diagramSwot,
+          l.diagramSwotWords
+        ),
+      DiagramKind.fishbone => (
+          l.diagramFishbone,
+          l.diagramFishboneWords
+        ),
+      DiagramKind.sequence => (
+          l.diagramSequence,
+          l.diagramSequenceWords
+        ),
+      DiagramKind.system => (
+          l.diagramSystem,
+          l.diagramSystemWords
+        ),
+      DiagramKind.logicGates => (
+          l.diagramLogicGates,
+          l.diagramLogicGatesWords
+        ),
+      DiagramKind.git => (
+          l.diagramGit,
+          l.diagramGitWords
+        ),
+      DiagramKind.circuit => (
+          l.diagramCircuit,
+          l.diagramCircuitWords
+        ),
+      DiagramKind.forces => (
+          l.diagramForces,
+          l.diagramForcesWords
+        ),
+      DiagramKind.rays => (
+          l.diagramRays,
+          l.diagramRaysWords
+        ),
+      DiagramKind.energyLevels => (
+          l.diagramEnergyLevels,
+          l.diagramEnergyLevelsWords
+        ),
+      DiagramKind.pedigree => (
+          l.diagramPedigree,
+          l.diagramPedigreeWords
+        ),
+      DiagramKind.punnett => (
+          l.diagramPunnett,
+          l.diagramPunnettWords
+        ),
+      DiagramKind.numberLine => (
+          l.diagramNumberLine,
+          l.diagramNumberLineWords
+        ),
+      ChartKind.gantt => (l.chartGantt, l.chartGanttWords),
       _ => (k.name, ''),
     };
 
@@ -361,7 +458,7 @@ class DiagramPicture extends StatelessWidget {
   const DiagramPicture(this.kind, {super.key});
   final AnyDiagram kind;
 
-  static const size = Size(76, 46);
+  static const size = kDiagramPictureSize;
 
   @override
   Widget build(BuildContext context) {
@@ -369,6 +466,8 @@ class DiagramPicture extends StatelessWidget {
     return CustomPaint(
       size: size,
       painter: switch (kind) {
+        final DiagramKind k when k.isPlaced =>
+          DrawingPainter(placedPicture(k), tintsIn(context), s),
         final DiagramKind k => _PicturePainter(k, s.textSecondary, s.canvas, [
             for (final c in _colours) sectionColorIn(context, c),
           ]),
@@ -540,6 +639,8 @@ _Picture _picture(DiagramKind k) => switch (k) {
             [(58, 17), (44, 10)],
           ]
         ),
+      // The rest are drawn from what they start as ([placedPicture]).
+      _ => (const [], const []),
     };
 
 class _PicturePainter extends CustomPainter {

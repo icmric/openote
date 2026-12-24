@@ -4025,11 +4025,12 @@ class Repository {
   List<String> pageIdsWithCards(String notebookId) => [
         for (final r in _db(notebookId).select(
             'SELECT page_id FROM page_mirror WHERE json LIKE ? OR json LIKE ? '
-            'OR json LIKE ?',
+            'OR json LIKE ? OR json LIKE ?',
             const [
               r'%"tags":%',
               r'%"type":"flashcard"%',
               r'%"type":"card"%',
+              r'%"card":true%', // a shape in a diagram
             ]))
           r['page_id'] as String
       ];
