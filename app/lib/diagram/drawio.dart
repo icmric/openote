@@ -15,6 +15,7 @@ import 'dart:ui';
 import 'package:xml/xml.dart';
 
 import '../canvas/drawing_view.dart' show measureWords;
+import '../core/picture_bytes.dart' show looksWhole;
 import '../model/diagram_plan.dart';
 import '../model/drawing.dart' show Dash, Tint, tracedPath;
 import '../model/flow_look.dart';
@@ -246,6 +247,11 @@ class _Page {
     return false;
   }
 
+  static const _styles = {
+    'image', 'text', 'label', 'ellipse', 'rhombus', 'triangle', 'swimlane', //
+    'group', 'line',
+  };
+
   static Map<String, String> _styleOf(String s) {
     final out = <String, String>{};
     for (final (i, p) in s.split(';').indexed) {
@@ -253,8 +259,10 @@ class _Page {
       if (eq > 0) {
         out[p.substring(0, eq).trim()] = p.substring(eq + 1).trim();
       } else if (p.trim().isNotEmpty) {
-        // A style by name: the first is the shape.
-        if (i == 0) out[''] = p.trim();
+        // A style by name: the first is the shape, or else one that is known.
+        if (i == 0 || !out.containsKey('') && _styles.contains(p.trim())) {
+          out[''] = p.trim();
+        }
         out.putIfAbsent(p.trim(), () => '1');
       }
     }
@@ -638,9 +646,24 @@ class _Page {
         ..valign = 0);
       return;
     }
-    final stencil = s['resIcon'] ?? s['prIcon'] ?? s['grIcon'] ?? name;
-    if (name.startsWith('mxgraph.')) {
-      final known = _stencil(name);
+    // An icon that is not in the file, only where to find it.
+    final linked = name == 'image' ? calledAfter(s['image'] ?? '') : null;
+    if (name == 'image' && linked == null) {
+      final b = _box(id, c, at, FlowShape.step);
+      final said = b.words.isNotEmpty;
+      final out = s['verticalLabelPosition'] != null || s['labelPosition'] != null;
+      final frame = missingPicture(b.id, at, bare: said && !out);
+      _add(b
+        ..path = frame.path
+        ..standsIn = frame.standsIn
+        ..radius = null
+        ..fill = frame.fill
+        ..line = frame.line, c);
+      return;
+    }
+    final stencil = linked ?? s['resIcon'] ?? s['prIcon'] ?? s['grIcon'] ?? name;
+    if (linked != null || name.startsWith('mxgraph.')) {
+      final known = linked != null ? null : _stencil(name);
       if (known != null) {
         _add(_box(id, c, at, known), c);
         return;
@@ -783,9 +806,11 @@ class _Page {
       final bytes = data.trimLeft().startsWith('<')
           ? Uint8List.fromList(utf8.encode(data))
           : base64.decode(base64.normalize(data.trim()));
-      return bytes.isEmpty ? null : (bytes: bytes, size: size);
+      return looksWhole(bytes) ? (bytes: bytes, size: size) : null;
     } on FormatException {
       return null;
+    } on ArgumentError {
+      return null; // A `%` with nothing after it.
     }
   }
 

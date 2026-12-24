@@ -11,6 +11,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../core/picture_bytes.dart' show missingPictureLines;
 import '../model/block_metrics.dart' show kFlowFontPx;
 import '../model/diagram_plan.dart';
 import '../model/drawing.dart' show Dash, kDash;
@@ -69,6 +70,9 @@ class LooseBox {
   bool open;
   PlanPicture? picture;
 
+  /// It is where a [missingPicture] would be: words over it stay over it.
+  bool standsIn = false;
+
   /// It says itself that it goes round others.
   bool holds;
 
@@ -83,6 +87,46 @@ class LooseBox {
 
   /// Whether anything can be seen to be in it.
   bool get _solid => !isWords && !open;
+}
+
+/// What stands where a picture would be when the file only has a link to it, or
+/// what it has is no picture: still there, as big as it was, with its arrows
+/// on it. [bare] is for one with words of its own in it.
+LooseBox missingPicture(String id, Rect at, {int order = 0, bool bare = false}) =>
+    LooseBox(id, FlowShape.step, at,
+        path: [
+          for (final run in missingPictureLines(at, bare: bare)) flowRunIn(run, at)
+        ],
+        fill: 'FFFFFF', line: '9E9E9E', order: order) // stays-english: colours
+      ..standsIn = !bare;
+
+/// What a picture is of, going by the name of its [file] or of an icon:
+/// `img/azure/Virtual_Machine.svg` is `Virtual machine`. Null when that says
+/// nothing, as a number does.
+String? calledAfter(String file) {
+  if (file.startsWith('data:')) return null;
+  var name = file.split(RegExp(r'[?#]')).first.split(RegExp(r'[/\\:]')).last;
+  try {
+    name = Uri.decodeComponent(name);
+  } on ArgumentError {
+    // It stays as it is.
+  }
+  name = name
+      .replaceFirst(RegExp(r'\.\w{2,4}$'), '')
+      .replaceFirst(RegExp(r'^fa-'), '')
+      .replaceAll(RegExp(r'[_\-+.\s]+'), ' ')
+      .trim();
+  if (name.length < 2 ||
+      name.length > 40 ||
+      RegExp(r'\d.*\d.*\d').hasMatch(name) ||
+      RegExp(r'^[0-9a-f ]{6,}$', caseSensitive: false).hasMatch(name) ||
+      !RegExp(r'^[\p{L}\p{M}\d ()&]+$', unicode: true).hasMatch(name) ||
+      RegExp(r'^(image|img|picture|pic|photo|icon|logo|download|untitled|file|unnamed)s?\W*\d*$',
+              caseSensitive: false)
+          .hasMatch(name)) {
+    return null;
+  }
+  return name[0].toUpperCase() + name.substring(1);
 }
 
 class LooseArrow {
@@ -219,7 +263,7 @@ DiagramPlan planOf(List<LooseBox> boxes, List<LooseArrow> arrows,
         if (t.isWords && t.picture == null && t.words.isNotEmpty) t
     ];
     final frame = s.kind == FlowShape.frame;
-    final free = s.words.isEmpty && s.picture == null;
+    final free = s.words.isEmpty && s.picture == null && !s.standsIn;
     var run = <LooseBox>[];
     if (free && !frame && words.length == all.length) run = _asOne(words);
     if (free && frame) {

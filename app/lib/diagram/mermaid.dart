@@ -17,7 +17,7 @@ import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/outline.dart';
 import '../model/page_stats.dart' show plainTextOf;
-import 'loose.dart' show alphaOf, hexOf;
+import 'loose.dart' show alphaOf, calledAfter, hexOf;
 
 /// A chart as another app wrote it.
 typedef PlanChart = ({
@@ -136,6 +136,9 @@ class _NotRead implements Exception {
   const _NotRead();
 }
 
+/// An icon in a label, by its name in Font Awesome.
+final _icon = RegExp(r'\bfa[a-z]?:fa-([\w-]+)');
+
 /// What a label says: its quotes, tags and `#quot;`s undone.
 String _said(String s) {
   var t = s.trim();
@@ -145,6 +148,12 @@ String _said(String s) {
   if (t.length > 1 && t.startsWith('`') && t.endsWith('`')) {
     t = t.substring(1, t.length - 1).trim();
   }
+  // An icon from a font there is not here: left out beside words, and what it
+  // is called where it is all there is.
+  final bare = t.replaceAll(_icon, '').trim();
+  t = bare.isNotEmpty
+      ? bare
+      : t.replaceAllMapped(_icon, (m) => calledAfter(m[1]!) ?? m[1]!);
   return t
       .replaceAll(RegExp(r'<br\s*/?>|\\n', caseSensitive: false), '\n')
       .replaceAll(RegExp(r'</?[a-zA-Z][^<>]*>'), '')
@@ -570,6 +579,10 @@ class _Flow {
             RegExp('$k\\s*:\\s*("[^"]*"|[^,}]+)').firstMatch(of)?.group(1);
         kind = _named[key('shape')?.trim()] ?? kind ?? FlowShape.step;
         if (key('label') case final l?) said = _said(l);
+        if (said == null) {
+          final of = _said(key('icon') ?? key('img') ?? '');
+          if (of.isNotEmpty) said = calledAfter(of);
+        }
         at = end + 1;
       }
       if (s.startsWith(':::', at)) {
