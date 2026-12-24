@@ -49,6 +49,9 @@ import '../l10n/planner_words.dart' show clockIn, dayFullYearIn;
 import '../media/pdf_pages.dart';
 import '../math/graph_plot.dart';
 import '../math/substitute.dart';
+import '../canvas/drawing_view.dart';
+import '../editor/chart_block_view.dart' show chartDrawing;
+import '../model/drawing.dart';
 import '../model/models.dart';
 import '../model/inline_atom.dart';
 import '../state/app_state.dart';
@@ -780,6 +783,7 @@ pw.Widget? _blockChild(
       BlockType.table => _tableWidget(b),
       BlockType.embed => _embedWidget(app, b, h),
       BlockType.graph => _graphWidget(b, h),
+      BlockType.chart => _chartWidget(app, b, h),
       BlockType.substitute => _substituteWidget(b),
       // A card box, printed as both sides (dropped without a word before).
       BlockType.flashcard => _cardWidget(b.content['front'] as String? ?? '',
@@ -1685,6 +1689,81 @@ pw.Widget? _substituteWidget(Block b) {
   if (latex.isEmpty) return null;
   return pw.Text(substituteLine(b.content),
       style: const pw.TextStyle(fontSize: 10));
+}
+
+PdfColor _tint(String t, [double alpha = 1]) {
+  final c = paperTint(t);
+  return PdfColor(c.r, c.g, c.b, alpha);
+}
+
+/// A chart, drawn from the same marks as on the screen: its paths as paths,
+/// its words as words.
+pw.Widget _chartWidget(AppState app, Block b, double h) {
+  final drawn = chartDrawing(b, ui.Size(b.w, h), app.strings);
+  final ppp = _pxPerPoint;
+  return pw.SizedBox(
+    width: b.w / ppp,
+    height: h / ppp,
+    child: pw.Stack(children: [
+      pw.CustomPaint(
+        size: PdfPoint(b.w / ppp, h / ppp),
+        painter: (canvas, size) {
+          for (final m in drawn.marks.whereType<PathMark>()) {
+            if (m.fill case final f?) {
+              canvas
+                ..saveContext()
+                ..setGraphicState(PdfGraphicState(fillOpacity: m.alpha))
+                ..setFillColor(_tint(f));
+              _tracePath(canvas, m.path, ui.Offset.zero, size.y, ppp);
+              canvas
+                ..fillPath()
+                ..restoreContext();
+            }
+            if (m.stroke case final s?) {
+              canvas
+                ..setStrokeColor(_tint(s))
+                ..setLineWidth(m.width / ppp)
+                ..setLineCap(PdfLineCap.round)
+                ..setLineJoin(PdfLineJoin.round);
+              _tracePath(canvas, m.dash ? dashed(m.path) : m.path,
+                  ui.Offset.zero, size.y, ppp);
+              canvas.strokePath();
+            }
+          }
+        },
+      ),
+      for (final m in drawn.marks.whereType<WordMark>()) _chartWords(m, ppp),
+    ]),
+  );
+}
+
+/// Words lined up to a point. Their box is twice as wide as they are with the
+/// point in its middle, so that turning it turns them about the point.
+pw.Widget _chartWords(WordMark m, double ppp) {
+  final wide = measureWords(m.words, m.size, m.bold) * 1.2 + 4;
+  final high = m.size * 1.4;
+  return pw.Positioned(
+    left: (m.at.dx - wide) / ppp,
+    top: (m.at.dy - high / 2) / ppp,
+    child: pw.Transform.rotate(
+      angle: -m.turn,
+      child: pw.Container(
+        width: wide * 2 / ppp,
+        height: high / ppp,
+        padding: pw.EdgeInsets.only(
+            left: m.align < 0 ? wide / ppp : 0,
+            right: m.align > 0 ? wide / ppp : 0),
+        alignment: pw.Alignment(m.align.toDouble(), 0),
+        child: pw.Text(m.words,
+            maxLines: 1,
+            style: pw.TextStyle(
+                fontSize: m.size / ppp,
+                color: _tint(m.color),
+                fontWeight:
+                    m.bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
+      ),
+    ),
+  );
 }
 
 pw.Widget? _inkWidget(Block b, double h) {

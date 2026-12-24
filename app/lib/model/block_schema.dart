@@ -199,6 +199,41 @@ const List<BlockSchema> blockSchemas = [
     },
   ),
   BlockSchema(
+    type: 'chart',
+    summary: 'Numbers drawn as a chart. It keeps its own copy of the numbers.',
+    keys: [
+      ContentKey('kind', 'string',
+          'bar, line, pie, scatter, stacked, area, histogram, box, radar, '
+              'heatmap, treemap, sankey, pyramid or funnel. sankey reads its '
+              'rows as from, to, how much.',
+          required: true),
+      ContentKey('cells', 'list',
+          'Rows of cell strings, as a table has: names across the top and '
+              'down the left, numbers in the rest. A blank cell is a gap.',
+          required: true),
+      ContentKey('title', 'string', 'Words over the chart.'),
+      ContentKey('table', 'string',
+          'The id of a box on this page whose table the chart follows. While '
+              'it is there, cells is kept the same as it.'),
+      ContentKey('atom', 'string',
+          'Which table, when that box is a text box.'),
+      ContentKey('colWidths', 'list', 'Widths of the numbers\' columns.'),
+    ],
+    mistakes: {
+      'type': 'kind', 'chart': 'kind', 'rows': 'cells', 'data': 'cells', //
+      'values': 'cells', 'name': 'title',
+    },
+    example: {
+      'kind': 'bar',
+      'cells': [
+        ['', 'Score'],
+        ['Maths', '82'],
+        ['Physics', '74'],
+      ],
+      'title': 'Term 2',
+    },
+  ),
+  BlockSchema(
     type: 'graph',
     summary: 'A plotted curve.',
     keys: [

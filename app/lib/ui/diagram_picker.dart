@@ -11,21 +11,56 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../canvas/flow_view.dart' show flowFill;
+import '../canvas/drawing_view.dart';
 import '../l10n/l10n.dart';
+import '../model/chart.dart';
+import '../model/chart_picture.dart';
 import '../model/diagram_kinds.dart';
 import '../model/flowchart.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 
-/// Opens the window. Null when it is closed without a choice.
-Future<DiagramKind?> showDiagramPicker(BuildContext context,
-        {List<String> recent = const []}) =>
-    showOnoteDialog<DiagramKind>(
-        context: context, builder: (_) => DiagramPicker(recent: recent));
+/// Opens the window. Null when it is closed without a choice. [only] is what
+/// is offered, the likeliest first, when it is not everything.
+Future<AnyDiagram?> showDiagramPicker(BuildContext context,
+        {List<String> recent = const [], List<AnyDiagram>? only}) =>
+    showOnoteDialog<AnyDiagram>(
+        context: context,
+        builder: (_) => DiagramPicker(recent: recent, only: only));
+
+/// Everything the window offers, in its order: shapes and arrows, charts, then
+/// the ones for a subject.
+final List<AnyDiagram> allDiagrams = [
+  for (final (_, of) in _headings) ...of,
+];
+
+final List<(String Function(L), List<AnyDiagram>)> _headings = [
+  ((l) => l.diagramGroupShapes, _in(DiagramGroup.shapes)),
+  ((l) => l.diagramGroupCharts, ChartKind.values),
+  ((l) => l.diagramGroupComputing, _in(DiagramGroup.computing)),
+  ((l) => l.diagramGroupScience, _in(DiagramGroup.science)),
+];
+
+List<AnyDiagram> _in(DiagramGroup g) =>
+    [for (final k in DiagramKind.values) if (k.group == g) k];
 
 /// A diagram's name, and other words somebody may look for it by.
-(String, String) diagramNames(L l, DiagramKind k) => switch (k) {
+(String, String) diagramNames(L l, AnyDiagram k) => switch (k) {
+      ChartKind.bar => (l.chartBar, l.chartBarWords),
+      ChartKind.line => (l.chartLine, l.chartLineWords),
+      ChartKind.pie => (l.chartPie, l.chartPieWords),
+      ChartKind.scatter => (l.chartScatter, l.chartScatterWords),
+      ChartKind.stacked => (l.chartStacked, l.chartStackedWords),
+      ChartKind.area => (l.chartArea, l.chartAreaWords),
+      ChartKind.histogram => (l.chartHistogram, l.chartHistogramWords),
+      ChartKind.box => (l.chartBox, l.chartBoxWords),
+      ChartKind.radar => (l.chartRadar, l.chartRadarWords),
+      ChartKind.heatmap => (l.chartHeatmap, l.chartHeatmapWords),
+      ChartKind.treemap => (l.chartTreemap, l.chartTreemapWords),
+      ChartKind.sankey => (l.chartSankey, l.chartSankeyWords),
+      ChartKind.pyramid => (l.chartPyramid, l.chartPyramidWords),
+      ChartKind.funnel => (l.chartFunnel, l.chartFunnelWords),
       DiagramKind.flowchart => (l.insertFlowchart, l.diagramFlowchartWords),
       DiagramKind.mindMap => (l.diagramMindMap, l.diagramMindMapWords),
       DiagramKind.orgChart => (l.diagramOrgChart, l.diagramOrgChartWords),
@@ -41,47 +76,45 @@ Future<DiagramKind?> showDiagramPicker(BuildContext context,
       DiagramKind.state => (l.diagramState, l.diagramStateWords),
       DiagramKind.network => (l.diagramNetwork, l.diagramNetworkWords),
       DiagramKind.foodWeb => (l.diagramFoodWeb, l.diagramFoodWebWords),
-    };
-
-String _groupName(L l, DiagramGroup g) => switch (g) {
-      DiagramGroup.shapes => l.diagramGroupShapes,
-      DiagramGroup.computing => l.diagramGroupComputing,
-      DiagramGroup.science => l.diagramGroupScience,
+      _ => (k.name, ''),
     };
 
 /// The diagrams [query] finds, best first: a name that is the query, then one
-/// that starts with it, then a later word of the name, then another word for
-/// it, then anything that holds it. Within each, the window's own order.
-List<DiagramKind> searchDiagrams(String query, L l) {
+/// with it for a word, then one that starts with it, then a later word of the name, then another word for
+/// it, then anything that holds it. Within each, the order of [from].
+List<AnyDiagram> searchDiagrams(String query, L l, [List<AnyDiagram>? from]) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return const [];
-  int rank(DiagramKind k) {
+  int rank(AnyDiagram k) {
     final (name, words) = diagramNames(l, k);
     final n = name.toLowerCase();
     final others = [
       for (final w in words.split(RegExp('[,、，]'))) w.trim().toLowerCase()
     ];
     if (n == q) return 0;
-    if (n.startsWith(q)) return 1;
-    if (n.split(' ').skip(1).any((w) => w.startsWith(q))) return 2;
-    if (others.any((w) => w.startsWith(q))) return 3;
-    if (n.contains(q) || others.any((w) => w.contains(q))) return 4;
+    if (n.split(' ').contains(q)) return 1;
+    if (n.startsWith(q)) return 2;
+    if (n.split(' ').skip(1).any((w) => w.startsWith(q))) return 3;
+    if (others.any((w) => w.startsWith(q))) return 4;
+    if (n.contains(q) || others.any((w) => w.contains(q))) return 5;
     return -1;
   }
 
   final ranked = [
-    for (final k in DiagramKind.values)
-      if (rank(k) case final r when r >= 0) (r, k)
-  ]..sort((a, b) =>
-      a.$1 != b.$1 ? a.$1 - b.$1 : a.$2.index.compareTo(b.$2.index));
-  return [for (final r in ranked) r.$2];
+    for (final (i, k) in (from ?? allDiagrams).indexed)
+      if (rank(k) case final r when r >= 0) (r, i, k)
+  ]..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+  return [for (final r in ranked) r.$3];
 }
 
 class DiagramPicker extends StatefulWidget {
-  const DiagramPicker({super.key, this.recent = const []});
+  const DiagramPicker({super.key, this.recent = const [], this.only});
 
-  /// Names of [DiagramKind]s used lately, newest first.
+  /// Names of the ones used lately, newest first.
   final List<String> recent;
+
+  /// Offered instead of everything, under no heading.
+  final List<AnyDiagram>? only;
 
   @override
   State<DiagramPicker> createState() => _DiagramPickerState();
@@ -104,21 +137,19 @@ class _DiagramPickerState extends State<DiagramPicker> {
 
   /// The headings and what is under each. While searching, one list and no
   /// heading.
-  List<(String?, List<DiagramKind>)> _groups(L l) {
+  List<(String?, List<AnyDiagram>)> _groups(L l) {
     if (_search.text.trim().isNotEmpty) {
-      return [(null, searchDiagrams(_search.text, l))];
+      return [(null, searchDiagrams(_search.text, l, widget.only))];
     }
+    if (widget.only case final only?) return [(null, only)];
     final recent = [
       for (final r in widget.recent)
-        if (DiagramKind.of(r) case final k?) k
+        for (final k in allDiagrams)
+          if (k.name == r) k
     ];
     return [
       if (recent.isNotEmpty) (l.codeGroupRecent, recent),
-      for (final g in DiagramGroup.values)
-        (
-          _groupName(l, g),
-          [for (final k in DiagramKind.values) if (k.group == g) k]
-        ),
+      for (final (name, of) in _headings) (name(l), of),
     ];
   }
 
@@ -243,7 +274,7 @@ class _DiagramPickerState extends State<DiagramPicker> {
   }
 
   Widget _tile(
-          L l, DiagramKind k, int i, List<(int, int)> rows, bool searching) =>
+          L l, AnyDiagram k, int i, List<(int, int)> rows, bool searching) =>
       Focus(
         skipTraversal: true,
         onKeyEvent: (_, e) => _onTileKey(i, rows, e),
@@ -280,7 +311,7 @@ class _Tile extends StatelessWidget {
       required this.top,
       required this.focusNode,
       required this.onPick});
-  final DiagramKind kind;
+  final AnyDiagram kind;
   final String name;
   final bool top;
   final FocusNode focusNode;
@@ -328,7 +359,7 @@ class _Tile extends StatelessWidget {
 /// A small picture of a kind of diagram.
 class DiagramPicture extends StatelessWidget {
   const DiagramPicture(this.kind, {super.key});
-  final DiagramKind kind;
+  final AnyDiagram kind;
 
   static const size = Size(76, 46);
 
@@ -337,9 +368,14 @@ class DiagramPicture extends StatelessWidget {
     final s = context.surfaces;
     return CustomPaint(
       size: size,
-      painter: _PicturePainter(kind, s.textSecondary, s.canvas, [
-        for (final c in _colours) sectionColorIn(context, c),
-      ]),
+      painter: switch (kind) {
+        final DiagramKind k => _PicturePainter(k, s.textSecondary, s.canvas, [
+            for (final c in _colours) sectionColorIn(context, c),
+          ]),
+        final ChartKind k => DrawingPainter(
+            chartPicture(k), tintsIn(context), s),
+        _ => null,
+      },
     );
   }
 }

@@ -9463,4 +9463,124 @@ class LFr extends L {
 
   @override
   String get flowWalkAgain => 'Recommencer';
+
+  @override
+  String get diagramGroupCharts => 'Graphiques';
+
+  @override
+  String get chartBar => 'Barres';
+
+  @override
+  String get chartBarWords =>
+      'diagramme en barres, histogramme, colonnes, comparer';
+
+  @override
+  String get chartLine => 'Courbe';
+
+  @override
+  String get chartLineWords => 'graphique linéaire, ligne, tendance, évolution';
+
+  @override
+  String get chartPie => 'Secteurs';
+
+  @override
+  String get chartPieWords =>
+      'camembert, diagramme circulaire, part, pourcentage';
+
+  @override
+  String get chartScatter => 'Nuage de points';
+
+  @override
+  String get chartScatterWords =>
+      'dispersion, points, corrélation, régression, xy';
+
+  @override
+  String get chartStacked => 'Empilé';
+
+  @override
+  String get chartStackedWords => 'barres empilées, parties, total';
+
+  @override
+  String get chartArea => 'Aire';
+
+  @override
+  String get chartAreaWords => 'graphique en aires, évolution';
+
+  @override
+  String get chartHistogram => 'Histogramme';
+
+  @override
+  String get chartHistogramWords =>
+      'fréquence, distribution, classes, statistiques';
+
+  @override
+  String get chartBox => 'Boîte à moustaches';
+
+  @override
+  String get chartBoxWords =>
+      'médiane, quartiles, valeurs aberrantes, statistiques';
+
+  @override
+  String get chartRadar => 'Radar';
+
+  @override
+  String get chartRadarWords => 'toile d’araignée, compétences, comparer';
+
+  @override
+  String get chartHeatmap => 'Carte thermique';
+
+  @override
+  String get chartHeatmapWords => 'grille, matrice, intensité';
+
+  @override
+  String get chartTreemap => 'Treemap';
+
+  @override
+  String get chartTreemapWords => 'carte proportionnelle, tuiles, part, budget';
+
+  @override
+  String get chartSankey => 'Flux';
+
+  @override
+  String get chartSankeyWords => 'sankey, énergie, argent, de et vers';
+
+  @override
+  String get chartPyramid => 'Pyramide';
+
+  @override
+  String get chartPyramidWords => 'triangle, niveaux, couches, écologie';
+
+  @override
+  String get chartFunnel => 'Entonnoir';
+
+  @override
+  String get chartFunnelWords => 'étapes, conversion, ventes';
+
+  @override
+  String chartSeries(String n) {
+    return 'Série $n';
+  }
+
+  @override
+  String get chartKind => 'Type de graphique';
+
+  @override
+  String get chartNumbers => 'Chiffres';
+
+  @override
+  String get chartTitle => 'Titre';
+
+  @override
+  String get chartGoToTable => 'Aller au tableau';
+
+  @override
+  String get chartUnlink => 'Séparer du tableau';
+
+  @override
+  String get chartNothing => 'Pas encore de chiffres';
+
+  @override
+  String a11yChart(String kind, String data) {
+    return 'Graphique $kind : $data';
+  }
 }

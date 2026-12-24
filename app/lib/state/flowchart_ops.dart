@@ -3,13 +3,18 @@
 /// come through here.
 library;
 
-import 'dart:ui';
+import '../model/block_metrics.dart' show kFlowFontPx;
+import 'dart:math' as math;
+
+import 'package:flutter/painting.dart';
 
 import '../model/diagram_kinds.dart';
 import '../model/diagram_layout.dart';
+import '../model/diagram_plan.dart';
 import '../model/diagram_walk.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../model/page_stats.dart' show plainTextOf;
 import 'app_state.dart';
 
 /// Between a shape and the next one made from it.
@@ -18,22 +23,30 @@ const double kFlowGap = 56;
 extension FlowchartOps on AppState {
   /// A new diagram with its top-left at [at], its first shape ready to type
   /// in. One step of undo.
-  Block insertDiagram(DiagramKind kind, Offset at) {
+  Block insertDiagram(DiagramKind kind, Offset at) => insertPlan(
+      DiagramPlan.starter(kind, yes: strings.flowYes, no: strings.flowNo), at);
+
+  /// Put [plan] on the page with its top-left at [at]. One step of undo.
+  Block insertPlan(DiagramPlan plan, Offset at) {
     pushUndo();
     final made = [
-      for (final (i, s) in kind.shapes.indexed)
-        _shape(s, Offset.zero & s.size)
+      for (final s in plan.shapes)
+        _shape(s.kind, s.box ?? Offset.zero & _sizeFor(s.kind, s.words))
           ..content.addAll({
-            if (kind.colors != null) 'color': kind.colors![i],
+            'text': s.words,
+            if (s.color != null) 'color': s.color,
             // What Tidy lines it up as, and what is added to it is part of.
-            if (kind != DiagramKind.flowchart) 'layout': kind.layout.name,
+            if (plan.keep && !plan.placed) 'layout': plan.layout.name,
+            ...?s.extra,
           })
     ];
-    final centres = layOutDiagram({
-      for (final b in made) b.id: Size(b.w, b.h!)
-    }, [
-      for (final (a, b) in kind.joins) (made[a].id, made[b].id)
-    ], kind.layout);
+    final centres = plan.placed
+        ? {for (final b in made) b.id: blockRect(b).center}
+        : layOutDiagram({
+            for (final b in made) b.id: Size(b.w, b.h!)
+          }, [
+            for (final j in plan.arrows) (made[j.from].id, made[j.to].id)
+          ], plan.layout);
     // The page is moved to as one: each shape kept on it by itself would pile
     // them up at the edge.
     final by = _wholeOnPage(made, centres, at);
@@ -44,18 +57,49 @@ extension FlowchartOps on AppState {
         ..y = c.dy - b.h! / 2;
       addBlock(b, recordUndo: false, exact: made.length > 1);
     }
-    for (final (i, (a, b)) in kind.joins.indexed) {
-      final (out, into) =
-          _sidesFor(kind.layout, made[a], blockRect(made[a]), blockRect(made[b]));
-      final c = _arrow(made[a], out, made[b], into: into, {
-        if (kind.answers) 'text': i.isEven ? strings.flowYes : strings.flowNo,
-        if (kind.route != null) 'route': kind.route,
-        if (kind.heads != null) 'heads': kind.heads,
-      });
-      addBlock(c, recordUndo: false, exact: true);
+    for (final j in plan.arrows) {
+      final a = made[j.from], b = made[j.to];
+      final (out, into) = plan.placed
+          ? (j.leaves, j.arrives)
+          : _sidesFor(plan.layout, a, blockRect(a), blockRect(b));
+      addBlock(
+          _arrow(a, out, b, into: into, {
+            'text': j.words,
+            if (j.route != null) 'route': j.route,
+            if (j.heads != null) 'heads': j.heads,
+            if (j.color != null) 'color': j.color,
+            if (j.dashed) 'dash': true,
+          }),
+          recordUndo: false,
+          exact: true);
     }
-    select(made.first.id, edit: true);
+    select(made.first.id, edit: plan.shapes.first.words.isEmpty);
     return made.first;
+  }
+
+  /// How big a shape has to be for what it says: as it arrives if that will
+  /// do, else wider, up to twice, before it is made taller.
+  static Size _sizeFor(FlowShape kind, String words) {
+    final size = kind.size;
+    if (words.trim().isEmpty) return size;
+    final text = TextPainter(
+        text: TextSpan(
+            text: plainTextOf(words).trim(),
+            style: const TextStyle(
+                fontFamily: 'Inter', fontSize: kFlowFontPx, height: 1.35)),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr);
+    for (final by in const [1.0, 1.25, 1.6, 2.0]) {
+      final w = size.width * by;
+      final room = flowTextWidth(kind, w);
+      text.layout(maxWidth: room);
+      final h = flowHeightFor(kind, text.height + 2);
+      if (by == 2 || (h <= size.height && text.minIntrinsicWidth <= room)) {
+        text.dispose();
+        return Size(w, math.max(size.height, h));
+      }
+    }
+    return size;
   }
 
   /// How far to move [centres] so that the shapes start at [at] and stay on

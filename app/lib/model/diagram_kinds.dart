@@ -8,12 +8,15 @@ library;
 import 'diagram_layout.dart';
 import 'flowchart.dart';
 
-/// The window's headings, in order.
+/// Anything the Diagram window can put on a page. Its name is remembered in
+/// Recent: never change one once released.
+abstract interface class AnyDiagram implements Enum {}
+
+/// The window's headings for diagrams of shapes and arrows, in order.
 enum DiagramGroup { shapes, computing, science }
 
-/// One diagram made of shapes and arrows. [name] is remembered in Recent:
-/// never change one once released.
-enum DiagramKind {
+/// One diagram made of shapes and arrows.
+enum DiagramKind implements AnyDiagram {
   flowchart(DiagramGroup.shapes, DiagramLayout.down, [FlowShape.start], []),
   mindMap(
       DiagramGroup.shapes,

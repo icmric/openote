@@ -9423,4 +9423,120 @@ class LEs extends L {
 
   @override
   String get flowWalkAgain => 'Empezar de nuevo';
+
+  @override
+  String get diagramGroupCharts => 'Gráficos';
+
+  @override
+  String get chartBar => 'Barras';
+
+  @override
+  String get chartBarWords => 'gráfico de barras, columnas, comparar';
+
+  @override
+  String get chartLine => 'Líneas';
+
+  @override
+  String get chartLineWords => 'gráfico de líneas, tendencia, tiempo';
+
+  @override
+  String get chartPie => 'Circular';
+
+  @override
+  String get chartPieWords => 'gráfico circular, pastel, porcentaje, partes';
+
+  @override
+  String get chartScatter => 'Dispersión';
+
+  @override
+  String get chartScatterWords => 'puntos, correlación, ajuste, xy';
+
+  @override
+  String get chartStacked => 'Apilado';
+
+  @override
+  String get chartStackedWords => 'barras apiladas, partes, total';
+
+  @override
+  String get chartArea => 'Área';
+
+  @override
+  String get chartAreaWords => 'gráfico de áreas, tiempo';
+
+  @override
+  String get chartHistogram => 'Histograma';
+
+  @override
+  String get chartHistogramWords => 'frecuencia, distribución, estadística';
+
+  @override
+  String get chartBox => 'Caja y bigotes';
+
+  @override
+  String get chartBoxWords =>
+      'mediana, cuartiles, valores atípicos, estadística';
+
+  @override
+  String get chartRadar => 'Radar';
+
+  @override
+  String get chartRadarWords => 'araña, habilidades, comparar';
+
+  @override
+  String get chartHeatmap => 'Mapa de calor';
+
+  @override
+  String get chartHeatmapWords => 'cuadrícula, matriz, intensidad';
+
+  @override
+  String get chartTreemap => 'Rectángulos';
+
+  @override
+  String get chartTreemapWords => 'treemap, bloques, partes, presupuesto';
+
+  @override
+  String get chartSankey => 'Flujos';
+
+  @override
+  String get chartSankeyWords => 'sankey, energía, dinero, origen y destino';
+
+  @override
+  String get chartPyramid => 'Pirámide';
+
+  @override
+  String get chartPyramidWords => 'triángulo, niveles, capas, ecología';
+
+  @override
+  String get chartFunnel => 'Embudo';
+
+  @override
+  String get chartFunnelWords => 'etapas, conversión, ventas';
+
+  @override
+  String chartSeries(String n) {
+    return 'Serie $n';
+  }
+
+  @override
+  String get chartKind => 'Tipo de gráfico';
+
+  @override
+  String get chartNumbers => 'Números';
+
+  @override
+  String get chartTitle => 'Título';
+
+  @override
+  String get chartGoToTable => 'Ir a la tabla';
+
+  @override
+  String get chartUnlink => 'Separar de la tabla';
+
+  @override
+  String get chartNothing => 'Aún no hay números';
+
+  @override
+  String a11yChart(String kind, String data) {
+    return 'Gráfico, $kind: $data';
+  }
 }

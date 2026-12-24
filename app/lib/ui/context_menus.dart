@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'diagram_from.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -111,6 +112,7 @@ IconData _iconFor(ContextMenuButtonItem item, L l) => switch (item.type) {
       ContextMenuButtonType.custom => switch (item.label) {
           final s when s == l.menuSavePicture => Icons.download_outlined,
           final s when s == l.linkTitleEdit => Icons.link,
+          final s when s == l.insertDiagram => Icons.schema_outlined,
           final s when s == l.menuShowAsWindow =>
             Icons.picture_in_picture_alt_outlined,
           final s when s == l.reviewAddToDictionary => Icons.library_add_outlined,
@@ -276,6 +278,7 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
   if (!app.selectedIds.contains(b.id)) app.select(b.id);
   final l = L.of(context);
   final key = app.openKey;
+  final draw = diagramForBox(context, app, b, globalPos);
   final action = await showMenu<String>(
     context: context,
     position: RelativeRect.fromLTRB(
@@ -296,6 +299,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       _item('cut', Icons.cut_outlined, l.menuCut, shortcut: 'Ctrl+X'),
       _item('duplicate', Icons.copy_all_outlined, l.navMenuDuplicate,
           shortcut: 'Ctrl+D'),
+      if (draw != null)
+        _item('diagram', Icons.schema_outlined, l.insertDiagram),
       // An imported PDF slide is locked so the pen can't shove it around.
       // Without a way back out, "won't move" reads as a broken control rather
       // than a state — and the slides now land on the user's own page.
@@ -378,6 +383,8 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
   if (now == null) return;
   b = now;
   switch (action) {
+    case 'diagram':
+      if (context.mounted) await draw!(context);
     case 'lock':
       app.pushUndo();
       if (b.locked) {

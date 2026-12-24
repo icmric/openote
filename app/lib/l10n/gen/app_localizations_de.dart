@@ -9451,4 +9451,123 @@ class LDe extends L {
 
   @override
   String get flowWalkAgain => 'Von vorn';
+
+  @override
+  String get diagramGroupCharts => 'Datendiagramme';
+
+  @override
+  String get chartBar => 'Balken';
+
+  @override
+  String get chartBarWords => 'Balkendiagramm, Säulendiagramm, vergleichen';
+
+  @override
+  String get chartLine => 'Linie';
+
+  @override
+  String get chartLineWords => 'Liniendiagramm, Trend, Verlauf';
+
+  @override
+  String get chartPie => 'Kreis';
+
+  @override
+  String get chartPieWords => 'Kreisdiagramm, Tortendiagramm, Anteil, Prozent';
+
+  @override
+  String get chartScatter => 'Punktwolke';
+
+  @override
+  String get chartScatterWords =>
+      'Streudiagramm, Punkte, Korrelation, Ausgleichsgerade, xy';
+
+  @override
+  String get chartStacked => 'Gestapelt';
+
+  @override
+  String get chartStackedWords => 'Stapeldiagramm, Teile, Summe';
+
+  @override
+  String get chartArea => 'Fläche';
+
+  @override
+  String get chartAreaWords => 'Flächendiagramm, Verlauf';
+
+  @override
+  String get chartHistogram => 'Histogramm';
+
+  @override
+  String get chartHistogramWords =>
+      'Häufigkeit, Verteilung, Klassen, Statistik';
+
+  @override
+  String get chartBox => 'Boxplot';
+
+  @override
+  String get chartBoxWords =>
+      'Kastengrafik, Median, Quartile, Ausreißer, Statistik';
+
+  @override
+  String get chartRadar => 'Netz';
+
+  @override
+  String get chartRadarWords =>
+      'Netzdiagramm, Spinnennetz, Fähigkeiten, vergleichen';
+
+  @override
+  String get chartHeatmap => 'Heatmap';
+
+  @override
+  String get chartHeatmapWords => 'Raster, Matrix, Intensität';
+
+  @override
+  String get chartTreemap => 'Kachelgrafik';
+
+  @override
+  String get chartTreemapWords => 'Treemap, Kacheln, Anteil, Budget';
+
+  @override
+  String get chartSankey => 'Sankey';
+
+  @override
+  String get chartSankeyWords => 'Flüsse, Energie, Geld, von und nach';
+
+  @override
+  String get chartPyramid => 'Pyramide';
+
+  @override
+  String get chartPyramidWords => 'Dreieck, Ebenen, Schichten, Ökologie';
+
+  @override
+  String get chartFunnel => 'Trichter';
+
+  @override
+  String get chartFunnelWords => 'Stufen, Konversion, Verkauf';
+
+  @override
+  String chartSeries(String n) {
+    return 'Reihe $n';
+  }
+
+  @override
+  String get chartKind => 'Diagrammart';
+
+  @override
+  String get chartNumbers => 'Zahlen';
+
+  @override
+  String get chartTitle => 'Titel';
+
+  @override
+  String get chartGoToTable => 'Zur Tabelle';
+
+  @override
+  String get chartUnlink => 'Von Tabelle trennen';
+
+  @override
+  String get chartNothing => 'Noch keine Zahlen';
+
+  @override
+  String a11yChart(String kind, String data) {
+    return 'Diagramm $kind: $data';
+  }
 }

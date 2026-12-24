@@ -14567,6 +14567,228 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Start again'**
   String get flowWalkAgain;
+
+  /// Heading in the Diagram window: charts drawn from numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Charts'**
+  String get diagramGroupCharts;
+
+  /// Name of a kind of chart: bars.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get chartBar;
+
+  /// Other words people may search for to find the Bar chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'bar chart, column chart, bar graph, compare'**
+  String get chartBarWords;
+
+  /// Name of a kind of chart: a line.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get chartLine;
+
+  /// Other words people may search for to find the Line chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'line chart, line graph, trend, over time'**
+  String get chartLineWords;
+
+  /// Name of a kind of chart: slices of a circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pie'**
+  String get chartPie;
+
+  /// Other words people may search for to find the Pie chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'pie chart, share, percent, slices'**
+  String get chartPieWords;
+
+  /// Name of a kind of chart: dots at two values each.
+  ///
+  /// In en, this message translates to:
+  /// **'Scatter'**
+  String get chartScatter;
+
+  /// Other words people may search for to find the Scatter chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'scatter plot, dots, correlation, best fit, xy'**
+  String get chartScatterWords;
+
+  /// Name of a kind of chart: bars made of parts on top of each other.
+  ///
+  /// In en, this message translates to:
+  /// **'Stacked'**
+  String get chartStacked;
+
+  /// Other words people may search for to find the Stacked chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'stacked bar, parts, total'**
+  String get chartStackedWords;
+
+  /// Name of a kind of chart: a line with the space under it filled.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get chartArea;
+
+  /// Other words people may search for to find the Area chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'area chart, filled line, over time'**
+  String get chartAreaWords;
+
+  /// Name of a kind of chart: how many values fall in each range.
+  ///
+  /// In en, this message translates to:
+  /// **'Histogram'**
+  String get chartHistogram;
+
+  /// Other words people may search for to find the Histogram, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'frequency, distribution, bins, statistics'**
+  String get chartHistogramWords;
+
+  /// Name of a kind of chart: the median and quarters of some numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Box plot'**
+  String get chartBox;
+
+  /// Other words people may search for to find the Box plot, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'box and whisker, median, quartiles, outliers, statistics'**
+  String get chartBoxWords;
+
+  /// Name of a kind of chart: values round a web.
+  ///
+  /// In en, this message translates to:
+  /// **'Radar'**
+  String get chartRadar;
+
+  /// Other words people may search for to find the Radar chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'spider chart, web, skills, compare'**
+  String get chartRadarWords;
+
+  /// Name of a kind of chart: a grid shaded by how much.
+  ///
+  /// In en, this message translates to:
+  /// **'Heat map'**
+  String get chartHeatmap;
+
+  /// Other words people may search for to find the Heat map, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'grid, matrix, intensity, shading'**
+  String get chartHeatmapWords;
+
+  /// Name of a kind of chart: tiles sized by how much.
+  ///
+  /// In en, this message translates to:
+  /// **'Treemap'**
+  String get chartTreemap;
+
+  /// Other words people may search for to find the Treemap, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'tiles, blocks, share, budget'**
+  String get chartTreemapWords;
+
+  /// Name of a kind of chart: bands showing how much goes from one thing to another.
+  ///
+  /// In en, this message translates to:
+  /// **'Flow'**
+  String get chartSankey;
+
+  /// Other words people may search for to find the Flow (Sankey) chart, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'sankey, energy, money, from and to'**
+  String get chartSankeyWords;
+
+  /// Name of a kind of chart: a triangle in layers.
+  ///
+  /// In en, this message translates to:
+  /// **'Pyramid'**
+  String get chartPyramid;
+
+  /// Other words people may search for to find the Pyramid, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'triangle, levels, layers, ecology'**
+  String get chartPyramidWords;
+
+  /// Name of a kind of chart: layers that get narrower.
+  ///
+  /// In en, this message translates to:
+  /// **'Funnel'**
+  String get chartFunnel;
+
+  /// Other words people may search for to find the Funnel, separated by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'stages, conversion, sales, drop off'**
+  String get chartFunnelWords;
+
+  /// Name given to a column of numbers in a new chart, to be typed over. {n} is 1, 2, 3.
+  ///
+  /// In en, this message translates to:
+  /// **'Series {n}'**
+  String chartSeries(String n);
+
+  /// Tooltip on the button beside a chart that changes which kind it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of chart'**
+  String get chartKind;
+
+  /// Tooltip on the button beside a chart that opens its numbers to change them.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers'**
+  String get chartNumbers;
+
+  /// Hint in the box for a chart's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get chartTitle;
+
+  /// Tooltip on the button beside a chart that follows a table on the page: go to that table.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to table'**
+  String get chartGoToTable;
+
+  /// Tooltip on the button beside a chart that follows a table: keep the chart as it is from now on, whatever happens to the table.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate from table'**
+  String get chartUnlink;
+
+  /// Shown in place of a chart that has no numbers to draw.
+  ///
+  /// In en, this message translates to:
+  /// **'No numbers yet'**
+  String get chartNothing;
+
+  /// What a screen reader says for a chart. {kind} is its kind, such as Bar, and {data} its title or its names and numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} chart: {data}'**
+  String a11yChart(String kind, String data);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

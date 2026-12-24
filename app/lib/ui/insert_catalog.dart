@@ -36,6 +36,9 @@
 /// others) turn into one rule.
 library;
 
+import '../model/chart.dart';
+import '../model/diagram_kinds.dart';
+import '../state/chart_ops.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -408,9 +411,20 @@ final List<InsertGroup> kInsertGroups = [
         final kind =
             await showDiagramPicker(context, recent: app.recentDiagrams);
         if (kind == null) return;
-        app
-          ..rememberDiagram(kind.name)
-          ..insertDiagram(kind, at);
+        if (!context.mounted) return;
+        final l = L.of(context);
+        app.rememberDiagram(kind.name);
+        switch (kind) {
+          case DiagramKind():
+            app.insertDiagram(kind, at);
+          case ChartKind():
+            final b = app.insertChart(
+                kind,
+                chartStarter(kind, (n) => String.fromCharCode(64 + n),
+                    (n) => l.chartSeries('$n')),
+                at);
+            app.select(b.id, edit: true);
+        }
       },
     ),
   ]),

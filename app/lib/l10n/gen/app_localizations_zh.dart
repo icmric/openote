@@ -8925,4 +8925,119 @@ class LZh extends L {
 
   @override
   String get flowWalkAgain => '重新开始';
+
+  @override
+  String get diagramGroupCharts => '数据图';
+
+  @override
+  String get chartBar => '柱状图';
+
+  @override
+  String get chartBarWords => '条形图, 柱形图, 比较';
+
+  @override
+  String get chartLine => '折线图';
+
+  @override
+  String get chartLineWords => '线图, 趋势, 时间';
+
+  @override
+  String get chartPie => '饼图';
+
+  @override
+  String get chartPieWords => '圆饼图, 百分比, 占比';
+
+  @override
+  String get chartScatter => '散点图';
+
+  @override
+  String get chartScatterWords => '散布图, 相关, 回归, 拟合';
+
+  @override
+  String get chartStacked => '堆积图';
+
+  @override
+  String get chartStackedWords => '堆叠, 总计, 部分';
+
+  @override
+  String get chartArea => '面积图';
+
+  @override
+  String get chartAreaWords => '区域图, 时间';
+
+  @override
+  String get chartHistogram => '直方图';
+
+  @override
+  String get chartHistogramWords => '频率, 分布, 统计';
+
+  @override
+  String get chartBox => '箱线图';
+
+  @override
+  String get chartBoxWords => '盒须图, 中位数, 四分位, 统计';
+
+  @override
+  String get chartRadar => '雷达图';
+
+  @override
+  String get chartRadarWords => '蛛网图, 技能, 比较';
+
+  @override
+  String get chartHeatmap => '热力图';
+
+  @override
+  String get chartHeatmapWords => '网格, 矩阵, 强度';
+
+  @override
+  String get chartTreemap => '矩形树图';
+
+  @override
+  String get chartTreemapWords => '树图, 方块, 占比, 预算';
+
+  @override
+  String get chartSankey => '桑基图';
+
+  @override
+  String get chartSankeyWords => '流量, 能量, 资金, 去向';
+
+  @override
+  String get chartPyramid => '金字塔图';
+
+  @override
+  String get chartPyramidWords => '三角, 层级, 生态';
+
+  @override
+  String get chartFunnel => '漏斗图';
+
+  @override
+  String get chartFunnelWords => '阶段, 转化, 销售';
+
+  @override
+  String chartSeries(String n) {
+    return '系列 $n';
+  }
+
+  @override
+  String get chartKind => '图表类型';
+
+  @override
+  String get chartNumbers => '数据';
+
+  @override
+  String get chartTitle => '标题';
+
+  @override
+  String get chartGoToTable => '转到表格';
+
+  @override
+  String get chartUnlink => '与表格分离';
+
+  @override
+  String get chartNothing => '还没有数据';
+
+  @override
+  String a11yChart(String kind, String data) {
+    return '$kind：$data';
+  }
 }

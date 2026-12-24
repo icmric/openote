@@ -157,13 +157,13 @@ void main() {
   });
 
   group('the window', () {
-    Future<DiagramKind? Function()> open(WidgetTester t,
+    Future<AnyDiagram? Function()> open(WidgetTester t,
         {List<String> recent = const [], Size size = const Size(900, 900)}) async {
       t.view
         ..physicalSize = size
         ..devicePixelRatio = 1;
       addTearDown(t.view.reset);
-      DiagramKind? got;
+      AnyDiagram? got;
       await t.pumpWidget(MaterialApp(
         localizationsDelegates: kOnoteLocalizations,
         supportedLocales: kOnoteLocales,

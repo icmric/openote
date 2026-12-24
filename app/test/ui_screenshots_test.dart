@@ -20,6 +20,9 @@
 // skeleton placeholder bars, which they never were. Math symbols (∧ ∨) still
 // box because they come from the *OS* fallback chain (`onoteFontFallback`),
 // which no test environment has. That one is a known artifact, not an app bug.
+import 'package:openote/state/chart_ops.dart';
+import 'package:openote/model/inline_atom.dart';
+import 'package:openote/model/chart.dart';
 import 'dart:async' show unawaited;
 import 'dart:convert' show jsonEncode;
 import 'dart:io';
@@ -580,6 +583,61 @@ void main() {
         }
         app.select(null);
         await shot(t, app, b, 'diagrams_${i}_${b.name}');
+      });
+    }
+  }
+
+  // **Every kind of chart**, as it arrives, and one following a table with its
+  // buttons, and one with its numbers open.
+  for (final b in Brightness.values) {
+    for (final (i, some) in [
+      ChartKind.values.sublist(0, 6),
+      ChartKind.values.sublist(6, 12),
+      ChartKind.values.sublist(12),
+    ].indexed) {
+      testWidgets('charts $i ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = [];
+        for (final (j, k) in some.indexed) {
+          app.insertChart(
+              k,
+              chartStarter(k, (n) => String.fromCharCode(64 + n),
+                  (n) => 'Series $n'),
+              Offset(20 + (j % 3) * 340, 20 + (j ~/ 3) * 280))
+            ..w = 320
+            ..h = 250;
+        }
+        app.select(null);
+        await shot(t, app, b, 'charts_${i}_${b.name}');
+      });
+    }
+    for (final what in ['following', 'numbers']) {
+      testWidgets('chart $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        const cells = [
+          ['', 'Score'],
+          ['Maths', '95'],
+          ['Physics', '74'],
+          ['English', '65'],
+          ['Art', '88'],
+        ];
+        final atom = InlineAtom(
+            id: 't1', type: 'table', content: {'cells': cells});
+        app.blocks = [
+          Block(id: 'box', type: BlockType.text, x: 40, y: 60, w: 260, content: {
+            'text': 'Results\n\n${atom.reference('table')}\n',
+            'autoWidth': false,
+            'atoms': {'t1': atom.toJson()},
+          })
+        ];
+        final c = app.insertChart(ChartKind.bar, cells, const Offset(380, 60),
+            from: what == 'following' ? (block: 'box', atom: 't1') : null);
+        if (what == 'numbers') app.select(c.id, edit: true);
+        await shot(t, app, b, 'chart_${what}_${b.name}');
       });
     }
   }

@@ -144,6 +144,12 @@ String pageMarkdownOf(AppState app, String title, List<Block> blocks,
           buf.writeln(table);
           buf.writeln();
         }
+      case BlockType.chart:
+        // Markdown has no chart, so its numbers are what goes.
+        final title = '${b.content['title'] ?? ''}'.trim();
+        final numbers = tableToMarkdown(b.content['cells']);
+        if (title.isNotEmpty) buf.writeln('**$title**\n');
+        if (numbers.isNotEmpty) buf.writeln('$numbers\n');
       case BlockType.ink:
         inkCount += (b.content['strokes'] as List?)?.length ?? 0;
       case BlockType.graph:

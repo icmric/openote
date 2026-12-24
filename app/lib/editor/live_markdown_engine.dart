@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../ui/diagram_from.dart';
 import 'case_toggle.dart' show changeCase;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
@@ -2140,6 +2141,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
           ...extra,
           ...items,
           ..._caseMenuItems(context, editable),
+          ..._diagramMenuItems(context, editable),
         ],
             suggestions: _suggestionItems);
       },
@@ -2419,6 +2421,26 @@ class _LiveMarkdownSession extends OnoteEditSession {
       }
     }
     return const [];
+  }
+
+  /// Highlighted numbers or a list, drawn. Only there when something fits.
+  List<ContextMenuButtonItem> _diagramMenuItems(
+      BuildContext context, EditableTextState editable) {
+    final sel = controller.selection;
+    if (!sel.isValid || sel.isCollapsed || app.blockById(blockId) == null) {
+      return const [];
+    }
+    final text = sel.textInside(controller.text);
+    if (!wordsFit(text)) return const [];
+    return [
+      ContextMenuButtonItem(
+        label: L.of(context).insertDiagram,
+        onPressed: () {
+          editable.hideToolbar();
+          unawaited(diagramFromWords(editable.context, app, blockId, text));
+        },
+      ),
+    ];
   }
 
   /// **"Change case"** for selected text: the same change as Ctrl+Shift+U

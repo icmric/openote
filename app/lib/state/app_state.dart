@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'chart_ops.dart';
 import 'dart:convert';
 import 'dart:io' hide Directory, File, FileMode, FileStat,
     FileSystemEntity, FileSystemEntityType, FileSystemException,
@@ -10966,6 +10967,7 @@ class AppState extends ChangeNotifier
         return asText == null ? null : _blockAsText(asText.block, atoms);
       case BlockType.ink:
       case BlockType.graph:
+      case BlockType.chart:
       case BlockType.board:
       case BlockType.embed:
       case BlockType.file:
@@ -11220,15 +11222,19 @@ class AppState extends ChangeNotifier
     final live = {for (final b in blocks) b.id};
     final pasted = oldToNew.values.toSet();
     for (final b in blocks) {
-      if (b.type != BlockType.graph && b.type != BlockType.substitute) {
-        continue;
-      }
-      final from = b.content['from'];
+      final key = switch (b.type) {
+        BlockType.graph || BlockType.substitute => 'from',
+        // A chart and the table it follows, the same.
+        BlockType.chart => 'table',
+        _ => null,
+      };
+      if (key == null) continue;
+      final from = b.content[key];
       if (from is! String) continue;
       final now = oldToNew[from];
       if (now == null) continue;
       if (pasted.contains(b.id) || !live.contains(from)) {
-        b.content['from'] = now;
+        b.content[key] = now;
       }
     }
   }
@@ -17150,6 +17156,7 @@ class AppState extends ChangeNotifier
   /// is one spare rebuild of everything on the page per edit — and per POINTER
   /// SAMPLE on the one path that calls this in a loop, [moveSelectedBy].
   void markDirty() {
+    followTables();
     _dirty = true;
     _saveRevision++;
     // Cheap counter, not a rebuild: it lets the open page's flashcards be

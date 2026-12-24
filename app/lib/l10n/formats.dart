@@ -30,3 +30,18 @@ String timeAgo(L l, DateTime t, {DateTime? now}) {
   if (s < 3600) return l.agoMinutes(s ~/ 60);
   return l.agoHours(s ~/ 3600);
 }
+
+/// Writes a number the reader's way, with no more decimals than it needs:
+/// the scale of a chart and what is on it.
+String Function(double) decimalsIn(L l) {
+  final f = NumberFormat.decimalPattern(l.localeName)
+    ..maximumFractionDigits = 2;
+  final fine = NumberFormat.decimalPattern(l.localeName)
+    ..maximumSignificantDigits = 3;
+  final huge = NumberFormat.scientificPattern(l.localeName);
+  return (v) {
+    final a = v.abs();
+    if (a >= 1e9 || (a > 0 && a < 1e-5)) return huge.format(v);
+    return a > 0 && a < .1 ? fine.format(v) : f.format(v);
+  };
+}
