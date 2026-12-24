@@ -36,6 +36,9 @@ the actual server is pushed to prod … Nothing too crazy fancy, short clear sim
 | `/guides/share` | Share a notebook to view or edit | **Share**, **Can view** / **Can edit**, sending the code, **Let in** / **Decline**, the switch to let anyone with the code in, **Stop sharing** |
 | `/guides/join` | Open a notebook someone shared with you | Get Openote, **Join with a code**, waiting to be let in, where the notebook appears |
 | `/guides/recovery-code` | Lost every device: get back into your server | What the recovery code is, the server's recover page, what it can and cannot do |
+| `/guides/admins` | Run a server with other admins | Add an admin, agree to a new admin's big changes, Trust, Suspend, the activity log (school and business servers) |
+| `/guides/docker` | Set up an Openote server on your own device with Docker | The in-app way (24): Docker, token, address, keeping it running, updating |
+| `/guides/docker-server` | Run Openote on a Linux server with Docker Compose | Compose on a machine you look after, finished with *Finish a server* in the app; backups by command |
 | `/guides/forget-or-remove` | Stop using a server | **Forget** keeps your notebooks as ordinary ones; taking a server down is a step in the Cloudflare dashboard, said in words |
 | `/guides/privacy-and-cost` | Is it free, and who can see my notes? | Free plan only, no card; whoever runs the server can read what is on it, like any shared drive (end-to-end encryption comes later, said only once it is planned with a date); Openote has no central server and sees nothing |
 
