@@ -214,6 +214,11 @@ const List<BlockSchema> blockSchemas = [
               'down the left, numbers in the rest. A blank cell is a gap.',
           required: true),
       ContentKey('title', 'string', 'Words over the chart.'),
+      ContentKey(
+          'color',
+          'string',
+          'The first numbers\' colour: ink, fern, orchid, brass, rose, lime, '
+              'sky or coral. The others follow on. Default ink.'),
       ContentKey('table', 'string',
           'The id of a box on this page whose table the chart follows. While '
               'it is there, cells is kept the same as it.'),

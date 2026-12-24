@@ -1635,6 +1635,20 @@ class _LiveMarkdownSession extends OnoteEditSession {
         }
       }
     }
+    // Writing over a shape without having gone into its words: the arrow keys
+    // are the diagram's (`AppShell._canvasKeys`). Enter goes in.
+    if (!part && app.flowThroughId != null) {
+      if (k == LogicalKeyboardKey.arrowLeft ||
+          k == LogicalKeyboardKey.arrowRight ||
+          k == LogicalKeyboardKey.arrowUp ||
+          k == LogicalKeyboardKey.arrowDown) {
+        return KeyEventResult.ignored;
+      }
+      if (k == LogicalKeyboardKey.enter ||
+          k == LogicalKeyboardKey.numpadEnter) {
+        app.flowThroughId = null;
+      }
+    }
     // The caret crossing an equation steps INSIDE it, one step, from either
     // side (v0.20 B.4). Only a plain arrow: Shift+arrow selects OVER the
     // equation as a unit, which is its own correct behaviour (E.4).

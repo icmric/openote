@@ -190,7 +190,7 @@ one without losing work.
 | `board` | `{columns: [{title, cards: [string]}]}` | Columns of draggable cards |
 | `graph` | `{latex, view: {x0, x1, y0, y1}, fitY}` | A curve plotted from an equation. §4.2 |
 | `substitute` | `{latex, values: {name: string}, value?}` | An equation with values plugged in. §4.2 |
-| `chart` | `{kind, cells, title?, table?, atom?, colWidths?}` | Numbers drawn as a chart. §4.4 |
+| `chart` | `{kind, cells, title?, color?, table?, atom?, colWidths?}` | Numbers drawn as a chart. §4.4 |
 | `shape` | `{shape, text, color?, layout?, …look}` | One shape of a diagram. §4.3 |
 | `connector` | `{from, to, text, route?, heads?, dash?, color?, …look}` | An arrow between shapes. §4.3 |
 | `embed` | `{ref, snapshotBlob?, snapshotAt?, scale}` | A live window onto another page. §7 |
@@ -291,6 +291,8 @@ A `chart` is one block. `kind` is `bar`, `line`, `pie`, `scatter`, `stacked`,
 `area`, `histogram`, `box`, `radar`, `heatmap`, `treemap`, `sankey`, `pyramid`
 or `funnel`. A reader that meets another draws it as `bar` and keeps the value.
 
+- **`color`** is the section colour its first numbers are drawn in, and the
+  others follow it round the list. Without it the first is `ink`.
 - **`cells` is always the chart's own copy of its numbers**, as rows of strings
   in the shape of a table's (§5.2). `table` names the block whose table it
   follows, and `atom` which table when that block is text. While that table is

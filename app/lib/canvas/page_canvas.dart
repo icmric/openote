@@ -21,6 +21,7 @@ import '../state/diagram_blocks.dart' show isFrame;
 import '../state/app_state.dart';
 import '../state/flowchart_ops.dart';
 import '../ui/flow_choices.dart';
+import '../ui/look_strips.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
@@ -1838,7 +1839,15 @@ class _PageCanvasState extends State<PageCanvas> {
               .toDouble(),
           child: Listener(
             onPointerDown: (e) => app.claimedPointers.add(e.pointer),
-            child: FlowBar(app: app, blocks: flow, actions: actions),
+            // Out of the way of the strips that come out in its place.
+            child: ValueListenableBuilder(
+              valueListenable: app.lookKeys,
+              child: FlowBar(app: app, blocks: flow, actions: actions),
+              builder: (context, look, bar) => Visibility(
+                  visible: look == null,
+                  maintainState: true,
+                  child: bar!),
+            ),
           ),
         ),
       ];
@@ -2329,6 +2338,9 @@ class _PageCanvasState extends State<PageCanvas> {
                 // Over a shape's handles, as a list it opens falls across them,
                 // and under a drawing's, whose turning handle can sit on it.
                 ..._selectionActions(context),
+                if (!_inkTool)
+                  Positioned.fill(
+                      child: LookStrips(app: app, controller: controller)),
                 // Handles on a selection of drawings (#52): shown while the
                 // lasso or the select tool is in hand, never over the pen.
                 if (!_inkTool && _mode == _DragMode.none && !app.draggingBlock)

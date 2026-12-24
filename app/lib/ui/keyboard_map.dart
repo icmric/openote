@@ -212,7 +212,12 @@ List<KeySection> keyboardMapIn(L l) {
       k('Esc', l.kmBoardLeave),
     ]),
     KeySection(l.insertFlowchart, [
-      k('Alt+↑↓←→', l.kmFlowNext),
+      k('↑ ↓ ← →', l.kmFlowNext),
+      k('Shift+↑↓←→', l.kmFlowLook),
+      k('Alt+↑↓←→', l.kmFlowGo),
+      k('Enter', l.kmFlowWords), // stays-english: key name, swapped by keysIn
+      k('Backspace', l.kmFlowBack),
+      k('Ctrl+J', l.kmFlowJoin),
     ]),
     KeySection(l.studyReview, [
       // stays-english: key name, swapped by keysIn

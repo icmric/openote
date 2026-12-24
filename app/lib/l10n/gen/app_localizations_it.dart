@@ -9557,4 +9557,28 @@ class LIt extends L {
   @override
   String get diagramNotRead =>
       'Qualcosa in questo testo Mermaid non si può leggere.';
+
+  @override
+  String get flowLineThick => 'Spessa';
+
+  @override
+  String get flowLineDotted => 'Punteggiata';
+
+  @override
+  String get flowHeadsOne => 'Uno a uno';
+
+  @override
+  String get kmFlowLook => 'Cambia forma, linea o colore';
+
+  @override
+  String get kmFlowGo => 'Vai alla forma o freccia successiva';
+
+  @override
+  String get kmFlowWords => 'Entra nel testo';
+
+  @override
+  String get kmFlowBack => 'Togli una nuova forma vuota';
+
+  @override
+  String get kmFlowJoin => 'Collegala a una forma esistente';
 }

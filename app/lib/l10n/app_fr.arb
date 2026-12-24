@@ -2448,5 +2448,13 @@
   "a11yChart": "Graphique {kind} : {data}",
   "flowWords": "Texte",
   "flowFrame": "Cadre",
-  "diagramNotRead": "Une partie de ce texte Mermaid est illisible."
+  "diagramNotRead": "Une partie de ce texte Mermaid est illisible.",
+  "flowLineThick": "Épais",
+  "flowLineDotted": "Pointillé",
+  "flowHeadsOne": "Un à un",
+  "kmFlowLook": "Changer sa forme, son trait ou sa couleur",
+  "kmFlowGo": "Aller à la forme ou flèche suivante",
+  "kmFlowWords": "Entrer dans son texte",
+  "kmFlowBack": "Retirer une nouvelle forme vide",
+  "kmFlowJoin": "La relier à une forme existante"
 }

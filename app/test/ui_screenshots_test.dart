@@ -730,6 +730,54 @@ void main() {
       });
     }
   }
+
+  // **The same by keyboard**: the strips that Shift with the arrow keys bring
+  // out, half way through a press and still, and an arrow being joined.
+  for (final b in Brightness.values) {
+    for (final what in ['shape', 'arrow', 'chart', 'join']) {
+      testWidgets('look keys $what ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t);
+        app.blocks = _morning();
+        app.select(app.blocks
+            .firstWhere((x) => what == 'arrow'
+                ? x.content['text'] == 'No'
+                : x.content['text'] == 'Pack calculator')
+            .id);
+        if (what == 'chart') {
+          app.blocks = [];
+          app.insertChart(
+              ChartKind.bar,
+              const [
+                ['', '2024', '2025'],
+                ['Maths', '82', '88'],
+                ['Physics', '74', '71'],
+                ['English', '61', '69'],
+              ],
+              const Offset(160, 200));
+        }
+        await shot(t, app, b, 'look_keys_${what}_${b.name}');
+        final hold = what == 'join'
+            ? LogicalKeyboardKey.controlLeft
+            : LogicalKeyboardKey.shiftLeft;
+        await t.sendKeyDownEvent(hold);
+        await t.sendKeyEvent(what == 'join'
+            ? LogicalKeyboardKey.keyJ
+            : LogicalKeyboardKey.arrowRight);
+        await t.sendKeyUpEvent(hold);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 50));
+        await expectLater(find.byType(AppShell),
+            matchesGoldenFile('goldens/look_keys_${what}_mid_${b.name}.png'));
+        await t.pump(const Duration(milliseconds: 400));
+        await expectLater(find.byType(AppShell),
+            matchesGoldenFile('goldens/look_keys_${what}_${b.name}.png'));
+        await t.pump(const Duration(seconds: 3));
+        app.cancelPendingSave();
+      });
+    }
+  }
   testWidgets('shell light', (t) => run(t, 'shell_light'));
   testWidgets('shell dark',
       (t) => run(t, 'shell_dark', brightness: Brightness.dark));

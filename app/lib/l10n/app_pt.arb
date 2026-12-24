@@ -2448,5 +2448,13 @@
   "a11yChart": "Gráfico, {kind}: {data}",
   "flowWords": "Texto",
   "flowFrame": "Moldura",
-  "diagramNotRead": "Algo neste texto Mermaid não pode ser lido."
+  "diagramNotRead": "Algo neste texto Mermaid não pode ser lido.",
+  "flowLineThick": "Grossa",
+  "flowLineDotted": "Pontilhada",
+  "flowHeadsOne": "Um para um",
+  "kmFlowLook": "Mudar a forma, a linha ou a cor",
+  "kmFlowGo": "Ir para a próxima forma ou seta",
+  "kmFlowWords": "Entrar no texto",
+  "kmFlowBack": "Retirar uma forma nova vazia",
+  "kmFlowJoin": "Ligar a uma forma existente"
 }

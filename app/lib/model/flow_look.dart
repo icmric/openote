@@ -480,6 +480,71 @@ class FlowTips {
 }
 
 /// How an arrow looks.
+/// How an arrow's line is drawn, of the ones Openote offers.
+enum FlowLine {
+  solid({}),
+  thick({'lineWidth': 3}),
+  dashed({'dash': true}),
+  dotted({
+    'dash': true,
+    'dashes': [1, 5]
+  });
+
+  const FlowLine(this._said);
+  final Map<String, Object> _said;
+
+  /// What says so in a block's content. Null takes away what said otherwise.
+  Map<String, Object?> get content => {
+        for (final k in const ['dash', 'dashes', 'lineWidth']) k: _said[k],
+      };
+
+  /// The nearest to how [a] is drawn.
+  static FlowLine of(ArrowLook a) {
+    final d = a.dash;
+    if (d != null) return d.$1 <= math.max(2, a.width * 1.2) ? dotted : dashed;
+    return a.width >= 2.5 ? thick : solid;
+  }
+}
+
+/// A line and its ends together: what Shift with left and right goes through.
+/// [forData] ones are only for tables and classes: how many there are at the
+/// far end.
+enum ArrowStyle {
+  solid(FlowLine.solid),
+  thick(FlowLine.thick),
+  dashed(FlowLine.dashed),
+  dotted(FlowLine.dotted),
+  plain(FlowLine.solid, heads: 'none', ends: FlowTips(FlowTip.none, FlowTip.none)),
+  both(FlowLine.solid, heads: 'both', ends: FlowTips(FlowTip.arrow, FlowTip.arrow)),
+  one(FlowLine.solid, tips: ['none', 'one'], forData: true,
+      ends: FlowTips(FlowTip.none, FlowTip.one)),
+  many(FlowLine.solid, heads: 'many', forData: true,
+      ends: FlowTips(FlowTip.none, FlowTip.many));
+
+  const ArrowStyle(this.line,
+      {this.heads,
+      this.tips,
+      this.ends = const FlowTips(FlowTip.none, FlowTip.arrow),
+      this.forData = false});
+  final FlowLine line;
+  final String? heads;
+  final List<String>? tips;
+  final FlowTips ends;
+  final bool forData;
+
+  Map<String, Object?> get content =>
+      {...line.content, 'heads': heads, 'tips': tips, 'tipSize': null};
+
+  /// The one [a] has, or null for none of them.
+  static ArrowStyle? of(ArrowLook a) {
+    final line = FlowLine.of(a), t = a.tips;
+    return values
+        .where((s) =>
+            s.line == line && s.ends.start == t.start && s.ends.end == t.end)
+        .firstOrNull;
+  }
+}
+
 class ArrowLook {
   ArrowLook._(this._c);
   factory ArrowLook.of(Block b) => ArrowLook._(b.content);

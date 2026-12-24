@@ -7,6 +7,7 @@ library;
 import 'package:flutter/painting.dart';
 
 import '../model/diagram_kinds.dart';
+import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
 import '../model/diagram_walk.dart';
 import '../model/flow_look.dart';
@@ -41,7 +42,7 @@ extension FlowchartOps on AppState {
     final first = added.firstWhere((b) => b.type == BlockType.shape,
         orElse: () => added.first);
     if (plan.shapes.firstOrNull?.words.isEmpty ?? false) {
-      select(first.id, edit: !plan.placed);
+      plan.placed ? select(first.id) : writeOver(first);
     } else if (plan.placed) {
       selectMany({for (final b in added) b.id});
     } else {
@@ -116,16 +117,18 @@ extension FlowchartOps on AppState {
   }
 
   /// The next shape out of [side] of [from], joined to it, ready to type in.
+  /// [beside] puts it next to a shape already joined to [from], that shape's
+  /// [along] side, and makes it one more of the same.
   Block? addFlowShape(Block from, FlowSide side,
-      {FlowShape? kind, Offset? centre}) {
+      {FlowShape? kind, Offset? centre, Block? beside, FlowSide? along}) {
     if (from.type != BlockType.shape) return null;
     pushUndo();
     // In a mind map or a database the next one is one more of the same: like
     // the last thing out of this one, or else like this one. In a flowchart
     // it is a step.
     final layout = from.content['layout'];
-    Block? like;
-    if (kind == null && layout != null) {
+    Block? like = beside;
+    if (kind == null && like == null && layout != null) {
       final last = blocks
           .where((c) =>
               c.type == BlockType.connector && flowFrom(c).id == from.id)
@@ -136,7 +139,9 @@ extension FlowchartOps on AppState {
           (FlowShape.ofBlock(from) == FlowShape.decision ? null : from);
     }
     kind ??= like == null ? FlowShape.step : FlowShape.ofBlock(like);
-    final at = centre == null
+    final at = beside != null
+        ? _roomBeside(kind, blockRect(beside), along!)
+        : centre == null
         ? _roomFor(kind, blockRect(from), side)
         : _onPage(kind, Rect.fromCenter(
             center: centre, width: kind.size.width, height: kind.size.height));
@@ -146,13 +151,198 @@ extension FlowchartOps on AppState {
     if (like?.content['color'] case final c?) next.content['color'] = c;
     addBlock(next, recordUndo: false, exact: true);
     _join(from, side, next);
-    select(next.id, edit: true);
+    writeOver(next);
     return next;
+  }
+
+  /// Write in [b] while the arrow keys still draw ([flowThroughId]).
+  void writeOver(Block b) {
+    select(b.id, edit: true);
+    flowThroughId = b.id;
+  }
+
+  /// What an arrow key does out of [from]: the next shape that way. In a mind
+  /// map or a tree the way across is one more beside it, out of the same shape
+  /// as this one, and the way back is the shape it came from.
+  Block? flowNext(Block from, FlowSide side) {
+    final layout = DiagramLayout.of(from.content['layout']);
+    final into = blocks
+        .where((c) => c.type == BlockType.connector && flowTo(c).id == from.id)
+        .firstOrNull;
+    final parent = into == null ? null : blockById(flowFrom(into).id ?? '');
+    final tree = switch (layout) {
+      DiagramLayout.mind || DiagramLayout.down || DiagramLayout.up => true,
+      DiagramLayout.left || DiagramLayout.right => parent != null &&
+          FlowShape.ofBlock(parent) == FlowShape.decision,
+      _ => false,
+    };
+    if (!tree) return addFlowShape(from, side);
+    if (parent == null) {
+      return addFlowShape(
+          from,
+          layout == DiagramLayout.mind && side.out.dy != 0
+              ? FlowSide.right
+              : side);
+    }
+    final out = switch (layout!) {
+      DiagramLayout.up => FlowSide.top,
+      DiagramLayout.right => FlowSide.right,
+      DiagramLayout.left => FlowSide.left,
+      DiagramLayout.mind =>
+        blockRect(from).center.dx < blockRect(parent).center.dx
+            ? FlowSide.left
+            : FlowSide.right,
+      _ => FlowSide.bottom,
+    };
+    if (side == out) return addFlowShape(from, side);
+    if (side == out.opposite) {
+      select(parent.id);
+      return parent;
+    }
+    return addFlowShape(parent, out, beside: from, along: side);
+  }
+
+  /// Take away a shape nothing was written in, and go back to the one it came
+  /// from. Not one that other shapes hang on: that takes Delete.
+  void takeBackFlow(Block b) {
+    if (!canTakeBackFlow(b)) return;
+    final on = _arrowsOn(b).firstOrNull;
+    final back = on == null ? null : blockById(flowFrom(on).id ?? '');
+    select(b.id);
+    removeSelected();
+    select(back?.id);
+  }
+
+  bool canTakeBackFlow(Block b) {
+    if (b.type != BlockType.shape ||
+        '${b.content['text'] ?? ''}'.trim().isNotEmpty) {
+      return false;
+    }
+    final on = _arrowsOn(b);
+    return on.isEmpty || on.length == 1 && flowTo(on.single).id == b.id;
+  }
+
+  List<Block> _arrowsOn(Block b) => [
+        for (final c in blocks)
+          if (c.type == BlockType.connector && flowTouches(c, b.id)) c
+      ];
+
+  /// Where [way] goes from [at], a shape or an arrow: out of a shape along the
+  /// arrow on that side, and from an arrow on to the shape it leads to. Null
+  /// with nothing that way.
+  Block? flowStop(Block at, FlowSide way) {
+    double along(Offset v) => v.dx * way.out.dx + v.dy * way.out.dy;
+    double across(Offset v) => (v.dx * way.out.dy).abs() + (v.dy * way.out.dx).abs();
+    // The nearest of [all] that is more that way than it is to a side.
+    Block? nearest(Offset from, Iterable<(Block, Offset)> all,
+        {bool wide = false}) {
+      Block? best;
+      var score = double.infinity;
+      for (final (b, to) in all) {
+        final v = to - from, on = along(v), off = across(v);
+        if (on <= 1 || !wide && off > on) continue;
+        if (on + 2 * off < score) {
+          score = on + 2 * off;
+          best = b;
+        }
+      }
+      return best;
+    }
+
+    final arrows = [
+      for (final c in blocks)
+        if (c.type == BlockType.connector && c.id != at.id) c
+    ];
+    (Block, Offset) shape(Block b) => (b, blockRect(b).center);
+    if (at.type == BlockType.connector) {
+      final path = flow.pathOf(at), from = path.middle;
+      final ends = {flowFrom(at).id, flowTo(at).id}..remove(null);
+      final joined = [
+        for (final id in ends)
+          if (blockById(id!) case final b?) shape(b)
+      ];
+      return nearest(from, joined) ??
+          nearest(from, [
+            for (final c in arrows)
+              if (ends.any((id) => flowTouches(c, id!)))
+                (c, flow.pathOf(c).middle)
+          ]) ??
+          nearest(from, joined, wide: true);
+    }
+    final from = blockRect(at).center;
+    final out = <(Block, Offset)>[], round = <(Block, Offset)>[];
+    for (final c in arrows) {
+      if (!flowTouches(c, at.id)) continue;
+      final path = flow.pathOf(c), starts = flowFrom(c).id == at.id;
+      final leaves = -(starts ? path.startDirection : path.endDirection);
+      (along(leaves) > .7 ? out : round).add((c, path.middle));
+    }
+    return nearest(from, out, wide: true) ??
+        nearest(from, round) ??
+        nearest(from, [
+          for (final b in blocks)
+            if (b.id != at.id &&
+                b.type != BlockType.connector &&
+                b.type != BlockType.ink &&
+                !b.locked)
+              shape(b)
+        ], wide: true);
+  }
+
+  /// Start joining [from] to a shape already there ([flowJoin]), with the
+  /// nearest it is not joined to picked. False with no other shape.
+  bool startFlowJoin(Block from) {
+    final at = blockRect(from).center;
+    double far(Block b) => (blockRect(b).center - at).distance;
+    final others = [
+      for (final b in blocks)
+        if (_joinable(b, from.id)) b
+    ]..sort((a, b) => far(a).compareTo(far(b)));
+    if (others.isEmpty) return false;
+    final loose = others.where((b) => !blocks.any((c) =>
+        c.type == BlockType.connector &&
+        flowTouches(c, b.id) &&
+        flowTouches(c, from.id)));
+    select(from.id);
+    flowJoin.value = (from: from.id, to: (loose.firstOrNull ?? others.first).id);
+    return true;
+  }
+
+  bool _joinable(Block b, String from) =>
+      b.type == BlockType.shape && b.id != from && !b.locked;
+
+  /// Pick another shape to join, [way] from the one picked now.
+  void aimFlowJoin(FlowSide way) {
+    final j = flowJoin.value, now = blockById(j?.to ?? '');
+    if (j == null || now == null) return;
+    final from = blockRect(now).center;
+    Block? best;
+    var score = double.infinity;
+    for (final b in blocks) {
+      if (b.id == j.to || !_joinable(b, j.from)) continue;
+      final v = blockRect(b).center - from;
+      final on = v.dx * way.out.dx + v.dy * way.out.dy;
+      if (on <= 1) continue;
+      final s = on + 2 * ((v.dx * way.out.dy).abs() + (v.dy * way.out.dx).abs());
+      if (s < score) {
+        score = s;
+        best = b;
+      }
+    }
+    if (best != null) flowJoin.value = (from: j.from, to: best.id);
+  }
+
+  void finishFlowJoin() {
+    final j = flowJoin.value;
+    flowJoin.value = null;
+    final from = blockById(j?.from ?? ''), to = blockById(j?.to ?? '');
+    if (from != null && to != null) connectFlow(from, null, to);
   }
 
   /// Join two shapes. Asked for an arrow that is already there, it picks that
   /// one up rather than drawing a second on top of it.
-  Block? connectFlow(Block from, FlowSide side, Block to) {
+  /// With no [side] it leaves by whichever is nearest.
+  Block? connectFlow(Block from, FlowSide? side, Block to) {
     if (from.id == to.id ||
         from.type != BlockType.shape ||
         to.type != BlockType.shape) {
@@ -172,7 +362,7 @@ extension FlowchartOps on AppState {
     return c;
   }
 
-  Block _join(Block from, FlowSide side, Block to) {
+  Block _join(Block from, FlowSide? side, Block to) {
     final like = _arrowLike(from.id)?.content;
     return addBlock(
         _arrow(from, side, to, {
@@ -237,6 +427,26 @@ extension FlowchartOps on AppState {
             out.dy * (from.height / 2 + kFlowGap + size.height / 2));
     final step = Offset(out.dy.abs() * (size.width + 40),
         out.dx.abs() * (size.height + 40));
+    return _firstFree(kind, [
+      for (final i in const [0, 1, -1, 2, -2, 3, -3, 4, 5, 6])
+        centre + step * i.toDouble()
+    ]);
+  }
+
+  /// Next to [by] on its [side], past whatever is there already.
+  Rect _roomBeside(FlowShape kind, Rect by, FlowSide side) {
+    final size = kind.size, out = side.out;
+    final first = by.center +
+        Offset(out.dx * (by.width / 2 + 40 + size.width / 2),
+            out.dy * (by.height / 2 + 40 + size.height / 2));
+    final step = Offset(out.dx * (size.width + 40), out.dy * (size.height + 40));
+    return _firstFree(
+        kind, [for (var i = 0; i < 12; i++) first + step * i.toDouble()]);
+  }
+
+  /// [kind] at the first of [centres] that is on nothing else.
+  Rect _firstFree(FlowShape kind, List<Offset> centres) {
+    final size = kind.size;
     final taken = [
       for (final b in blocks)
         if (b.type != BlockType.connector &&
@@ -246,11 +456,11 @@ extension FlowchartOps on AppState {
           blockRect(b)
     ];
     Rect? first;
-    for (final i in const [0, 1, -1, 2, -2, 3, -3, 4, 5, 6]) {
+    for (final centre in centres) {
       final r = _onPage(
           kind,
           Rect.fromCenter(
-              center: centre + step * i.toDouble(),
+              center: centre,
               width: size.width,
               height: size.height));
       first ??= r;
@@ -273,8 +483,8 @@ extension FlowchartOps on AppState {
   /// Change every shape in [shapes] to [kind]. One still at the size its kind
   /// arrives at takes the new kind's size, about the same middle; one somebody
   /// has sized keeps it. The same goes for its colour.
-  void setFlowShape(List<Block> shapes, FlowShape kind) {
-    pushUndo();
+  void setFlowShape(List<Block> shapes, FlowShape kind, {bool undo = true}) {
+    if (undo) pushUndo();
     for (final b in shapes) {
       if (b.type != BlockType.shape) continue;
       final old = FlowShape.ofBlock(b), was = old.size, r = blockRect(b);
@@ -299,20 +509,32 @@ extension FlowchartOps on AppState {
   /// Set or, with null, clear one thing about [of]: a colour, an arrow's
   /// route, heads or dashes. What another app said about the same thing in
   /// more detail goes with it.
-  void setFlowStyle(List<Block> of, String key, Object? value) {
+  void setFlowStyle(List<Block> of, String key, Object? value,
+          {bool undo = true}) =>
+      setFlowLook(of, {key: value}, undo: undo);
+
+  /// The same for several things at once.
+  void setFlowLook(List<Block> of, Map<String, Object?> look,
+      {bool undo = true}) {
     if (of.isEmpty) return;
-    pushUndo();
-    final over = switch (key) {
-      'color' => const {...kFlowColourKeys, 'exact'},
-      'heads' => const {'tips', 'tipSize'},
-      'route' => const {'bends', 'label', 'radius'},
-      _ => const <String>{},
+    if (undo) pushUndo();
+    final over = {
+      ...look.keys,
+      for (final key in look.keys)
+        ...switch (key) {
+          'color' => const {...kFlowColourKeys, 'exact'},
+          'heads' => const {'tips', 'tipSize'},
+          'route' => const {'bends', 'label', 'radius'},
+          'dash' => const {'dashes'},
+          _ => const <String>{},
+        }
     };
     for (final b in of) {
       b.content = {
         for (final e in b.content.entries)
-          if (e.key != key && !over.contains(e.key)) e.key: e.value,
-        if (value != null) key: value,
+          if (!over.contains(e.key)) e.key: e.value,
+        for (final e in look.entries)
+          if (e.value != null) e.key: e.value,
       };
       updateBlock(b);
     }

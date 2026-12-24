@@ -58,7 +58,19 @@ class _Pull {
 }
 
 class _FlowHandlesState extends State<FlowHandles> {
-  _Pull? _pull;
+  _Pull? _byHand;
+  set _pull(_Pull? p) => _byHand = p;
+
+  /// The arrow being drawn, by hand or by keyboard ([AppState.flowJoin]).
+  _Pull? get _pull {
+    if (_byHand != null) return _byHand;
+    final j = app.flowJoin.value;
+    final to = j == null ? null : app.blockById(j.to);
+    if (to == null || app.blockById(j!.from) == null) return null;
+    return _Pull(id: j.from)
+      ..over = to.id
+      ..at = app.blockRect(to).center;
+  }
 
   /// Let go over empty page: where the next shape goes once one is picked.
   ({String from, FlowSide side, Offset at})? _drop;
@@ -91,7 +103,7 @@ class _FlowHandlesState extends State<FlowHandles> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: Listenable.merge([app, app.dragOffset]),
+      listenable: Listenable.merge([app, app.dragOffset, app.flowJoin]),
       builder: (context, _) => _all(context));
 
   Widget _all(BuildContext context) {
@@ -221,10 +233,10 @@ class _FlowHandlesState extends State<FlowHandles> {
     final shown = !used || hot;
     final l = L.of(context);
     final keys = keysIn(l, switch (side) {
-      FlowSide.top => 'Alt+↑',
-      FlowSide.right => 'Alt+→',
-      FlowSide.bottom => 'Alt+↓',
-      FlowSide.left => 'Alt+←',
+      FlowSide.top => '↑',
+      FlowSide.right => '→',
+      FlowSide.bottom => '↓',
+      FlowSide.left => '←',
     });
     return Positioned(
       key: ValueKey('flow-plus-${side.name}'),
@@ -343,7 +355,7 @@ class _FlowHandlesState extends State<FlowHandles> {
       if (from == null) return const SizedBox.shrink();
       path = flowRoute(
           FlowSpot.on(FlowShape.ofBlock(from), app.blockRect(from),
-              p?.side ?? d!.side),
+              p == null ? d!.side : p.side),
           free,
           FlowRoute.elbow);
     }

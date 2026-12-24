@@ -23,6 +23,7 @@ import 'inline_table.dart';
 Drawing chartDrawing(Block b, Size size, L l) => drawChart(
     ChartKind.of(b.content['kind']), TableData.from(b.content).cells, size,
     title: '${b.content['title'] ?? ''}',
+    color: chartColours(b.content['color']).first,
     measure: measureWords,
     format: decimalsIn(l));
 
@@ -47,7 +48,7 @@ class _ChartBlockViewState extends State<ChartBlockView> {
     final c = widget.block.content;
     // Worked out again only when something in it changed: every keystroke on
     // the page comes by here.
-    final key = (c['kind'], c['title'], '${c['cells']}', size, l.localeName);
+    final key = (c['kind'], c['title'], c['color'], '${c['cells']}', size, l.localeName);
     if (key != _key) {
       _key = key;
       _drawn = chartDrawing(widget.block, size, l);

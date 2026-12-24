@@ -62,6 +62,14 @@ Known limits:
   own layout and look, with any colours the file sets.
 - Excalidraw draws its arrowheads, dashes and rounded corners in sizes of its own.
 
+## By keyboard
+
+Every diagram can be drawn without the mouse (style guide §7n.2b). The keys are
+in `AppShell._canvasKeys`, what they do is in `flowchart_ops.dart` (`flowNext`,
+`flowStop`, `startFlowJoin`), and the strips are `look_strips.dart`. While a
+shape is typed over, `AppState.flowThroughId` names it: the arrow keys are then
+still the diagram's.
+
 ## Next, in order
 
 1. **Study**: hide the labels of a diagram and bring them up as flashcards.
