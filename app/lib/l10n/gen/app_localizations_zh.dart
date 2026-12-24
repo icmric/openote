@@ -9070,4 +9070,13 @@ class LZh extends L {
 
   @override
   String get kmFlowJoin => '与已有形状连接';
+
+  @override
+  String get serverCodeOpenFile => '打开已保存的文件';
+
+  @override
+  String get serverCodeFileNone => '该文件中没有代码。';
+
+  @override
+  String get serverBackupKeyFile => 'Openote 备份密钥';
 }

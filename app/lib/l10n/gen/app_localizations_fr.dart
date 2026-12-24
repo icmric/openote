@@ -9614,4 +9614,13 @@ class LFr extends L {
 
   @override
   String get kmFlowJoin => 'La relier à une forme existante';
+
+  @override
+  String get serverCodeOpenFile => 'Ouvrir un fichier enregistré';
+
+  @override
+  String get serverCodeFileNone => 'Ce fichier ne contient aucun code.';
+
+  @override
+  String get serverBackupKeyFile => 'Clé de sauvegarde Openote';
 }

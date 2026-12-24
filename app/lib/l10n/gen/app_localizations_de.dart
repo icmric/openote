@@ -9601,4 +9601,13 @@ class LDe extends L {
 
   @override
   String get kmFlowJoin => 'Mit einer vorhandenen Form verbinden';
+
+  @override
+  String get serverCodeOpenFile => 'Gespeicherte Datei öffnen';
+
+  @override
+  String get serverCodeFileNone => 'In dieser Datei steht kein Code.';
+
+  @override
+  String get serverBackupKeyFile => 'Openote-Sicherungsschlüssel';
 }

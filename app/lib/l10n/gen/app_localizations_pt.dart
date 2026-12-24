@@ -9559,4 +9559,13 @@ class LPt extends L {
 
   @override
   String get kmFlowJoin => 'Ligar a uma forma existente';
+
+  @override
+  String get serverCodeOpenFile => 'Abrir um ficheiro guardado';
+
+  @override
+  String get serverCodeFileNone => 'Esse ficheiro não tem nenhum código.';
+
+  @override
+  String get serverBackupKeyFile => 'Chave de cópia de segurança do Openote';
 }

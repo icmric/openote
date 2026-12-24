@@ -9482,4 +9482,13 @@ class LEn extends L {
 
   @override
   String get kmFlowJoin => 'Join it to a shape already there';
+
+  @override
+  String get serverCodeOpenFile => 'Open a saved file';
+
+  @override
+  String get serverCodeFileNone => 'There’s no code in that file.';
+
+  @override
+  String get serverBackupKeyFile => 'Openote backup key';
 }

@@ -11794,5 +11794,11 @@
   "kmFlowBack": "Take away a new shape that is empty",
   "@kmFlowBack": {"description": "Keyboard shortcuts list: Backspace in a new shape with nothing written in it."},
   "kmFlowJoin": "Join it to a shape already there",
-  "@kmFlowJoin": {"description": "Keyboard shortcuts list: Ctrl+J, then the arrow keys pick a shape already there and Enter joins the two."}
+  "@kmFlowJoin": {"description": "Keyboard shortcuts list: Ctrl+J, then the arrow keys pick a shape already there and Enter joins the two."},
+  "serverCodeOpenFile": "Open a saved file",
+  "@serverCodeOpenFile": {"description": "Quiet button under a code field: fills it from a saved .txt file."},
+  "serverCodeFileNone": "There’s no code in that file.",
+  "@serverCodeFileNone": {"description": "Error: the file chosen holds no code."},
+  "serverBackupKeyFile": "Openote backup key",
+  "@serverBackupKeyFile": {"description": "File name (without .txt) and first line of the saved backup key."}
 }

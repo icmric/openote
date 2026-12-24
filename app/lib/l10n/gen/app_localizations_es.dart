@@ -9570,4 +9570,13 @@ class LEs extends L {
 
   @override
   String get kmFlowJoin => 'Unirla a una forma que ya existe';
+
+  @override
+  String get serverCodeOpenFile => 'Abrir un archivo guardado';
+
+  @override
+  String get serverCodeFileNone => 'Ese archivo no contiene ningún código.';
+
+  @override
+  String get serverBackupKeyFile => 'Clave de copia de seguridad de Openote';
 }

@@ -9581,4 +9581,13 @@ class LIt extends L {
 
   @override
   String get kmFlowJoin => 'Collegala a una forma esistente';
+
+  @override
+  String get serverCodeOpenFile => 'Apri un file salvato';
+
+  @override
+  String get serverCodeFileNone => 'Quel file non contiene nessun codice.';
+
+  @override
+  String get serverBackupKeyFile => 'Chiave di backup di Openote';
 }

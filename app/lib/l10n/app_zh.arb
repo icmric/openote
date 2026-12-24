@@ -2456,5 +2456,8 @@
   "kmFlowGo": "转到下一个形状或箭头",
   "kmFlowWords": "进入文字",
   "kmFlowBack": "移除空的新形状",
-  "kmFlowJoin": "与已有形状连接"
+  "kmFlowJoin": "与已有形状连接",
+  "serverCodeOpenFile": "打开已保存的文件",
+  "serverCodeFileNone": "该文件中没有代码。",
+  "serverBackupKeyFile": "Openote 备份密钥"
 }

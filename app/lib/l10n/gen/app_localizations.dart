@@ -14849,6 +14849,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Join it to a shape already there'**
   String get kmFlowJoin;
+
+  /// Quiet button under a code field: fills it from a saved .txt file.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a saved file'**
+  String get serverCodeOpenFile;
+
+  /// Error: the file chosen holds no code.
+  ///
+  /// In en, this message translates to:
+  /// **'There’s no code in that file.'**
+  String get serverCodeFileNone;
+
+  /// File name (without .txt) and first line of the saved backup key.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote backup key'**
+  String get serverBackupKeyFile;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

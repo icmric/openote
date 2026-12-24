@@ -2456,5 +2456,8 @@
   "kmFlowGo": "Ir a la siguiente forma o flecha",
   "kmFlowWords": "Entrar en su texto",
   "kmFlowBack": "Quitar una forma nueva vacía",
-  "kmFlowJoin": "Unirla a una forma que ya existe"
+  "kmFlowJoin": "Unirla a una forma que ya existe",
+  "serverCodeOpenFile": "Abrir un archivo guardado",
+  "serverCodeFileNone": "Ese archivo no contiene ningún código.",
+  "serverBackupKeyFile": "Clave de copia de seguridad de Openote"
 }

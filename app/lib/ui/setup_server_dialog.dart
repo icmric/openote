@@ -460,7 +460,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         if (mounted) setState(() => _step = _Step.updated);
         return;
       }
-      final s = await ServerSetup.atNew(cf.origin!, cf.setupCode!);
+      final s = await ServerSetup.atNew(cf.origin!, cf.setupCode!,
+          wait: const Duration(minutes: 3));
       if (!mounted) return;
       setState(() {
         _address.text = cf.origin!;

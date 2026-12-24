@@ -2456,5 +2456,8 @@
   "kmFlowGo": "Zur nächsten Form oder zum nächsten Pfeil",
   "kmFlowWords": "In den Text gehen",
   "kmFlowBack": "Neue leere Form entfernen",
-  "kmFlowJoin": "Mit einer vorhandenen Form verbinden"
+  "kmFlowJoin": "Mit einer vorhandenen Form verbinden",
+  "serverCodeOpenFile": "Gespeicherte Datei öffnen",
+  "serverCodeFileNone": "In dieser Datei steht kein Code.",
+  "serverBackupKeyFile": "Openote-Sicherungsschlüssel"
 }
