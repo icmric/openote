@@ -1,6 +1,7 @@
 # Flowcharts: design
 
 Status: **approved by the owner and built, 23 December 2026.** The look is style guide §7n, the format spec 11 §4.3.
+Carried on in [diagrams.md](diagrams.md), which has four more shapes, Tidy, Step through, charts and other tools' files.
 Asked for by the owner for this version. Graphic design and wireframing tools come later (last section).
 
 ## What a person sees

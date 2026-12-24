@@ -490,6 +490,7 @@ One rule for every tab: **a control shows its name, shows its value, or is a gly
 - **Named commands** (Graph, Pen, Blank, every Insert command) are `CommandButton`: the icon on top and its name under it, 11px, at least 54px wide and 52px tall, `radius-md`+1 (7px), ink foreground. On, it takes the selection tint and the accent; a command that opens a menu has a small ▾ beside its icon, and a click opens the menu (its first entry is the command itself when it has one). **The name is centred under the icon, not under icon and ▾** (owner, 1 December): it is moved by half the ▾'s width when painted, so no button grows. Names are one word where one will do (*Snap*, not *Snap to grid*; the tooltip says it in full).
 - **Icons are one line weight**: Material outlined icons use 2 units in 24; a symbol drawn to sit beside them (`ui/line_icons.dart`) uses 2.4, as a lone symbol has less ink than an icon with a frame. **Where the board draws an icon Material does not have, the app draws the board's** (Snap, Subjects), so the two never disagree. The Equation tab's family symbols (±, ≤, ∫, α, ∈, f(x)) are drawn as line icons at that weight (`mathFamilyGlyph`), not set in the maths font, whose ±, ≤, ∫ and ∈ are hairlines and have no bold.
 - **Value controls** (Style, Font, Size) are fields: a 30px box with a 1px border showing the current value and a ▾. They need no name; the tooltip carries it.
+- **Two or more glyphs that are seldom pressed share one** *(owner, 24 December)*: the button does what its picture shows and the arrow beside it opens the rest. Underline also holds strikethrough, subscript and superscript. Bullets also holds numbers and checklist, and shows the one used last. Link is on Home.
 - **Glyph controls** (bold, italic, lists, the colour buttons, Tag, zoom) are 30px square with an 18px icon on the 44px row, and 36px with a 22px icon on the 60px row, so a tab of glyphs fills the height the names give it rather than sitting in dead space (owner, 1 December). Their name is a tooltip. A colour button has a 3px bar under its glyph in the colour it will use and an arrow for the picker. Tag has a ▾ and shows the caret line's tag in its own colour. Home has no names: Tag had the only one, and it stood out.
 - Small controls sit in the middle of the row. Groups are divided by the bar's hairline.
 - **Narrowing.** The row is 60px while every tab fits with its names. When any tab would not, the names go on **every** tab at once and the row is 44px, so switching tabs or opening an equation never changes the row's height. Only then does anything fold into **More**: from the end of the row, except where a tab says otherwise (Home folds the font field first and keeps bold, italic and underline to the last). Hints that only explain fold away first. The Equation tab is the one exception to the order: its families fold into its own More before the names go, because its row is by far the widest and would otherwise take the names off every tab at an ordinary window.
@@ -1366,10 +1367,27 @@ Nothing else: no list of who is here, no colour on any box but the one being
 written in, no follow mode yet
 (spec 15 reserves *Follow me* and *Bring everyone here*).
 
-## 7n. Flowcharts *(added 23 December — normative)*
+## 7n. Diagrams *(flowcharts 23 December, the rest 24 December — normative)*
 
 Approved by the owner from the mockups. Icons and where a button sits say how
-it works. Words are only in tooltips.
+it works. Words are only in tooltips. **Diagram** is one Insert command, apart
+from Draw (owner, 24 December): it puts something on the page and leaves the
+mouse as it was, where a pen changes what the mouse does.
+
+### 7n.1 The Diagram window
+
+- **One window for all of them**, in the form of the code language picker:
+  search at the top, *Recent* under it, then headings with everything. Nothing
+  folds out (the owner turned down a menu that grew a second list).
+- **A tile is a small picture with its name under it**, 76 by 46, drawn in the
+  section colours with the canvas's own fills. The pictures are drawn by hand
+  in code (`chart_picture.dart`), not from numbers. The tile Enter would take
+  has the selection tint.
+- **Opened from something on the page** (right-click a table, highlighted
+  numbers, a list, or Mermaid text), it shows only what fits, the likeliest
+  first, with no headings. The menu has no Diagram row when nothing fits.
+
+### 7n.2 Shapes and arrows
 
 - **Shapes** have a 1.6 px outline in `textSecondary`, or in their colour with
   a 14% tint of it over the page as the fill. Their words are centred, 14 px,
@@ -1388,7 +1406,7 @@ it works. Words are only in tooltips.
   Pressing it adds the next shape. Pulling it joins another shape, or asks
   which shape goes where it was let go.
 - **The bar** above what is chosen holds icons only, on `raised` with a border:
-  shape, colour, then delete; or path, arrowheads, line, colour, then delete.
+  shape, colour, then Step through, Tidy and delete; or path, arrowheads, line, colour, then delete.
   Its lists are grids of the choices themselves. The right-click menu has the
   same choices with their names.
 - **Defaults**: a new shape is a Step. Each kind of shape has its own colour
@@ -1398,11 +1416,51 @@ it works. Words are only in tooltips.
   a shape's kind changes its colour too, unless somebody picked it. A new arrow has one head, is
   solid, and takes its path from the newest arrow on the shape it leaves, or
   else on the page. The first two arrows out of a Decision say *Yes* and *No*.
-- **Eight shapes**, which are the ones other apps call basic and courses teach.
-  A comment is a text box beside the chart. Don't add specialist shapes
-  (*Delay*, *Manual input*, *Merge*) without the owner.
+- **Twelve shapes**: the eight that other apps call basic, and an *oval*, a
+  *list with a heading* (a database table or a class), *text* with no outline,
+  and a *frame*. A comment is a text shape or a text box. Don't add specialist
+  shapes (*Delay*, *Manual input*, *Merge*) without the owner.
+- **A frame** stands behind what is in it, with its name at the top left, an
+  outline and no fill. Moving it moves what is in it.
+- **A shape can hold a picture**, above its words. That is how another tool's
+  icon looks as it did there.
+- **One to many** ends in three prongs in place of an arrowhead.
+- **Tidy** lines the whole diagram up and keeps to the way it already goes. It
+  leaves pinned shapes where they are. One undo takes it all back.
 - Handles and the bar are screen-sized at any zoom, and are not drawn while
   a shape is being dragged.
+
+### 7n.3 Step through
+
+- Everything but the way taken fades, and **a card at the foot of the page**
+  says where it has got to. The card is `raised` with a border and `radius-lg`,
+  and stays in one place, so going on is pressing the same spot again.
+- **One way on is one Primary button** with an arrow and no words. **A choice is
+  a Standard button for each**, with the arrow's own words. None of them is
+  Primary: Openote never suggests an answer (owner, 24 December).
+- Back and close are icons in the card's top corners. The arrow keys, Enter
+  and Esc do the same.
+
+### 7n.4 Charts
+
+- **Colours go in one fixed order**: *ink, fern, orchid, brass, rose, lime, sky,
+  coral*. It was worked out so that neighbours differ in both themes and for
+  somebody who does not see every colour. Don't reorder it. One set of numbers
+  in a bar chart gives each bar its own colour.
+- **Touching fills stand 2 px apart** (§3.9): no outline round them. Bars have
+  3 px corners at the end that shows the number, and square ones on the axis.
+- Lines in the grid are hairlines in `border`, the axis is `textSecondary`, and words
+  are 11 px. Words take the text colours, never the colour of their bar. A key
+  is there when more than one set of numbers is.
+- **A blank cell, or one with words in it, is a gap.** It is never zero.
+- **The chart's bar** has the kind of chart, then *Numbers* (or *Go to table* and
+  *Separate from table* while it follows one), copy and delete.
+
+### 7n.5 Save as
+
+*Save as* on the right-click menu opens a second menu of format names alone:
+*PNG, SVG, draw.io, Excalidraw, Mermaid*. A format that cannot hold the diagram
+is not in it. A PNG and an SVG are drawn as on paper, whatever the theme.
 
 ## 8. Canvas interaction guidelines
 
@@ -1517,8 +1575,13 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Graph** | A curve drawn from an equation | |
 | **Result** | An equation with values put in, and its answer. The button is **Evaluate** | |
 | **Board** | Columns of cards you move along | task board |
-| **Flowchart** | Shapes joined by arrows | diagram |
-| **Shape** | One step, decision or other piece of a flowchart. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump* | node, symbol |
+| **Diagram** | Anything the Diagram window makes: shapes joined by arrows, or a chart. Each has its own name (*Flowchart*, *Mind map*, *Database*) | graphic, SmartArt |
+| **Flowchart** | A diagram of steps and decisions | |
+| **Chart** | Numbers drawn as a picture. The kinds are one word where one will do: *Bar*, *Line*, *Pie*. A **Graph** is drawn from an equation | graph, plot |
+| **Numbers** | A chart's own table | data, dataset |
+| **Tidy** | Lining a whole diagram up | auto-layout, arrange |
+| **Step through** | Following a diagram one shape at a time | play, present, walk |
+| **Shape** | One step, decision or other piece of a diagram. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump*, *Oval*, *List with a heading*, *Text*, *Frame* | node, symbol, container |
 | **Arrow** | The line joining two shapes | connector, edge |
 | **Card** | One item on a board. Nothing else is called a card | |
 | **Flashcard** | A question and an answer to study | card |

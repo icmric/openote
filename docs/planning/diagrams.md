@@ -1,0 +1,58 @@
+# Diagrams: what is built, and what is next
+
+Status: **approved by the owner 24 December 2026; the first part is built.** It
+grew out of [flowcharts.md](flowcharts.md). The look is style guide §7n, the
+format spec 11 §4.3 and §4.4, and the AI tools spec 14.
+
+## Decided by the owner
+
+- *Diagram* is one command on Insert, apart from Draw. The tab keeps its name.
+- One window with everything in it, and no menu that folds out further.
+- A chart follows a table as it is typed in, and stays when the table goes.
+- Stepping through: the person picks when there is a choice. Otherwise it is one button.
+- Other tools' icons look as they did where the file has the picture. Where it
+  has not, the nearest shape with the words kept will do.
+
+## Built
+
+| Part | Where |
+|---|---|
+| The window, the kinds it offers and their starting shapes | `ui/diagram_picker.dart`, `model/diagram_kinds.dart` |
+| Tidy and every other layout | `model/diagram_layout.dart` |
+| A diagram before it is on a page, which everything makes: the window, a list, a file, an AI helper | `model/diagram_plan.dart`, `state/diagram_blocks.dart` |
+| Step through | `model/diagram_walk.dart`, `canvas/diagram_walk_view.dart` |
+| Charts | `model/chart.dart`, `model/chart_drawing.dart`, `state/chart_ops.dart` |
+| One picture for the page, SVG, PNG and PDF | `model/drawing.dart`, `export/diagram_drawing.dart` |
+| draw.io, Excalidraw and Mermaid, in and out | `diagram/` |
+| AI helpers | `api/mcp_tools.dart`, `api/diagram_report.dart` |
+
+## Rules for reading other tools' files
+
+- A file is only read. Nothing in it runs and no address in it is followed.
+  There is a limit on its size once unpacked.
+- Words lying over a shape become that shape's words, and a box round others
+  becomes a frame. An arrow with nothing at one end keeps a loose end there.
+- A shape Openote has not got becomes the nearest, with its name in the words
+  if it had none.
+- Mermaid that has a mistake in it, or is a kind not covered yet, stays as text.
+  Openote says so and draws nothing, because a diagram missing one line looks
+  right and is wrong.
+- Tried on 160 public draw.io and Excalidraw files, which all open, and 306
+  Mermaid diagrams. Of the 193 Mermaid diagrams of a kind covered, 186 open and
+  the other 7 have mistakes in them. The files are not in the repository. The
+  tests use small ones written for them.
+- **Not tried:** opening what Openote saves in draw.io and Excalidraw themselves.
+
+Known limits: strong fills in an Excalidraw file come in as a pale tint of the
+same colour, and its hand-drawn look is not kept.
+
+## Next, in order
+
+1. **Study**: hide the labels of a diagram and bring them up as flashcards.
+2. The rest of the list: process and lanes, system, timeline, Gantt, critical
+   path, journey, Venn, quadrant, SWOT, fishbone, sequence, logic gates, Git,
+   circuit, forces, rays, energy levels, pedigree, Punnett, number line.
+3. Mermaid text for the kinds drawn from it.
+4. **Run** a flowchart and show its code.
+5. Obsidian canvas and Visio files.
+6. Turn a sketch into shapes.
