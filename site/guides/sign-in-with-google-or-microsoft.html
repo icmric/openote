@@ -28,6 +28,7 @@
 <p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
 <h1>Let people sign in with Google or Microsoft</h1>
 <p class="answer">Register your server with Google or Microsoft once, paste two values into Openote, and people can sign in on a new device with their account.</p>
+<ul class="facts"><li>For admins</li><li>Google or Microsoft</li></ul>
 <p>You need to be an admin of the server. Each device still has its own key, and codes keep working. This only adds a second way in. You will register one address with Google or Microsoft: your server’s address with <code>/auth/callback</code> on the end. Openote shows it in the window, with a button to copy it.</p>
 <div class="before"><h2>Before you start</h2><ul>
 <li>Your server’s address, such as <code>https://notes.example.org</code>.</li>
@@ -54,7 +55,7 @@
 
 <h2>In Openote</h2>
 <ol class="steps">
-<li><b>Open Account sign-in</b><p>Open <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">Account sign-in</span>. Only admins see the settings part.</p><img class="shot" src="/guides/img/sign-in-settings-light.webp" width="506" height="644" loading="lazy" decoding="async" alt="Sign in with Google or Microsoft, with Google chosen and the address to register"></li>
+<li><b>Open Account sign-in</b><p>Open <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">Account sign-in</span>. Only admins see the settings part.</p><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/sign-in-settings-dark.webp"><img class="shot" src="/guides/img/sign-in-settings-light.webp" width="506" height="644" loading="lazy" decoding="async" alt="Sign in with Google or Microsoft, with Google chosen and the address to register"></picture></li>
 <li><b>Paste the values</b><p>Choose Google or Microsoft, then paste the <span class="ui">Client ID</span> and the <span class="ui">Client secret</span>. For Microsoft, also type the directory in <span class="ui">Microsoft directory</span>. The secret is saved on your server and never shown again. Leave it empty later to keep it.</p></li>
 <li><b>Say who may sign in</b><p>In <span class="ui">Email domains that may sign in</span>, type the domains, separated by commas. Anyone with one of them can sign in and gets an account. On a <span class="ui">Just me</span> server, leave it empty so that only accounts you link can get in.</p></li>
 <li><b>Link your own account</b><p>Choose <span class="ui">Link my account</span> so you can sign in with it on your other devices. Then choose <span class="ui">Save</span>.</p></li>

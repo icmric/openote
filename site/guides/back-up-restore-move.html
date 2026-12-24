@@ -28,8 +28,9 @@
 <p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
 <h1>Back up, restore or move your Openote server</h1>
 <p class="answer">Your devices each keep their own copy of your notebooks. A backup or an archive covers the server itself.</p>
+<ul class="facts"><li>For admins</li><li>Docker and Cloudflare</li></ul>
 <p>You need to be an admin of the server. On a <span class="ui">Just me</span> server, that’s you. Every step below is in <span class="ui">Settings</span>, then <span class="ui">Servers</span>, your server, then <span class="ui">Updates</span>.</p>
-<img class="shot" src="/guides/img/server-updates-light.webp" width="486" height="718" decoding="async" alt="Server updates on Cloudflare, with Go back, Save an archive, Keep copies in a folder and Copy to another place">
+<picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-updates-dark.webp"><img class="shot" src="/guides/img/server-updates-light.webp" width="486" height="422" decoding="async" alt="Server updates on Cloudflare, with Go back, Save an archive, Keep copies in a folder and Copy to another place"></picture>
 
 <h2>Back up</h2>
 <p><b>Docker.</b> The server copies everything into <code>/data/backups/</code> every night and keeps the last 14. The <span class="ui">Backups</span> part of the window shows when the last one worked and how big it is. Choose <span class="ui">Back up now</span> for one straight away.</p>
@@ -79,7 +80,7 @@ docker compose run --rm -e OPENOTE_BACKUP_KEY openote node /app/openote-server.m
 <p>If the new server uses the same address, people sign in again on the devices they already use. Nobody joins again.</p>
 <h3>A new address</h3>
 <p>An admin signs in first with the recovery code. Then everyone joins again with a new code. If the old server is still answering, each person can instead choose <span class="ui">Change address</span> for the server and type the new one. Openote first checks that the new address holds the same server, and anything not yet sent stays on the device until it’s connected.</p>
-<img class="shot" src="/guides/img/change-address-light.webp" width="486" height="274" loading="lazy" decoding="async" alt="Change address, with a box for the new address">
+<picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/change-address-dark.webp"><img class="shot" src="/guides/img/change-address-light.webp" width="486" height="274" loading="lazy" decoding="async" alt="Change address, with a box for the new address"></picture>
 
 <h2>If something goes wrong</h2>
 <dl class="fixes">

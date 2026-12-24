@@ -28,6 +28,7 @@
 <p class="crumbs"><a href="/">Openote</a> › <a href="/guides/">Guides</a></p>
 <h1>Set up an Openote server on your own device with Docker</h1>
 <p class="answer">Openote starts the server in Docker and gives it a web address. There is nothing to type in a terminal.</p>
+<ul class="facts"><li>A Linux machine</li><li>Docker</li><li>Your own web address</li></ul>
 <div class="before"><h2>Before you start</h2><ul>
 <li>The latest Openote on Windows, macOS or Linux.</li>
 <li>A device that stays on. Others can only reach the server while it is.</li>
@@ -41,8 +42,8 @@
 <li><b>Make an API token</b><p>Choose <span class="ui">Open Cloudflare</span>. The permissions Openote needs are already ticked. Choose <b>Create</b>, copy the token and paste it into <span class="ui">API token</span>. This token is used once and not kept.</p></li>
 <li><b>Pick an address</b><p>Type a <span class="ui">Name</span> and choose your <span class="ui">Web address</span>. With <code>notes</code> and <code>example.org</code>, the server is at <code>notes.example.org</code>. Then choose <span class="ui">Set up</span>.</p></li>
 <li><b>Wait a few minutes</b><p>Openote downloads the server, starts it, makes the address and tests it from outside. You don’t have to change anything on your router. If a step stops, <span class="ui">Try again</span> carries on from there.</p></li>
-<li><b>Say what it is for</b><p>Choose <span class="ui">Just me</span> for your own notebooks and the people you share them with, <span class="ui">School</span> for classes, or <span class="ui">Business</span> for teams. Give the server a name, and type your name.</p><img class="shot" src="/guides/img/server-setup-about-light.webp" width="486" height="496" loading="lazy" decoding="async" alt="About your server, with Just me chosen"></li>
-<li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick <span class="ui">I’ve saved it</span>, then choose <span class="ui">Set up</span>.</p><img class="shot" src="/guides/img/server-setup-recovery-light.webp" width="486" height="366" loading="lazy" decoding="async" alt="Your recovery code"></li>
+<li><b>Say what it is for</b><p>Choose <span class="ui">Just me</span> for your own notebooks and the people you share them with, <span class="ui">School</span> for classes, or <span class="ui">Business</span> for teams. Give the server a name, and type your name.</p><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-setup-about-dark.webp"><img class="shot" src="/guides/img/server-setup-about-light.webp" width="486" height="590" loading="lazy" decoding="async" alt="About your server, with Just me chosen"></picture></li>
+<li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick <span class="ui">I’ve saved it</span>, then choose <span class="ui">Set up</span>.</p><picture><source media="(prefers-color-scheme: dark)" srcset="/guides/img/server-setup-recovery-dark.webp"><img class="shot" src="/guides/img/server-setup-recovery-light.webp" width="486" height="366" loading="lazy" decoding="async" alt="Your recovery code"></picture></li>
 </ol>
 <p>That’s it. This device is now on your server. Next, <a href="/guides/sync">move a notebook to it</a>.</p>
 <h2>Keep it running</h2>
