@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:web/web.dart' as web;
 
 import 'core/secret_store.dart';
 import 'viewer/viewer_mode.dart';
@@ -75,9 +76,16 @@ class _ViewerState extends State<_Viewer> {
           // shared: it lives only in this tab, so it goes.
           for (final n in List.of(widget.app.notebooks)) {
             if (n.id != id && widget.app.serverNotebookId(n.id) == null) {
-              await widget.app.purgeNotebook(n.id);
+              if (await widget.app.deleteNotebook(n.id)) {
+                await widget.app.purgeNotebook(n.id);
+              }
             }
           }
+          // The code did its work: it leaves the address bar and the history,
+          // where it would otherwise sit for whoever looks at this screen or
+          // this browser later.
+          web.window.history
+              .replaceState(null, '', web.window.location.pathname);
           if (mounted) setState(() => _open = true);
         },
       ),
