@@ -44,6 +44,9 @@ String approvalText(L l, String code) => switch (code) {
       'limits' => l.serverApprovalLimits,
       'mail.config' => l.serverApprovalMailConfig,
       'mail.off' => l.serverApprovalMailOff,
+      'server.rollback' => l.serverRollbackTitle,
+      'offsite.set' => l.serverOffsiteButton,
+      'offsite.off' => l.serverApprovalOffsiteOff,
       _ => l.serverApprovalOther,
     };
 
@@ -96,6 +99,12 @@ String activityText(L l, AuditEntry e, Map<String, String> names) {
     'server.limits-cleared' when d['device'] != null =>
       l.serverActUnblockedDevice(who),
     'mail.set' || 'mail.off' => l.serverActMail(who),
+    // Undone with the setup and recovery codes, no one is signed in.
+    'server.rollback' => l.serverActRollback(who),
+    'server.rollback-asked' => l.serverActRequest(who, l.serverRollbackTitle),
+    'server.rollback-failed' => l.serverActRollbackFailed,
+    'offsite.set' || 'offsite.off' || 'offsite.now' => l.serverActOffsite(who),
+    'offsite.failed' => l.serverActOffsiteFailed,
     'server.limits-cleared' => l.serverActUnblocked(who),
     _ => l.serverActOther(who),
   };

@@ -10,6 +10,8 @@
 //   OPENOTE_DURABILITY          "full" (default) waits for the disk on every commit; "normal" is faster on a slow disk
 //   OPENOTE_TRUST_PROXY         read the client address from X-Forwarded-For, default false
 //   OPENOTE_TIME_ZONE (or TZ)   the server's time zone, offered at setup
+//   OPENOTE_GOOGLE_DRIVE_APP    your own Google registration for copies to Google Drive, "id secret"; usually not needed
+//   OPENOTE_ONEDRIVE_APP        your own Microsoft registration for copies to OneDrive, the id; usually not needed
 //   OPENOTE_SELF_UPDATE         "off" runs without the supervisor, so the server never updates itself
 //
 // The first process is the supervisor (supervisor.ts): it starts the newest checked build, which
@@ -20,7 +22,7 @@ import os from 'node:os';
 import { SERVER_VERSION } from '@openote/core';
 import { roleOf } from './cluster.js';
 import { defaultMaxOpen, loadSecrets, setupLine, startNode, stdoutLog, type NodeOptions, type RunningNode } from './server.js';
-import { applyPendingRestore, backUpNow, backupsFor, listBackups, restore, scheduleBackups } from './backup.js';
+import { applyPendingRestore, backUpNow, backupSettings, backupsFor, inline, listBackups, restore, scheduleBackups, type BackupResult, type Opened, type Work } from './backup.js';
 import { supervise } from './supervisor.js';
 import { markHealthy, NodeUpdater, RESTART } from './update.js';
 
@@ -129,14 +131,14 @@ async function runRouter(s: Settings): Promise<void> {
       if (!supervised) return false;
       setTimeout(() => stopWith(RESTART), 1000).unref();
       return true;
-    }) }) });
+    }, workFor(s)) }) });
   } catch (e) {
     stopping = true;
     for (const w of workers.values()) w.kill('SIGTERM');
     throw e;
   }
   stdoutLog.event('host.start', { address: s.base.address, port: node.port, processes: s.processes });
-  const line = await setupLine(node, s.base.address).catch(() => null);
+  const line = await setupLine(node, s.base.address, !!s.base.env?.OPENOTE_SETUP_TOKEN).catch(() => null);
   if (line) process.stdout.write(line + '\n');
   // A new build is the build once it has opened the organisation's database and answered.
   if (supervised) {
@@ -158,11 +160,50 @@ async function runRouter(s: Settings): Promise<void> {
   };
   // Nightly backups (05 §5); `OPENOTE_BACKUP_TIME=off` turns them off.
   if (s.base.env?.OPENOTE_BACKUP_TIME !== 'off') {
-    scheduleBackups(s.base.data, s.base.env ?? {}, stdoutLog);
+    scheduleBackups(s.base.data, s.base.env ?? {}, stdoutLog, workFor(s));
   }
   const stop = () => stopWith(0);
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
+}
+
+/** Nothing about a backup may take longer; then the process doing it is ended. */
+const JOB_MS = 6 * 3_600_000;
+
+/** One long backup job in a process of its own, so the server goes on answering meanwhile. */
+function jobProcess<T>(s: Settings, ask: Job): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const child = fork(process.argv[1]!, ['backup-job'], { env: { ...process.env, OPENOTE_PROCESS: '' }, execArgv: process.execArgv, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    const timer = setTimeout(() => child.kill('SIGKILL'), JOB_MS);
+    timer.unref();
+    let answer: { value: T } | null = null;
+    child.on('message', (m) => (answer = { value: m as T }));
+    child.on('error', (e) => (clearTimeout(timer), reject(e)));
+    child.on('exit', (code, signal) => {
+      clearTimeout(timer);
+      if (answer) resolve(answer.value);
+      else reject(new Error(`the backup process ended (${signal ?? code})`));
+    });
+    // The backup key goes this way, not on the command line, where other programs could read it.
+    child.send({ ...ask, data: s.base.data });
+  });
+}
+type Job = { job: 'backup' } | { job: 'open'; name: string; key?: string };
+
+const workFor = (s: Settings): Work => ({
+  backup: () => jobProcess<BackupResult>(s, { job: 'backup' }).catch((e: unknown) => ({ ok: false, at: Date.now(), error: String(e) })),
+  open: (name, key) => jobProcess<Opened>(s, { job: 'open', name, ...(key ? { key } : {}) }).catch((e: unknown): Opened => ({ ok: false, problem: 'backup', message: String(e) })),
+});
+
+/** The other end of `jobProcess`. */
+function runJob(env: Record<string, string | undefined>): void {
+  process.once('message', (m) => {
+    const ask = m as Job & { data: string };
+    const work = inline(ask.data, env);
+    void (ask.job === 'open' ? work.open(ask.name, ask.key) : work.backup()).then((r) => process.send!(r, undefined, undefined, () => process.exit(0)));
+  });
+  // The server went away before it asked. A job under way runs to its end.
+  process.on('disconnect', () => undefined);
 }
 
 /** `restore [name]` and `backup`: run with the server stopped (restore) or beside it (backup). */
@@ -170,7 +211,7 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
   const data = env.OPENOTE_DATA || '/data';
   const say = (t: string) => process.stdout.write(t + '\n');
   if (args[0] === 'backup') {
-    const r = backUpNow(data);
+    const r = backUpNow(data, Date.now(), backupSettings(data, env).keep);
     say(r.ok ? `Backed up to ${r.name}.` : `The backup failed: ${r.error}`);
     process.exit(r.ok ? 0 : 1);
   }
@@ -196,6 +237,7 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
 }
 
 export async function main(env = process.env): Promise<void> {
+  if (process.argv[2] === 'backup-job' && process.send) return runJob(env);
   if (!env.OPENOTE_PROCESS && ['backup', 'restore'].includes(process.argv[2] ?? '')) backupCommand(process.argv.slice(2), env);
   let s: Settings;
   try {

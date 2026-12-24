@@ -76,8 +76,10 @@ export async function exportPage(a: OrgActor, key: string, from: Cursor | null, 
     }
   } else {
     const nb = cur.nb;
-    if (typeof nb !== 'string' || !UUID.test(nb) || !sql.one("SELECT 1 AS x FROM notebook WHERE id = ? AND state != 'deleted'", nb)) fail('bad_request', 'cursor', { field: 'cursor' });
-    const got = (await askNotebook(a, nb!, '_export', { cursor: cur.c ?? null })) as { records: Rec[]; next: NbCursor | null };
+    const row = typeof nb === 'string' && UUID.test(nb) ? sql.one<{ state: string }>('SELECT state FROM notebook WHERE id = ?', nb) : undefined;
+    if (!row) fail('bad_request', 'cursor', { field: 'cursor' });
+    // Deleted since the last page: the rest of it is left out, and the last page says it is deleted.
+    const got = row!.state === 'deleted' ? { records: [], next: null } : ((await askNotebook(a, nb!, '_export', { cursor: cur.c ?? null })) as { records: Rec[]; next: NbCursor | null });
     records.push(...got.records);
     if (got.next) next = { id: cur.id, n: cur.n + 1, stage: 'n', nb: nb!, c: got.next };
     else {
@@ -85,9 +87,24 @@ export async function exportPage(a: OrgActor, key: string, from: Cursor | null, 
       next = following ? { id: cur.id, n: cur.n + 1, stage: 'n', nb: following, c: null } : null;
     }
   }
-  if (next === null) onLast();
+  if (next === null) {
+    // One deleted after its row went in must not come back.
+    const deleted = dumpRows(sql, ['notebook'], { t: 0, r: 0 }, Number.MAX_SAFE_INTEGER, { notebook: "state = 'deleted'" });
+    records.push(...deleted.records);
+    onLast();
+  }
   const line = await lockPage(key, cur.id, cur.n, next === null, { records });
   return { line, next };
+}
+
+/** Leaves nothing of an archive that was begun and given up, for a server that is set up as a new one instead. */
+export function dropHalfImport(a: OrgActor): void {
+  const sql = a.env.sql;
+  if (!sql.one(Q.secretHashGet, IMPORT)) return;
+  sql.tx(() => {
+    wipe(sql, 'org');
+    a.ensureOrg();
+  });
 }
 
 /**
@@ -113,6 +130,15 @@ export async function archiveImport(a: OrgActor, call: Call): Promise<Response> 
   } else if (!(seenId === page.id && (Number(seenN) === page.n - 1 || Number(seenN) === page.n))) {
     fail('bad_request', 'The pages of this archive came in the wrong order. Start again from the first page.');
   }
+  /**
+   * A notebook whose pages are all in gets its new epoch. The organisation's number for who may use it goes ahead
+   * of the notebook's own (they were read at different moments), or the notebook would ignore the next change:
+   * someone removed later would stay. `-1` says it is done here and makes the server send it again once it runs.
+   */
+  const finish = async (id: string) => {
+    const got = await askNotebook(a, id, '_import', { finish: true });
+    sql.run('UPDATE notebook SET access_version = MAX(access_version, ?) + 1, access_pushed = -1 WHERE id = ?', Number(got.aclVersion) || 0, id);
+  };
   const forNotebooks = new Map<string, Rec[]>();
   for (const rec of (page.plain.records as Rec[] | undefined) ?? []) {
     if (typeof rec !== 'object' || rec === null) fail('bad_request', 'This archive is damaged.');
@@ -137,13 +163,23 @@ export async function archiveImport(a: OrgActor, call: Call): Promise<Response> 
       fail('bad_request', 'This archive is damaged.');
     }
   }
-  for (const [id, records] of forNotebooks) await askNotebook(a, id, '_import', { records });
+  // A notebook made while the archive was being taken has pages but may have no row: it is not in this archive.
+  for (const id of [...forNotebooks.keys()]) if (!sql.one('SELECT 1 AS x FROM notebook WHERE id = ?', id)) forNotebooks.delete(id);
+  for (const [id, records] of forNotebooks) {
+    // Its first page: the one before it is complete. Done as they come, so the last page is not left with thousands.
+    if (records[0]?.t === 'nb') {
+      const before = sql.one<{ id: string }>("SELECT id FROM notebook WHERE state != 'deleted' AND id < ? AND access_pushed != -1 ORDER BY id DESC LIMIT 1", id)?.id;
+      if (before) await finish(before);
+    }
+    await askNotebook(a, id, '_import', { records });
+  }
   if (page.last) {
     if (sql.one<{ n: number }>(Q.countActiveAdmins)!.n < 1) fail('bad_request', 'This archive has no admin who can sign in.');
-    for (const r of sql.all<{ id: string }>("SELECT id FROM notebook WHERE state != 'deleted'")) await askNotebook(a, r.id, '_import', { finish: true });
+    for (const r of sql.all<{ id: string }>("SELECT id FROM notebook WHERE state != 'deleted' AND access_pushed != -1")) await finish(r.id);
     sql.run("UPDATE org SET state = 'active', updated_at = ?", now);
     sql.run("DELETE FROM secret_hash WHERE name = ?", IMPORT);
     a.audit(null, null, 'org.restored', `org:${a.org().id}`);
+    await a.env.scheduler.setAlarm(now); // sends every notebook who may use it
   } else {
     sql.run(Q.secretHashPut, IMPORT, `${page.id}:${page.n}`, now);
   }

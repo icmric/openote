@@ -6514,6 +6514,23 @@ class LEs extends L {
   String get drawShapes => 'Formas';
 
   @override
+  String get drawAutoShapes => 'Autoformas';
+
+  @override
+  String get drawAutoShapesTip =>
+      'Perfecciona las formas mientras las dibujas. Si está desactivado, mantente quieto al final de una.';
+
+  @override
+  String get menuMakeShapes => 'Convertir en formas';
+
+  @override
+  String get settingsHoldForShape => 'Mantener quieto para una forma perfecta';
+
+  @override
+  String get settingsHoldForShapeHint =>
+      'Dibuja una línea, un rectángulo o un círculo y mantente quieto al final.';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,
@@ -7928,6 +7945,20 @@ class LEs extends L {
 
   @override
   String get serverBackupRestoreErrKey => 'Esa clave no abre esta copia.';
+
+  @override
+  String get serverBackupRunning => 'Haciendo una copia…';
+
+  @override
+  String get serverBackupOpening =>
+      'Abriendo una copia para restaurarla. El servidor se reinicia cuando esté lista…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'La última restauración no funcionó. No cambió nada en el servidor.';
+
+  @override
+  String get serverBackupBad => 'dañada';
 
   @override
   String get serverBackupLocked => 'bloqueada';
@@ -9546,6 +9577,76 @@ class LEs extends L {
   @override
   String get diagramNotRead =>
       'Algo en este texto de Mermaid no se puede leer.';
+
+  @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint =>
+      'El servidor solo accede a las copias que guarda allí';
+
+  @override
+  String get serverOffsiteSignIn => 'Iniciar sesión';
+
+  @override
+  String get serverOffsiteSignInAgain => 'Iniciar sesión de nuevo';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return 'Introduce este código en $site, en cualquier dispositivo.';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => 'Abrir página';
+
+  @override
+  String get serverOffsiteWaiting => 'Esperando el inicio de sesión…';
+
+  @override
+  String get serverOffsiteErrDeclined =>
+      'El inicio de sesión no se completó. Inténtalo de nuevo.';
+
+  @override
+  String get serverOffsiteErrFull =>
+      'No queda espacio allí para una copia. Libera espacio y copia de nuevo.';
+
+  @override
+  String get serverOffsiteErrSignIn =>
+      'El servidor ya no tiene la sesión iniciada allí. No se está copiando nada.';
+
+  @override
+  String get serverOffsiteTrying => 'La copia se interrumpió. Continúa sola.';
+
+  @override
+  String get serverRollbackRunning =>
+      'Volviendo atrás. Puede tardar unos minutos.';
+
+  @override
+  String get serverRollbackBack =>
+      'Las personas y los dispositivos quitados desde entonces vuelven a tener acceso. Revísalos después.';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who devolvió el servidor a un momento anterior';
+  }
+
+  @override
+  String get serverActRollbackFailed =>
+      'No se pudo volver a un momento anterior';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who cambió adónde se copia el servidor';
+  }
+
+  @override
+  String get serverActOffsiteFailed => 'Una copia a otro lugar no funcionó';
+
+  @override
+  String get serverApprovalOffsiteOff => 'Dejar de copiar a otro lugar';
 
   @override
   String get flowLineThick => 'Gruesa';

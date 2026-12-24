@@ -86,7 +86,7 @@ export function guardedFetch(lookup: Lookup = guardedLookup()): (url: string, in
       if (net.isIP(bare) && isPrivateAddress(bare)) return reject(new Error('private address'));
       const headers: Record<string, string> = {};
       new Headers(init.headers).forEach((v, k) => (headers[k] = v));
-      const req = https.request(u, { method: init.method ?? 'GET', headers, lookup, timeout: 60_000 }, (res) => {
+      const req = https.request(u, { method: init.method ?? 'GET', headers, lookup, timeout: 60_000, ...(init.signal ? { signal: init.signal } : {}) }, (res) => {
         // A redirect is an answer, not something to follow (it could lead somewhere private).
         const out = new Headers();
         for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === undefined ? [] : [v]) out.append(k, x);

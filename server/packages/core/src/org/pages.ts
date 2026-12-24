@@ -11,6 +11,7 @@ import { RECOVER_PER_NETWORK_HOUR, type OrgActor } from './actor.js';
 import type { Call } from './gate.js';
 import { Q } from './queries.js';
 import { putSetting } from './settings.js';
+import { dropHalfImport } from '../archive/org.js';
 import { couldBeCode, makeCode, RECOVERY_CODE_MS, SIGN_IN_CODE_MS } from './identity.js';
 import type { CodeRow, PersonRow, SpaceRow } from './rows.js';
 import type { NotebookRow } from './access.js';
@@ -191,6 +192,7 @@ export async function setupFinish(a: OrgActor, req: Request, call: Call): Promis
   const sql = a.env.sql;
   const now = a.env.clock.now();
   const recoveryHash = await sha256(recovery!);
+  dropHalfImport(a);
   const adminId = crypto.randomUUID();
   sql.tx(() => {
     if (sql.run(Q.orgFinishSetup, name, kind, timeZone, locale, now).changes !== 1) fail('not_found');

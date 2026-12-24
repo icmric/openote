@@ -8629,6 +8629,26 @@
   "@drawShapes": {
     "description": "Draw: the six shapes (line, arrow, rectangle…) as one entry under More when the row is narrow."
   },
+  "drawAutoShapes": "Auto shapes",
+  "@drawAutoShapes": {
+    "description": "Draw: the name under the button that neatens every shape as it is drawn. Not Snap, which is the page's grid."
+  },
+  "drawAutoShapesTip": "Neatens shapes as you draw them. With this off, hold still at the end of one.",
+  "@drawAutoShapesTip": {
+    "description": "Draw: the tooltip of Auto shapes."
+  },
+  "menuMakeShapes": "Make shapes",
+  "@menuMakeShapes": {
+    "description": "Right-click on chosen pen strokes: turns rough shapes into neat ones, and boxes joined by arrows into a diagram."
+  },
+  "settingsHoldForShape": "Hold still for a neat shape",
+  "@settingsHoldForShape": {
+    "description": "Settings, Pen and touch: holding the pen still at the end of a stroke makes it a neat shape."
+  },
+  "settingsHoldForShapeHint": "Draw a line, box or circle and hold still at the end.",
+  "@settingsHoldForShapeHint": {
+    "description": "Under settingsHoldForShape: how to do it."
+  },
   "mathSymbolName": "{id, select, frac{fraction} power{power} subscript{subscript} subsup{power and subscript} sqrt{square root} nthroot{nth root} cbrt{cube root} sum{sum} int{integral} iint{double integral} oint{closed integral} prod{product} sumin{sum from i = 1 to n} suminf{sum to infinity} prodin{product from i = 1 to n} intdx{definite integral, with dx} limx0{limit as x goes to 0} limxinf{limit as x goes to infinity} lim{limit} ddx{derivative} partial{partial derivative} paren{brackets that fit} abs{absolute value} floor{floor} ceil{ceiling} cases{piecewise} matrix{matrix} determinant{determinant} binom{choose} bar{bar} hat{hat} vec{vector arrow} dot{dot} tilde{tilde} prime{prime} words{words} pm{plus or minus} times{times} div{divide} cdot{times} neq{not equal} approx{roughly equal} leq{less than or equal} geq{greater than or equal} lt{less than} gt{greater than} percent{percent} degree{degrees} infty{infinity} factorial{factorial} propto{proportional to} ldots{and so on} equiv{identical to} eq{equals} cong{congruent to} ll{much less than} gg{much greater than} to{goes to} gets{left arrow} leftrightarrow{both ways} implies{implies} impliedby{is implied by} iff{if and only if} mapsto{maps to} therefore{therefore} because{because} in{is in} notin{is not in} subset{subset of} subseteq{subset of or equal} notsubset{not a subset of} cup{union} cap{intersection} emptyset{empty set} setminus{without} naturals{natural numbers} integers{integers} rationals{rational numbers} reals{real numbers} complex{complex numbers} forall{for all} exists{there exists} lnot{not} land{and} lor{or} oplus{exclusive or} mid{divides} nmid{does not divide} xbar{sample mean} xhat{estimate} sim{is distributed as} mu{mean} sigma_sym{standard deviation} variance{variance} prob{probability} expect{expected value} given{given} angle{angle} triangle{triangle} parallel{parallel to} perp{perpendicular to} similar{similar to} congruent{congruent to} rlharp{reversible reaction} Delta_sci{change in} rho{density} lambda_sci{wavelength} hbar{reduced Planck constant} nabla{gradient} fn_arcsin{sin inverse} fn_arccos{cos inverse} fn_arctan{tan inverse} fn_gcd{greatest common divisor} fn_lcm{lowest common multiple} fn_max{larger of} fn_min{smaller of} fn_nCr{combinations} fn_nPr{permutations} fn_logbase{log to a base} fn_etox{e to the power} fn_mod{remainder} fn_dx{with respect to x} nless{not less than} ngtr{not greater than} nleq{not less than or equal} ngeq{not greater than or equal} nsim{not similar to} ncong{not congruent to} nequiv{not identical to} nparallel{not parallel to} nsubseteq{not a subset of or equal} nsupset{does not contain} nsupseteq{does not contain or equal} nexists{there is no} nrightarrow{does not go to} nimplies{does not imply} niff{not equivalent to} mp{minus or plus} ast{star operator} circ{composed with} bullet{bullet} otimes{tensor product} odot{circled dot} surd{root sign} partial_sym{partial} vdots{vertical dots} cdots{middle dots} ddots{diagonal dots} simeq{asymptotically equal} doteq{approaches the limit} models{models} vdash{proves} supset{contains} supseteq{contains or equals} subsetneq{strictly a subset of} ni{contains the element} varnothing{the empty set} aleph{aleph} primes{prime numbers} uparrow{up arrow} downarrow{down arrow} longrightarrow{long arrow} hookrightarrow{injects into} nearrow{increasing} searrow{decreasing} measuredangle{measured angle} square_shape{square} diamond{diamond} rightangle{right angle} propto_sci{proportional to} ell{length} Re{real part} Im{imaginary part} mho{sample space} binomial{binomial distribution} normal{normal distribution} other{}}",
   "@mathSymbolName": {
     "description": "A maths symbol’s name, shown on hover and searched. {id} is the symbol’s id. Empty means the English name is used (function abbreviations and Greek letters).",
@@ -10325,6 +10345,22 @@
   "@serverBackupRestoreErrKey": {
     "description": "Restore a backup window: the backup key does not open the backup."
   },
+  "serverBackupRunning": "Backing up now…",
+  "@serverBackupRunning": {
+    "description": "Backups: one is being made right now."
+  },
+  "serverBackupOpening": "Opening a backup to restore. The server restarts when it is ready…",
+  "@serverBackupOpening": {
+    "description": "Backups: one is being opened, to be restored."
+  },
+  "serverBackupRestoreFailed": "The last restore didn’t work. Nothing on the server changed.",
+  "@serverBackupRestoreFailed": {
+    "description": "Backups: a restore was asked for and could not be done."
+  },
+  "serverBackupBad": "damaged",
+  "@serverBackupBad": {
+    "description": "Restore window: under a backup that was checked and found damaged."
+  },
   "serverBackupLocked": "locked",
   "@serverBackupLocked": {
     "description": "Restore a backup window: a backup row that is locked with a key."
@@ -11779,6 +11815,44 @@
   "@flowFrame": {"description": "Name of a shape in a diagram that goes round other shapes, with a name at its top. Moving it moves what is in it."},
   "diagramNotRead": "Something in this Mermaid text cannot be read.",
   "@diagramNotRead": {"description": "Message when Diagram is chosen on a Mermaid diagram with a mistake in it."},
+  "serverOffsiteKindGoogle": "Google Drive",
+  "@serverOffsiteKindGoogle": {"description": "A place the server can copy to."},
+  "serverOffsiteKindOneDrive": "OneDrive",
+  "@serverOffsiteKindOneDrive": {"description": "A place the server can copy to."},
+  "serverOffsiteDriveHint": "The server reaches only the copies it puts there",
+  "@serverOffsiteDriveHint": {"description": "Under Google Drive and OneDrive."},
+  "serverOffsiteSignIn": "Sign in",
+  "@serverOffsiteSignIn": {"description": "Button: starts signing in to Google Drive or OneDrive."},
+  "serverOffsiteSignInAgain": "Sign in again",
+  "@serverOffsiteSignInAgain": {"description": "Button: the server is no longer signed in to Google Drive or OneDrive."},
+  "serverOffsiteCodeHow": "Enter this code at {site}, on any device.",
+  "@serverOffsiteCodeHow": {"description": "Above a code to type at a web page. {site} is the page's address.", "placeholders": {"site": {"type": "String"}}},
+  "serverOffsiteOpenPage": "Open page",
+  "@serverOffsiteOpenPage": {"description": "Button: opens the web page where the code is typed."},
+  "serverOffsiteWaiting": "Waiting for the sign-in…",
+  "@serverOffsiteWaiting": {"description": "While the person signs in at the web page."},
+  "serverOffsiteErrDeclined": "The sign-in was not finished. Try again.",
+  "@serverOffsiteErrDeclined": {"description": "The sign-in at the web page was refused or not finished."},
+  "serverOffsiteErrFull": "No room left there for a copy. Free some space, then copy again.",
+  "@serverOffsiteErrFull": {"description": "The last copy did not fit in the Drive."},
+  "serverOffsiteErrSignIn": "The server is no longer signed in there. Nothing is being copied.",
+  "@serverOffsiteErrSignIn": {"description": "The server's sign-in to the Drive has ended."},
+  "serverOffsiteTrying": "The copy was interrupted. It carries on by itself.",
+  "@serverOffsiteTrying": {"description": "A copy is under way but the place did not answer just now."},
+  "serverRollbackRunning": "Going back now. This can take a few minutes.",
+  "@serverRollbackRunning": {"description": "The server is being put back to an earlier time."},
+  "serverRollbackBack": "People and devices removed since then can get in again. Check them afterwards.",
+  "@serverRollbackBack": {"description": "Part of the warning before going back to an earlier time."},
+  "serverActRollback": "{who} put the server back to an earlier time",
+  "@serverActRollback": {"description": "Activity log. {who} is an admin.", "placeholders": {"who": {"type": "String"}}},
+  "serverActRollbackFailed": "Going back to an earlier time did not work",
+  "@serverActRollbackFailed": {"description": "Activity log."},
+  "serverActOffsite": "{who} changed where the server is copied to",
+  "@serverActOffsite": {"description": "Activity log. {who} is an admin.", "placeholders": {"who": {"type": "String"}}},
+  "serverActOffsiteFailed": "A copy to another place did not work",
+  "@serverActOffsiteFailed": {"description": "Activity log."},
+  "serverApprovalOffsiteOff": "Stop copying to another place",
+  "@serverApprovalOffsiteOff": {"description": "A big action waiting for approval."},
   "flowLineThick": "Thick",
   "@flowLineThick": {"description": "A choice of line for an arrow: a thick one."},
   "flowLineDotted": "Dotted",

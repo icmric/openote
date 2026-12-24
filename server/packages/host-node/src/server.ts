@@ -220,11 +220,13 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
 }
 
 /** While the server waits to be set up, the one line that says how (05 §3). */
-export async function setupLine(node: RunningNode, address: string): Promise<string | null> {
+export async function setupLine(node: RunningNode, address: string, given = false): Promise<string | null> {
   const res = await node.front(new Request(new URL('/.well-known/openote', address)));
   if (!res.ok) return null;
   const about = (await res.json()) as { state?: string };
   if (about.state !== 'setup') return null;
-  const code = await node.secrets.get('SETUP_TOKEN');
-  return `Open ${new URL('/setup', address).toString()}?code=${code} to finish setting up.`;
+  const setup = new URL('/setup', address).toString();
+  // Whoever chose the code has it (the app does). Then it is not left where everyone who may read the logs sees it.
+  if (given) return `Open ${setup} and give the setup code you chose (OPENOTE_SETUP_TOKEN) to finish setting up.`;
+  return `Open ${setup}?code=${await node.secrets.get('SETUP_TOKEN')} to finish setting up.`;
 }

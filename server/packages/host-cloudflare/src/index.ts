@@ -18,6 +18,7 @@ import {
   KEEP_MS,
   mayStart,
   notStarted,
+  driveAppsFrom,
 } from '@openote/core';
 import { cloudflareDial } from './dial.js';
 import { DurableSql } from './sql.js';
@@ -38,8 +39,13 @@ export interface Env extends CloudflareUpdateEnv {
   SETUP_TOKEN?: string;
   /** "1" only in `npm run local -- --lan`: plain http from private network addresses. */
   LAN_TEST?: string;
+  /** The owner's own registrations for copies to Google Drive (`id secret`) and OneDrive (the id), if any. */
+  GOOGLE_DRIVE_APP?: string;
+  ONEDRIVE_APP?: string;
 }
 
+/** The free plan allows 50 calls out and little processor time in one run. */
+const OUTGOING = { calls: 40, pages: 4 };
 const ID_HEADER = `${INTERNAL_PREFIX}actor-id`;
 const clock = { now: () => Date.now() };
 const log: Log = {
@@ -149,7 +155,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
       actors: actorsOf(this.env),
       live: this.hasLive ? liveOf(this.ctx) : null,
       history: historyOf(this.ctx),
-      ...(this.kind === 'org' ? { dial: cloudflareDial } : {}),
+      ...(this.kind === 'org' ? { dial: cloudflareDial, outgoing: OUTGOING, driveApps: driveAppsFrom(this.env.GOOGLE_DRIVE_APP, this.env.ONEDRIVE_APP) } : {}),
       ...(this.updater() ? { updater: this.updater()! } : {}),
     });
     return this.actor;

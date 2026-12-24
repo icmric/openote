@@ -6,6 +6,12 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Added
 
+- **Draw a rough shape and hold still for a neat one.** Lines, arrows, circles,
+  ovals, boxes, triangles, diamonds and shapes of up to eight sides, in the
+  colour and size you drew them. Keep holding and pull to change the size.
+  Beside a diagram, a box or an arrow becomes a real part of it. *Auto shapes*
+  on the Draw tab does it without holding, and *Make shapes* in the right-click
+  menu does it to drawings already there. Undo gives your drawing back.
 - **Flowcharts.** *Insert, Flowchart* puts down the first shape. Press the +
   beside a shape for the next one, already joined, or pull the + onto another
   shape to join the two. Arrows follow when a shape moves. There are eight

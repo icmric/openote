@@ -48,10 +48,11 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
   final _key = TextEditingController();
 
   /// One archive file, or the numbered page files an off-server copy leaves
-  /// (docs/server/05 §8c), taken in the order of their names.
+  /// (docs/server/05 §8c).
   List<XFile> _files = const [];
   bool _busy = false;
   String? _error;
+  double? _progress;
   String? _done;
 
   @override
@@ -96,10 +97,18 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
     setState(() {
       _busy = true;
       _error = null;
+      _progress = null;
     });
     try {
+      final pages = await archivePages([for (final f in _files) File(f.path)]);
+      if (pages.isEmpty) throw ServerProblem('bad_request');
       final name = await restoreArchive(
-          files: [for (final f in _files) File(f.path)],
+          files: pages,
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+          nameNow: () async =>
+              '${(await widget.setup.client.discover())['name'] ?? ''}',
           send: (line) => widget.setup.client
               .archiveImport(code: widget.code, key: key, line: line));
       if (mounted) setState(() => _done = name);
@@ -161,6 +170,15 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
                   if (_busy) ...[
                     const SizedBox(height: 12),
                     Text(l.serverRestoreWorking, style: prose),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: OnoteRadius.smAll,
+                      child: LinearProgressIndicator(
+                          value: _progress,
+                          minHeight: 4,
+                          backgroundColor: s.border,
+                          color: Theme.of(context).colorScheme.primary),
+                    ),
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 12),

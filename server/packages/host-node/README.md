@@ -29,7 +29,10 @@ Build the image alone, from `server/`: `docker build -f packages/host-node/Docke
 | `OPENOTE_MAX_OPEN_NOTEBOOKS` | from memory | Notebooks held open at once (about 2 MB each), shared between the notebook processes. Reads the container's memory limit. |
 | `OPENOTE_TRUST_PROXY` | false | Read the client address from the last `X-Forwarded-For` entry (rate limits). Set true only when a proxy you run is in front and nothing else can reach the port (compose.yaml does). |
 | `OPENOTE_TIME_ZONE` / `TZ` | none | Offered at setup. |
-| `OPENOTE_SESSION_KEY`, `OPENOTE_SETUP_TOKEN` | made once | Otherwise made on first start and kept in `/data/secrets.json` (0600). |
+| `OPENOTE_SESSION_KEY`, `OPENOTE_SETUP_TOKEN` | made once | Otherwise made on first start and kept in `/data/secrets.json` (0600). A setup code you chose is not written to the log; one the server made is. |
+| `OPENOTE_BACKUP_TIME`, `OPENOTE_BACKUP_KEEP` | 02:00, 14 | First values; the app changes them after that. `off` turns nightly backups off. |
+| `OPENOTE_GOOGLE_DRIVE_APP`, `OPENOTE_ONEDRIVE_APP` | none | Your own registration for copies to Google Drive (`id secret`) or OneDrive (`id`): docs/server/05 §8c. |
+| `OPENOTE_OFFSITE_PRIVATE` | 0 | 1 lets copies go to http and private addresses. |
 
 A wrong setting stops it with one line saying what is wrong; it never guesses.
 
@@ -56,7 +59,7 @@ run/                            local sockets between processes
 
 No id or key reaches a path except through `src/paths.ts`. A file is written to a temporary file,
 synced, then switched in by renaming its small `.json`, so a reader sees the old file or the new one,
-never half. Leftovers are tidied hourly. Backups: stop the container and copy the volume.
+never half. Leftovers are tidied hourly. Backups: nightly in `backups/`, or stop the container and copy the volume.
 
 ## Develop
 

@@ -1859,6 +1859,52 @@ void main() {
                             'state': {'phase': 'idle'},
                             'canInstall': null,
                           }))),
+    for (final code in [false, true])
+      code ? 'server-copy-code' : 'server-copy-place': (t, app, c) async {
+        unawaited(showOnoteDialog<void>(
+            context: c,
+            builder: (_) => ServerUpdatesDialog(
+                orgName: "Eric's notebooks",
+                origin: 'https://notes.example.workers.dev',
+                call: (m, p, {body}) async => switch (p) {
+                      '/api/v1/org/offsite' => {
+                          'configured': false,
+                          'kinds': ['s3', 'webdav', 'google', 'microsoft']
+                        },
+                      '/api/v1/org/offsite/sign-in' => {
+                          'state': 'waiting',
+                          'code': 'GQVQ-JKEC',
+                          'url': 'https://www.google.com/device',
+                          'interval': 500
+                        },
+                      '/api/v1/org/rollback' => {'available': false},
+                      '/api/v1/org/backups' => {'supported': false},
+                      _ => {
+                          'auto': true,
+                          'time': '03:00',
+                          'version': '1.0.0',
+                          'available': null,
+                          'history': [],
+                          'state': {'phase': 'idle'},
+                          'canInstall': null,
+                        }
+                    })));
+        await t.pumpAndSettle();
+        final l = L.of(c);
+        final button =
+            find.widgetWithText(OutlinedButton, l.serverOffsiteButton);
+        await t.ensureVisible(button);
+        await t.tap(button);
+        await t.pumpAndSettle();
+        await t.enterText(find.byType(TextField).last, "Eric's notebooks");
+        await t.pump();
+        if (code) {
+          await t.tap(find.widgetWithText(FilledButton, l.serverOffsiteSignIn));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 300));
+          addTearDown(() => t.pumpWidget(const SizedBox()));
+        }
+      },
     'server-backups': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerUpdatesDialog(

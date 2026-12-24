@@ -6191,6 +6191,21 @@ class LZh extends L {
   String get drawShapes => '形状';
 
   @override
+  String get drawAutoShapes => '自动形状';
+
+  @override
+  String get drawAutoShapesTip => '绘制时自动把形状变规整。关闭时，在形状末尾停住即可。';
+
+  @override
+  String get menuMakeShapes => '转换为形状';
+
+  @override
+  String get settingsHoldForShape => '停住以变成规整形状';
+
+  @override
+  String get settingsHoldForShapeHint => '画一条线、一个方框或圆，并在末尾停住。';
+
+  @override
   String mathSymbolName(String id) {
     String _temp0 = intl.Intl.selectLogic(
       id,
@@ -7519,6 +7534,18 @@ class LZh extends L {
 
   @override
   String get serverBackupRestoreErrKey => '此备份密钥无法打开该备份。';
+
+  @override
+  String get serverBackupRunning => '正在备份…';
+
+  @override
+  String get serverBackupOpening => '正在打开要恢复的备份。准备好后服务器会重新启动…';
+
+  @override
+  String get serverBackupRestoreFailed => '上次恢复没有成功。服务器上没有任何改动。';
+
+  @override
+  String get serverBackupBad => '已损坏';
 
   @override
   String get serverBackupLocked => '已加密';
@@ -9046,6 +9073,69 @@ class LZh extends L {
 
   @override
   String get diagramNotRead => '此 Mermaid 文本中有无法读取的内容。';
+
+  @override
+  String get serverOffsiteKindGoogle => 'Google Drive';
+
+  @override
+  String get serverOffsiteKindOneDrive => 'OneDrive';
+
+  @override
+  String get serverOffsiteDriveHint => '服务器只能访问它自己放在那里的副本';
+
+  @override
+  String get serverOffsiteSignIn => '登录';
+
+  @override
+  String get serverOffsiteSignInAgain => '重新登录';
+
+  @override
+  String serverOffsiteCodeHow(String site) {
+    return '在任意设备上打开 $site，输入此代码。';
+  }
+
+  @override
+  String get serverOffsiteOpenPage => '打开页面';
+
+  @override
+  String get serverOffsiteWaiting => '正在等待登录…';
+
+  @override
+  String get serverOffsiteErrDeclined => '登录没有完成，请重试。';
+
+  @override
+  String get serverOffsiteErrFull => '那里没有空间存放副本了。请腾出空间后再复制。';
+
+  @override
+  String get serverOffsiteErrSignIn => '服务器在那里的登录已失效，没有在复制。';
+
+  @override
+  String get serverOffsiteTrying => '复制中断了，会自动继续。';
+
+  @override
+  String get serverRollbackRunning => '正在恢复，可能需要几分钟。';
+
+  @override
+  String get serverRollbackBack => '此后移除的成员和设备会重新获得访问权限，请在恢复后检查。';
+
+  @override
+  String serverActRollback(String who) {
+    return '$who 将服务器恢复到了较早的时间';
+  }
+
+  @override
+  String get serverActRollbackFailed => '恢复到较早的时间没有成功';
+
+  @override
+  String serverActOffsite(String who) {
+    return '$who 更改了服务器的复制位置';
+  }
+
+  @override
+  String get serverActOffsiteFailed => '一次复制到别处没有成功';
+
+  @override
+  String get serverApprovalOffsiteOff => '停止复制到别处';
 
   @override
   String get flowLineThick => '粗线';

@@ -45,11 +45,22 @@ void main() {
   Map<String, dynamic> rollback = {'available': false};
   final rollbackCalls = <(String, Object?)>[];
   Map<String, dynamic> offsite = {'configured': false};
+  List<Map<String, dynamic>> signIns = [];
   final offsiteCalls = <(String, String, Object?)>[];
   Future<Map<String, dynamic>> call(String m, String p, {Object? body}) async {
     if (p.startsWith('/api/v1/org/offsite')) {
       offsiteCalls.add((m, p, body));
-      if (m == 'PUT') return {'configured': true, 'key': 'K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'};
+      if (m == 'PUT') return {'configured': true};
+      if (p.endsWith('/sign-in')) {
+        return m == 'POST'
+            ? {
+                'state': 'waiting',
+                'code': 'WXYZ-1234',
+                'url': 'https://www.google.com/device',
+                'interval': 5
+              }
+            : signIns.removeAt(0);
+      }
       return offsite;
     }
     if (p == '/api/v1/org/rollback') {
@@ -212,6 +223,45 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a backup under way is said and looked at again until it is done; a restore that failed is said too', (tester) async {
+    final list = [
+      {'name': 'b', 'at': DateTime(2026, 12, 23, 2).millisecondsSinceEpoch, 'encrypted': false, 'bad': true},
+      {'name': 'a', 'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch, 'encrypted': false},
+    ];
+    Map<String, dynamic> answer(Object? running, bool failed) => {
+          'supported': true,
+          'time': '02:00',
+          'keep': 14,
+          'last': null,
+          'list': list,
+          'running': running,
+          'restoreFailed': failed,
+        };
+    backups = answer('backup', false);
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    VoidCallback? press(String t) => tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, t).last).onPressed;
+    expect(find.text(l.serverBackupRunning), findsOneWidget);
+    expect(press(l.serverBackupNow), isNull);
+    backups = answer('restore', false);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverBackupOpening), findsOneWidget);
+    backups = answer(null, true);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverBackupOpening), findsNothing);
+    expect(find.text(l.serverBackupRestoreFailed), findsOneWidget);
+    expect(press(l.serverBackupNow), isNotNull);
+    // The damaged one is marked, and not the one chosen to begin with.
+    await tester.ensureVisible(find.widgetWithText(OutlinedButton, l.serverRestoreButton).first);
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverRestoreButton).first);
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverBackupBad), findsOneWidget);
+    expect(tester.widget<RadioGroup<String>>(find.byType(RadioGroup<String>)).groupValue, 'a');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a backup key is shown once, and Done waits for the tick', (tester) async {
     backups = {
       'supported': true,
@@ -350,7 +400,87 @@ void main() {
     final put = offsiteCalls.firstWhere((c) => c.$1 == 'PUT');
     expect((put.$3 as Map)['bucket'], 'backups');
     expect((put.$3 as Map)['confirm'], 'Riverside High School');
-    expect(find.text('K7QM-2XHP-RT9D-WNB4-C6VY-3JFA'), findsOneWidget);
+    // The key was made here and is what the server was given.
+    expect(find.text((put.$3 as Map)['key'] as String), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  Future<L> signIn(WidgetTester tester) async {
+    offsite = {
+      'configured': false,
+      'kinds': ['s3', 'webdav', 'google', 'microsoft']
+    };
+    final l = await open(tester);
+    await tester.ensureVisible(
+        find.widgetWithText(OutlinedButton, l.serverOffsiteButton));
+    await tester
+        .tap(find.widgetWithText(OutlinedButton, l.serverOffsiteButton));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, l.serverOffsiteAddress), findsNothing);
+    await tester.enterText(
+        find.widgetWithText(
+            TextField, l.serverBackupRestoreType('Riverside High School')),
+        'Riverside High School');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, l.serverOffsiteSignIn));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('WXYZ-1234'), findsOneWidget);
+    expect(find.text(l.serverOffsiteCodeHow('www.google.com/device')),
+        findsOneWidget);
+    return l;
+  }
+
+  testWidgets('Google Drive: the code to type, then the key', (tester) async {
+    signIns = [
+      {'state': 'waiting'},
+      {'state': 'done'}
+    ];
+    final l = await signIn(tester);
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('WXYZ-1234'), findsOneWidget, reason: 'still waiting');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    final post = offsiteCalls.firstWhere((c) => c.$1 == 'POST').$3 as Map;
+    expect(post['kind'], 'google');
+    expect(find.text(post['key'] as String), findsOneWidget);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, l.commonDone).last);
+    await tester.pumpAndSettle();
+    expect(find.text('WXYZ-1234'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Google Drive: a refused sign-in goes back to try again',
+      (tester) async {
+    signIns = [
+      {'state': 'declined'}
+    ];
+    final l = await signIn(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverOffsiteErrDeclined), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, l.serverOffsiteSignIn),
+        findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a Drive the server is signed out of says so and offers it again',
+      (tester) async {
+    offsite = {
+      'configured': true,
+      'kind': 'microsoft',
+      'where': '',
+      'running': false,
+      'last': {'at': 1, 'ok': false, 'error': 'signin'}
+    };
+    final l = await open(tester);
+    expect(find.text(l.serverOffsiteWhere(l.serverOffsiteKindOneDrive)),
+        findsOneWidget);
+    expect(find.text(l.serverOffsiteErrSignIn), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, l.serverOffsiteSignInAgain),
+        findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
