@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../model/block_metrics.dart'
     show kFlowFontPx, kFlowLineHeight, kTextBlockFontPx;
 import '../export/onenote_import.dart' show oneNoteLineHeight;
-import '../model/flowchart.dart' show FlowShape, flowTextFromTop;
+import '../canvas/flow_view.dart' show flowAlign, flowInk;
 import '../model/models.dart';
 import '../model/inline_atom.dart';
 import 'inline_table.dart';
@@ -100,7 +100,8 @@ class TextBlockView extends StatefulWidget {
         fontSize: (b.content['fontSize'] as num?)?.toDouble() ??
             (b.type.isFlow ? kFlowFontPx : kTextBlockFontPx),
         height: _lineHeightOf(b),
-        letterSpacing: letterSpacing,
+        // A shape is made to fit its words, which are measured as they are.
+        letterSpacing: b.type.isFlow ? 0 : letterSpacing,
         fontFamily: _fontFamilyOf(b.content['font'] as String?),
         // Imported boxes name their own family (Calibri, Consolas, …), which
         // bypasses the theme's fallback list — and a maths note is full of
@@ -439,7 +440,9 @@ class _TextBlockViewState extends State<TextBlockView> {
           // A shape brings its own ground with it, slide or no slide.
           onDocument: !widget.block.type.isFlow &&
               widget.app.overDocument(widget.block),
-          ink: context.surfaces.textPrimary),
+          ink: widget.block.type.isFlow
+              ? flowInk(context, widget.block)
+              : context.surfaces.textPrimary),
       inset: TextBlockView.insetFor(widget.block),
       dark: dark,
       // **Name first, then the marks.** The caret is already blinking here,
@@ -451,8 +454,9 @@ class _TextBlockViewState extends State<TextBlockView> {
       // Suppressed entirely while pending (OneNote-style, no box shown
       // yet): a hint describing marks the student cannot even see a BOX
       // to type them into is worse than nothing at all.
-      centred: widget.block.type.isFlow &&
-          !flowTextFromTop(FlowShape.ofBlock(widget.block)),
+      align: widget.block.type.isFlow
+          ? flowAlign(widget.block)
+          : TextAlign.start,
       hintText: widget.block.type.isFlow ||
               widget.app.pendingEmptyBlockId == widget.block.id
           ? null

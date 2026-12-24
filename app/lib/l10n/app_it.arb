@@ -2471,5 +2471,13 @@
   "serverActRollbackFailed": "Il ritorno a un momento precedente non è riuscito",
   "serverActOffsite": "{who} ha cambiato dove viene copiato il server",
   "serverActOffsiteFailed": "Una copia in un altro posto non è riuscita",
-  "serverApprovalOffsiteOff": "Smetti di copiare in un altro posto"
+  "serverApprovalOffsiteOff": "Smetti di copiare in un altro posto",
+  "flowLineThick": "Spessa",
+  "flowLineDotted": "Punteggiata",
+  "flowHeadsOne": "Uno a uno",
+  "kmFlowLook": "Cambia forma, linea o colore",
+  "kmFlowGo": "Vai alla forma o freccia successiva",
+  "kmFlowWords": "Entra nel testo",
+  "kmFlowBack": "Togli una nuova forma vuota",
+  "kmFlowJoin": "Collegala a una forma esistente"
 }

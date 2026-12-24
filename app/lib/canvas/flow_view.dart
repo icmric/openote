@@ -15,23 +15,54 @@ import '../editor/onote_text_editor.dart';
 import '../editor/text_block_view.dart';
 import '../l10n/l10n.dart';
 import '../markdown/md_render.dart' show MarkdownView;
+import '../model/block_metrics.dart' show kFlowLabelWidth;
+import '../model/drawing.dart' show Dash;
+import '../model/flow_look.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
-import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
-import '../ui/color_picker.dart' show onoteColorFromHex;
-
-/// The weight of a shape's outline and an arrow's line.
-const double kFlowLine = 1.6;
+import 'drawing_view.dart' show dashed, tintsIn;
 
 /// The colour a shape or an arrow has been given: one of the app's eight, by
 /// name, or one of somebody's own. Null for none.
 Color? flowHue(BuildContext context, Block b) {
   final v = b.content['color'];
-  if (v is! String || v.isEmpty) return null;
-  return onoteColorFromHex(v) ?? sectionColorIn(context, v);
+  return v is String && v.isNotEmpty
+      ? flowTint(context, v, exact: b.content['exact'] == true)
+      : null;
 }
+
+/// A tint as it is drawn on the page. One of somebody's own that would be lost
+/// on a dark page, such as navy, is drawn as much lighter as it was darker,
+/// unless it is [exact]: over something that has not changed with the page.
+Color flowTint(BuildContext context, String tint, {bool exact = false}) {
+  final c = tintsIn(context)(tint);
+  if (exact || !isOwnTint(tint)) return c;
+  final page = context.surfaces.canvas.computeLuminance();
+  if (page > .4 || (c.computeLuminance() + .05) / (page + .05) >= 2.4) return c;
+  final h = HSLColor.fromColor(c);
+  return h.withLightness(math.max(.6, 1 - h.lightness)).toColor();
+}
+
+/// The colour of the words in a shape or on an arrow.
+Color flowInk(BuildContext context, Block b) {
+  if (b.type == BlockType.connector) {
+    final a = ArrowLook.of(b);
+    return flowTint(context, a.text, exact: a.exact || isOwnTint(a.under));
+  }
+  final look = FlowLook.of(b);
+  return flowTint(context, look.text, exact: look.exact);
+}
+
+/// Where the lines of a shape's or an arrow's words are.
+TextAlign flowAlign(Block b) => b.type == BlockType.connector
+    ? TextAlign.center
+    : switch (FlowLook.of(b).align) {
+        -1 => TextAlign.start,
+        1 => TextAlign.right,
+        _ => TextAlign.center,
+      };
 
 /// A coloured shape's fill: a tint of its colour over the page, so the words
 /// in it stay the page's own.
@@ -56,36 +87,52 @@ class FlowShapeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
-    final hue = flowHue(context, block);
-    final kind = FlowShape.ofBlock(block);
+    final look = FlowLook.of(block);
+    Color tint(String t) => flowTint(context, t, exact: look.exact);
+    final fill = look.fill;
+    final band = look.bandFill;
     return _FlowShapeBox(
-      kind: kind,
+      look: look,
+      said: block.content,
       width: block.w,
-      minHeight: block.h ?? kind.size.height,
+      minHeight: block.h ?? look.kind.size.height,
       stored: block.h,
-      line: hue ?? s.textSecondary,
-      fill: hue == null ? s.canvas : flowFill(hue, s.canvas),
+      line: tint(look.line),
+      fill: fill == null
+          ? null
+          : fill.alpha == 1 || fill.clear
+              // A filling is what it is, whatever it is on.
+              ? tintsIn(context)(fill.tint).withValues(alpha: fill.alpha)
+              : flowFill(tint(fill.tint), s.canvas),
+      band: band == null ? null : tintsIn(context)(band),
       onHeight: onHeight,
-      child: child,
+      child: look.turned ? RotatedBox(quarterTurns: 3, child: child) : child,
     );
   }
 }
 
 class _FlowShapeBox extends SingleChildRenderObjectWidget {
   const _FlowShapeBox({
-    required this.kind,
+    required this.look,
+    required this.said,
     required this.width,
     required this.minHeight,
     required this.stored,
     required this.line,
     required this.fill,
+    required this.band,
     required this.onHeight,
     required super.child,
   });
-  final FlowShape kind;
+  final FlowLook look;
+
+  /// What [look] was read from. Never changed in place, so another one is
+  /// another look.
+  final Map<String, dynamic> said;
   final double width, minHeight;
   final double? stored;
-  final Color line, fill;
+  final Color line;
+  final Color? fill, band;
   final ValueChanged<double>? onHeight;
 
   @override
@@ -104,21 +151,25 @@ class _RenderFlowShape extends RenderShiftedBox {
   void take(_FlowShapeBox w) {
     final was = _w;
     _w = w;
-    if (was.kind != w.kind ||
+    if (!identical(was.said, w.said) ||
         was.width != w.width ||
         was.minHeight != w.minHeight ||
         was.stored != w.stored) {
       markNeedsLayout();
-    } else if (was.line != w.line || was.fill != w.fill) {
+    } else if (was.line != w.line || was.fill != w.fill || was.band != w.band) {
       markNeedsPaint();
     }
   }
 
-  Size _sizeFor(double textHeight) => Size(
-      _w.width, math.max(_w.minHeight, flowHeightFor(_w.kind, textHeight)));
+  Size _sizeFor(double textHeight) =>
+      Size(_w.width, math.max(_w.minHeight, _w.look.heightFor(textHeight)));
 
-  BoxConstraints get _words =>
-      BoxConstraints.tightFor(width: flowTextWidth(_w.kind, _w.width));
+  BoxConstraints get _words {
+    final room = _w.look.textRoom(Size(_w.width, _w.minHeight));
+    return _w.look.turned
+        ? BoxConstraints.tightFor(height: room)
+        : BoxConstraints.tightFor(width: room);
+  }
 
   @override
   Size computeDryLayout(BoxConstraints constraints) => constraints
@@ -129,12 +180,7 @@ class _RenderFlowShape extends RenderShiftedBox {
     final c = child!;
     c.layout(_words, parentUsesSize: true);
     size = constraints.constrain(_sizeFor(c.size.height));
-    (c.parentData! as BoxParentData).offset = Offset(
-        (size.width - c.size.width) / 2,
-        flowTextFromTop(_w.kind)
-            ? 7
-            : (size.height - c.size.height) / 2 +
-                flowTextShift(_w.kind, size.width, size.height));
+    (c.parentData! as BoxParentData).offset = _w.look.textAt(size, c.size);
     final tell = _w.onHeight, stored = _w.stored, need = size.height;
     if (tell != null && (stored == null || need > stored + .5)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -145,19 +191,28 @@ class _RenderFlowShape extends RenderShiftedBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final r = (offset & size).deflate(kFlowLine / 2);
-    final pen = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = kFlowLine
-      ..strokeJoin = StrokeJoin.round
-      ..color = _w.line;
-    final outline = flowOutline(_w.kind, r);
-    if (!flowIsHollow(_w.kind)) {
-      context.canvas.drawPath(outline, Paint()..color = _w.fill);
+    final look = _w.look, wide = look.width;
+    final r = (offset & size).deflate(look.hasOwnPath ? 0 : wide / 2);
+    final outline = look.outline(r);
+    if (_w.fill case final f?) {
+      context.canvas.drawPath(outline, Paint()..color = f);
     }
-    if (flowHasOutline(_w.kind)) context.canvas.drawPath(outline, pen);
-    final inner = flowInnerLines(_w.kind, r);
-    if (inner != null) context.canvas.drawPath(inner, pen);
+    if (_w.band case final f?) {
+      if (look.bandOf(r) case final p?) {
+        context.canvas.drawPath(p, Paint()..color = f);
+      }
+    }
+    if (wide > 0) {
+      final pen = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = wide
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round
+        ..color = _w.line;
+      context.canvas.drawPath(dashed(outline, look.dash), pen);
+      final inner = look.inner(r);
+      if (inner != null) context.canvas.drawPath(inner, pen);
+    }
     super.paint(context, offset);
   }
 
@@ -165,8 +220,10 @@ class _RenderFlowShape extends RenderShiftedBox {
   /// it, or behind it.
   @override
   bool hitTestSelf(Offset position) =>
-      _w.kind != FlowShape.frame ||
-      position.dy < 30 ||
+      _w.look.kind != FlowShape.frame ||
+      (_w.look.turned
+          ? position.dx < (_w.look.band ?? 30)
+          : position.dy < (_w.look.band ?? 30)) ||
       !(Offset.zero & size).deflate(9).contains(position);
 }
 
@@ -240,8 +297,7 @@ class _ShapeIconPainter extends CustomPainter {
 
 /// The style of words on an arrow, and in a shape: [TextBlockView]'s own.
 TextStyle flowTextStyle(BuildContext context, Block b) =>
-    TextBlockView.baseStyle(b,
-        dark: false, ink: context.surfaces.textPrimary);
+    TextBlockView.baseStyle(b, dark: false, ink: flowInk(context, b));
 
 /// The box an arrow's words sit in, in page units.
 double _labelWidth(Block c, TextStyle style, {required bool editing}) {
@@ -251,7 +307,7 @@ double _labelWidth(Block c, TextStyle style, {required bool editing}) {
     w = math.max(w, OnoteEditors.active.measureIntrinsicWidth(line, style));
   }
   // Room for the caret, and for the letter being typed.
-  return (w + kCentredInset.horizontal + (editing ? 14 : 2)).clamp(24.0, 220.0);
+  return (w + kCentredInset.horizontal + (editing ? 14 : 2)).clamp(24.0, kFlowLabelWidth);
 }
 
 /// Where the words on [c] are, for a press on them. Null without any.
@@ -269,7 +325,7 @@ Rect? flowLabelRect(BuildContext context, Block c, FlowPath path) {
               (OnoteEditors.active.measureIntrinsicWidth(l, style) / w)
                   .ceil()));
   return Rect.fromCenter(
-      center: path.middle,
+      center: ArrowLook.of(c).labelAt(path),
       width: w + 12,
       height: lines * style.fontSize! * style.height! + 4);
 }
@@ -313,24 +369,14 @@ class FlowArrowPainter extends CustomPainter {
         ..strokeWidth = a.width
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
-      final line = a.path.line(a.heads);
-      canvas.drawPath(a.dashed ? _dashes(line) : line, pen);
-      final prongs = a.path.headLines(a.heads);
-      if (prongs != null) canvas.drawPath(prongs, pen);
-      if (a.heads != FlowHeads.none) {
-        canvas.drawPath(a.path.headShapes(a.heads), Paint()..color = a.color);
-      }
+      final line = a.path.line(a.tips, radius: a.radius);
+      canvas.drawPath(dashed(line, a.dash), pen);
+      final (:strokes, :fills, :holes) = a.tips.marks(a.path);
+      canvas
+        ..drawPath(holes, Paint()..color = a.under)
+        ..drawPath(strokes, pen)
+        ..drawPath(fills, Paint()..color = a.color);
     }
-  }
-
-  static Path _dashes(Path line) {
-    final out = Path();
-    for (final m in line.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += 11) {
-        out.addPath(m.extractPath(d, math.min(d + 6, m.length)), Offset.zero);
-      }
-    }
-    return out;
   }
 
   @override
@@ -347,23 +393,29 @@ class FlowArrowPainter extends CustomPainter {
 /// repaints by, and a path is kept while nothing moves (see [FlowScene]).
 typedef FlowArrow = ({
   FlowPath path,
-  FlowHeads heads,
-  bool dashed,
+  FlowTips tips,
+  Dash? dash,
   Color color,
+  Color under,
   double width,
+  double? radius,
 });
 
 FlowArrow flowArrow(BuildContext context, Block c, FlowPath path,
-        {bool selected = false}) =>
-    (
-      path: path,
-      heads: FlowHeads.of(c.content['heads']),
-      dashed: c.content['dash'] == true,
-      color: selected
-          ? Theme.of(context).colorScheme.primary
-          : flowHue(context, c) ?? context.surfaces.textSecondary,
-      width: selected ? 2.2 : kFlowLine,
-    );
+    {bool selected = false}) {
+  final look = ArrowLook.of(c);
+  return (
+    path: path,
+    tips: look.tips,
+    dash: look.dash,
+    color: selected
+        ? Theme.of(context).colorScheme.primary
+        : flowTint(context, look.line, exact: look.exact),
+    under: tintsIn(context)(look.under),
+    width: selected ? math.max(2.2, look.width) : look.width,
+    radius: look.radius,
+  );
+}
 
 /// Every arrow on a page and the words on them, under the shapes.
 ///
@@ -442,6 +494,7 @@ class _FlowLayerState extends State<FlowLayer> {
   Widget _label(BuildContext context, Block c, FlowPath path,
       {required bool editing}) {
     final empty = '${c.content['text'] ?? ''}'.trim().isEmpty;
+    final look = ArrowLook.of(c), at = look.labelAt(path);
     final Widget words;
     if (empty && !editing) {
       // Still there for a screen reader, which cannot see the line.
@@ -451,7 +504,7 @@ class _FlowLayerState extends State<FlowLayer> {
         width: _labelWidth(c, flowTextStyle(context, c), editing: editing) + 12,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-            color: context.surfaces.canvas,
+            color: tintsIn(context)(look.under),
             borderRadius: BorderRadius.circular(OnoteRadius.sm)),
         child: widget.live
             ? TextBlockView(block: c, app: app)
@@ -460,8 +513,8 @@ class _FlowLayerState extends State<FlowLayer> {
     }
     return Positioned(
       key: ValueKey('${c.id}#label'),
-      left: path.middle.dx,
-      top: path.middle.dy,
+      left: at.dx,
+      top: at.dy,
       child: FractionalTranslation(
         translation: const Offset(-.5, -.5),
         child: IgnorePointer(
@@ -483,12 +536,12 @@ class _FlowLayerState extends State<FlowLayer> {
 Widget flowWords(BuildContext context, Block b,
         [Uint8List? Function(String src)? picture]) =>
     Padding(
-      padding: kCentredInset,
+      padding: flowAlign(b) == TextAlign.start ? EdgeInsets.zero : kCentredInset,
       child: MarkdownView(
           text: '${b.content['text'] ?? ''}',
           baseStyle: flowTextStyle(context, b),
           imageResolver: picture,
-          centred: !flowTextFromTop(FlowShape.ofBlock(b))),
+          align: flowAlign(b)),
     );
 
 /// What a screen reader says for a shape: what it is, then what is in it.

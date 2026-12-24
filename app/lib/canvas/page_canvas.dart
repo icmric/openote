@@ -14,11 +14,14 @@ import 'package:flutter/services.dart';
 
 import '../core/pen_buttons.dart';
 import '../l10n/l10n.dart';
+import '../model/flow_look.dart' show FlowLook, flowArrowsAt;
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../state/diagram_blocks.dart' show isFrame;
 import '../state/app_state.dart';
 import '../state/flowchart_ops.dart';
 import '../ui/flow_choices.dart';
+import '../ui/look_strips.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
@@ -1702,9 +1705,8 @@ class _PageCanvasState extends State<PageCanvas> {
   List<Widget> _withFlowLayer(
       BuildContext context, Rect visible, List<BlockView> boxes) {
     if (!app.blocks.any((b) => b.type == BlockType.connector)) return boxes;
-    final at = boxes.indexWhere((v) => v.block.type == BlockType.shape);
     return <Widget>[...boxes]..insert(
-        at < 0 ? boxes.length : at,
+        flowArrowsAt([for (final v in boxes) v.block]),
         Positioned.fill(
           key: ValueKey('flow#${app.docRevision}'),
           child: FlowLayer(
@@ -1837,7 +1839,15 @@ class _PageCanvasState extends State<PageCanvas> {
               .toDouble(),
           child: Listener(
             onPointerDown: (e) => app.claimedPointers.add(e.pointer),
-            child: FlowBar(app: app, blocks: flow, actions: actions),
+            // Out of the way of the strips that come out in its place.
+            child: ValueListenableBuilder(
+              valueListenable: app.lookKeys,
+              child: FlowBar(app: app, blocks: flow, actions: actions),
+              builder: (context, look, bar) => Visibility(
+                  visible: look == null,
+                  maintainState: true,
+                  child: bar!),
+            ),
           ),
         ),
       ];
@@ -2174,8 +2184,12 @@ class _PageCanvasState extends State<PageCanvas> {
                                   app.selectedIds.contains(b.id) ||
                                   app.editingBlockId == b.id))
                         ]..sort((a, b) {
-                            int lift(Block x) => app.selectedIds.contains(x.id) ||
-                                    app.editingBlockId == x.id
+                            // Not a filled frame, which would hide what is
+                            // in it.
+                            int lift(Block x) => (app.selectedIds.contains(x.id) ||
+                                        app.editingBlockId == x.id) &&
+                                    !(isFrame(x) &&
+                                        FlowLook.of(x).fill != null)
                                 ? 1
                                 : 0;
                             final byLift = lift(a) - lift(b);
@@ -2324,6 +2338,9 @@ class _PageCanvasState extends State<PageCanvas> {
                 // Over a shape's handles, as a list it opens falls across them,
                 // and under a drawing's, whose turning handle can sit on it.
                 ..._selectionActions(context),
+                if (!_inkTool)
+                  Positioned.fill(
+                      child: LookStrips(app: app, controller: controller)),
                 // Handles on a selection of drawings (#52): shown while the
                 // lasso or the select tool is in hand, never over the pen.
                 if (!_inkTool && _mode == _DragMode.none && !app.draggingBlock)

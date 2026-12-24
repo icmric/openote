@@ -9093,7 +9093,7 @@ class LEs extends L {
   String get a11yFlowNothing => 'nada';
 
   @override
-  String get kmFlowNext => 'Añadir la forma siguiente en esa dirección';
+  String get kmFlowNext => 'Añadir la siguiente forma en esa dirección';
 
   @override
   String get flowYes => 'Sí';
@@ -9630,4 +9630,28 @@ class LEs extends L {
 
   @override
   String get serverApprovalOffsiteOff => 'Dejar de copiar a otro lugar';
+
+  @override
+  String get flowLineThick => 'Gruesa';
+
+  @override
+  String get flowLineDotted => 'De puntos';
+
+  @override
+  String get flowHeadsOne => 'Uno a uno';
+
+  @override
+  String get kmFlowLook => 'Cambiar su forma, línea o color';
+
+  @override
+  String get kmFlowGo => 'Ir a la siguiente forma o flecha';
+
+  @override
+  String get kmFlowWords => 'Entrar en su texto';
+
+  @override
+  String get kmFlowBack => 'Quitar una forma nueva vacía';
+
+  @override
+  String get kmFlowJoin => 'Unirla a una forma que ya existe';
 }

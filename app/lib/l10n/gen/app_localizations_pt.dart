@@ -9621,4 +9621,28 @@ class LPt extends L {
 
   @override
   String get serverApprovalOffsiteOff => 'Parar de copiar para outro local';
+
+  @override
+  String get flowLineThick => 'Grossa';
+
+  @override
+  String get flowLineDotted => 'Pontilhada';
+
+  @override
+  String get flowHeadsOne => 'Um para um';
+
+  @override
+  String get kmFlowLook => 'Mudar a forma, a linha ou a cor';
+
+  @override
+  String get kmFlowGo => 'Ir para a próxima forma ou seta';
+
+  @override
+  String get kmFlowWords => 'Entrar no texto';
+
+  @override
+  String get kmFlowBack => 'Retirar uma forma nova vazia';
+
+  @override
+  String get kmFlowJoin => 'Ligar a uma forma existente';
 }

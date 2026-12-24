@@ -27662,7 +27662,10 @@ function drop(a, s, code, last) {
     s.attach({ ...at, ready: false, here: null });
   }
 }
+var LIVE_MESSAGE_LIMIT = 4 + FRAME_HEADER_LIMIT + FRAME_BODY_LIMIT;
+var TEXT_LIMIT = 256 * 1024;
 async function message2(a, s, data) {
+  if (data.length > (typeof data === "string" ? TEXT_LIMIT : LIVE_MESSAGE_LIMIT)) return s.close(1009, "too large");
   const c = callerOf(a, s);
   if (!c) return;
   const at = { ...att(s), seen: a.env.clock.now() };
@@ -29168,7 +29171,7 @@ var Upgrades = class {
     noServer: true,
     perMessageDeflate: false,
     // batches are deflated by the app already (09 §2.3)
-    maxPayload: 16 * 1024 * 1024,
+    maxPayload: LIVE_MESSAGE_LIMIT,
     handleProtocols: (offered) => offered.has("openote.v1") ? "openote.v1" : false
   });
   park(key, p) {
@@ -29746,13 +29749,14 @@ async function startNode(o) {
     );
   }
 }
-async function setupLine(node, address) {
+async function setupLine(node, address, given = false) {
   const res = await node.front(new Request(new URL("/.well-known/openote", address)));
   if (!res.ok) return null;
   const about = await res.json();
   if (about.state !== "setup") return null;
-  const code = await node.secrets.get("SETUP_TOKEN");
-  return `Open ${new URL("/setup", address).toString()}?code=${code} to finish setting up.`;
+  const setup = new URL("/setup", address).toString();
+  if (given) return `Open ${setup} and give the setup code you chose (OPENOTE_SETUP_TOKEN) to finish setting up.`;
+  return `Open ${setup}?code=${await node.secrets.get("SETUP_TOKEN")} to finish setting up.`;
 }
 
 // packages/host-node/src/backup.ts
@@ -30805,7 +30809,7 @@ async function runRouter(s) {
     throw e;
   }
   stdoutLog.event("host.start", { address: s.base.address, port: node.port, processes: s.processes });
-  const line = await setupLine(node, s.base.address).catch(() => null);
+  const line = await setupLine(node, s.base.address, !!s.base.env?.OPENOTE_SETUP_TOKEN).catch(() => null);
   if (line) process.stdout.write(line + "\n");
   if (supervised) {
     const res = await node.front(new Request(new URL("/.well-known/openote", s.base.address))).catch(() => null);

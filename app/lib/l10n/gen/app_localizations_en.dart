@@ -9543,4 +9543,28 @@ class LEn extends L {
 
   @override
   String get serverApprovalOffsiteOff => 'Stop copying to another place';
+
+  @override
+  String get flowLineThick => 'Thick';
+
+  @override
+  String get flowLineDotted => 'Dotted';
+
+  @override
+  String get flowHeadsOne => 'One to one';
+
+  @override
+  String get kmFlowLook => 'Change its shape, line or colour';
+
+  @override
+  String get kmFlowGo => 'Go to the next shape or arrow';
+
+  @override
+  String get kmFlowWords => 'Go into its words';
+
+  @override
+  String get kmFlowBack => 'Take away a new shape that is empty';
+
+  @override
+  String get kmFlowJoin => 'Join it to a shape already there';
 }

@@ -72,6 +72,8 @@ class BlockSchema {
       };
 }
 
+const _kept = 'How it looked in the file it was opened from. Leave as it is.';
+
 /// Every type with a documented content shape, in the order a writer is most
 /// likely to want them. Types not listed (ink, frame, embed, …) are carried
 /// verbatim and not checked.
@@ -212,6 +214,11 @@ const List<BlockSchema> blockSchemas = [
               'down the left, numbers in the rest. A blank cell is a gap.',
           required: true),
       ContentKey('title', 'string', 'Words over the chart.'),
+      ContentKey(
+          'color',
+          'string',
+          'The first numbers\' colour: ink, fern, orchid, brass, rose, lime, '
+              'sky or coral. The others follow on. Default ink.'),
       ContentKey('table', 'string',
           'The id of a box on this page whose table the chart follows. While '
               'it is there, cells is kept the same as it.'),
@@ -291,6 +298,28 @@ const List<BlockSchema> blockSchemas = [
           'How Tidy lines up the diagram it is in: down, up, right, left, mind (a '
               'middle with branches both sides) or ring. Leave out for '
               'whichever way its arrows already go.'),
+      ContentKey('fill', 'string',
+          'An exact fill: RRGGBB, page, or none. Leave out for a pale tint of '
+              'color.'),
+      ContentKey('fillAlpha', 'number', 'How solid fill is, 0 to 1.'),
+      ContentKey('textColor', 'string', 'An exact colour for the words, RRGGBB.'),
+      ContentKey('lineWidth', 'number', 'Outline in px (default 1.6). 0 for none.'),
+      ContentKey('dash', 'bool', 'A dashed outline.'),
+      ContentKey('radius', 'number', 'How round the corners are, in px.'),
+      ContentKey('path', 'list',
+          'An outline of its own: runs of x, y pairs, 0 to 100 across and '
+              'down its box. Kept from a file it was opened from.'),
+      ContentKey('align', 'string', 'left, center or right.'),
+      ContentKey('valign', 'string', 'top, middle or bottom.'),
+      ContentKey('fontSize', 'number', 'Size of its words in px (default 14).'),
+      ContentKey('lineHeight', 'number', 'Line height of its words.'),
+      ContentKey('font', 'string', 'mono for code.'),
+      ContentKey('band', 'number', 'How deep a frame\'s strip for its name is.'),
+      ContentKey('bandFill', 'string', 'What that strip is filled with.'),
+      ContentKey('turn', 'number', '270 for words that run up the side.'),
+      ContentKey('pad', 'list', _kept),
+      ContentKey('dashes', 'list', _kept),
+      ContentKey('exact', 'bool', _kept),
     ],
     mistakes: {'kind': 'shape', 'label': 'text', 'colour': 'color'},
     example: {'shape': 'decision', 'text': 'Done?', 'color': 'brass'},
@@ -314,6 +343,21 @@ const List<BlockSchema> blockSchemas = [
           'to many, in a database).'),
       ContentKey('dash', 'bool', 'A dashed line.'),
       ContentKey('color', 'string', 'As for a shape, but none if left out.'),
+      ContentKey('tips', 'list',
+          'What each end has, start then end, in place of heads: none, arrow, '
+              'open, hollow, diamond, hollowDiamond, dot, hollowDot, bar, '
+              'cross, one, onlyOne, many, oneMany, zeroOne or zeroMany.'),
+      ContentKey('lineWidth', 'number', 'Its line in px (default 1.6).'),
+      ContentKey('textColor', 'string', 'An exact colour for its words, RRGGBB.'),
+      ContentKey('fontSize', 'number', 'Size of its words in px (default 14).'),
+      ContentKey('lineHeight', 'number', 'Line height of its words.'),
+      ContentKey('tipSize', 'number', _kept),
+      ContentKey('bends', 'map', _kept),
+      ContentKey('label', 'list', _kept),
+      ContentKey('dashes', 'list', _kept),
+      ContentKey('radius', 'number', _kept),
+      ContentKey('fill', 'string', _kept),
+      ContentKey('exact', 'bool', _kept),
     ],
     mistakes: {
       'source': 'from',

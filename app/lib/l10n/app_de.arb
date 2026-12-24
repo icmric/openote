@@ -2323,7 +2323,7 @@
   "a11yFlowShape": "{shape}: {text}",
   "a11yFlowArrow": "Pfeil von {from} nach {to}",
   "a11yFlowNothing": "nichts",
-  "kmFlowNext": "Nächste Form in dieser Richtung hinzufügen",
+  "kmFlowNext": "Nächste Form in diese Richtung hinzufügen",
   "flowYes": "Ja",
   "flowNo": "Nein",
   "serverFinishTitle": "Server fertigstellen",
@@ -2471,5 +2471,13 @@
   "serverActRollbackFailed": "Das Zurücksetzen auf einen früheren Zeitpunkt hat nicht geklappt",
   "serverActOffsite": "{who} hat geändert, wohin der Server kopiert wird",
   "serverActOffsiteFailed": "Eine Kopie an einen anderen Ort hat nicht geklappt",
-  "serverApprovalOffsiteOff": "Kopieren an einen anderen Ort beenden"
+  "serverApprovalOffsiteOff": "Kopieren an einen anderen Ort beenden",
+  "flowLineThick": "Dick",
+  "flowLineDotted": "Gepunktet",
+  "flowHeadsOne": "Eins zu eins",
+  "kmFlowLook": "Form, Linie oder Farbe ändern",
+  "kmFlowGo": "Zur nächsten Form oder zum nächsten Pfeil",
+  "kmFlowWords": "In den Text gehen",
+  "kmFlowBack": "Neue leere Form entfernen",
+  "kmFlowJoin": "Mit einer vorhandenen Form verbinden"
 }

@@ -95,14 +95,21 @@ extension ChartOps on AppState {
     }
   }
 
-  void _change(Block chart, void Function(Map<String, dynamic>) by) {
-    pushUndo();
+  void _change(Block chart, void Function(Map<String, dynamic>) by,
+      {bool undo = true}) {
+    if (undo) pushUndo();
     by(chart.content);
     updateBlock(chart);
   }
 
-  void setChartKind(Block chart, ChartKind kind) =>
-      _change(chart, (c) => c['kind'] = kind.name);
+  void setChartKind(Block chart, ChartKind kind, {bool undo = true}) =>
+      _change(chart, (c) => c['kind'] = kind.name, undo: undo);
+
+  /// The colour its first numbers are drawn in. The others follow on.
+  void setChartColour(Block chart, String color, {bool undo = true}) =>
+      _change(chart, (c) {
+        color == kChartColours.first ? c.remove('color') : c['color'] = color;
+      }, undo: undo);
 
   /// From now on [chart] is what it is, whatever happens to the table.
   void separateChart(Block chart) => _change(

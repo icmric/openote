@@ -9121,7 +9121,7 @@ class LDe extends L {
   String get a11yFlowNothing => 'nichts';
 
   @override
-  String get kmFlowNext => 'Nächste Form in dieser Richtung hinzufügen';
+  String get kmFlowNext => 'Nächste Form in diese Richtung hinzufügen';
 
   @override
   String get flowYes => 'Ja';
@@ -9664,4 +9664,28 @@ class LDe extends L {
   @override
   String get serverApprovalOffsiteOff =>
       'Kopieren an einen anderen Ort beenden';
+
+  @override
+  String get flowLineThick => 'Dick';
+
+  @override
+  String get flowLineDotted => 'Gepunktet';
+
+  @override
+  String get flowHeadsOne => 'Eins zu eins';
+
+  @override
+  String get kmFlowLook => 'Form, Linie oder Farbe ändern';
+
+  @override
+  String get kmFlowGo => 'Zur nächsten Form oder zum nächsten Pfeil';
+
+  @override
+  String get kmFlowWords => 'In den Text gehen';
+
+  @override
+  String get kmFlowBack => 'Neue leere Form entfernen';
+
+  @override
+  String get kmFlowJoin => 'Mit einer vorhandenen Form verbinden';
 }

@@ -33,7 +33,7 @@ PathMark _rect(double x, double y, double w, double h, String fill,
 
 PathMark _line(_Joined p,
         {String colour = Tint.soft, double width = 1.2, bool dash = false}) =>
-    PathMark(p.path, stroke: colour, width: width, dash: dash);
+    PathMark(p.path, stroke: colour, width: width, dash: dash ? kDash : null);
 
 PathMark _dot(double x, double y, [String fill = 'ink']) => PathMark(
     Path()..addOval(Rect.fromCircle(center: Offset(x, y), radius: 2)),

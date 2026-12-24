@@ -11525,7 +11525,7 @@
   },
   "kmFlowNext": "Add the next shape that way",
   "@kmFlowNext": {
-    "description": "Keyboard shortcuts list: Alt with an arrow key adds a flowchart shape on that side of the chosen one."
+    "description": "Keyboard shortcuts list: an arrow key adds a shape to a diagram on that side of the chosen one."
   },
   "flowYes": "Yes",
   "@flowYes": {
@@ -11832,5 +11832,21 @@
   "serverActOffsiteFailed": "A copy to another place did not work",
   "@serverActOffsiteFailed": {"description": "Activity log."},
   "serverApprovalOffsiteOff": "Stop copying to another place",
-  "@serverApprovalOffsiteOff": {"description": "A big action waiting for approval."}
+  "@serverApprovalOffsiteOff": {"description": "A big action waiting for approval."},
+  "flowLineThick": "Thick",
+  "@flowLineThick": {"description": "A choice of line for an arrow: a thick one."},
+  "flowLineDotted": "Dotted",
+  "@flowLineDotted": {"description": "A choice of line for an arrow: dots."},
+  "flowHeadsOne": "One to one",
+  "@flowHeadsOne": {"description": "How an arrow ends: one thing on this side goes with one on the other, as in a database."},
+  "kmFlowLook": "Change its shape, line or colour",
+  "@kmFlowLook": {"description": "Keyboard shortcuts list: Shift with an arrow key. Left and right change the shape (or an arrow's line, or a chart's kind), up and down the colour."},
+  "kmFlowGo": "Go to the next shape or arrow",
+  "@kmFlowGo": {"description": "Keyboard shortcuts list: Alt with an arrow key goes from one shape or arrow of a diagram to the next."},
+  "kmFlowWords": "Go into its words",
+  "@kmFlowWords": {"description": "Keyboard shortcuts list: Enter puts the cursor in the words of the chosen shape."},
+  "kmFlowBack": "Take away a new shape that is empty",
+  "@kmFlowBack": {"description": "Keyboard shortcuts list: Backspace in a new shape with nothing written in it."},
+  "kmFlowJoin": "Join it to a shape already there",
+  "@kmFlowJoin": {"description": "Keyboard shortcuts list: Ctrl+J, then the arrow keys pick a shape already there and Enter joins the two."}
 }

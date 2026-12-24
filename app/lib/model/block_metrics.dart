@@ -121,6 +121,9 @@ const double kTextBlockFontPx = 15;
 const double kFlowFontPx = 14;
 const double kFlowLineHeight = 1.35;
 
+/// How wide the words on an arrow are let run.
+const double kFlowLabelWidth = 220;
+
 double _textHeight(Block b) {
   final text = b.content['text'] as String? ?? '';
   if (text.isEmpty) return 60;

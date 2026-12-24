@@ -2323,7 +2323,7 @@
   "a11yFlowShape": "{shape}: {text}",
   "a11yFlowArrow": "Flecha de {from} a {to}",
   "a11yFlowNothing": "nada",
-  "kmFlowNext": "Añadir la forma siguiente en esa dirección",
+  "kmFlowNext": "Añadir la siguiente forma en esa dirección",
   "flowYes": "Sí",
   "flowNo": "No",
   "serverFinishTitle": "Terminar un servidor",
@@ -2471,5 +2471,13 @@
   "serverActRollbackFailed": "No se pudo volver a un momento anterior",
   "serverActOffsite": "{who} cambió adónde se copia el servidor",
   "serverActOffsiteFailed": "Una copia a otro lugar no funcionó",
-  "serverApprovalOffsiteOff": "Dejar de copiar a otro lugar"
+  "serverApprovalOffsiteOff": "Dejar de copiar a otro lugar",
+  "flowLineThick": "Gruesa",
+  "flowLineDotted": "De puntos",
+  "flowHeadsOne": "Uno a uno",
+  "kmFlowLook": "Cambiar su forma, línea o color",
+  "kmFlowGo": "Ir a la siguiente forma o flecha",
+  "kmFlowWords": "Entrar en su texto",
+  "kmFlowBack": "Quitar una forma nueva vacía",
+  "kmFlowJoin": "Unirla a una forma que ya existe"
 }

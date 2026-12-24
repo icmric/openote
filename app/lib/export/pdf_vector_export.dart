@@ -34,12 +34,10 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../markdown/md_lex.dart' show fenceEnd, openFence;
-import '../model/block_metrics.dart' show kFlowFontPx, kTextBlockFontPx;
-import '../canvas/flow_view.dart' show kFlowLine;
+import '../model/block_metrics.dart'
+    show kFlowFontPx, kFlowLabelWidth, kTextBlockFontPx;
+import '../model/flow_look.dart';
 import '../model/flowchart.dart';
-import '../theme/section_palette.dart' show sectionColorFor;
-import '../theme/tokens.dart' show OnoteSurfaces;
-import '../ui/color_picker.dart' show onoteColorFromHex;
 import '../canvas/ink_painter.dart' show colorFromHex;
 import '../editor/code_highlight.dart' show highlightCode;
 import '../editor/code_languages.dart' show languageFor;
@@ -365,8 +363,7 @@ Future<void> _addPageSheets(
     ];
     if (arrows.isNotEmpty) {
       visible.removeWhere((b) => b.type == BlockType.connector);
-      final at = visible.indexWhere((b) => b.type == BlockType.shape);
-      visible.insertAll(at < 0 ? visible.length : at, arrows);
+      visible.insertAll(flowArrowsAt(visible), arrows);
     }
     if (visible.isEmpty && sheet > 0) continue;
 
@@ -1280,6 +1277,11 @@ pw.Widget? _plainTextWidget(Block b,
   final mono =
       b.type == BlockType.code ? (_mono ?? pw.Font.courier()) : null;
 
+  final flowInk = switch (b.type) {
+    BlockType.shape => _tint(FlowLook.of(b).text),
+    BlockType.connector => _tint(ArrowLook.of(b).text),
+    _ => null,
+  };
   final spans = <pw.InlineSpan>[];
   for (final line in raw.split('\n')) {
     // Headings are the one piece of Markdown structure worth keeping: it is
@@ -1292,6 +1294,7 @@ pw.Widget? _plainTextWidget(Block b,
       fontSize: lineSize,
       fontWeight: heading != null ? pw.FontWeight.bold : pw.FontWeight.normal,
       font: mono,
+      color: flowInk,
       lineSpacing: size * 0.25,
     );
     // The line is cut on `$…$` FIRST and the words stripped afterwards, one
@@ -1333,7 +1336,15 @@ pw.Widget? _plainTextWidget(Block b,
   // end instead of through one.
   return pw.RichText(
       text: pw.TextSpan(children: spans),
-      textAlign: b.type.isFlow ? pw.TextAlign.center : null,
+      textAlign: switch (b.type) {
+        BlockType.connector => pw.TextAlign.center,
+        BlockType.shape => switch (FlowLook.of(b).align) {
+            -1 => pw.TextAlign.left,
+            1 => pw.TextAlign.right,
+            _ => pw.TextAlign.center,
+          },
+        _ => null,
+      },
       overflow: spanning ? pw.TextOverflow.span : pw.TextOverflow.visible);
 }
 
@@ -1707,34 +1718,40 @@ pw.Widget _chartWidget(AppState app, Block b, double h) {
     child: pw.Stack(children: [
       pw.CustomPaint(
         size: PdfPoint(b.w / ppp, h / ppp),
-        painter: (canvas, size) {
-          for (final m in drawn.marks.whereType<PathMark>()) {
-            if (m.fill case final f?) {
-              canvas
-                ..saveContext()
-                ..setGraphicState(PdfGraphicState(fillOpacity: m.alpha))
-                ..setFillColor(_tint(f));
-              _tracePath(canvas, m.path, ui.Offset.zero, size.y, ppp);
-              canvas
-                ..fillPath()
-                ..restoreContext();
-            }
-            if (m.stroke case final s?) {
-              canvas
-                ..setStrokeColor(_tint(s))
-                ..setLineWidth(m.width / ppp)
-                ..setLineCap(PdfLineCap.round)
-                ..setLineJoin(PdfLineJoin.round);
-              _tracePath(canvas, m.dash ? dashed(m.path) : m.path,
-                  ui.Offset.zero, size.y, ppp);
-              canvas.strokePath();
-            }
-          }
-        },
+        painter: (canvas, size) =>
+            _paintMarks(canvas, drawn.marks, ui.Offset.zero, size.y, ppp),
       ),
       for (final m in drawn.marks.whereType<WordMark>()) _chartWords(m, ppp),
     ]),
   );
+}
+
+/// The lines and fillings among [marks], in the page px they are measured in.
+/// [at] and [height] are as for [_tracePath].
+void _paintMarks(PdfGraphics canvas, Iterable<Mark> marks, ui.Offset at,
+    double height, double ppp) {
+  for (final m in marks.whereType<PathMark>()) {
+    if (m.fill case final f?) {
+      canvas
+        ..saveContext()
+        ..setGraphicState(PdfGraphicState(fillOpacity: m.alpha))
+        ..setFillColor(_tint(f));
+      _tracePath(canvas, m.path, at, height, ppp);
+      canvas
+        ..fillPath()
+        ..restoreContext();
+    }
+    if (m.stroke case final s?) {
+      canvas
+        ..setStrokeColor(_tint(s))
+        ..setLineWidth(m.width / ppp)
+        ..setLineCap(PdfLineCap.round)
+        ..setLineJoin(PdfLineJoin.round);
+      _tracePath(canvas, dashed(m.path, m.dash),
+          at, height, ppp);
+      canvas.strokePath();
+    }
+  }
 }
 
 /// Words lined up to a point. Their box is twice as wide as they are with the
@@ -1815,15 +1832,6 @@ pw.Widget? _inkWidget(Block b, double h) {
 
 // ── Flowcharts ────────────────────────────────────────────────────────────
 
-/// The colour a shape or an arrow is drawn in on paper: the light theme's.
-PdfColor _flowColor(Block b) {
-  final v = b.content['color'];
-  final c = v is! String || v.isEmpty
-      ? OnoteSurfaces.light.textSecondary
-      : onoteColorFromHex(v) ?? sectionColorFor(v, false);
-  return PdfColor(c.r, c.g, c.b);
-}
-
 /// Put [path] on a PDF canvas, in the page px it is measured in. [at] is the
 /// top-left of the widget drawing it, whose box is [height] points tall.
 void _tracePath(
@@ -1843,90 +1851,54 @@ void _tracePath(
 
 pw.Widget _flowShapeWidget(
     AppState app, Block b, double h, Map<String, Uint8List> maths) {
-  final kind = FlowShape.ofBlock(b), ppp = _pxPerPoint;
-  final rect = ui.Rect.fromLTWH(0, 0, b.w, h);
-  final line = _flowColor(b);
+  final look = FlowLook.of(b), ppp = _pxPerPoint, box = ui.Size(b.w, h);
   final words = flowPictureIn(b) != null
       ? _textWidget(app, b, maths)
       : _plainTextWidget(b, maths: maths);
+  // Where words with no size of their own go is the point they are lined up
+  // to, and [align] is which part of them is there.
+  final to = look.textAt(box, ui.Size.zero);
+  final up = look.turned ? 0 : look.valign, side = look.turned ? 0 : look.align;
+  final room = look.textRoom(box);
+  final wide = look.turned ? 400.0 : room, high = look.turned ? room : 2000.0;
   return pw.SizedBox(
     width: b.w / ppp,
     height: h / ppp,
-    child: pw.CustomPaint(
-      size: PdfPoint(b.w / ppp, h / ppp),
-      painter: (canvas, size) {
-        final outline = flowOutline(kind, rect.deflate(kFlowLine / 2));
-        final inner = flowInnerLines(kind, rect.deflate(kFlowLine / 2));
-        // White, not clear, for a shape without a colour: what runs under it
-        // on the page does not show through it there either.
-        double tint(double v) => b.content['color'] == null ? 1 : 1 - (1 - v) * .14;
-        canvas
-          ..setFillColor(
-              PdfColor(tint(line.red), tint(line.green), tint(line.blue)))
-          ..setStrokeColor(line)
-          ..setLineWidth(kFlowLine / ppp)
-          ..setLineJoin(PdfLineJoin.round);
-        if (!flowHasOutline(kind)) return;
-        _tracePath(canvas, outline, ui.Offset.zero, size.y, ppp);
-        flowIsHollow(kind) ? canvas.strokePath() : canvas.fillAndStrokePath();
-        if (inner != null) {
-          _tracePath(canvas, inner, ui.Offset.zero, size.y, ppp);
-          canvas.strokePath();
-        }
-      },
-      child: words == null
-          ? null
-          : pw.Align(
-              alignment: flowTextFromTop(kind)
-                  ? pw.Alignment.topCenter
-                  : pw.Alignment.center,
-              child: pw.Transform.translate(
-                offset: PdfPoint(0, flowTextFromTop(kind)
-                    ? -7 / ppp
-                    : -flowTextShift(kind, b.w, h) / ppp),
-                child: pw.SizedBox(
-                    width: flowTextWidth(kind, b.w) / ppp, child: words),
-              ),
-            ),
-    ),
+    child: pw.Stack(overflow: pw.Overflow.visible, children: [
+      pw.CustomPaint(
+        size: PdfPoint(b.w / ppp, h / ppp),
+        painter: (canvas, size) => _paintMarks(canvas,
+            shapeMarks(b, ui.Offset.zero & box), ui.Offset.zero, size.y, ppp),
+      ),
+      if (words != null)
+        pw.Positioned(
+          left: (to.dx - wide * (side + 1) / 2) / ppp,
+          top: (to.dy - high * (up + 1) / 2) / ppp,
+          child: pw.Container(
+            width: wide / ppp,
+            height: high / ppp,
+            alignment: pw.Alignment(side.toDouble(), -up.toDouble()),
+            child: look.turned
+                ? pw.Transform.rotateBox(angle: math.pi / 2, child: words)
+                : words,
+          ),
+        ),
+    ]),
   );
 }
 
 pw.Widget _flowArrowWidget(
     Block b, FlowPath path, Map<String, Uint8List> maths) {
   final ppp = _pxPerPoint, at = ui.Offset(b.x, b.y), h = b.h ?? 0;
-  final heads = FlowHeads.of(b.content['heads']);
-  final color = _flowColor(b);
+  final look = ArrowLook.of(b);
   final words = _plainTextWidget(b, maths: maths);
   final arrow = pw.CustomPaint(
     size: PdfPoint(b.w / ppp, h / ppp),
-    painter: (canvas, size) {
-      canvas
-        ..setStrokeColor(color)
-        ..setFillColor(color)
-        ..setLineWidth(kFlowLine / ppp)
-        ..setLineCap(PdfLineCap.round)
-        ..setLineJoin(PdfLineJoin.round);
-      if (b.content['dash'] == true) {
-        canvas.setLineDashPattern([6 / ppp, 5 / ppp]);
-      }
-      _tracePath(canvas, path.line(heads), at, size.y, ppp);
-      canvas
-        ..strokePath()
-        ..setLineDashPattern();
-      final prongs = path.headLines(heads);
-      if (prongs != null) {
-        _tracePath(canvas, prongs, at, size.y, ppp);
-        canvas.strokePath();
-      }
-      if (heads != FlowHeads.none) {
-        _tracePath(canvas, path.headShapes(heads), at, size.y, ppp);
-        canvas.fillPath();
-      }
-    },
+    painter: (canvas, size) =>
+        _paintMarks(canvas, arrowMarks(b, path), at, size.y, ppp),
   );
-  const room = 220.0; // as wide as the words are let run on the page
-  final mid = path.middle - at;
+  const room = kFlowLabelWidth; // as wide as the words are let run on the page
+  final mid = look.labelAt(path) - at;
   return pw.SizedBox(
     width: b.w / ppp,
     height: h / ppp,
@@ -1941,7 +1913,7 @@ pw.Widget _flowArrowWidget(
             height: 200 / ppp,
             child: pw.Center(
               child: pw.Container(
-                color: PdfColors.white,
+                color: _tint(look.under),
                 padding: pw.EdgeInsets.symmetric(
                     horizontal: 6 / ppp, vertical: 2 / ppp),
                 child: words,
