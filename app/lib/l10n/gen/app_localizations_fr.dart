@@ -7966,6 +7966,20 @@ class LFr extends L {
       'Cette clé n’ouvre pas cette sauvegarde.';
 
   @override
+  String get serverBackupRunning => 'Sauvegarde en cours…';
+
+  @override
+  String get serverBackupOpening =>
+      'Ouverture d’une sauvegarde à restaurer. Le serveur redémarre quand elle est prête…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'La dernière restauration n’a pas fonctionné. Rien n’a changé sur le serveur.';
+
+  @override
+  String get serverBackupBad => 'endommagée';
+
+  @override
   String get serverBackupLocked => 'verrouillée';
 
   @override

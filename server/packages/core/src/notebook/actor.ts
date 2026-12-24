@@ -93,7 +93,7 @@ const routes: R[] = [
       const b = (await req.json()) as { records?: unknown; finish?: boolean };
       if (b.finish) finishNotebook(a.env);
       else await importNotebook(a.env, b.records);
-      return json({ ok: true });
+      return json({ ok: true, aclVersion: a.meta()?.acl_version ?? 0 });
     } },
   { method: 'POST', path: '/api/v1/n/:id/_rollback', auth: 'internal', handle: async (a, req) => {
       // Org only (the internal caller header): go back to a time, or to a bookmark kept for undoing.

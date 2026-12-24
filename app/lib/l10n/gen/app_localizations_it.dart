@@ -7944,6 +7944,20 @@ class LIt extends L {
       'Questa chiave non apre questo backup.';
 
   @override
+  String get serverBackupRunning => 'Backup in corso…';
+
+  @override
+  String get serverBackupOpening =>
+      'Apertura di un backup da ripristinare. Il server si riavvia quando è pronto…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'L’ultimo ripristino non è riuscito. Sul server non è cambiato nulla.';
+
+  @override
+  String get serverBackupBad => 'danneggiato';
+
+  @override
   String get serverBackupLocked => 'bloccato';
 
   @override

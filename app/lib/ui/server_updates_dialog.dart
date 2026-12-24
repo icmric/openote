@@ -125,7 +125,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
   /// button to press at most: *Update* (owner, 20 Dec 2026: "very obtuse").
   Future<void> _open() async {
     await _ask(() => widget.call('GET', _path));
-    unawaited(_askBackups(() => widget.call('GET', '/api/v1/org/backups')));
+    unawaited(_seeBackups());
     unawaited(_askRollback());
     unawaited(_askOffsite());
     if (!mounted || _installing || _blocked != null || _a == null) return;
@@ -138,8 +138,21 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     try {
       final b = await go();
       if (mounted) setState(() => _b = b);
+      if (b['running'] != null) _lookAgain(_seeBackups);
     } on ServerProblem catch (e) {
       if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
+    }
+  }
+
+  /// Looks at the backups again, while one is being made or opened. The server
+  /// is away for a moment when a restore starts it again: then once more.
+  Future<void> _seeBackups() async {
+    try {
+      final b = await widget.call('GET', '/api/v1/org/backups');
+      if (mounted) setState(() => _b = b);
+      if (b['running'] != null) _lookAgain(_seeBackups);
+    } on ServerProblem catch (e) {
+      if (e.offline || e.code == 'busy') _lookAgain(_seeBackups);
     }
   }
 
@@ -287,6 +300,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
             hour: int.parse(time.group(1)!),
             minute: int.parse(time.group(2)!)));
     final worked = last?['ok'] == true;
+    final running = b['running'];
+    final idle = !_busy && running == null;
     return [
       const SizedBox(height: 16),
       Text(l.serverBackupsHeading,
@@ -318,6 +333,18 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
               : body.copyWith(color: OnoteColors.danger),
         ),
       ],
+      if (running != null) ...[
+        const SizedBox(height: 2),
+        Text(
+            running == 'restore'
+                ? l.serverBackupOpening
+                : l.serverBackupRunning,
+            style: body),
+      ] else if (b['restoreFailed'] == true) ...[
+        const SizedBox(height: 2),
+        Text(l.serverBackupRestoreFailed,
+            style: body.copyWith(color: OnoteColors.danger)),
+      ],
       const SizedBox(height: 10),
       Text(l.serverBackupKeyRow,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
@@ -333,12 +360,12 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
         OutlinedButton(
-            onPressed: _busy ? null : _makeKey,
+            onPressed: idle ? _makeKey : null,
             child: Text((b['key'] as Map?)?['set'] == true
                 ? l.serverBackupKeyNew
                 : l.serverBackupKeyMake)),
         OutlinedButton(
-            onPressed: _busy
+            onPressed: !idle
                 ? null
                 : () async {
                     setState(() => _busy = true);
@@ -349,7 +376,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
             child: Text(l.serverBackupNow)),
         if (((b['list'] as List?) ?? const []).isNotEmpty)
           OutlinedButton(
-              onPressed: _busy ? null : _restoreBackup,
+              onPressed: idle ? _restoreBackup : null,
               child: Text(l.serverRestoreButton)),
       ]),
     ];
@@ -371,6 +398,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
             backups: list,
             call: widget.call,
             when: _when));
+    // It may still be opening the backup, or have found it damaged since.
+    if (mounted) unawaited(_seeBackups());
   }
 
   /// The Go back part (docs/server/05 §5a): only where the host keeps the
@@ -892,7 +921,10 @@ class _RestoreBackupDialog extends StatefulWidget {
 }
 
 class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
-  late String _pick = widget.backups.first['name'] as String;
+  /// The newest one that was found whole.
+  late String _pick =
+      (widget.backups.where((b) => b['bad'] != true).firstOrNull ??
+          widget.backups.first)['name'] as String;
   final _key = TextEditingController();
   final _typed = TextEditingController();
   bool _busy = false;
@@ -974,9 +1006,11 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
                               value: b['name'] as String,
                               selected: _pick == b['name'],
                               title: widget.when(b['at'] as int),
-                              line: b['encrypted'] == true
-                                  ? l.serverBackupLocked
-                                  : ''),
+                              line: b['bad'] == true
+                                  ? l.serverBackupBad
+                                  : b['encrypted'] == true
+                                      ? l.serverBackupLocked
+                                      : ''),
                       ]),
                     ),
                     if (_locked) ...[

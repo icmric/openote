@@ -7930,6 +7930,20 @@ class LEs extends L {
   String get serverBackupRestoreErrKey => 'Esa clave no abre esta copia.';
 
   @override
+  String get serverBackupRunning => 'Haciendo una copia…';
+
+  @override
+  String get serverBackupOpening =>
+      'Abriendo una copia para restaurarla. El servidor se reinicia cuando esté lista…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'La última restauración no funcionó. No cambió nada en el servidor.';
+
+  @override
+  String get serverBackupBad => 'dañada';
+
+  @override
   String get serverBackupLocked => 'bloqueada';
 
   @override

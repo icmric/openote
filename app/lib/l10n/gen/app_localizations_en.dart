@@ -7861,6 +7861,20 @@ class LEn extends L {
       'That backup key does not open this backup.';
 
   @override
+  String get serverBackupRunning => 'Backing up now…';
+
+  @override
+  String get serverBackupOpening =>
+      'Opening a backup to restore. The server restarts when it is ready…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'The last restore didn’t work. Nothing on the server changed.';
+
+  @override
+  String get serverBackupBad => 'damaged';
+
+  @override
   String get serverBackupLocked => 'locked';
 
   @override

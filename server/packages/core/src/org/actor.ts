@@ -222,7 +222,7 @@ export class OrgActor {
   }
 
   /** The first time the server starts, it is an organisation in `setup` until the setup page is finished (05 §3). */
-  private ensureOrg(): void {
+  ensureOrg(): void {
     if (this.env.sql.one(Q.orgGet)) return;
     const now = this.env.clock.now();
     this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), 'New Openote server', 'school', 'UTC', 'en-AU', now, now);
@@ -280,6 +280,7 @@ export class OrgActor {
     const sql = this.env.sql;
     // A retry of unsent access copies can wake this before the daily run; it then only retries.
     if (!(await retryUnpushed(this))) return;
+    if (sql.one(Q.notebookUnpushed)) return this.env.scheduler.setAlarm(now + 1000); // many: a hundred at a time
     if (this.lastDaily !== null && now - this.lastDaily < DAY - 60_000) {
       await this.env.scheduler.setAlarm(this.lastDaily + DAY);
       return;

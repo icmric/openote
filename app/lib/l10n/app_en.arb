@@ -10325,6 +10325,22 @@
   "@serverBackupRestoreErrKey": {
     "description": "Restore a backup window: the backup key does not open the backup."
   },
+  "serverBackupRunning": "Backing up now…",
+  "@serverBackupRunning": {
+    "description": "Backups: one is being made right now."
+  },
+  "serverBackupOpening": "Opening a backup to restore. The server restarts when it is ready…",
+  "@serverBackupOpening": {
+    "description": "Backups: one is being opened, to be restored."
+  },
+  "serverBackupRestoreFailed": "The last restore didn’t work. Nothing on the server changed.",
+  "@serverBackupRestoreFailed": {
+    "description": "Backups: a restore was asked for and could not be done."
+  },
+  "serverBackupBad": "damaged",
+  "@serverBackupBad": {
+    "description": "Restore window: under a backup that was checked and found damaged."
+  },
   "serverBackupLocked": "locked",
   "@serverBackupLocked": {
     "description": "Restore a backup window: a backup row that is locked with a key."

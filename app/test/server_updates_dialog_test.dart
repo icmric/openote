@@ -223,6 +223,45 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a backup under way is said and looked at again until it is done; a restore that failed is said too', (tester) async {
+    final list = [
+      {'name': 'b', 'at': DateTime(2026, 12, 23, 2).millisecondsSinceEpoch, 'encrypted': false, 'bad': true},
+      {'name': 'a', 'at': DateTime(2026, 12, 22, 2).millisecondsSinceEpoch, 'encrypted': false},
+    ];
+    Map<String, dynamic> answer(Object? running, bool failed) => {
+          'supported': true,
+          'time': '02:00',
+          'keep': 14,
+          'last': null,
+          'list': list,
+          'running': running,
+          'restoreFailed': failed,
+        };
+    backups = answer('backup', false);
+    await open(tester);
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    VoidCallback? press(String t) => tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, t).last).onPressed;
+    expect(find.text(l.serverBackupRunning), findsOneWidget);
+    expect(press(l.serverBackupNow), isNull);
+    backups = answer('restore', false);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverBackupOpening), findsOneWidget);
+    backups = answer(null, true);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverBackupOpening), findsNothing);
+    expect(find.text(l.serverBackupRestoreFailed), findsOneWidget);
+    expect(press(l.serverBackupNow), isNotNull);
+    // The damaged one is marked, and not the one chosen to begin with.
+    await tester.ensureVisible(find.widgetWithText(OutlinedButton, l.serverRestoreButton).first);
+    await tester.tap(find.widgetWithText(OutlinedButton, l.serverRestoreButton).first);
+    await tester.pumpAndSettle();
+    expect(find.text(l.serverBackupBad), findsOneWidget);
+    expect(tester.widget<RadioGroup<String>>(find.byType(RadioGroup<String>)).groupValue, 'a');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a backup key is shown once, and Done waits for the tick', (tester) async {
     backups = {
       'supported': true,

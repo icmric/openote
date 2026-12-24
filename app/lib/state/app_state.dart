@@ -1661,6 +1661,13 @@ class AppState extends ChangeNotifier
 
   bool _archiving = false;
 
+  /// Keeps how a copy went, unless it was turned off or set up anew while it
+  /// was being saved: that choice is newer than this one.
+  void _keepArchive(String org, ArchiveAuto was, ArchiveAuto now) {
+    if (_disposed || archiveAuto(org)?.key != was.key) return;
+    _repo.setSetting(_archiveKey(org), now.toJson());
+  }
+
   /// Saves a copy for every server whose copy is due. A problem (the folder
   /// gone, the server away) is kept for the window to say, never thrown.
   Future<void> runArchiveCopies() async {
@@ -1678,18 +1685,15 @@ class AppState extends ChangeNotifier
               setting: cur,
               orgName: a.orgName,
               now: now);
-          _repo.setSetting(
-              _archiveKey(a.org),
-              cur
-                  .copy(
-                      lastAt: now.millisecondsSinceEpoch, clearProblem: true)
-                  .toJson());
+          _keepArchive(
+              a.org,
+              cur,
+              cur.copy(
+                  lastAt: now.millisecondsSinceEpoch, clearProblem: true));
         } on ServerProblem catch (e) {
-          _repo.setSetting(
-              _archiveKey(a.org), cur.copy(problem: e.code).toJson());
+          _keepArchive(a.org, cur, cur.copy(problem: e.code));
         } on FileSystemException {
-          _repo.setSetting(
-              _archiveKey(a.org), cur.copy(problem: 'folder').toJson());
+          _keepArchive(a.org, cur, cur.copy(problem: 'folder'));
         }
       }
     } finally {

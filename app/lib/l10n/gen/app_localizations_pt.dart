@@ -7923,6 +7923,20 @@ class LPt extends L {
   String get serverBackupRestoreErrKey => 'Essa chave não abre esta cópia.';
 
   @override
+  String get serverBackupRunning => 'Fazendo backup…';
+
+  @override
+  String get serverBackupOpening =>
+      'Abrindo um backup para restaurar. O servidor reinicia quando estiver pronto…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'A última restauração não funcionou. Nada mudou no servidor.';
+
+  @override
+  String get serverBackupBad => 'danificado';
+
+  @override
   String get serverBackupLocked => 'bloqueada';
 
   @override

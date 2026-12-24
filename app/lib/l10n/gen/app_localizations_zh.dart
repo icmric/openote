@@ -7521,6 +7521,18 @@ class LZh extends L {
   String get serverBackupRestoreErrKey => '此备份密钥无法打开该备份。';
 
   @override
+  String get serverBackupRunning => '正在备份…';
+
+  @override
+  String get serverBackupOpening => '正在打开要恢复的备份。准备好后服务器会重新启动…';
+
+  @override
+  String get serverBackupRestoreFailed => '上次恢复没有成功。服务器上没有任何改动。';
+
+  @override
+  String get serverBackupBad => '已损坏';
+
+  @override
   String get serverBackupLocked => '已加密';
 
   @override

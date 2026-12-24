@@ -12107,6 +12107,30 @@ abstract class L {
   /// **'That backup key does not open this backup.'**
   String get serverBackupRestoreErrKey;
 
+  /// Backups: one is being made right now.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up now…'**
+  String get serverBackupRunning;
+
+  /// Backups: one is being opened, to be restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening a backup to restore. The server restarts when it is ready…'**
+  String get serverBackupOpening;
+
+  /// Backups: a restore was asked for and could not be done.
+  ///
+  /// In en, this message translates to:
+  /// **'The last restore didn’t work. Nothing on the server changed.'**
+  String get serverBackupRestoreFailed;
+
+  /// Restore window: under a backup that was checked and found damaged.
+  ///
+  /// In en, this message translates to:
+  /// **'damaged'**
+  String get serverBackupBad;
+
   /// Restore a backup window: a backup row that is locked with a key.
   ///
   /// In en, this message translates to:

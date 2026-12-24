@@ -241,6 +241,8 @@ export async function importNotebook(env: ActorEnv, records: unknown): Promise<v
       } else if (off + bytes!.length < total) {
         await env.blobs.put(tmpKey(key, off), bytes!, bytes!.length);
       } else {
+        // Sent again because the answer was lost: the pieces are gone and the file is there, whole.
+        if (!(await env.blobs.head(tmpKey(key, 0))) && (await env.blobs.head(key))?.size === total) continue;
         const pieces: string[] = [];
         for (let o = 0; o < off; o += CHUNK) pieces.push(tmpKey(key, o));
         let at = 0;

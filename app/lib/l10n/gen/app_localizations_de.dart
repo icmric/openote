@@ -7958,6 +7958,20 @@ class LDe extends L {
       'Dieser Sicherungsschlüssel öffnet die Sicherung nicht.';
 
   @override
+  String get serverBackupRunning => 'Sicherung läuft…';
+
+  @override
+  String get serverBackupOpening =>
+      'Sicherung wird zum Wiederherstellen geöffnet. Der Server startet neu, wenn sie bereit ist…';
+
+  @override
+  String get serverBackupRestoreFailed =>
+      'Die letzte Wiederherstellung hat nicht geklappt. Auf dem Server wurde nichts geändert.';
+
+  @override
+  String get serverBackupBad => 'beschädigt';
+
+  @override
   String get serverBackupLocked => 'gesperrt';
 
   @override
