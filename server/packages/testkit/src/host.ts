@@ -145,6 +145,8 @@ export class TestServer implements ActorHost {
   readonly origin = 'https://notes.test.example';
   /** The Org actor's Updater, for update tests; set before the first request. */
   updater: Updater | undefined;
+  /** Tests only: what the host keeps as backups; set before the first request that needs them. */
+  backups: ActorEnv['backups'];
   /** Tests only: the stand-in Google or Microsoft the Org actor calls; set before the first request. */
   oidc: ActorEnv['oidc'];
   /** Tests only: an actor's storage history (what Cloudflare keeps); set before the first request. */
@@ -166,6 +168,7 @@ export class TestServer implements ActorHost {
       const live = kind === 'notebook' ? new MemoryLive(() => this.slots.get(key)!.actor as NotebookActor, (c) => this.handOver(c)) : null;
       const env: ActorEnv = { id, sql, clock: this.clock, log: this.log, blobs: this.blobs, secrets: this.secrets, scheduler, actors: this, live };
       if (kind === 'org' && this.updater) env.updater = this.updater;
+      if (kind === 'org' && this.backups) env.backups = this.backups;
       if (kind === 'org' && this.oidc) env.oidc = this.oidc;
       if (this.history) env.history = this.history(kind, id);
       if (this.keepsHistory) env.history = this.realHistory(key);

@@ -161,6 +161,92 @@ describe('the program as the image runs it', () => {
   }, 30_000);
 });
 
+describe('backups in the program as the image runs it', () => {
+  let child: ChildProcess | null = null;
+  let data = '';
+  afterAll(() => {
+    child?.kill('SIGKILL');
+    if (data) fs.rmSync(data, { recursive: true, force: true });
+  });
+
+  it('backs up and restores in a process of its own, while people go on writing, and starts again by itself', async () => {
+    const file = await bundle();
+    data = tempData();
+    const port = await freePort();
+    child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', file], {
+      env: { PATH: process.env.PATH, OPENOTE_ADDRESS: 'http://127.0.0.1:' + port, OPENOTE_PORT: String(port), OPENOTE_DATA: data, OPENOTE_PROCESSES: '3', ...TEST_ENV },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let out = '';
+    child.stdout!.on('data', (b: Buffer) => (out += b.toString()));
+    child.stderr!.on('data', (b: Buffer) => (out += b.toString()));
+    const until = async (what: string, ok: () => boolean | Promise<boolean>) => {
+      for (let i = 0; i < 400; i++) {
+        if (await ok()) return;
+        await new Promise((r) => setTimeout(r, 25)); // sleep-ok: another process at work
+      }
+      expect.fail(`${what} never happened\n${out}`);
+    };
+    await until('setting up', () => /to finish setting up\./.test(out));
+    const origin = `http://127.0.0.1:${port}`;
+    const host = fetcher(origin);
+    const setup = await host('/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ code: TEST_ENV.OPENOTE_SETUP_TOKEN, kind: 'personal', name: 'Home', timeZone: 'Australia/Sydney', updatesTime: '03:00', adminName: 'Sam', recoveryCode: 'ABCDEFGHJKMNPQRSTUVWXYZ2', saved: true }),
+    });
+    const a = await TestDevice.make(host, origin, { socketOf });
+    await a.join(((await setup.json()) as { code: string }).code, 'Sam');
+    await a.signIn();
+    const ids = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+    const line = (n: number) => new TextEncoder().encode(`{"n":${n}}\n`);
+    for (const id of ids) {
+      expect((await a.req('POST', '/api/v1/notebooks', { id, title: 'Recipes', kind: 'personal' })).status).toBe(201);
+      expect((await a.push(id, line(1), { firstSeq: 1 })).status).toBe(200);
+    }
+    const { key } = (await (await a.req('POST', '/api/v1/org/backups/key', {})).json()) as { key: string };
+
+    // Edits keep arriving while it is copied.
+    let writing = true;
+    let seq = 1;
+    const writer = (async () => {
+      while (writing) {
+        seq++;
+        for (const id of ids) expect((await a.push(id, line(seq), { firstSeq: seq })).status).toBe(200);
+      }
+    })();
+    const kept = (await (await a.req('POST', '/api/v1/org/backups/now', {})).json()) as { last: { ok: boolean; name: string; check: { ok: boolean } }; running: string | null };
+    writing = false;
+    await writer;
+    expect(kept.last).toMatchObject({ ok: true, check: { ok: true } });
+    expect(kept.running).toBeNull();
+    const most = seq + 1;
+    expect((await a.push(ids[0]!, line(most), { firstSeq: most })).status).toBe(200);
+
+    // A wrong key: nothing happens, and the server says so.
+    const wrong = await a.req('POST', '/api/v1/org/backups/restore', { name: kept.last.name, key: 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA', confirm: 'Home' });
+    expect(wrong.status).toBe(400);
+    const asked = await a.req('POST', '/api/v1/org/backups/restore', { name: kept.last.name, key, confirm: 'Home' });
+    expect([asked.status, await asked.json()]).toEqual([202, { ok: true, restarting: true }]);
+    await until('the restore', () => /"event":"backup.restored"/.test(out));
+    await until('the start', async () => (await a.signIn().catch(() => null))?.status === 200);
+    for (const id of ids) {
+      await until('the notebook', async () => (await a.since(id)).status === 200);
+      const got = (await a.readAll(id)).batches.map((b) => new TextDecoder().decode(b.body));
+      // Every edit up to some moment during the backup, none missing before it and none from after it.
+      expect(got).toEqual(got.map((_, i) => `{"n":${i + 1}}\n`));
+      expect(got.length).toBeLessThan(most);
+      expect((await a.push(id, line(got.length + 1), { firstSeq: got.length + 1 })).status).toBe(200);
+    }
+    const now = (await (await a.req('GET', '/api/v1/org/backups')).json()) as { running: unknown; restoreFailed: boolean; key: { set: boolean } };
+    expect(now).toMatchObject({ running: null, restoreFailed: false, key: { set: true } });
+    const exited = new Promise<number | null>((resolve) => child!.once('exit', (code) => resolve(code)));
+    child.kill('SIGTERM');
+    expect(await exited).toBe(0);
+    child = null;
+  }, 60_000);
+});
+
 describe('the image with a newer build waiting (docs/server/20-updates.md)', () => {
   let child: ChildProcess | null = null;
   let data = '';

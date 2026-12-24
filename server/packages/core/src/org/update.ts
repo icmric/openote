@@ -15,6 +15,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { SERVER_VERSION } from '../version.js';
 import { compareVersions, newestRelease, releaseFile, RELEASE_KEYS, RELEASES, UpdateProblem, type CheckedRelease } from '../update/release.js';
+import type { Backups } from '../ports.js';
 import type { OrgActor } from './actor.js';
 import type { Call } from './gate.js';
 import { requireAdmin } from './manage.js';
@@ -276,23 +277,57 @@ export async function updatesPatch(a: OrgActor, call: Call): Promise<Response> {
   return updatesGet(a, call);
 }
 
+/** A long job of the host's under way, or the restore that failed after its answer had gone. */
+interface BackupJob {
+  kind: 'backup' | 'restore';
+  state: 'running' | 'failed';
+}
+const jobs = new WeakMap<OrgActor, BackupJob>();
+/** How long an answer waits for such a job. Past it the app is told it is under way, and asks again. */
+const JOB_ANSWER_MS = 20_000;
+const LATE = Symbol('late');
+function soon<T>(p: Promise<T>): Promise<T | typeof LATE> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([p, new Promise<typeof LATE>((r) => (timer = setTimeout(() => r(LATE), JOB_ANSWER_MS)))]).finally(() => clearTimeout(timer));
+}
+
+async function backupsOut(a: OrgActor, b: Backups) {
+  const job = jobs.get(a);
+  const problem = (await b.restoreProblem?.()) ?? null;
+  return {
+    supported: true,
+    time: a.setting<string>('backup.time'),
+    keep: a.setting<number>('backup.keep'),
+    last: await b.last(),
+    key: await b.key(),
+    list: await b.list(),
+    running: job?.state === 'running' ? job.kind : (await b.busy?.()) ? 'backup' : null,
+    restoreFailed: problem !== null || (job?.kind === 'restore' && job.state === 'failed'),
+  };
+}
+
 /** `GET /api/v1/org/backups`: when the last backup was and how it went; null on a host that keeps none. */
 export async function backupsGet(a: OrgActor, call: Call): Promise<Response> {
   requireAdmin(call.who!);
   const b = a.env.backups;
-  if (!b) return json({ supported: false });
-  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: await b.last(), key: await b.key(), list: await b.list() });
+  return json(b ? await backupsOut(a, b) : { supported: false });
 }
 
-/** `POST /api/v1/org/backups/now`: one backup now. */
+/** `POST /api/v1/org/backups/now`: one backup now. A long one goes on after the answer, which says `running`. */
 export async function backupsNow(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
   requireAdmin(w);
   const b = a.env.backups;
   if (!b) fail('maintenance', 'this host keeps no backups', { retryAfter: 0 });
-  const r = await b!.now();
-  a.audit(w.person, w.device.id, 'server.backup', `server:${SERVER_VERSION}`, { ok: r.ok });
-  return json({ supported: true, time: a.setting<string>('backup.time'), keep: a.setting<number>('backup.keep'), last: r, key: await b!.key(), list: await b!.list() });
+  if (jobs.get(a)?.state === 'running' || (await b!.busy?.())) fail('busy', 'a backup is already being made or opened', { retryAfter: 30 });
+  jobs.set(a, { kind: 'backup', state: 'running' });
+  const done = b!
+    .now()
+    .then((r) => a.audit(w.person, w.device.id, 'server.backup', `server:${SERVER_VERSION}`, { ok: r.ok }))
+    .finally(() => jobs.delete(a));
+  done.catch(() => undefined);
+  await soon(done);
+  return json(await backupsOut(a, b!));
 }
 
 /**
@@ -310,14 +345,35 @@ export async function backupsRestore(a: OrgActor, call: Call): Promise<Response>
   if (typeof body.name !== 'string') fail('bad_request', 'name', { field: 'name' });
   if (typeof body.confirm !== 'string' || body.confirm.trim() !== a.org().name) fail('confirm_required', 'type the name of this server', { field: 'confirm' });
   const key = typeof body.key === 'string' && body.key.trim() ? body.key.trim() : undefined;
+  if (jobs.get(a)?.state === 'running' || (await b!.busy?.())) fail('busy', 'a backup is already being made or opened', { retryAfter: 30 });
   // The log is written first and kept aside whole: the restored database holds an older log, and what is
   // missing from it is put back at start-up, so a restore can never remove what happened (docs/server/23).
   a.audit(w.person, w.device.id, 'server.restore', `server:${SERVER_VERSION}`, { backup: body.name });
   await b!.keepAudit(auditCarryOut(a));
-  const r = await b!.restore(body.name as string, key);
+  jobs.set(a, { kind: 'restore', state: 'running' });
+  const work = b!.restore(body.name as string, key).then(
+    async (r) => {
+      if (r.ok) {
+        jobs.delete(a);
+        await b!.keepAudit(auditCarryOut(a)); // what was written while it was being opened too
+      } else {
+        jobs.set(a, { kind: 'restore', state: 'failed' });
+        await b!.keepAudit('');
+        a.audit(w.person, w.device.id, 'server.restore-failed', `server:${SERVER_VERSION}`, { backup: body.name });
+      }
+      return r;
+    },
+    (e) => {
+      jobs.set(a, { kind: 'restore', state: 'failed' });
+      throw e;
+    },
+  );
+  work.catch(() => undefined);
+  const r = await soon(work);
+  // Still opening it: the server restarts by itself when it is ready, and `GET` says if it was not.
+  if (r === LATE) return json({ ok: true, restarting: true, opening: true }, 202);
   if (!r.ok) {
-    await b!.keepAudit('');
-    a.audit(w.person, w.device.id, 'server.restore-failed', `server:${SERVER_VERSION}`, { backup: body.name });
+    jobs.delete(a); // told here
     fail('bad_request', r.message, { field: r.problem === 'key' ? 'key' : 'name' });
   }
   return json({ ok: true, restarting: (r as { restarting: boolean }).restarting }, 202);

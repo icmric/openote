@@ -188,7 +188,11 @@ export interface Backups {
   /** Makes a new backup key, locks backups made from now on with it, and returns it to be shown once. */
   makeKey(): Promise<string>;
   /** The backups there are, newest first. */
-  list(): Promise<{ name: string; at: number; encrypted: boolean }[]>;
+  list(): Promise<{ name: string; at: number; encrypted: boolean; bad?: boolean }[]>;
+  /** Whether a backup is being made or opened now, the nightly one too. */
+  busy?(): Promise<boolean>;
+  /** The last restore that was opened but could not be put in place; what was there is still there. */
+  restoreProblem?(): Promise<{ at: number; name: string } | null>;
   /**
    * Opens a backup and checks it, then arranges for it to replace everything when the server restarts
    * (the data it replaces is kept aside, not deleted). `restarting` says whether the host restarts by
