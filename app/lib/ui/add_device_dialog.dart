@@ -182,8 +182,7 @@ class _AddDeviceDialogState extends State<AddDeviceDialog> {
   Widget _danger(String text) => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Text(text,
-            style: TextStyle(
-                fontSize: 12, height: 1.4, color: context.surfaces.danger)),
+            style: OnoteType.small.danger(context)),
       );
 
   @override
@@ -192,8 +191,8 @@ class _AddDeviceDialogState extends State<AddDeviceDialog> {
     final s = context.surfaces;
     final a = _a;
     final found = _found;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
-    final small = TextStyle(fontSize: 12, height: 1.4, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
+    final small = OnoteType.small.copyWith(color: s.textSecondary);
     final server = a == null ? '' : OwnDevicesState.nameOf(a);
 
     Widget line({required bool solid}) => DeviceLine(
@@ -229,10 +228,8 @@ class _AddDeviceDialogState extends State<AddDeviceDialog> {
         if (more.isNotEmpty) ...[
           const SizedBox(height: 14),
           Text(l.addDeviceOthers,
-              style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: s.textSecondary)),
+              style: OnoteType.small.copyWith(
+                      fontWeight: FontWeight.w600, color: s.textSecondary)),
           const SizedBox(height: 4),
           for (final x in more)
             ConstrainedBox(
@@ -244,8 +241,7 @@ class _AddDeviceDialogState extends State<AddDeviceDialog> {
                 Expanded(
                     child: Text(OwnDevicesState.nameOf(x),
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600))),
+                        style: OnoteType.uiStrong)),
                 if (_own.isOffered(own!, x.org))
                   Text(l.addDeviceOffered, style: small)
                 else
@@ -269,7 +265,7 @@ class _AddDeviceDialogState extends State<AddDeviceDialog> {
             a?.isAdmin == true
                 ? l.addDeviceActsAdmin(server)
                 : l.addDeviceActs(server),
-            style: const TextStyle(fontSize: 13, height: 1.45)),
+            style: OnoteType.ui.copyWith(height: 1.45)),
         if (_replaces != null && (found.key != null || widget.debug != null)) ...[
           const SizedBox(height: 6),
           Text(l.addDeviceReplaces(_replaces!), style: small),

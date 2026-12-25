@@ -424,7 +424,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
           value: v,
           height: 36,
           child: Row(children: [
-            Icon(icon, size: 16),
+            Icon(icon, size: OnoteIcon.sm),
             const SizedBox(width: 10),
             Text(label, style: const TextStyle(fontSize: 13)),
           ]),
@@ -587,7 +587,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                   message: L.of(context).boardAddColumn,
                   child: InkWell(
                     mouseCursor: WidgetStateMouseCursor.clickable,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: OnoteRadius.mdAll,
                     onTap: () => _mutate((cols) =>
                         cols.add({
                           'title': L.of(context).boardNewColumn,
@@ -596,7 +596,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                     child: Padding(
                       padding: const EdgeInsets.all(6),
                       child: Icon(Icons.add,
-                          size: 16, color: context.surfaces.textDisabled),
+                          size: OnoteIcon.sm, color: context.surfaces.textDisabled),
                     ),
                   ),
                 ),
@@ -617,7 +617,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: context.surfaces.chrome2,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -657,7 +657,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                   child: Padding(
                     padding: const EdgeInsets.all(2),
                     child: Icon(Icons.close,
-                        size: 12, color: context.surfaces.textDisabled),
+                        size: OnoteIcon.mark, color: context.surfaces.textDisabled),
                   ),
                 ),
               ),
@@ -701,11 +701,11 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                                               .colorScheme
                                               .primary,
                                           width: 2),
-                                      borderRadius: BorderRadius.circular(6))
+                                      borderRadius: OnoteRadius.mdAll)
                                   : const BoxDecoration(),
                               child: InkWell(
                                 mouseCursor: WidgetStateMouseCursor.clickable,
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: OnoteRadius.mdAll,
                                 onTap: () => _startEditing(() {
                                   _addingTo = i;
                                   _editCtrl.clear();
@@ -715,7 +715,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                                   child: Row(children: [
                                     const SizedBox(width: 4),
                                     Icon(Icons.add,
-                                        size: 13,
+                                        size: OnoteIcon.mark,
                                         color: context.surfaces.textDisabled),
                                     const SizedBox(width: 4),
                                     Text(L.of(context).boardAddCard,
@@ -762,7 +762,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
       // the same outline — Material forbids both being set at once. The ring
       // is the only way a keyboard user can tell which card they are on.
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: OnoteRadius.mdAll,
         side: _onCursor(col, idx)
             ? BorderSide(color: Theme.of(context).colorScheme.primary, width: 2)
             : BorderSide.none,
@@ -772,7 +772,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
         onMenu: (p) => _cardMenu(p, col, idx, text),
         child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: OnoteRadius.mdAll,
         onTap: () => _startEditing(() {
           _editingCard = (col: col, card: idx);
           _editCtrl.text = text;
@@ -800,12 +800,12 @@ class _BoardBlockViewState extends State<BoardBlockView> {
             message: L.of(context).boardDeleteCard,
             child: InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: OnoteRadius.smAll,
               onTap: () => _deleteCard(col, idx),
               child: Padding(
                 padding: const EdgeInsets.all(2),
                 child: Icon(Icons.close,
-                    size: 13, color: context.surfaces.textDisabled),
+                    size: OnoteIcon.mark, color: context.surfaces.textDisabled),
               ),
             ),
           ),

@@ -287,7 +287,7 @@ class PortalContent extends StatelessWidget {
                             color:
                                 onoteColorFromHex(b.content['bg'] as String?) ??
                                     Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: OnoteRadius.xlAll,
                           ),
                           child: _contentFor(context, b, dark),
                         ),
@@ -467,18 +467,18 @@ class PortalContent extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: _portalBorder(context),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 12, color: context.surfaces.textDisabled),
+          Icon(icon, size: OnoteIcon.mark, color: context.surfaces.textDisabled),
           const SizedBox(width: 4),
           Text(label,
-              style:
-                  TextStyle(fontSize: 11, color: context.surfaces.textDisabled)),
+              style: OnoteType.caption.copyWith(
+                      color: context.surfaces.textDisabled)),
         ]),
       );
 }
 
 BoxDecoration _portalBorder(BuildContext context) {
   return BoxDecoration(
-    borderRadius: BorderRadius.circular(6),
+    borderRadius: OnoteRadius.mdAll,
     border:
         Border.all(color: Theme.of(context).colorScheme.outline),
   );
@@ -636,12 +636,12 @@ class PortalBlockView extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.all(10),
         child: Row(children: [
-          Icon(icon, size: 16, color: context.surfaces.textDisabled),
+          Icon(icon, size: OnoteIcon.sm, color: context.surfaces.textDisabled),
           const SizedBox(width: 8),
           Expanded(
             child: Text(message,
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textDisabled)),
+                style: OnoteType.small.copyWith(
+                        color: context.surfaces.textDisabled)),
           ),
         ]),
       );
@@ -661,16 +661,17 @@ class _LockedWindow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 18),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.lock_outline,
-              size: 22, color: context.surfaces.textDisabled),
+              size: OnoteIcon.touch, color: context.surfaces.textDisabled),
           const SizedBox(height: 6),
           Text(L.of(context).windowHasPasscode,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
+              style: OnoteType.small.copyWith(
+                      color: context.surfaces.textDisabled)),
           if (onUnlock != null) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: onUnlock,
-              icon: const Icon(Icons.lock_open_outlined, size: 15),
+              icon: const Icon(Icons.lock_open_outlined, size: OnoteIcon.sm),
               label: Text(L.of(context).shellUnlock),
             ),
           ],
@@ -702,15 +703,15 @@ class _Badge extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
           child: Row(children: [
-            Icon(Icons.open_in_new, size: 11, color: color),
+            Icon(Icons.open_in_new, size: OnoteIcon.mark, color: color),
             const SizedBox(width: 5),
             Expanded(
               child: Text(
                 live ? title : L.of(context).windowDeletedTitle(title),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w500, color: color),
+                style: OnoteType.caption.copyWith(
+                        fontWeight: FontWeight.w500, color: color),
               ),
             ),
           ]),

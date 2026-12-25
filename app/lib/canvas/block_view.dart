@@ -658,7 +658,7 @@ class _BlockViewState extends State<BlockView> {
                 // Six dots across: a handle, the way a sheet's is drawn.
                 RotatedBox(
                   quarterTurns: 1,
-                  child: Icon(Icons.drag_indicator, size: 13, color: ink),
+                  child: Icon(Icons.drag_indicator, size: OnoteIcon.mark, color: ink),
                 ),
                 // On hover as well as when chosen (owner, 1 Dec 2026), so a
                 // box can be copied or removed without choosing it first.
@@ -719,14 +719,14 @@ class _BlockViewState extends State<BlockView> {
         message: tip,
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: OnoteRadius.smAll,
           onTap: onTap,
           // 30 points wide and as tall as the bar (22): the icon was 12 and
           // its target 18 by 14, too hard to hit (#48). Not taller, because
           // the bar sits on the space above the box.
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 7),
-            child: Center(child: Icon(icon, size: 16, color: ink)),
+            child: Center(child: Icon(icon, size: OnoteIcon.sm, color: ink)),
           ),
         ),
       );

@@ -764,7 +764,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// from their Cloudflare account, and the full address they make.
   Widget _addressPicker(L l, {required bool cloudflare}) {
     final s = context.surfaces;
-    final small = TextStyle(fontSize: 12, height: 1.4, color: s.textSecondary);
+    final small = OnoteType.small.copyWith(color: s.textSecondary);
     final prefix = finishAddressPrefix(_prefix.text);
     final zone = _zone;
     final onWorkersDev = cloudflare && zone == null;
@@ -874,11 +874,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                style: OnoteType.uiStrong),
             Text(body,
-                style: TextStyle(
-                    fontSize: 12, height: 1.4, color: s.textSecondary)),
+                style: OnoteType.small.copyWith(color: s.textSecondary)),
           ]),
         ),
         const SizedBox(width: 8),
@@ -900,15 +898,14 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           decoration: BoxDecoration(
               shape: BoxShape.circle, border: Border.all(color: s.border)),
           child: Text('$n',
-              style: TextStyle(fontSize: 11, color: s.textSecondary)),
+              style: OnoteType.caption.copyWith(color: s.textSecondary)),
         ),
         const SizedBox(width: 12),
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(heading,
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                style: OnoteType.uiStrong),
             const SizedBox(height: 6),
             ...body,
           ]),
@@ -958,11 +955,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         const SizedBox(width: 10),
         Expanded(
           child: Text(text,
-              style: TextStyle(
-                  fontSize: 13,
-                  color: done || running || failed
-                      ? s.textPrimary
-                      : s.textSecondary)),
+              style: OnoteType.ui.copyWith(
+                      color: done || running || failed
+                          ? s.textPrimary
+                          : s.textSecondary)),
         ),
       ]),
     );
@@ -972,7 +968,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     final old = _errorCode == 'wrong_server'
         ? widget.app.serverAccountAt(_address.text)
         : null;
@@ -983,8 +979,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_error!,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
+                  style: OnoteType.small.danger(context)),
               if (old != null)
                 TextButton(
                     onPressed: _busy
@@ -1005,7 +1000,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final String title;
     final List<Widget> body;
     final List<Widget> actions;
-    final small = TextStyle(fontSize: 11, height: 1.45, color: s.textDisabled);
+    final small = OnoteType.caption.copyWith(
+        height: 1.45, color: s.textDisabled);
     switch (_step) {
       case _Step.where:
         title = l.serverSetupTitle;
@@ -1131,8 +1127,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(l.cfKeyWorks(cf!.account!.name),
-                        style: TextStyle(
-                            fontSize: 12, color: context.surfaces.success)),
+                        style: OnoteType.small.copyWith(
+                                color: context.surfaces.success)),
                   ),
                 ]),
               ),
@@ -1504,8 +1500,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           if (_kind == ServerKind.organisation) ...[
             const SizedBox(height: 16),
             Text(l.serverTogetherTitle,
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                style: OnoteType.uiStrong),
             const SizedBox(height: 8),
             RadioGroup<bool>(
               groupValue: _together,
@@ -1597,7 +1592,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             title: Text(l.serverRecoverySaved,
-                style: const TextStyle(fontSize: 13)),
+                style: OnoteType.ui),
             onChanged: _busy ? null : (v) => setState(() => _saved = v == true),
           ),
           // The server is made by now, so an archive can still go onto it.
@@ -1637,7 +1632,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   _kind == ServerKind.personal
                       ? l.serverReadyJoined
                       : l.serverReadyOrg,
-                  style: const TextStyle(fontSize: 13)),
+                  style: OnoteType.ui),
             ),
           ]),
           if (joined != null) ...[
@@ -1647,8 +1642,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               child: Row(children: [
                 Flexible(
                   child: SelectableText(shownAddress(joined.origin),
-                      style: OnoteType.mono.copyWith(
-                          fontSize: 12, color: context.surfaces.textSecondary)),
+                      style: OnoteType.mono.quiet(context)),
                 ),
                 const SizedBox(width: 4),
                 IconTap(
@@ -1701,7 +1695,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               child: Text(
                   l.serverSetupUpdatedBody(
                       _built?.version ?? _dkBuilt?.version ?? ''),
-                  style: const TextStyle(fontSize: 13)),
+                  style: OnoteType.ui),
             ),
           ]),
           if (at != null) ...[
@@ -1709,8 +1703,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             Padding(
               padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
               child: SelectableText(shownAddress(at),
-                  style: OnoteType.mono.copyWith(
-                      fontSize: 12, color: context.surfaces.textSecondary)),
+                  style: OnoteType.mono.quiet(context)),
             ),
           ],
           if (at != null && !here) ...[

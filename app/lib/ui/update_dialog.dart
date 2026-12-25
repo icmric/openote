@@ -117,7 +117,7 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
                 padding: const EdgeInsets.only(right: 12),
                 child: MarkdownView(
                   text: text,
-                  baseStyle: const TextStyle(fontSize: 12.5, height: 1.35),
+                  baseStyle: OnoteType.small,
                 ),
               ),
             ),
@@ -135,7 +135,7 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView> {
                 _expanded
                     ? L.of(context).updateShowLess
                     : L.of(context).updateShowMore,
-                style: const TextStyle(fontSize: 12)),
+                style: OnoteType.small),
           ),
       ],
     );
@@ -292,7 +292,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(l.updateYouHave(kAppVersion),
-                  style: const TextStyle(fontSize: 12.5)),
+                  style: OnoteType.small),
               if (notes.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 // Flexible, not a bare child: the notes panel asks for up to
@@ -308,16 +308,16 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                         ? l.updateDownloading
                         : l.updateDownloadingPercent(
                             (_progress! * 100).round()),
-                    style: const TextStyle(fontSize: 12)),
+                    style: OnoteType.small),
                 const SizedBox(height: 6),
                 LinearProgressIndicator(value: _progress),
                 const SizedBox(height: 6),
                 Text(l.updateWillRestart,
-                    style: TextStyle(
-                        fontSize: 11.5, color: context.surfaces.textDisabled)),
+                    style: OnoteType.caption.copyWith(
+                            color: context.surfaces.textDisabled)),
               ] else if (_canAutoUpdate)
                 Text(l.updateWillRestart,
-                    style: const TextStyle(fontSize: 12, height: 1.4))
+                    style: OnoteType.small)
               else
                 // **The one thing a reader must not miss.** The old wording
                 // explained the mechanism — *"the update installs from a
@@ -326,13 +326,12 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 // This says what THEY do, in one short sentence, and the
                 // button's own icon says it leaves the app.
                 Text(l.updateInstallYourself,
-                    style: const TextStyle(fontSize: 12, height: 1.4)),
+                    style: OnoteType.small),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(_error!,
-                      style: TextStyle(
-                          fontSize: 12, color: context.surfaces.danger)),
+                      style: OnoteType.small.danger(context)),
                 ),
               if (_errorDetail != null) AdvancedDetails(_errorDetail!),
             ],
@@ -355,7 +354,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                       // The icon carries half the message: this one leaves
                       // Openote. One word and a glyph, rather than a sentence
                       // on the button.
-                      icon: const Icon(Icons.open_in_new, size: 16),
+                      icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
                       label: Text(l.updateDownload)),
               ],
       ),

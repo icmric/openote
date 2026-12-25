@@ -29,7 +29,7 @@ class OpeningMark extends StatelessWidget {
           const SizedBox(height: 14),
           Text(L.of(context).navOpening,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: context.surfaces.textSecondary)),
+              style: OnoteType.ui.quiet(context)),
         ]),
       ),
     );

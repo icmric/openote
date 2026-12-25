@@ -189,7 +189,7 @@ class _OffsiteDialogState extends State<OffsiteDialog>
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     if (_code != null) return _codeWindow(l, prose);
     return AlertDialog(
       title: Text(l.serverOffsiteButton),

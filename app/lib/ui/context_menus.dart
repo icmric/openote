@@ -152,13 +152,13 @@ class _ToolbarRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         shape: const RoundedRectangleBorder(),
         foregroundColor: Theme.of(context).colorScheme.onSurface,
-        textStyle: const TextStyle(fontSize: 13),
+        textStyle: OnoteType.ui,
       ),
       onPressed: onPressed,
       child: Row(children: [
-        Icon(icon, size: 16),
+        Icon(icon, size: OnoteIcon.sm),
         const SizedBox(width: 10),
-        Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+        Expanded(child: Text(label, style: OnoteType.ui)),
         if (shortcut != null)
           Padding(
             padding: const EdgeInsets.only(left: 18),
@@ -178,9 +178,9 @@ PopupMenuItem<String> _item(String v, IconData icon, String label,
     enabled: enabled,
     height: 36,
     child: Row(children: [
-      Icon(icon, size: 16),
+      Icon(icon, size: OnoteIcon.sm),
       const SizedBox(width: 10),
-      Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
+      Expanded(child: Text(label, style: OnoteType.ui)),
       if (shortcut != null)
         // A Builder because this is a top-level helper with no context of its
         // own, and the shortcut hint must follow the surface role rather than
@@ -464,7 +464,7 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
             PopupMenuItem(
                 value: f,
                 height: 36,
-                child: Text(f.label, style: const TextStyle(fontSize: 13))),
+                child: Text(f.label, style: OnoteType.ui)),
         ],
       );
       if (as != null && context.mounted && app.stillOpen(key)) {
@@ -630,12 +630,12 @@ PopupMenuEntry<String> _bgSubmenu(BuildContext context, AppState app) {
     value: 'bg-menu',
     height: 36,
     child: Row(children: [
-      const Icon(Icons.wallpaper_outlined, size: 16),
+      const Icon(Icons.wallpaper_outlined, size: OnoteIcon.sm),
       const SizedBox(width: 10),
       Expanded(
-          child: Text(l.pageBackground, style: const TextStyle(fontSize: 13))),
+          child: Text(l.pageBackground, style: OnoteType.ui)),
       Icon(Icons.chevron_right,
-          size: 16, color: context.surfaces.textSecondary),
+          size: OnoteIcon.sm, color: context.surfaces.textSecondary),
     ]),
   );
 }
@@ -659,9 +659,9 @@ Future<void> _pickBackground(
           value: id,
           checked: app.pageProps.background == id,
           child: Row(children: [
-            Icon(icon, size: 16),
+            Icon(icon, size: OnoteIcon.sm),
             const SizedBox(width: 10),
-            Text(label, style: const TextStyle(fontSize: 13)),
+            Text(label, style: OnoteType.ui),
           ]),
         ),
     ],
@@ -766,19 +766,16 @@ class _Tile extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.only(left: indented ? 20 : 6, right: 6),
           child: Row(children: [
-            Icon(item.icon, size: 16, color: off ? surfaces.textDisabled : null),
+            Icon(item.icon, size: OnoteIcon.sm, color: off ? surfaces.textDisabled : null),
             const SizedBox(width: 8),
             Expanded(
               child: Text(item.label(l),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 13,
-                      color: off
-                          ? surfaces.textDisabled
-                          : indented
-                              ? surfaces.textSecondary
-                              : null)),
+                  style: OnoteType.ui.copyWith(
+                          color: off
+                              ? surfaces.textDisabled
+                              : indented ? surfaces.textSecondary : null)),
             ),
           ]),
         ),

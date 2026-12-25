@@ -176,7 +176,7 @@ class _BarState extends State<_Bar> {
                   color: _drag
                       ? Theme.of(context).colorScheme.primary
                       : s.textSecondary.withValues(alpha: _hover ? .85 : .55),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: OnoteRadius.smAll,
                 ),
               ),
             ),

@@ -168,8 +168,8 @@ class _YourDevicesDialogState extends State<YourDevicesDialog>
           if (!any) ...[
             const SizedBox(height: 8),
             Text(l.yourDevicesEmpty,
-                style: TextStyle(
-                    fontSize: 13, height: 1.45, color: s.textSecondary)),
+                style: OnoteType.ui.copyWith(
+                        height: 1.45, color: s.textSecondary)),
           ],
           if (others.isNotEmpty || elsewhere.isNotEmpty)
             DialogHeading(l.yourDevicesAlso),
@@ -266,7 +266,7 @@ class _RemoveDeviceDialogState extends State<RemoveDeviceDialog> {
         children: [
           if (servers.isNotEmpty)
             Text(l.yourDevicesRemoveBody(servers),
-                style: const TextStyle(fontSize: 13, height: 1.45)),
+                style: OnoteType.ui.copyWith(height: 1.45)),
           if (widget.added.isNotEmpty) const SizedBox(height: 8),
           for (final x in widget.added)
             CheckboxListTile(
@@ -275,15 +275,15 @@ class _RemoveDeviceDialogState extends State<RemoveDeviceDialog> {
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(l.yourDevicesRemoveAlso(x.name),
-                  style: const TextStyle(fontSize: 13)),
+                  style: OnoteType.ui),
               onChanged: (v) => setState(() => v == true
                   ? _also.add(x.device)
                   : _also.remove(x.device)),
             ),
           const SizedBox(height: 12),
           Text(l.yourDevicesRemoveNotes,
-              style: TextStyle(
-                  fontSize: 13, height: 1.45, color: s.textSecondary)),
+              style:
+                  OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary)),
         ],
       ),
       actions: [
@@ -362,17 +362,15 @@ class _RemovedDeviceDialogState extends State<RemovedDeviceDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(widget.servers[r.key] ?? '',
-                              style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600)),
+                              style: OnoteType.uiStrong),
                           Text(
                               switch (r.value) {
                                 SignedOut.yes => l.yourDevicesOut,
                                 SignedOut.away => l.yourDevicesAway,
                                 SignedOut.notHere => l.yourDevicesNotHere,
                               },
-                              style: TextStyle(
-                                  fontSize: 11, color: s.textSecondary)),
+                              style: OnoteType.caption.copyWith(
+                                      color: s.textSecondary)),
                         ]),
                   ),
                 ]),

@@ -16,8 +16,8 @@ Widget compactChoice<T>(BuildContext context, List<T> values, T current,
       isDense: true,
       // From the theme's text, not a bare TextStyle: a dropdown's style
       // replaces its default outright, so a bare one loses the app's font.
-      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-          fontSize: 12, color: Theme.of(context).colorScheme.onSurface),
+      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+          color: Theme.of(context).colorScheme.onSurface),
       items: [
         for (final v in all)
           DropdownMenuItem(

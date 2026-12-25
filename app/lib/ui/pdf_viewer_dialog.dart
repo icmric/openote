@@ -51,7 +51,7 @@ Future<void> showPdfViewerDialog(
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
               child: Row(children: [
-                const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                const Icon(Icons.picture_as_pdf_outlined, size: OnoteIcon.md),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(title ?? 'PDF',
@@ -59,11 +59,11 @@ Future<void> showPdfViewerDialog(
                       style: Theme.of(context).textTheme.titleSmall),
                 ),
                 Text(L.of(context).pdfViewerKeys(keysIn(L.of(context), 'Ctrl+C')),
-                    style: TextStyle(
-                        fontSize: 11, color: context.surfaces.textDisabled)),
+                    style: OnoteType.caption.copyWith(
+                            color: context.surfaces.textDisabled)),
                 const SizedBox(width: 8),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const Icon(Icons.close, size: OnoteIcon.md),
                   tooltip: L.of(context).commonClose,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
@@ -110,15 +110,14 @@ Future<void> showPdfViewerDialog(
                               .colorScheme
                               .primary
                               .withValues(alpha: .85),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: OnoteRadius.lgAll,
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           '${pageNumber ?? ''}',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600),
+                          style: OnoteType.small.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),

@@ -222,7 +222,8 @@ class _FiguresRowState extends State<_FiguresRow> {
       padding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
       child: Row(children: [
         Text(L.of(context).mathFigures,
-            style: OnoteType.small.copyWith(color: widget.surfaces.textSecondary)),
+            style:
+                OnoteType.small.copyWith(color: widget.surfaces.textSecondary)),
         const SizedBox(width: 8),
         for (final f in kAnswerFigureChoices)
           _Chip(
@@ -290,7 +291,7 @@ class _Chip extends StatelessWidget {
         alignment: PlaceholderAlignment.middle,
         child: OnoteMath(p,
             compact: true,
-            textStyle: TextStyle(fontSize: 13, color: surfaces.textPrimary)),
+            textStyle: OnoteType.ui.copyWith(color: surfaces.textPrimary)),
       ),
       child: chip,
     );

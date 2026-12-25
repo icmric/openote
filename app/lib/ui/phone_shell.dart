@@ -54,7 +54,7 @@ class PhoneTopBar extends StatelessWidget {
         IconTap(
             icon: Icons.menu,
             label: l.navSectionsHeader,
-            size: 22,
+            size: OnoteIcon.touch,
             width: 44,
             height: 44,
             onPressed: onMenu),
@@ -68,14 +68,14 @@ class PhoneTopBar extends StatelessWidget {
                   Text(page?.title ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w600)),
+                      style: OnoteType.title),
                   Text(
                       [app.currentNotebook.title, if (section != null) section.title]
                           .join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                      style:
+                          OnoteType.caption.copyWith(color: s.textSecondary)),
                 ]),
           ),
         ),
@@ -113,7 +113,7 @@ class PhoneTopBar extends StatelessWidget {
                   value: v,
                   height: 48,
                   child: Row(children: [
-                    Icon(icon, size: 20),
+                    Icon(icon, size: OnoteIcon.lg),
                     const SizedBox(width: 12),
                     Text(label),
                   ])),
@@ -121,7 +121,7 @@ class PhoneTopBar extends StatelessWidget {
                 value: 'settings',
                 height: 48,
                 child: Row(children: [
-                  const Icon(Icons.settings_outlined, size: 20),
+                  const Icon(Icons.settings_outlined, size: OnoteIcon.lg),
                   const SizedBox(width: 12),
                   Text(l.barSettings),
                 ])),
@@ -163,11 +163,11 @@ class _SaveMark extends StatelessWidget {
       width: 32,
       height: 44,
       child: problem == null
-          ? Icon(icon, size: 18, color: colour)
+          ? Icon(icon, size: OnoteIcon.md, color: colour)
           : IconTap(
               icon: icon,
               label: problem.shortIn(L.of(context)),
-              size: 20,
+              size: OnoteIcon.lg,
               width: 32,
               height: 44,
               color: colour,
@@ -294,18 +294,17 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 8, 10),
                   child: Row(children: [
-                    Icon(Icons.auto_stories, color: scheme.primary, size: 22),
+                    Icon(Icons.auto_stories, color: scheme.primary, size: OnoteIcon.touch),
                     const SizedBox(width: 10),
                     Expanded(
                         child: Text(app.currentNotebook.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.w600))),
+                            style: OnoteType.title)),
                     // Where it lives, as the same dot the notebook list shows.
                     SyncDot(app: app, notebookId: app.currentNotebook.id),
                     const SizedBox(width: 4),
-                    Icon(Icons.unfold_more, size: 20, color: s.textSecondary),
+                    Icon(Icons.unfold_more, size: OnoteIcon.lg, color: s.textSecondary),
                   ]),
                 ),
               ),
@@ -346,7 +345,7 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                   IconTap(
                       icon: Icons.settings_outlined,
                       label: l.barSettings,
-                      size: 22,
+                      size: OnoteIcon.touch,
                       width: 46,
                       height: 46,
                       onPressed: () => showSettingsDialog(context, app)),
@@ -372,19 +371,19 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
       key: key,
       builder: (own) => InkWell(
       mouseCursor: WidgetStateMouseCursor.clickable,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: OnoteRadius.lgAll,
       onTap: () => onTap(own),
       child: SizedBox(
         height: 46,
         child: Row(children: [
           const SizedBox(width: 10),
-          Icon(icon, size: 18, color: c),
+          Icon(icon, size: OnoteIcon.md, color: c),
           const SizedBox(width: 8),
           Expanded(
               child: Text(label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: c))),
+                  style: OnoteType.ui.copyWith(color: c))),
         ]),
       ),
     ));
@@ -403,17 +402,17 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
           controller: _searchCtl,
           focusNode: _searchFocus,
           onChanged: (v) => setState(() => _query = v),
-          style: const TextStyle(fontSize: 14),
+          style: OnoteType.touch,
           decoration: InputDecoration(
             isDense: true,
             hintText: l.navSearchHint,
-            prefixIcon: Icon(Icons.search, size: 18, color: s.textSecondary),
+            prefixIcon: Icon(Icons.search, size: OnoteIcon.md, color: s.textSecondary),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconTap(
                     icon: Icons.close,
                     label: l.commonCancel,
-                    size: 18,
+                    size: OnoteIcon.md,
                     width: 40,
                     height: 40,
                     onPressed: () => setState(() {
@@ -422,10 +421,10 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                         })),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: OnoteRadius.xlAll,
                 borderSide: BorderSide(color: s.border)),
             enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: OnoteRadius.xlAll,
                 borderSide: BorderSide(color: s.border)),
           ),
         ),
@@ -461,17 +460,13 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
         padding: const EdgeInsets.all(24),
         child: Text(l.navHomeEmpty,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary)),
+            style: OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary)),
       ));
     }
     Widget label(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(t.toUpperCase(),
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: .6,
-                  color: s.textSecondary)),
+              style: OnoteType.overline.copyWith(color: s.textSecondary)),
         );
     Widget page(TreeNode p, IconData icon, {Color? color}) => _row(
           node: p,
@@ -481,7 +476,7 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
             height: 52,
             child: Row(children: [
               const SizedBox(width: 16),
-              Icon(icon, size: 18, color: color ?? s.textSecondary),
+              Icon(icon, size: OnoteIcon.md, color: color ?? s.textSecondary),
               const SizedBox(width: 12),
               Expanded(
                   child: Column(
@@ -491,11 +486,12 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                     Text(p.title.isEmpty ? l.navUntitled : p.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14)),
+                        style: OnoteType.touch),
                     Text(app.node(p.parentId)?.title ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                        style:
+                            OnoteType.caption.copyWith(color: s.textSecondary)),
                   ])),
               const SizedBox(width: 12),
             ]),
@@ -549,13 +545,13 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                   child: Text(sec.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w500))),
+                      style:
+                          OnoteType.touch.copyWith(fontWeight: FontWeight.w500))),
               Text('${all.length}',
-                  style: TextStyle(fontSize: 12, color: s.textSecondary)),
+                  style: OnoteType.small.copyWith(color: s.textSecondary)),
               const SizedBox(width: 6),
               Icon(open ? Icons.expand_more : Icons.chevron_right,
-                  size: 20, color: s.textSecondary),
+                  size: OnoteIcon.lg, color: s.textSecondary),
             ]),
           ),
         ),
@@ -583,14 +579,13 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                           child: Text(p.title.isEmpty ? l.navUntitled : p.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: p.id == app.pageId
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                  color: p.id == app.pageId
-                                      ? scheme.primary
-                                      : null))),
+                              style: OnoteType.touch.copyWith(
+                                      fontWeight: p.id == app.pageId
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: p.id == app.pageId
+                                          ? scheme.primary
+                                          : null))),
                     ]),
                   ),
                 ),
@@ -603,10 +598,10 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
                   height: 46,
                   padding: EdgeInsets.only(left: 46 + indent, right: 14),
                   child: Row(children: [
-                    Icon(Icons.add, size: 18, color: scheme.primary),
+                    Icon(Icons.add, size: OnoteIcon.md, color: scheme.primary),
                     const SizedBox(width: 12),
                     Text(l.navMenuNewPage,
-                        style: TextStyle(fontSize: 14, color: scheme.primary)),
+                        style: OnoteType.touch.copyWith(color: scheme.primary)),
                   ]),
                 ),
               ),
@@ -626,19 +621,18 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
             height: 48,
             padding: const EdgeInsets.only(left: 14, right: 10),
             child: Row(children: [
-              Icon(Icons.folder_outlined, size: 20, color: s.textSecondary),
+              Icon(Icons.folder_outlined, size: OnoteIcon.lg, color: s.textSecondary),
               const SizedBox(width: 12),
               Expanded(
                   child: Text(g.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w600))),
+                      style: OnoteType.touch.copyWith(fontWeight: FontWeight.w600))),
               Text('${inside.length}',
-                  style: TextStyle(fontSize: 12, color: s.textSecondary)),
+                  style: OnoteType.small.copyWith(color: s.textSecondary)),
               const SizedBox(width: 6),
               Icon(collapsed ? Icons.chevron_right : Icons.expand_more,
-                  size: 20, color: s.textSecondary),
+                  size: OnoteIcon.lg, color: s.textSecondary),
             ]),
           ),
         ),
@@ -653,11 +647,7 @@ class _PhoneNavigatorState extends State<PhoneNavigator> {
         child: Row(children: [
           Expanded(
             child: Text(l.navSectionsHeader.toUpperCase(),
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .6,
-                    color: s.textSecondary)),
+                style: OnoteType.overline.copyWith(color: s.textSecondary)),
           ),
           PopupMenuButton<String>(
             tooltip: '',
@@ -712,21 +702,21 @@ class TabletRail extends StatelessWidget {
           IconTap(
               icon: Icons.menu,
               label: l.navSectionsHeader,
-              size: 22,
+              size: OnoteIcon.touch,
               width: 48,
               height: 48,
               onPressed: () => onOpen(PhoneNavStart.sections)),
           IconTap(
               icon: Icons.search,
               label: l.navSearchHint,
-              size: 22,
+              size: OnoteIcon.touch,
               width: 48,
               height: 48,
               onPressed: () => onOpen(PhoneNavStart.search)),
           IconTap(
               icon: Icons.history,
               label: l.navRecent,
-              size: 22,
+              size: OnoteIcon.touch,
               width: 48,
               height: 48,
               onPressed: () => onOpen(PhoneNavStart.recent)),
@@ -735,7 +725,7 @@ class TabletRail extends StatelessWidget {
             builder: (c) => IconTap(
                 icon: Icons.delete_outline,
                 label: l.navRecycleBin,
-                size: 22,
+                size: OnoteIcon.touch,
                 width: 48,
                 height: 48,
                 onPressed: () {

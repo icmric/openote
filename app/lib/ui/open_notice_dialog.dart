@@ -68,8 +68,8 @@ class _OpenNotebookNotice extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 l.openNoticeUntouched,
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textDisabled),
+                style: OnoteType.small.copyWith(
+                        color: context.surfaces.textDisabled),
               ),
             ],
             if (details != null) ...[

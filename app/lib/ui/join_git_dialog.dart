@@ -89,17 +89,14 @@ class _JoinDialogState extends State<_JoinDialog> {
         children: [
           Text(
             l.joinGitBody,
-            style: TextStyle(
-                fontSize: 12,
-                height: 1.45,
-                color: context.surfaces.textSecondary),
+            style: OnoteType.small.copyWith(height: 1.45).quiet(context),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _url,
             autofocus: true,
             enabled: !_busy,
-            style: const TextStyle(fontSize: 13),
+            style: OnoteType.ui,
             decoration: InputDecoration(
               isDense: true,
               labelText: l.joinGitAddress,
@@ -117,17 +114,14 @@ class _JoinDialogState extends State<_JoinDialog> {
                 // notebook.
                 ? l.joinGitSignedIn(widget.app.githubLogin ?? '')
                 : l.joinGitNeedsAccount,
-            style: TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: context.surfaces.textSecondary),
+            style: OnoteType.caption.quiet(context),
           ),
           if (_busy) ...[
             const SizedBox(height: 12),
             Row(children: [
               const WorkingRing(size: 14),
               const SizedBox(width: 8),
-              Text(_stage, style: const TextStyle(fontSize: 12)),
+              Text(_stage, style: OnoteType.small),
             ]),
           ],
         ],

@@ -122,7 +122,7 @@ class _ShowKeyDialogState extends State<ShowKeyDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     return AlertDialog(
       title: Text(widget.title),
       content: DialogBody(
@@ -161,7 +161,7 @@ class _ShowKeyDialogState extends State<ShowKeyDialog> {
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             title: Text(l.serverBackupKeySaved,
-                style: const TextStyle(fontSize: 13)),
+                style: OnoteType.ui),
             onChanged: (v) => setState(() => _saved = v == true),
           ),
         ],

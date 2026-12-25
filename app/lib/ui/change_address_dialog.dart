@@ -60,8 +60,8 @@ class _ChangeAddressDialogState extends State<ChangeAddressDialog>
         error: error,
         children: [
           Text(l.serverAddressBody,
-              style: TextStyle(
-                  fontSize: 13, height: 1.45, color: s.textSecondary)),
+              style:
+                  OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary)),
           const SizedBox(height: 16),
           TextField(
             controller: _address,

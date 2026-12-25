@@ -193,7 +193,7 @@ class _CardFlipState extends State<CardFlip>
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: context.surfaces.raised,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: OnoteRadius.xlAll,
                 border: Border.all(
                   color: widget.selected
                       ? Theme.of(context).colorScheme.primary
@@ -279,7 +279,7 @@ class _CardFlipState extends State<CardFlip>
             right: 10,
             bottom: 8,
             child: Icon(Icons.autorenew,
-                size: 14,
+                size: OnoteIcon.sm,
                 color: surfaces.textSecondary.withValues(alpha: live ? 1 : .7)),
           ),
         ],
@@ -565,7 +565,7 @@ class _CardEditorState extends State<CardEditor> {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: context.surfaces.raised,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: OnoteRadius.xlAll,
             border: Border.all(color: primary, width: 2),
             boxShadow: [
               BoxShadow(
@@ -696,14 +696,14 @@ class _Switch extends StatelessWidget {
         hoverColor: s.textSecondary.withValues(alpha: OnoteAlpha.selected),
         splashFactory: NoSplash.splashFactory,
         onTap: () => onPick(back),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: OnoteRadius.xlAll,
         child: Container(
           height: 24,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: on ? primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: OnoteRadius.xlAll,
           ),
           child: Text(label,
               style: OnoteType.overline.copyWith(
@@ -719,7 +719,7 @@ class _Switch extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: s.border),
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: OnoteRadius.xlAll,
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         seg(L.of(context).cardQuestion.toUpperCase(), false),

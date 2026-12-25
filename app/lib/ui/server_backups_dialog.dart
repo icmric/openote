@@ -179,7 +179,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
     return [
       const SizedBox(height: 16),
       Text(l.serverBackupsHeading,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          style: OnoteType.uiStrong),
       const SizedBox(height: 4),
       Text(
           '${l.serverBackupNightly(at)}. ${l.serverBackupKept(b['keep'] as int? ?? 14)}',
@@ -221,7 +221,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
       ],
       const SizedBox(height: 10),
       Text(l.serverBackupKeyRow,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          style: OnoteType.uiStrong),
       const SizedBox(height: 2),
       Text(
           (b['key'] as Map?)?['set'] == true
@@ -296,7 +296,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
     return [
       const SizedBox(height: 16),
       Text(l.serverRollbackHeading,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          style: OnoteType.uiStrong),
       const SizedBox(height: 4),
       Text(l.serverRollbackBody(30), style: body),
       if (last != null) ...[
@@ -340,7 +340,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
   List<Widget> _archive(L l, TextStyle body) => [
         const SizedBox(height: 16),
         Text(l.serverArchiveHeading,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            style: OnoteType.uiStrong),
         const SizedBox(height: 4),
         Text(l.serverArchiveBody, style: body),
         const SizedBox(height: 8),
@@ -610,7 +610,7 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog>
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     final started = _restarting;
     final ready = !isBusy() &&
         _typed.text.trim() == widget.orgName &&
@@ -762,7 +762,7 @@ class _GoBackDialogState extends State<_GoBackDialog> with ServerCalls {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     final ready = !isBusy() && _inside && _typed.text.trim() == widget.orgName;
     return AlertDialog(
       title: Text(l.serverRollbackTitle),

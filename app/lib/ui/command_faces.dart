@@ -191,7 +191,7 @@ List<ToolbarControl> pageControls(BuildContext context, AppState app) {
                   minimumSize: const Size(54, 30),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6)),
+                      borderRadius: OnoteRadius.mdAll),
                 ),
                 child: Text(
                     l.objectRowZoomPercent((app.canvas.scale * 100).round()),
@@ -234,7 +234,7 @@ class _PaperSizeButton extends StatelessWidget {
           MenuItemButton(
             trailingIcon: app.pageProps.paperSize == p.name
                 ? Icon(Icons.check,
-                    size: 16, color: Theme.of(context).colorScheme.primary)
+                    size: OnoteIcon.sm, color: Theme.of(context).colorScheme.primary)
                 : null,
             onPressed: () => app.setPageLayout('paged', paper: p.name),
             child: Text(p.name),

@@ -357,7 +357,7 @@ class _ExportDialogState extends State<_ExportDialog> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             decoration: BoxDecoration(
               color: s.chrome2,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: OnoteRadius.lgAll,
               border: Border.all(color: s.border),
             ),
             child: Column(
@@ -365,15 +365,14 @@ class _ExportDialogState extends State<_ExportDialog> {
               children: [
                 Text(plan.title,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600)),
+                    style: OnoteType.uiStrong),
                 Text(
                     [
                       l.expPages(plan.pages.length),
                       if (_scope != ExportScope.notebook) notebook,
                     ].join(' · '),
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
               ],
             ),
           ),
@@ -390,11 +389,11 @@ class _ExportDialogState extends State<_ExportDialog> {
                   ? null
                   : (v) => setState(() => _wholeGroup = v ?? false),
               title: Text(l.expWholePageGroup(group.length - 1),
-                  style: const TextStyle(fontSize: 13)),
+                  style: OnoteType.ui),
             ),
           const SizedBox(height: 8),
           Text(l.expNow,
-              style: TextStyle(fontSize: 12, color: s.textSecondary)),
+              style: OnoteType.small.copyWith(color: s.textSecondary)),
           const SizedBox(height: 6),
           RadioGroup<ExportFormat>(
             groupValue: _format,
@@ -423,7 +422,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                   ? null
                   : (v) => setState(() => _asFolder = v ?? false),
               title:
-                  Text(l.expMdFolder, style: const TextStyle(fontSize: 13)),
+                  Text(l.expMdFolder, style: OnoteType.ui),
             ),
           // How big it will be, for the formats that carry the pictures.
           // The line's place is kept while it is worked out, so nothing
@@ -438,19 +437,19 @@ class _ExportDialogState extends State<_ExportDialog> {
                         ? l.syncMeasuring
                         : l.expSizeAbout(formatBytes(l, snap.data!)),
                     key: const ValueKey('export-size'),
-                    style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
               ),
             ),
           if (plan.locked > 0)
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Row(children: [
-                Icon(Icons.lock_outline, size: 14, color: s.textSecondary),
+                Icon(Icons.lock_outline, size: OnoteIcon.sm, color: s.textSecondary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(l.expLockedOut(plan.locked),
                       style:
-                          TextStyle(fontSize: 11, color: s.textSecondary)),
+                          OnoteType.caption.copyWith(color: s.textSecondary)),
                 ),
               ]),
             ),
@@ -458,8 +457,7 @@ class _ExportDialogState extends State<_ExportDialog> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(l.expNothing,
-                  style: TextStyle(
-                      fontSize: 12, color: context.surfaces.danger)),
+                  style: OnoteType.small.danger(context)),
             ),
           if (_scope == ExportScope.page && page != null) ...[
             const SizedBox(height: 4),
@@ -471,7 +469,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                 icon: AnimatedRotation(
                   turns: _more ? .25 : 0,
                   duration: OnoteMotion.of(context, OnoteMotion.standard),
-                  child: const Icon(Icons.chevron_right, size: 18),
+                  child: const Icon(Icons.chevron_right, size: OnoteIcon.md),
                 ),
                 label: Text(l.expMore),
               ),
@@ -481,21 +479,21 @@ class _ExportDialogState extends State<_ExportDialog> {
                 padding: const EdgeInsets.only(left: 12),
                 child: Wrap(spacing: 6, runSpacing: 6, children: [
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.image_outlined, size: 16),
+                    icon: const Icon(Icons.image_outlined, size: OnoteIcon.sm),
                     label: Text(l.barExportPdfPicture),
                     onPressed: busy || !canSave
                         ? null
                         : () => _single(exportPagePdf),
                   ),
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.hub_outlined, size: 16),
+                    icon: const Icon(Icons.hub_outlined, size: OnoteIcon.sm),
                     label: Text(l.barExportCanvas),
                     onPressed: busy || !canSave
                         ? null
                         : () => _single(exportPageJsonCanvas),
                   ),
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.gesture, size: 16),
+                    icon: const Icon(Icons.gesture, size: OnoteIcon.sm),
                     label: Text(l.barExportInk),
                     onPressed: busy || !canSave
                         ? null
@@ -510,7 +508,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                 value: total == 0 ? null : done / total),
             const SizedBox(height: 4),
             Text(l.expWorking(done, total),
-                style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                style: OnoteType.caption.copyWith(color: s.textSecondary)),
           ],
         ],
       ),
@@ -518,7 +516,7 @@ class _ExportDialogState extends State<_ExportDialog> {
         if (!busy &&
             (_scope == ExportScope.page || _scope == ExportScope.section))
           TextButton.icon(
-            icon: const Icon(Icons.print_outlined, size: 16),
+            icon: const Icon(Icons.print_outlined, size: OnoteIcon.sm),
             label: Text(l.barExportPrint),
             onPressed: canPrint ? _print : null,
           ),
@@ -529,7 +527,7 @@ class _ExportDialogState extends State<_ExportDialog> {
         ),
         FilledButton.icon(
           key: const ValueKey('export-save'),
-          icon: const Icon(Icons.ios_share_outlined, size: 16),
+          icon: const Icon(Icons.ios_share_outlined, size: OnoteIcon.sm),
           label: Text(l.expSave),
           onPressed: busy || !canSave || plan.isEmpty ? null : _save,
         ),

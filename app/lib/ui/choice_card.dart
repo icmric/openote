@@ -37,19 +37,18 @@ class ChoiceCard<T> extends StatelessWidget {
             ? scheme.primary.withValues(alpha: .10)
             : Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: OnoteRadius.lgAll,
           side: BorderSide(color: selected ? scheme.primary : s.border),
         ),
         child: RadioListTile<T>(
           key: tileKey,
           value: value,
           dense: true,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(borderRadius: OnoteRadius.lgAll),
           title: Text(title,
-              style:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              style: OnoteType.uiStrong),
           subtitle: Text(line,
-              style: TextStyle(fontSize: 11, color: s.textSecondary)),
+              style: OnoteType.caption.copyWith(color: s.textSecondary)),
         ),
       ),
     );

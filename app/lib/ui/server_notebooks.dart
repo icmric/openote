@@ -141,15 +141,14 @@ class ServerNotebookRow extends StatelessWidget {
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(n.title,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
+                  style: OnoteType.uiStrong),
               Text(
                   [
                     if (n.owner != null && n.level != 'manage') n.owner!,
                     level,
                   ].join(' · '),
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
             ]),
           ),
           const SizedBox(width: 8),
@@ -165,7 +164,7 @@ class ServerNotebookRow extends StatelessWidget {
                             size: OnoteIcon.md,
                             color: s.textSecondary)))
                 : Text(state,
-                    style: TextStyle(fontSize: 12, color: s.textSecondary))
+                    style: OnoteType.small.copyWith(color: s.textSecondary))
           else if (narrow)
             SizedBox(
               width: 40,

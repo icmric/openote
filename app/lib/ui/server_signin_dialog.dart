@@ -187,8 +187,8 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
-    final small = TextStyle(fontSize: 11, height: 1.4, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
+    final small = OnoteType.caption.copyWith(color: s.textSecondary);
     final cfg = _cfg;
     final linked = _linked;
     return AlertDialog(
@@ -203,8 +203,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
             if (_on) ...[
               const SizedBox(height: 16),
               Text(l.serverSignInMine,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
+                  style: OnoteType.uiStrong),
               const SizedBox(height: 6),
               Row(children: [
                 Expanded(
@@ -232,7 +231,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
               if (_linking) ...[
                 const SizedBox(height: 8),
                 Row(children: [
-                  const WorkingRing(size: 12),
+                  const WorkingRing(size: 14),
                   const SizedBox(width: 8),
                   Expanded(child: Text(l.serverSignInBody, style: small)),
                 ]),

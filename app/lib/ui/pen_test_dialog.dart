@@ -32,7 +32,6 @@ import 'package:flutter/services.dart';
 import '../canvas/ink_ops.dart';
 import '../core/pen_buttons.dart';
 import '../l10n/l10n.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 
@@ -230,12 +229,8 @@ class _PenTestDialogState extends State<_PenTestDialog> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final mono = TextStyle(
-      fontFamily: 'JetBrains Mono',
-      fontFamilyFallback: onoteFontFallback,
-      fontSize: 11,
-      color: context.surfaces.textSecondary,
-    );
+    final mono = OnoteType.mono.copyWith(
+        fontSize: 11).quiet(context);
     return AlertDialog(
       title: Text(l.settingsPenTest),
       content: DialogBody(
@@ -243,7 +238,7 @@ class _PenTestDialogState extends State<_PenTestDialog> {
         children: [
           Text(
             l.penTestInstructions,
-            style: TextStyle(fontSize: 12, color: context.surfaces.textSecondary),
+            style: OnoteType.small.quiet(context),
           ),
           const SizedBox(height: 8),
           Listener(
@@ -256,14 +251,13 @@ class _PenTestDialogState extends State<_PenTestDialog> {
             child: Container(
               height: 120,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: OnoteRadius.lgAll,
                 border: Border.all(color: context.surfaces.border),
                 color: context.surfaces.canvas,
               ),
               alignment: Alignment.center,
               child: Text(l.penTestDrawHere,
-                  style: TextStyle(
-                      fontSize: 12, color: context.surfaces.textSecondary)),
+                  style: OnoteType.small.quiet(context)),
             ),
           ),
           const SizedBox(height: 8),
@@ -288,7 +282,7 @@ class _PenTestDialogState extends State<_PenTestDialog> {
             constraints: const BoxConstraints(minHeight: 60),
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: OnoteRadius.lgAll,
               color: context.surfaces.chrome2,
             ),
             child: Builder(builder: (_) {

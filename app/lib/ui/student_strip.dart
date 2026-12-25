@@ -42,7 +42,7 @@ class StudentStrip extends StatelessWidget {
         IconTap(
           icon: Icons.chevron_left,
           label: l.classPrevStudent,
-          size: 18,
+          size: OnoteIcon.md,
           color: scheme.primary,
           onPressed:
               prev == null ? null : () => app.openStudentAtSamePage(prev),
@@ -51,19 +51,17 @@ class StudentStrip extends StatelessWidget {
         Flexible(
           child: Text(students[i].title,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: s.textPrimary)),
+              style: OnoteType.small.copyWith(
+                      fontWeight: FontWeight.w600, color: s.textPrimary)),
         ),
         const SizedBox(width: 8),
         Text(l.classStudentOf(i + 1, students.length),
-            style: TextStyle(fontSize: 11.5, color: s.textSecondary)),
+            style: OnoteType.caption.copyWith(color: s.textSecondary)),
         const SizedBox(width: 4),
         IconTap(
           icon: Icons.chevron_right,
           label: l.classNextStudent,
-          size: 18,
+          size: OnoteIcon.md,
           color: scheme.primary,
           onPressed:
               next == null ? null : () => app.openStudentAtSamePage(next),

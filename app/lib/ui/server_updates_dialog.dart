@@ -206,12 +206,11 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
         children: [
           if (a != null) ...[
             Text(l.serverUpdatesVersion(a['version'] as String? ?? ''),
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w600)),
+                style: OnoteType.uiStrong),
             const SizedBox(height: 4),
             Row(children: [
               if (_installing) ...[
-                const WorkingRing(size: 12),
+                const WorkingRing(size: 14),
                 const SizedBox(width: 8),
               ],
               Expanded(child: Text(_statusText(l), style: body)),

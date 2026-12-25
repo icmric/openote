@@ -138,8 +138,8 @@ class _MoveToServerDialogState extends State<MoveToServerDialog> {
         children: [
           if (widget.targets.length > 1) ...[
             Text(l.serverMoveChoose,
-                style: TextStyle(
-                    fontSize: 13, height: 1.45, color: s.textSecondary)),
+                style: OnoteType.ui.copyWith(
+                        height: 1.45, color: s.textSecondary)),
             const SizedBox(height: 10),
             ServerTiles(tiles: [
               for (var i = 0; i < widget.targets.length; i++)
@@ -161,13 +161,13 @@ class _MoveToServerDialogState extends State<MoveToServerDialog> {
           ],
           if (_chosen != null)
             Text(l.serverMoveBody(widget.targets[_chosen!].name),
-                style: TextStyle(
-                    fontSize: 13, height: 1.45, color: s.textSecondary)),
+                style: OnoteType.ui.copyWith(
+                        height: 1.45, color: s.textSecondary)),
           if (widget.leaves case final folder?) ...[
             const SizedBox(height: 10),
             Text(l.serverMoveLeaves(folder),
-                style: TextStyle(
-                    fontSize: 13, height: 1.45, color: s.textSecondary)),
+                style: OnoteType.ui.copyWith(
+                        height: 1.45, color: s.textSecondary)),
           ],
           if (_busy) ...[
             const SizedBox(height: 14),

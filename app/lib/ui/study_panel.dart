@@ -268,12 +268,11 @@ class _StudyPanelState extends State<StudyPanel> {
             const SizedBox(height: 14),
             Text(l.studyGettingReady,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                style: OnoteType.uiStrong),
             const SizedBox(height: 6),
             Text(l.studyGettingReadyNote,
                 textAlign: TextAlign.center,
-                style:
-                    TextStyle(fontSize: 12, height: 1.4, color: s.textSecondary)),
+                style: OnoteType.small.copyWith(color: s.textSecondary)),
           ],
         ),
       ),
@@ -290,11 +289,11 @@ class _StudyPanelState extends State<StudyPanel> {
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 8)),
               child: Text(L.of(context).studyEnd,
-                  style: const TextStyle(fontSize: 12)),
+                  style: OnoteType.small),
             )
           else
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_horiz, size: 16),
+              icon: const Icon(Icons.more_horiz, size: OnoteIcon.sm),
               tooltip: L.of(context).studyDeckActions,
               padding: EdgeInsets.zero,
               onSelected: (v) async {
@@ -319,7 +318,7 @@ class _StudyPanelState extends State<StudyPanel> {
               itemBuilder: (_) {
                 final hasExam = app.study.examDate(app.activeSectionId) != null;
                 final l = L.of(context);
-                const menu = TextStyle(fontSize: 13);
+                const menu = OnoteType.ui;
                 return [
                   PopupMenuItem(
                       value: 'export',
@@ -367,12 +366,10 @@ class _StudyPanelState extends State<StudyPanel> {
               Text.rich(TextSpan(children: [
                 TextSpan(
                     text: '${s.due}',
-                    style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.w700)),
+                    style: OnoteType.display),
                 TextSpan(
                     text: '  ${L.of(context).studyDue}',
-                    style: TextStyle(
-                        fontSize: 13, color: context.surfaces.textSecondary)),
+                    style: OnoteType.ui.quiet(context)),
               ])),
               const SizedBox(height: 2),
               Text(
@@ -380,13 +377,12 @@ class _StudyPanelState extends State<StudyPanel> {
                       (s.unseen > 0
                           ? ' · ${L.of(context).studyNew(s.unseen)}'
                           : ''),
-                  style: TextStyle(
-                      fontSize: 12, color: context.surfaces.textSecondary)),
+                  style: OnoteType.small.quiet(context)),
               const SizedBox(height: 14),
               if (s.due > 0)
                 FilledButton.icon(
                   onPressed: () => _start(StudyMode.due),
-                  icon: const Icon(Icons.play_arrow, size: 18),
+                  icon: const Icon(Icons.play_arrow, size: OnoteIcon.md),
                   label: Text(L.of(context).studyReview),
                 )
               else
@@ -394,11 +390,11 @@ class _StudyPanelState extends State<StudyPanel> {
                   padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                   decoration: BoxDecoration(
                     color: context.surfaces.success.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: OnoteRadius.lgAll,
                   ),
                   child: Row(children: [
                     Icon(Icons.check_circle_outline,
-                        size: 16, color: context.surfaces.success),
+                        size: OnoteIcon.sm, color: context.surfaces.success),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -406,7 +402,7 @@ class _StudyPanelState extends State<StudyPanel> {
                             ? L.of(context).studyAllCaughtUp
                             : L.of(context).studyAllCaughtUpNext(delayIn(
                                 L.of(context), s.nextDueAt! - nowMs())),
-                        style: const TextStyle(fontSize: 12, height: 1.35),
+                        style: OnoteType.small,
                       ),
                     ),
                   ]),
@@ -414,15 +410,14 @@ class _StudyPanelState extends State<StudyPanel> {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () => _start(StudyMode.cram),
-                icon: const Icon(Icons.refresh, size: 16),
+                icon: const Icon(Icons.refresh, size: OnoteIcon.sm),
                 label: Text(L.of(context).studyPracticeAll,
-                    style: const TextStyle(fontSize: 13)),
+                    style: OnoteType.ui),
               ),
               const SizedBox(height: 4),
               Text(L.of(context).studyPracticeNote,
                   textAlign: TextAlign.center,
-                  style:
-                      TextStyle(fontSize: 11, color: context.surfaces.textSecondary)),
+                  style: OnoteType.caption.quiet(context)),
               _progress(s, dark),
             ],
           ],
@@ -534,34 +529,32 @@ class _StudyPanelState extends State<StudyPanel> {
   }) =>
       Material(
         color: tint.withValues(alpha: dark ? .14 : .10),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
           onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: OnoteRadius.lgAll,
           child: Padding(
             padding: EdgeInsets.fromLTRB(10, 8, onClear == null ? 10 : 2, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
-                  Icon(icon, size: 16, color: tint),
+                  Icon(icon, size: OnoteIcon.sm, color: tint),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(title,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w700)),
+                        style: OnoteType.small.copyWith(
+                                fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(width: 6),
                   Text(trailing,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: tint)),
+                      style: OnoteType.small.copyWith(
+                              fontWeight: FontWeight.w700, color: tint)),
                   if (onClear != null)
                     IconButton(
-                      icon: const Icon(Icons.close, size: 16),
+                      icon: const Icon(Icons.close, size: OnoteIcon.sm),
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(minWidth: 26, minHeight: 22),
@@ -574,10 +567,7 @@ class _StudyPanelState extends State<StudyPanel> {
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Text(detail,
-                      style: TextStyle(
-                          fontSize: 11,
-                          height: 1.3,
-                          color: context.surfaces.textSecondary)),
+                      style: OnoteType.caption.quiet(context)),
                 ),
               ],
             ),
@@ -610,19 +600,14 @@ class _StudyPanelState extends State<StudyPanel> {
         Row(children: [
           Expanded(
             child: Text(L.of(context).studySeen.toUpperCase(),
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .6,
-                    color: context.surfaces.textSecondary)),
+                style: OnoteType.overline.quiet(context)),
           ),
           Text(L.of(context).studyNOfM('$seen', '${s.total}'),
-              style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w600)),
+              style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 6),
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: OnoteRadius.smAll,
           child: LinearProgressIndicator(
             value: s.total == 0 ? 0 : seen / s.total,
             minHeight: 4,
@@ -634,13 +619,13 @@ class _StudyPanelState extends State<StudyPanel> {
           Row(children: [
             Icon(
               Icons.local_fire_department,
-              size: 16,
+              size: OnoteIcon.sm,
               color: streak > 0 ? OnoteColors.brass500 : context.surfaces.textSecondary,
             ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(_streakLine(L.of(context), streak, today),
-                  style: const TextStyle(fontSize: 12, height: 1.3)),
+                  style: OnoteType.small),
             ),
           ]),
           const SizedBox(height: 8),
@@ -654,9 +639,9 @@ class _StudyPanelState extends State<StudyPanel> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              icon: const Icon(Icons.event_outlined, size: 16),
+              icon: const Icon(Icons.event_outlined, size: OnoteIcon.sm),
               label: Text(L.of(context).studyAddExam,
-                  style: const TextStyle(fontSize: 12)),
+                  style: OnoteType.small),
               style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 6)),
@@ -707,7 +692,7 @@ class _StudyPanelState extends State<StudyPanel> {
                         ? idle
                         : primary.withValues(
                             alpha: i == bars.length - 1 ? 1.0 : 0.5),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: OnoteRadius.smAll,
                   ),
                 ),
               ),
@@ -720,11 +705,7 @@ class _StudyPanelState extends State<StudyPanel> {
 
   Widget _scopePicker() => Row(children: [
         Text(L.of(context).studyDeck,
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .5,
-                color: context.surfaces.textSecondary)),
+            style: OnoteType.overline.quiet(context)),
         const SizedBox(width: 8),
         Expanded(
           child: DropdownButtonHideUnderline(
@@ -732,7 +713,7 @@ class _StudyPanelState extends State<StudyPanel> {
               value: _scope,
               isDense: true,
               isExpanded: true,
-              style: const TextStyle(fontSize: 13),
+              style: OnoteType.ui,
               onChanged: (v) => setState(() {
                 _scope = v ?? _scope;
                 _session = null;
@@ -765,7 +746,7 @@ class _StudyPanelState extends State<StudyPanel> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(L.of(context).studyNoCards,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              style: OnoteType.uiStrong),
           const SizedBox(height: 10),
           _recipe(TagKind.question, _chordQuestion,
               L.of(context).studyRecipeQuestion),
@@ -775,8 +756,7 @@ class _StudyPanelState extends State<StudyPanel> {
           const SizedBox(height: 12),
           Text(
             L.of(context).studyCardsAreNotes,
-            style: TextStyle(
-                fontSize: 12, height: 1.4, color: context.surfaces.textSecondary),
+            style: OnoteType.small.quiet(context),
           ),
         ],
       );
@@ -789,19 +769,16 @@ class _StudyPanelState extends State<StudyPanel> {
   Widget _recipe(TagKind kind, String chord, String what) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(kind.icon, size: 16, color: kind.color),
+          Icon(kind.icon, size: OnoteIcon.sm, color: kind.color),
           const SizedBox(width: 8),
           Expanded(
             child: Text.rich(TextSpan(children: [
               TextSpan(
                   text: '$chord  ',
-                  style: TextStyle(
-                      fontFamily: 'JetBrains Mono',
-                      fontFamilyFallback: onoteFontFallback,
-                      fontSize: 11,
-                      color: context.surfaces.textSecondary)),
+                  style: OnoteType.mono.copyWith(
+                          fontSize: 11).quiet(context)),
               TextSpan(text: what),
-            ]), style: const TextStyle(fontSize: 12, height: 1.4)),
+            ]), style: OnoteType.small),
           ),
         ]),
       );
@@ -824,8 +801,7 @@ class _StudyPanelState extends State<StudyPanel> {
             const SizedBox(height: 10),
             Text(l.studyReviewedCards(done),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w600)),
+                style: OnoteType.title),
             const SizedBox(height: 4),
             Text(
               _missed.isEmpty
@@ -837,8 +813,7 @@ class _StudyPanelState extends State<StudyPanel> {
                               delayIn(l, stats.nextDueAt! - nowMs())))
                   : l.studyNeedAnotherLook(_missed.length),
               textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 12, color: context.surfaces.textSecondary, height: 1.35),
+              style: OnoteType.small.quiet(context),
             ),
             // The payoff. Finishing a sitting is the one moment a student is
             // certain to be looking at this panel, so it is where the streak
@@ -848,13 +823,13 @@ class _StudyPanelState extends State<StudyPanel> {
               const SizedBox(height: 10),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Icon(Icons.local_fire_department,
-                    size: 16, color: OnoteColors.brass500),
+                    size: OnoteIcon.sm, color: OnoteColors.brass500),
                 const SizedBox(width: 5),
                 Text(
                     l.studyStreak('${app.study.studyStreakDays()}',
                         '${app.study.reviewsToday()}'),
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600)),
+                    style:
+                        OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
               ]),
             ],
             if (examPlan(
@@ -872,27 +847,26 @@ class _StudyPanelState extends State<StudyPanel> {
                             countdownIn(l, p.daysLeft), '${p.unseen}')
                         : l.studyUntilExam(countdownIn(l, p.daysLeft)),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textSecondary),
+                style: OnoteType.small.quiet(context),
               ),
             ],
             const SizedBox(height: 16),
             if (_missed.isNotEmpty)
               FilledButton.icon(
                 onPressed: () => _startWith(_missed),
-                icon: const Icon(Icons.replay, size: 16),
+                icon: const Icon(Icons.replay, size: OnoteIcon.sm),
                 label: Text(l.studyReviewAgain(_missed.length)),
               )
             else if (stats.due > 0)
               FilledButton.icon(
                 onPressed: () => _start(StudyMode.due),
-                icon: const Icon(Icons.play_arrow, size: 18),
+                icon: const Icon(Icons.play_arrow, size: OnoteIcon.md),
                 label: Text(l.studyKeepGoing),
               ),
             const SizedBox(height: 8),
             OutlinedButton(
                 onPressed: _end,
-                child: Text(l.commonDone, style: const TextStyle(fontSize: 13))),
+                child: Text(l.commonDone, style: OnoteType.ui)),
           ],
         ),
       ),
@@ -911,7 +885,7 @@ class _StudyPanelState extends State<StudyPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: OnoteRadius.smAll,
             child: LinearProgressIndicator(
               value: total == 0 ? 0 : _index / total,
               minHeight: 3,
@@ -922,24 +896,17 @@ class _StudyPanelState extends State<StudyPanel> {
           const SizedBox(height: 6),
           Row(children: [
             Text(L.of(context).studyNOfM('${_index + 1}', '$total'),
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: context.surfaces.textSecondary)),
+                style: OnoteType.caption.copyWith(
+                        fontWeight: FontWeight.w600).quiet(context)),
             const SizedBox(width: 6),
             Expanded(
               child: Text('· ${c.pageTitle}',
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 11, color: context.surfaces.textSecondary)),
+                  style: OnoteType.caption.quiet(context)),
             ),
             if (_mode == StudyMode.cram)
               Text(L.of(context).studyPracticeBadge.toUpperCase(),
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .5,
-                      color: context.surfaces.textSecondary)),
+                  style: OnoteType.overline.quiet(context)),
           ]),
           const SizedBox(height: 8),
           // Centred and height-capped: on a tall window the question used to
@@ -1010,7 +977,7 @@ class _StudyPanelState extends State<StudyPanel> {
   }
 
   Widget _toNote(Flashcard c) => IconButton(
-        icon: const Icon(Icons.open_in_new, size: 14),
+        icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
         visualDensity: VisualDensity.compact,
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
@@ -1034,7 +1001,7 @@ class _StudyPanelState extends State<StudyPanel> {
         color: context.surfaces.raised,
         border: Border.all(
             color: context.surfaces.border),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: OnoteRadius.xlAll,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: dark ? .28 : .06),
@@ -1049,19 +1016,15 @@ class _StudyPanelState extends State<StudyPanel> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Icon(kind.icon, size: 16, color: kind.color),
+              Icon(kind.icon, size: OnoteIcon.sm, color: kind.color),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(label,
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: .7,
-                        color: kind.color)),
+                    style: OnoteType.overline.copyWith(color: kind.color)),
               ),
               // Demoted to an icon so it stops competing with the grades.
               IconButton(
-                icon: const Icon(Icons.open_in_new, size: 16),
+                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -1094,8 +1057,7 @@ class _StudyPanelState extends State<StudyPanel> {
   /// answer drops INTO the blank — you read the finished sentence, which is
   /// the thing you're trying to remember.
   Widget _front(Flashcard c, TagKind kind, bool dark) {
-    const style =
-        TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.42);
+    final style = OnoteType.title.copyWith(height: 1.42);
     // Through the shared inline renderer, never a bare string: a question
     // like `What is $\frac{d}{dx}x^2$?` used to show its raw backslashes on
     // the one screen built for remembering it (open finding, v0.18 §13.6).
@@ -1134,13 +1096,13 @@ class _StudyPanelState extends State<StudyPanel> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: OnoteRadius.lgAll,
           border: Border.all(
               color: (context.surfaces.border)),
         ),
         child: Text(L.of(context).studyAnswerHidden,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: context.surfaces.textSecondary)),
+            style: OnoteType.caption.quiet(context)),
       );
 
   Widget _answer(Flashcard c, TagKind kind, bool dark) {
@@ -1152,17 +1114,13 @@ class _StudyPanelState extends State<StudyPanel> {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         color: kind.color.withValues(alpha: dark ? .16 : .08),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(L.of(context).studyAnswer.toUpperCase(),
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: .7,
-                  color: kind.color)),
+              style: OnoteType.overline.copyWith(color: kind.color)),
           const SizedBox(height: 6),
           // The answer is where the maths usually lives — `$E=mc^2$` shown
           // as backslashes here is the flashcard defect this panel had.
@@ -1170,9 +1128,9 @@ class _StudyPanelState extends State<StudyPanel> {
               TextSpan(
                   children: inlineSpans(
                       c.back,
-                      const TextStyle(fontSize: 13, height: 1.45),
+                      OnoteType.ui.copyWith(height: 1.45),
                       dark)),
-              style: const TextStyle(fontSize: 13, height: 1.45)),
+              style: OnoteType.ui.copyWith(height: 1.45)),
         ],
       ),
     );
@@ -1206,16 +1164,15 @@ class _StudyPanelState extends State<StudyPanel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(g.labelIn(L.of(context)),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
         Text(
           _mode == StudyMode.cram && g != Grade.again
               ? '—'
               : delayIn(L.of(context), previewDelayMs(state, g, now)),
-          style: TextStyle(
-              fontSize: 11,
-              color: g == Grade.good
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : context.surfaces.textSecondary),
+          style: OnoteType.caption.copyWith(
+                  color: g == Grade.good
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : context.surfaces.textSecondary),
         ),
       ],
     );

@@ -130,13 +130,13 @@ class RunsHereBadge extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(5, 1, 7, 1),
       decoration: BoxDecoration(
         color: c.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(OnoteRadius.full),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.play_arrow, size: 11, color: c),
+        Icon(Icons.play_arrow, size: OnoteIcon.mark, color: c),
         Text(L.of(context).runWarningRun,
-            style:
-                TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: c)),
+            style: OnoteType.caption.copyWith(
+                    fontWeight: FontWeight.w600, color: c)),
       ]),
     );
   }

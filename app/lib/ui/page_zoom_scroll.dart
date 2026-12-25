@@ -241,7 +241,7 @@ class _PageZoomScrollState extends State<PageZoomScroll> {
                   decoration: BoxDecoration(
                     color: s.raised,
                     border: Border.all(color: s.border),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: OnoteRadius.lgAll,
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -268,7 +268,7 @@ class _PageZoomScrollState extends State<PageZoomScroll> {
                               minimumSize: const Size(54, 30),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6)),
+                                  borderRadius: OnoteRadius.mdAll),
                             ),
                             child: Text(
                                 l.objectRowZoomPercent((scale * 100).round()),

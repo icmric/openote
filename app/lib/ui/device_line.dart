@@ -47,13 +47,12 @@ class DeviceLine extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                style: OnoteType.uiStrong),
             Text(d.detail,
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                style: OnoteType.caption.copyWith(color: s.textSecondary)),
           ]),
         );
     return Semantics(
@@ -125,8 +124,8 @@ class ShieldNote extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(text,
-              style: TextStyle(
-                  fontSize: 13, height: 1.45, color: s.textSecondary)),
+              style:
+                  OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary)),
         ),
       ]),
     );

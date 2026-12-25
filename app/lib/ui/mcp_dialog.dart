@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import '../api/mcp_connect.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
@@ -138,7 +137,7 @@ class _McpDialogState extends State<_McpDialog> {
       bool setUp,
       ClaudeConnectResult Function({required int port, required String token})
           connector) {
-    final icon = Icon(setUp ? Icons.check : Icons.add_link, size: 16);
+    final icon = Icon(setUp ? Icons.check : Icons.add_link, size: OnoteIcon.sm);
     final l = L.of(context);
     final label =
         Text(setUp ? l.mcpClientIsSetUp(name) : l.mcpSetUpClient(name));
@@ -181,17 +180,15 @@ class _McpDialogState extends State<_McpDialog> {
                   child: Text(
                       L.of(context).mcpReady(
                           mcpLastUsedLabel(L.of(context), at, DateTime.now())),
-                      style: const TextStyle(fontSize: 12, height: 1.4)),
+                      style: OnoteType.small),
                 ),
               ]),
               if (at == null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4, left: 15),
                   child: Text(L.of(context).mcpRestartHint,
-                      style: TextStyle(
-                          fontSize: 11,
-                          height: 1.4,
-                          color: context.surfaces.textDisabled)),
+                      style: OnoteType.caption.copyWith(
+                              color: context.surfaces.textDisabled)),
                 ),
             ],
           ),
@@ -203,14 +200,12 @@ class _McpDialogState extends State<_McpDialog> {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: context.surfaces.chrome2,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
         ),
         child: SelectableText(
           text,
-          style: const TextStyle(
-              fontFamily: 'JetBrains Mono',
-              fontFamilyFallback: onoteFontFallback,
-              fontSize: 10.5),
+          style: OnoteType.mono.copyWith(
+                  fontSize: 11),
         ),
       );
 
@@ -235,7 +230,7 @@ class _McpDialogState extends State<_McpDialog> {
             children: [
               Text(
                 l.mcpIntro,
-                style: const TextStyle(fontSize: 12.5, height: 1.4),
+                style: OnoteType.small,
               ),
               const SizedBox(height: 6),
               // Both halves, because the second is what keeps the first
@@ -244,14 +239,14 @@ class _McpDialogState extends State<_McpDialog> {
               // buttons below — can open files.
               Text(
                 l.mcpPasscodeNote,
-                style: const TextStyle(fontSize: 12.5, height: 1.4),
+                style: OnoteType.small,
               ),
               const SizedBox(height: 10),
               SegmentedButton<bool>(
                 showSelectedIcon: false,
                 style: const ButtonStyle(
                     visualDensity: VisualDensity.compact,
-                    textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11))),
+                    textStyle: WidgetStatePropertyAll(OnoteType.caption)),
                 segments: [
                   ButtonSegment(value: false, label: Text(l.commonOff)),
                   ButtonSegment(value: true, label: Text(l.commonOn)),
@@ -263,8 +258,7 @@ class _McpDialogState extends State<_McpDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(l.mcpCouldNotStart,
-                      style: TextStyle(
-                          fontSize: 11, color: context.surfaces.danger)),
+                      style: OnoteType.caption.danger(context)),
                 ),
                 AdvancedDetails('${app.mcpError}'),
               ],
@@ -292,12 +286,10 @@ class _McpDialogState extends State<_McpDialog> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       _result!.messageIn(l, shown: _resultName),
-                      style: TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: _result!.status == ClaudeConnect.failed
-                              ? context.surfaces.danger
-                              : scheme.primary),
+                      style: OnoteType.small.copyWith(
+                              color: _result!.status == ClaudeConnect.failed
+                                  ? context.surfaces.danger
+                                  : scheme.primary),
                     ),
                   ),
                 if (_result?.error != null) AdvancedDetails(_result!.error!),
@@ -316,22 +308,20 @@ class _McpDialogState extends State<_McpDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(l.mcpWebsiteNote,
-                          style: TextStyle(
-                              fontSize: 11,
-                              height: 1.4,
-                              color: context.surfaces.textDisabled)),
+                          style: OnoteType.caption.copyWith(
+                                  color: context.surfaces.textDisabled)),
                       const SizedBox(height: 6),
                       Wrap(spacing: 8, runSpacing: 4, children: [
                         OutlinedButton.icon(
-                          icon: const Icon(Icons.link, size: 14),
+                          icon: const Icon(Icons.link, size: OnoteIcon.sm),
                           label: Text(l.mcpCopyAddress,
-                              style: const TextStyle(fontSize: 11.5)),
+                              style: OnoteType.caption),
                           onPressed: () => _copy(context, mcpUrl(app.mcpPort!)),
                         ),
                         OutlinedButton.icon(
-                          icon: const Icon(Icons.data_object, size: 14),
+                          icon: const Icon(Icons.data_object, size: OnoteIcon.sm),
                           label: Text(l.mcpCopyConfiguration,
-                              style: const TextStyle(fontSize: 11.5)),
+                              style: OnoteType.caption),
                           onPressed: () => _copy(context,
                               manualConfigJson(app.mcpPort!, app.mcpToken!)),
                         ),
@@ -344,14 +334,13 @@ class _McpDialogState extends State<_McpDialog> {
                   tilePadding: EdgeInsets.zero,
                   shape: const Border(),
                   title: Text(l.mcpOtherTools,
-                      style: const TextStyle(fontSize: 12.5)),
+                      style: OnoteType.small),
                   children: [
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(l.mcpOtherToolsBody,
-                          style: TextStyle(
-                              fontSize: 11,
-                              color: context.surfaces.textDisabled)),
+                          style: OnoteType.caption.copyWith(
+                                  color: context.surfaces.textDisabled)),
                     ),
                     const SizedBox(height: 6),
                     // The port, where the jargon lives. It either bound or it
@@ -362,16 +351,15 @@ class _McpDialogState extends State<_McpDialog> {
                           app.mcpListening
                               ? l.mcpListening('${app.mcpPort}')
                               : l.mcpNotListening,
-                          style: TextStyle(
-                              fontSize: 11,
-                              color: context.surfaces.textDisabled)),
+                          style: OnoteType.caption.copyWith(
+                                  color: context.surfaces.textDisabled)),
                     ),
                     const SizedBox(height: 6),
                     _snippet(context, _config),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        icon: const Icon(Icons.copy, size: 14),
+                        icon: const Icon(Icons.copy, size: OnoteIcon.sm),
                         label: Text(l.mcpCopyConfiguration),
                         onPressed: () => _copy(context, _config),
                       ),
@@ -379,16 +367,15 @@ class _McpDialogState extends State<_McpDialog> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(l.mcpCliIntro,
-                          style: TextStyle(
-                              fontSize: 11,
-                              color: context.surfaces.textDisabled)),
+                          style: OnoteType.caption.copyWith(
+                                  color: context.surfaces.textDisabled)),
                     ),
                     const SizedBox(height: 4),
                     _snippet(context, _cli),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        icon: const Icon(Icons.copy, size: 14),
+                        icon: const Icon(Icons.copy, size: OnoteIcon.sm),
                         label: Text(l.mcpCopyCommand),
                         onPressed: () => _copy(context, _cli),
                       ),

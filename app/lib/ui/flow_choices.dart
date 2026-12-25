@@ -120,7 +120,7 @@ List<FlowChoices> flowChoices(
             on: colour == h.token),
       FlowChoice(
           l.colourMore,
-          own ? _Swatch(onoteColorFromHex(colour)) : const Icon(Icons.add, size: 20),
+          own ? _Swatch(onoteColorFromHex(colour)) : const Icon(Icons.add, size: OnoteIcon.lg),
           () async {
         final hex = await showOnoteColorPicker(context, app,
             initial: own ? colour : null,
@@ -269,7 +269,7 @@ class _Swatch extends StatelessWidget {
       decoration: BoxDecoration(
         color: hue == null ? s.canvas : flowFill(hue!, s.canvas),
         border: Border.all(color: hue ?? s.textSecondary, width: 1.8),
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: OnoteRadius.smAll,
       ),
     );
   }
@@ -336,13 +336,13 @@ class FlowChoiceButton extends StatelessWidget {
               borderRadius: OnoteRadius.mdAll,
             ),
             child: IconTheme(
-              data: IconThemeData(size: 20, color: color),
+              data: IconThemeData(size: OnoteIcon.lg, color: color),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   icon,
-                  if (caret) Icon(Icons.arrow_drop_down, size: 16, color: color),
+                  if (caret) Icon(Icons.arrow_drop_down, size: OnoteIcon.sm, color: color),
                 ],
               ),
             ),
@@ -456,7 +456,7 @@ class _FlowBarState extends State<FlowBar> {
                   color: context.surfaces.border),
               for (final (icon, tip, act) in widget.actions)
                 FlowChoiceButton(
-                    label: tip, icon: Icon(icon, size: 18), onPressed: act),
+                    label: tip, icon: Icon(icon, size: OnoteIcon.md), onPressed: act),
             ]),
           ),
           for (final (i, c) in choices.indexed)

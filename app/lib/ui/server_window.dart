@@ -186,10 +186,8 @@ class _ServerWindowState extends State<ServerWindow>
               shownAddress(_a.origin),
               if (serverRoleName(l, _a) != null) serverRoleName(l, _a)!,
             ].join(' · '),
-            style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.normal,
-                color: s.textSecondary)),
+            style: OnoteType.small.copyWith(
+                    fontWeight: FontWeight.normal, color: s.textSecondary)),
       ]),
       content: DialogBody(
         width: 560,
@@ -200,7 +198,7 @@ class _ServerWindowState extends State<ServerWindow>
             DialogHeading(l.serverNotebooksHere),
             if (list.mine.isEmpty)
               Text(l.serverNoNotebooks,
-                  style: TextStyle(fontSize: 12, color: s.textSecondary)),
+                  style: OnoteType.small.copyWith(color: s.textSecondary)),
             ...list.mine.map(_row),
             if (list.toJoin.isNotEmpty) ...[
               DialogHeading(l.serverNotebooksToJoin),
@@ -210,7 +208,7 @@ class _ServerWindowState extends State<ServerWindow>
             Row(children: [
               Expanded(
                   child: Text(_a.name.isEmpty ? '–' : _a.name,
-                      style: const TextStyle(fontSize: 13))),
+                      style: OnoteType.ui)),
               TextButton(
                   onPressed: isBusy('name') ? null : _renameMe,
                   child: Text(l.navMenuRename)),
@@ -276,7 +274,7 @@ class _ServerWindowState extends State<ServerWindow>
                 child: Row(children: [
                   Expanded(
                     child: Text(l.serverShareSpace,
-                        style: const TextStyle(fontSize: 13)),
+                        style: OnoteType.ui),
                   ),
                   Tooltip(
                     message: l.serverShareSpaceTip,

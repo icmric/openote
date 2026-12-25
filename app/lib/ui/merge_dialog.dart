@@ -190,7 +190,7 @@ class _MergeDialogState extends State<MergeDialog> {
           const SizedBox(height: 6),
           Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: OnoteRadius.lgAll,
               border: Border.all(color: s.border),
             ),
             child: Column(children: [
@@ -271,7 +271,7 @@ class _MergeDialogState extends State<MergeDialog> {
         FilledButton.icon(
           key: const ValueKey('merge-go'),
           onPressed: _canMerge ? _merge : null,
-          icon: const Icon(Icons.merge_type, size: 18),
+          icon: const Icon(Icons.merge_type, size: OnoteIcon.md),
           label: Text(l.mergeButton),
         ),
       ],
@@ -304,16 +304,17 @@ class _MergeDialogState extends State<MergeDialog> {
           : null,
       title: Text(n.title,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          style: OnoteType.uiStrong),
       subtitle:
-          Text(detail, style: TextStyle(fontSize: 11, color: s.textSecondary)),
+          Text(detail, style:
+              OnoteType.caption.copyWith(color: s.textSecondary)),
       secondary: cloud == null
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.cloud_outlined, size: 14, color: s.textSecondary),
+              Icon(Icons.cloud_outlined, size: OnoteIcon.sm, color: s.textSecondary),
               const SizedBox(width: 4),
               Text(cloud,
-                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
             ]),
     );
   }
@@ -323,11 +324,11 @@ class _MergeDialogState extends State<MergeDialog> {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 16, color: colour ?? s.textSecondary),
+        Icon(icon, size: OnoteIcon.sm, color: colour ?? s.textSecondary),
         const SizedBox(width: 8),
         Expanded(
           child: Text(text,
-              style: TextStyle(fontSize: 12, color: s.textSecondary)),
+              style: OnoteType.small.copyWith(color: s.textSecondary)),
         ),
       ]),
     );
@@ -356,7 +357,7 @@ class _MergeDialogState extends State<MergeDialog> {
           const SizedBox(height: 6),
           if (total > 0)
             Text(l.mergeWorkingLine(p!.done, total),
-                style: TextStyle(fontSize: 12, color: s.textSecondary)),
+                style: OnoteType.small.copyWith(color: s.textSecondary)),
           _say(Icons.info_outline, l.mergeWorkingNote),
         ],
       ),

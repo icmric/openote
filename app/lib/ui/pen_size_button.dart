@@ -128,7 +128,7 @@ class _PenSizeButtonState extends State<PenSizeButton> {
             child: Row(children: [
               _dot(context, v, on: _size == v),
               const SizedBox(width: 8),
-              Text(widget.label(v), style: const TextStyle(fontSize: 13)),
+              Text(widget.label(v), style: OnoteType.ui),
             ]),
           ),
       ],
@@ -157,7 +157,7 @@ class _PenSizeButtonState extends State<PenSizeButton> {
         height: side,
         decoration: BoxDecoration(
           border: Border.all(color: s.border),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(
@@ -166,7 +166,7 @@ class _PenSizeButtonState extends State<PenSizeButton> {
               controller: _text,
               focusNode: _focus,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13),
+              style: OnoteType.ui,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [
@@ -192,7 +192,7 @@ class _PenSizeButtonState extends State<PenSizeButton> {
               child: SizedBox(
                   width: 20,
                   height: side,
-                  child: const Icon(Icons.arrow_drop_down, size: 18)),
+                  child: const Icon(Icons.arrow_drop_down, size: OnoteIcon.md)),
             ),
           ),
         ]),

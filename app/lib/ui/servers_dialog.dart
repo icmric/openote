@@ -121,7 +121,7 @@ class _ServersDialogState extends State<ServersDialog> {
       decoration: BoxDecoration(
         color: s.chrome2,
         border: Border.all(color: s.border),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
       ),
       child: LayoutBuilder(builder: (context, box) {
         // On a phone the three buttons do not fit beside the words: they go
@@ -148,16 +148,16 @@ class _ServersDialogState extends State<ServersDialog> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(a.orgName.isEmpty ? shownAddress(a.origin) : a.orgName,
                 overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            Text(line, style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                style: OnoteType.uiStrong),
+            Text(line, style:
+                OnoteType.caption.copyWith(color: s.textSecondary)),
             const SizedBox(height: 4),
             Row(children: [
               SyncStateDot(state: dot),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(status,
-                    style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
               ),
             ]),
             if (joined)
@@ -218,12 +218,11 @@ class _ServersDialogState extends State<ServersDialog> {
         Icon(Icons.dns_outlined, size: 28, color: s.textSecondary),
         const SizedBox(height: 10),
         Text(l.serversEmptyTitle,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            style: OnoteType.uiStrong),
         const SizedBox(height: 4),
         Text(l.serversEmptyBody,
             textAlign: TextAlign.center,
-            style:
-                TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary)),
+            style: OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary)),
         const SizedBox(height: 16),
         Wrap(
             spacing: 8,

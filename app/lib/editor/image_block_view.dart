@@ -261,7 +261,7 @@ class _ImageBlockViewState extends State<ImageBlockView> {
     final aspect = (nw != null && nh != null && nh > 0) ? nw / nh : null;
     final boxH = widget.block.h;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: OnoteRadius.xlAll,
       // Anchor top-left, always.
       //
       // This is why imported images sat **too high**. `BlockView` gives the block

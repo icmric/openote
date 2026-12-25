@@ -144,7 +144,7 @@ class _ComputerDialogState extends State<_ComputerDialog> {
           constraints: const BoxConstraints(maxHeight: 420),
           child: ListView(shrinkWrap: true, children: [
             Text(l.openFolderBody,
-                style: TextStyle(fontSize: 13, color: s.textSecondary)),
+                style: OnoteType.ui.copyWith(color: s.textSecondary)),
             const SizedBox(height: 12),
             if (found == null)
               Row(children: [
@@ -153,25 +153,21 @@ class _ComputerDialogState extends State<_ComputerDialog> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2.2)),
                 const SizedBox(width: 12),
-                Text(l.openFolderLooking, style: const TextStyle(fontSize: 13)),
+                Text(l.openFolderLooking, style: OnoteType.ui),
               ])
             else if (found.isEmpty && holders.isEmpty && _chose)
-              Text(l.openFolderNone, style: const TextStyle(fontSize: 13))
+              Text(l.openFolderNone, style: OnoteType.ui)
             else if (found.isNotEmpty) ...[
               Text(l.openFolderFound.toUpperCase(),
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .6,
-                      color: s.textSecondary)),
+                  style: OnoteType.overline.copyWith(color: s.textSecondary)),
               for (final n in found)
                 ListTile(
                   dense: true,
-                  leading: const Icon(Icons.menu_book_outlined, size: 20),
+                  leading: const Icon(Icons.menu_book_outlined, size: OnoteIcon.lg),
                   title: Text(n.name, overflow: TextOverflow.ellipsis),
                   subtitle: Text(p.dirname(n.path),
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11)),
+                      style: OnoteType.caption),
                   trailing: Text(l.commonOpen,
                       style: TextStyle(
                           color: Theme.of(context).colorScheme.primary,
@@ -182,20 +178,16 @@ class _ComputerDialogState extends State<_ComputerDialog> {
             if (holders.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(l.backupsHeading.toUpperCase(),
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .6,
-                      color: s.textSecondary)),
+                  style: OnoteType.overline.copyWith(color: s.textSecondary)),
               for (final h in holders)
                 ListTile(
                   dense: true,
-                  leading: const Icon(Icons.inventory_2_outlined, size: 20),
+                  leading: const Icon(Icons.inventory_2_outlined, size: OnoteIcon.lg),
                   title: Text(backupNotebookName(h),
                       overflow: TextOverflow.ellipsis),
                   subtitle: Text(
                       l.backupCopies(datedCopiesIn(h).length),
-                      style: const TextStyle(fontSize: 11)),
+                      style: OnoteType.caption),
                   trailing: Text(l.commonOpen,
                       style: TextStyle(
                           color: Theme.of(context).colorScheme.primary,
@@ -208,7 +200,7 @@ class _ComputerDialogState extends State<_ComputerDialog> {
       ),
       actions: [
         TextButton.icon(
-          icon: const Icon(Icons.folder_open_outlined, size: 18),
+          icon: const Icon(Icons.folder_open_outlined, size: OnoteIcon.md),
           label: Text(l.openFolderChoose),
           onPressed: _choose,
         ),

@@ -282,7 +282,7 @@ class _FlowHandlesState extends State<FlowHandles> {
                         border: Border.all(color: primary, width: 1.5),
                       ),
                       child: Icon(Icons.add,
-                          size: 14,
+                          size: OnoteIcon.sm,
                           color: hot
                               ? Theme.of(context).colorScheme.onPrimary
                               : primary),

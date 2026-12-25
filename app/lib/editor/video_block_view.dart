@@ -117,7 +117,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
               color: Colors.black54,
               shape: const CircleBorder(),
               child: IconButton(
-                icon: const Icon(Icons.close, size: 16, color: Colors.white),
+                icon: const Icon(Icons.close, size: OnoteIcon.sm, color: Colors.white),
                 visualDensity: VisualDensity.compact,
                 tooltip: L.of(context).videoClosePlayer,
                 onPressed: _stop,
@@ -136,7 +136,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
     return Container(
       decoration: BoxDecoration(
         color: OnoteColors.graphite900,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -172,10 +172,9 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                       children: [
                         Text(_name,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white)),
+                            style: OnoteType.ui.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white)),
                         // The reason a video would not play is the system's,
                         // so it shows on hover rather than in the sentence.
                         Tooltip(
@@ -183,9 +182,8 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                           child: Text(_subtitle(file),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 2,
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  color: context.surfaces.textDisabled)),
+                              style: OnoteType.caption.copyWith(
+                                      color: context.surfaces.textDisabled)),
                         ),
                       ],
                     ),
@@ -193,14 +191,14 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                   if (file != null) ...[
                     IconButton(
                       icon: Icon(Icons.open_in_new,
-                          size: 16, color: context.surfaces.textDisabled),
+                          size: OnoteIcon.sm, color: context.surfaces.textDisabled),
                       visualDensity: VisualDensity.compact,
                       tooltip: L.of(context).videoOpenInPlayer,
                       onPressed: () => _openExternally(context, file),
                     ),
                     IconButton(
                       icon: Icon(Icons.download_outlined,
-                          size: 16, color: context.surfaces.textDisabled),
+                          size: OnoteIcon.sm, color: context.surfaces.textDisabled),
                       visualDensity: VisualDensity.compact,
                       tooltip: L.of(context).commonSaveCopy,
                       onPressed: () => _saveCopy(context, file),
@@ -212,7 +210,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
                         VideoUnavailable.missingSystemLibrary)
                       IconButton(
                         icon: Icon(Icons.help_outline,
-                            size: 16, color: context.surfaces.textDisabled),
+                            size: OnoteIcon.sm, color: context.surfaces.textDisabled),
                         visualDensity: VisualDensity.compact,
                         tooltip: L.of(context).videoWhyCantPlay,
                         onPressed: () => _explainMissingLibrary(context),

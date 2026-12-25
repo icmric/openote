@@ -104,7 +104,7 @@ class _PanelState extends State<_Panel> {
       excludeSemantics: true,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
         onTap: onTap,
         child: Container(
           width: _cell,
@@ -112,7 +112,7 @@ class _PanelState extends State<_Panel> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: on ? scheme.primary.withValues(alpha: .14) : null,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: OnoteRadius.lgAll,
           ),
           child: child,
         ),
@@ -150,7 +150,7 @@ class _PanelState extends State<_Panel> {
                           ? Icons.circle_outlined
                           : Icons.circle,
                   label: c == null ? l.iconNoColour : colourName(l, c),
-                  size: 20,
+                  size: OnoteIcon.lg,
                   width: 24,
                   height: 32,
                   color: c == null
@@ -175,23 +175,23 @@ class _PanelState extends State<_Panel> {
                   label: _iconName(l, e.key),
                   on: icon == e.key,
                   onTap: () => _pick(e.key),
-                  child: Icon(e.value, size: 20, color: paint)),
+                  child: Icon(e.value, size: OnoteIcon.lg, color: paint)),
             _box(context,
                 label: l.iconEmoji,
                 on: emojiOf(icon) != null,
                 onTap: () => setState(() => _emojiOpen = !_emojiOpen),
-                child: Icon(Icons.add, size: 20, color: s.textSecondary)),
+                child: Icon(Icons.add, size: OnoteIcon.lg, color: s.textSecondary)),
           ]),
           if (_emojiOpen) ...[
             const SizedBox(height: 6),
             TextField(
               controller: _typed,
               autofocus: true,
-              style: const TextStyle(fontSize: 14),
+              style: OnoteType.ui,
               decoration: InputDecoration(
                 isDense: true,
                 hintText: l.iconEmoji,
-                prefixIcon: const Icon(Icons.emoji_emotions_outlined, size: 18),
+                prefixIcon: const Icon(Icons.emoji_emotions_outlined, size: OnoteIcon.md),
                 prefixIconConstraints:
                     const BoxConstraints(minWidth: 34, minHeight: 34),
               ),

@@ -77,7 +77,8 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
         Text(l.windowTitle, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
         Text(l.windowExplain,
-            style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
+            style:
+                OnoteType.small.copyWith(color: context.surfaces.textDisabled)),
         const SizedBox(height: 10),
         Expanded(
           child: PageList(
@@ -120,7 +121,7 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
       children: [
         Row(children: [
           IconButton(
-            icon: const Icon(Icons.arrow_back, size: 18),
+            icon: const Icon(Icons.arrow_back, size: OnoteIcon.md),
             tooltip: l.windowChangePage,
             onPressed: () => setState(() {
               _pageId = null;
@@ -218,7 +219,7 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
           Text(
             _sel == null ? l.windowDragArea : l.windowAreaChosen,
             style:
-                TextStyle(fontSize: 12, color: context.surfaces.textDisabled),
+                OnoteType.small.copyWith(color: context.surfaces.textDisabled),
           ),
           const SizedBox(width: 12),
           TextButton(

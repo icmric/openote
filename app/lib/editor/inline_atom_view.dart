@@ -463,7 +463,7 @@ class _NewerVersion extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border.all(
             color: context.surfaces.borderStrong),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: OnoteRadius.smAll,
         color: context.surfaces.chrome2,
       ),
       child: Column(

@@ -398,10 +398,8 @@ class EquationEditorState extends State<EquationEditor> {
           controller: _source,
           focusNode: _latexFocus,
           maxLines: null,
-          style: const TextStyle(
-              fontFamily: 'JetBrains Mono',
-              fontFamilyFallback: onoteFontFallback,
-              fontSize: 14),
+          style: OnoteType.mono.copyWith(
+                  fontFamilyFallback: onoteFontFallback, fontSize: 13),
           inputFormatters: const [
             WrapSelectionFormatter(
                 pairs: WrapSelectionFormatter.bracketPairs,

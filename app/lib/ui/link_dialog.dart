@@ -208,7 +208,7 @@ class _LinkDialogState extends State<_LinkDialog> {
           TextField(
             controller: _words,
             focusNode: _wordsFocus,
-            style: const TextStyle(fontSize: 13),
+            style: OnoteType.ui,
             decoration: InputDecoration(
               isDense: true,
               labelText: l.linkTextToShow,
@@ -227,20 +227,20 @@ class _LinkDialogState extends State<_LinkDialog> {
                 isDense: true,
                 labelText: l.linkAddress,
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.close, size: 16),
+                  icon: const Icon(Icons.close, size: OnoteIcon.sm),
                   tooltip: l.colourRemove,
                   onPressed: () => setState(() => _file = null),
                 ),
               ),
               child: Text(file.path,
-                  style: const TextStyle(fontSize: 13),
+                  style: OnoteType.ui,
                   overflow: TextOverflow.ellipsis),
             )
           else
           TextField(
             controller: _address,
             focusNode: _addressFocus,
-            style: const TextStyle(fontSize: 13),
+            style: OnoteType.ui,
             autocorrect: false,
             enableSuggestions: false,
             keyboardType: TextInputType.url,
@@ -255,12 +255,12 @@ class _LinkDialogState extends State<_LinkDialog> {
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               TextButton.icon(
-                icon: const Icon(Icons.insert_drive_file_outlined, size: 16),
+                icon: const Icon(Icons.insert_drive_file_outlined, size: OnoteIcon.sm),
                 label: Text(l.onboardingOneNoteAction),
                 onPressed: () => _choose(folder: false),
               ),
               TextButton.icon(
-                icon: const Icon(Icons.folder_outlined, size: 16),
+                icon: const Icon(Icons.folder_outlined, size: OnoteIcon.sm),
                 label: Text(l.openFolderChoose),
                 onPressed: () => _choose(folder: true),
               ),
@@ -269,8 +269,7 @@ class _LinkDialogState extends State<_LinkDialog> {
           if (_error != null) ...[
             const SizedBox(height: 10),
             Text(_error!,
-                style: TextStyle(
-                    fontSize: 12, color: Theme.of(context).colorScheme.error)),
+                style: OnoteType.small.danger(context)),
           ],
           if (widget.pages.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -279,8 +278,7 @@ class _LinkDialogState extends State<_LinkDialog> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(l.linkOrPage,
-                    style:
-                        TextStyle(fontSize: 11, color: s.textSecondary)),
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
               ),
               Expanded(child: Divider(color: s.border)),
             ]),

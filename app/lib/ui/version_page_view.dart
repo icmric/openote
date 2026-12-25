@@ -78,7 +78,7 @@ class VersionPageView extends StatelessWidget {
       decoration: BoxDecoration(
         color: s.canvas,
         border: Border.all(color: s.border),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
       ),
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned(
@@ -134,7 +134,7 @@ class VersionPageView extends StatelessWidget {
         PopupMenuItem(
           value: 'copy',
           child: Row(children: [
-            const Icon(Icons.copy_outlined, size: 18),
+            const Icon(Icons.copy_outlined, size: OnoteIcon.md),
             const SizedBox(width: 12),
             Text(l.commonCopy),
           ]),
@@ -143,7 +143,7 @@ class VersionPageView extends StatelessWidget {
           PopupMenuItem(
             value: 'restore',
             child: Row(children: [
-              const Icon(Icons.history, size: 18),
+              const Icon(Icons.history, size: OnoteIcon.md),
               const SizedBox(width: 12),
               Text(l.versionsRestoreBox),
             ]),
@@ -189,7 +189,7 @@ class VersionPageView extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.only(left: 8, right: 2),
             decoration: BoxDecoration(
-                color: colour, borderRadius: BorderRadius.circular(4)),
+                color: colour, borderRadius: OnoteRadius.smAll),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(
                   done
@@ -197,10 +197,9 @@ class VersionPageView extends StatelessWidget {
                       : d.change == VersionChange.removed
                           ? l.versionsRemoved
                           : l.versionsChanged,
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onPrimary)),
+                  style: OnoteType.caption.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onPrimary)),
               TextButton(
                 style: TextButton.styleFrom(
                   foregroundColor: scheme.onPrimary,
@@ -209,7 +208,6 @@ class VersionPageView extends StatelessWidget {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   // From the theme's text, so it keeps the app's font.
                   textStyle: Theme.of(context).textTheme.labelSmall!.copyWith(
-                      fontSize: 11,
                       fontWeight: FontWeight.w700,
                       decoration: TextDecoration.underline),
                 ),

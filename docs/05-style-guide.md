@@ -308,6 +308,7 @@ read as one system:
 | `headline` | 18 / 24 | 600 | the one line of an empty state or first-run step |
 | `ui-title` | 15 / 20 | 600 | dialog & sheet titles |
 | `ui` | 13 / 18 | 400 | default chrome text — rows, menus, inputs, buttons |
+| `touch` | 14 / 20 | 400 | `ui` where a finger does the choosing: the phone's lists and sheets |
 | `ui-strong` | 13 / 18 | 600 | emphasis inside `ui` (row titles, counts) |
 | `ui-sm` | 12 / 16 | 400 | secondary text, subtitles, tooltips |
 | `caption` | 11 / 14 | 400 | metadata, hints, badges, the status bar |
@@ -315,8 +316,10 @@ read as one system:
 
 Sizes 9–10.5 are retired (badge counts move to `caption`); anything larger
 than `ui-title` in chrome should be questioning why it isn't the editor scale.
-These land as `TextTheme` + named constants in `tokens.dart` (v0.6 stage 1);
-after stage 3, a bare `fontSize:` literal in `lib/ui` is a review flag.
+They are `OnoteType` in `tokens.dart` and the `TextTheme` *(everywhere since
+25 December)*, with `.quiet(context)` for supporting text and
+`.danger(context)` for a problem. A bare `fontSize:` in `lib/ui` is a review
+flag; codes to copy or read out are the exception (`mono`, larger).
 
 ### 4.3 In-editor Markdown rendering
 
@@ -390,11 +393,11 @@ Prefer **borders and subtle tints over heavy shadows** (flat, paper-like). Three
   rounded joins, closer to the ink line) remains the recorded aspiration, but
   it is a *content* change the token layer will make cheap later; changing
   1,000 glyph references mid-revamp would be churn without system gain.
-- **Operative sizes: 16 / 18 / 20 / 32** — 16 default (rows, panel headers,
-  inline), 18 command bar, 20 rail, **32 empty-state art** (the one icon on a
-  surface with nothing else on it; the app had 32, 34 and 44 doing that job). The eleven ad-hoc sizes
-  in use (12–20) migrate to these three; a bare `size:` on an `Icon` in
-  `lib/ui` is a review flag after v0.6 stage 3. Filled variants only for
+- **Sizes are `OnoteIcon`** *(everywhere since 25 December)*: `mark` 12 (a
+  tick on a tile, the arrow of a button that opens a menu), `sm` 16 (rows,
+  panel headers, inline: the default), `md` 18 (command bar), `lg` 20 (rail),
+  `touch` 22 (what a finger presses on a phone) and `xl` 32 (empty-state art).
+  A bare `size:` on an `Icon` in `lib/ui` is a review flag. Filled variants only for
   active/selected toggle states.
 - **Tool icons** get an active-state accent (`brass-400` fill or `ink-500` background) so the current tool is unmistakable.
 - Always pair icon-only buttons with a tooltip and an accessible label.
@@ -405,7 +408,7 @@ Prefer **borders and subtle tints over heavy shadows** (flat, paper-like). Three
 
 Baseline patterns; a component library/tokens file is a next-pass deliverable.
 
-**Buttons** — Primary (`ink-500` fill, white text), Secondary (border + `graphite-700` text), Ghost (text only, tinted hover), Danger (uses danger semantic). Height 28 (compact) / 32 (default), `radius-md`, `ui` label — **never the Material stadium shape**. Clear hover/pressed/focus/disabled states; visible focus ring (`ink-400`, 2px, offset 2px). Clicks respond with hover/pressed *tints* (the §3.7 named alphas), not the mobile ink ripple — `NoSplash` app-wide.
+**Buttons** — the four weights are in §7a.2b, and only there. Height 28 (compact) / 32 (default), `radius-md`, `ui` label — **never the Material stadium shape**. Clear hover/pressed/focus/disabled states; visible focus ring (`ink-400`, 2px, offset 2px). Clicks respond with hover/pressed *tints* (the §3.7 named alphas), not the mobile ink ripple — `NoSplash` app-wide.
 
 **Inputs** — 1px `paper-300`/`night-300` border, `radius-sm`, focus → `ink-500` border + ring. Labels above, hint/error below. Error state uses danger color **plus** an icon and message.
 

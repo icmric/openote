@@ -719,8 +719,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
-    final help = TextStyle(fontSize: 11, height: 1.4, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
+    final help = OnoteType.caption.copyWith(color: s.textSecondary);
     final found = _found;
 
     // The address now answers as another organisation: the old one, which a
@@ -735,8 +735,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_error!,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
+                  style: OnoteType.small.danger(context)),
               if (old != null)
                 TextButton(
                     onPressed: _busy
@@ -899,8 +898,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(found.title,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
+                        style: OnoteType.uiStrong),
                     Text(
                         found.isNotebook
                             ? [
@@ -989,7 +987,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
           _line(old, l.joinPersonsDevice(old.person)),
           const SizedBox(height: 16),
           Text(l.joinActsAs(old.person, old.server),
-              style: const TextStyle(fontSize: 13, height: 1.45)),
+              style: OnoteType.ui.copyWith(height: 1.45)),
           const SizedBox(height: 12),
           ShieldNote(l.joinSomeoneElses),
           error(),
@@ -1017,7 +1015,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             const SizedBox(width: 10),
             Expanded(
                 child: Text(l.joinWaitBody(old.card.name),
-                    style: const TextStyle(fontSize: 13))),
+                    style: OnoteType.ui)),
           ]),
           error(),
         ];
@@ -1038,7 +1036,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             const SizedBox(width: 10),
             Expanded(
                 child: Text(l.serverSignInBody,
-                    style: const TextStyle(fontSize: 13, height: 1.4))),
+                    style: OnoteType.ui)),
           ]),
           error(),
         ];
@@ -1071,7 +1069,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             const SizedBox(width: 10),
             Expanded(
                 child: Text(l.serverAskedAt(found.title, at),
-                    style: const TextStyle(fontSize: 13))),
+                    style: OnoteType.ui)),
           ]),
           const SizedBox(height: 12),
           Text(l.serverWaitingBody, style: prose),

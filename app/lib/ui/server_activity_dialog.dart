@@ -190,11 +190,11 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
     final s = context.surfaces;
     if (c == null) {
       return Text(l.serverActivityChecking,
-          style: TextStyle(fontSize: 12, color: s.textSecondary));
+          style: OnoteType.small.copyWith(color: s.textSecondary));
     }
     if (c.intact) {
       return Text(l.serverActivityIntact(c.upTo.toString()),
-          style: TextStyle(fontSize: 12, color: s.textSecondary));
+          style: OnoteType.small.copyWith(color: s.textSecondary));
     }
     final text = switch (c.problem) {
       'changed' => l.serverActivityChanged,
@@ -202,8 +202,7 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
       _ => l.serverActivityCut,
     };
     return Text(text,
-        style: TextStyle(
-            fontSize: 12, height: 1.4, color: context.surfaces.danger));
+        style: OnoteType.small.danger(context));
   }
 
   @override
@@ -227,7 +226,7 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
                     : const SizedBox.shrink())
                 : entries.isEmpty
                     ? Text(l.serverActivityEmpty,
-                        style: TextStyle(fontSize: 12, color: s.textSecondary))
+                        style: OnoteType.small.copyWith(color: s.textSecondary))
                     : ListView.builder(
                         itemCount: entries.length,
                         itemBuilder: (_, i) {
@@ -240,11 +239,10 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(activityText(l, e, _names),
-                                      style: const TextStyle(fontSize: 13)),
+                                      style: OnoteType.ui),
                                   Text(when,
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: s.textSecondary)),
+                                      style: OnoteType.caption.copyWith(
+                                              color: s.textSecondary)),
                                 ]),
                           );
                         }),

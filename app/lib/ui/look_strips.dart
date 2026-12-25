@@ -228,7 +228,7 @@ class _Strip extends StatelessWidget {
           child: Center(
             child: IconTheme(
               data: IconThemeData(
-                  size: 20,
+                  size: OnoteIcon.lg,
                   color: Color.lerp(
                       context.surfaces.textSecondary, scheme.primary, near)),
               child: SizedBox(

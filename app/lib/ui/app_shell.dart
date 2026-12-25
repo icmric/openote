@@ -2094,17 +2094,17 @@ class _FindBarState extends State<_FindBar> {
                 border: InputBorder.none,
                 hintText: L.of(context).shellReplaceWith,
               ),
-              style: const TextStyle(fontSize: 13),
+              style: OnoteType.ui,
               onSubmitted: (_) => _replace(all: false),
             ),
           ),
           TextButton(
             onPressed: app.findMatches.isEmpty ? null : () => _replace(all: false),
-            child: Text(L.of(context).shellReplace, style: const TextStyle(fontSize: 12)),
+            child: Text(L.of(context).shellReplace, style: OnoteType.small),
           ),
           TextButton(
             onPressed: app.findMatches.isEmpty ? null : () => _replace(all: true),
-            child: Text(L.of(context).shellReplaceAll, style: const TextStyle(fontSize: 12)),
+            child: Text(L.of(context).shellReplaceAll, style: OnoteType.small),
           ),
         ]),
       );
@@ -2120,7 +2120,7 @@ class _FindBarState extends State<_FindBar> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.search, size: 16),
+          const Icon(Icons.search, size: OnoteIcon.sm),
           const SizedBox(width: 8),
           Expanded(
             // Enter and Shift+Enter walk the matches — forward and back, the
@@ -2150,7 +2150,7 @@ class _FindBarState extends State<_FindBar> {
                   border: InputBorder.none,
                   hintText: L.of(context).barFindOnPage,
                 ),
-                style: const TextStyle(fontSize: 13),
+                style: OnoteType.ui,
                 onChanged: app.setFindQuery,
               ),
             ),
@@ -2159,19 +2159,19 @@ class _FindBarState extends State<_FindBar> {
             app.findMatches.isEmpty
                 ? (app.findQuery.isEmpty ? '' : L.of(context).shellNoMatches)
                 : '${app.findIndex + 1} of ${app.findMatches.length}',
-            style: TextStyle(fontSize: 12, color: context.surfaces.textSecondary),
+            style: OnoteType.small.quiet(context),
           ),
           // The two buttons that had no tooltip at all: the chord is the
           // faster route and the button is where anyone would look for it.
           IconButton(
-            icon: const Icon(Icons.keyboard_arrow_up, size: 18),
+            icon: const Icon(Icons.keyboard_arrow_up, size: OnoteIcon.md),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).shellPreviousMatch(
                 keysIn(L.of(context), 'Shift+Enter')), // stays-english: key name, swapped by keysIn
             onPressed: app.findMatches.isEmpty ? null : () => app.findNext(-1),
           ),
           IconButton(
-            icon: const Icon(Icons.keyboard_arrow_down, size: 18),
+            icon: const Icon(Icons.keyboard_arrow_down, size: OnoteIcon.md),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).shellNextMatch(
                 keysIn(L.of(context), 'Enter')), // stays-english: key name, swapped by keysIn
@@ -2180,14 +2180,14 @@ class _FindBarState extends State<_FindBar> {
           IconButton(
             icon: Icon(
                 _showReplace ? Icons.find_replace : Icons.find_replace_outlined,
-                size: 18),
+                size: OnoteIcon.md),
             visualDensity: VisualDensity.compact,
             isSelected: _showReplace,
             tooltip: L.of(context).shellReplace,
             onPressed: () => setState(() => _showReplace = !_showReplace),
           ),
           IconButton(
-            icon: const Icon(Icons.close, size: 16),
+            icon: const Icon(Icons.close, size: OnoteIcon.sm),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).shellCloseEsc(
                 keysIn(L.of(context), 'Esc')), // stays-english: key name, swapped by keysIn
@@ -2211,7 +2211,7 @@ class _PageHeader extends StatelessWidget {
     final notebook =
         app.notebooks.firstWhere((n) => n.id == app.notebookId);
     final crumbStyle =
-        TextStyle(fontSize: 12, color: context.surfaces.textSecondary);
+        OnoteType.small.quiet(context);
     return Container(
       height: 26,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -2278,14 +2278,14 @@ class _TagsPanel extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
                           child: Row(children: [
-                            Icon(kind.icon, size: 16, color: kind.color),
+                            Icon(kind.icon, size: OnoteIcon.sm, color: kind.color),
                             const SizedBox(width: 5),
                             Text(
                                 L.of(context).shellTagGroup(
                                     kind.label(L.of(context)),
                                     byKind[kind]!.length),
-                                style: const TextStyle(
-                                    fontSize: 11, fontWeight: FontWeight.w600)),
+                                style: OnoteType.caption.copyWith(
+                                        fontWeight: FontWeight.w600)),
                           ]),
                         ),
                         for (final e in byKind[kind]!)
@@ -2302,21 +2302,17 @@ class _TagsPanel extends StatelessWidget {
                                       e.text.isEmpty ? '(empty line)' : e.text,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontSize: 12,
-                                          decoration:
-                                              (e.tag.checked ?? false)
+                                      style: OnoteType.small.copyWith(
+                                              decoration: (e.tag.checked ?? false)
                                                   ? TextDecoration.lineThrough
                                                   : null,
-                                          color: (e.tag.checked ?? false)
-                                              ? context.surfaces.textSecondary
-                                              : null)),
+                                              color: (e.tag.checked ?? false)
+                                                  ? context.surfaces.textSecondary
+                                                  : null)),
                                   Text(e.pageTitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: context.surfaces.textSecondary)),
+                                      style: OnoteType.caption.quiet(context)),
                                 ],
                               ),
                             ),
@@ -2394,12 +2390,9 @@ class _TocPanel extends StatelessWidget {
                         it.text,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: it.level == 1 ? 13 : 12,
-                          fontWeight: it.level == 1
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                        ),
+                        style: it.level == 1
+                              ? OnoteType.uiStrong
+                              : OnoteType.small,
                       ),
                     ),
                   );
@@ -2446,8 +2439,7 @@ class _LinksPanel extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
               child: Text(empty,
-                  style:
-                      TextStyle(fontSize: 12, color: context.surfaces.textSecondary)),
+                  style: OnoteType.small.quiet(context)),
             )
           else
             for (final p in pages)
@@ -2459,12 +2451,12 @@ class _LinksPanel extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: Row(children: [
                     Icon(Icons.description_outlined,
-                        size: 16, color: Theme.of(context).colorScheme.primary),
+                        size: OnoteIcon.sm, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(width: 8),
                     Expanded(
                         child: Text(p.title,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13))),
+                            style: OnoteType.ui)),
                   ]),
                 ),
               ),
@@ -2588,11 +2580,10 @@ class _StatusBar extends StatelessWidget {
                           : saved
                               ? L.of(context).shellChangesSaved
                               : L.of(context).shellSaving,
-                      style: TextStyle(
-                          fontSize: 11,
-                          color: failed
-                              ? context.surfaces.danger
-                              : context.surfaces.textSecondary)),
+                      style: OnoteType.caption.copyWith(
+                              color: failed
+                                  ? context.surfaces.danger
+                                  : context.surfaces.textSecondary)),
                 ]),
               ),
             ),
@@ -2617,8 +2608,8 @@ class _StatusBar extends StatelessWidget {
                         size: OnoteIcon.sm, color: context.surfaces.warning),
                     const SizedBox(width: 5),
                     Text(L.of(context).twoVersionsStatus,
-                        style: TextStyle(
-                            fontSize: 11, color: context.surfaces.warning)),
+                        style: OnoteType.caption.copyWith(
+                                color: context.surfaces.warning)),
                   ]),
                 ),
               ),
@@ -2629,8 +2620,7 @@ class _StatusBar extends StatelessWidget {
           if (app.keptDeletedBoxId != null) ...[
             const SizedBox(width: 10),
             Text(L.of(context).keptDeletedBox,
-                style: TextStyle(
-                    fontSize: 11, color: context.surfaces.textSecondary)),
+                style: OnoteType.caption.quiet(context)),
           ],
           // Background housekeeping, when there is any. Nothing to click and
           // nothing to decide — it says what is happening and goes away.
@@ -2639,8 +2629,7 @@ class _StatusBar extends StatelessWidget {
           if (app.housekeepingNote != null) ...[
             const SizedBox(width: 10),
             Text(app.housekeepingNote!,
-                style: TextStyle(
-                    fontSize: 11, color: context.surfaces.textSecondary)),
+                style: OnoteType.caption.quiet(context)),
           ],
           Expanded(
             child: LayoutBuilder(builder: (context, room) {
@@ -2682,7 +2671,7 @@ class _StatusBar extends StatelessWidget {
                         : 'Running the pure-Dart engine. Build the onote-core library to link the Rust core.',
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.memory,
-                          size: 16,
+                          size: OnoteIcon.sm,
                           color: rust
                               ? context.surfaces.success
                               : context.surfaces.textSecondary),
@@ -2694,11 +2683,10 @@ class _StatusBar extends StatelessWidget {
                               : app.engineLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 11,
-                              color: rust
-                                  ? context.surfaces.success
-                                  : context.surfaces.textSecondary),
+                          style: OnoteType.caption.copyWith(
+                                  color: rust
+                                      ? context.surfaces.success
+                                      : context.surfaces.textSecondary),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -2748,11 +2736,11 @@ class _EmptyState extends StatelessWidget {
           Text(
             L.of(context).shellEmptyBody,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: context.surfaces.textSecondary),
+            style: OnoteType.ui.quiet(context),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            icon: const Icon(Icons.note_add_outlined, size: 18),
+            icon: const Icon(Icons.note_add_outlined, size: OnoteIcon.md),
             label: Text(L.of(context).shellCreateFirstPage),
             onPressed: () => app.addPage(),
           ),
@@ -2793,14 +2781,14 @@ class _SyncChip extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.dns_outlined, size: 16, color: color),
+              Icon(Icons.dns_outlined, size: OnoteIcon.sm, color: color),
               const SizedBox(width: 5),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 220),
                 child: Text(app.serverOrgName(nb) ?? l.serverHeading,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: color)),
+                    style: OnoteType.caption.copyWith(color: color)),
               ),
             ]),
           ),
@@ -2831,7 +2819,7 @@ class _SyncChip extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(s.icon, size: 16, color: color),
+            Icon(s.icon, size: OnoteIcon.sm, color: color),
             const SizedBox(width: 5),
             // A folder's name is the person's own and can be any length.
             ConstrainedBox(
@@ -2839,7 +2827,7 @@ class _SyncChip extends StatelessWidget {
               child: Text(s.label(l),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: color)),
+                  style: OnoteType.caption.copyWith(color: color)),
             ),
             // "Check now". Offered whenever this notebook is synced at all,
             // not only once a second device has appeared: a git-synced
@@ -2869,7 +2857,7 @@ class _SyncChip extends StatelessWidget {
                                 ? l.shellAlreadyUpToDate
                                 : l.shellPulled(n))));
                       },
-                child: Icon(Icons.refresh, size: 16, color: scheme.primary),
+                child: Icon(Icons.refresh, size: OnoteIcon.sm, color: scheme.primary),
               )),
             ],
           ]),
@@ -2910,16 +2898,16 @@ class _LockedPage extends StatelessWidget {
             const SizedBox(height: 14),
             Text(L.of(context).protectLockedTitle(rootTitle),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                style: OnoteType.headline),
             const SizedBox(height: 8),
             Text(
               L.of(context).protectReadHint,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, height: 1.45),
+              style: OnoteType.ui.copyWith(height: 1.45),
             ),
             const SizedBox(height: 18),
             FilledButton.icon(
-              icon: const Icon(Icons.lock_open_outlined, size: 18),
+              icon: const Icon(Icons.lock_open_outlined, size: OnoteIcon.md),
               label: Text(L.of(context).shellUnlock),
               onPressed: () => promptUnlock(context, app, page.id),
             ),
@@ -3051,8 +3039,7 @@ class _DemoNotice extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             L.of(context).shellDemoNothingSaved,
-            style: TextStyle(
-                fontSize: 11, color: context.surfaces.textSecondary),
+            style: OnoteType.caption.quiet(context),
           ),
         ],
       );

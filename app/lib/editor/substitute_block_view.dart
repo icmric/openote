@@ -241,7 +241,7 @@ class _SubstituteBlockViewState extends State<SubstituteBlockView> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.calculate_outlined, size: 16, color: s.textSecondary),
+            Icon(Icons.calculate_outlined, size: OnoteIcon.sm, color: s.textSecondary),
             const SizedBox(width: OnoteSpace.x3),
             Expanded(
               child: Text(L.of(context).mathEquationGone,

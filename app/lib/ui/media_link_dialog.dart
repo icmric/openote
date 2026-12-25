@@ -89,7 +89,7 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
         children: [
           Text(
             L.of(context).mediaLinkBody,
-            style: const TextStyle(fontSize: 12.5, height: 1.4),
+            style: OnoteType.small,
           ),
           const SizedBox(height: 14),
           TextField(
@@ -128,7 +128,7 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
       actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
         TextButton.icon(
-          icon: const Icon(Icons.video_file_outlined, size: 17),
+          icon: const Icon(Icons.video_file_outlined, size: OnoteIcon.md),
           label: Text(L.of(context).mediaLinkChooseFile),
           onPressed: () =>
               Navigator.of(context).pop(const MediaChoice.file()),

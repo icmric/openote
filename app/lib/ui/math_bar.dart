@@ -492,7 +492,7 @@ class _MathBarState extends State<MathBar> {
                   play: _openedAt[e.key] ?? 0,
                   child: Material(
                     elevation: 8,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: OnoteRadius.lgAll,
                     clipBehavior: Clip.antiAlias,
                     child: Padding(
                       padding: const EdgeInsets.all(8),
@@ -745,7 +745,7 @@ class _MathBarState extends State<MathBar> {
                 decoration: InputDecoration(
                   isDense: true,
                   prefixIcon:
-                      Icon(Icons.search, size: 15, color: s.textSecondary),
+                      Icon(Icons.search, size: OnoteIcon.sm, color: s.textSecondary),
                   prefixIconConstraints:
                       const BoxConstraints(minWidth: 26, minHeight: 20),
                   contentPadding:
@@ -1115,11 +1115,11 @@ class MathChip extends StatelessWidget {
                 ),
           child: InkWell(
             mouseCursor: WidgetStateMouseCursor.clickable,
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: OnoteRadius.smAll,
             onTap: () => onTap(item),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: OnoteRadius.smAll,
                 border: Border.all(color: surfaces.border),
               ),
               child: Padding(

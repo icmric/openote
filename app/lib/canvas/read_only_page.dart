@@ -46,7 +46,7 @@ class ReadOnlyPage extends StatelessWidget {
       decoration: BoxDecoration(
         color: s.canvas,
         border: Border.all(color: s.border),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
       ),
       child: SelectionArea(
         child: Stack(clipBehavior: Clip.none, children: [

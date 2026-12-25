@@ -133,7 +133,7 @@ class _SourcePanelState extends State<_SourcePanel> {
         width: panelWidth,
         child: Material(
           elevation: 8,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: OnoteRadius.lgAll,
           color: surfaces.raised,
           child: Padding(
             padding: const EdgeInsets.all(10),

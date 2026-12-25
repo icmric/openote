@@ -78,6 +78,13 @@ abstract final class OnoteType {
       fontSize: 13,
       height: 18 / 13);
 
+  /// [ui] where a finger does the choosing: the phone's lists and sheets.
+  static const touch = TextStyle(
+      fontFamily: family,
+      fontFamilyFallback: onoteFontFallback,
+      fontSize: 14,
+      height: 20 / 14);
+
   /// Emphasis within [ui] — a row's title against its subtitle, a count.
   static const uiStrong = TextStyle(
       fontFamily: family,
@@ -133,13 +140,17 @@ extension OnoteTypeColour on TextStyle {
       copyWith(color: context.surfaces.danger);
 }
 
-/// Icon sizes (style guide §6). Three, not eleven.
+/// Icon sizes (style guide §6). Six, not eleven, and nothing between.
 ///
 /// Optical, not arithmetic: 16 is the workhorse and pairs with [OnoteType.ui];
 /// 18 gives the command bar a little more presence without a second row of
 /// height; 20 is for the collapsed rail and empty states, where an icon is
 /// doing the work of a picture.
 abstract final class OnoteIcon {
+  /// A mark on or beside something small: a tick on a tile, the arrow of a
+  /// button that opens a menu.
+  static const mark = 12.0;
+
   /// Rows, panel headers, inline markers, menu leading icons.
   static const sm = 16.0;
 
@@ -148,6 +159,9 @@ abstract final class OnoteIcon {
 
   /// The navigator rail, anywhere an icon carries meaning alone.
   static const lg = 20.0;
+
+  /// Whatever a finger presses: the phone's bars, the row of commands on touch.
+  static const touch = 22.0;
 
   /// Empty-state art — the one icon on a surface with nothing else on it.
   /// The app had 32, 34 and 44 doing this job in three places.

@@ -190,7 +190,7 @@ class _MathBlockViewState extends State<MathBlockView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.functions, size: 16, color: context.surfaces.textDisabled),
+            Icon(Icons.functions, size: OnoteIcon.sm, color: context.surfaces.textDisabled),
             const SizedBox(width: 6),
             Text(L.of(context).mathEmptyEquation,
                 style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),

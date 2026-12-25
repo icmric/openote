@@ -81,7 +81,9 @@ class ReviewChip extends StatelessWidget {
             ? _WorkingRing(key: const ValueKey('review-working'), color: fg)
             : clear
                 ? Icon(Icons.check,
-                    key: const ValueKey('review-clear'), size: 14, color: fg)
+                    key: const ValueKey('review-clear'),
+                    size: OnoteIcon.mark,
+                    color: fg)
                 : Icon(Icons.circle,
                     key: const ValueKey('review-suggestions'),
                     size: 8,
@@ -98,7 +100,7 @@ class ReviewChip extends StatelessWidget {
           excludeSemantics: true,
           child: InkWell(
             mouseCursor: WidgetStateMouseCursor.clickable,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: OnoteRadius.lgAll,
             onTap: app.toggleReview,
             child: Container(
               height: 22,
@@ -119,10 +121,10 @@ class ReviewChip extends StatelessWidget {
                             : checked
                                 ? warn.withValues(alpha: .6)
                                 : scheme.primary.withValues(alpha: .5)),
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(OnoteRadius.full),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.spellcheck, size: 16, color: fg),
+                Icon(Icons.spellcheck, size: OnoteIcon.sm, color: fg),
                 const SizedBox(width: 5),
                 // The slot keeps the chip one size whichever it holds (a count
                 // of two digits is the only thing that makes it a little wider).
@@ -331,7 +333,7 @@ class _ReviewBodyState extends State<ReviewBody> {
             child: Text(
                 l.reviewSubtitle(
                     items.length, _dialectName(l, app.writingDialect)),
-                style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                style: OnoteType.caption.copyWith(color: s.textSecondary)),
           );
           if (items.isEmpty) {
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -340,12 +342,12 @@ class _ReviewBodyState extends State<ReviewBody> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Row(children: [
                   Icon(Icons.check_circle_outline,
-                      size: 16, color: context.surfaces.success),
+                      size: OnoteIcon.sm, color: context.surfaces.success),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(l.reviewAllClear,
-                        style: TextStyle(
-                            fontSize: 12, color: s.textSecondary)),
+                        style:
+                            OnoteType.small.copyWith(color: s.textSecondary)),
                   ),
                 ]),
               ),
@@ -403,7 +405,7 @@ class _ReviewBodyState extends State<ReviewBody> {
           Expanded(
             child: InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: OnoteRadius.lgAll,
               onTap: by[c]!.isEmpty
                   ? null
                   : () => setState(() {
@@ -414,7 +416,7 @@ class _ReviewBodyState extends State<ReviewBody> {
                 height: 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: OnoteRadius.lgAll,
                   border: Border.all(
                       color: _tab == c ? scheme.primary : s.border),
                   color: _tab == c ? scheme.primary.withValues(alpha: .12) : null,
@@ -430,14 +432,11 @@ class _ReviewBodyState extends State<ReviewBody> {
                     child: Text('${_categoryName(l, c)} ${by[c]!.length}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: by[c]!.isEmpty
-                                ? s.textDisabled
-                                : _tab == c
-                                    ? s.textPrimary
-                                    : s.textSecondary)),
+                        style: OnoteType.small.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: by[c]!.isEmpty
+                                    ? s.textDisabled
+                                    : _tab == c ? s.textPrimary : s.textSecondary)),
                   ),
                 ]),
               ),
@@ -467,20 +466,15 @@ class _ReviewBodyState extends State<ReviewBody> {
         ],
         Expanded(
           child: Text('${_categoryName(l, c).toUpperCase()} · $n',
-              style: TextStyle(
-                  fontSize: 11,
-                  letterSpacing: .6,
-                  fontWeight: FontWeight.w700,
-                  color: s.textSecondary)),
+              style: OnoteType.overline.copyWith(color: s.textSecondary)),
         ),
         TextButton.icon(
           style: TextButton.styleFrom(
               minimumSize: Size(0, widget.narrow ? 32 : 26),
               padding: const EdgeInsets.symmetric(horizontal: 10)),
-          icon: const Icon(Icons.done_all, size: 14),
+          icon: const Icon(Icons.done_all, size: OnoteIcon.sm),
           label: Text(l.reviewFixAll,
-              style:
-                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
           onPressed: fixable ? () => _fixAll(c) : null,
         ),
       ]),
@@ -533,7 +527,7 @@ class _ItemRow extends StatelessWidget {
               ]),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: narrow ? 13 : 12),
+              style: narrow ? OnoteType.ui : OnoteType.small,
             ),
           ),
           if (item.canFix)
@@ -581,7 +575,7 @@ class _IconAction extends StatelessWidget {
         excludeSemantics: true,
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
           onTap: onTap,
           child: SizedBox(
               width: size,
@@ -619,7 +613,7 @@ class _ItemCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
       decoration: BoxDecoration(
         color: s.canvas,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
         border: Border.all(color: scheme.primary),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -627,7 +621,7 @@ class _ItemCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(why,
-                style: TextStyle(fontSize: 11, height: 1.35, color: s.textSecondary)),
+                style: OnoteType.caption.copyWith(color: s.textSecondary)),
           ),
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -642,7 +636,8 @@ class _ItemCard extends StatelessWidget {
                       decorationColor: reviewColor(item.category))),
               TextSpan(text: '${ctx.after}…'),
             ]),
-            style: TextStyle(fontSize: narrow ? 13 : 12, height: 1.45),
+            style: (narrow ? OnoteType.ui : OnoteType.small)
+                .copyWith(height: 1.45),
           ),
         ),
         if (item.canFix)
@@ -664,8 +659,7 @@ class _ItemCard extends StatelessWidget {
                     ),
                     onPressed: () => review.accept(item, choice: c),
                     child: Text(c.isEmpty ? l.reviewRemove : c,
-                        style: TextStyle(
-                            fontSize: narrow ? 13 : 12,
+                        style: (narrow ? OnoteType.ui : OnoteType.small).copyWith(
                             fontWeight:
                                 i == 0 ? FontWeight.w600 : FontWeight.w400)),
                   ),
@@ -680,15 +674,14 @@ class _ItemCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14)),
               onPressed: () => review.accept(item),
               child: Text(l.reviewAccept,
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w600)),
+                  style: OnoteType.small.copyWith(fontWeight: FontWeight.w600)),
             ),
           TextButton(
             style: TextButton.styleFrom(
                 minimumSize: Size(0, narrow ? 36 : 28),
                 foregroundColor: s.textSecondary),
             onPressed: () => review.ignore(item),
-            child: Text(l.reviewIgnore, style: const TextStyle(fontSize: 12)),
+            child: Text(l.reviewIgnore, style: OnoteType.small),
           ),
           if (item.category == ReviewCategory.spelling)
             TextButton(
@@ -697,7 +690,7 @@ class _ItemCard extends StatelessWidget {
                   foregroundColor: s.textSecondary),
               onPressed: () => review.addToDictionary(item),
               child: Text(l.reviewAddToDictionary,
-                  style: const TextStyle(fontSize: 12)),
+                  style: OnoteType.small),
             ),
         ]),
       ]),

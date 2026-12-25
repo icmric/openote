@@ -417,8 +417,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
             ),
           if (mine || _personal)
             Text(_roleName(l, role),
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textSecondary))
+                style: OnoteType.small.quiet(context))
           else
             compactChoice<String>(
                 context, const ['admin', 'lead', 'member'], role, (v) {

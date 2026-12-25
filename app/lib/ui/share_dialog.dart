@@ -73,43 +73,37 @@ class _ShareDialogState extends State<ShareDialog>
     m?.showToast(SnackBar(content: Text(l.shareLinkCopied)));
   }
 
-  /// One row of the dialog: every row the same height, whatever it holds.
-  Widget _row(List<Widget> children) => ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(children: children),
-      );
-
   Widget _codeRow(String level) {
     final l = L.of(context);
     final code = _state?.codeFor(level);
-    return _row([
-      Expanded(
-          child: Text(_levelName(l, level),
-              style:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
-      if (code == null)
-        OutlinedButton(
-            onPressed: isBusy()
-                ? null
-                : () => _run(() => widget.sharing.makeCode(level, open: _open)),
-            child: Text(l.shareMakeCode))
-      else ...[
-        SelectableText(code.short,
-            style: OnoteType.mono.copyWith(fontSize: 18, letterSpacing: 2)),
-        const SizedBox(width: 4),
-        TextButton.icon(
-            onPressed: () => _copy(code),
-            icon: const Icon(Icons.copy, size: OnoteIcon.sm),
-            label: Text(l.commonCopy)),
-        IconButton(
-            tooltip: l.shareNewCodeTip,
-            icon: const Icon(Icons.refresh, size: OnoteIcon.sm),
-            onPressed: isBusy()
-                ? null
-                : () => _run(
-                    () => widget.sharing.makeCode(level, open: code.open))),
+    return DialogSplit(
+      words: Text(_levelName(l, level), style: OnoteType.uiStrong),
+      wide: code != null,
+      actions: [
+        if (code == null)
+          OutlinedButton(
+              onPressed: isBusy()
+                  ? null
+                  : () =>
+                      _run(() => widget.sharing.makeCode(level, open: _open)),
+              child: Text(l.shareMakeCode))
+        else ...[
+          SelectableText(code.short,
+              style: OnoteType.mono.copyWith(fontSize: 18, letterSpacing: 2)),
+          TextButton.icon(
+              onPressed: () => _copy(code),
+              icon: const Icon(Icons.copy, size: OnoteIcon.sm),
+              label: Text(l.commonCopy)),
+          IconButton(
+              tooltip: l.shareNewCodeTip,
+              icon: const Icon(Icons.refresh, size: OnoteIcon.sm),
+              onPressed: isBusy()
+                  ? null
+                  : () => _run(
+                      () => widget.sharing.makeCode(level, open: code.open))),
+        ],
       ],
-    ]);
+    );
   }
 
   /// Whether people get in without asking: on when any way in lets them, so
@@ -180,93 +174,83 @@ class _ShareDialogState extends State<ShareDialog>
   /// one means.
   Widget _findRows() {
     final l = L.of(context);
-    final s = context.surfaces;
     final d = _state?.discover;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _row([
-        Expanded(
-          child: Text(d == null ? l.sharePrivateHint : l.shareDiscoverableHint,
-              style: TextStyle(fontSize: 12, color: s.textSecondary)),
-        ),
-        const SizedBox(width: 8),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(value: false, label: Text(l.sharePrivate)),
-            ButtonSegment(value: true, label: Text(l.shareDiscoverable)),
-          ],
-          selected: {d != null},
-          onSelectionChanged: isBusy()
-              ? null
-              : (v) {
-                  final on = v.first;
-                  if (on == (d != null)) return;
-                  _run(() => widget.sharing.setDiscover(on, open: _open));
-                },
-        ),
-      ]),
-      if (d != null)
-        _row([
-          Expanded(
-            child: Text(l.shareFindersCan,
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          ),
-          SegmentedButton<String>(
+      DialogSplit(
+        words: Text(d == null ? l.sharePrivateHint : l.shareDiscoverableHint,
+            style: OnoteType.small.quiet(context)),
+        wide: true,
+        actions: [
+          SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: 'read', label: Text(l.serverCanView)),
-              ButtonSegment(value: 'write', label: Text(l.serverCanEdit)),
+              ButtonSegment(value: false, label: Text(l.sharePrivate)),
+              ButtonSegment(value: true, label: Text(l.shareDiscoverable)),
             ],
-            selected: {d.level},
+            selected: {d != null},
             onSelectionChanged: isBusy()
                 ? null
                 : (v) {
-                    if (v.first == d.level) return;
-                    _run(() => widget.sharing
-                        .setDiscover(true, level: v.first, open: d.open));
+                    final on = v.first;
+                    if (on == (d != null)) return;
+                    _run(() => widget.sharing.setDiscover(on, open: _open));
                   },
           ),
-        ]),
+        ],
+      ),
+      if (d != null)
+        DialogSplit(
+          words: Text(l.shareFindersCan, style: OnoteType.uiStrong),
+          wide: true,
+          actions: [
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: 'read', label: Text(l.serverCanView)),
+                ButtonSegment(value: 'write', label: Text(l.serverCanEdit)),
+              ],
+              selected: {d.level},
+              onSelectionChanged: isBusy()
+                  ? null
+                  : (v) {
+                      if (v.first == d.level) return;
+                      _run(() => widget.sharing
+                          .setDiscover(true, level: v.first, open: d.open));
+                    },
+            ),
+          ],
+        ),
     ]);
   }
 
   Widget _requestRow(ShareRequest r) {
     final l = L.of(context);
-    return _row([
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(r.name,
-              style:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          Text(
-              [
-                r.level == 'write'
-                    ? l.shareAskedEdit(askedWhenIn(l, r.at))
-                    : l.shareAskedView(askedWhenIn(l, r.at)),
-                DeviceLabels.kindOf(l, r.platform),
-              ].whereType<String>().join(' · '),
-              style: TextStyle(
-                  fontSize: 11, color: context.surfaces.textSecondary)),
-        ]),
-      ),
-      OutlinedButton(
-          onPressed: isBusy()
-              ? null
-              : () => _run(() => widget.sharing.answer(r.id, true)),
-          child: Text(l.shareLetIn)),
-      const SizedBox(width: 4),
-      TextButton(
-          onPressed: isBusy()
-              ? null
-              : () => _run(() => widget.sharing.answer(r.id, false)),
-          child: Text(l.shareDecline)),
-    ]);
+    return DialogRow(
+      r.name,
+      lines: [
+        [
+          r.level == 'write'
+              ? l.shareAskedEdit(askedWhenIn(l, r.at))
+              : l.shareAskedView(askedWhenIn(l, r.at)),
+          DeviceLabels.kindOf(l, r.platform),
+        ].whereType<String>().join(' · '),
+      ],
+      actions: [
+        OutlinedButton(
+            onPressed: isBusy()
+                ? null
+                : () => _run(() => widget.sharing.answer(r.id, true)),
+            child: Text(l.shareLetIn)),
+        const SizedBox(width: 4),
+        TextButton(
+            onPressed: isBusy()
+                ? null
+                : () => _run(() => widget.sharing.answer(r.id, false)),
+            child: Text(l.shareDecline)),
+      ],
+    );
   }
 
-  /// One person: their name, and what they can do as a quiet button whose
-  /// menu changes it or removes them. One control per row, not a dropdown
-  /// beside a button.
   /// Whether this person owns the notebook, as the server lists it. Not
   /// known counts as not the owner.
   bool get _iAmOwner {
@@ -275,26 +259,19 @@ class _ShareDialogState extends State<ShareDialog>
         (_state?.people.any((x) => x.owner && x.id == me) ?? false);
   }
 
+  /// One person: their name, and what they can do as a quiet button whose
+  /// menu changes it or removes them. One control per row, not a dropdown
+  /// beside a button.
   Widget _personRow(SharePerson p) {
     final l = L.of(context);
-    return _row([
-      Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(p.name,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-        if (p.web)
-          Text(l.deviceBrowser,
-              style: TextStyle(
-                  fontSize: 11, color: context.surfaces.textSecondary)),
-      ])),
+    return DialogRow(p.name, lines: [
+      if (p.web) l.deviceBrowser,
+    ], actions: [
       if (p.owner)
         Padding(
           padding: const EdgeInsets.only(right: 12),
           child: Text(l.shareOwner,
-              style: TextStyle(
-                  fontSize: 12, color: context.surfaces.textSecondary)),
+              style: OnoteType.small.quiet(context)),
         )
       else
         MenuAnchor(

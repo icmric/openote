@@ -2658,7 +2658,7 @@ class _PageCanvasState extends State<PageCanvas> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: OnoteRadius.lgAll,
                       border: Border.all(
                           color: Theme.of(context).colorScheme.primary,
                           width: 1.5),

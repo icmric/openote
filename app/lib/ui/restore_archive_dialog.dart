@@ -125,7 +125,7 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     final done = _done;
     return AlertDialog(
       title: Text(l.serverRestoreTitle),
@@ -145,7 +145,7 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
                   Expanded(
                     child: Text(_files.map((f) => f.name).join(', '),
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13)),
+                        style: OnoteType.ui),
                   ),
                 ]),
                 const SizedBox(height: 12),

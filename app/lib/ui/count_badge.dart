@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../theme/onote_theme.dart';
+import '../theme/tokens.dart';
 
 /// What a badge's colour says. Colour never says it alone (style guide §3.5):
 /// the button's tooltip names it.
@@ -44,14 +45,11 @@ class CountBadge extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: OnoteRadius.lgAll,
           ),
           child: Text(badgeText(L.of(context), count),
-              style: TextStyle(
-                  fontSize: 11,
-                  height: 1.2,
-                  fontWeight: FontWeight.w700,
-                  color: fg)),
+              style: OnoteType.caption.copyWith(
+                      height: 1.2, fontWeight: FontWeight.w700, color: fg)),
         ),
       ),
     );

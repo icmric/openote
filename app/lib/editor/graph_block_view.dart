@@ -399,7 +399,7 @@ class _GraphBlockViewState extends State<GraphBlockView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.show_chart, size: 20, color: s.textSecondary),
+            Icon(Icons.show_chart, size: OnoteIcon.lg, color: s.textSecondary),
             const SizedBox(height: 6),
             Text(why,
                 textAlign: TextAlign.center,
@@ -444,7 +444,7 @@ class _HoverLabel extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: s.raised.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: OnoteRadius.smAll,
             border: Border.all(color: s.border),
           ),
           child: Padding(
@@ -484,7 +484,7 @@ class _ResetButton extends StatelessWidget {
           onTap: onPressed,
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: Icon(Icons.restart_alt, size: 16, color: s.textSecondary),
+            child: Icon(Icons.restart_alt, size: OnoteIcon.sm, color: s.textSecondary),
           ),
         ),
       ),

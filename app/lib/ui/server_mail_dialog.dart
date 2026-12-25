@@ -193,7 +193,7 @@ class _ServerMailDialogState extends State<ServerMailDialog>
           obscureText: secret,
           enableSuggestions: false,
           autocorrect: false,
-          style: const TextStyle(fontSize: 13),
+          style: OnoteType.ui,
           decoration: InputDecoration(
               isDense: true, labelText: label, helperText: hint),
           onChanged: (_) => onTyped == null ? setState(() {}) : onTyped(),
@@ -204,7 +204,7 @@ class _ServerMailDialogState extends State<ServerMailDialog>
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     final last = _on ? _now!['last'] as Map? : null;
     String when(Object? at) =>
         dateTimeIn(l, DateTime.fromMillisecondsSinceEpoch(at as int));

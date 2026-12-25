@@ -204,35 +204,64 @@ class DialogRow extends StatelessWidget {
           for (final t in lines)
             if (t.isNotEmpty) Text(t, style: OnoteType.caption.quiet(context)),
         ]);
-    return LayoutBuilder(builder: (context, box) {
-      // On a phone several buttons leave no room for the words beside them.
-      final under = actions.length > 1 && box.maxWidth < 360;
-      return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(children: [
-            if (icon != null) ...[
-              Icon(icon,
-                  size: OnoteIcon.md, color: context.surfaces.textSecondary),
-              const SizedBox(width: 10),
-            ],
-            Expanded(
-              child: under
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [words, Wrap(spacing: 4, children: actions)])
-                  : words,
-            ),
-            if (actions.isNotEmpty && !under) ...[
-              const SizedBox(width: 8),
-              ...actions,
-            ],
-          ]),
-        ),
-      );
-    });
+    return DialogSplit(
+        icon: icon,
+        words: words,
+        wide: actions.length > 1,
+        actions: actions);
   }
+}
+
+/// Words with what can be done about them at the end of the row. On a phone,
+/// [wide] actions go under the words, which would have no room beside them.
+class DialogSplit extends StatelessWidget {
+  const DialogSplit(
+      {super.key,
+      required this.words,
+      this.icon,
+      this.wide = false,
+      this.actions = const []});
+  final Widget words;
+  final IconData? icon;
+  final bool wide;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) {
+        final under = wide && box.maxWidth < 360;
+        return ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              if (icon != null) ...[
+                Icon(icon,
+                    size: OnoteIcon.md, color: context.surfaces.textSecondary),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: under
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                            words,
+                            const SizedBox(height: 4),
+                            Wrap(
+                                spacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: actions),
+                          ])
+                    : words,
+              ),
+              if (actions.isNotEmpty && !under) ...[
+                const SizedBox(width: 8),
+                ...actions,
+              ],
+            ]),
+          ),
+        );
+      });
 }
 
 /// What went wrong, in red, under what it is about.
