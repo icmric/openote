@@ -7077,6 +7077,21 @@ class LZh extends L {
   String get serverKindOrganisationHint => '团队，以及其中的成员。学校、企业或社团';
 
   @override
+  String get serverTogetherTitle => '成员如何协作？';
+
+  @override
+  String get serverApart => '各自独立';
+
+  @override
+  String get serverApartHint => '成员只看到自己的作品，负责人可看到所有人的';
+
+  @override
+  String get serverTogether => '共同协作';
+
+  @override
+  String get serverTogetherHint => '成员可以看到彼此的作品，并可分享链接';
+
+  @override
   String get serverSetupAutoUpdate => '自动更新服务器';
 
   @override
@@ -8342,6 +8357,21 @@ class LZh extends L {
   @override
   String cfAddressIs(String address) {
     return '其地址将是 $address';
+  }
+
+  @override
+  String get addrErrBad => '请使用字母、数字和连字符，各部分之间用点分隔。最多四个部分。';
+
+  @override
+  String get addrDeepTunnel =>
+      'Cloudflare 的免费证书只覆盖域名前的一个部分，例如 notes.example.com。更多部分需要 Cloudflare 的付费证书。请只用一个部分，或先设置该证书。';
+
+  @override
+  String get addrNoDomains => '要使用你自己的域名，请用“打开 Cloudflare”重新创建令牌，让它能看到你的域名。';
+
+  @override
+  String addrTakenTry(String address) {
+    return '此账户中已有内容使用该地址。没有更改任何内容。请试试 $address。';
   }
 
   @override

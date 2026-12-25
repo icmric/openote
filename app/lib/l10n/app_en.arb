@@ -9697,6 +9697,16 @@
   "@serverKindOrganisationHint": {
     "description": "Caption under the Organisation choice."
   },
+  "serverTogetherTitle": "How do members work together?",
+  "@serverTogetherTitle": {"description": "Setup, organisation: question above the two choices for how members work together."},
+  "serverApart": "Separately",
+  "@serverApart": {"description": "Setup choice: members work apart."},
+  "serverApartHint": "Members see their own work. Leaders see everyone’s",
+  "@serverApartHint": {"description": "Caption under Separately."},
+  "serverTogether": "Together",
+  "@serverTogether": {"description": "Setup choice: members see each other and share links."},
+  "serverTogetherHint": "Members see each other’s work and can share links",
+  "@serverTogetherHint": {"description": "Caption under Together."},
   "serverSetupAutoUpdate": "Update the server automatically",
   "@serverSetupAutoUpdate": {
     "description": "Server setup: tick box, on by default. Off means the admin updates the server from the app or the server instead."
@@ -11278,6 +11288,14 @@
   "@cfAddressName": {"description": "Field: the first part of the new server's web address (its Cloudflare Worker's name)."},
   "cfAddressIs": "Its address will be {address}",
   "@cfAddressIs": {"description": "Under the address name field: the full web address that results.", "placeholders": {"address": {"type": "String"}}},
+  "addrErrBad": "Use letters, numbers and hyphens, with a dot between parts. Up to four parts.",
+  "@addrErrBad": {"description": "Under the address field: what a typed address may hold."},
+  "addrDeepTunnel": "Cloudflare’s free certificate covers one part before the domain, such as notes.example.com. More parts need a paid certificate from Cloudflare. Use one part, or set up that certificate first.",
+  "@addrDeepTunnel": {"description": "Warning under the address on a Docker server: an address with more than one part before the domain needs a paid Cloudflare certificate."},
+  "addrNoDomains": "To use your own domain, make the token again with Open Cloudflare, so it can see your domains.",
+  "@addrNoDomains": {"description": "Note under the address on Cloudflare: the saved token cannot see the account's domains, so only workers.dev is offered."},
+  "addrTakenTry": "That address is already used by something in this account. Nothing was changed. Try {address}.",
+  "@addrTakenTry": {"description": "Error: the address typed is already used by something in the Cloudflare account; address is a free one to try.", "placeholders": {"address": {"type": "String"}}},
   "cfSameTokenNote": "This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.",
   "@cfSameTokenNote": {"description": "Note when making a second server: the API token reaches every server on the account."},
   "cfDifferentToken": "Use a different token",

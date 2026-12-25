@@ -7489,6 +7489,24 @@ class LFr extends L {
       'Des équipes et les personnes qui les composent. Une école, une entreprise, un club';
 
   @override
+  String get serverTogetherTitle =>
+      'Comment les membres travaillent-ils ensemble ?';
+
+  @override
+  String get serverApart => 'Séparément';
+
+  @override
+  String get serverApartHint =>
+      'Chaque membre voit son propre travail. Les responsables voient tout';
+
+  @override
+  String get serverTogether => 'Ensemble';
+
+  @override
+  String get serverTogetherHint =>
+      'Les membres voient le travail des autres et peuvent partager des liens';
+
+  @override
   String get serverSetupAutoUpdate =>
       'Mettre à jour le serveur automatiquement';
 
@@ -8852,6 +8870,23 @@ class LFr extends L {
   @override
   String cfAddressIs(String address) {
     return 'Son adresse sera $address';
+  }
+
+  @override
+  String get addrErrBad =>
+      'Utilisez des lettres, des chiffres et des tirets, avec un point entre les parties. Quatre parties au plus.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Le certificat gratuit de Cloudflare couvre une partie avant le domaine, comme notes.example.com. Davantage de parties demandent un certificat payant de Cloudflare. Utilisez une seule partie, ou mettez d’abord ce certificat en place.';
+
+  @override
+  String get addrNoDomains =>
+      'Pour utiliser votre propre domaine, refaites le jeton avec Ouvrir Cloudflare, afin qu’il voie vos domaines.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Cette adresse est déjà utilisée par un élément de ce compte. Rien n’a été modifié. Essayez $address.';
   }
 
   @override

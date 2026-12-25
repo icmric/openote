@@ -11345,6 +11345,36 @@ abstract class L {
   /// **'Teams, and the people in them. A school, a business, a club'**
   String get serverKindOrganisationHint;
 
+  /// Setup, organisation: question above the two choices for how members work together.
+  ///
+  /// In en, this message translates to:
+  /// **'How do members work together?'**
+  String get serverTogetherTitle;
+
+  /// Setup choice: members work apart.
+  ///
+  /// In en, this message translates to:
+  /// **'Separately'**
+  String get serverApart;
+
+  /// Caption under Separately.
+  ///
+  /// In en, this message translates to:
+  /// **'Members see their own work. Leaders see everyone’s'**
+  String get serverApartHint;
+
+  /// Setup choice: members see each other and share links.
+  ///
+  /// In en, this message translates to:
+  /// **'Together'**
+  String get serverTogether;
+
+  /// Caption under Together.
+  ///
+  /// In en, this message translates to:
+  /// **'Members see each other’s work and can share links'**
+  String get serverTogetherHint;
+
   /// Server setup: tick box, on by default. Off means the admin updates the server from the app or the server instead.
   ///
   /// In en, this message translates to:
@@ -13522,6 +13552,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Its address will be {address}'**
   String cfAddressIs(String address);
+
+  /// Under the address field: what a typed address may hold.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, numbers and hyphens, with a dot between parts. Up to four parts.'**
+  String get addrErrBad;
+
+  /// Warning under the address on a Docker server: an address with more than one part before the domain needs a paid Cloudflare certificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare’s free certificate covers one part before the domain, such as notes.example.com. More parts need a paid certificate from Cloudflare. Use one part, or set up that certificate first.'**
+  String get addrDeepTunnel;
+
+  /// Note under the address on Cloudflare: the saved token cannot see the account's domains, so only workers.dev is offered.
+  ///
+  /// In en, this message translates to:
+  /// **'To use your own domain, make the token again with Open Cloudflare, so it can see your domains.'**
+  String get addrNoDomains;
+
+  /// Error: the address typed is already used by something in the Cloudflare account; address is a free one to try.
+  ///
+  /// In en, this message translates to:
+  /// **'That address is already used by something in this account. Nothing was changed. Try {address}.'**
+  String addrTakenTry(String address);
 
   /// Note when making a second server: the API token reaches every server on the account.
   ///

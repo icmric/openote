@@ -7392,6 +7392,23 @@ class LEn extends L {
       'Teams, and the people in them. A school, a business, a club';
 
   @override
+  String get serverTogetherTitle => 'How do members work together?';
+
+  @override
+  String get serverApart => 'Separately';
+
+  @override
+  String get serverApartHint =>
+      'Members see their own work. Leaders see everyone’s';
+
+  @override
+  String get serverTogether => 'Together';
+
+  @override
+  String get serverTogetherHint =>
+      'Members see each other’s work and can share links';
+
+  @override
   String get serverSetupAutoUpdate => 'Update the server automatically';
 
   @override
@@ -8731,6 +8748,23 @@ class LEn extends L {
   @override
   String cfAddressIs(String address) {
     return 'Its address will be $address';
+  }
+
+  @override
+  String get addrErrBad =>
+      'Use letters, numbers and hyphens, with a dot between parts. Up to four parts.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Cloudflare’s free certificate covers one part before the domain, such as notes.example.com. More parts need a paid certificate from Cloudflare. Use one part, or set up that certificate first.';
+
+  @override
+  String get addrNoDomains =>
+      'To use your own domain, make the token again with Open Cloudflare, so it can see your domains.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'That address is already used by something in this account. Nothing was changed. Try $address.';
   }
 
   @override

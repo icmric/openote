@@ -1047,7 +1047,21 @@ closes and a toast says *Joined “Year 10 Physics”*.
    sidebar.* Actions: *Withdraw request* (Quiet, on the left), **Close**
    (Primary).
 
-**Set up a server** is the same kind of dialog, 440 px, three steps:
+**Set up a server** (new server on Cloudflare or Docker, 25 Dec 2026): every
+question comes before the slow part. *Where* (two choice cards) → *About your
+server* (**Personal** or **Organisation**, *Server name*, *Your name*; an
+Organisation also asks *How do members work together?* with **Separately**
+(chosen) and **Together**, which write the server's members-see-each-other,
+cursor and link settings) → *Connect* (the key, then *Pick an address*: a free
+part the person types, cleaned as they type to lower-case letters, digits and
+hyphens with dots between up to four parts, then a drop-down of the domains in
+the Cloudflare account (workers.dev too, for Cloudflare), and the full address
+shown under it; a Docker address with more than one part shows a warning that
+Cloudflare's free certificate covers one) → *Setting up* → *Your recovery
+code*, with the archive row, then *ready*. An address already used by anything
+in the account is never taken over: the error says so and offers another. A
+server that already exists (*Finish a server*) keeps the older order below.
+The steps in that older order:
 *Set up a server* (prose, *Server address* and *Setup code*, both `mono`;
 *Cancel*, **Next**); *About your server* (two choice cards (§7a), **Personal**,
 *Organisation*, each with its one line, then *Server name* with the

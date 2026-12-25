@@ -7469,6 +7469,23 @@ class LIt extends L {
       'Team e le persone che ne fanno parte. Una scuola, un’azienda, un club';
 
   @override
+  String get serverTogetherTitle => 'Come lavorano insieme i membri?';
+
+  @override
+  String get serverApart => 'Separati';
+
+  @override
+  String get serverApartHint =>
+      'Ogni membro vede il proprio lavoro. Chi guida vede tutto';
+
+  @override
+  String get serverTogether => 'Insieme';
+
+  @override
+  String get serverTogetherHint =>
+      'I membri vedono il lavoro degli altri e possono condividere link';
+
+  @override
   String get serverSetupAutoUpdate => 'Aggiorna il server automaticamente';
 
   @override
@@ -8824,6 +8841,23 @@ class LIt extends L {
   @override
   String cfAddressIs(String address) {
     return 'Il suo indirizzo sarà $address';
+  }
+
+  @override
+  String get addrErrBad =>
+      'Usa lettere, numeri e trattini, con un punto tra le parti. Al massimo quattro parti.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Il certificato gratuito di Cloudflare copre una parte prima del dominio, come notes.example.com. Più parti richiedono un certificato a pagamento di Cloudflare. Usa una sola parte, oppure configura prima quel certificato.';
+
+  @override
+  String get addrNoDomains =>
+      'Per usare il tuo dominio, crea di nuovo il token con Apri Cloudflare, così potrà vedere i tuoi domini.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Questo indirizzo è già usato da qualcosa in questo account. Non è stato cambiato nulla. Prova $address.';
   }
 
   @override

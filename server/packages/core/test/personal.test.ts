@@ -59,6 +59,37 @@ describe('a "Just me" server (14 §3.1)', () => {
   });
 });
 
+describe('setup: an organisation, apart or together', () => {
+  const run = async (extra: Record<string, string>) => {
+    const s = new TestServer();
+    const r = await s.fetch('/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ code: TEST_SECRETS.SETUP_TOKEN, kind: 'organisation', name: 'R', timeZone: 'UTC', updatesTime: '00:00', adminName: 'A', recoveryCode: 'ABCDEFGHJKMNPQRSTUVWXYZ2', saved: 'true', ...extra }).toString(),
+    });
+    expect(r.status).toBe(201);
+    return s;
+  };
+  const value = (s: TestServer, key: string): unknown => {
+    const sql = s.sqlOf('org', 'org');
+    const row = sql.one<{ value: string }>('SELECT value FROM setting WHERE key = ?', key);
+    return row ? JSON.parse(row.value) : undefined;
+  };
+  it('starts careful: members apart, links off', async () => {
+    const s = await run({});
+    // Nothing is written: the careful answers are what an organisation has by default.
+    expect(value(s, 'links.allowed')).toBeUndefined();
+    expect(value(s, 'spaces.membersSeeEachOther')).toBeUndefined();
+  });
+  it('"Together" lets members see each other and share links', async () => {
+    const s = await run({ together: 'true' });
+    expect(value(s, 'links.allowed')).toBe(true);
+    expect(value(s, 'spaces.membersSeeEachOther')).toBe(true);
+    expect(value(s, 'personal.membersMayShare')).toBe(true);
+    expect(value(s, 'spaces.cursors')).toBe('everyone');
+  });
+});
+
 describe('migration 4 (14 §3.1, §3.2)', () => {
   it('keeps an existing organisation, its codes and its join requests, foreign keys and all', () => {
     const sql = new NodeSql();

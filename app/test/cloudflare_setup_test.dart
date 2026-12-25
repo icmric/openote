@@ -28,6 +28,12 @@ class _FakeCloudflare {
   final secrets = <String, String>{};
   int failUploadTimes = 0;
 
+  /// The account's own domains, the DNS names already in use in them, and the
+  /// addresses given to Workers (host to Worker name).
+  final zones = <String, String>{'z1': 'example.com'};
+  final dnsNames = <String>{};
+  final domains = <String, String>{};
+
   /// Other Workers in the account, by name: their settings (and so whether
   /// they carry Openote's marker) and migration tag.
   final others = <String, Map<String, dynamic>>{};
@@ -121,7 +127,45 @@ class _FakeCloudflare {
         return _reply(r, 200, {'enabled': true, 'previews_enabled': false});
       }
     }
+    if (r.method == 'GET' &&
+        path.startsWith('/zones/') &&
+        path.endsWith('/dns_records')) {
+      final name = r.uri.queryParameters['name'];
+      return _reply(r, 200, [
+        if (dnsNames.contains(name))
+          {'id': 'r', 'name': name, 'type': 'CNAME', 'content': 'x'}
+      ]);
+    }
+    if (path == '/accounts/$_acct/workers/domains') {
+      if (r.method == 'GET') {
+        final svc = r.uri.queryParameters['service'];
+        final host = r.uri.queryParameters['hostname'];
+        return _reply(r, 200, [
+          for (final e in domains.entries)
+            if ((svc == null || e.value == svc) &&
+                (host == null || e.key == host))
+              {'hostname': e.key, 'service': e.value, 'zone_id': 'z1'}
+        ]);
+      }
+      if (r.method == 'PUT') {
+        final j = jsonDecode(utf8.decode(bytes)) as Map;
+        final host = j['hostname'] as String;
+        if (dnsNames.contains(host) || domains.containsKey(host)) {
+          return _reply(r, 409, null, errors: [
+            {'code': 100116, 'message': 'hostname already in use'}
+          ]);
+        }
+        domains[host] = j['service'] as String;
+        dnsNames.add(host);
+        return _reply(r, 200, {'hostname': host});
+      }
+    }
     switch ((r.method, path)) {
+      case ('GET', '/zones'):
+        return _reply(r, 200, [
+          for (final e in zones.entries)
+            {'id': e.key, 'name': e.value, 'status': 'active'}
+        ]);
       case ('GET', '/accounts/$_acct/workers/scripts'):
         return _reply(r, 200, [
           if (worker != null) {'id': 'openote'},
@@ -311,6 +355,66 @@ void main() {
     expect(s.waitingForSetup, isTrue);
     // Nothing deleted, ever.
     expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+  });
+
+  test('an own address, several levels deep, is given to the Worker', () async {
+    final api = _Api('good-key', base: cf.base);
+    final s = setupWith(api)
+      ..hostname = 'notes.team.example.com'
+      ..zoneId = 'z1';
+    await s.checkKey();
+    await s.run();
+    expect(s.origin, 'https://notes.team.example.com');
+    expect(cf.domains, {'notes.team.example.com': 'openote'});
+    expect(s.waitingForSetup, isTrue);
+    // A second run (a try again) keeps it and changes nothing.
+    final again = setupWith(_Api('good-key', base: cf.base))
+      ..hostname = 'notes.team.example.com'
+      ..zoneId = 'z1';
+    await again.checkKey();
+    await again.run();
+    expect(again.origin, 'https://notes.team.example.com');
+    expect(cf.domains.length, 1);
+  });
+
+  test('an address something already uses is never taken over', () async {
+    cf.dnsNames.add('notes.example.com');
+    final api = _Api('good-key', base: cf.base);
+    final s = setupWith(api)
+      ..hostname = 'notes.example.com'
+      ..zoneId = 'z1';
+    await s.checkKey();
+    await expectLater(
+        s.run(),
+        throwsA(isA<CloudflareProblem>()
+            .having((e) => e.code, 'code', 'address_taken')));
+    expect(cf.domains, isEmpty);
+    expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+  });
+
+  test('an address that is another Worker\'s is never taken over either',
+      () async {
+    cf.domains['notes.example.com'] = 'someone-else';
+    final api = _Api('good-key', base: cf.base);
+    final s = setupWith(api)
+      ..hostname = 'notes.example.com'
+      ..zoneId = 'z1';
+    await s.checkKey();
+    await expectLater(
+        s.run(),
+        throwsA(isA<CloudflareProblem>()
+            .having((e) => e.code, 'code', 'address_taken')));
+    expect(cf.domains, {'notes.example.com': 'someone-else'});
+  });
+
+  test('the account\'s own domains are listed, and addresses checked',
+      () async {
+    final api = _Api('good-key', base: cf.base);
+    final z = await api.zones(_acct);
+    expect(z.map((e) => e.name), ['example.com']);
+    expect(await api.addressInUse('z1', 'free.example.com'), isFalse);
+    cf.dnsNames.add('busy.example.com');
+    expect(await api.addressInUse('z1', 'busy.example.com'), isTrue);
   });
 
   const marker = {'type': 'plain_text', 'name': 'OPENOTE'};

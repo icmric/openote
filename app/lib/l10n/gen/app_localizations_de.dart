@@ -7485,6 +7485,23 @@ class LDe extends L {
       'Teams und die Personen darin. Eine Schule, ein Unternehmen, ein Verein';
 
   @override
+  String get serverTogetherTitle => 'Wie arbeiten die Mitglieder zusammen?';
+
+  @override
+  String get serverApart => 'Getrennt';
+
+  @override
+  String get serverApartHint =>
+      'Mitglieder sehen nur ihre eigene Arbeit. Leitende sehen alles';
+
+  @override
+  String get serverTogether => 'Gemeinsam';
+
+  @override
+  String get serverTogetherHint =>
+      'Mitglieder sehen die Arbeit der anderen und können Links teilen';
+
+  @override
   String get serverSetupAutoUpdate => 'Server automatisch aktualisieren';
 
   @override
@@ -8838,6 +8855,23 @@ class LDe extends L {
   @override
   String cfAddressIs(String address) {
     return 'Die Adresse wird $address';
+  }
+
+  @override
+  String get addrErrBad =>
+      'Nur Buchstaben, Ziffern und Bindestriche, mit einem Punkt zwischen den Teilen. Höchstens vier Teile.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Das kostenlose Zertifikat von Cloudflare deckt einen Teil vor der Domain ab, etwa notes.example.com. Mehr Teile brauchen ein kostenpflichtiges Zertifikat von Cloudflare. Nimm einen Teil oder richte zuerst dieses Zertifikat ein.';
+
+  @override
+  String get addrNoDomains =>
+      'Um deine eigene Domain zu nutzen, erstelle den Token mit „Cloudflare öffnen“ neu, damit er deine Domains sehen kann.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Diese Adresse wird in diesem Konto schon von etwas genutzt. Nichts wurde geändert. Versuche $address.';
   }
 
   @override

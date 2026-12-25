@@ -7452,6 +7452,23 @@ class LPt extends L {
       'Equipas e as pessoas que as compõem. Uma escola, uma empresa, um clube';
 
   @override
+  String get serverTogetherTitle => 'Como trabalham os membros em conjunto?';
+
+  @override
+  String get serverApart => 'Em separado';
+
+  @override
+  String get serverApartHint =>
+      'Cada membro vê o seu próprio trabalho. Quem lidera vê tudo';
+
+  @override
+  String get serverTogether => 'Em conjunto';
+
+  @override
+  String get serverTogetherHint =>
+      'Os membros veem o trabalho uns dos outros e podem partilhar ligações';
+
+  @override
   String get serverSetupAutoUpdate => 'Atualizar o servidor automaticamente';
 
   @override
@@ -8805,6 +8822,23 @@ class LPt extends L {
   @override
   String cfAddressIs(String address) {
     return 'O endereço será $address';
+  }
+
+  @override
+  String get addrErrBad =>
+      'Use letras, números e hífenes, com um ponto entre as partes. No máximo quatro partes.';
+
+  @override
+  String get addrDeepTunnel =>
+      'O certificado gratuito da Cloudflare cobre uma parte antes do domínio, como notes.example.com. Mais partes precisam de um certificado pago da Cloudflare. Use uma parte ou configure primeiro esse certificado.';
+
+  @override
+  String get addrNoDomains =>
+      'Para usar o seu próprio domínio, crie o token de novo com Abrir Cloudflare, para que ele veja os seus domínios.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Esse endereço já é usado por algo nesta conta. Nada foi alterado. Experimente $address.';
   }
 
   @override
