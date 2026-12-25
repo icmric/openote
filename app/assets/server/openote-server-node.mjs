@@ -226,7 +226,7 @@ var require_limiter = __commonJS({
 var require_permessage_deflate = __commonJS({
   "packages/host-node/node_modules/ws/lib/permessage-deflate.js"(exports, module) {
     "use strict";
-    var zlib = __require("zlib");
+    var zlib2 = __require("zlib");
     var bufferUtil = require_buffer_util();
     var Limiter = require_limiter();
     var { kStatusCode, NOOP } = require_constants();
@@ -504,8 +504,8 @@ var require_permessage_deflate = __commonJS({
         const endpoint = this._isServer ? "client" : "server";
         if (!this._inflate) {
           const key = `${endpoint}_max_window_bits`;
-          const windowBits = typeof this.params[key] !== "number" ? zlib.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._inflate = zlib.createInflateRaw({
+          const windowBits = typeof this.params[key] !== "number" ? zlib2.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._inflate = zlib2.createInflateRaw({
             ...this._options.zlibInflateOptions,
             windowBits
           });
@@ -549,8 +549,8 @@ var require_permessage_deflate = __commonJS({
         const endpoint = this._isServer ? "server" : "client";
         if (!this._deflate) {
           const key = `${endpoint}_max_window_bits`;
-          const windowBits = typeof this.params[key] !== "number" ? zlib.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._deflate = zlib.createDeflateRaw({
+          const windowBits = typeof this.params[key] !== "number" ? zlib2.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._deflate = zlib2.createDeflateRaw({
             ...this._options.zlibDeflateOptions,
             windowBits
           });
@@ -560,7 +560,7 @@ var require_permessage_deflate = __commonJS({
         }
         this._deflate[kCallback] = callback2;
         this._deflate.write(data);
-        this._deflate.flush(zlib.Z_SYNC_FLUSH, () => {
+        this._deflate.flush(zlib2.Z_SYNC_FLUSH, () => {
           if (!this._deflate) {
             return;
           }
@@ -2368,7 +2368,7 @@ var require_websocket = __commonJS({
     var net4 = __require("net");
     var querystring = __require("querystring");
     var tls2 = __require("tls");
-    var { randomBytes: randomBytes2, createHash: createHash5 } = __require("crypto");
+    var { randomBytes: randomBytes2, createHash: createHash6 } = __require("crypto");
     var { Duplex, Readable: Readable4 } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -3075,7 +3075,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash5("sha1").update(key + GUID2).digest("base64");
+        const digest = createHash6("sha1").update(key + GUID2).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3460,7 +3460,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = __require("events");
     var http4 = __require("http");
     var { Duplex } = __require("stream");
-    var { createHash: createHash5 } = __require("crypto");
+    var { createHash: createHash6 } = __require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3774,7 +3774,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash5("sha1").update(key + GUID2).digest("base64");
+        const digest = createHash6("sha1").update(key + GUID2).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -4105,17 +4105,25 @@ async function serveWeb(env, req, url) {
   }
   if (rel === "") rel = "index.html";
   if (rel.length > 300 || rel.startsWith("/") || /[\\\u0000-\u001f]/.test(rel) || rel.split("/").some((s) => s === "" || s === "." || s === "..")) return notFoundWeb();
-  const file = await env.web.get(rel);
+  const accept = req.headers.get("Accept-Encoding") ?? void 0;
+  const ifNoneMatch = req.headers.get("If-None-Match") ?? void 0;
+  const file = await env.web.get(rel, { ...accept ? { accept } : {}, ...ifNoneMatch ? { ifNoneMatch } : {} });
   if (!file) return notFoundWeb();
   const headers = {
-    "Content-Type": file.type,
-    "Content-Length": String(file.body.length),
-    "Cache-Control": "no-cache",
+    // The fonts are named by what they hold, so a browser may keep them for good. Everything else is asked about
+    // each time and answered 304 (a few hundred bytes) while it has not changed.
+    "Cache-Control": rel.startsWith("fonts/") ? "public, max-age=31536000, immutable" : "no-cache",
+    "Vary": "Accept-Encoding",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Strict-Transport-Security": "max-age=31536000",
     "Content-Security-Policy": WEB_CSP
   };
+  if ("notModified" in file) return new Response(null, { status: 304, headers: { ...headers, ETag: file.etag } });
+  headers["Content-Type"] = file.type;
+  headers["Content-Length"] = String(file.body.length);
+  if (file.etag) headers["ETag"] = file.etag;
+  if (file.encoding) headers["Content-Encoding"] = file.encoding;
   return new Response(req.method === "HEAD" ? null : file.body, { status: 200, headers });
 }
 var notFoundWeb = () => new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -29207,6 +29215,8 @@ function roleOf(data, i, n) {
 // packages/host-node/src/web.ts
 import fs2 from "node:fs";
 import path3 from "node:path";
+import { createHash as createHash2 } from "node:crypto";
+import zlib from "node:zlib";
 var TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -29233,15 +29243,37 @@ function webFolder(dir) {
   } catch {
     return void 0;
   }
+  const known = /* @__PURE__ */ new Map();
+  const SQUEEZE = /* @__PURE__ */ new Set([".html", ".js", ".mjs", ".json", ".wasm", ".css", ".svg", ".txt", ".map"]);
+  const sameTag = (header, etag) => !!header && header.split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
   return {
-    async get(rel) {
+    async get(rel, opts) {
       try {
         const real = fs2.realpathSync(path3.join(root, rel));
         if (!real.startsWith(root + path3.sep)) return null;
         const st = fs2.statSync(real);
         if (!st.isFile()) return null;
-        const body3 = new Uint8Array(await fs2.promises.readFile(real));
-        return { body: body3, type: TYPES[path3.extname(real).toLowerCase()] ?? "application/octet-stream" };
+        const key = `${st.mtimeMs}:${st.size}`;
+        let k = known.get(real);
+        let body3;
+        if (!k || k.key !== key) {
+          body3 = new Uint8Array(await fs2.promises.readFile(real));
+          k = { key, etag: `"${createHash2("sha256").update(body3).digest("base64url").slice(0, 27)}"`, packed: /* @__PURE__ */ new Map() };
+          known.set(real, k);
+        }
+        if (sameTag(opts?.ifNoneMatch, k.etag)) return { notModified: true, etag: k.etag };
+        body3 ??= new Uint8Array(await fs2.promises.readFile(real));
+        const type = TYPES[path3.extname(real).toLowerCase()] ?? "application/octet-stream";
+        const ext = path3.extname(real).toLowerCase();
+        const want = (opts?.accept ?? "").split(",").map((t) => t.trim().split(";")[0]);
+        const encoding = SQUEEZE.has(ext) && body3.length > 1024 ? want.includes("br") ? "br" : want.includes("gzip") ? "gzip" : void 0 : void 0;
+        if (!encoding) return { body: body3, type, etag: k.etag };
+        let packed = k.packed.get(encoding);
+        if (!packed) {
+          packed = new Uint8Array(encoding === "br" ? zlib.brotliCompressSync(body3, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }) : zlib.gzipSync(body3, { level: 9 }));
+          k.packed.set(encoding, packed);
+        }
+        return { body: packed, type, etag: k.etag, encoding };
       } catch {
         return null;
       }
@@ -29763,7 +29795,7 @@ var LocalActors = class {
 };
 
 // packages/host-node/src/blobs.ts
-import { createHash as createHash2, randomUUID } from "node:crypto";
+import { createHash as createHash3, randomUUID } from "node:crypto";
 import fs4 from "node:fs/promises";
 import path5 from "node:path";
 import { Readable as Readable3 } from "node:stream";
@@ -29787,7 +29819,7 @@ var FolderBlobs = class {
     const file = blobFile(this.data, key);
     await fs4.mkdir(path5.dirname(file), { recursive: true });
     const tmp = `${file}.${randomUUID()}.tmp`;
-    const hash = createHash2("sha256");
+    const hash = createHash3("sha256");
     let total = 0;
     const out5 = await fs4.open(tmp, "wx", 384);
     try {
@@ -30076,7 +30108,7 @@ import crypto5 from "node:crypto";
 import fs8 from "node:fs";
 import path7 from "node:path";
 import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
-import { createHash as createHash4 } from "node:crypto";
+import { createHash as createHash5 } from "node:crypto";
 
 // packages/host-node/src/backup-crypto.ts
 import crypto4 from "node:crypto";
@@ -30214,7 +30246,7 @@ function verifyFile(src, dk) {
 }
 
 // packages/host-node/src/update.ts
-import { createHash as createHash3 } from "node:crypto";
+import { createHash as createHash4 } from "node:crypto";
 import fs7 from "node:fs";
 import path6 from "node:path";
 var RESTART = 75;
@@ -30237,7 +30269,7 @@ function writeState(data, s) {
   fs7.writeFileSync(tmp, JSON.stringify(s, null, 2), { mode: 384 });
   fs7.renameSync(tmp, stateFile(data));
 }
-var sha2562 = (b) => createHash3("sha256").update(b).digest("hex");
+var sha2562 = (b) => createHash4("sha256").update(b).digest("hex");
 function checkedBuild(data, b) {
   const file = path6.join(serverDir(data), b.file);
   try {
@@ -30450,7 +30482,7 @@ function checkBackup(data, name) {
     const whole3 = (p, etag) => {
       if (dk) return verifyFile(p, dk);
       if (etag === null) return;
-      const h = createHash4("sha256");
+      const h = createHash5("sha256");
       const fd = fs8.openSync(p, "r");
       try {
         const buf = Buffer.alloc(1024 * 1024);
@@ -30467,7 +30499,7 @@ function checkBackup(data, name) {
           walk(p);
           continue;
         }
-        const due = fs8.statSync(p).nlink === 1 || createHash4("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
+        const due = fs8.statSync(p).nlink === 1 || createHash5("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
         if (!e.name.endsWith(".json")) {
           if (due && !VERSION3.test(e.name)) whole3(p, null);
           if (!VERSION3.test(e.name)) out5.files++;
