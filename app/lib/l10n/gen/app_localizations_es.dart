@@ -10290,6 +10290,76 @@ class LEs extends L {
   String get yourDevice => 'Tu dispositivo';
 
   @override
+  String get handoutSectionName => 'Material recibido';
+
+  @override
+  String get navMenuHandOut => 'Entregar';
+
+  @override
+  String get handoutTitle => 'Entregar esta página';
+
+  @override
+  String get handoutWho => 'Quién recibe una copia';
+
+  @override
+  String get handoutEveryone => 'Todo el equipo';
+
+  @override
+  String get handoutChosen => 'Miembros elegidos';
+
+  @override
+  String get handoutHandIn => 'Los miembros pueden entregarlo';
+
+  @override
+  String get handoutLock => 'Bloquear una copia al entregarla';
+
+  @override
+  String get handoutDone =>
+      'Entregado. El dispositivo de cada miembro recoge su propia copia.';
+
+  @override
+  String get navMenuHandIn => 'Entregar';
+
+  @override
+  String get handoutsHeading => 'Entregas';
+
+  @override
+  String get handoutStateWaiting => 'Esperando a su dispositivo';
+
+  @override
+  String get handoutStateNotStarted => 'Sin empezar';
+
+  @override
+  String get handoutStateWorking => 'Trabajando';
+
+  @override
+  String get handoutStateHandedIn => 'Entregado';
+
+  @override
+  String get handoutStateChanged => 'Cambiado tras entregar';
+
+  @override
+  String get handoutStateReturned => 'Devuelto';
+
+  @override
+  String get handoutReturn => 'Devolver';
+
+  @override
+  String get handoutUpdateCopies => 'Actualizar copias';
+
+  @override
+  String get handoutStop => 'Dejar de entregar';
+
+  @override
+  String get handoutUpdateNote =>
+      'Solo reciben la nueva versión los miembros que no han empezado.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done de $total entregados';
+  }
+
+  @override
   String get serverSignInOrgs => 'Organizaciones que se unen al iniciar sesión';
 
   @override

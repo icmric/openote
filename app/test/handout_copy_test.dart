@@ -1,0 +1,81 @@
+// A hand-out lands in the member's own notebook as an ordinary page, with new block ids, under a named section;
+// a second copy for an unchanged hand-out replaces that page and makes nothing new.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:openote/model/models.dart';
+import 'package:openote/state/app_state.dart';
+import 'package:openote/store/repository.dart';
+
+import 'support/sqlite.dart';
+
+void main() {
+  var haveSqlite = false;
+  setUpAll(() => haveSqlite = initSqliteForTests());
+
+  test('a page is copied across notebooks, then replaced in place',
+      () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    AppState.syncLogEnabled = false;
+    final tmp = Directory.systemTemp.createTempSync('onote_handout_');
+    final repo = await Repository.openAt(tmp);
+    addTearDown(() {
+      AppState.syncLogEnabled = true;
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final from = (await repo.createNotebook('Team material')).id;
+    final to = (await repo.createNotebook('My work')).id;
+    final app = AppState(repo)
+      ..notebookId = to
+      ..spellCheckEnabled = false;
+    app.reloadNodes();
+    addTearDown(app.cancelPendingSave);
+    final fromSection =
+        repo.loadNodes(from).firstWhere((n) => n.kind == NodeKind.section);
+    final src = app.importNode(
+        from,
+        TreeNode(
+            kind: NodeKind.page,
+            parentId: fromSection.id,
+            title: 'Lab 1',
+            position: 'b0'));
+    final block = Block(
+        type: BlockType.text, x: 60, y: 100, w: 400, content: {'text': 'Measure.'});
+    app.importPage(from, src.id, [block], PageProps(background: 'grid'));
+
+    final id = await app.copyPageAcross(
+        from: from, pageId: src.id, to: to, sectionTitle: 'Handouts');
+    expect(id, isNotNull);
+    final nodes = repo.loadNodes(to);
+    final section = nodes.firstWhere(
+        (n) => n.kind == NodeKind.section && n.title == 'Handouts');
+    final copy = nodes.firstWhere((n) => n.id == id);
+    expect(copy.parentId, section.id);
+    expect(copy.title, 'Lab 1');
+    final data = repo.readPage(to, id!);
+    expect(data.blocks.single.content['text'], 'Measure.');
+    expect(data.blocks.single.id, isNot(block.id));
+
+    // Again, replacing: still one page, no second section.
+    final again = await app.copyPageAcross(
+        from: from,
+        pageId: src.id,
+        to: to,
+        sectionTitle: 'Handouts',
+        replace: id);
+    expect(again, id);
+    final after = repo.loadNodes(to);
+    expect(after.where((n) => n.title == 'Lab 1'), hasLength(1));
+    expect(after.where((n) => n.title == 'Handouts'), hasLength(1));
+
+    // A page that is not on this device makes nothing.
+    expect(
+        await app.copyPageAcross(
+            from: from, pageId: 'nope', to: to, sectionTitle: 'Handouts'),
+        isNull);
+  });
+}

@@ -16,6 +16,7 @@ import '../theme/section_palette.dart' show sectionPalette;
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
+import 'server_handouts.dart';
 import 'server_notebooks.dart';
 import 'server_window_pages.dart' show PageRow, ServerPageHost, rowButton;
 import 'toast.dart';
@@ -212,6 +213,7 @@ class _TeamPageState extends State<TeamPage> {
         Text(widget.name, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
         DialogHeading(l.nbTitle),
         ...widget.notebooks.map(widget.row),
+        if (_lead) HandoutBoard(account: _a, spaceId: widget.spaceId),
         if (_lead && _code != null) ...[
           DialogHeading(l.serverCode),
           PageRow(_code!,

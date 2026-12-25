@@ -10274,6 +10274,76 @@ class LPt extends L {
   String get yourDevice => 'Seu dispositivo';
 
   @override
+  String get handoutSectionName => 'Material recebido';
+
+  @override
+  String get navMenuHandOut => 'Distribuir';
+
+  @override
+  String get handoutTitle => 'Distribuir esta página';
+
+  @override
+  String get handoutWho => 'Quem recebe uma cópia';
+
+  @override
+  String get handoutEveryone => 'Toda a equipa';
+
+  @override
+  String get handoutChosen => 'Membros escolhidos';
+
+  @override
+  String get handoutHandIn => 'Os membros podem entregá-lo';
+
+  @override
+  String get handoutLock => 'Bloquear uma cópia depois de entregue';
+
+  @override
+  String get handoutDone =>
+      'Distribuído. O dispositivo de cada membro recolhe a sua própria cópia.';
+
+  @override
+  String get navMenuHandIn => 'Entregar';
+
+  @override
+  String get handoutsHeading => 'Distribuições';
+
+  @override
+  String get handoutStateWaiting => 'A aguardar o dispositivo';
+
+  @override
+  String get handoutStateNotStarted => 'Não iniciado';
+
+  @override
+  String get handoutStateWorking => 'Em curso';
+
+  @override
+  String get handoutStateHandedIn => 'Entregue';
+
+  @override
+  String get handoutStateChanged => 'Alterado depois de entregue';
+
+  @override
+  String get handoutStateReturned => 'Devolvido';
+
+  @override
+  String get handoutReturn => 'Devolver';
+
+  @override
+  String get handoutUpdateCopies => 'Atualizar cópias';
+
+  @override
+  String get handoutStop => 'Parar de distribuir';
+
+  @override
+  String get handoutUpdateNote =>
+      'Só os membros que ainda não começaram recebem a nova versão.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done de $total entregues';
+  }
+
+  @override
   String get serverSignInOrgs => 'Organizações que entram ao iniciar sessão';
 
   @override

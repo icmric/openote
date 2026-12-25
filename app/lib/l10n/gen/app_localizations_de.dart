@@ -10322,6 +10322,76 @@ class LDe extends L {
   String get yourDevice => 'Dein Gerät';
 
   @override
+  String get handoutSectionName => 'Unterlagen';
+
+  @override
+  String get navMenuHandOut => 'Austeilen';
+
+  @override
+  String get handoutTitle => 'Diese Seite austeilen';
+
+  @override
+  String get handoutWho => 'Wer eine Kopie bekommt';
+
+  @override
+  String get handoutEveryone => 'Alle im Team';
+
+  @override
+  String get handoutChosen => 'Ausgewählte Mitglieder';
+
+  @override
+  String get handoutHandIn => 'Mitglieder können es abgeben';
+
+  @override
+  String get handoutLock => 'Eine Kopie nach der Abgabe sperren';
+
+  @override
+  String get handoutDone =>
+      'Ausgeteilt. Das Gerät jedes Mitglieds holt seine eigene Kopie.';
+
+  @override
+  String get navMenuHandIn => 'Abgeben';
+
+  @override
+  String get handoutsHeading => 'Ausgeteiltes';
+
+  @override
+  String get handoutStateWaiting => 'Wartet auf ihr Gerät';
+
+  @override
+  String get handoutStateNotStarted => 'Nicht begonnen';
+
+  @override
+  String get handoutStateWorking => 'In Arbeit';
+
+  @override
+  String get handoutStateHandedIn => 'Abgegeben';
+
+  @override
+  String get handoutStateChanged => 'Seit der Abgabe geändert';
+
+  @override
+  String get handoutStateReturned => 'Zurückgegeben';
+
+  @override
+  String get handoutReturn => 'Zurückgeben';
+
+  @override
+  String get handoutUpdateCopies => 'Kopien aktualisieren';
+
+  @override
+  String get handoutStop => 'Nicht mehr austeilen';
+
+  @override
+  String get handoutUpdateNote =>
+      'Nur Mitglieder, die noch nicht begonnen haben, bekommen die neue Version.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done von $total abgegeben';
+  }
+
+  @override
   String get serverSignInOrgs => 'Organisationen, die per Anmeldung beitreten';
 
   @override

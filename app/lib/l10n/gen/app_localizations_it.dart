@@ -10303,6 +10303,76 @@ class LIt extends L {
   String get yourDevice => 'Il tuo dispositivo';
 
   @override
+  String get handoutSectionName => 'Materiale ricevuto';
+
+  @override
+  String get navMenuHandOut => 'Distribuisci';
+
+  @override
+  String get handoutTitle => 'Distribuisci questa pagina';
+
+  @override
+  String get handoutWho => 'Chi riceve una copia';
+
+  @override
+  String get handoutEveryone => 'Tutto il team';
+
+  @override
+  String get handoutChosen => 'Membri scelti';
+
+  @override
+  String get handoutHandIn => 'I membri possono consegnarlo';
+
+  @override
+  String get handoutLock => 'Blocca una copia dopo la consegna';
+
+  @override
+  String get handoutDone =>
+      'Distribuito. Il dispositivo di ogni membro ritira la propria copia.';
+
+  @override
+  String get navMenuHandIn => 'Consegna';
+
+  @override
+  String get handoutsHeading => 'Materiale distribuito';
+
+  @override
+  String get handoutStateWaiting => 'In attesa del loro dispositivo';
+
+  @override
+  String get handoutStateNotStarted => 'Non iniziato';
+
+  @override
+  String get handoutStateWorking => 'In corso';
+
+  @override
+  String get handoutStateHandedIn => 'Consegnato';
+
+  @override
+  String get handoutStateChanged => 'Modificato dopo la consegna';
+
+  @override
+  String get handoutStateReturned => 'Restituito';
+
+  @override
+  String get handoutReturn => 'Restituisci';
+
+  @override
+  String get handoutUpdateCopies => 'Aggiorna le copie';
+
+  @override
+  String get handoutStop => 'Smetti di distribuire';
+
+  @override
+  String get handoutUpdateNote =>
+      'Solo i membri che non hanno iniziato ricevono la nuova versione.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done su $total consegnati';
+  }
+
+  @override
   String get serverSignInOrgs => 'Organizzazioni che entrano accedendo';
 
   @override

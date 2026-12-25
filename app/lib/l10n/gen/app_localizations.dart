@@ -15996,6 +15996,138 @@ abstract class L {
   /// **'Your device'**
   String get yourDevice;
 
+  /// The section of My work that handed-out pages are copied into
+  ///
+  /// In en, this message translates to:
+  /// **'Handouts'**
+  String get handoutSectionName;
+
+  /// Hand-out: navMenuHandOut
+  ///
+  /// In en, this message translates to:
+  /// **'Hand out'**
+  String get navMenuHandOut;
+
+  /// Hand-out: handoutTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Hand out this page'**
+  String get handoutTitle;
+
+  /// Hand-out: handoutWho
+  ///
+  /// In en, this message translates to:
+  /// **'Who gets a copy'**
+  String get handoutWho;
+
+  /// Hand-out: handoutEveryone
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the team'**
+  String get handoutEveryone;
+
+  /// Hand-out: handoutChosen
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen members'**
+  String get handoutChosen;
+
+  /// Hand-out: handoutHandIn
+  ///
+  /// In en, this message translates to:
+  /// **'Members can hand it in'**
+  String get handoutHandIn;
+
+  /// Hand-out: handoutLock
+  ///
+  /// In en, this message translates to:
+  /// **'Lock a copy once it is handed in'**
+  String get handoutLock;
+
+  /// Hand-out: handoutDone
+  ///
+  /// In en, this message translates to:
+  /// **'Handed out. Each member\'s device collects its own copy.'**
+  String get handoutDone;
+
+  /// Hand-out: navMenuHandIn
+  ///
+  /// In en, this message translates to:
+  /// **'Hand in'**
+  String get navMenuHandIn;
+
+  /// Hand-out: handoutsHeading
+  ///
+  /// In en, this message translates to:
+  /// **'Hand-outs'**
+  String get handoutsHeading;
+
+  /// Hand-out: handoutStateWaiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for their device'**
+  String get handoutStateWaiting;
+
+  /// Hand-out: handoutStateNotStarted
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get handoutStateNotStarted;
+
+  /// Hand-out: handoutStateWorking
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get handoutStateWorking;
+
+  /// Hand-out: handoutStateHandedIn
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in'**
+  String get handoutStateHandedIn;
+
+  /// Hand-out: handoutStateChanged
+  ///
+  /// In en, this message translates to:
+  /// **'Changed since handed in'**
+  String get handoutStateChanged;
+
+  /// Hand-out: handoutStateReturned
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get handoutStateReturned;
+
+  /// Hand-out: handoutReturn
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get handoutReturn;
+
+  /// Hand-out: handoutUpdateCopies
+  ///
+  /// In en, this message translates to:
+  /// **'Update copies'**
+  String get handoutUpdateCopies;
+
+  /// Hand-out: handoutStop
+  ///
+  /// In en, this message translates to:
+  /// **'Stop handing out'**
+  String get handoutStop;
+
+  /// Hand-out: handoutUpdateNote
+  ///
+  /// In en, this message translates to:
+  /// **'Only members who have not started get the new version.'**
+  String get handoutUpdateNote;
+
+  /// How many have handed a hand-out in
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} handed in'**
+  String handoutProgress(int done, int total);
+
   /// Server sign-in page, admin: heading of the list of organisations that join by signing in.
   ///
   /// In en, this message translates to:

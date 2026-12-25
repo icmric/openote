@@ -9733,6 +9733,74 @@ class LZh extends L {
   String get yourDevice => '你的设备';
 
   @override
+  String get handoutSectionName => '收到的资料';
+
+  @override
+  String get navMenuHandOut => '分发';
+
+  @override
+  String get handoutTitle => '分发此页面';
+
+  @override
+  String get handoutWho => '谁会收到副本';
+
+  @override
+  String get handoutEveryone => '团队所有成员';
+
+  @override
+  String get handoutChosen => '选定的成员';
+
+  @override
+  String get handoutHandIn => '成员可以提交';
+
+  @override
+  String get handoutLock => '提交后锁定副本';
+
+  @override
+  String get handoutDone => '已分发。每位成员的设备会收取自己的副本。';
+
+  @override
+  String get navMenuHandIn => '提交';
+
+  @override
+  String get handoutsHeading => '已分发';
+
+  @override
+  String get handoutStateWaiting => '等待其设备';
+
+  @override
+  String get handoutStateNotStarted => '未开始';
+
+  @override
+  String get handoutStateWorking => '进行中';
+
+  @override
+  String get handoutStateHandedIn => '已提交';
+
+  @override
+  String get handoutStateChanged => '提交后已修改';
+
+  @override
+  String get handoutStateReturned => '已退回';
+
+  @override
+  String get handoutReturn => '退回';
+
+  @override
+  String get handoutUpdateCopies => '更新副本';
+
+  @override
+  String get handoutStop => '停止分发';
+
+  @override
+  String get handoutUpdateNote => '只有尚未开始的成员会收到新版本。';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$total 人中 $done 人已提交';
+  }
+
+  @override
   String get serverSignInOrgs => '通过登录加入的组织';
 
   @override

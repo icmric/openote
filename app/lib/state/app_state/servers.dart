@@ -640,6 +640,7 @@ extension AppServers on AppState {
   /// 5 December): an ended class stays, read-only, until the person leaves.
   void _keepClasses(ServerAccount account, ServerSession session) {
     account.keepSpaces(session.spaces);
+    _collectHandoutsSoon();
     final seen = Map<String, dynamic>.from(
         (_repo.getSetting(AppState._spacesSeenKey) as Map?) ?? const {});
     for (final s in session.spaces) {

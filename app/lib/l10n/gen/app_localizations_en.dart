@@ -10195,6 +10195,76 @@ class LEn extends L {
   String get yourDevice => 'Your device';
 
   @override
+  String get handoutSectionName => 'Handouts';
+
+  @override
+  String get navMenuHandOut => 'Hand out';
+
+  @override
+  String get handoutTitle => 'Hand out this page';
+
+  @override
+  String get handoutWho => 'Who gets a copy';
+
+  @override
+  String get handoutEveryone => 'Everyone in the team';
+
+  @override
+  String get handoutChosen => 'Chosen members';
+
+  @override
+  String get handoutHandIn => 'Members can hand it in';
+
+  @override
+  String get handoutLock => 'Lock a copy once it is handed in';
+
+  @override
+  String get handoutDone =>
+      'Handed out. Each member\'s device collects its own copy.';
+
+  @override
+  String get navMenuHandIn => 'Hand in';
+
+  @override
+  String get handoutsHeading => 'Hand-outs';
+
+  @override
+  String get handoutStateWaiting => 'Waiting for their device';
+
+  @override
+  String get handoutStateNotStarted => 'Not started';
+
+  @override
+  String get handoutStateWorking => 'Working';
+
+  @override
+  String get handoutStateHandedIn => 'Handed in';
+
+  @override
+  String get handoutStateChanged => 'Changed since handed in';
+
+  @override
+  String get handoutStateReturned => 'Returned';
+
+  @override
+  String get handoutReturn => 'Return';
+
+  @override
+  String get handoutUpdateCopies => 'Update copies';
+
+  @override
+  String get handoutStop => 'Stop handing out';
+
+  @override
+  String get handoutUpdateNote =>
+      'Only members who have not started get the new version.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done of $total handed in';
+  }
+
+  @override
   String get serverSignInOrgs => 'Organisations that join by signing in';
 
   @override
