@@ -2669,5 +2669,10 @@
   "handoutUpdateCopies": "更新副本",
   "handoutStop": "停止分发",
   "handoutUpdateNote": "只有尚未开始的成员会收到新版本。",
-  "handoutProgress": "{total} 人中 {done} 人已提交"
+  "handoutProgress": "{total} 人中 {done} 人已提交",
+  "serverSignInOrgs": "通过登录加入的组织",
+  "serverSignInOrgsHelp": "使用 Microsoft 登录即可添加你自己的组织，也可以输入目录 ID，每行一个，可加名称。这些组织的人使用 Microsoft 登录后会立即以成员身份加入。",
+  "serverSignInOrgsSave": "保存组织",
+  "serverSignInOrgsAdd": "添加我的组织",
+  "serverSignInOrgsAsked": "已发送给其他管理员批准。"
 }

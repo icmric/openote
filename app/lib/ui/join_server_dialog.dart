@@ -15,7 +15,9 @@ import 'package:flutter/services.dart';
 
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show graphProblemIn;
 import '../l10n/planner_words.dart';
+import '../onenote/graph_auth.dart' show GraphAuthException;
 import '../state/app_state.dart';
 import '../state/own_devices_state.dart' show OwnDevicesState;
 import '../sync/device_code.dart';
@@ -322,6 +324,12 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   /// The sign-in the server at the address offers (`google` or `microsoft`),
   /// asked once the address is known; null when it offers none.
   String? _provider;
+
+  /// Whether the server lets people sign in with Microsoft with no setup by
+  /// its owner, and the sign-in that is under way (a number, so a cancelled
+  /// one is not mistaken for the next).
+  bool _appProvider = false;
+  int _appSignIn = 0;
   Timer? _optionsTimer;
   ServerSignIn? _signIn;
 
@@ -472,7 +480,65 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
 
   Future<void> _askOptions(String address) async {
     final p = await ServerAccount.signInProvider(address);
-    if (mounted && address == _address.text) setState(() => _provider = p);
+    final app = await ServerAccount.appSignInOffered(address);
+    if (mounted && address == _address.text) {
+      setState(() {
+        _provider = p;
+        _appProvider = app;
+      });
+    }
+  }
+
+  /// **Continue with Microsoft** with no setup by the server's owner: this
+  /// device signs in itself and the server answers at once with a one-use
+  /// code, joined with as any other.
+  Future<void> _appSignInStart() async {
+    final mine = ++_appSignIn;
+    setState(() {
+      _error = null;
+      _signIn = null;
+      _step = _Step.signin;
+    });
+    try {
+      final r = await widget.app.signInToServerWithAccount(_address.text);
+      if (!mounted || mine != _appSignIn) return;
+      if (r.state != 'done' || r.code == null) {
+        setState(() {
+          _step = _Step.code;
+          _error = signInFailedText(L.of(context), r.reason);
+        });
+        return;
+      }
+      await _joinWithSignInCode(r.code!);
+    } on ServerProblem catch (e) {
+      if (!mounted || mine != _appSignIn) return;
+      setState(() {
+        _step = _Step.code;
+        _error = serverProblemText(L.of(context), e);
+      });
+    } on GraphAuthException catch (e) {
+      if (!mounted || mine != _appSignIn) return;
+      setState(() {
+        _step = _Step.code;
+        _error = graphProblemIn(L.of(context), e.message, details: e.details);
+      });
+    }
+  }
+
+  /// The code a sign-in gave this device works once: join with it as with a
+  /// code made for this person.
+  Future<void> _joinWithSignInCode(String code) async {
+    await _run(() async {
+      final found = await widget.app.lookupServerCode(_address.text, code);
+      _code.text = code;
+      if (!mounted) return;
+      setState(() {
+        _found = found;
+        _step = _Step.details;
+      });
+    });
+    if (mounted && _error == null) await _ask();
+    if (mounted && _error != null) setState(() => _step = _Step.code);
   }
 
   /// **Sign in with Google or Microsoft**: opens the browser at the server's
@@ -848,15 +914,20 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             debugNotebooks: widget.debugNotebooks),
       ],
       // Not where this device is signed in already.
-      if (_provider != null &&
+      if ((_provider != null || _appProvider) &&
           _signedIn == null &&
           (_known.isEmpty || _server != null)) ...[
         const SizedBox(height: 20),
         Text(l.serverSignInOffered, style: help),
         const SizedBox(height: 8),
-        OutlinedButton(
-            onPressed: _busy ? null : _signInStart,
-            child: Text(signInButtonText(l, _provider!))),
+        if (_appProvider)
+          OutlinedButton(
+              onPressed: _busy ? null : _appSignInStart,
+              child: Text(signInButtonText(l, 'microsoft'))),
+        if (_provider != null && !(_appProvider && _provider == 'microsoft'))
+          OutlinedButton(
+              onPressed: _busy ? null : _signInStart,
+              child: Text(signInButtonText(l, _provider!))),
       ],
     ];
     final actions = <Widget>[
@@ -1039,6 +1110,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       TextButton(
           onPressed: () => setState(() {
                 _signIn = null;
+                _appSignIn++;
                 _step = _Step.code;
               }),
           child: Text(l.commonCancel)),

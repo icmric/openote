@@ -199,6 +199,10 @@ export const Q = {
   identityOfPerson: 'SELECT * FROM identity WHERE person_id = ? ORDER BY created_at',
   identityInsert: 'INSERT INTO identity (provider, subject, person_id, email, created_at) VALUES (?, ?, ?, ?, ?)',
   identityDeleteOfPerson: 'DELETE FROM identity WHERE person_id = ? AND provider = ?',
+  signinOrgList: 'SELECT * FROM signin_org WHERE provider = ? ORDER BY label, tenant',
+  signinOrgGet: 'SELECT * FROM signin_org WHERE provider = ? AND tenant = ?',
+  signinOrgInsert: 'INSERT INTO signin_org (provider, tenant, label, added_by, added_at) VALUES (?, ?, ?, ?, ?)',
+  signinOrgClear: 'DELETE FROM signin_org WHERE provider = ?',
   attemptInsert: 'INSERT INTO signin_attempt (id, state, purpose, device_id, public_key, platform, label, person_id, nonce, verifier, port, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   attemptKeyForDevice: 'SELECT public_key FROM signin_attempt WHERE device_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1',
   attemptGet: 'SELECT * FROM signin_attempt WHERE id = ?',
@@ -207,6 +211,7 @@ export const Q = {
   attemptDone: "UPDATE signin_attempt SET status = 'done', code = ?, as_name = ? WHERE id = ?",
   attemptVerified: "UPDATE signin_attempt SET status = 'verified', claims = ? WHERE id = ? AND status = 'waiting'",
   attemptFail: "UPDATE signin_attempt SET status = 'failed', reason = ? WHERE id = ? AND status IN ('waiting', 'verified')",
+  attemptExtend: 'UPDATE signin_attempt SET expires_at = ? WHERE id = ?',
   attemptUsed: "UPDATE signin_attempt SET status = 'used', code = NULL WHERE id = ?",
   // A person's own devices (docs/server/28)
   pairingInsert: 'INSERT OR IGNORE INTO pairing (id, locator, person_id, device_id, expires_at) VALUES (?, ?, ?, ?, ?)',

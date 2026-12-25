@@ -10342,4 +10342,21 @@ class LPt extends L {
   String handoutProgress(int done, int total) {
     return '$done de $total entregues';
   }
+
+  @override
+  String get serverSignInOrgs => 'Organizações que entram ao iniciar sessão';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Inicie sessão com a Microsoft para adicionar a sua própria organização, ou escreva IDs de diretório, um por linha e, se quiser, um nome. As pessoas destas organizações entram como membros assim que iniciam sessão com a Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Guardar organizações';
+
+  @override
+  String get serverSignInOrgsAdd => 'Adicionar a minha organização';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'Enviado aos outros administradores para aprovação.';
 }

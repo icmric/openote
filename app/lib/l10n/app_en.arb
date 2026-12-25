@@ -13703,5 +13703,25 @@
   "handoutUpdateNote": "Only members who have not started get the new version.",
   "@handoutUpdateNote": {"description": "Hand-out: handoutUpdateNote"},
   "handoutProgress": "{done} of {total} handed in",
-  "@handoutProgress": {"description": "How many have handed a hand-out in","placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}}
+  "@handoutProgress": {"description": "How many have handed a hand-out in","placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "serverSignInOrgs": "Organisations that join by signing in",
+  "@serverSignInOrgs": {
+    "description": "Server sign-in page, admin: heading of the list of organisations that join by signing in."
+  },
+  "serverSignInOrgsHelp": "Sign in with Microsoft to add your own organisation, or type directory IDs, one per line with a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.",
+  "@serverSignInOrgsHelp": {
+    "description": "Server sign-in page, admin: how to fill in the organisations list."
+  },
+  "serverSignInOrgsSave": "Save organisations",
+  "@serverSignInOrgsSave": {
+    "description": "Server sign-in page, admin: saves the organisations list."
+  },
+  "serverSignInOrgsAdd": "Add my organisation",
+  "@serverSignInOrgsAdd": {
+    "description": "Server sign-in page, admin: signs in at Microsoft and adds that organisation to the list."
+  },
+  "serverSignInOrgsAsked": "Sent to the other admins to approve.",
+  "@serverSignInOrgsAsked": {
+    "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
+  }
 }

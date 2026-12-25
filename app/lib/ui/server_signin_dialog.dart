@@ -15,6 +15,8 @@ import 'package:flutter/services.dart';
 
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show graphProblemIn;
+import '../onenote/graph_auth.dart' show GraphAuthException;
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
@@ -35,13 +37,18 @@ class ServerSignInDialog extends StatefulWidget {
       required this.origin,
       required this.isAdmin,
       required this.call,
-      this.debugAnswer});
+      this.debugAnswer,
+      this.debugSignIn});
   final String origin;
   final bool isAdmin;
   final ManageCall call;
 
   /// For the screenshots and tests: show this instead of asking the server.
   final Map<String, dynamic>? debugAnswer;
+
+  /// For tests: the signed token for the server's nonce, instead of the
+  /// browser sign-in.
+  final Future<String> Function(String nonce)? debugSignIn;
 
   @override
   State<ServerSignInDialog> createState() => _ServerSignInDialogState();
@@ -61,6 +68,10 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   final _clientId = TextEditingController();
   final _secret = TextEditingController();
   final _domains = TextEditingController();
+  final _orgs = TextEditingController();
+
+  /// What the last organisation change did, when it is not in the list yet.
+  String? _orgNote;
 
   @override
   void initState() {
@@ -75,7 +86,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   @override
   void dispose() {
     _closed = true;
-    for (final c in [_tenant, _clientId, _secret, _domains]) {
+    for (final c in [_tenant, _clientId, _secret, _domains, _orgs]) {
       c.dispose();
     }
     super.dispose();
@@ -96,6 +107,74 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   Future<void> _load() => run(() async {
         final c = await widget.call('GET', _path);
         if (mounted) setState(() => _fill(c));
+        if (widget.isAdmin) {
+          final o = await widget.call('GET', '$_path/orgs');
+          if (mounted) setState(() => _fillOrgs(o));
+        }
+      });
+
+  /// The organisations whose people join by signing in with Microsoft: a
+  /// directory ID per line, and its name after it.
+  void _fillOrgs(Map<String, dynamic> o) {
+    _orgs.text = [
+      for (final x in (o['orgs'] as List? ?? const []))
+        if (x is Map)
+          '${x['tenant']}${(x['label'] as String? ?? '').isEmpty ? '' : ' ${x['label']}'}'
+    ].join('\n');
+  }
+
+  /// **Add my organisation**: the admin signs in at Microsoft and the server
+  /// adds the organisation the signed token names. Nobody types an ID.
+  Future<void> _addMine() => run(() async {
+        final st = await widget.call('POST', '$_path/orgs/start', body: {});
+        final id = st['id'];
+        final nonce = st['nonce'];
+        if (id is! String || nonce is! String) {
+          throw ServerProblem('bad_answer');
+        }
+        final String token;
+        try {
+          token = widget.debugSignIn != null
+              ? await widget.debugSignIn!(nonce)
+              : await ServerAccount.microsoftIdToken(nonce);
+        } on GraphAuthException catch (e) {
+          if (mounted) {
+            setState(() => error = graphProblemIn(L.of(context), e.message,
+                details: e.details));
+          }
+          return;
+        }
+        // Checked now; adding it is a big action, so a new admin's goes to
+        // the others to approve (the answer then names the request).
+        await widget.call('POST', '$_path/orgs/verify',
+            body: {'id': id, 'idToken': token});
+        final o = await widget.call('POST', '$_path/orgs/add', body: {'id': id});
+        if (!mounted) return;
+        setState(() {
+          if (o['request'] != null) {
+            _orgNote = L.of(context).serverSignInOrgsAsked;
+          } else {
+            _orgNote = null;
+            _fillOrgs(o);
+          }
+        });
+      });
+
+  Future<void> _saveOrgs() => run(() async {
+        final orgs = <Map<String, String>>[];
+        for (final line in _orgs.text.split('\n')) {
+          final t = line.trim();
+          if (t.isEmpty) continue;
+          final i = t.indexOf(RegExp(r'\s'));
+          orgs.add({
+            'tenant': i < 0 ? t : t.substring(0, i),
+            if (i >= 0) 'label': t.substring(i).trim(),
+          });
+        }
+        // stays-english: an HTTP method, never shown
+        final o = await widget.call('PUT', '$_path/orgs',
+            body: {'provider': 'microsoft', 'orgs': orgs});
+        if (mounted) setState(() => _fillOrgs(o));
       });
 
   bool get _on => _cfg?['provider'] != null;
@@ -242,6 +321,39 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
               Text(l.serverSignInNotSetUp, style: prose),
             ],
             if (widget.isAdmin) ...[
+              const SizedBox(height: 20),
+              Text(l.serverSignInOrgs, style: OnoteType.uiStrong),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _orgs,
+                enabled: !isBusy(),
+                minLines: 2,
+                maxLines: 5,
+                autocorrect: false,
+                enableSuggestions: false,
+                style: OnoteType.mono.copyWith(fontSize: 12),
+                decoration: InputDecoration(
+                    isDense: true,
+                    helperText: l.serverSignInOrgsHelp,
+                    helperMaxLines: 3),
+              ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton(
+                      onPressed: isBusy() ? null : _addMine,
+                      child: Text(l.serverSignInOrgsAdd)),
+                  OutlinedButton(
+                      onPressed: isBusy() ? null : _saveOrgs,
+                      child: Text(l.serverSignInOrgsSave)),
+                ],
+              ),
+              if (_orgNote != null) ...[
+                const SizedBox(height: 6),
+                Text(_orgNote!, style: small),
+              ],
               const SizedBox(height: 20),
               SegmentedButton<String>(
                 showSelectedIcon: false,

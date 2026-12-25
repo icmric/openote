@@ -418,6 +418,18 @@ extension AppServers on AppState {
       ServerAccount.beginSignIn(
           address: address, device: localDeviceId(), label: thisComputerName);
 
+  /// **Sign in with Microsoft** on the server at [address] with no setup by
+  /// its owner: the browser part and the server's answer, which is a one-use
+  /// code to join with (see [ServerAccount.signInWithAccount]).
+  Future<({String state, String? code, String? as, String? reason})>
+      signInToServerWithAccount(String address,
+              {void Function(String url)? onPrompt}) =>
+          ServerAccount.signInWithAccount(
+              address: address,
+              device: localDeviceId(),
+              label: thisComputerName,
+              onPrompt: onPrompt);
+
   /// **Wait for a join request to be answered**, then bring the notebooks in.
   /// One wait per server however often it is asked (the dialog and the app
   /// both listen to the same one). Keeps asking while the app is open; a

@@ -255,6 +255,85 @@ void main() {
     setUp(() => calls = []);
 
     testWidgets(
+        'an admin adds their own organisation by signing in, with no ID typed',
+        (t) async {
+      answer = {
+        ...cfg(),
+        'id': 'attempt-1',
+        'nonce': 'server-nonce',
+        'orgs': [
+          {'tenant': '11111111-2222-4333-8444-555555555555', 'label': 'riverside.test'}
+        ],
+      };
+      t.view.physicalSize = const Size(1200, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      String? nonce;
+      await t.pumpWidget(testApp(Scaffold(
+          body: ServerSignInDialog(
+              origin: 'https://notes.example',
+              isAdmin: true,
+              call: call,
+              debugSignIn: (n) async {
+                nonce = n;
+                return 'signed.token.here';
+              }))));
+      await t.pumpAndSettle();
+      final l = L.of(t.element(find.byType(ServerSignInDialog)));
+      await t.tap(find.text(l.serverSignInOrgsAdd));
+      await t.pumpAndSettle();
+      expect(nonce, 'server-nonce');
+      final verify = calls.lastWhere((c) => c.$2.endsWith('/orgs/verify'));
+      expect(verify.$3, {'id': 'attempt-1', 'idToken': 'signed.token.here'});
+      final add = calls.lastWhere((c) => c.$2.endsWith('/orgs/add'));
+      expect(add.$3, {'id': 'attempt-1'});
+      expect(find.textContaining('11111111-2222-4333-8444-555555555555 riverside.test'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a new admin\'s organisation goes to the other admins, and the page says so',
+        (t) async {
+      answer = {...cfg(), 'id': 'attempt-1', 'nonce': 'n', 'request': 'req-1', 'state': 'open'};
+      t.view.physicalSize = const Size(1200, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(testApp(Scaffold(
+          body: ServerSignInDialog(
+              origin: 'https://notes.example',
+              isAdmin: true,
+              call: call,
+              debugSignIn: (_) async => 'signed.token.here'))));
+      await t.pumpAndSettle();
+      final l = L.of(t.element(find.byType(ServerSignInDialog)));
+      await t.tap(find.text(l.serverSignInOrgsAdd));
+      await t.pumpAndSettle();
+      expect(find.text(l.serverSignInOrgsAsked), findsOneWidget);
+    });
+
+    testWidgets(
+        'an admin names the organisations that join by signing in, one directory per line, and saves them',
+        (t) async {
+      answer = cfg();
+      final l = await open(t, admin: true);
+      await t.enterText(find.widgetWithText(TextField, '').first,
+          '11111111-2222-4333-8444-555555555555 Riverside High\n99999999-8888-4777-8666-555555555555');
+      await t.tap(find.text(l.serverSignInOrgsSave));
+      await t.pumpAndSettle();
+      final put = calls.lastWhere((c) => c.$1 == 'PUT');
+      expect(put.$2, '/api/v1/org/sign-in/orgs');
+      expect(put.$3, {
+        'provider': 'microsoft',
+        'orgs': [
+          {
+            'tenant': '11111111-2222-4333-8444-555555555555',
+            'label': 'Riverside High'
+          },
+          {'tenant': '99999999-8888-4777-8666-555555555555'},
+        ],
+      });
+    });
+
+    testWidgets(
         'someone who is not an admin sees that it is not set up, and has nothing to change',
         (t) async {
       answer = cfg();

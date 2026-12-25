@@ -9799,4 +9799,20 @@ class LZh extends L {
   String handoutProgress(int done, int total) {
     return '$total 人中 $done 人已提交';
   }
+
+  @override
+  String get serverSignInOrgs => '通过登录加入的组织';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      '使用 Microsoft 登录即可添加你自己的组织，也可以输入目录 ID，每行一个，可加名称。这些组织的人使用 Microsoft 登录后会立即以成员身份加入。';
+
+  @override
+  String get serverSignInOrgsSave => '保存组织';
+
+  @override
+  String get serverSignInOrgsAdd => '添加我的组织';
+
+  @override
+  String get serverSignInOrgsAsked => '已发送给其他管理员批准。';
 }

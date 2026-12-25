@@ -16,6 +16,56 @@
       },
       "required": ["provider", "clientId", "domains", "required"]
     },
+    "signinOrgsPut": {
+      "description": "The organisations whose people join this server by signing in, with no approval step and as ordinary members. Replaces the list. A Microsoft organisation is its directory (tenant) id",
+      "type": "object",
+      "properties": {
+        "provider": { "enum": ["microsoft"] },
+        "orgs": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "properties": {
+              "tenant": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+              "label": { "type": "string", "maxLength": 120 }
+            },
+            "required": ["tenant"]
+          }
+        }
+      },
+      "required": ["provider", "orgs"]
+    },
+    "signinOrgVerifyRequest": {
+      "description": "The admin's own sign-in at Microsoft, with the number the server gave for it. Checked at once; the directory it names is kept for `signinOrgAddRequest`",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "idToken": { "type": "string", "minLength": 20, "maxLength": 8192 }
+      },
+      "required": ["id", "idToken"]
+    },
+    "signinOrgAddRequest": {
+      "description": "Adds the directory a verified sign-in named. A big action: a new admin's goes to the others to approve",
+      "type": "object",
+      "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" } },
+      "required": ["id"]
+    },
+    "signinOrgs": {
+      "type": "object",
+      "properties": {
+        "provider": { "enum": ["microsoft"] },
+        "orgs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "tenant": { "type": "string" }, "label": { "type": "string" } },
+            "required": ["tenant", "label"]
+          }
+        }
+      },
+      "required": ["provider", "orgs"]
+    },
     "signinConfig": {
       "type": "object",
       "properties": {

@@ -2669,5 +2669,10 @@
   "handoutUpdateCopies": "Kopien aktualisieren",
   "handoutStop": "Nicht mehr austeilen",
   "handoutUpdateNote": "Nur Mitglieder, die noch nicht begonnen haben, bekommen die neue Version.",
-  "handoutProgress": "{done} von {total} abgegeben"
+  "handoutProgress": "{done} von {total} abgegeben",
+  "serverSignInOrgs": "Organisationen, die per Anmeldung beitreten",
+  "serverSignInOrgsHelp": "Melde dich mit Microsoft an, um deine eigene Organisation hinzuzufügen, oder tippe Verzeichnis-IDs ein, eine pro Zeile, auf Wunsch mit Name. Personen aus diesen Organisationen treten als Mitglieder bei, sobald sie sich mit Microsoft anmelden.",
+  "serverSignInOrgsSave": "Organisationen speichern",
+  "serverSignInOrgsAdd": "Meine Organisation hinzufügen",
+  "serverSignInOrgsAsked": "An die anderen Admins zur Freigabe gesendet."
 }

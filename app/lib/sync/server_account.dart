@@ -25,6 +25,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/bytes.dart';
 import '../core/secret_store.dart';
+import '../onenote/graph_auth.dart';
 import '../store/atomic_write.dart';
 import '../store/fs.dart';
 import 'server_client.dart';
@@ -405,6 +406,39 @@ class ServerAccount {
     }
   }
 
+  /// The person signs in at Microsoft in their own browser, carrying the
+  /// server's [nonce], and this is the signed token that names them. Asks for
+  /// nothing but who they are, and keeps nothing.
+  static Future<String> microsoftIdToken(String nonce,
+      {void Function(String url)? onPrompt}) async {
+    final s = await GraphAuth().signIn(
+        onPrompt: onPrompt,
+        scopes: const ['openid', 'email', 'profile'],
+        authority: 'https://login.microsoftonline.com/organizations',
+        nonce: nonce,
+        remember: false);
+    final t = s.idToken;
+    if (t == null || t.isEmpty) throw ServerProblem('bad_answer');
+    return t;
+  }
+
+  /// Whether the server at [address] can sign people in with Microsoft
+  /// without its owner setting anything up. Never throws.
+  static Future<bool> appSignInOffered(String address,
+      {ServerClient Function(String origin)? clientFor}) async {
+    final origin = serverOrigin(address);
+    if (origin == null) return false;
+    try {
+      final o =
+          await (clientFor ?? ServerClient.new)(origin).signinAppOptions();
+      final p = o['providers'];
+      return p is List &&
+          p.any((x) => x is Map && x['provider'] == 'microsoft');
+    } on ServerProblem {
+      return false;
+    }
+  }
+
   /// **Start signing in with Google or Microsoft** on the server at
   /// [address]: makes this device's key if it has none for that server, and
   /// asks the server for the address to open in the browser. Finish with
@@ -448,6 +482,64 @@ class ServerAccount {
       await listener?.close();
       rethrow;
     }
+  }
+
+  /// **Sign in with an account Openote is registered with** (Microsoft), on
+  /// the server at [address], with no setup by the server's owner.
+  ///
+  /// This device does the browser sign-in itself, with Openote's own public
+  /// client and PKCE, carrying the one-off number the server gave it for this
+  /// attempt, and hands the provider's signed token to the server. The answer
+  /// is `done` with a one-use device `code` to join with (see [join]), or
+  /// `failed` with a `reason` (`wrong_domain`, `no_account`, `expired`, ...).
+  /// Throws [ServerProblem] for the server, and [GraphAuthException] for the
+  /// browser part (cancelled, no browser, ...).
+  ///
+  /// [signIn] is for tests: it receives the server's nonce and returns the
+  /// signed token.
+  static Future<({String state, String? code, String? as, String? reason})>
+      signInWithAccount({
+    required String address,
+    required String device,
+    String? label,
+    void Function(String url)? onPrompt,
+    Future<String> Function(String nonce)? signIn,
+    ServerClient Function(String origin)? clientFor,
+  }) async {
+    const provider = 'microsoft';
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final client = (clientFor ?? ServerClient.new)(origin);
+    final about = await client.discover();
+    final org = about['org'];
+    if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
+      throw ServerProblem('bad_answer');
+    }
+    final offered = (await client.signinAppOptions())['providers'];
+    if (offered is! List ||
+        !offered.any((x) => x is Map && x['provider'] == provider)) {
+      throw ServerProblem('not_offered');
+    }
+    await _ensureKey(org);
+    final seed = SecretStore.read(keyName(org))!;
+    final id = ServerIdentity(device, DeviceKey.fromSeed(unb64url(seed)));
+    final started = await client.signinAppStart(id, label: label);
+    final attempt = started['id'];
+    final nonce = started['nonce'];
+    if (attempt is! String || nonce is! String) {
+      throw ServerProblem('bad_answer');
+    }
+    final token = signIn != null
+        ? await signIn(nonce)
+        : await microsoftIdToken(nonce, onPrompt: onPrompt);
+    final a = await client.signinAppFinish(id, attempt, provider, token);
+    final state = a['state'];
+    return (
+      state: state == 'done' ? 'done' : 'failed',
+      code: a['code'] as String?,
+      as: a['as'] as String?,
+      reason: a['reason'] as String?,
+    );
   }
 
   /// **A browser page coming back from the provider**: the sign-in that was

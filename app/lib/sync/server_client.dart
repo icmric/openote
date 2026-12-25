@@ -394,6 +394,39 @@ class ServerClient {
           signAs: as,
           session: false);
 
+  /// The accounts this server can sign people in with, with nothing set up
+  /// by its owner (`providers`: each with Openote's public `clientId`).
+  Future<Map<String, dynamic>> signinAppOptions() =>
+      _json('GET', '/api/v1/signin/app/options', session: false);
+
+  /// Asks for a one-off `nonce` to put in this device's own sign-in at the
+  /// provider; the signed token that comes back is handed to
+  /// [signinAppFinish].
+  Future<Map<String, dynamic>> signinAppStart(ServerIdentity as,
+          {String? label}) =>
+      _json('POST', '/api/v1/signin/app/start',
+          body: {
+            'device': as.device,
+            'publicKey': b64url(as.key.publicKey),
+            'platform': platform,
+            'appVersion': appVersion,
+            if (label != null && label.trim().isNotEmpty)
+              'label': label.trim().length > 120
+                  ? label.trim().substring(0, 120)
+                  : label.trim(),
+          },
+          signAs: as,
+          session: false);
+
+  /// Hands the provider's signed token to the server, which answers at once:
+  /// `done` with a one-use device `code`, or `failed` with a `reason`.
+  Future<Map<String, dynamic>> signinAppFinish(
+          ServerIdentity as, String id, String provider, String idToken) =>
+      _json('POST', '/api/v1/signin/app/finish',
+          body: {'id': id, 'provider': provider, 'idToken': idToken},
+          signAs: as,
+          session: false);
+
   /// Asks how a sign-in is going (`waiting`, `done` with a one-use `code`, or
   /// `failed` with a `reason`).
   ///

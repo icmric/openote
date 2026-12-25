@@ -16127,6 +16127,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{done} of {total} handed in'**
   String handoutProgress(int done, int total);
+
+  /// Server sign-in page, admin: heading of the list of organisations that join by signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Organisations that join by signing in'**
+  String get serverSignInOrgs;
+
+  /// Server sign-in page, admin: how to fill in the organisations list.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Microsoft to add your own organisation, or type directory IDs, one per line with a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.'**
+  String get serverSignInOrgsHelp;
+
+  /// Server sign-in page, admin: saves the organisations list.
+  ///
+  /// In en, this message translates to:
+  /// **'Save organisations'**
+  String get serverSignInOrgsSave;
+
+  /// Server sign-in page, admin: signs in at Microsoft and adds that organisation to the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my organisation'**
+  String get serverSignInOrgsAdd;
+
+  /// Server sign-in page, admin: a new admin's added organisation waits for another admin to approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the other admins to approve.'**
+  String get serverSignInOrgsAsked;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

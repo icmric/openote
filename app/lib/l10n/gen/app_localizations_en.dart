@@ -10263,4 +10263,20 @@ class LEn extends L {
   String handoutProgress(int done, int total) {
     return '$done of $total handed in';
   }
+
+  @override
+  String get serverSignInOrgs => 'Organisations that join by signing in';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Sign in with Microsoft to add your own organisation, or type directory IDs, one per line with a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Save organisations';
+
+  @override
+  String get serverSignInOrgsAdd => 'Add my organisation';
+
+  @override
+  String get serverSignInOrgsAsked => 'Sent to the other admins to approve.';
 }

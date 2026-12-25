@@ -10390,4 +10390,21 @@ class LDe extends L {
   String handoutProgress(int done, int total) {
     return '$done von $total abgegeben';
   }
+
+  @override
+  String get serverSignInOrgs => 'Organisationen, die per Anmeldung beitreten';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Melde dich mit Microsoft an, um deine eigene Organisation hinzuzufügen, oder tippe Verzeichnis-IDs ein, eine pro Zeile, auf Wunsch mit Name. Personen aus diesen Organisationen treten als Mitglieder bei, sobald sie sich mit Microsoft anmelden.';
+
+  @override
+  String get serverSignInOrgsSave => 'Organisationen speichern';
+
+  @override
+  String get serverSignInOrgsAdd => 'Meine Organisation hinzufügen';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'An die anderen Admins zur Freigabe gesendet.';
 }

@@ -10403,4 +10403,22 @@ class LFr extends L {
   String handoutProgress(int done, int total) {
     return '$done sur $total rendus';
   }
+
+  @override
+  String get serverSignInOrgs =>
+      'Organisations qui rejoignent en se connectant';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Connectez-vous avec Microsoft pour ajouter votre propre organisation, ou saisissez des identifiants d\'annuaire, un par ligne, avec un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu\'elles se connectent avec Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Enregistrer les organisations';
+
+  @override
+  String get serverSignInOrgsAdd => 'Ajouter mon organisation';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'Envoyé aux autres administrateurs pour approbation.';
 }

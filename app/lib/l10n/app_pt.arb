@@ -2669,5 +2669,10 @@
   "handoutUpdateCopies": "Atualizar cópias",
   "handoutStop": "Parar de distribuir",
   "handoutUpdateNote": "Só os membros que ainda não começaram recebem a nova versão.",
-  "handoutProgress": "{done} de {total} entregues"
+  "handoutProgress": "{done} de {total} entregues",
+  "serverSignInOrgs": "Organizações que entram ao iniciar sessão",
+  "serverSignInOrgsHelp": "Inicie sessão com a Microsoft para adicionar a sua própria organização, ou escreva IDs de diretório, um por linha e, se quiser, um nome. As pessoas destas organizações entram como membros assim que iniciam sessão com a Microsoft.",
+  "serverSignInOrgsSave": "Guardar organizações",
+  "serverSignInOrgsAdd": "Adicionar a minha organização",
+  "serverSignInOrgsAsked": "Enviado aos outros administradores para aprovação."
 }

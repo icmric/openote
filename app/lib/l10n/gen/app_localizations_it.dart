@@ -10371,4 +10371,21 @@ class LIt extends L {
   String handoutProgress(int done, int total) {
     return '$done su $total consegnati';
   }
+
+  @override
+  String get serverSignInOrgs => 'Organizzazioni che entrano accedendo';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Accedi con Microsoft per aggiungere la tua organizzazione, oppure scrivi gli ID di directory, uno per riga, con un nome se vuoi. Le persone di queste organizzazioni entrano come membri non appena accedono con Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Salva le organizzazioni';
+
+  @override
+  String get serverSignInOrgsAdd => 'Aggiungi la mia organizzazione';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'Inviato agli altri amministratori per l\'approvazione.';
 }

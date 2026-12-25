@@ -15,6 +15,10 @@ export interface Issuers {
   google: string;
   microsoft(tenant: string): string;
 }
+/** Microsoft's shared address for work and school accounts of any directory. Its issuer is a template filled in per directory. */
+export const MICROSOFT_ANY = 'organizations';
+/** The directory every personal Microsoft account signs in from. Never an organisation: letting it in would let in everyone with a personal account. */
+export const MICROSOFT_PERSONAL = '9188040d-6c67-4c5b-b112-36a304b66dad';
 export const ISSUERS: Issuers = {
   google: 'https://accounts.google.com',
   microsoft: (tenant) => `https://login.microsoftonline.com/${tenant}/v2.0`,
@@ -150,12 +154,14 @@ export async function verifyIdToken(
   f: OidcFetch,
   d: Discovery,
   token: string,
-  expect: { provider: Provider; tenant: string; clientId: string; nonce: string; now: number },
+  expect: { provider: Provider; tenant: string; clientId: string; nonce: string; now: number; anyTenant?: boolean },
   allowHttp = false,
 ): Promise<Claims> {
   // A provider whose issuer is a template (Microsoft's shared addresses) signs people in from any
-  // directory; only one directory's own issuer is accepted.
-  if (d.issuer.includes('{')) throw new OidcError('provider', 'wrong issuer');
+  // directory. Only a caller that expects that (`anyTenant`: Openote's own sign-in, which then checks the
+  // directory against the organisations an admin allowed) accepts it, and then the token's issuer must be
+  // exactly the template filled in with the directory the token names.
+  if (d.issuer.includes('{') !== !!expect.anyTenant) throw new OidcError('provider', 'wrong issuer');
   const segs = token.split('.');
   if (segs.length !== 3) throw new OidcError('provider', 'not a JWT');
   const header = part(segs[0]!);
@@ -181,7 +187,9 @@ export async function verifyIdToken(
 
   // The claims.
   const tid = typeof claims.tid === 'string' ? claims.tid : undefined;
-  if (claims.iss !== d.issuer) throw new OidcError('provider', 'wrong issuer');
+  if (expect.anyTenant && !(expect.provider === 'microsoft' && tid && GUID.test(tid))) throw new OidcError('provider', 'no directory');
+  if (expect.anyTenant && tid!.toLowerCase() === MICROSOFT_PERSONAL) throw new OidcError('wrong_domain', 'a personal account is not an organisation');
+  if (claims.iss !== (expect.anyTenant ? d.issuer.replace('{tenantid}', tid!.toLowerCase()) : d.issuer)) throw new OidcError('provider', 'wrong issuer');
   // Microsoft: the tenant asked for is the one that signed the person in, when it was named by id.
   if (expect.provider === 'microsoft' && GUID.test(expect.tenant) && tid?.toLowerCase() !== expect.tenant.toLowerCase()) throw new OidcError('wrong_domain', 'another tenant');
   const aud = claims.aud;
