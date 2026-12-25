@@ -15,6 +15,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../state/app_state.dart';
 import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
@@ -229,7 +230,6 @@ class _ServerWindowState extends State<ServerWindow> {
 
   Widget _device(L l, ServerDevice d) {
     final s = context.surfaces;
-    final m = MaterialLocalizations.of(context);
     final seen = d.lastSeen;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 40),
@@ -249,7 +249,7 @@ class _ServerWindowState extends State<ServerWindow> {
                     ? l.serverThisDevice
                     : seen == null
                         ? ''
-                        : l.serverLastSeen(m.formatMediumDate(seen)),
+                        : l.serverLastSeen(dateIn(l, seen)),
                 style: TextStyle(fontSize: 11, color: s.textSecondary)),
           ]),
         ),

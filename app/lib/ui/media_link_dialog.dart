@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/platform_open.dart';
-import '../editor/video_block_view.dart' show formatBytes;
+import '../l10n/formats.dart';
 import '../theme/tokens.dart';
 import '../l10n/l10n.dart';
 import 'onote_dialog.dart';
@@ -201,7 +201,7 @@ class MediaCopyDialog extends StatelessWidget {
                   children: [
                     LinearProgressIndicator(value: v == 0 ? null : v),
                     const SizedBox(height: OnoteSpace.x2),
-                    Text(L.of(context).mediaCopyProgress((v * 100).round(), formatBytes(bytes)),
+                    Text(L.of(context).mediaCopyProgress((v * 100).round(), formatBytes(L.of(context), bytes)),
                         style: OnoteType.small),
                   ],
                 ),

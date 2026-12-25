@@ -5,9 +5,9 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
@@ -232,9 +232,7 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
     final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
     final last = _on ? _now!['last'] as Map? : null;
     String when(Object? at) =>
-        DateFormat.yMMMd(Localizations.localeOf(context).toString())
-            .add_jm()
-            .format(DateTime.fromMillisecondsSinceEpoch(at as int));
+        dateTimeIn(l, DateTime.fromMillisecondsSinceEpoch(at as int));
     return AlertDialog(
       title: Text(l.serverMailButton),
       content: SizedBox(

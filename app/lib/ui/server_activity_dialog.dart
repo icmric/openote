@@ -7,14 +7,16 @@
 /// log to a file for an investigation.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../export/save_where.dart';
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
+import '../store/atomic_write.dart' show atomicWriteBytes;
 import '../sync/server_account.dart';
 import '../sync/server_audit.dart';
 import '../sync/server_client.dart' show ServerProblem;
@@ -172,13 +174,14 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
 
   Future<void> _save() async {
     // stays-english: a file name
-    final loc = await getSaveLocation(suggestedName: 'openote-activity.json');
-    if (loc == null || !mounted) return;
+    final to = await chooseSaveLocation(suggestedName: 'openote-activity.json');
+    if (to == null || !mounted) return;
     setState(() => _saving = true);
     try {
       final text = await _audit.exportFile();
-      await File(loc.path).writeAsString(text);
-      if (mounted) {
+      await atomicWriteBytes(to.path, utf8.encode(text));
+      final saved = await finishSave(to.path);
+      if (mounted && saved != null) {
         ScaffoldMessenger.of(context).showToast(
             SnackBar(content: Text(L.of(context).serverActivitySaved)));
       }
@@ -218,7 +221,6 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final locale = Localizations.localeOf(context).toString();
     final entries = _entries;
     return AlertDialog(
       title: Text(l.serverActivityTitle),
@@ -244,10 +246,8 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
                         itemCount: entries.length,
                         itemBuilder: (_, i) {
                           final e = entries[i];
-                          final when = DateFormat.yMMMd(locale).add_jm().format(
-                              DateTime.fromMillisecondsSinceEpoch(e.at,
-                                      isUtc: true)
-                                  .toLocal());
+                          final when = dateTimeIn(
+                              l, DateTime.fromMillisecondsSinceEpoch(e.at));
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 5),
                             child: Column(

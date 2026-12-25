@@ -16,9 +16,9 @@ import '../ui/pdf_viewer_dialog.dart';
 import 'video_block_view.dart';
 import '../ui/onote_dialog.dart';
 import '../ui/toast.dart';
+import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../ui/advanced_details.dart';
-import '../store/atomic_write.dart';
 
 /// File attachment block (MEDIA-2): the file lives in the notebook's
 /// content-addressed blob store; "Save a copy…" extracts it back out.
@@ -89,7 +89,7 @@ class FileBlockView extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w500)),
-                Text(_fmtSize(size),
+                Text(formatBytes(L.of(context), size),
                     style: TextStyle(
                         fontSize: 11, color: context.surfaces.textDisabled)),
               ],
@@ -343,23 +343,13 @@ class FileBlockView extends StatelessWidget {
       _toast(context, L.of(context).fileMissing);
       return;
     }
-    final loc = await chooseSaveLocation(
-        suggestedName: block.content['name'] as String? ?? 'file');
-    if (loc == null) return;
-    try {
-      await atomicWriteBytes(loc.path, bytes);
-    } catch (e) {
-      // A full stick, a protected folder: the write threw into an unhandled
-      // Future and the student was told nothing at all.
-      if (context.mounted) {
-        showProblemToast(context, L.of(context).copyFailed, details: e);
-      }
-      return;
-    }
     String? where;
     try {
-      where = await finishSave(loc.path);
+      where = await saveBytesAs(
+          suggestedName: block.content['name'] as String? ?? 'file',
+          bytes: bytes);
     } catch (e) {
+      // A full stick, a protected folder: say so.
       if (context.mounted) {
         showProblemToast(context, L.of(context).copyFailed, details: e);
       }
@@ -369,12 +359,6 @@ class FileBlockView extends StatelessWidget {
       _toast(context, L.of(context).savedTo(where));
     }
   }
-
-  String _fmtSize(int b) => b < 1024
-      ? '$b B'
-      : b < 1024 * 1024
-          ? '${(b / 1024).toStringAsFixed(1)} KB'
-          : '${(b / 1024 / 1024).toStringAsFixed(1)} MB';
 }
 
 /// The first page of a stored PDF, rendered once per card.

@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../core/platform_open.dart';
@@ -15,6 +14,8 @@ import '../ui/onote_dialog.dart';
 import '../ui/media_link_dialog.dart';
 import 'dart:async';
 import '../ui/toast.dart';
+import '../export/save_where.dart';
+import '../l10n/formats.dart';
 import '../l10n/l10n.dart';
 import '../ui/advanced_details.dart';
 import '../store/atomic_write.dart';
@@ -235,9 +236,9 @@ class _VideoBlockViewState extends State<VideoBlockView> {
     }
     if (_failure != null) return l.videoPlayFailed;
     if (!VideoPlayback.available) {
-      return l.videoPlaysElsewhere(formatBytes(_size));
+      return l.videoPlaysElsewhere(formatBytes(l, _size));
     }
-    return formatBytes(_size);
+    return formatBytes(l, _size);
   }
 
   Future<void> _openExternally(BuildContext context, File file) async {
@@ -249,7 +250,7 @@ class _VideoBlockViewState extends State<VideoBlockView> {
   }
 
   Future<void> _saveCopy(BuildContext context, File file) async {
-    final loc = await getSaveLocation(suggestedName: _name);
+    final loc = await chooseSaveLocation(suggestedName: _name);
     if (loc == null) return;
     final total = await file.length();
     if (!context.mounted) return;
@@ -287,9 +288,10 @@ class _VideoBlockViewState extends State<VideoBlockView> {
         Navigator.of(context, rootNavigator: true).pop();
         dialogOpen = false;
       }
-      if (context.mounted) {
+      final saved = await finishSave(loc.path);
+      if (saved != null && context.mounted) {
         ScaffoldMessenger.of(context)
-            .showToast(SnackBar(content: Text(L.of(context).savedTo(loc.path))));
+            .showToast(SnackBar(content: Text(L.of(context).savedTo(saved))));
       }
     } catch (e) {
       if (dialogOpen && context.mounted) {
@@ -326,11 +328,3 @@ class _VideoBlockViewState extends State<VideoBlockView> {
         ),
       );
 }
-
-String formatBytes(int b) => b < 1024
-    ? '$b B'
-    : b < 1024 * 1024
-        ? '${(b / 1024).toStringAsFixed(1)} KB'
-        : b < 1024 * 1024 * 1024
-            ? '${(b / 1024 / 1024).toStringAsFixed(1)} MB'
-            : '${(b / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';

@@ -21,6 +21,7 @@ import '../core/ids.dart';
 import '../core/open_target.dart' show workingCopyFileName;
 import '../ink/ink_codec.dart' show inkMimeType;
 import '../ink/ink_storage.dart';
+import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
 import '../model/history.dart';
 import '../model/models.dart';
@@ -1880,11 +1881,11 @@ class Repository {
           _strings.storageNoSpaceCheck,
           // stays-english: technical detail, under Details
           'FreeSpace.bytesFor returned null for ${p.dirname(ref.file)}; '
-          'needed ${_mb(need)}');
+          'needed ${formatBytes(_strings, need)}');
     }
     if (free < need) {
       return refuse(
-          _strings.storageNeedsSpace(_mbUp(need), _mb(free)),
+          _strings.storageNeedsSpace(formatBytes(_strings, need, up: true), formatBytes(_strings, free)),
           'need ${need}B (2.0 × (${before}B container + ${walBefore}B '
           'write-ahead log)), free ${free}B');
     }
@@ -2240,7 +2241,7 @@ class Repository {
           'changed.',
           // stays-english: technical detail, for logs and Details
           'FreeSpace.bytesFor returned null for ${p.dirname(ref.file)}; '
-          'needed ${_mb(need)}');
+          'needed ${formatBytes(_strings, need)}');
     }
     if (free < need) {
       // Needed rounds UP and free rounds DOWN. With both rounded the same way,
@@ -2250,8 +2251,8 @@ class Repository {
       return refuse(
           // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           'There is not enough free space to do this safely. Rebuilding needs '
-          '${_mbUp(need)} free for a moment while it works, and this disk has '
-          '${_mb(free)}. Nothing has been changed — free up some room and try '
+          '${formatBytes(_strings, need, up: true)} free for a moment while it works, and this disk has '
+          '${formatBytes(_strings, free)}. Nothing has been changed — free up some room and try '
           'again.',
           'need ${need}B (2.0 × (${before}B container + ${walBefore}B '
           'write-ahead log)), free ${free}B');
@@ -2734,11 +2735,11 @@ class Repository {
           _strings.storageNoSpaceCheck,
           // stays-english: technical detail, under Details
           'FreeSpace.bytesFor returned null for ${p.dirname(ref.file)}; '
-          'needed ${_mb(need)}');
+          'needed ${formatBytes(_strings, need)}');
     }
     if (free < need) {
       return refuse(
-          _strings.storageNeedsSpace(_mbUp(need), _mb(free)),
+          _strings.storageNeedsSpace(formatBytes(_strings, need, up: true), formatBytes(_strings, free)),
           // stays-english: technical detail, under Details
           'need ${need}B (2.0 × (${before}B container + ${walBefore}B '
           'write-ahead log)), free ${free}B');
@@ -2913,7 +2914,7 @@ class Repository {
           'FreeSpace.bytesFor returned null; need ${need}B'); // stays-english: technical detail, under Details
     }
     if (free < need) {
-      return refuse(_strings.storageNeedsSpace(_mbUp(need), _mb(free)),
+      return refuse(_strings.storageNeedsSpace(formatBytes(_strings, need, up: true), formatBytes(_strings, free)),
           'need ${need}B, free ${free}B'); // stays-english: technical detail, under Details
     }
 
@@ -3177,15 +3178,6 @@ class Repository {
   /// broken import is hundreds of lines.
   static String _fewHashes(List<String> h) =>
       h.isEmpty ? 'none' : '${h.length}: ${h.take(5).join(', ')}';
-
-  static String _mb(int b) => '${(b / (1024 * 1024)).toStringAsFixed(1)} MB';
-
-  /// [_mb] rounded **up**, for a figure the user has to reach rather than one
-  /// they already have. See the refusal in [rebuildContainerFromLog].
-  static String _mbUp(int b) {
-    final mb = b / (1024 * 1024);
-    return '${((mb * 10).ceil() / 10).toStringAsFixed(1)} MB';
-  }
 
   /// A free `<base>.onotebook` directory in the workspace, for a notebook
   /// arriving as logs rather than as a container.

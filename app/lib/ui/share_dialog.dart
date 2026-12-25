@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../sync/device_label.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_sharing.dart';
@@ -270,8 +271,8 @@ class _ShareDialogState extends State<ShareDialog> {
           Text(
               [
                 r.level == 'write'
-                    ? l.shareAskedEdit(askedWhen(context, r.at))
-                    : l.shareAskedView(askedWhen(context, r.at)),
+                    ? l.shareAskedEdit(askedWhenIn(l, r.at))
+                    : l.shareAskedView(askedWhenIn(l, r.at)),
                 DeviceLabels.kindOf(l, r.platform),
               ].whereType<String>().join(' · '),
               style: TextStyle(
@@ -478,14 +479,4 @@ class _ShareDialogState extends State<ShareDialog> {
       ],
     );
   }
-}
-
-/// When someone asked: the time today, the date before that. Shared with the
-/// join request card (§7k) so both say it the same way.
-String askedWhen(BuildContext context, DateTime t) {
-  final now = DateTime.now();
-  final m = MaterialLocalizations.of(context);
-  return t.year == now.year && t.month == now.month && t.day == now.day
-      ? m.formatTimeOfDay(TimeOfDay.fromDateTime(t))
-      : m.formatMediumDate(t);
 }

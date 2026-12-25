@@ -24,6 +24,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../l10n/study_words.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
@@ -83,10 +84,9 @@ void clearExamDate(BuildContext context, AppState app, String sectionId) {
           Text(l.examRemoved(shortDateIn(l, had, DateTime.now())))));
 }
 
-/// `'HH:mm'` for a minute-of-day, in the local 24-hour form the settings use.
-/// Display goes through [TimeOfDay.format] so it follows the locale instead.
-String examTimeLabel(BuildContext context, int minuteOfDay) =>
-    TimeOfDay(hour: minuteOfDay ~/ 60, minute: minuteOfDay % 60).format(context);
+/// A minute of the day as the app writes a time.
+String examTimeLabel(BuildContext context, int minuteOfDay) => clockIn(
+    L.of(context), DateTime(2000, 1, 1, minuteOfDay ~/ 60, minuteOfDay % 60));
 
 class _ExamWhen {
   const _ExamWhen(this.day, this.minuteOfDay);

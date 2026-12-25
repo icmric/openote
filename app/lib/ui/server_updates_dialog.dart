@@ -14,12 +14,13 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../store/fs.dart' as fsx;
 import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../core/platform_open.dart';
+import '../export/save_where.dart';
 import '../sync/server_account.dart';
 import '../sync/server_archive.dart';
 import '../sync/server_archive_auto.dart';
@@ -283,11 +284,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     }
   }
 
-  /// "22 Dec, 2:00 am" in the person's own language.
   String _when(int ms) =>
-      DateFormat.MMMd(Localizations.localeOf(context).toString())
-          .add_jm()
-          .format(DateTime.fromMillisecondsSinceEpoch(ms));
+      dateTimeIn(L.of(context), DateTime.fromMillisecondsSinceEpoch(ms));
 
   /// The Backups part (docs/server/05 §5, board B9): only where the host keeps
   /// backups. Every line is what the server said; nothing is guessed.
@@ -299,9 +297,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
         RegExp(r'^(\d\d):(\d\d)$').firstMatch(b['time'] as String? ?? '');
     final at = time == null
         ? (b['time'] as String? ?? '')
-        : MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(
-            hour: int.parse(time.group(1)!),
-            minute: int.parse(time.group(2)!)));
+        : clockIn(l, DateTime(2000, 1, 1, int.parse(time.group(1)!),
+            int.parse(time.group(2)!)));
     final worked = last?['ok'] == true;
     final running = b['running'];
     final idle = !_busy && running == null;
@@ -355,9 +352,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       Text(
           (b['key'] as Map?)?['set'] == true
               ? l.serverBackupKeySet(
-                  DateFormat.yMMMd(Localizations.localeOf(context).toString())
-                      .format(DateTime.fromMillisecondsSinceEpoch(
-                          (b['key'] as Map)['at'] as int? ?? 0)))
+                  dateIn(l, DateTime.fromMillisecondsSinceEpoch(
+                      (b['key'] as Map)['at'] as int? ?? 0)))
               : l.serverBackupKeyNone,
           style: body),
       const SizedBox(height: 8),
@@ -424,9 +420,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
         if (last['kept'] == true)
           Text(
               l.serverRollbackKept(
-                  DateFormat.yMMMd(Localizations.localeOf(context).toString())
-                      .format(DateTime.fromMillisecondsSinceEpoch(
-                          last['keptUntil'] as int))),
+                  dateIn(l, DateTime.fromMillisecondsSinceEpoch(
+                      last['keptUntil'] as int))),
               style: body),
       ],
       const SizedBox(height: 8),
@@ -544,16 +539,17 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
             warn: L.of(context).serverArchiveKeyWarn));
     if (!mounted) return;
     // stays-english: a file name
-    final loc = await getSaveLocation(suggestedName: 'openote-archive.jsonl');
-    if (loc == null || !mounted) return;
+    final to = await chooseSaveLocation(suggestedName: 'openote-archive.jsonl');
+    if (to == null || !mounted) return;
     setState(() {
       _archiving = true;
       _busy = true;
       _error = null;
     });
     try {
-      await saveArchive(call: widget.call, key: key, out: fsx.File(loc.path));
-      if (mounted) {
+      await saveArchive(call: widget.call, key: key, out: fsx.File(to.path));
+      final saved = await finishSave(to.path);
+      if (mounted && saved != null) {
         ScaffoldMessenger.of(context).showToast(
             SnackBar(content: Text(L.of(context).serverArchiveSaved)));
       }
@@ -701,9 +697,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
     final days = DateTime(now.year, now.month, now.day)
         .difference(DateTime(day.year, day.month, day.day))
         .inDays;
-    final date = DateFormat.yMMMd(Localizations.localeOf(context).toString())
-        .format(day);
-    return l.serverUpdatesReleased(date, days < 0 ? 0 : days);
+    return l.serverUpdatesReleased(dateIn(l, day), days < 0 ? 0 : days);
   }
 
   @override

@@ -943,6 +943,13 @@ otherwise, `sm`), title in `ui`, optional subtitle in `caption`/
 `danger` and weight 700 when overdue. Group headings use `overline`. Rows are
 `OnoteSpace.row`.
 
+**A date is day, month, year: `25 Dec 2026`**, in English too (owner, 25
+December 2026), and a time is `3:21am`. Every one comes from
+`l10n/planner_words.dart` and `study_words.dart`, which put them in each
+language's own order; Flutter's date pickers are asked for Australian English.
+`date_style_test` fails when a screen formats a date itself. File sizes likewise
+come from `formatBytes` (`l10n/formats.dart`).
+
 **Dates read as words, not numbers.** "Friday", "in 3 days", "yesterday" inside
 a fortnight; a date beyond it. A countdown a reader has to do arithmetic on has
 failed.
@@ -1661,7 +1668,7 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 - **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, an **arrow key** adds the next shape that way, **Alt+arrow** goes to the next one, **Shift+arrow** changes how it looks, and **Esc** from writing leaves it chosen (§7n.2b).
 
 ### 8.2 Pan & zoom (CANVAS-2)
-- **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); scrollbars for both axes; middle-drag optional.
+- **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); middle-drag optional. **Two scroll bars** (`canvas/page_scroll_bars.dart`), down the right edge and along the bottom, each only while the page is larger than the window that way: click the track to jump, drag to scroll, brighter under the mouse, `primary` while held.
 - **Zoom:** Ctrl/⌘-scroll, pinch, and `Ctrl +/-`; zoom centers on the cursor/pinch point. Provide **zoom-to-fit**, **reset (100%)**, and a zoom indicator.
 - Momentum/inertial scroll on touch; never trap the user with no way back to content (edge hints / minimap, CANVAS-10/12).
 - **A read-only page shown in a dialog** (Earlier versions) zooms the same way: Ctrl/⌘-scroll about the pointer, pinch, `Ctrl +/-`, and `Ctrl 0` to fit. It opens **fitted to the width, never above 100%**, and scrolls both ways with both bars showing. **− 100% +** sits in the bottom-right corner on a raised surface with a 1px border, not a shadow. Clicking the percentage fits the page again. The controls are `IconTap`, with no tooltips.

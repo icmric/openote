@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../state/app_state.dart';
 import '../state/own_devices_state.dart' show OwnDevicesState;
 import '../sync/device_code.dart';
@@ -1058,7 +1059,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       case _Step.waiting:
         final who = found!.approver;
         title = who != null ? l.serverWaitingFor(who) : l.serverWaiting;
-        final at = TimeOfDay.fromDateTime(_askedAt!).format(context);
+        final at = clockIn(l, _askedAt!);
         body = [
           Row(children: [
             SizedBox(

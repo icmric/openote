@@ -34,6 +34,7 @@ import 'package:flutter/foundation.dart';
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../planner/agenda.dart';
 import '../planner/alerts.dart';
 import '../planner/calendar_fetch.dart';
@@ -635,8 +636,9 @@ class PlannerState extends ChangeNotifier {
 
   String? _eventSubtitle(IcsEvent e) {
     final parts = <String>[];
+    final l = _doc.strings;
     if (!e.allDay && e.end != null && e.end!.isAfter(e.start)) {
-      parts.add('${formatClock(e.start)}–${formatClock(e.end!)}');
+      parts.add('${clockIn(l, e.start)}–${clockIn(l, e.end!)}');
     }
     if (e.location.isNotEmpty) parts.add(e.location);
     if (e.recurrenceUnsupported) parts.add(_doc.strings.planRepeats);

@@ -40,7 +40,6 @@ import '../theme/tokens.dart';
 import 'event_alert_dialog.dart' show eventKindLabel;
 import 'own_device_cards.dart';
 import 'server_activity_dialog.dart' show showServerActivityDialog;
-import 'share_dialog.dart' show askedWhen;
 import 'toast.dart';
 
 /// How many cards are shown before the rest collapse into a count.
@@ -390,7 +389,7 @@ class _JoinAskCardState extends State<_JoinAskCard> {
     final s = context.surfaces;
     final scheme = Theme.of(context).colorScheme;
     final r = widget.ask.request;
-    final when = askedWhen(context, r.at);
+    final when = askedWhenIn(l, r.at);
     return Material(
       color: s.raised,
       elevation: 6,
@@ -505,18 +504,9 @@ class UnblockButton extends StatelessWidget {
 String blockWhen(BuildContext context, ServerBlock b) {
   final l = L.of(context);
   if (b.active) {
-    return l.serverBlockUntil(_clock(context, b.at), _clock(context, b.until));
+    return l.serverBlockUntil(momentIn(l, b.at), momentIn(l, b.until));
   }
-  return l.serverBlockOver(_clock(context, b.at));
-}
-
-/// The time, with the date in front unless it is today: an admin matches it
-/// to what else happened then.
-String _clock(BuildContext context, DateTime t) {
-  final day = askedWhen(context, t);
-  final time = MaterialLocalizations.of(context)
-      .formatTimeOfDay(TimeOfDay.fromDateTime(t));
-  return day == time ? time : '$day, $time';
+  return l.serverBlockOver(momentIn(l, b.at));
 }
 
 /// **Someone guessed at a server's codes until it blocked them** (style

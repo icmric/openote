@@ -11,9 +11,9 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../sync/device_label.dart';
 import '../sync/server_blocks.dart';
 import '../sync/server_account.dart';
@@ -337,8 +337,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     final day =
         DateTime.fromMillisecondsSinceEpoch(until, isUtc: true).toLocal();
     return l.serverNewAdminUntil(
-        DateFormat.yMMMd(Localizations.localeOf(context).toString())
-            .format(day));
+        dateIn(l, day));
   }
 
   Future<void> _suspend(Map<String, dynamic> p) async {
