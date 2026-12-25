@@ -41,6 +41,7 @@ import 'media_drop.dart';
 import '../ink/sketch.dart';
 import '../state/sketch_ops.dart';
 import 'ink_painter.dart';
+import 'page_scroll_bars.dart';
 import 'page_title_view.dart';
 import 'portal_view.dart';
 import '../ui/toast.dart';
@@ -1854,26 +1855,16 @@ class _PageCanvasState extends State<PageCanvas> {
     if (app.tool == Tool.text) app.setTool(Tool.select);
   }
 
-  // ── The page scroll bar ─────────────────────────────────────────────────
-
-  /// Hover/drag state for the bar, for the colour feedback a control that
-  /// consumes your pointer owes you.
   /// A page from the navigator is being dragged over the canvas.
   bool _pageDragOver = false;
 
-  bool _scrollbarHover = false;
-  bool _scrollbarDrag = false;
-
-  /// Screen-space vertical scroll bar, present only when the page is taller
-  /// than the viewport at the current zoom. Built inside the canvas's
-  /// AnimatedBuilder, so it tracks every pan and zoom without its own state.
-  /// **What is selected, as one rectangle in page space.**
   /// How tall a block nobody has measured yet is assumed to be, for culling
   /// only. Generous on purpose: the cost of guessing high is building a few
   /// blocks that turn out not to be on screen, once, and the cost of guessing
   /// low is a page that looks empty until you scroll. See [_cullRect].
   static const double _kUnmeasuredHeight = 2000;
 
+  /// What is selected, as one rectangle in page space.
   Rect? _selectionRect() {
     Rect? out;
     for (final b in app.blocks) {
@@ -2004,89 +1995,6 @@ class _PageCanvasState extends State<PageCanvas> {
                     ),
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-    ];
-  }
-
-  List<Widget> _scrollBar(BuildContext context, bool dark) {
-    final vp = controller.viewport;
-    final ps = controller.pageSize;
-    if (ps == null || vp == Size.zero) return const [];
-    final docH = ps.height * controller.scale;
-    final scrollable = docH - vp.height;
-    if (scrollable <= 1) return const [];
-
-    const margin = 4.0;
-    final trackH = vp.height - margin * 2;
-    final thumbH = (trackH * vp.height / docH).clamp(48.0, trackH);
-    final range = trackH - thumbH;
-    if (range <= 0) return const [];
-    final progress = (-controller.offset.dy / scrollable).clamp(0.0, 1.0);
-    final live = _scrollbarDrag || _scrollbarHover;
-
-    void jumpTo(double localY) {
-      final p = ((localY - margin - thumbH / 2) / range).clamp(0.0, 1.0);
-      controller.panBy(Offset(0, -p * scrollable - controller.offset.dy));
-    }
-
-    return [
-      // The track: click to jump, drag to scroll. Kept narrow so the strip
-      // it takes from the page edge is the width every other app's scroll
-      // bar already takes.
-      Positioned(
-        right: 0,
-        top: 0,
-        bottom: 0,
-        width: 12,
-        child: MouseRegion(
-          onEnter: (_) => setState(() => _scrollbarHover = true),
-          onExit: (_) => setState(() => _scrollbarHover = false),
-          child: Listener(
-            // CLAIM the pointer, exactly as a block does. The canvas's
-            // select-mode handler is a raw Listener, not a gesture-arena
-            // participant — the GestureDetector below winning its arena
-            // means nothing to it, so a drag on the track was ALSO a
-            // pending→marquee on the canvas: "it draws up a box behind it
-            // as it goes up".
-            onPointerDown: (e) => app.claimedPointers.add(e.pointer),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (d) => jumpTo(d.localPosition.dy),
-              onVerticalDragStart: (_) =>
-                  setState(() => _scrollbarDrag = true),
-              onVerticalDragUpdate: (d) => controller.panBy(
-                  Offset(0, -d.delta.dy * scrollable / range)),
-              onVerticalDragEnd: (_) =>
-                  setState(() => _scrollbarDrag = false),
-              onVerticalDragCancel: () =>
-                  setState(() => _scrollbarDrag = false),
-              child: Container(
-                color: context.surfaces.border
-                    .withValues(alpha: live ? .55 : .35),
-              ),
-            ),
-          ),
-        ),
-      ),
-      Positioned(
-        right: 2,
-        top: margin + progress * range,
-        child: IgnorePointer(
-          // The track above owns the gestures; the thumb is the indicator —
-          // brighter under the mouse, primary while dragging, so consuming
-          // the pointer LOOKS like consuming the pointer.
-          child: Container(
-            width: 8,
-            height: thumbH,
-            decoration: BoxDecoration(
-              color: _scrollbarDrag
-                  ? Theme.of(context).colorScheme.primary
-                  : (context.surfaces.textSecondary)
-                      .withValues(alpha: _scrollbarHover ? .85 : .55),
-              borderRadius: BorderRadius.circular(4),
             ),
           ),
         ),
@@ -2441,11 +2349,11 @@ class _PageCanvasState extends State<PageCanvas> {
                     ),
                   ),
                 ),
-                // A real scroll bar for the page — "there is also no scroll
-                // bar for the page". Wheel and drag still pan; this is the
-                // instrument for POSITION: see where you are in a long page,
-                // and cover all of it in one drag.
-                ..._scrollBar(context, dark),
+                Positioned.fill(
+                  child: PageScrollBars(
+                      controller: controller,
+                      onClaim: app.claimedPointers.add),
+                ),
                 // A flowchart's frame, corners and + buttons.
                 if (!_inkTool)
                   Positioned.fill(
