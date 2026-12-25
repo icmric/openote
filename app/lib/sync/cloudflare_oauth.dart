@@ -41,16 +41,27 @@ final Uri kCloudflareAuthorize =
 final Uri kCloudflareToken =
     Uri.parse('https://dash.cloudflare.com/oauth2/token');
 
-/// What a setup asks Cloudflare for. The names are the ones the client was
-/// registered with; Cloudflare refuses a name the client does not hold.
+/// What a Worker setup asks Cloudflare for. The names are from Cloudflare's
+/// own scope catalogue (GET /oauth/scopes), and the client holds them.
 const kCloudflareSetupScopes = <String>[
-  'offline_access',
-  'workers-platform.write',
+  // Upload the server, its secrets and its workers.dev address.
+  'workers-scripts.write',
+  // Put it on the person's own address.
   'workers-routes.write',
+  // List the person's domains and see an address is free.
+  'zone.read',
+  'dns.read',
+  // The workers.dev subdomain, and the accounts the person can use.
   'account-settings.read',
   'memberships.read',
-  'zone.read',
+  // Who the person is, for recording the owner.
   'user-details.read',
+];
+
+/// Asked only when a server on Docker is reached through a Cloudflare tunnel.
+const kCloudflareTunnelScopes = <String>[
+  'argotunnel.write',
+  'dns.write',
 ];
 
 /// What went wrong, in terms the setup screen can word.
