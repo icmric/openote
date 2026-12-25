@@ -78,17 +78,34 @@ function codePanel(steps: string[], w: Words, origin: string, code: string): str
 /** The Openote mark: an open white ring with a brass dot, on ink. */
 const MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
 
-function page(lang: Lang, title: string, heading: string, body: string, status = 200, centre = false): Response {
+/**
+ * The link page's one script (the only script any server page has): it tries the app, and when the page stays
+ * in front for 2.5 seconds, nothing took over, so it moves on to the web viewer. A browser cannot be told
+ * whether an app is installed; it may ask the person ("Open Openote?"), which stops the countdown, and then the
+ * buttons are there. Phones are sent straight on, since there is no app for them yet. Its hash is in the page's
+ * policy, so it is the only script that may run; a test keeps the two in step.
+ */
+export const LINK_SCRIPT = "(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});location.href=a})();";
+export const LINK_SCRIPT_HASH = 'sha256-jJkQ+jjnydqEUsWYNb+X4qlGd0hq/UFYoQelftwVOQM=';
+
+function page(lang: Lang, title: string, heading: string, body: string, status = 200, centre = false, attrs = '', script = false): Response {
   return new Response(
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main${centre ? ' class="centre"' : ''}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main></body></html>`,
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body${attrs}><main${centre ? ' class="centre"' : ''}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main>${script ? `<script>${LINK_SCRIPT}</script>` : ''}</body></html>`,
     {
       status,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+        'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; ${script ? `script-src '${LINK_SCRIPT_HASH}'; ` : ''}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
       },
     },
   );
+}
+
+/** `GET /web/…` on a server that carries no viewer: say so, rather than the API's "no route". */
+export function webOff(a: OrgActor, req: Request): Response {
+  const { w, lang } = wordsOf(a, req);
+  const org = brandOf(a);
+  return page(lang, org, org, `<p class="lead">${esc(w.noWeb)}</p><div class="stack"><a class="button" href="https://openote.org/download">${esc(w.getApp)}</a></div>`, 404, true);
 }
 
 /** The heading beside the mark: the organisation's name once it has one. */
@@ -303,6 +320,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
   }
   const shown = showShortCode(row.short);
   // What the app registers to open (Windows, Mac, Linux): the server's own address and the code.
+  const webLink = `/web/#${encodeURIComponent(row.short ?? '')}`;
   const openLink = `openote://join?server=${encodeURIComponent(call.origin)}&code=${row.short}`;
   const from = [what === org ? null : org, who].filter((x): x is string => !!x).join(' · ');
   return page(
@@ -311,8 +329,10 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     'Openote',
     `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="/web/#${encodeURIComponent(row.short)}">${esc(w.viewWeb)}</a>` : ''}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ''}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ''}</p><p class="hint">${esc(w.getFirst)}</p>`,
     200,
+    true,
+    ` data-app="${esc(openLink)}"${onWeb ? ` data-web="${esc(webLink)}"` : ''}`,
     true,
   );
 }

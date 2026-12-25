@@ -2674,5 +2674,7 @@
   "serverSignInOrgsHelp": "Inicie sessão com a Microsoft para adicionar a sua própria organização, ou escreva IDs de diretório, um por linha e, se quiser, um nome. As pessoas destas organizações entram como membros assim que iniciam sessão com a Microsoft.",
   "serverSignInOrgsSave": "Guardar organizações",
   "serverSignInOrgsAdd": "Adicionar a minha organização",
-  "serverSignInOrgsAsked": "Enviado aos outros administradores para aprovação."
+  "serverSignInOrgsAsked": "Enviado aos outros administradores para aprovação.",
+  "viewerOpenApp": "Abrir no Openote",
+  "viewerGetApp": "Transferir o Openote"
 }

@@ -10359,4 +10359,10 @@ class LPt extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Enviado aos outros administradores para aprovação.';
+
+  @override
+  String get viewerOpenApp => 'Abrir no Openote';
+
+  @override
+  String get viewerGetApp => 'Transferir o Openote';
 }

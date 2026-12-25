@@ -16157,6 +16157,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sent to the other admins to approve.'**
   String get serverSignInOrgsAsked;
+
+  /// Web viewer: button that tries to open this link in the Openote app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Openote'**
+  String get viewerOpenApp;
+
+  /// Web viewer: button to the page where Openote is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Openote'**
+  String get viewerGetApp;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -10407,4 +10407,10 @@ class LDe extends L {
   @override
   String get serverSignInOrgsAsked =>
       'An die anderen Admins zur Freigabe gesendet.';
+
+  @override
+  String get viewerOpenApp => 'In Openote öffnen';
+
+  @override
+  String get viewerGetApp => 'Openote herunterladen';
 }

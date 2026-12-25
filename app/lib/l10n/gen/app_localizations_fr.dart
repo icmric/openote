@@ -10421,4 +10421,10 @@ class LFr extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Envoyé aux autres administrateurs pour approbation.';
+
+  @override
+  String get viewerOpenApp => 'Ouvrir dans Openote';
+
+  @override
+  String get viewerGetApp => 'Télécharger Openote';
 }

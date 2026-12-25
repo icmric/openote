@@ -2674,5 +2674,7 @@
   "serverSignInOrgsHelp": "Accedi con Microsoft per aggiungere la tua organizzazione, oppure scrivi gli ID di directory, uno per riga, con un nome se vuoi. Le persone di queste organizzazioni entrano come membri non appena accedono con Microsoft.",
   "serverSignInOrgsSave": "Salva le organizzazioni",
   "serverSignInOrgsAdd": "Aggiungi la mia organizzazione",
-  "serverSignInOrgsAsked": "Inviato agli altri amministratori per l'approvazione."
+  "serverSignInOrgsAsked": "Inviato agli altri amministratori per l'approvazione.",
+  "viewerOpenApp": "Apri in Openote",
+  "viewerGetApp": "Scarica Openote"
 }

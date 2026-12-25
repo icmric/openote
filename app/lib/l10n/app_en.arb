@@ -13723,5 +13723,9 @@
   "serverSignInOrgsAsked": "Sent to the other admins to approve.",
   "@serverSignInOrgsAsked": {
     "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
-  }
+  },
+  "viewerOpenApp": "Open in Openote",
+  "@viewerOpenApp": {"description": "Web viewer: button that tries to open this link in the Openote app."},
+  "viewerGetApp": "Download Openote",
+  "@viewerGetApp": {"description": "Web viewer: button to the page where Openote is downloaded."}
 }

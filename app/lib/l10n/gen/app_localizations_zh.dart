@@ -9815,4 +9815,10 @@ class LZh extends L {
 
   @override
   String get serverSignInOrgsAsked => '已发送给其他管理员批准。';
+
+  @override
+  String get viewerOpenApp => '在 Openote 中打开';
+
+  @override
+  String get viewerGetApp => '下载 Openote';
 }

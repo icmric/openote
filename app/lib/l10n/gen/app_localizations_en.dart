@@ -10279,4 +10279,10 @@ class LEn extends L {
 
   @override
   String get serverSignInOrgsAsked => 'Sent to the other admins to approve.';
+
+  @override
+  String get viewerOpenApp => 'Open in Openote';
+
+  @override
+  String get viewerGetApp => 'Download Openote';
 }

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { TestServer } from '@openote/testkit';
 import { SETTINGS } from '../src/org/settings.js';
+import { LINK_SCRIPT, LINK_SCRIPT_HASH } from '../src/org/pages.js';
 import { j } from './fixtures.js';
 
 async function eric() {
@@ -152,5 +153,39 @@ describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', (
     expect((await setWeb(true)).status).toBe(200);
     s.clock.advance(1);
     expect(await html()).toContain('/web/#');
+  });
+
+  it('the link page tries the app by itself, then the viewer, under a policy that allows only that script', async () => {
+    const { s, code, setWeb } = await eric();
+    const viewer = await s.device();
+    const c = await code('read');
+    const link = `/j/${c.short.replace(/[^0-9A-Z]/g, '')}`;
+    expect((await setWeb(true)).status).toBe(200);
+    s.clock.advance(1);
+    const res = await viewer.fetchFn(link);
+    const html = await res.text();
+    expect(html).toContain('data-app="openote://join?');
+    expect(html).toContain('data-web="/web/#');
+    expect(html).toContain(`<script>${LINK_SCRIPT}</script>`);
+    const csp = res.headers.get('Content-Security-Policy')!;
+    expect(csp).toContain(`script-src '${LINK_SCRIPT_HASH}'`);
+    // The hash is the script's own, so editing one without the other fails here.
+    const digest = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(LINK_SCRIPT))).toString('base64');
+    expect(LINK_SCRIPT_HASH).toBe(`sha256-${digest}`);
+    // Other pages carry no script at all.
+    const status = await viewer.fetchFn('/status');
+    expect(await status.text()).not.toContain('<script');
+    expect(status.headers.get('Content-Security-Policy')).not.toContain('script-src');
+  });
+
+  it('a server with no viewer answers /web/ with a page, never the raw "no route"', async () => {
+    const s = new TestServer();
+    await s.setUp('Eric', "Eric's notebooks", 'personal');
+    const d = await s.device();
+    const r = await d.fetchFn('/web/#1590124');
+    expect(r.status).toBe(404);
+    expect(r.headers.get('Content-Type')).toContain('text/html');
+    expect(await r.text()).toContain('does not show notebooks in a web browser');
+    expect((await d.fetchFn('/web/main.dart.js')).headers.get('Content-Type')).toContain('text/html');
   });
 });

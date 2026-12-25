@@ -10375,4 +10375,10 @@ class LEs extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Enviado a los demás administradores para que lo aprueben.';
+
+  @override
+  String get viewerOpenApp => 'Abrir en Openote';
+
+  @override
+  String get viewerGetApp => 'Descargar Openote';
 }

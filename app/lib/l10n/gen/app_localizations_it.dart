@@ -10388,4 +10388,10 @@ class LIt extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Inviato agli altri amministratori per l\'approvazione.';
+
+  @override
+  String get viewerOpenApp => 'Apri in Openote';
+
+  @override
+  String get viewerGetApp => 'Scarica Openote';
 }
