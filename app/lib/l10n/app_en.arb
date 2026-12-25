@@ -12016,5 +12016,9 @@
   "shareWebOn": "People you let in can read it in a browser. They cannot change it.",
   "@shareWebOn": {"description": "Share dialog: what the web switch does when on."},
   "shareWebOff": "Off. Only the Openote app opens it.",
-  "@shareWebOff": {"description": "Share dialog: what the web switch does when off."}
+  "@shareWebOff": {"description": "Share dialog: what the web switch does when off."},
+  "viewerRemember": "Remember this browser",
+  "@viewerRemember": {"description": "Web viewer: the tick that keeps this browser signed in for next time."},
+  "viewerRememberHint": "Leave this off on a shared computer.",
+  "@viewerRememberHint": {"description": "Web viewer: why to leave it off sometimes."}
 }

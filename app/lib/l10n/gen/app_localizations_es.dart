@@ -9930,4 +9930,11 @@ class LEs extends L {
 
   @override
   String get shareWebOff => 'Desactivado. Solo la app de Openote lo abre.';
+
+  @override
+  String get viewerRemember => 'Recordar este navegador';
+
+  @override
+  String get viewerRememberHint =>
+      'Déjalo desactivado en un ordenador compartido.';
 }

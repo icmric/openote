@@ -9398,4 +9398,10 @@ class LZh extends L {
 
   @override
   String get shareWebOff => '已关闭。只有 Openote 应用能打开。';
+
+  @override
+  String get viewerRemember => '记住此浏览器';
+
+  @override
+  String get viewerRememberHint => '在共用的电脑上请不要勾选。';
 }

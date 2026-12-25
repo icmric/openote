@@ -9920,4 +9920,10 @@ class LPt extends L {
 
   @override
   String get shareWebOff => 'Desligado. Só a app Openote o abre.';
+
+  @override
+  String get viewerRemember => 'Lembrar este navegador';
+
+  @override
+  String get viewerRememberHint => 'Deixa desligado num computador partilhado.';
 }

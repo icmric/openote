@@ -2558,5 +2558,7 @@
   "viewerReadingBanner": "Vous lisez {what}. Pour modifier, ouvrez-le dans Openote.",
   "shareWebTitle": "Ouvrir aussi dans un navigateur",
   "shareWebOn": "Les personnes acceptées peuvent le lire dans un navigateur, sans le modifier.",
-  "shareWebOff": "Désactivé. Seule l’appli Openote l’ouvre."
+  "shareWebOff": "Désactivé. Seule l’appli Openote l’ouvre.",
+  "viewerRemember": "Se souvenir de ce navigateur",
+  "viewerRememberHint": "Laissez cette case décochée sur un ordinateur partagé."
 }

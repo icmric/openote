@@ -30,7 +30,9 @@ class ViewerGate extends StatefulWidget {
   final String code;
 
   /// Called once the notebook is here: [id] is its id in the app.
-  final void Function(String id) onOpen;
+  ///
+  /// [remember] is whether the person ticked *Remember this browser*.
+  final void Function(String id, {required bool remember}) onOpen;
 
   @override
   State<ViewerGate> createState() => _ViewerGateState();
@@ -41,6 +43,7 @@ class _ViewerGateState extends State<ViewerGate> {
   ServerLookup? _look;
   final _name = TextEditingController();
   bool _busy = false;
+  bool _remember = false;
 
   @override
   void initState() {
@@ -78,8 +81,8 @@ class _ViewerGateState extends State<ViewerGate> {
     if (name.isEmpty || _busy) return;
     setState(() => _busy = true);
     try {
-      final a = await widget.app.joinServer(
-          address: widget.address, code: widget.code, name: name);
+      final a = await widget.app
+          .joinServer(address: widget.address, code: widget.code, name: name);
       if (a.state == JoinState.declined) return _go(_Step.declined);
       _go(a.state == JoinState.approved ? _Step.loading : _Step.waiting);
       final end = await widget.app.watchServerJoin(a);
@@ -99,7 +102,7 @@ class _ViewerGateState extends State<ViewerGate> {
   void _open() {
     for (final n in widget.app.notebooks) {
       if (widget.app.serverNotebookId(n.id) != null) {
-        widget.onOpen(n.id);
+        widget.onOpen(n.id, remember: _remember);
         return;
       }
     }
@@ -132,12 +135,22 @@ class _ViewerGateState extends State<ViewerGate> {
               onSubmitted: (_) => _ask(),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              value: _remember,
+              onChanged:
+                  _busy ? null : (v) => setState(() => _remember = v == true),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(l.viewerRemember),
+              subtitle: Text(l.viewerRememberHint),
+            ),
+            const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,
               child: FilledButton(
-                onPressed:
-                    _name.text.trim().isEmpty || _busy ? null : _ask,
+                onPressed: _name.text.trim().isEmpty || _busy ? null : _ask,
                 child: Text(l.viewerAsk(_owner)),
               ),
             ),
@@ -174,4 +187,3 @@ class _ViewerGateState extends State<ViewerGate> {
     );
   }
 }
-

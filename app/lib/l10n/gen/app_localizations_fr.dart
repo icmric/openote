@@ -9975,4 +9975,11 @@ class LFr extends L {
 
   @override
   String get shareWebOff => 'Désactivé. Seule l’appli Openote l’ouvre.';
+
+  @override
+  String get viewerRemember => 'Se souvenir de ce navigateur';
+
+  @override
+  String get viewerRememberHint =>
+      'Laissez cette case décochée sur un ordinateur partagé.';
 }

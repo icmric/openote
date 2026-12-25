@@ -2558,5 +2558,7 @@
   "viewerReadingBanner": "Estás a ler {what}. Para editar, abre-o no Openote.",
   "shareWebTitle": "Abrir também no navegador",
   "shareWebOn": "Quem entrar pode lê-lo no navegador, mas não o pode alterar.",
-  "shareWebOff": "Desligado. Só a app Openote o abre."
+  "shareWebOff": "Desligado. Só a app Openote o abre.",
+  "viewerRemember": "Lembrar este navegador",
+  "viewerRememberHint": "Deixa desligado num computador partilhado."
 }

@@ -9840,4 +9840,10 @@ class LEn extends L {
 
   @override
   String get shareWebOff => 'Off. Only the Openote app opens it.';
+
+  @override
+  String get viewerRemember => 'Remember this browser';
+
+  @override
+  String get viewerRememberHint => 'Leave this off on a shared computer.';
 }

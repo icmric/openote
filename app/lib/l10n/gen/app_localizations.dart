@@ -15461,6 +15461,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Off. Only the Openote app opens it.'**
   String get shareWebOff;
+
+  /// Web viewer: the tick that keeps this browser signed in for next time.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember this browser'**
+  String get viewerRemember;
+
+  /// Web viewer: why to leave it off sometimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this off on a shared computer.'**
+  String get viewerRememberHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

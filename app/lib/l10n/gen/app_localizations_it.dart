@@ -9942,4 +9942,11 @@ class LIt extends L {
 
   @override
   String get shareWebOff => 'Disattivato. Lo apre solo l’app Openote.';
+
+  @override
+  String get viewerRemember => 'Ricorda questo browser';
+
+  @override
+  String get viewerRememberHint =>
+      'Lascialo disattivato su un computer condiviso.';
 }

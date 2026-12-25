@@ -9964,4 +9964,11 @@ class LDe extends L {
 
   @override
   String get shareWebOff => 'Aus. Nur die Openote-App öffnet es.';
+
+  @override
+  String get viewerRemember => 'Diesen Browser merken';
+
+  @override
+  String get viewerRememberHint =>
+      'Auf einem gemeinsam genutzten Computer ausgeschaltet lassen.';
 }
