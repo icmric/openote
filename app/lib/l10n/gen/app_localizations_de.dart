@@ -10427,4 +10427,7 @@ class LDe extends L {
 
   @override
   String get handoutEdited => 'Geändert';
+
+  @override
+  String get handoutShowOnPage => 'Auf der Seite zeigen';
 }

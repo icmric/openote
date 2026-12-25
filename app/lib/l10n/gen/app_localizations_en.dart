@@ -10298,4 +10298,7 @@ class LEn extends L {
 
   @override
   String get handoutEdited => 'Changed';
+
+  @override
+  String get handoutShowOnPage => 'Show on the page';
 }

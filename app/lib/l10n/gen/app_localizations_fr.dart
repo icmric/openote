@@ -10441,4 +10441,7 @@ class LFr extends L {
 
   @override
   String get handoutEdited => 'Modifié';
+
+  @override
+  String get handoutShowOnPage => 'Afficher sur la page';
 }

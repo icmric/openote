@@ -614,6 +614,19 @@ void main() {
                 .firstWhere((x) => x.type == BlockType.text)
                 .id)));
   }
+  // **What a member added or changed after handing in**, marked on their page for the lead.
+  for (final b in Brightness.values) {
+    testWidgets('late work marked ${b.name}',
+        (t) => run(t, 'handout_late_${b.name}', brightness: b, arrange: (app) {
+              final texts = app.blocks
+                  .where((x) => x.type == BlockType.text)
+                  .toList();
+              debugMarkLate(app.pageId!, {
+                if (texts.isNotEmpty) texts.first.id: false,
+                for (final x in texts.skip(1).take(1)) x.id: true,
+              });
+            }));
+  }
   // **What each diagram starts as**, three to a page, with words in.
   for (final b in Brightness.values) {
     for (final (i, some) in const [

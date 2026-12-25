@@ -10395,4 +10395,7 @@ class LEs extends L {
 
   @override
   String get handoutEdited => 'Cambiado';
+
+  @override
+  String get handoutShowOnPage => 'Mostrar en la página';
 }

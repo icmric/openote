@@ -24,6 +24,7 @@ import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
+import '../theme/section_palette.dart' show sectionColorIn;
 import '../theme/tokens.dart';
 import '../ui/color_picker.dart';
 import '../ui/context_menus.dart';
@@ -1017,13 +1018,18 @@ class _BlockViewState extends State<BlockView> {
 
     // The frame, shared by the box and its bar so the two are one outline.
     final frameWidth = primary && !editing ? 2.0 : 1.0;
+    // A lead looking at a handed-in copy sees what came after the hand-in marked (added in fern, changed in
+    // brass); it is read from the hand-out's own record, never stored on the page.
+    final late = lateMarkOf(app.pageId, b.id);
+    final lateColor =
+        late == null ? null : sectionColorIn(context, late ? 'fern' : 'brass');
     final frameColor = editing
         ? primaryColor.withValues(alpha: .55)
         : selected
             ? primaryColor
             : _hover
                 ? (context.surfaces.borderStrong)
-                : Colors.transparent;
+                : lateColor ?? Colors.transparent;
     final boxFill = dark ? OnoteColors.night50 : OnoteColors.paper0;
     // The resize handles: the accent when the box is chosen, the hover
     // frame's own colour when it is only pointed at, so they belong to the
@@ -1116,6 +1122,7 @@ class _BlockViewState extends State<BlockView> {
                   // `graphLinkHighlight` answers. Derived on every build, never
                   // stored: this must not dirty the page or survive the click.
                   color: app.graphLinkHighlight(b)?.withValues(alpha: 0.14) ??
+                      lateColor?.withValues(alpha: 0.12) ??
                       onoteColorFromHex(b.content['bg'] as String?) ??
                       // **Hover does not fill.** The owner: *"Hovering over a box
                       // makes its background solid, this makes aligning with other

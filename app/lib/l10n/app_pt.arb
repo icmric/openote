@@ -2680,5 +2680,6 @@
   "handoutNotOnDevice": "Esta cópia ainda não está neste dispositivo.",
   "handoutNothingLater": "Nada foi adicionado ou alterado desde a entrega.",
   "handoutAdded": "Adicionado",
-  "handoutEdited": "Alterado"
+  "handoutEdited": "Alterado",
+  "handoutShowOnPage": "Mostrar na página"
 }

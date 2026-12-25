@@ -10408,4 +10408,7 @@ class LIt extends L {
 
   @override
   String get handoutEdited => 'Modificato';
+
+  @override
+  String get handoutShowOnPage => 'Mostra sulla pagina';
 }

@@ -13735,5 +13735,7 @@
   "handoutAdded": "Added",
   "@handoutAdded": {"description": "Hand-out review: handoutAdded"},
   "handoutEdited": "Changed",
-  "@handoutEdited": {"description": "Hand-out review: handoutEdited"}
+  "@handoutEdited": {"description": "Hand-out review: handoutEdited"},
+  "handoutShowOnPage": "Show on the page",
+  "@handoutShowOnPage": {"description": "Hand-out review: handoutShowOnPage"}
 }

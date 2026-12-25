@@ -2680,5 +2680,6 @@
   "handoutNotOnDevice": "此副本尚未在本设备上。",
   "handoutNothingLater": "提交后没有新增或修改任何内容。",
   "handoutAdded": "新增",
-  "handoutEdited": "已改"
+  "handoutEdited": "已改",
+  "handoutShowOnPage": "在页面上显示"
 }

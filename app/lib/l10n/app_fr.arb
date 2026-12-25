@@ -2680,5 +2680,6 @@
   "handoutNotOnDevice": "Cette copie n'est pas encore sur cet appareil.",
   "handoutNothingLater": "Rien n'a été ajouté ni modifié depuis le rendu.",
   "handoutAdded": "Ajouté",
-  "handoutEdited": "Modifié"
+  "handoutEdited": "Modifié",
+  "handoutShowOnPage": "Afficher sur la page"
 }

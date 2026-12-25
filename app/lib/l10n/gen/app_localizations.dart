@@ -16193,6 +16193,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Changed'**
   String get handoutEdited;
+
+  /// Hand-out review: handoutShowOnPage
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the page'**
+  String get handoutShowOnPage;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

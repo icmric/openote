@@ -9833,4 +9833,7 @@ class LZh extends L {
 
   @override
   String get handoutEdited => '已改';
+
+  @override
+  String get handoutShowOnPage => '在页面上显示';
 }

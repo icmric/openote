@@ -10379,4 +10379,7 @@ class LPt extends L {
 
   @override
   String get handoutEdited => 'Alterado';
+
+  @override
+  String get handoutShowOnPage => 'Mostrar na página';
 }
