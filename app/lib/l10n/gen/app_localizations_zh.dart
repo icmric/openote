@@ -9815,4 +9815,22 @@ class LZh extends L {
 
   @override
   String get serverSignInOrgsAsked => '已发送给其他管理员批准。';
+
+  @override
+  String get handoutReview => '查看';
+
+  @override
+  String get handoutAfterHandIn => '提交后所做';
+
+  @override
+  String get handoutNotOnDevice => '此副本尚未在本设备上。';
+
+  @override
+  String get handoutNothingLater => '提交后没有新增或修改任何内容。';
+
+  @override
+  String get handoutAdded => '新增';
+
+  @override
+  String get handoutEdited => '已改';
 }

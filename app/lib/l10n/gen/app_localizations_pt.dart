@@ -10359,4 +10359,24 @@ class LPt extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Enviado aos outros administradores para aprovação.';
+
+  @override
+  String get handoutReview => 'Rever';
+
+  @override
+  String get handoutAfterHandIn => 'feito depois de entregar';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Esta cópia ainda não está neste dispositivo.';
+
+  @override
+  String get handoutNothingLater =>
+      'Nada foi adicionado ou alterado desde a entrega.';
+
+  @override
+  String get handoutAdded => 'Adicionado';
+
+  @override
+  String get handoutEdited => 'Alterado';
 }

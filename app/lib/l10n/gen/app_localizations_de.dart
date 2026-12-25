@@ -10407,4 +10407,24 @@ class LDe extends L {
   @override
   String get serverSignInOrgsAsked =>
       'An die anderen Admins zur Freigabe gesendet.';
+
+  @override
+  String get handoutReview => 'Ansehen';
+
+  @override
+  String get handoutAfterHandIn => 'nach der Abgabe';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Diese Kopie ist noch nicht auf diesem Gerät.';
+
+  @override
+  String get handoutNothingLater =>
+      'Seit der Abgabe wurde nichts hinzugefügt oder geändert.';
+
+  @override
+  String get handoutAdded => 'Neu';
+
+  @override
+  String get handoutEdited => 'Geändert';
 }

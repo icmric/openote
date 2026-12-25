@@ -10421,4 +10421,24 @@ class LFr extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Envoyé aux autres administrateurs pour approbation.';
+
+  @override
+  String get handoutReview => 'Examiner';
+
+  @override
+  String get handoutAfterHandIn => 'fait après le rendu';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Cette copie n\'est pas encore sur cet appareil.';
+
+  @override
+  String get handoutNothingLater =>
+      'Rien n\'a été ajouté ni modifié depuis le rendu.';
+
+  @override
+  String get handoutAdded => 'Ajouté';
+
+  @override
+  String get handoutEdited => 'Modifié';
 }

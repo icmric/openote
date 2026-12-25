@@ -10375,4 +10375,24 @@ class LEs extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Enviado a los demás administradores para que lo aprueben.';
+
+  @override
+  String get handoutReview => 'Revisar';
+
+  @override
+  String get handoutAfterHandIn => 'hecho tras entregar';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Esta copia aún no está en este dispositivo.';
+
+  @override
+  String get handoutNothingLater =>
+      'No se ha añadido ni cambiado nada desde que se entregó.';
+
+  @override
+  String get handoutAdded => 'Añadido';
+
+  @override
+  String get handoutEdited => 'Cambiado';
 }

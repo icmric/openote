@@ -13723,5 +13723,17 @@
   "serverSignInOrgsAsked": "Sent to the other admins to approve.",
   "@serverSignInOrgsAsked": {
     "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
-  }
+  },
+  "handoutReview": "Review",
+  "@handoutReview": {"description": "Hand-out review: handoutReview"},
+  "handoutAfterHandIn": "done after handing in",
+  "@handoutAfterHandIn": {"description": "Hand-out review: handoutAfterHandIn"},
+  "handoutNotOnDevice": "This copy is not on this device yet.",
+  "@handoutNotOnDevice": {"description": "Hand-out review: handoutNotOnDevice"},
+  "handoutNothingLater": "Nothing has been added or changed since it was handed in.",
+  "@handoutNothingLater": {"description": "Hand-out review: handoutNothingLater"},
+  "handoutAdded": "Added",
+  "@handoutAdded": {"description": "Hand-out review: handoutAdded"},
+  "handoutEdited": "Changed",
+  "@handoutEdited": {"description": "Hand-out review: handoutEdited"}
 }

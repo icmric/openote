@@ -213,7 +213,7 @@ class _TeamPageState extends State<TeamPage> {
         Text(widget.name, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
         DialogHeading(l.nbTitle),
         ...widget.notebooks.map(widget.row),
-        if (_lead) HandoutBoard(account: _a, spaceId: widget.spaceId),
+        if (_lead) HandoutBoard(app: widget.host.app, account: _a, spaceId: widget.spaceId),
         if (_lead && _code != null) ...[
           DialogHeading(l.serverCode),
           PageRow(_code!,

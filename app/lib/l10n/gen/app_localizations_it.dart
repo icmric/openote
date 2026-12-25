@@ -10388,4 +10388,24 @@ class LIt extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Inviato agli altri amministratori per l\'approvazione.';
+
+  @override
+  String get handoutReview => 'Rivedi';
+
+  @override
+  String get handoutAfterHandIn => 'fatto dopo la consegna';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Questa copia non è ancora su questo dispositivo.';
+
+  @override
+  String get handoutNothingLater =>
+      'Nulla è stato aggiunto o modificato dopo la consegna.';
+
+  @override
+  String get handoutAdded => 'Aggiunto';
+
+  @override
+  String get handoutEdited => 'Modificato';
 }

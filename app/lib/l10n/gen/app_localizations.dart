@@ -16157,6 +16157,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sent to the other admins to approve.'**
   String get serverSignInOrgsAsked;
+
+  /// Hand-out review: handoutReview
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get handoutReview;
+
+  /// Hand-out review: handoutAfterHandIn
+  ///
+  /// In en, this message translates to:
+  /// **'done after handing in'**
+  String get handoutAfterHandIn;
+
+  /// Hand-out review: handoutNotOnDevice
+  ///
+  /// In en, this message translates to:
+  /// **'This copy is not on this device yet.'**
+  String get handoutNotOnDevice;
+
+  /// Hand-out review: handoutNothingLater
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been added or changed since it was handed in.'**
+  String get handoutNothingLater;
+
+  /// Hand-out review: handoutAdded
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get handoutAdded;
+
+  /// Hand-out review: handoutEdited
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get handoutEdited;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

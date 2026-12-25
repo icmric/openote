@@ -10279,4 +10279,23 @@ class LEn extends L {
 
   @override
   String get serverSignInOrgsAsked => 'Sent to the other admins to approve.';
+
+  @override
+  String get handoutReview => 'Review';
+
+  @override
+  String get handoutAfterHandIn => 'done after handing in';
+
+  @override
+  String get handoutNotOnDevice => 'This copy is not on this device yet.';
+
+  @override
+  String get handoutNothingLater =>
+      'Nothing has been added or changed since it was handed in.';
+
+  @override
+  String get handoutAdded => 'Added';
+
+  @override
+  String get handoutEdited => 'Changed';
 }
