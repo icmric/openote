@@ -2362,13 +2362,12 @@ class AppState extends ChangeNotifier
   /// is tried again next time).
   ///
   /// **Their own devices are one person** (owner, 25 Dec 2026): the
-  /// notebooks this person made themselves come onto a device they have just
-  /// added ([newDevice], with a device code) and onto every device later, as
-  /// they are made. Hiding one here, with Remove from this device, is not
-  /// passed on. Notebooks shared with them still wait to be added.
+  /// notebooks this person made themselves come onto every device, as they
+  /// are made, and a device just added with a device code gets everything it
+  /// is on here ([joined]). Hiding one here, with Remove from this device, is not
+  /// passed on. Notebooks shared with them later still wait to be added.
   Future<int> addServerNotebooks(ServerAccount account,
       {bool joined = false,
-      bool newDevice = false,
       void Function(String title)? onNotebook}) async {
     final session = await account.ensureSession(again: true);
     final known = _serverNotebooksHere(account);
@@ -2388,7 +2387,7 @@ class AppState extends ChangeNotifier
       // A notebook this person made on another of their devices comes too
       // (owner, 25 Dec 2026): their devices are one person. One they hid here
       // with Remove from this device was seen before, so it stays away.
-      final own = n['mine'] == true && (newDevice || fresh);
+      final own = n['mine'] == true && fresh;
       if (!inClass && !((joined && fresh) || own)) continue;
       if (await _addServerNotebook(account, n, onNotebook: onNotebook)) {
         added++;
@@ -13598,15 +13597,19 @@ class AppState extends ChangeNotifier
   }
 
   /// True when [device] is another of this person's own devices on [nb]'s
-  /// server (the welcome names each device's person). Their edits are the
+  /// server (by the server's own list of their devices). Their edits are the
   /// person's own, not somebody else's (owner, 25 Dec 2026).
   bool isMyOtherDevice(String nb, String device) {
-    final b = _serverBridges[nb];
-    if (b == null || device == localDeviceId() || device == b.serverDevice) {
-      return false;
-    }
-    final mine = b.personNameOf(b.serverDevice);
-    return mine != null && b.personNameOf(device) == mine;
+    if (device == localDeviceId()) return false;
+    final raw = _repo.getSetting(_serverKey(nb));
+    final org = raw is Map ? raw['org'] : null;
+    if (org is! String) return false;
+    // The ids come from the server's own list of this person's devices, never
+    // from names: two people can share a name.
+    final devices = _serverAccount(org)?.session?.raw['devices'];
+    final mine = devices is Map ? devices['mine'] : null;
+    if (mine is! List) return false;
+    return mine.any((d) => d is Map && d['id'] == device && d['this'] != true);
   }
 
   /// What other people in this notebook see this computer called.

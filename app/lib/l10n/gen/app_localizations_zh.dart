@@ -9408,6 +9408,12 @@ class LZh extends L {
   String get viewerSignInTitle => '登录以阅读你的笔记本';
 
   @override
+  String get serverDevicesSelfAdd => '允许成员添加自己的设备';
+
+  @override
+  String get serverDevicesSelfAddHint => '关闭后，只有管理员能让某人在新设备上登录。';
+
+  @override
   String get serverTogetherTitle => '成员如何协作？';
 
   @override

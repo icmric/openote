@@ -15474,6 +15474,18 @@ abstract class L {
   /// **'Sign in to read your notebooks'**
   String get viewerSignInTitle;
 
+  /// Server window, admin: switch for people adding their own devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Let people add their own devices'**
+  String get serverDevicesSelfAdd;
+
+  /// Hint under that switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Off, only an admin can sign a person in on a new device.'**
+  String get serverDevicesSelfAddHint;
+
   /// Setup, organisation: question above the two choices for how members work together.
   ///
   /// In en, this message translates to:

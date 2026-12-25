@@ -9932,6 +9932,14 @@ class LPt extends L {
   String get viewerSignInTitle => 'Inicia sessão para leres os teus cadernos';
 
   @override
+  String get serverDevicesSelfAdd =>
+      'Permitir que adicionem os próprios dispositivos';
+
+  @override
+  String get serverDevicesSelfAddHint =>
+      'Desligado, só um administrador pode iniciar a sessão de uma pessoa num novo dispositivo.';
+
+  @override
   String get serverTogetherTitle => 'Como trabalham os membros em conjunto?';
 
   @override

@@ -2561,6 +2561,8 @@
   "viewerRememberHint": "Auf einem gemeinsam genutzten Computer ausgeschaltet lassen.",
   "viewerNothing": "Für dich ist noch nichts im Web freigegeben. Frag die Besitzerin oder den Besitzer.",
   "viewerSignInTitle": "Anmelden, um deine Notizbücher zu lesen",
+  "serverDevicesSelfAdd": "Erlaube, eigene Geräte hinzuzufügen",
+  "serverDevicesSelfAddHint": "Aus: Nur ein Admin kann eine Person auf einem neuen Gerät anmelden.",
   "serverTogetherTitle": "Wie arbeiten die Mitglieder zusammen?",
   "serverApart": "Getrennt",
   "serverApartHint": "Mitglieder sehen nur ihre eigene Arbeit. Leitende sehen alles",

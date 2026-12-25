@@ -532,11 +532,9 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         if (!mounted) return;
         _account = a;
         if (a.state == JoinState.approved && a.moreRequest == null) {
-          // A device code joins this device as its person: the notebooks
-          // they made come with it (owner, 25 Dec 2026); ones shared with
-          // them wait to be added here.
-          await widget.app.addServerNotebooks(a,
-              joined: !found.isDevice, newDevice: found.isDevice);
+          // A device code joins this device as its person: every notebook
+          // they are on in this server comes with it (owner, 25 Dec 2026).
+          await widget.app.addServerNotebooks(a, joined: true);
           if (mounted) {
             Navigator.pop(context, (
               title: found.title,

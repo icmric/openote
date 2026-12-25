@@ -9851,6 +9851,13 @@ class LEn extends L {
   String get viewerSignInTitle => 'Sign in to read your notebooks';
 
   @override
+  String get serverDevicesSelfAdd => 'Let people add their own devices';
+
+  @override
+  String get serverDevicesSelfAddHint =>
+      'Off, only an admin can sign a person in on a new device.';
+
+  @override
   String get serverTogetherTitle => 'How do members work together?';
 
   @override

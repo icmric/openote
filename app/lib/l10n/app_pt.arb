@@ -2561,6 +2561,8 @@
   "viewerRememberHint": "Deixa desligado num computador partilhado.",
   "viewerNothing": "Ainda não foi aberto nada na web para ti. Pergunta ao proprietário.",
   "viewerSignInTitle": "Inicia sessão para leres os teus cadernos",
+  "serverDevicesSelfAdd": "Permitir que adicionem os próprios dispositivos",
+  "serverDevicesSelfAddHint": "Desligado, só um administrador pode iniciar a sessão de uma pessoa num novo dispositivo.",
   "serverTogetherTitle": "Como trabalham os membros em conjunto?",
   "serverApart": "Em separado",
   "serverApartHint": "Cada membro vê o seu próprio trabalho. Quem lidera vê tudo",

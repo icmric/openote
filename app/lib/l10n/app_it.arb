@@ -2561,6 +2561,8 @@
   "viewerRememberHint": "Lascialo disattivato su un computer condiviso.",
   "viewerNothing": "Per ora non è stato aperto nulla sul web per te. Chiedi al proprietario.",
   "viewerSignInTitle": "Accedi per leggere i tuoi quaderni",
+  "serverDevicesSelfAdd": "Consenti di aggiungere i propri dispositivi",
+  "serverDevicesSelfAddHint": "Se disattivato, solo un amministratore può far accedere una persona su un nuovo dispositivo.",
   "serverTogetherTitle": "Come lavorano insieme i membri?",
   "serverApart": "Separati",
   "serverApartHint": "Ogni membro vede il proprio lavoro. Chi guida vede tutto",

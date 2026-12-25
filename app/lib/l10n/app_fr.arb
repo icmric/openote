@@ -2561,6 +2561,8 @@
   "viewerRememberHint": "Laissez cette case décochée sur un ordinateur partagé.",
   "viewerNothing": "Rien n’est encore ouvert sur le web pour vous. Demandez au propriétaire.",
   "viewerSignInTitle": "Connectez-vous pour lire vos carnets",
+  "serverDevicesSelfAdd": "Autoriser l'ajout de ses propres appareils",
+  "serverDevicesSelfAddHint": "Désactivé, seul un administrateur peut connecter une personne sur un nouvel appareil.",
   "serverTogetherTitle": "Comment les membres travaillent-ils ensemble ?",
   "serverApart": "Séparément",
   "serverApartHint": "Chaque membre voit son propre travail. Les responsables voient tout",

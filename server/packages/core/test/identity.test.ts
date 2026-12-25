@@ -774,3 +774,20 @@ describe('daily clean-up', () => {
     expect((await j(await admin.req('GET', '/api/v1/org/requests'))).body.items).toHaveLength(0);
   });
 });
+
+describe('adding your own device can be turned off (owner, 25 Dec 2026)', () => {
+  it('stops people making an Add a device code, but not an admin', async () => {
+    const { aClass, j: jj } = await import('./fixtures.js');
+    const c = await aClass();
+    const sam = await c.student('Sam');
+    expect((await sam.req('POST', '/api/v1/me/devices', {})).status).toBe(201);
+    expect((await c.admin.req('PATCH', '/api/v1/org/settings', { 'devices.selfAdd': false })).status).toBe(200);
+    c.s.clock.advance(1);
+    const refused = await jj(await sam.req('POST', '/api/v1/me/devices', {}));
+    expect(refused.status).toBe(403);
+    expect(refused.body.reason).toBe('devices_off');
+    expect((await jj(await sam.req('GET', '/api/v1/me/devices'))).body.selfAdd).toBe(false);
+    c.s.clock.advance(1);
+    expect((await c.admin.req('POST', '/api/v1/me/devices', {})).status).toBe(201);
+  });
+});

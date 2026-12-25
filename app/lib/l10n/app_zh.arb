@@ -2561,6 +2561,8 @@
   "viewerRememberHint": "在共用的电脑上请不要勾选。",
   "viewerNothing": "目前没有为你在网页上开放任何内容。请询问所有者。",
   "viewerSignInTitle": "登录以阅读你的笔记本",
+  "serverDevicesSelfAdd": "允许成员添加自己的设备",
+  "serverDevicesSelfAddHint": "关闭后，只有管理员能让某人在新设备上登录。",
   "serverTogetherTitle": "成员如何协作？",
   "serverApart": "各自独立",
   "serverApartHint": "成员只看到自己的作品，负责人可看到所有人的",

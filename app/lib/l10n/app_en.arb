@@ -13133,6 +13133,14 @@
   "@viewerSignInTitle": {
     "description": "Web viewer: heading when there is no link and the server offers account sign-in."
   },
+  "serverDevicesSelfAdd": "Let people add their own devices",
+  "@serverDevicesSelfAdd": {
+    "description": "Server window, admin: switch for people adding their own devices."
+  },
+  "serverDevicesSelfAddHint": "Off, only an admin can sign a person in on a new device.",
+  "@serverDevicesSelfAddHint": {
+    "description": "Hint under that switch."
+  },
   "serverTogetherTitle": "How do members work together?",
   "@serverTogetherTitle": {
     "description": "Setup, organisation: question above the two choices for how members work together."
