@@ -46,6 +46,28 @@ export interface CodeRow extends R {
   created_at: number;
   /** 1 for a notebook's discover code (migration 6): never shown, never typed. */
   discover: number;
+  /** A grant (docs/server/28): the one device, by id and key, this lets in. Never shown or typed. */
+  bound_device: string | null;
+  bound_key: Uint8Array | null;
+}
+
+/** A device waiting for its person's next one (docs/server/28). */
+export interface PairingRow extends R {
+  id: string;
+  locator: string;
+  person_id: string;
+  device_id: string;
+  tries: number;
+  expires_at: number;
+}
+
+export interface PairingTryRow extends R {
+  id: string;
+  pairing_id: string;
+  device_id: string;
+  public_key: Uint8Array;
+  state: 'open' | 'closed';
+  created_at: number;
 }
 
 export interface JoinRow extends R {

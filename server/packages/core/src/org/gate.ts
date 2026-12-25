@@ -141,7 +141,9 @@ async function signed(actor: OrgActor, req: Request, call: Call, mustBe: DeviceR
     })();
     // A sign-in with Google or Microsoft in progress keeps the key it started with, for the app's polling.
     const attempt = sql.one<{ public_key: Uint8Array }>(Q.attemptKeyForDevice, header!.device, actor.env.clock.now() - 60 * 60_000);
-    publicKey = bodyKey ?? pending?.public_key ?? attempt?.public_key ?? null;
+    // So does a device answering a code of Your devices (docs/server/28), for the messages after its first.
+    const pairing = call.url.pathname.startsWith('/api/v1/pair/') ? sql.one<{ public_key: Uint8Array }>(Q.tryKeyForDevice, header!.device) : undefined;
+    publicKey = bodyKey ?? pairing?.public_key ?? pending?.public_key ?? attempt?.public_key ?? null;
   }
   if (!publicKey) fail('bad_signature', 'no key');
   const now = actor.env.clock.now();

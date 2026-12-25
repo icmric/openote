@@ -15,6 +15,7 @@ import * as signin from './signin.js';
 import * as discover from './discover.js';
 import * as identity from './identity.js';
 import * as manage from './manage.js';
+import * as devices from './devices.js';
 import * as pages from './pages.js';
 import * as spaces from './spaces.js';
 import * as sharing from './sharing.js';
@@ -171,6 +172,18 @@ const routes: R[] = [
   { method: 'PATCH', path: '/api/v1/me', auth: 'session+signed', handle: (a, r, _p, c) => manage.renameMe(a, c) },
   { method: 'GET', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.myDevices(a, c) },
   { method: 'POST', path: '/api/v1/me/devices', auth: 'session+signed', handle: (a, _r, _p, c) => manage.addDevice(a, c) },
+  { method: 'POST', path: '/api/v1/me/grants', auth: 'session+signed', handle: (a, _r, _p, c) => devices.grant(a, c) },
+  { method: 'POST', path: '/api/v1/me/pairings', auth: 'session+signed', handle: (a, _r, _p, c) => devices.open(a, c) },
+  { method: 'GET', path: '/api/v1/me/pairings/:id', auth: 'session+signed', handle: (a, _r, p, c) => devices.oldRead(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/me/pairings/:id', auth: 'session+signed', handle: (a, _r, p, c) => devices.oldSend(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/me/pairings/:id', auth: 'session+signed', handle: (a, _r, p, c) => devices.close(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/me/mail', auth: 'session+signed', handle: (a, _r, _p, c) => devices.mailRead(a, c) },
+  { method: 'POST', path: '/api/v1/me/mail', auth: 'session+signed', handle: (a, _r, _p, c) => devices.mailSend(a, c) },
+  { method: 'DELETE', path: '/api/v1/me/mail/:id', auth: 'session+signed', handle: (a, _r, p, c) => devices.mailTake(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/pair', auth: 'signed', handle: (a, _r, _p, c) => devices.begin(a, c) },
+  { method: 'GET', path: '/api/v1/pair/:id', auth: 'signed', handle: (a, _r, p, c) => devices.newRead(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/pair/:id', auth: 'signed', handle: (a, _r, p, c) => devices.newSend(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/pair/:id', auth: 'signed', handle: (a, _r, p, c) => devices.giveUp(a, c, p.id!) },
   { method: 'DELETE', path: '/api/v1/me/devices/:device', auth: 'session+signed', handle: (a, _r, p, c) => manage.revoke(a, c, c.who!.person.id, p.device!) },
 ];
 const router = new Router<OrgActor, Call>(routes, gate);
@@ -291,6 +304,7 @@ export class OrgActor {
     sql.tx(() => {
       sql.run(Q.codePrune, now);
       sql.run(Q.challengePrune, now);
+      devices.prune(this);
       sql.run(Q.joinExpire, now, now - 14 * DAY);
       sql.run(Q.ratePrune, now - DAY); // a blocked device's row starts at its block, so it lasts the day
       sql.run(Q.signaturePrune, now - 120_000);
@@ -347,6 +361,25 @@ export class OrgActor {
   lookupRate(ip: string | null, mode: 'check' | 'hit'): void {
     if (ip !== null) this.rate('lookup', ip, mode, LOOKUP_PER_NETWORK_HOUR);
     this.rate('lookup-all', '*', mode, LOOKUP_ALL_PER_HOUR);
+  }
+
+  /** Waits for `wake(key)`, for up to the `wait` seconds the caller asked for. False when it asked for none. */
+  async waitFor(key: string, call: Call): Promise<boolean> {
+    const seconds = Math.min(25, Math.max(0, Number(call.url.searchParams.get('wait') ?? '0') || 0));
+    if (seconds <= 0) return false;
+    await new Promise<void>((resolve) => {
+      const set = this.waiters.get(key) ?? new Set();
+      const done = () => {
+        clearTimeout(timer);
+        set.delete(done);
+        if (set.size === 0 && this.waiters.get(key) === set) this.waiters.delete(key);
+        resolve();
+      };
+      const timer = setTimeout(done, seconds * 1000);
+      set.add(done);
+      this.waiters.set(key, set);
+    });
+    return true;
   }
 
   wake(requestId: string): void {

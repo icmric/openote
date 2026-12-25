@@ -546,6 +546,7 @@
             "code": {
               "$ref": "common.schema.json#/$defs/shortCode"
             },
+            "grant": { "const": true },
             "token": {
               "$ref": "common.schema.json#/$defs/linkToken"
             },
@@ -620,7 +621,8 @@
               "required": [
                 "token"
               ]
-            }
+            },
+            { "required": ["grant"] }
           ]
         }
       ]
@@ -836,6 +838,12 @@
       },
       "required": []
     },
+    "pairingOpen": {"type": "object", "properties": {"locator": {"$ref": "common.schema.json#/$defs/locator"}}, "required": ["locator"]},
+    "pairingSend": {"type": "object", "properties": {"try": {"$ref": "common.schema.json#/$defs/uuid"}, "body": {"$ref": "common.schema.json#/$defs/sealed"}, "close": {"type": "boolean"}}, "required": ["try"]},
+    "pairBegin": {"type": "object", "properties": {"locator": {"$ref": "common.schema.json#/$defs/locator"}, "device": {"$ref": "common.schema.json#/$defs/deviceId"}, "publicKey": {"$ref": "common.schema.json#/$defs/key32"}, "body": {"$ref": "common.schema.json#/$defs/sealed"}}, "required": ["locator", "device", "publicKey", "body"]},
+    "pairSay": {"type": "object", "properties": {"body": {"$ref": "common.schema.json#/$defs/sealed"}}, "required": ["body"]},
+    "grant": {"type": "object", "properties": {"device": {"$ref": "common.schema.json#/$defs/deviceId"}, "publicKey": {"$ref": "common.schema.json#/$defs/key32"}, "replaces": {"anyOf": [{"$ref": "common.schema.json#/$defs/deviceId"}, {"type": "null"}]}}, "required": ["device", "publicKey", "replaces"]},
+    "ownMail": {"type": "object", "properties": {"to": {"$ref": "common.schema.json#/$defs/deviceId"}, "body": {"$ref": "common.schema.json#/$defs/sealed"}}, "required": ["to", "body"]},
     "waitAnswer": {
       "type": "object",
       "properties": {

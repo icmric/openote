@@ -559,4 +559,45 @@ ALTER TABLE org_v15 RENAME TO org;
   /* 16: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */ `
 ALTER TABLE notebook ADD COLUMN web_view INTEGER NOT NULL DEFAULT 0;
 `,
+  /* 17: a person's own devices (docs/server/28). `pairing` is a device waiting for the person's next one;
+     its tries and messages go with it. `device_mail` is what a person's devices leave for each other: the
+     server cannot read it. A code with `bound_key` lets in that one device and is never typed. */ `
+-- additive
+ALTER TABLE code ADD COLUMN bound_device TEXT;
+ALTER TABLE code ADD COLUMN bound_key BLOB;
+CREATE INDEX code_bound ON code(bound_device);
+CREATE TABLE pairing (
+  id TEXT PRIMARY KEY,
+  locator TEXT NOT NULL UNIQUE,
+  person_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  tries INTEGER NOT NULL DEFAULT 0,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE pairing_try (
+  id TEXT PRIMARY KEY,
+  pairing_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('open','closed')),
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX pairing_try_pairing ON pairing_try(pairing_id);
+CREATE INDEX pairing_try_device ON pairing_try(device_id);
+CREATE TABLE pairing_message (
+  try_id TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  side TEXT NOT NULL CHECK (side IN ('old','new')),
+  body TEXT NOT NULL,
+  PRIMARY KEY (try_id, n)
+);
+CREATE TABLE device_mail (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_device TEXT NOT NULL,
+  from_device TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX device_mail_to ON device_mail(to_device);
+`,
 ];

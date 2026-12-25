@@ -7,6 +7,7 @@ import type { OrgActor } from './actor.js';
 import type { Call, Who } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
+import { endDevice } from './devices.js';
 import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
 import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
@@ -382,6 +383,7 @@ export function revoke(a: OrgActor, call: Call, personId: string, deviceId: stri
     // A lost or stolen device must not leave working codes behind: what the person made and nobody
     // has used yet is closed (they make new ones from a device they trust).
     sql.run(Q.codesEndByPerson, personId);
+    endDevice(a, personId, deviceId);
     touch(a, notebooksOfPerson(a, personId));
   });
   a.audit(w.person, w.device.id, 'device.revoke', `device:${deviceId}`, { person: personId });
@@ -400,7 +402,7 @@ export function myDevices(a: OrgActor, call: Call): Response {
 /** Add a device (05 §6): a 15-minute one-time code for the person's own next device, no approval. */
 export async function addDevice(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
-  if (!isAdmin(w) && !a.setting<boolean>('devices.selfAdd')) fail('forbidden', 'adding devices is off on this server', { reason: 'devices_off' });
+  maySelfAdd(a, w);
   return json(await deviceCode(a, call, w.person, DEVICE_CODE_MS), 201);
 }
 
@@ -423,11 +425,20 @@ export async function signInCode(a: OrgActor, call: Call, id: string): Promise<R
   return json(await deviceCode(a, call, p, SIGN_IN_CODE_MS), 201);
 }
 
+/** Whether this person may add a device of their own here. */
+export function maySelfAdd(a: OrgActor, w: Who): void {
+  if (!isAdmin(w) && !a.setting<boolean>('devices.selfAdd')) fail('forbidden', 'adding devices is off on this server', { reason: 'devices_off' });
+}
+
+/** The device signed out when this person's next one joins: the one used least recently, at the limit (07 A9). */
+export function nextReplaces(a: OrgActor, w: Who, personId: string): DeviceRow | null {
+  const active = a.env.sql.all<DeviceRow>(Q.devicesOfPersonNative, personId);
+  return active.length >= a.setting<number>('devices.max') ? active.find((d) => d.id !== (personId === w.person.id ? w.device.id : '')) ?? active[0]! : null;
+}
+
 async function deviceCode(a: OrgActor, call: Call, p: PersonRow, ttl: number) {
   const w = call.who!;
-  const active = a.env.sql.all<DeviceRow>(Q.devicesOfPersonNative, p.id);
-  // At the limit, the one used least recently is signed out when the new one joins; say so first (07 A9).
-  const replaces = active.length >= a.setting<number>('devices.max') ? active.find((d) => d.id !== (p.id === w.person.id ? w.device.id : '')) ?? active[0]! : null;
+  const replaces = nextReplaces(a, w, p.id); // said first
   const m = await newCode(a, call.origin, { scope: 'device', personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
   a.audit(w.person, w.device.id, ttl === DEVICE_CODE_MS ? 'device.code' : 'person.sign-in-code', `person:${p.id}`, { code: m.row.id });
   return {
