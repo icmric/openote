@@ -2681,5 +2681,16 @@
   "serverSignInIssuer": "Dirección de inicio de sesión",
   "serverSignInCustomSave": "Guardar el inicio de sesión de la organización",
   "serverSignInCustomClient": "ID de cliente registrado para Openote",
-  "serverSignInCustomDomains": "Dominios de correo que pueden unirse"
+  "serverSignInCustomDomains": "Dominios de correo que pueden unirse",
+  "layoutStartWith": "Empezar con",
+  "layoutBlank": "En blanco",
+  "layoutBlankLine": "Una sección vacía",
+  "layoutClass": "Clase",
+  "layoutProject": "Proyecto",
+  "layoutSecLessons": "Lecciones",
+  "layoutSecHomework": "Deberes",
+  "layoutSecRevision": "Repaso",
+  "layoutSecNotes": "Notas",
+  "layoutSecTasks": "Tareas",
+  "layoutSecDecisions": "Decisiones"
 }

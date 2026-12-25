@@ -16199,6 +16199,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Email domains that may join'**
   String get serverSignInCustomDomains;
+
+  /// Heading above the choice of ready-made layouts when making a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with'**
+  String get layoutStartWith;
+
+  /// Layout: no ready-made sections.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank'**
+  String get layoutBlank;
+
+  /// Line under the Blank layout.
+  ///
+  /// In en, this message translates to:
+  /// **'One empty section'**
+  String get layoutBlankLine;
+
+  /// Layout of a new notebook for school work.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get layoutClass;
+
+  /// Layout of a new notebook for a project.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get layoutProject;
+
+  /// Section name in the Class layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons'**
+  String get layoutSecLessons;
+
+  /// Section name in the Class layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get layoutSecHomework;
+
+  /// Section name in the Class layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Revision'**
+  String get layoutSecRevision;
+
+  /// Section name in the Project layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get layoutSecNotes;
+
+  /// Section name in the Project layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get layoutSecTasks;
+
+  /// Section name in the Project layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Decisions'**
+  String get layoutSecDecisions;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

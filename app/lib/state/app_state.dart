@@ -9292,7 +9292,8 @@ class AppState extends ChangeNotifier
     notifyListeners();
   }
 
-  Future<void> createNotebook(String title) async {
+  Future<void> createNotebook(String title,
+      {List<String> sections = const []}) async {
     await flushSave();
     // Picked before the notebook exists, so it is the next colour after the
     // ones already in use rather than after its own.
@@ -9300,6 +9301,7 @@ class AppState extends ChangeNotifier
     final ref = await _repo.createNotebook(title);
     setNotebookColour(ref.id, colour);
     await selectNotebook(ref.id);
+    await _startSections(sections);
   }
 
   /// Whether the welcome flow has run for this workspace.

@@ -2681,5 +2681,16 @@
   "serverSignInIssuer": "登录地址",
   "serverSignInCustomSave": "保存组织登录",
   "serverSignInCustomClient": "为 Openote 注册的客户端 ID",
-  "serverSignInCustomDomains": "可加入的邮箱域名"
+  "serverSignInCustomDomains": "可加入的邮箱域名",
+  "layoutStartWith": "从这里开始",
+  "layoutBlank": "空白",
+  "layoutBlankLine": "一个空白分区",
+  "layoutClass": "班级",
+  "layoutProject": "项目",
+  "layoutSecLessons": "课程",
+  "layoutSecHomework": "作业",
+  "layoutSecRevision": "复习",
+  "layoutSecNotes": "笔记",
+  "layoutSecTasks": "任务",
+  "layoutSecDecisions": "决定"
 }

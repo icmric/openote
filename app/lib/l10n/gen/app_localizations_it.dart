@@ -10410,4 +10410,37 @@ class LIt extends L {
 
   @override
   String get serverSignInCustomDomains => 'Domini email che possono entrare';
+
+  @override
+  String get layoutStartWith => 'Inizia con';
+
+  @override
+  String get layoutBlank => 'Vuoto';
+
+  @override
+  String get layoutBlankLine => 'Una sezione vuota';
+
+  @override
+  String get layoutClass => 'Classe';
+
+  @override
+  String get layoutProject => 'Progetto';
+
+  @override
+  String get layoutSecLessons => 'Lezioni';
+
+  @override
+  String get layoutSecHomework => 'Compiti';
+
+  @override
+  String get layoutSecRevision => 'Ripasso';
+
+  @override
+  String get layoutSecNotes => 'Appunti';
+
+  @override
+  String get layoutSecTasks => 'Attività';
+
+  @override
+  String get layoutSecDecisions => 'Decisioni';
 }

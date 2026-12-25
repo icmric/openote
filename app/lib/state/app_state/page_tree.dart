@@ -12,7 +12,10 @@ extension AppPageTree on AppState {
   /// menus ask for it. Anything else (the phone layout, a script) does not, so
   /// no name field opens later in a window that did not ask.
   Future<void> addSection(
-      {String? groupId, String? afterId, bool nameIt = false}) async {
+      {String? groupId,
+      String? afterId,
+      bool nameIt = false,
+      String? title}) async {
     final count = nodes.where((n) => n.kind == NodeKind.section).length;
     // A new section goes just below the one being worked in, and into its
     // group if it is in one, rather than at the very end of the notebook. An
@@ -27,7 +30,7 @@ extension AppPageTree on AppState {
         TreeNode(
             kind: NodeKind.section,
             parentId: into,
-            title: strings.defaultSectionName(count + 1),
+            title: title ?? strings.defaultSectionName(count + 1),
             color: AppState._sectionColors[count % AppState._sectionColors.length],
             position: _nextPosition()));
     // A name nobody chose is a name to change: the row opens for typing, as a
@@ -43,6 +46,22 @@ extension AppPageTree on AppState {
     // page's title is not opened for typing: the section's name is.
     await addPage(sectionId: n.id, recordUndo: false, focusTitle: false);
     pushCreateUndo(n.id);
+  }
+
+  /// **A ready-made layout's sections**, in a notebook just made: the notebook's
+  /// own first section takes the first name and the rest follow, each with its
+  /// first page. Nothing is written for an empty list.
+  Future<void> _startSections(List<String> names) async {
+    if (names.isEmpty) return;
+    final first = nodes.firstWhere((n) => n.kind == NodeKind.section);
+    renameNode(first.id, names.first);
+    for (final name in names.skip(1)) {
+      await addSection(title: name);
+    }
+    // Back on the first one, where a person starts.
+    final firstPage = nodes.firstWhere(
+        (n) => n.kind == NodeKind.page && n.parentId == first.id);
+    await selectPage(firstPage.id);
   }
 
   /// [afterId], a group or a section, puts the new group just below that

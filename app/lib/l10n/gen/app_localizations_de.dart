@@ -10430,4 +10430,37 @@ class LDe extends L {
   @override
   String get serverSignInCustomDomains =>
       'E-Mail-Domains, die beitreten dürfen';
+
+  @override
+  String get layoutStartWith => 'Beginnen mit';
+
+  @override
+  String get layoutBlank => 'Leer';
+
+  @override
+  String get layoutBlankLine => 'Ein leerer Abschnitt';
+
+  @override
+  String get layoutClass => 'Klasse';
+
+  @override
+  String get layoutProject => 'Projekt';
+
+  @override
+  String get layoutSecLessons => 'Lektionen';
+
+  @override
+  String get layoutSecHomework => 'Hausaufgaben';
+
+  @override
+  String get layoutSecRevision => 'Wiederholung';
+
+  @override
+  String get layoutSecNotes => 'Notizen';
+
+  @override
+  String get layoutSecTasks => 'Aufgaben';
+
+  @override
+  String get layoutSecDecisions => 'Entscheidungen';
 }

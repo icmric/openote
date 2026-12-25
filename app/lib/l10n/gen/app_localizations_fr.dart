@@ -10446,4 +10446,37 @@ class LFr extends L {
   @override
   String get serverSignInCustomDomains =>
       'Domaines de courriel autorisés à rejoindre';
+
+  @override
+  String get layoutStartWith => 'Commencer avec';
+
+  @override
+  String get layoutBlank => 'Vide';
+
+  @override
+  String get layoutBlankLine => 'Une section vide';
+
+  @override
+  String get layoutClass => 'Classe';
+
+  @override
+  String get layoutProject => 'Projet';
+
+  @override
+  String get layoutSecLessons => 'Leçons';
+
+  @override
+  String get layoutSecHomework => 'Devoirs';
+
+  @override
+  String get layoutSecRevision => 'Révisions';
+
+  @override
+  String get layoutSecNotes => 'Notes';
+
+  @override
+  String get layoutSecTasks => 'Tâches';
+
+  @override
+  String get layoutSecDecisions => 'Décisions';
 }

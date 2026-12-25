@@ -2681,5 +2681,16 @@
   "serverSignInIssuer": "Anmeldeadresse",
   "serverSignInCustomSave": "Anmeldung der Organisation speichern",
   "serverSignInCustomClient": "Für Openote registrierte Client-ID",
-  "serverSignInCustomDomains": "E-Mail-Domains, die beitreten dürfen"
+  "serverSignInCustomDomains": "E-Mail-Domains, die beitreten dürfen",
+  "layoutStartWith": "Beginnen mit",
+  "layoutBlank": "Leer",
+  "layoutBlankLine": "Ein leerer Abschnitt",
+  "layoutClass": "Klasse",
+  "layoutProject": "Projekt",
+  "layoutSecLessons": "Lektionen",
+  "layoutSecHomework": "Hausaufgaben",
+  "layoutSecRevision": "Wiederholung",
+  "layoutSecNotes": "Notizen",
+  "layoutSecTasks": "Aufgaben",
+  "layoutSecDecisions": "Entscheidungen"
 }

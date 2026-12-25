@@ -13751,5 +13751,49 @@
   "serverSignInCustomDomains": "Email domains that may join",
   "@serverSignInCustomDomains": {
     "description": "Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in."
+  },
+  "layoutStartWith": "Start with",
+  "@layoutStartWith": {
+    "description": "Heading above the choice of ready-made layouts when making a notebook."
+  },
+  "layoutBlank": "Blank",
+  "@layoutBlank": {
+    "description": "Layout: no ready-made sections."
+  },
+  "layoutBlankLine": "One empty section",
+  "@layoutBlankLine": {
+    "description": "Line under the Blank layout."
+  },
+  "layoutClass": "Class",
+  "@layoutClass": {
+    "description": "Layout of a new notebook for school work."
+  },
+  "layoutProject": "Project",
+  "@layoutProject": {
+    "description": "Layout of a new notebook for a project."
+  },
+  "layoutSecLessons": "Lessons",
+  "@layoutSecLessons": {
+    "description": "Section name in the Class layout."
+  },
+  "layoutSecHomework": "Homework",
+  "@layoutSecHomework": {
+    "description": "Section name in the Class layout."
+  },
+  "layoutSecRevision": "Revision",
+  "@layoutSecRevision": {
+    "description": "Section name in the Class layout."
+  },
+  "layoutSecNotes": "Notes",
+  "@layoutSecNotes": {
+    "description": "Section name in the Project layout."
+  },
+  "layoutSecTasks": "Tasks",
+  "@layoutSecTasks": {
+    "description": "Section name in the Project layout."
+  },
+  "layoutSecDecisions": "Decisions",
+  "@layoutSecDecisions": {
+    "description": "Section name in the Project layout."
   }
 }

@@ -10401,4 +10401,37 @@ class LEs extends L {
   @override
   String get serverSignInCustomDomains =>
       'Dominios de correo que pueden unirse';
+
+  @override
+  String get layoutStartWith => 'Empezar con';
+
+  @override
+  String get layoutBlank => 'En blanco';
+
+  @override
+  String get layoutBlankLine => 'Una sección vacía';
+
+  @override
+  String get layoutClass => 'Clase';
+
+  @override
+  String get layoutProject => 'Proyecto';
+
+  @override
+  String get layoutSecLessons => 'Lecciones';
+
+  @override
+  String get layoutSecHomework => 'Deberes';
+
+  @override
+  String get layoutSecRevision => 'Repaso';
+
+  @override
+  String get layoutSecNotes => 'Notas';
+
+  @override
+  String get layoutSecTasks => 'Tareas';
+
+  @override
+  String get layoutSecDecisions => 'Decisiones';
 }

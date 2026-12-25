@@ -9837,4 +9837,37 @@ class LZh extends L {
 
   @override
   String get serverSignInCustomDomains => '可加入的邮箱域名';
+
+  @override
+  String get layoutStartWith => '从这里开始';
+
+  @override
+  String get layoutBlank => '空白';
+
+  @override
+  String get layoutBlankLine => '一个空白分区';
+
+  @override
+  String get layoutClass => '班级';
+
+  @override
+  String get layoutProject => '项目';
+
+  @override
+  String get layoutSecLessons => '课程';
+
+  @override
+  String get layoutSecHomework => '作业';
+
+  @override
+  String get layoutSecRevision => '复习';
+
+  @override
+  String get layoutSecNotes => '笔记';
+
+  @override
+  String get layoutSecTasks => '任务';
+
+  @override
+  String get layoutSecDecisions => '决定';
 }

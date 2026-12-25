@@ -10301,4 +10301,37 @@ class LEn extends L {
 
   @override
   String get serverSignInCustomDomains => 'Email domains that may join';
+
+  @override
+  String get layoutStartWith => 'Start with';
+
+  @override
+  String get layoutBlank => 'Blank';
+
+  @override
+  String get layoutBlankLine => 'One empty section';
+
+  @override
+  String get layoutClass => 'Class';
+
+  @override
+  String get layoutProject => 'Project';
+
+  @override
+  String get layoutSecLessons => 'Lessons';
+
+  @override
+  String get layoutSecHomework => 'Homework';
+
+  @override
+  String get layoutSecRevision => 'Revision';
+
+  @override
+  String get layoutSecNotes => 'Notes';
+
+  @override
+  String get layoutSecTasks => 'Tasks';
+
+  @override
+  String get layoutSecDecisions => 'Decisions';
 }

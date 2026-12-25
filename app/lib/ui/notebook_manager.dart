@@ -29,6 +29,7 @@ import 'item_marks.dart';
 import 'onote_dialog.dart';
 import 'backups_dialog.dart' show showRestoreBackup;
 import 'open_notebook.dart';
+import 'new_notebook_dialog.dart';
 import 'sidebar.dart' show showRecycleBin;
 import 'toast.dart';
 
@@ -686,10 +687,7 @@ class _AddNotebookButton extends StatelessWidget {
       ),
       menuChildren: [
         item(Icons.note_add_outlined, l.nbmNewEmpty, () async {
-          final title = await promptForText(context,
-              title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-          if (title == null) return;
-          await app.createNotebook(title);
+          if (!await createNotebookFromPrompt(context, app)) return;
           if (app.notebookId != null) onAdded(app.notebookId!);
         }),
         // One Import: its window lists where a notebook can come from, so

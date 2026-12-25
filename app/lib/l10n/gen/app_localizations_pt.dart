@@ -10383,4 +10383,37 @@ class LPt extends L {
 
   @override
   String get serverSignInCustomDomains => 'Domínios de email que podem entrar';
+
+  @override
+  String get layoutStartWith => 'Começar com';
+
+  @override
+  String get layoutBlank => 'Em branco';
+
+  @override
+  String get layoutBlankLine => 'Uma seção vazia';
+
+  @override
+  String get layoutClass => 'Turma';
+
+  @override
+  String get layoutProject => 'Projeto';
+
+  @override
+  String get layoutSecLessons => 'Aulas';
+
+  @override
+  String get layoutSecHomework => 'Tarefas de casa';
+
+  @override
+  String get layoutSecRevision => 'Revisão';
+
+  @override
+  String get layoutSecNotes => 'Notas';
+
+  @override
+  String get layoutSecTasks => 'Tarefas';
+
+  @override
+  String get layoutSecDecisions => 'Decisões';
 }

@@ -31,6 +31,7 @@ import 'item_marks.dart';
 import 'handout_dialog.dart';
 import 'onote_dialog.dart';
 import 'search_results.dart';
+import 'new_notebook_dialog.dart';
 import 'open_notebook.dart';
 import 'sync_dot.dart';
 import 'toast.dart';
@@ -1380,9 +1381,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
         app.addSectionGroup();
       case 'notebook':
         if (!mounted) return;
-        final title = await promptForText(context,
-            title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-        if (title != null) await app.createNotebook(title);
+        await createNotebookFromPrompt(context, app);
     }
   }
 
@@ -3314,9 +3313,7 @@ Future<void> showNavCreateMenu(BuildContext context, AppState app,
     case 'group':
       app.addSectionGroup();
     case 'notebook':
-      final title = await promptForText(context,
-          title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-      if (title != null) await app.createNotebook(title);
+      await createNotebookFromPrompt(context, app);
     case 'open':
       if (messenger != null) {
         await openNotebookFromFolder(context, app, messenger: messenger);
