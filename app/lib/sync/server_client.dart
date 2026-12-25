@@ -425,8 +425,11 @@ class ServerClient {
 
   /// Ask to join with [code]. Signed with the new key, whose public half is
   /// in the body (spec 15 §5.2).
+  ///
+  /// No [code] when one of the person's own devices has already let this
+  /// device's key in (docs/server/28).
   Future<Map<String, dynamic>> join(
-          {required String code,
+          {required String? code,
           required ServerIdentity as,
           required String name,
           String? memberId,
@@ -435,7 +438,7 @@ class ServerClient {
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
-            'code': code,
+            if (code != null) 'code': code else 'grant': true,
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'boxKey': null,
@@ -492,6 +495,15 @@ class ServerClient {
     return s;
   }
 
+  /// The new device's side of adding a device (docs/server/28): signed with
+  /// its key for this server, and no session, since it is not on it yet.
+  Future<Map<String, dynamic>> pair(String path, ServerIdentity as,
+          {String method = 'POST',
+          Object? body,
+          Duration timeout = const Duration(seconds: 60)}) =>
+      _json(method, '/api/v1/pair$path',
+          body: body, signAs: as, session: false, timeout: timeout);
+
   /// A management call (spec 15 §11, §12): session and signed.
   ///
   /// A big action by a newly added admin is not done: the server keeps it as
@@ -499,8 +511,9 @@ class ServerClient {
   /// `needs_approval` so every screen can say so (docs/server/23).
   Future<Map<String, dynamic>> manage(
       String method, String path, ServerIdentity as,
-      {Object? body}) async {
-    final r = await _json(method, path, body: body, signAs: as);
+      {Object? body, Duration timeout = const Duration(seconds: 60)}) async {
+    final r =
+        await _json(method, path, body: body, signAs: as, timeout: timeout);
     if (r['state'] == 'open' && r['request'] is String) {
       throw ServerProblem('needs_approval', status: 202);
     }

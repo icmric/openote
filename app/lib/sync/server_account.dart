@@ -359,9 +359,7 @@ class ServerAccount {
       if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
         return null;
       }
-      await _ensureKey(org);
-      return ServerIdentity(device,
-          DeviceKey.fromSeed(unb64url(SecretStore.read(keyName(org))!)));
+      return await identityFor(org, device);
     } on ServerProblem catch (e) {
       if (e.code == 'offline') rethrow;
       return null;
@@ -380,6 +378,13 @@ class ServerAccount {
       seed = SecretStore.read(keyName(org));
       if (seed == null) throw ServerProblem('no_key_store');
     }
+  }
+
+  /// This device as server [org] will know it, its key made if need be.
+  static Future<ServerIdentity> identityFor(String org, String device) async {
+    await _ensureKey(org);
+    return ServerIdentity(
+        device, DeviceKey.fromSeed(unb64url(SecretStore.read(keyName(org))!)));
   }
 
   /// Which sign-in the server at [address] offers (`google` or `microsoft`),
@@ -472,10 +477,15 @@ class ServerAccount {
   /// be kept, `wrong_server` when a server already known here now gives
   /// another organisation, `upgrade_required` when this app is too old, or
   /// the server's own refusal.
+  ///
+  /// With no [code], one of the person's own devices has let this device's key
+  /// in there (docs/server/28). [orgKey] is then the server's own key as that
+  /// device knows it: a server that shows another is not the one it meant.
   static Future<ServerAccount> join({
     required String workspace,
     required String address,
-    required String code,
+    required String? code,
+    String? orgKey,
     required String name,
     required String device,
     String? memberId,
@@ -486,13 +496,16 @@ class ServerAccount {
   }) async {
     final origin = serverOrigin(address);
     if (origin == null) throw ServerProblem('bad_address');
-    final c = normaliseCode(code);
-    if (c == null) throw ServerProblem('bad_code');
+    final c = code == null ? null : normaliseCode(code);
+    if (code != null && c == null) throw ServerProblem('bad_code');
     final client = (clientFor ?? ServerClient.new)(origin);
     final about = await client.discover();
     final org = about['org'];
     if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
       throw ServerProblem('bad_answer');
+    }
+    if (orgKey != null && about['key'] != orgKey) {
+      throw ServerProblem('wrong_server');
     }
     final proto = about['protocol'];
     if (proto is Map && (proto['min'] as int? ?? 1) > 1) {
@@ -694,12 +707,20 @@ class ServerAccount {
 
   /// A management call as this device (spec 15 §11, §12), signed in first.
   Future<Map<String, dynamic>> manage(String method, String path,
-      {Object? body}) async {
+      {Object? body, Duration timeout = const Duration(seconds: 60)}) async {
     await ensureSession();
     final id = _identity;
     if (id == null) throw ServerProblem('no_key');
-    return client.manage(method, path, id, body: body);
+    return client.manage(method, path, id, body: body, timeout: timeout);
   }
+
+  /// Lets the person's own [device] join here as them, by its [key]
+  /// (docs/server/28). [replaces] is the device they were told is signed out
+  /// for it; the server refuses (`confirm_required`) if that has changed.
+  Future<void> letIn(String device, String key, {String? replaces}) =>
+      // stays-english: an HTTP method, never shown
+      manage('POST', '/api/v1/me/grants',
+          body: {'device': device, 'publicKey': key, 'replaces': replaces});
 
   /// **Rename the person** on the server: the name the others see in People
   /// and Share. Other devices of this person pick it up when they next sign
