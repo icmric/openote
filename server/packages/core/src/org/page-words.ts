@@ -545,6 +545,7 @@ const zh: Partial<Words> = {
 
 const ALL: Record<Lang, Partial<Words>> = { en, de, es, fr, it, pt, zh };
 
+/** The words of the server's pages in one language. */
 export function wordsFor(lang: Lang): Words {
   return { ...en, ...ALL[lang] };
 }

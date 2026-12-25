@@ -131,6 +131,7 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
 const CHALLENGES_PER_NETWORK_HOUR = 6000;
 const CHALLENGES_OPEN_MAX = 20_000;
 
+/** `POST /session/challenge`: something new for a device to sign. */
 export function challenge(a: OrgActor, call: Call): Response {
   a.requireActive();
   const { device } = bodyOf<{ device: string }>(call, 'http', 'challengeRequest');
@@ -146,6 +147,7 @@ export function challenge(a: OrgActor, call: Call): Response {
   return json({ nonce, expires: now + 60_000 });
 }
 
+/** `POST /session`: a signed challenge for a session token. */
 export async function session(a: OrgActor, call: Call): Promise<Response> {
   a.requireActive();
   const req = bodyOf<{ device: string; nonce: string; signature: string }>(call, 'http', 'sessionRequest');
@@ -166,6 +168,7 @@ export async function session(a: OrgActor, call: Call): Promise<Response> {
   return json(await sessionAnswer(a, person, device!));
 }
 
+/** What a device is told when it signs in: its token, who it is, and the notebooks it may open. */
 export async function sessionAnswer(a: OrgActor, person: PersonRow, device: DeviceRow) {
   const keys = parseSessionKeys(await a.env.secrets.get('SESSION_KEY'));
   if (!keys) throw new Error('SESSION_KEY is not set');
@@ -207,6 +210,7 @@ async function optionalSession(a: OrgActor, req: Request): Promise<Who | null> {
 
 // ---------------------------------------------------------------- joining
 
+/** `POST /join/lookup`: what a code is for, before anyone joins with it. */
 export async function lookup(a: OrgActor, call: Call): Promise<Response> {
   a.requireActive();
   const req = bodyOf<{ code?: string; token?: string }>(call, 'http', 'lookupRequest');
@@ -259,6 +263,7 @@ interface JoinBody {
   label?: string;
 }
 
+/** `POST /join`: joins with a code, or asks to. */
 export async function join(a: OrgActor, req: Request, call: Call): Promise<Response> {
   a.requireActive();
   const b = bodyOf<JoinBody>(call, 'http', 'joinRequest');
@@ -476,12 +481,14 @@ function ownRequest(a: OrgActor, call: Call, id: string): JoinRow {
   return r!;
 }
 
+/** `GET /join/:id`: waits for the answer to a request to join. */
 export async function wait(a: OrgActor, call: Call, id: string): Promise<Response> {
   let r = ownRequest(a, call, id);
   if (r.state === 'pending' && (await a.waitFor(id, call))) r = a.env.sql.one<JoinRow>(Q.joinGet, id)!;
   return json({ state: r.state });
 }
 
+/** `DELETE /join/:id`: takes the request back. */
 export function withdraw(a: OrgActor, call: Call, id: string): Response {
   const r = ownRequest(a, call, id);
   if (r.state === 'pending') {
@@ -491,6 +498,7 @@ export function withdraw(a: OrgActor, call: Call, id: string): Response {
   return json({ state: r.state === 'pending' ? 'withdrawn' : r.state });
 }
 
+/** `POST /join/:id/confirm`: yes, though it signs another device out. */
 export function confirm(a: OrgActor, call: Call, id: string): Response {
   const r = ownRequest(a, call, id);
   if (r.state !== 'pending' || !r.replaces_device) fail('not_found', 'nothing to confirm');

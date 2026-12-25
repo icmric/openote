@@ -101,10 +101,12 @@ export function options(a: OrgActor): Response {
   return json({ provider: c?.provider ?? null, required: c?.required === 1 });
 }
 
+/** `GET /org/sign-in`: how signing in with an account is set up. */
 export function configGet(a: OrgActor, call: Call): Response {
   return json(configOut(a, call, call.who!.person));
 }
 
+/** `PUT /org/sign-in`: sets it up. */
 export function configPut(a: OrgActor, call: Call): Response {
   const w = call.who!;
   requireAdmin(w);
@@ -125,6 +127,7 @@ export function configPut(a: OrgActor, call: Call): Response {
   return json(configOut(a, call, w.person));
 }
 
+/** `DELETE /org/sign-in`: turns it off; links people made stay. */
 export function configDelete(a: OrgActor, call: Call): Response {
   const w = call.who!;
   requireAdmin(w);
@@ -133,6 +136,7 @@ export function configDelete(a: OrgActor, call: Call): Response {
   return json(configOut(a, call, w.person));
 }
 
+/** `DELETE /me/sign-in/:provider`: forgets this person's own account. */
 export function unlink(a: OrgActor, call: Call, provider: string): Response {
   const w = call.who!;
   if (provider !== 'google' && provider !== 'microsoft') fail('not_found');

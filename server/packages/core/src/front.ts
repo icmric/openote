@@ -76,6 +76,7 @@ function plainHttpAllowed(host: string, lanTest: boolean): boolean {
   return /^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2[0-9]|3[01])\./.test(host) || host.endsWith('.local');
 }
 
+/** Every request comes in here: it is cleaned, then goes to the organisation or to its notebook. */
 export async function handleFront(env: FrontEnv, req: Request, facts: FrontFacts = {}): Promise<Response> {
   const url = new URL(req.url);
   // Plain HTTP only redirects (spec 15 §2.3). Hosts in front of us normally do this already.

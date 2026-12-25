@@ -94,6 +94,7 @@ function page(lang: Lang, title: string, heading: string, body: string, status =
 /** The heading beside the mark: the organisation's name once it has one. */
 const brandOf = (a: OrgActor) => (a.org().state === 'setup' || !a.org().name ? 'Openote Server' : a.org().name);
 
+/** `GET /status`: the server's own page, or its facts as JSON. */
 export function status(a: OrgActor, req: Request): Response {
   const { w, lang } = wordsOf(a, req);
   const o = a.org();
@@ -123,6 +124,7 @@ async function setupRefusal(a: OrgActor, code: string | null): Promise<'done' | 
 
 const TIME_ZONE = /^[A-Za-z0-9_+\-/]{1,64}$/;
 
+/** `GET /setup`: the setup page. */
 export async function setupForm(a: OrgActor, req: Request, call: Call): Promise<Response> {
   const code = call.url.searchParams.get('code');
   const { w, lang } = wordsOf(a, req);
@@ -163,6 +165,7 @@ ${sec(5, w.recovery, `<p class="hint" style="margin:0 0 10px">${esc(w.recoveryHi
   );
 }
 
+/** What a page's form, or the app's JSON, sent. */
 export async function formOrJson(req: Request, call: Call): Promise<Record<string, string>> {
   const type = req.headers.get('Content-Type') ?? '';
   if (type.startsWith('application/x-www-form-urlencoded')) {
@@ -174,6 +177,7 @@ export async function formOrJson(req: Request, call: Call): Promise<Record<strin
 
 const NAME = /^[^\u0000-\u001f\u007f]{1,120}$/;
 
+/** `POST /setup`: makes the organisation and its first admin. */
 export async function setupFinish(a: OrgActor, req: Request, call: Call): Promise<Response> {
   const f = await formOrJson(req, call);
   await setupAllowed(a, f.code ?? null);
@@ -226,6 +230,7 @@ function done(req: Request, lang: Lang, brand: string, origin: string, code: str
   );
 }
 
+/** `GET /recover`: the page that takes a recovery code. */
 export function recoverForm(a: OrgActor, req: Request, _call: Call): Response {
   if (a.org().state !== 'active') fail('not_found');
   const { w, lang } = wordsOf(a, req);
@@ -239,6 +244,7 @@ export function recoverForm(a: OrgActor, req: Request, _call: Call): Response {
   );
 }
 
+/** `POST /recover`: uses the recovery code. */
 export async function recoverFinish(a: OrgActor, req: Request, call: Call): Promise<Response> {
   if (a.org().state !== 'active') fail('not_found');
   a.rate('recover', call.ip, 'check', RECOVER_PER_NETWORK_HOUR);

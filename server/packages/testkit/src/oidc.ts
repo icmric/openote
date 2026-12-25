@@ -27,6 +27,7 @@ interface Issued {
   issuer: string;
 }
 
+/** Stands in for Google and Microsoft. */
 export class StandInProvider {
   readonly host = 'https://idp.test.example';
   /** The client the provider knows, as an admin would register it. */

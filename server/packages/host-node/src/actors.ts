@@ -67,6 +67,7 @@ const guardedOut = guardedFetch();
 
 const keyOf = (kind: ActorKind, id: string) => `${kind}:${id}`;
 
+/** Keeps the actors that live in this process, and starts one when it is first asked for. */
 export class LocalActors implements ActorHost {
   private readonly slots = new Map<string, Slot>();
   private readonly alarms: NodeSql;

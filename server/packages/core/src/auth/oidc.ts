@@ -34,6 +34,7 @@ export interface Discovery {
   jwks_uri: string;
 }
 
+/** Why signing in with Google or Microsoft did not work. */
 export class OidcError extends Error {
   constructor(readonly reason: 'provider' | 'not_verified' | 'wrong_domain' | 'expired', message: string) {
     super(message);
@@ -83,12 +84,14 @@ export interface Pkce {
   verifier: string;
   challenge: string;
 }
+/** A fresh PKCE pair, so only who started a sign-in can finish it. */
 export async function newPkce(): Promise<Pkce> {
   const verifier = b64url(randomBytes(32));
   return { verifier, challenge: b64url(await sha256Bytes(verifier)) };
 }
 const sha256Bytes = async (s: string): Promise<Uint8Array> => new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(s) as Uint8Array<ArrayBuffer>));
 
+/** Where to send the browser to sign in. */
 export function authorizeUrl(d: Discovery, p: { clientId: string; redirect: string; state: string; nonce: string; challenge: string; hint?: string }): string {
   const u = new URL(d.authorization_endpoint);
   u.searchParams.set('response_type', 'code');

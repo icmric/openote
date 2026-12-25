@@ -85,6 +85,7 @@ class NodeSocket implements LiveSocket {
   }
 }
 
+/** Live connections over WebSockets. */
 export class NodeLive implements Live {
   private readonly open = new Set<NodeSocket>();
   /** Called when the last socket closes, so an idle notebook can be closed later. */

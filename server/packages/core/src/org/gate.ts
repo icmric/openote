@@ -49,6 +49,7 @@ const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 /** The only organisation routes a browser's session may use. */
 const WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
 
+/** Checks who is asking, by the kind of proof the route wants, before its handler runs. */
 export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<Call> {
   const url = new URL(req.url);
   const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === 'setup' ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);

@@ -43,6 +43,7 @@ const hereTimes = new WeakMap<NotebookActor, Map<string, number[]>>();
 export const httpPushTimes = new WeakMap<NotebookActor, Map<string, number[]>>();
 export const deviceDocTimes = new WeakMap<NotebookActor, Map<string, number[]>>();
 
+/** Counts one more in the last `windowMs`; false, and not counted, once there have been `max`. */
 export function recent(store: WeakMap<NotebookActor, Map<string, number[]>>, a: NotebookActor, key: string, windowMs: number, max: number): boolean {
   let m = store.get(a);
   if (!m) store.set(a, (m = new Map()));
@@ -142,6 +143,7 @@ export const LIVE_MESSAGE_LIMIT = 4 + FRAME_HEADER_LIMIT + FRAME_BODY_LIMIT;
 /** Text is small: the largest is a device's own document. */
 const TEXT_LIMIT = 256 * 1024;
 
+/** Handles one message from a live connection. */
 export async function message(a: NotebookActor, s: LiveSocket, data: string | Uint8Array): Promise<void> {
   // Before anything is read from it. The app never sends one like this, so the connection ends.
   if (data.length > (typeof data === 'string' ? TEXT_LIMIT : LIVE_MESSAGE_LIMIT)) return s.close(1009, 'too large');

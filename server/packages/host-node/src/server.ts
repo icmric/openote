@@ -99,6 +99,7 @@ export function keepPrivate(data: string, log: { event(name: string, d?: Record<
   }
 }
 
+/** Starts a server on this machine. */
 export async function startNode(o: NodeOptions): Promise<RunningNode> {
   setDurability(o.env?.OPENOTE_DURABILITY);
   const log = o.log ?? stdoutLog;

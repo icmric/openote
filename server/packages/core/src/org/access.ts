@@ -127,6 +127,7 @@ export const notebooksOfPerson = (a: OrgActor, personId: string): string[] =>
 
 export const notebooksOfSpace = (a: OrgActor, spaceId: string): string[] => a.env.sql.all<NotebookRow>(Q.notebooksOfSpace, spaceId).map((r) => r.id);
 
+/** What a notebook needs to know about who may do what in it, so it can check requests by itself. */
 export function copyOf(a: OrgActor, nb: NotebookRow) {
   const levels = resolve(a, nb);
   // Each device's public key goes too, so a notebook can check signed requests itself (12 §13, 4e).

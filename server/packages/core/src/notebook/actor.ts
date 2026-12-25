@@ -141,6 +141,7 @@ const routes: R[] = [
 
 const router = new Router<NotebookActor, Caller | null>(routes, (a, req, auth) => a.gate(req, auth));
 
+/** One notebook: its edits, files and live connections. It stores what devices send and never opens it. */
 export class NotebookActor {
   /** Long-polls waiting for a position above theirs (spec §6.6). */
   private readonly waiters = new Set<{ pos: number; wake: () => void }>();
@@ -578,6 +579,7 @@ export class NotebookActor {
   }
 }
 
+/** A stored batch as it is described to a device; the bytes follow it. */
 export function batchHeader(b: BatchRow): Record<string, unknown> {
   return {
     t: 'batch',

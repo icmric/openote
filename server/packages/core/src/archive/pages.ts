@@ -22,6 +22,7 @@ const NB_SKIP = new Set(['schema_version', 'schema_step', 'seen_signature', 'upl
 /** Rows left out of a table: unfinished uploads, and every secret hash but the recovery one and the organisation's signing key. */
 const WHERE: Record<string, string> = { file: "state = 'ready'", secret_hash: "name IN ('recovery', 'org-key')" };
 
+/** The tables an archive holds, oldest first. */
 export function tablesOf(sql: Sql, who: 'org' | 'notebook'): string[] {
   const skip = who === 'org' ? ORG_SKIP : NB_SKIP;
   return sql
@@ -102,6 +103,7 @@ export function loadRows(sql: Sql, who: 'org' | 'notebook', table: unknown, rows
   }
 }
 
+/** Empties those tables, before an archive is put in their place. */
 export function wipe(sql: Sql, who: 'org' | 'notebook', except: string[] = []): void {
   // Newest table first, so a row is gone before the rows it points to.
   for (const t of tablesOf(sql, who).reverse()) if (!except.includes(t)) sql.run(`DELETE FROM ${q(t)}`);

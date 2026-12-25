@@ -49,6 +49,7 @@ export function normaliseShortCode(input: string): string | null {
 export const showShortCode = (c: string): string => (c.length <= 7 ? `${c.slice(0, 3)} ${c.slice(3)}` : `${c.slice(0, 4)}-${c.slice(4)}`);
 
 const RECOVERY = new RegExp(`^[${CODE_ALPHABET}]{24}$`);
+/** A recovery code as typed, in its one true form; null when it cannot be one. */
 export function normaliseRecoveryCode(input: string): string | null {
   const s = input.toUpperCase().replace(/[\s-]/g, '');
   return RECOVERY.test(s) ? s : null;

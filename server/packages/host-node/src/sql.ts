@@ -14,6 +14,7 @@ export const setDurability = (v: string | undefined): void => {
   synchronous = v?.toLowerCase() === 'normal' ? 'NORMAL' : 'FULL';
 };
 
+/** The core's database, on Node's own SQLite. */
 export class NodeSql implements Sql {
   private readonly db: DatabaseSync;
   private readonly cache = new Map<string, StatementSync>();

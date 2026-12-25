@@ -11,6 +11,7 @@ export interface Frame {
   body: Uint8Array;
 }
 
+/** One frame: the header as JSON with its length in front, then the bytes. */
 export function encodeFrame(header: Record<string, unknown>, body: Uint8Array = new Uint8Array(0)): Uint8Array {
   const h = utf8(JSON.stringify(header));
   const out = new Uint8Array(4 + h.length + body.length);

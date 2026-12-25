@@ -39,6 +39,7 @@ function peopleOf(a: OrgActor, nb: NotebookRow) {
   return out.sort((x, y) => (x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1));
 }
 
+/** `GET /notebooks/:id/sharing`: who a notebook is shared with, and its code. */
 export function sharing(a: OrgActor, call: Call, id: string): Response {
   const nb = managed(a, call, id);
   const sql = a.env.sql;
@@ -96,6 +97,7 @@ function otherPerson(a: OrgActor, nb: NotebookRow, personId: string): string {
   return subject;
 }
 
+/** `PATCH /notebooks/:id/people/:person`: changes what one person may do in it. */
 export function personPatch(a: OrgActor, call: Call, id: string, personId: string): Response {
   const w = call.who!;
   const nb = managed(a, call, id);

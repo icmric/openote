@@ -43,6 +43,7 @@ export interface UpdateRow {
   next_check: number | null;
 }
 
+/** What is known about updates; the one row, made when missing. */
 export function updateRow(a: OrgActor): UpdateRow {
   a.env.sql.run(Q.updateEnsure);
   return a.env.sql.one<UpdateRow>(Q.updateGet)!;
@@ -223,6 +224,7 @@ function out(a: OrgActor) {
   };
 }
 
+/** `GET /org/updates`: this version, the newest, and how installing is going. */
 export async function updatesGet(a: OrgActor, call: Call): Promise<Response> {
   requireAdmin(call.who!);
   const u = a.env.updater;

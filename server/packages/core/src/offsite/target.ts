@@ -367,6 +367,7 @@ class OneDrive extends Drive implements Target {
 
 const unxml = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
+/** The place copies go, of whichever kind was set up. */
 export function makeTarget(c: Config, f: Fetch, now: () => number, m: Memory, app: DriveApp | null): Target {
   if (c.kind === 's3') return new S3(c, f, now);
   if (c.kind === 'webdav') return new WebDav(c, f, m, now);

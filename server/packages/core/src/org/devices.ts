@@ -116,6 +116,7 @@ export function oldSend(a: OrgActor, call: Call, id: string): Response {
   return json({ ok: true });
 }
 
+/** `DELETE /me/pairings/:id`: ends a code that is being shown. */
 export function close(a: OrgActor, call: Call, id: string): Response {
   if (mine(a, call, id)) drop(a, id);
   return json({ ok: true });
@@ -172,6 +173,7 @@ function ownTry(a: OrgActor, call: Call, id: string): PairingTryRow {
 const live = (a: OrgActor, t: PairingTryRow): boolean =>
   t.state === 'open' && (a.env.sql.one<PairingRow>(Q.pairingGet, t.pairing_id)?.expires_at ?? 0) > a.env.clock.now();
 
+/** `GET /pair/:id`: the new device waits for what the old one says. */
 export async function newRead(a: OrgActor, call: Call, id: string): Promise<Response> {
   const t = ownTry(a, call, id);
   const read = () => {
@@ -184,6 +186,7 @@ export async function newRead(a: OrgActor, call: Call, id: string): Promise<Resp
   return json(r);
 }
 
+/** `POST /pair/:id`: the new device answers. */
 export function newSend(a: OrgActor, call: Call, id: string): Response {
   const b = bodyOf<{ body: string }>(call, 'http', 'pairSay');
   const t = ownTry(a, call, id);
@@ -192,6 +195,7 @@ export function newSend(a: OrgActor, call: Call, id: string): Response {
   return json({ ok: true });
 }
 
+/** `DELETE /pair/:id`: the new device stops asking. */
 export function giveUp(a: OrgActor, call: Call, id: string): Response {
   const t = ownTry(a, call, id);
   a.env.sql.run(Q.tryClose, t.id);
@@ -230,6 +234,7 @@ export function grantFor(a: OrgActor, device: string, key: Uint8Array): CodeRow 
 
 // ---------------------------------------------------------------- messages between a person's own devices
 
+/** `GET /me/mail`: waits for messages from this person's other devices. */
 export async function mailRead(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
   prune(a);
@@ -239,6 +244,7 @@ export async function mailRead(a: OrgActor, call: Call): Promise<Response> {
   return json({ items: r });
 }
 
+/** `POST /me/mail`: a sealed message to another device of the same person. */
 export function mailSend(a: OrgActor, call: Call): Response {
   const w = call.who!;
   const b = bodyOf<{ to: string; body: string }>(call, 'http', 'ownMail');
@@ -255,6 +261,7 @@ export function mailSend(a: OrgActor, call: Call): Response {
   return json({ ok: true }, 201);
 }
 
+/** `DELETE /me/mail/:id`: a message has been read, so it goes. */
 export function mailTake(a: OrgActor, call: Call, id: string): Response {
   a.env.sql.run(Q.ownMailTake, Number(id) || 0, call.who!.device.id);
   return json({ ok: true });

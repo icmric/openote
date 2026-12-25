@@ -41,6 +41,7 @@ export interface BackupKeyFile {
   wrapped: Wrapped;
 }
 
+/** The key given does not open this backup. */
 export class WrongKey extends Error {}
 
 /** A new backup key, as shown: `K7QM-2XHP-RT9D-WNB4-C6VY-3JFA`. */

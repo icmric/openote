@@ -60,6 +60,7 @@ export function defaultFor(key: string, kind: Kind): Value {
   return def.organisation !== undefined ? def.organisation : def.school;
 }
 
+/** A setting's value: what an admin chose, or the default for this kind of server. */
 export function setting<T extends Value>(sql: Sql, kind: Kind, key: string): T {
   const row = sql.one<{ value: string }>(Q.settingGet, key);
   return (row ? JSON.parse(row.value) : defaultFor(key, kind)) as T;
@@ -73,6 +74,7 @@ export const TOGETHER: Record<string, Value> = {
   'links.allowed': true,
 };
 
+/** Stores a setting. An unknown name throws. */
 export function putSetting(sql: Sql, key: string, value: Value, by: string | null, now: number): void {
   if (!SETTINGS[key]) throw new Error(`unknown setting ${key}`);
   sql.run(Q.settingPut, key, JSON.stringify(value), by, now);

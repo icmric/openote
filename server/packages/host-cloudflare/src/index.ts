@@ -200,6 +200,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
   }
 }
 
+/** The organisation, as a Durable Object. */
 export class OrgObject extends ActorObject<OrgActor> {
   protected readonly kind = 'org';
   protected override updater(): Updater {
@@ -210,6 +211,7 @@ export class OrgObject extends ActorObject<OrgActor> {
   }
 }
 
+/** A notebook, as a Durable Object. */
 export class NotebookObject extends ActorObject<NotebookActor> {
   protected override readonly hasLive = true;
   protected readonly kind = 'notebook';

@@ -34,6 +34,7 @@ async function keyFor(code: string, id: string): Promise<CryptoKey> {
 
 const aad = (id: string, n: number, last: boolean) => utf8(`${id}:${n}:${last ? 1 : 0}`) as Uint8Array<ArrayBuffer>;
 
+/** One page of an archive, locked with its code. */
 export async function lockPage(code: string, id: string, n: number, last: boolean, plain: unknown): Promise<ArchiveLine> {
   const key = await keyFor(code, id);
   const iv = crypto.getRandomValues(new Uint8Array(12));

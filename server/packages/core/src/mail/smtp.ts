@@ -24,6 +24,7 @@ export interface Mailbox {
 }
 
 export type MailProblem = 'refused' | 'unreachable' | 'insecure' | 'recipient' | 'bad_answer';
+/** Why an email could not be sent. */
 export class MailError extends Error {
   constructor(readonly code: MailProblem, message: string) {
     super(message);

@@ -190,6 +190,10 @@ const router = new Router<OrgActor, Call>(routes, gate);
 
 const DAY = 86_400_000;
 
+/**
+ * The organisation: its people, devices, codes, teams and settings. There is one per server, and it answers
+ * every request that is not about what is inside a notebook.
+ */
 export class OrgActor {
   /** Notebooks whose access copy must be sent before this request answers (04 §5). */
   readonly dirty = new Set<string>();

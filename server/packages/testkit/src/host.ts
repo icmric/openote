@@ -24,6 +24,7 @@ import { NodeSql } from '../../host-node/src/sql.js';
 import { TestDevice } from './client.js';
 import { MemoryLive, type WsLike } from './live.js';
 
+/** A clock that moves only when told to. */
 export class FakeClock implements Clock {
   constructor(public t = 1796083200000) {} // 2026-12-01T00:00:00Z
   now(): number {
@@ -34,6 +35,7 @@ export class FakeClock implements Clock {
   }
 }
 
+/** Keeps what was logged, for a test to read. */
 export class MemoryLog implements Log {
   events: { name: string; fields: Record<string, unknown> }[] = [];
   event(name: string, fields: Record<string, unknown> = {}): void {
@@ -41,6 +43,7 @@ export class MemoryLog implements Log {
   }
 }
 
+/** Files kept in memory. */
 export class MemoryBlobs implements Blobs {
   readonly items = new Map<string, Uint8Array>();
   /** Makes the next call of this kind fail, as an unreachable store would. */
