@@ -833,11 +833,8 @@ class _BlockViewState extends State<BlockView> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).colorScheme.primary;
-
+  /// The width to draw the box at; null for one that sizes itself.
+  double? _displayWidth(bool dark) {
     // Auto-width text boxes are measured HERE (parent build) so the box grows
     // in the same frame the text changes — no wrapping-before-resize lag. We
     // only measure the box being *edited* (the sole time width must track
@@ -885,8 +882,12 @@ class _BlockViewState extends State<BlockView> {
     if (b.type == BlockType.math && !editing) {
       displayW = null;
     }
+    return displayW;
+  }
 
-    final content = switch (b.type) {
+  /// What is in the box.
+  Widget _content(bool dark) {
+    return switch (b.type) {
       BlockType.text => TextBlockView(block: b, app: app),
       BlockType.math => MathBlockView(block: b, app: app),
       BlockType.image => ImageBlockView(block: b, app: app),
@@ -913,6 +914,78 @@ class _BlockViewState extends State<BlockView> {
               style: TextStyle(color: context.surfaces.textDisabled)),
         ),
     };
+  }
+
+  /// The handles on the box's right edge, bottom edge and corner.
+  List<Widget> _resizeHandles(Color handleColor, double frameWidth) {
+    return [
+      Positioned(
+        right: 0,
+        top: _kBarH,
+        bottom: _kChromePad,
+        width: 2 * _kChromePad + frameWidth,
+        child: ResizeHandle(
+          shape: HandleShape.pillTall,
+          color: handleColor,
+          cursor: SystemMouseCursors.resizeLeftRight,
+          onEnter: () => _setHover(handle: true),
+          onExit: () => _setHover(handle: false),
+          onPanStart: _resizeStart,
+          onPanUpdate: _resize,
+          onPanEnd: _resizeEnd,
+        ),
+      ),
+      // Bottom edge and corner (CANVAS-4). Only offered when the
+      // block has a real height to drive: an auto-height text box
+      // is sized by its content, and a handle that fought the text
+      // would be a control that appears not to work.
+      if (_canResizeHeight) ...[
+        Positioned(
+          // Clear of the corner at both ends, so the pill is in the
+          // middle of the edge.
+          left: _kChromePad + 12,
+          right: _kChromePad + 12,
+          bottom: 0,
+          height: 2 * _kChromePad + frameWidth,
+          child: ResizeHandle(
+            shape: HandleShape.pillWide,
+            color: handleColor,
+            cursor: SystemMouseCursors.resizeUpDown,
+            onEnter: () => _setHover(handle: true),
+            onExit: () => _setHover(handle: false),
+            onPanStart: _resizeStart,
+            onPanUpdate: (d) =>
+                _resizeBy(d, width: false, height: true),
+            onPanEnd: _resizeEnd,
+          ),
+        ),
+        Positioned(
+          // Its middle on the corner of the frame's line.
+          right: _kChromePad + frameWidth / 2 - 7,
+          bottom: _kChromePad + frameWidth / 2 - 7,
+          child: ResizeHandle(
+            shape: HandleShape.corner,
+            color: handleColor,
+            cursor: SystemMouseCursors.resizeDownRight,
+            onEnter: () => _setHover(handle: true),
+            onExit: () => _setHover(handle: false),
+            onPanStart: _resizeStart,
+            onPanUpdate: (d) =>
+                _resizeBy(d, width: true, height: true),
+            onPanEnd: _resizeEnd,
+          ),
+        ),
+      ],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
+    final displayW = _displayWidth(dark);
+    final content = _content(dark);
     // Expose content to assistive tech (PLAT-5).
     final labelled = Semantics(
       container: true,
@@ -1172,65 +1245,7 @@ class _BlockViewState extends State<BlockView> {
               // used to sit a couple of pixels outside it, and off its middle
               // along it too, the bar's and the bottom padding's heights
               // being counted as part of the edge.
-              if (showChrome) ...[
-                Positioned(
-                  right: 0,
-                  top: _kBarH,
-                  bottom: _kChromePad,
-                  width: 2 * _kChromePad + frameWidth,
-                  child: ResizeHandle(
-                    shape: HandleShape.pillTall,
-                    color: handleColor,
-                    cursor: SystemMouseCursors.resizeLeftRight,
-                    onEnter: () => _setHover(handle: true),
-                    onExit: () => _setHover(handle: false),
-                    onPanStart: _resizeStart,
-                    onPanUpdate: _resize,
-                    onPanEnd: _resizeEnd,
-                  ),
-                ),
-                // Bottom edge and corner (CANVAS-4). Only offered when the
-                // block has a real height to drive: an auto-height text box
-                // is sized by its content, and a handle that fought the text
-                // would be a control that appears not to work.
-                if (_canResizeHeight) ...[
-                  Positioned(
-                    // Clear of the corner at both ends, so the pill is in the
-                    // middle of the edge.
-                    left: _kChromePad + 12,
-                    right: _kChromePad + 12,
-                    bottom: 0,
-                    height: 2 * _kChromePad + frameWidth,
-                    child: ResizeHandle(
-                      shape: HandleShape.pillWide,
-                      color: handleColor,
-                      cursor: SystemMouseCursors.resizeUpDown,
-                      onEnter: () => _setHover(handle: true),
-                      onExit: () => _setHover(handle: false),
-                      onPanStart: _resizeStart,
-                      onPanUpdate: (d) =>
-                          _resizeBy(d, width: false, height: true),
-                      onPanEnd: _resizeEnd,
-                    ),
-                  ),
-                  Positioned(
-                    // Its middle on the corner of the frame's line.
-                    right: _kChromePad + frameWidth / 2 - 7,
-                    bottom: _kChromePad + frameWidth / 2 - 7,
-                    child: ResizeHandle(
-                      shape: HandleShape.corner,
-                      color: handleColor,
-                      cursor: SystemMouseCursors.resizeDownRight,
-                      onEnter: () => _setHover(handle: true),
-                      onExit: () => _setHover(handle: false),
-                      onPanStart: _resizeStart,
-                      onPanUpdate: (d) =>
-                          _resizeBy(d, width: true, height: true),
-                      onPanEnd: _resizeEnd,
-                    ),
-                  ),
-                ],
-              ],
+              if (showChrome) ..._resizeHandles(handleColor, frameWidth),
             ],
           ),
         ),

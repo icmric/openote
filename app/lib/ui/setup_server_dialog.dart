@@ -39,7 +39,7 @@ import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
 import 'restore_archive_dialog.dart';
-import 'servers_dialog.dart' show forgetServer, shownAddress;
+import 'servers_dialog.dart' show ServerErrorNote, shownAddress;
 
 /// [updateName]: Set up again from a server's own window: the Worker of that
 /// server (its name, from its address) is updated, and nothing else.
@@ -73,6 +73,9 @@ enum _Step {
 }
 
 enum _Where { cloudflare, docker, own }
+
+/// What one step of the window shows.
+typedef _StepParts = ({String title, List<Widget> body, List<Widget> actions});
 
 class SetupServerDialog extends StatefulWidget {
   const SetupServerDialog(
@@ -126,7 +129,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   bool _saved = false;
 
   /// The server updates itself unless the admin turns this off (Eric, 18 Dec).
-  bool _autoUpdate = true;
   bool _busy = false;
   String? _error;
   String? _errorCode;
@@ -344,7 +346,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             recoveryCode: _recovery,
             locale: _locale(),
             together: _kind == ServerKind.organisation && _together,
-            autoUpdate: _autoUpdate);
+            autoUpdate: true);
         // This device is the server's first admin: it joins as any device
         // does, with the sign-in code the server made for it.
         final a = await widget.app.joinServer(
@@ -964,760 +966,795 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     );
   }
 
+  TextStyle _prose(BuildContext context) => OnoteType.ui
+      .copyWith(height: 1.45, color: context.surfaces.textSecondary);
+
+  TextStyle _small(BuildContext context) => OnoteType.caption
+      .copyWith(height: 1.45, color: context.surfaces.textDisabled);
+
+  /// What went wrong, under the fields.
+  Widget _errorNote() => ServerErrorNote(
+        app: widget.app,
+        error: _error,
+        code: _errorCode,
+        address: _address.text,
+        busy: _busy,
+        onForgot: () => setState(() {
+          _error = null;
+          _errorCode = null;
+        }),
+      );
+
+  /// The box the Cloudflare token goes in, checked as it is pasted.
+  Widget _keyBox(L l, ValueChanged<String> onChanged) => TextField(
+        controller: _key,
+        autofocus: widget.debugStep == null,
+        obscureText: true,
+        enableSuggestions: false,
+        autocorrect: false,
+        style: OnoteType.mono.copyWith(fontSize: 13),
+        decoration: InputDecoration(
+            isDense: true,
+            labelText: l.cfKey,
+            suffixIcon: _checking
+                ? const Padding(
+                    padding: EdgeInsets.all(12), child: WorkingRing(size: 14))
+                : null),
+        onChanged: onChanged,
+      );
+
+  /// Which account, when the token reaches more than one.
+  List<Widget> _accountChoice(L l, {required bool cloudflare}) {
+    final cf = _cf;
+    if (cf == null || cf.accounts.length < 2) return const [];
+    return [
+      const SizedBox(height: 12),
+      DropdownButtonFormField<CloudflareAccount>(
+        initialValue: cf.account,
+        isDense: true,
+        decoration: InputDecoration(isDense: true, labelText: l.cfAccount),
+        items: [
+          for (final a in cf.accounts)
+            DropdownMenuItem(value: a, child: Text(a.name)),
+        ],
+        onChanged: (a) {
+          setState(() => cf.account = a);
+          _loadZones(cloudflare: cloudflare);
+        },
+      ),
+    ];
+  }
+
+  /// Where the server runs.
+  _StepParts _whereStep(L l) {
+    final prose = _prose(context);
+    final small = _small(context);
+    final title = l.serverSetupTitle;
+    final body = <Widget>[
+      Text(l.serverWhereBody, style: prose),
+      const SizedBox(height: 16),
+      RadioGroup<_Where>(
+        groupValue: _where,
+        onChanged: (v) {
+          if (v != null) setState(() => _where = v);
+        },
+        child: Column(children: [
+          if (_built != null)
+            ChoiceCard<_Where>(
+                value: _Where.cloudflare,
+                selected: _where == _Where.cloudflare,
+                // stays-english: a company's name
+                title: 'Cloudflare',
+                line: l.serverWhereCloudflareHint),
+          if (_dkBuilt != null)
+            ChoiceCard<_Where>(
+                value: _Where.docker,
+                selected: _where == _Where.docker,
+                // stays-english: a program's name
+                title: 'Docker',
+                line: l.serverWhereDockerHint),
+          if (_built == null && _dkBuilt == null)
+            ChoiceCard<_Where>(
+                value: _Where.own,
+                selected: _where == _Where.own,
+                title: l.serverWhereOwn,
+                line: l.serverWhereOwnHint),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      Text(l.serverWhereNote, style: small),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.commonCancel)),
+      FilledButton(
+          onPressed: !_builtLoaded
+              ? null
+              : () {
+                  if (_where != _Where.own) {
+                    setState(() {
+                      _aboutFirst = true;
+                      _step = _Step.about;
+                    });
+                  } else {
+                    _whereNext();
+                  }
+                },
+          child: Text(l.commonNext)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Cloudflare: the token, the account and the address.
+  _StepParts _cfKeyStep(L l) {
+    final prose = _prose(context);
+    final small = _small(context);
+    final cf = _cf;
+    final title = l.cfConnectTitle;
+    final body = <Widget>[
+      _numbered(1, l.cfMakeKey, [
+        Text(l.cfMakeKeyBody, style: prose),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+            onPressed: () =>
+                PlatformOpen.url(cloudflareKeyLink().toString()),
+            icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+            label: Text(l.cfOpen)),
+      ]),
+      _numbered(2, l.cfPasteKey, [
+        _keyBox(l, _keyChanged),
+        if (CloudflareTokenStore.token != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+                onPressed: () => setState(() {
+                      CloudflareTokenStore.forget();
+                      _key.clear();
+                      _cf = null;
+                      _error = null;
+                    }),
+                child: Text(l.cfForgetToken)),
+          ),
+        ..._accountChoice(l, cloudflare: true),
+        if (cf?.account != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              Icon(Icons.check_circle,
+                  size: OnoteIcon.sm, color: context.surfaces.success),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(l.cfKeyWorks(cf!.account!.name),
+                    style: OnoteType.small.copyWith(
+                            color: context.surfaces.success)),
+              ),
+            ]),
+          ),
+        _errorNote(),
+      ]),
+      if (cf?.account != null && _zonesLoaded && widget.updateName == null)
+        _numbered(
+            3, l.dkPickAddress, [_addressPicker(l, cloudflare: true)]),
+      Text(l.cfFree, style: small),
+      const SizedBox(height: 6),
+      Text(l.cfKeyNote, style: small),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: () => setState(() {
+                _step = _Step.where;
+                _error = null;
+              }),
+          child: Text(l.commonBack)),
+      FilledButton(
+          onPressed: cf?.account == null ||
+                  _busy ||
+                  (widget.updateName == null && _cfAddress == null)
+              ? null
+              : _afterKey,
+          child: Text(l.serverSetupFinish)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Cloudflare: a new server, or updating one that is there.
+  _StepParts _cfServerStep(L l) {
+    final prose = _prose(context);
+    final small = _small(context);
+    final cf = _cf!;
+    final choosingNew = _serverChoice.isEmpty;
+    final custom = _zone != null;
+    final problem = choosingNew && !custom ? _cfNameProblem(l) : null;
+    String addressOf(String n) =>
+        cf.subdomain == null ? n : 'https://$n.${cf.subdomain}.workers.dev';
+    final title = l.cfServerTitle;
+    final body = <Widget>[
+      Text(l.cfServerBody, style: prose),
+      if (_existingNote != null) ...[
+        const SizedBox(height: 8),
+        Text(_existingNote!, style: prose),
+      ],
+      const SizedBox(height: 16),
+      RadioGroup<String>(
+        groupValue: _serverChoice,
+        onChanged: (v) {
+          if (v != null) setState(() => _serverChoice = v);
+        },
+        child: Column(children: [
+          ChoiceCard<String>(
+              value: '',
+              selected: choosingNew,
+              title: l.cfMakeNewServer,
+              line: l.cfMakeNewHint),
+          for (final n in cf.servers)
+            ChoiceCard<String>(
+                value: n,
+                selected: _serverChoice == n,
+                title: l.cfUpdateServer(n),
+                line: addressOf(n)),
+        ]),
+      ),
+      if (choosingNew) ...[
+        const SizedBox(height: 8),
+        if (!custom)
+          TextField(
+            controller: _cfName,
+            autocorrect: false,
+            enableSuggestions: false,
+            style: OnoteType.mono.copyWith(fontSize: 13),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9-]')),
+              TextInputFormatter.withFunction(
+                  (o, n) => n.copyWith(text: n.text.toLowerCase())),
+            ],
+            decoration: InputDecoration(
+                isDense: true,
+                labelText: l.cfAddressName,
+                errorText: problem,
+                helperText: problem == null
+                    ? l.cfAddressIs(addressOf(_cfName.text.trim()))
+                    : null),
+            onChanged: (_) => setState(() {}),
+          ),
+        const SizedBox(height: 12),
+        Text(l.cfSameTokenNote, style: small),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+              onPressed: () => setState(() {
+                    CloudflareTokenStore.forget();
+                    _key.clear();
+                    _cf = null;
+                    _step = _Step.cfKey;
+                  }),
+              child: Text(l.cfDifferentToken)),
+        ),
+      ],
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: () => setState(() {
+                _step = _Step.cfKey;
+                _error = null;
+              }),
+          child: Text(l.commonBack)),
+      FilledButton(
+          onPressed: problem != null ? null : _runChosen,
+          child: Text(l.serverSetupFinish)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Cloudflare: setting it up, a line for each thing done.
+  _StepParts _cfWorkingStep(L l) {
+    final prose = _prose(context);
+    final failed = _cfFailed != null;
+    final title = l.cfWorkingTitle;
+    final body = <Widget>[
+      _cfLine(CloudflareStep.check, l.cfStepCheck),
+      _cfLine(CloudflareStep.name, l.cfStepName),
+      _cfLine(CloudflareStep.upload, l.cfStepUpload(_built!.version)),
+      _cfLine(CloudflareStep.address, l.cfStepAddress),
+      _cfLine(CloudflareStep.ready, l.cfStepReady),
+      const SizedBox(height: 10),
+      if (!failed) Text(l.cfWorkingNote, style: prose),
+      _errorNote(),
+    ];
+    // Nothing to close while it runs: a step half done is carried on by
+    // Try again, and nothing is deleted on failure (plan 16 §2).
+    final actions = <Widget>[
+      if (failed) ...[
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.commonCancel)),
+        FilledButton(onPressed: _runCloudflare, child: Text(l.cfTryAgain)),
+      ],
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Docker: whether it is here and running.
+  _StepParts _dkCheckStep(L l) {
+    final prose = _prose(context);
+    final title = l.dkTitle;
+    final state = _dkState;
+    final found = state != null && state != DockerState.missing;
+    final body = <Widget>[
+      Text(
+          state == DockerState.off
+              ? l.dkStarting
+              : state == DockerState.missing
+                  ? l.dkMissing
+                  : l.dkLooking,
+          style: prose),
+      const SizedBox(height: 12),
+      _progressLine(found, false, state == null,
+          found ? l.dkFoundLine : l.dkLookingLine),
+      _progressLine(false, false, found, l.dkRunningLine),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: () {
+            _dkPoll?.cancel();
+            setState(() => _step = _Step.where);
+          },
+          child: Text(l.commonBack)),
+      if (state == DockerState.missing)
+        FilledButton.icon(
+            onPressed: () => PlatformOpen.url(
+                'https://www.docker.com/products/docker-desktop/'),
+            icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+            label: Text(l.dkGet)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Docker: the token and the address the server gets.
+  _StepParts _dkKeyStep(L l) {
+    final prose = _prose(context);
+    final small = _small(context);
+    final cf = _cf;
+    final host = _host;
+    final title = l.cfConnectTitle;
+    final body = <Widget>[
+      _numbered(1, l.cfMakeKey, [
+        OutlinedButton.icon(
+            onPressed: () =>
+                PlatformOpen.url(cloudflareTunnelKeyLink().toString()),
+            icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
+            label: Text(l.cfOpen)),
+      ]),
+      _numbered(2, l.cfPasteKey, [
+        _keyBox(l, _dkKeyChanged),
+        ..._accountChoice(l, cloudflare: false),
+        _errorNote(),
+      ]),
+      if (cf?.account != null)
+        _numbered(3, l.dkPickAddress, [
+          if (!_zonesLoaded)
+            const SizedBox.shrink()
+          else if (_zones.isEmpty)
+            Text(l.dkNoZones, style: prose)
+          else
+            _addressPicker(l, cloudflare: false),
+        ]),
+      Text(l.dkKeyNote, style: small),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: () => setState(() {
+                _step = _Step.where;
+                _error = null;
+              }),
+          child: Text(l.commonBack)),
+      FilledButton(
+          onPressed: host == null || _busy ? null : _runDocker,
+          child: Text(l.serverSetupFinish)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Docker: setting it up, a line for each thing done.
+  _StepParts _dkWorkingStep(L l) {
+    final prose = _prose(context);
+    final failed = _dkFailed != null;
+    final title = l.cfWorkingTitle;
+    final body = <Widget>[
+      _dkLine(DockerStep.docker, l.dkStepDocker),
+      _dkLine(DockerStep.download, l.dkStepDownload),
+      _dkLine(DockerStep.server, l.dkStepServer),
+      _dkLine(DockerStep.tunnel, l.dkStepTunnel),
+      _dkLine(DockerStep.ready, l.dkStepReady),
+      const SizedBox(height: 10),
+      if (!failed) Text(l.cfWorkingNote, style: prose),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      if (failed) ...[
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.commonCancel)),
+        FilledButton(
+            onPressed: _dkFailCode == 'taken' || _dkFailCode == 'no_rights'
+                ? () => setState(() {
+                      _dk = null;
+                      _dkFailed = null;
+                      _error = null;
+                      if (_dkFailCode == 'no_rights') {
+                        _key.clear();
+                        _cf = null;
+                      }
+                      _step = _Step.dkKey;
+                    })
+                : _runDocker,
+            child: Text(_dkFailCode == 'taken'
+                ? l.dkChangeAddress
+                : _dkFailCode == 'no_rights'
+                    ? l.cfDifferentToken
+                    : l.cfTryAgain)),
+      ],
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// A server that is already running: its address and setup code.
+  _StepParts _codeStep(L l) {
+    final prose = _prose(context);
+    final title = widget.finish ? l.serverFinishTitle : l.serverSetupTitle;
+    final body = <Widget>[
+      if (!widget.finish) ...[
+        Text(l.serverSetupBody, style: prose),
+        const SizedBox(height: 16),
+      ],
+      TextField(
+        controller: _address,
+        enabled: !_busy,
+        autofocus: true,
+        style: OnoteType.mono.copyWith(fontSize: 13),
+        decoration:
+            InputDecoration(isDense: true, labelText: l.serverAddress),
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _code,
+        enabled: !_busy,
+        style: OnoteType.mono.copyWith(fontSize: 13),
+        decoration:
+            InputDecoration(isDense: true, labelText: l.serverSetupCode),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _busy ? null : _check(),
+      ),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      if (!widget.finish && (_built != null || _dkBuilt != null))
+        TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _step = _Step.where;
+                      _error = null;
+                    }),
+            child: Text(l.commonBack))
+      else
+        TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: Text(l.commonCancel)),
+      FilledButton(
+          onPressed: _busy ||
+                  _address.text.trim().isEmpty ||
+                  _code.text.trim().isEmpty
+              ? null
+              : _check,
+          child: Text(l.commonNext)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Who the server is for, its name and the person's.
+  _StepParts _aboutStep(L l) {
+    final title = l.serverSetupAbout;
+    final body = <Widget>[
+      RadioGroup<ServerKind>(
+        groupValue: _kind,
+        onChanged: (v) {
+          if (v != null && !_busy) setState(() => _kind = v);
+        },
+        child: Column(children: [
+          for (final (k, name, line) in [
+            (
+              ServerKind.personal,
+              l.serverKindPersonal,
+              l.serverKindPersonalHint
+            ),
+            (
+              ServerKind.organisation,
+              l.serverKindOrganisation,
+              l.serverKindOrganisationHint
+            ),
+          ])
+            ChoiceCard<ServerKind>(
+                value: k, selected: _kind == k, title: name, line: line),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _name,
+        enabled: !_busy,
+        autofocus: true,
+        decoration: InputDecoration(
+            isDense: true,
+            labelText: l.serverSetupName,
+            helperText: l.serverSetupNameHelp,
+            helperMaxLines: 3),
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _you,
+        enabled: !_busy,
+        decoration:
+            InputDecoration(isDense: true, labelText: l.serverYourName),
+        onChanged: (_) => setState(() {}),
+      ),
+      if (_kind == ServerKind.organisation) ...[
+        const SizedBox(height: 16),
+        Text(l.serverTogetherTitle,
+            style: OnoteType.uiStrong),
+        const SizedBox(height: 8),
+        RadioGroup<bool>(
+          groupValue: _together,
+          onChanged: (v) {
+            if (v != null && !_busy) setState(() => _together = v);
+          },
+          child: Column(children: [
+            ChoiceCard<bool>(
+                value: false,
+                selected: !_together,
+                title: l.serverApart,
+                line: l.serverApartHint),
+            ChoiceCard<bool>(
+                value: true,
+                selected: _together,
+                title: l.serverTogether,
+                line: l.serverTogetherHint),
+          ]),
+        ),
+      ],
+      if (!_aboutFirst) ...[
+        const SizedBox(height: 12),
+        _next(Icons.restore, l.serverRestoreRow, l.serverRestoreRowBody,
+            l.serverRestoreButton, _restore),
+      ],
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                    // On Cloudflare the app made the address and code.
+                    _step = _aboutFirst
+                        ? _Step.where
+                        : _cf != null
+                            ? _Step.cfKey
+                            : _Step.code;
+                    _error = null;
+                  }),
+          child: Text(l.commonBack)),
+      FilledButton(
+          onPressed:
+              _busy || _name.text.trim().isEmpty || _you.text.trim().isEmpty
+                  ? null
+                  : _aboutFirst
+                      ? _whereNext
+                      : () => setState(() {
+                            _step = _Step.recovery;
+                            _error = null;
+                          }),
+          child: Text(l.commonNext)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// The recovery code, shown once.
+  _StepParts _recoveryStep(L l) {
+    final prose = _prose(context);
+    final title = l.serverRecoveryTitle;
+    final body = <Widget>[
+      Text(l.serverRecoveryBody, style: prose),
+      const SizedBox(height: 16),
+      // In its own panel, as on the server's page (mockup S1): the one
+      // thing on this step that must not be missed.
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        decoration: BoxDecoration(
+            color: context.surfaces.chrome2,
+            border: Border.all(color: context.surfaces.border),
+            borderRadius: OnoteRadius.mdAll),
+        child: SelectableText(_recovery,
+            textAlign: TextAlign.center,
+            style: OnoteType.mono.copyWith(
+                fontSize: 17,
+                letterSpacing: 1.5,
+                fontWeight: FontWeight.w600)),
+      ),
+      const SizedBox(height: 10),
+      Center(
+        child: KeepCodeButtons(
+            code: _recovery,
+            fileName: l.serverRecoveryFile,
+            // As the server's own page writes it (`recoveryPanel`).
+            text: '${l.serverRecoveryFile}: $_recovery\r\n'
+                '${l.serverAddress}: ${_setup?.origin ?? _address.text}\r\n',
+            onSaved: () => setState(() => _saved = true)),
+      ),
+      const SizedBox(height: 8),
+      CheckboxListTile(
+        value: _saved,
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        title: Text(l.serverRecoverySaved,
+            style: OnoteType.ui),
+        onChanged: _busy ? null : (v) => setState(() => _saved = v == true),
+      ),
+      // The server is made by now, so an archive can still go onto it.
+      if (_aboutFirst) ...[
+        const SizedBox(height: 12),
+        _next(Icons.restore, l.serverRestoreRow, l.serverRestoreRowBody,
+            l.serverRestoreButton, _restore),
+      ],
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      if (!_aboutFirst)
+        TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _step = _Step.about;
+                      _error = null;
+                    }),
+            child: Text(l.commonBack)),
+      FilledButton(
+          onPressed: _busy || !_saved ? null : _finish,
+          child: Text(l.serverSetupFinish)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Done, with what to do next.
+  _StepParts _readyStep(L l) {
+    final prose = _prose(context);
+    // Not only a toast: what to do next, said once (docs/server/15 B4).
+    final name = _name.text.trim();
+    final title = l.serverSetupDone(name.isEmpty ? l.serverHeading : name);
+    final joined = _joined;
+    final body = <Widget>[
+      Row(children: [
+        Icon(Icons.check_circle,
+            size: OnoteIcon.md, color: context.surfaces.success),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+              _kind == ServerKind.personal
+                  ? l.serverReadyJoined
+                  : l.serverReadyOrg,
+              style: OnoteType.ui),
+        ),
+      ]),
+      if (joined != null) ...[
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
+          child: Row(children: [
+            Flexible(
+              child: SelectableText(shownAddress(joined.origin),
+                  style: OnoteType.mono.quiet(context)),
+            ),
+            const SizedBox(width: 4),
+            IconTap(
+                icon: Icons.copy,
+                label: l.commonCopy,
+                onPressed: () => Clipboard.setData(
+                    ClipboardData(text: shownAddress(joined.origin)))),
+          ]),
+        ),
+      ],
+      if (_dk != null) ...[
+        const SizedBox(height: 12),
+        Text(l.dkDeviceOn, style: prose),
+      ],
+      const SizedBox(height: 16),
+      // What to do next, each with the button that does it (B4).
+      if (_kind == ServerKind.personal)
+        _next(Icons.drive_file_move_outline, l.serverReadyMoveTitle,
+            l.serverReadyMoveBody, l.serverReadyOpen, () {
+          final app = widget.app;
+          final nav = Navigator.of(context);
+          nav.pop();
+          showNotebookManager(nav.context, app, focusId: app.notebookId);
+        }),
+      if (joined != null)
+        _next(Icons.devices_outlined, l.serverReadyDeviceTitle,
+            l.serverReadyDeviceBody, l.serversAddDevice, () {
+          showAddDeviceDialog(context, widget.app,
+              account: joined.account);
+        }),
+    ];
+    final actions = <Widget>[
+      FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.commonDone)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// A server that was there already is up to date.
+  _StepParts _updatedStep(L l) {
+    final prose = _prose(context);
+    final at = _cf?.origin ?? _dk?.origin;
+    final here = at != null &&
+        widget.app
+            .serverAccounts()
+            .any((a) => a.origin == at && a.state == JoinState.approved);
+    final title = l.serverSetupUpdatedTitle;
+    final body = <Widget>[
+      Row(children: [
+        Icon(Icons.check_circle,
+            size: OnoteIcon.md, color: context.surfaces.success),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+              l.serverSetupUpdatedBody(
+                  _built?.version ?? _dkBuilt?.version ?? ''),
+              style: OnoteType.ui),
+        ),
+      ]),
+      if (at != null) ...[
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
+          child: SelectableText(shownAddress(at),
+              style: OnoteType.mono.quiet(context)),
+        ),
+      ],
+      if (at != null && !here) ...[
+        const SizedBox(height: 12),
+        Text(l.serverSetupUpdatedJoin, style: prose),
+      ],
+    ];
+    final actions = <Widget>[
+      FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.commonDone)),
+    ];
+
+    return (title: title, body: body, actions: actions);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final s = context.surfaces;
-    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
-    final old = _errorCode == 'wrong_server'
-        ? widget.app.serverAccountAt(_address.text)
-        : null;
-    final error = _error == null
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_error!,
-                  style: OnoteType.small.danger(context)),
-              if (old != null)
-                TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () async {
-                            if (await forgetServer(context, widget.app, old) &&
-                                mounted) {
-                              setState(() {
-                                _error = null;
-                                _errorCode = null;
-                              });
-                            }
-                          },
-                    child: Text(l.serversForgetOld)),
-            ]),
-          );
-
-    final String title;
-    final List<Widget> body;
-    final List<Widget> actions;
-    final small = OnoteType.caption.copyWith(
-        height: 1.45, color: s.textDisabled);
-    switch (_step) {
-      case _Step.where:
-        title = l.serverSetupTitle;
-        body = [
-          Text(l.serverWhereBody, style: prose),
-          const SizedBox(height: 16),
-          RadioGroup<_Where>(
-            groupValue: _where,
-            onChanged: (v) {
-              if (v != null) setState(() => _where = v);
-            },
-            child: Column(children: [
-              if (_built != null)
-                ChoiceCard<_Where>(
-                    value: _Where.cloudflare,
-                    selected: _where == _Where.cloudflare,
-                    // stays-english: a company's name
-                    title: 'Cloudflare',
-                    line: l.serverWhereCloudflareHint),
-              if (_dkBuilt != null)
-                ChoiceCard<_Where>(
-                    value: _Where.docker,
-                    selected: _where == _Where.docker,
-                    // stays-english: a program's name
-                    title: 'Docker',
-                    line: l.serverWhereDockerHint),
-              if (_built == null && _dkBuilt == null)
-                ChoiceCard<_Where>(
-                    value: _Where.own,
-                    selected: _where == _Where.own,
-                    title: l.serverWhereOwn,
-                    line: l.serverWhereOwnHint),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          Text(l.serverWhereNote, style: small),
-        ];
-        actions = [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.commonCancel)),
-          FilledButton(
-              onPressed: !_builtLoaded
-                  ? null
-                  : () {
-                      if (_where != _Where.own) {
-                        setState(() {
-                          _aboutFirst = true;
-                          _step = _Step.about;
-                        });
-                      } else {
-                        _whereNext();
-                      }
-                    },
-              child: Text(l.commonNext)),
-        ];
-      case _Step.cfKey:
-        final cf = _cf;
-        title = l.cfConnectTitle;
-        body = [
-          _numbered(1, l.cfMakeKey, [
-            Text(l.cfMakeKeyBody, style: prose),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-                onPressed: () =>
-                    PlatformOpen.url(cloudflareKeyLink().toString()),
-                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
-                label: Text(l.cfOpen)),
-          ]),
-          _numbered(2, l.cfPasteKey, [
-            TextField(
-              controller: _key,
-              autofocus: widget.debugStep == null,
-              obscureText: true,
-              enableSuggestions: false,
-              autocorrect: false,
-              style: OnoteType.mono.copyWith(fontSize: 13),
-              decoration: InputDecoration(
-                  isDense: true,
-                  labelText: l.cfKey,
-                  suffixIcon: _checking
-                      ? const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: WorkingRing(size: 14))
-                      : null),
-              onChanged: _keyChanged,
-            ),
-            if (CloudflareTokenStore.token != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                    onPressed: () => setState(() {
-                          CloudflareTokenStore.forget();
-                          _key.clear();
-                          _cf = null;
-                          _error = null;
-                        }),
-                    child: Text(l.cfForgetToken)),
-              ),
-            if (cf != null && cf.accounts.length > 1) ...[
-              const SizedBox(height: 12),
-              DropdownButtonFormField<CloudflareAccount>(
-                initialValue: cf.account,
-                isDense: true,
-                decoration:
-                    InputDecoration(isDense: true, labelText: l.cfAccount),
-                items: [
-                  for (final a in cf.accounts)
-                    DropdownMenuItem(value: a, child: Text(a.name)),
-                ],
-                onChanged: (a) {
-                  setState(() => cf.account = a);
-                  _loadZones(cloudflare: true);
-                },
-              ),
-            ],
-            if (cf?.account != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(children: [
-                  Icon(Icons.check_circle,
-                      size: OnoteIcon.sm, color: context.surfaces.success),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(l.cfKeyWorks(cf!.account!.name),
-                        style: OnoteType.small.copyWith(
-                                color: context.surfaces.success)),
-                  ),
-                ]),
-              ),
-            error,
-          ]),
-          if (cf?.account != null && _zonesLoaded && widget.updateName == null)
-            _numbered(
-                3, l.dkPickAddress, [_addressPicker(l, cloudflare: true)]),
-          Text(l.cfFree, style: small),
-          const SizedBox(height: 6),
-          Text(l.cfKeyNote, style: small),
-        ];
-        actions = [
-          TextButton(
-              onPressed: () => setState(() {
-                    _step = _Step.where;
-                    _error = null;
-                  }),
-              child: Text(l.commonBack)),
-          FilledButton(
-              onPressed: cf?.account == null ||
-                      _busy ||
-                      (widget.updateName == null && _cfAddress == null)
-                  ? null
-                  : _afterKey,
-              child: Text(l.serverSetupFinish)),
-        ];
-      case _Step.cfServer:
-        final cf = _cf!;
-        final choosingNew = _serverChoice.isEmpty;
-        final custom = _zone != null;
-        final problem = choosingNew && !custom ? _cfNameProblem(l) : null;
-        String addressOf(String n) =>
-            cf.subdomain == null ? n : 'https://$n.${cf.subdomain}.workers.dev';
-        title = l.cfServerTitle;
-        body = [
-          Text(l.cfServerBody, style: prose),
-          if (_existingNote != null) ...[
-            const SizedBox(height: 8),
-            Text(_existingNote!, style: prose),
-          ],
-          const SizedBox(height: 16),
-          RadioGroup<String>(
-            groupValue: _serverChoice,
-            onChanged: (v) {
-              if (v != null) setState(() => _serverChoice = v);
-            },
-            child: Column(children: [
-              ChoiceCard<String>(
-                  value: '',
-                  selected: choosingNew,
-                  title: l.cfMakeNewServer,
-                  line: l.cfMakeNewHint),
-              for (final n in cf.servers)
-                ChoiceCard<String>(
-                    value: n,
-                    selected: _serverChoice == n,
-                    title: l.cfUpdateServer(n),
-                    line: addressOf(n)),
-            ]),
-          ),
-          if (choosingNew) ...[
-            const SizedBox(height: 8),
-            if (!custom)
-              TextField(
-                controller: _cfName,
-                autocorrect: false,
-                enableSuggestions: false,
-                style: OnoteType.mono.copyWith(fontSize: 13),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9-]')),
-                  TextInputFormatter.withFunction(
-                      (o, n) => n.copyWith(text: n.text.toLowerCase())),
-                ],
-                decoration: InputDecoration(
-                    isDense: true,
-                    labelText: l.cfAddressName,
-                    errorText: problem,
-                    helperText: problem == null
-                        ? l.cfAddressIs(addressOf(_cfName.text.trim()))
-                        : null),
-                onChanged: (_) => setState(() {}),
-              ),
-            const SizedBox(height: 12),
-            Text(l.cfSameTokenNote, style: small),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                  onPressed: () => setState(() {
-                        CloudflareTokenStore.forget();
-                        _key.clear();
-                        _cf = null;
-                        _step = _Step.cfKey;
-                      }),
-                  child: Text(l.cfDifferentToken)),
-            ),
-          ],
-          error,
-        ];
-        actions = [
-          TextButton(
-              onPressed: () => setState(() {
-                    _step = _Step.cfKey;
-                    _error = null;
-                  }),
-              child: Text(l.commonBack)),
-          FilledButton(
-              onPressed: problem != null ? null : _runChosen,
-              child: Text(l.serverSetupFinish)),
-        ];
-      case _Step.cfWorking:
-        final failed = _cfFailed != null;
-        title = l.cfWorkingTitle;
-        body = [
-          _cfLine(CloudflareStep.check, l.cfStepCheck),
-          _cfLine(CloudflareStep.name, l.cfStepName),
-          _cfLine(CloudflareStep.upload, l.cfStepUpload(_built!.version)),
-          _cfLine(CloudflareStep.address, l.cfStepAddress),
-          _cfLine(CloudflareStep.ready, l.cfStepReady),
-          const SizedBox(height: 10),
-          if (!failed) Text(l.cfWorkingNote, style: prose),
-          error,
-        ];
-        // Nothing to close while it runs: a step half done is carried on by
-        // Try again, and nothing is deleted on failure (plan 16 §2).
-        actions = [
-          if (failed) ...[
-            TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.commonCancel)),
-            FilledButton(onPressed: _runCloudflare, child: Text(l.cfTryAgain)),
-          ],
-        ];
-      case _Step.dkCheck:
-        title = l.dkTitle;
-        final state = _dkState;
-        final found = state != null && state != DockerState.missing;
-        body = [
-          Text(
-              state == DockerState.off
-                  ? l.dkStarting
-                  : state == DockerState.missing
-                      ? l.dkMissing
-                      : l.dkLooking,
-              style: prose),
-          const SizedBox(height: 12),
-          _progressLine(found, false, state == null,
-              found ? l.dkFoundLine : l.dkLookingLine),
-          _progressLine(false, false, found, l.dkRunningLine),
-        ];
-        actions = [
-          TextButton(
-              onPressed: () {
-                _dkPoll?.cancel();
-                setState(() => _step = _Step.where);
-              },
-              child: Text(l.commonBack)),
-          if (state == DockerState.missing)
-            FilledButton.icon(
-                onPressed: () => PlatformOpen.url(
-                    'https://www.docker.com/products/docker-desktop/'),
-                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
-                label: Text(l.dkGet)),
-        ];
-      case _Step.dkKey:
-        final cf = _cf;
-        final host = _host;
-        title = l.cfConnectTitle;
-        body = [
-          _numbered(1, l.cfMakeKey, [
-            OutlinedButton.icon(
-                onPressed: () =>
-                    PlatformOpen.url(cloudflareTunnelKeyLink().toString()),
-                icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
-                label: Text(l.cfOpen)),
-          ]),
-          _numbered(2, l.cfPasteKey, [
-            TextField(
-              controller: _key,
-              autofocus: widget.debugStep == null,
-              obscureText: true,
-              enableSuggestions: false,
-              autocorrect: false,
-              style: OnoteType.mono.copyWith(fontSize: 13),
-              decoration: InputDecoration(
-                  isDense: true,
-                  labelText: l.cfKey,
-                  suffixIcon: _checking
-                      ? const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: WorkingRing(size: 14))
-                      : null),
-              onChanged: _dkKeyChanged,
-            ),
-            if (cf != null && cf.accounts.length > 1) ...[
-              const SizedBox(height: 12),
-              DropdownButtonFormField<CloudflareAccount>(
-                initialValue: cf.account,
-                isDense: true,
-                decoration:
-                    InputDecoration(isDense: true, labelText: l.cfAccount),
-                items: [
-                  for (final a in cf.accounts)
-                    DropdownMenuItem(value: a, child: Text(a.name)),
-                ],
-                onChanged: (a) {
-                  setState(() => cf.account = a);
-                  _loadZones();
-                },
-              ),
-            ],
-            error,
-          ]),
-          if (cf?.account != null)
-            _numbered(3, l.dkPickAddress, [
-              if (!_zonesLoaded)
-                const SizedBox.shrink()
-              else if (_zones.isEmpty)
-                Text(l.dkNoZones, style: prose)
-              else
-                _addressPicker(l, cloudflare: false),
-            ]),
-          Text(l.dkKeyNote, style: small),
-        ];
-        actions = [
-          TextButton(
-              onPressed: () => setState(() {
-                    _step = _Step.where;
-                    _error = null;
-                  }),
-              child: Text(l.commonBack)),
-          FilledButton(
-              onPressed: host == null || _busy ? null : _runDocker,
-              child: Text(l.serverSetupFinish)),
-        ];
-      case _Step.dkWorking:
-        final failed = _dkFailed != null;
-        title = l.cfWorkingTitle;
-        body = [
-          _dkLine(DockerStep.docker, l.dkStepDocker),
-          _dkLine(DockerStep.download, l.dkStepDownload),
-          _dkLine(DockerStep.server, l.dkStepServer),
-          _dkLine(DockerStep.tunnel, l.dkStepTunnel),
-          _dkLine(DockerStep.ready, l.dkStepReady),
-          const SizedBox(height: 10),
-          if (!failed) Text(l.cfWorkingNote, style: prose),
-          error,
-        ];
-        actions = [
-          if (failed) ...[
-            TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.commonCancel)),
-            FilledButton(
-                onPressed: _dkFailCode == 'taken' || _dkFailCode == 'no_rights'
-                    ? () => setState(() {
-                          _dk = null;
-                          _dkFailed = null;
-                          _error = null;
-                          if (_dkFailCode == 'no_rights') {
-                            _key.clear();
-                            _cf = null;
-                          }
-                          _step = _Step.dkKey;
-                        })
-                    : _runDocker,
-                child: Text(_dkFailCode == 'taken'
-                    ? l.dkChangeAddress
-                    : _dkFailCode == 'no_rights'
-                        ? l.cfDifferentToken
-                        : l.cfTryAgain)),
-          ],
-        ];
-      case _Step.code:
-        title = widget.finish ? l.serverFinishTitle : l.serverSetupTitle;
-        body = [
-          if (!widget.finish) ...[
-            Text(l.serverSetupBody, style: prose),
-            const SizedBox(height: 16),
-          ],
-          TextField(
-            controller: _address,
-            enabled: !_busy,
-            autofocus: true,
-            style: OnoteType.mono.copyWith(fontSize: 13),
-            decoration:
-                InputDecoration(isDense: true, labelText: l.serverAddress),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _code,
-            enabled: !_busy,
-            style: OnoteType.mono.copyWith(fontSize: 13),
-            decoration:
-                InputDecoration(isDense: true, labelText: l.serverSetupCode),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _busy ? null : _check(),
-          ),
-          error,
-        ];
-        actions = [
-          if (!widget.finish && (_built != null || _dkBuilt != null))
-            TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() {
-                          _step = _Step.where;
-                          _error = null;
-                        }),
-                child: Text(l.commonBack))
-          else
-            TextButton(
-                onPressed: _busy ? null : () => Navigator.pop(context),
-                child: Text(l.commonCancel)),
-          FilledButton(
-              onPressed: _busy ||
-                      _address.text.trim().isEmpty ||
-                      _code.text.trim().isEmpty
-                  ? null
-                  : _check,
-              child: Text(l.commonNext)),
-        ];
-      case _Step.about:
-        title = l.serverSetupAbout;
-        body = [
-          RadioGroup<ServerKind>(
-            groupValue: _kind,
-            onChanged: (v) {
-              if (v != null && !_busy) setState(() => _kind = v);
-            },
-            child: Column(children: [
-              for (final (k, name, line) in [
-                (
-                  ServerKind.personal,
-                  l.serverKindPersonal,
-                  l.serverKindPersonalHint
-                ),
-                (
-                  ServerKind.organisation,
-                  l.serverKindOrganisation,
-                  l.serverKindOrganisationHint
-                ),
-              ])
-                ChoiceCard<ServerKind>(
-                    value: k, selected: _kind == k, title: name, line: line),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _name,
-            enabled: !_busy,
-            autofocus: true,
-            decoration: InputDecoration(
-                isDense: true,
-                labelText: l.serverSetupName,
-                helperText: l.serverSetupNameHelp,
-                helperMaxLines: 3),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _you,
-            enabled: !_busy,
-            decoration:
-                InputDecoration(isDense: true, labelText: l.serverYourName),
-            onChanged: (_) => setState(() {}),
-          ),
-          if (_kind == ServerKind.organisation) ...[
-            const SizedBox(height: 16),
-            Text(l.serverTogetherTitle,
-                style: OnoteType.uiStrong),
-            const SizedBox(height: 8),
-            RadioGroup<bool>(
-              groupValue: _together,
-              onChanged: (v) {
-                if (v != null && !_busy) setState(() => _together = v);
-              },
-              child: Column(children: [
-                ChoiceCard<bool>(
-                    value: false,
-                    selected: !_together,
-                    title: l.serverApart,
-                    line: l.serverApartHint),
-                ChoiceCard<bool>(
-                    value: true,
-                    selected: _together,
-                    title: l.serverTogether,
-                    line: l.serverTogetherHint),
-              ]),
-            ),
-          ],
-          if (!_aboutFirst) ...[
-            const SizedBox(height: 12),
-            _next(Icons.restore, l.serverRestoreRow, l.serverRestoreRowBody,
-                l.serverRestoreButton, _restore),
-          ],
-          error,
-        ];
-        actions = [
-          TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => setState(() {
-                        // On Cloudflare the app made the address and code.
-                        _step = _aboutFirst
-                            ? _Step.where
-                            : _cf != null
-                                ? _Step.cfKey
-                                : _Step.code;
-                        _error = null;
-                      }),
-              child: Text(l.commonBack)),
-          FilledButton(
-              onPressed:
-                  _busy || _name.text.trim().isEmpty || _you.text.trim().isEmpty
-                      ? null
-                      : _aboutFirst
-                          ? _whereNext
-                          : () => setState(() {
-                                _step = _Step.recovery;
-                                _error = null;
-                              }),
-              child: Text(l.commonNext)),
-        ];
-      case _Step.recovery:
-        title = l.serverRecoveryTitle;
-        body = [
-          Text(l.serverRecoveryBody, style: prose),
-          const SizedBox(height: 16),
-          // In its own panel, as on the server's page (mockup S1): the one
-          // thing on this step that must not be missed.
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-            decoration: BoxDecoration(
-                color: context.surfaces.chrome2,
-                border: Border.all(color: context.surfaces.border),
-                borderRadius: OnoteRadius.mdAll),
-            child: SelectableText(_recovery,
-                textAlign: TextAlign.center,
-                style: OnoteType.mono.copyWith(
-                    fontSize: 17,
-                    letterSpacing: 1.5,
-                    fontWeight: FontWeight.w600)),
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: KeepCodeButtons(
-                code: _recovery,
-                fileName: l.serverRecoveryFile,
-                // As the server's own page writes it (`recoveryPanel`).
-                text: '${l.serverRecoveryFile}: $_recovery\r\n'
-                    '${l.serverAddress}: ${_setup?.origin ?? _address.text}\r\n',
-                onSaved: () => setState(() => _saved = true)),
-          ),
-          const SizedBox(height: 8),
-          CheckboxListTile(
-            value: _saved,
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(l.serverRecoverySaved,
-                style: OnoteType.ui),
-            onChanged: _busy ? null : (v) => setState(() => _saved = v == true),
-          ),
-          // The server is made by now, so an archive can still go onto it.
-          if (_aboutFirst) ...[
-            const SizedBox(height: 12),
-            _next(Icons.restore, l.serverRestoreRow, l.serverRestoreRowBody,
-                l.serverRestoreButton, _restore),
-          ],
-          error,
-        ];
-        actions = [
-          if (!_aboutFirst)
-            TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() {
-                          _step = _Step.about;
-                          _error = null;
-                        }),
-                child: Text(l.commonBack)),
-          FilledButton(
-              onPressed: _busy || !_saved ? null : _finish,
-              child: Text(l.serverSetupFinish)),
-        ];
-      case _Step.ready:
-        // Not only a toast: what to do next, said once (docs/server/15 B4).
-        final name = _name.text.trim();
-        title = l.serverSetupDone(name.isEmpty ? l.serverHeading : name);
-        final joined = _joined;
-        body = [
-          Row(children: [
-            Icon(Icons.check_circle,
-                size: OnoteIcon.md, color: context.surfaces.success),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                  _kind == ServerKind.personal
-                      ? l.serverReadyJoined
-                      : l.serverReadyOrg,
-                  style: OnoteType.ui),
-            ),
-          ]),
-          if (joined != null) ...[
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
-              child: Row(children: [
-                Flexible(
-                  child: SelectableText(shownAddress(joined.origin),
-                      style: OnoteType.mono.quiet(context)),
-                ),
-                const SizedBox(width: 4),
-                IconTap(
-                    icon: Icons.copy,
-                    label: l.commonCopy,
-                    onPressed: () => Clipboard.setData(
-                        ClipboardData(text: shownAddress(joined.origin)))),
-              ]),
-            ),
-          ],
-          if (_dk != null) ...[
-            const SizedBox(height: 12),
-            Text(l.dkDeviceOn, style: prose),
-          ],
-          const SizedBox(height: 16),
-          // What to do next, each with the button that does it (B4).
-          if (_kind == ServerKind.personal)
-            _next(Icons.drive_file_move_outline, l.serverReadyMoveTitle,
-                l.serverReadyMoveBody, l.serverReadyOpen, () {
-              final app = widget.app;
-              final nav = Navigator.of(context);
-              nav.pop();
-              showNotebookManager(nav.context, app, focusId: app.notebookId);
-            }),
-          if (joined != null)
-            _next(Icons.devices_outlined, l.serverReadyDeviceTitle,
-                l.serverReadyDeviceBody, l.serversAddDevice, () {
-              showAddDeviceDialog(context, widget.app,
-                  account: joined.account);
-            }),
-        ];
-        actions = [
-          FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.commonDone)),
-        ];
-      case _Step.updated:
-        final at = _cf?.origin ?? _dk?.origin;
-        final here = at != null &&
-            widget.app
-                .serverAccounts()
-                .any((a) => a.origin == at && a.state == JoinState.approved);
-        title = l.serverSetupUpdatedTitle;
-        body = [
-          Row(children: [
-            Icon(Icons.check_circle,
-                size: OnoteIcon.md, color: context.surfaces.success),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                  l.serverSetupUpdatedBody(
-                      _built?.version ?? _dkBuilt?.version ?? ''),
-                  style: OnoteType.ui),
-            ),
-          ]),
-          if (at != null) ...[
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.only(left: OnoteIcon.md + 8),
-              child: SelectableText(shownAddress(at),
-                  style: OnoteType.mono.quiet(context)),
-            ),
-          ],
-          if (at != null && !here) ...[
-            const SizedBox(height: 12),
-            Text(l.serverSetupUpdatedJoin, style: prose),
-          ],
-        ];
-        actions = [
-          FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.commonDone)),
-        ];
-    }
-
+    final (:title, :body, :actions) = switch (_step) {
+      _Step.where => _whereStep(l),
+      _Step.cfKey => _cfKeyStep(l),
+      _Step.cfServer => _cfServerStep(l),
+      _Step.cfWorking => _cfWorkingStep(l),
+      _Step.dkCheck => _dkCheckStep(l),
+      _Step.dkKey => _dkKeyStep(l),
+      _Step.dkWorking => _dkWorkingStep(l),
+      _Step.code => _codeStep(l),
+      _Step.about => _aboutStep(l),
+      _Step.recovery => _recoveryStep(l),
+      _Step.ready => _readyStep(l),
+      _Step.updated => _updatedStep(l),
+    };
     return AlertDialog(
       title: Text(title),
       content: DialogBody(

@@ -30,7 +30,7 @@ import 'onote_dialog.dart';
 import 'server_window.dart' show showServerWindow;
 import 'server_notebooks.dart';
 import 'server_tile.dart';
-import 'servers_dialog.dart' show forgetServer;
+import 'servers_dialog.dart' show ServerErrorNote;
 import 'toast.dart';
 
 Future<void> showJoinServerDialog(BuildContext context, AppState app,
@@ -296,6 +296,9 @@ class JoinServerDialog extends StatefulWidget {
   @override
   State<JoinServerDialog> createState() => _JoinServerDialogState();
 }
+
+/// What one step of the window shows.
+typedef _StepParts = ({String title, List<Widget> body, List<Widget> actions});
 
 class _JoinServerDialogState extends State<JoinServerDialog> {
   static final _codeStyle =
@@ -715,378 +718,372 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         if (mounted) Navigator.pop(context);
       });
 
+  /// What went wrong, under the fields.
+  Widget _errorNote() => ServerErrorNote(
+        app: widget.app,
+        error: _error,
+        code: _errorCode,
+        address: _address.text,
+        busy: _busy,
+        onForgot: () => setState(() {
+          _error = null;
+          _errorCode = null;
+        }),
+      );
+
+  /// A small ring and what is being waited for. [still] for a screenshot,
+  /// which waits for the screen to settle.
+  Widget _waitingLine(String text, {required bool still}) => Row(children: [
+        SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(
+                strokeWidth: 2, value: still ? 0.7 : null)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: OnoteType.ui)),
+      ]);
+
+  /// Which server, and the code.
+  _StepParts _codeStep(L l) {
+    final s = context.surfaces;
+    final help =
+        OnoteType.caption.copyWith(color: context.surfaces.textSecondary);
+    final title = l.serverJoinTitle;
+    final body = <Widget>[
+      if (_known.isNotEmpty) ...[
+        Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: l.serverCodeFrom,
+          // Whole rows and part of the next, so it shows there is more:
+          // fewer once there are things to show under them.
+          child: ServerTiles(maxHeight: _server == null ? 310 : 218, tiles: [
+            for (final a in _known)
+              ServerTile(
+                  label: _nameOf(a),
+                  address: Uri.parse(a.origin).authority,
+                  detail: _known
+                              .where((o) => _nameOf(o) == _nameOf(a))
+                              .length >
+                          1
+                      ? Uri.parse(a.origin).authority
+                      : null,
+                  selected: _server == a.origin,
+                  onTap: _busy ? null : () => _choose(a.origin)),
+            ServerTile(
+                label: l.serverOtherServer,
+                icon: Icons.add,
+                selected: _server == _another,
+                onTap: _busy ? null : () => _choose(_another)),
+          ]),
+        ),
+        if (_server != null) const SizedBox(height: 14),
+      ],
+      if (_showAddress) ...[
+        TextField(
+          key: const ValueKey('join-address'),
+          controller: _address,
+          enabled: !_busy,
+          focusNode: _addressFocus,
+          autofocus: _address.text.isEmpty,
+          style: OnoteType.mono.copyWith(fontSize: 13),
+          decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12, vertical: 12),
+              labelText: l.serverAddress,
+              // stays-english: an example address
+              hintText: 'notes.school.example'),
+          onChanged: _pasted,
+          onSubmitted: (_) => _busy || !_ready ? null : _next(),
+        ),
+        const SizedBox(height: 14),
+      ],
+      if (_known.isEmpty || _server != null)
+        Semantics(
+          label: l.serverCode,
+          child: TextField(
+            key: const ValueKey('join-code'),
+            controller: _code,
+            enabled: !_busy,
+            focusNode: _codeFocus,
+            textAlign: TextAlign.center,
+            textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            enableSuggestions: false,
+            inputFormatters: const [JoinCodeFormatter()],
+            style: _codeStyle,
+            decoration: InputDecoration(
+                // stays-english: the shape of a code
+                hintText: '000 0000',
+                hintStyle: _codeStyle.copyWith(color: s.textDisabled),
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 14),
+                errorMaxLines: 3,
+                errorText: switch (joinCodeProblem(_code.text)) {
+                  JoinCodeProblem.badLetters => l.serverCodeBadLetters,
+                  JoinCodeProblem.tooLong => l.serverCodeTooLong,
+                  JoinCodeProblem.mistyped => l.serverCodeMistyped,
+                  JoinCodeProblem.short || null => null,
+                },
+                helperMaxLines: 3,
+                helperText:
+                    joinCodeProblem(_code.text) == JoinCodeProblem.short
+                        ? l.serverCodeShort
+                        : null),
+            onChanged: _pasted,
+            onSubmitted: (_) => _busy || !_ready ? null : _next(),
+          ),
+        ),
+      _errorNote(),
+      if (_signedIn case final a?) ...[
+        const SizedBox(height: 10),
+        ServerNotebookList(
+            key: ValueKey(a.org),
+            app: widget.app,
+            account: a,
+            onGot: () {
+              if (mounted) setState(() => _got = true);
+            },
+            debugNotebooks: widget.debugNotebooks),
+      ],
+      // Not where this device is signed in already.
+      if (_provider != null &&
+          _signedIn == null &&
+          (_known.isEmpty || _server != null)) ...[
+        const SizedBox(height: 20),
+        Text(l.serverSignInOffered, style: help),
+        const SizedBox(height: 8),
+        OutlinedButton(
+            onPressed: _busy ? null : _signInStart,
+            child: Text(signInButtonText(l, _provider!))),
+      ],
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: Text(_got ? l.commonClose : l.commonCancel)),
+      FilledButton(
+          // Off until the code is whole and its server is known, so half a
+          // code, or one for somewhere else, is never sent.
+          onPressed: _busy || !_ready ? null : _next,
+          child: Text(l.commonNext)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// What the code is for, and the person's name.
+  _StepParts _detailsStep(L l) {
+    final found = _found!;
+    final s = context.surfaces;
+    final help =
+        OnoteType.caption.copyWith(color: context.surfaces.textSecondary);
+    final title = l.serverJoinNamed(found.title);
+    final who = found.approver;
+    final body = <Widget>[
+      Row(children: [
+        // The team's own colour (never grey), so the right team is
+        // recognisable; a shared notebook in the default notebook colour;
+        // the organisation's mark otherwise.
+        if (found.isSpace || found.isNotebook)
+          NotebookIcon(
+              color: sectionColorIn(context, found.color), size: 28)
+        else
+          Icon(Icons.domain_outlined, size: 28, color: s.textSecondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(found.title,
+                    style: OnoteType.uiStrong),
+                Text(
+                    found.isNotebook
+                        ? [
+                            if (who != null) who,
+                            switch (found.level) {
+                              'manage' => l.serverCanManage,
+                              'write' => l.serverCanEdit,
+                              _ => l.serverCanView,
+                            }
+                          ].join(' · ')
+                        : [found.orgName, if (who != null) who].join(' · '),
+                    style: help),
+              ]),
+        ),
+      ]),
+      // Add device: the server already knows who this is.
+      if (!found.isDevice) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _name,
+          enabled: !_busy,
+          autofocus: true,
+          decoration: InputDecoration(
+              isDense: true,
+              labelText: l.serverYourName,
+              // A share code makes a new person: the owner's own other
+              // device joined this way would only be able to view.
+              helperText: found.isNotebook ? l.serverOwnNotebookHint : null,
+              helperMaxLines: 2),
+          onChanged: (_) => setState(() {}),
+        ),
+      ],
+      if (found.needsMemberId) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _member,
+          enabled: !_busy,
+          decoration: InputDecoration(
+              isDense: true,
+              labelText: l.serverMemberId,
+              helperText: found.memberIdExample),
+        ),
+      ],
+      if (found.needsEmail) ...[
+        const SizedBox(height: 16),
+        TextField(
+          controller: _email,
+          enabled: !_busy,
+          keyboardType: TextInputType.emailAddress,
+          decoration:
+              InputDecoration(isDense: true, labelText: l.serverEmail),
+        ),
+      ],
+      const SizedBox(height: 16),
+      ShieldNote(found.isNotebook
+          ? (found.needsApproval && who != null
+              ? l.serverShareAskNote(who)
+              : l.serverShareKeptOn)
+          : !found.needsApproval
+              ? l.serverKeptOn(found.orgName)
+              : who != null
+                  ? l.serverAskNote(who, found.orgName)
+                  : l.serverAskNoteAdmin(found.orgName)),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                    _step = _Step.code;
+                    _error = null;
+                  }),
+          child: Text(l.commonBack)),
+      FilledButton(
+          onPressed: _busy || (!found.isDevice && _name.text.trim().isEmpty)
+              ? null
+              : _ask,
+          child:
+              Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Whether the device that made the code is this person's.
+  _StepParts _personStep(L l) {
+    final old = _old!;
+    final title = l.joinAreYou(old.person);
+    final body = <Widget>[
+      _line(old, l.joinPersonsDevice(old.person)),
+      const SizedBox(height: 16),
+      Text(l.joinActsAs(old.person, old.server),
+          style: OnoteType.ui.copyWith(height: 1.45)),
+      const SizedBox(height: 12),
+      ShieldNote(l.joinSomeoneElses),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _busy ? null : _leaveDevice,
+          child: Text(l.commonCancel)),
+      FilledButton(
+          onPressed: _busy ? null : _iAm,
+          child: Text(l.joinIAm(old.person))),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Waiting for the other device to say yes.
+  _StepParts _deviceStep(L l) {
+    final old = _old!;
+    final title = l.joinWaitTitle(old.card.name);
+    final body = <Widget>[
+      _line(old, l.joinPersonsDevice(old.person)),
+      const SizedBox(height: 16),
+      _waitingLine(l.joinWaitBody(old.card.name), still: widget.debugWaiting),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _joining ? null : _leaveDevice,
+          child: Text(l.commonCancel)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Waiting for the browser to finish signing in.
+  _StepParts _signinStep(L l) {
+    final title = l.serverSignInTitle;
+    final body = <Widget>[
+      _waitingLine(l.serverSignInBody, still: widget.debugSigningIn),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed:
+              _signIn == null ? null : () => PlatformOpen.url(_signIn!.url),
+          child: Text(l.serverSignInAgain)),
+      const Spacer(),
+      TextButton(
+          onPressed: () => setState(() {
+                _signIn = null;
+                _step = _Step.code;
+              }),
+          child: Text(l.commonCancel)),
+    ];
+    return (title: title, body: body, actions: actions);
+  }
+
+  /// Waiting for someone to let this person in.
+  _StepParts _waitingStep(L l) {
+    final found = _found!;
+    final who = found.approver;
+    final title = who != null ? l.serverWaitingFor(who) : l.serverWaiting;
+    final at = clockIn(l, _askedAt!);
+    final body = <Widget>[
+      _waitingLine(l.serverAskedAt(found.title, at), still: widget.debugWaiting),
+      const SizedBox(height: 12),
+      Text(l.serverWaitingBody, style: OnoteType.ui.copyWith(
+                  height: 1.45, color: context.surfaces.textSecondary)),
+      _errorNote(),
+    ];
+    final actions = <Widget>[
+      TextButton(
+          onPressed: _busy ? null : _withdraw,
+          child: Text(l.serverWithdraw)),
+      const Spacer(),
+      FilledButton(
+          onPressed: () => Navigator.pop(context,
+              (title: found.title, waiting: _account, opened: null)),
+          child: Text(l.commonClose)),
+    ];
+
+    return (title: title, body: body, actions: actions);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final s = context.surfaces;
-    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
-    final help = OnoteType.caption.copyWith(color: s.textSecondary);
-    final found = _found;
-
-    // The address now answers as another organisation: the old one, which a
-    // redeploy replaced, can be forgotten here (docs/server/15 B1).
-    final old = _errorCode == 'wrong_server'
-        ? widget.app.serverAccountAt(_address.text)
-        : null;
-    Widget error() => _error == null
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_error!,
-                  style: OnoteType.small.danger(context)),
-              if (old != null)
-                TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () async {
-                            if (await forgetServer(context, widget.app, old) &&
-                                mounted) {
-                              setState(() {
-                                _error = null;
-                                _errorCode = null;
-                              });
-                            }
-                          },
-                    child: Text(l.serversForgetOld)),
-            ]),
-          );
-
-    final List<Widget> body;
-    final List<Widget> actions;
-    final String title;
-    switch (_step) {
-      case _Step.code:
-        title = l.serverJoinTitle;
-        body = [
-          if (_known.isNotEmpty) ...[
-            Semantics(
-              container: true,
-              explicitChildNodes: true,
-              label: l.serverCodeFrom,
-              // Whole rows and part of the next, so it shows there is more:
-              // fewer once there are things to show under them.
-              child: ServerTiles(maxHeight: _server == null ? 310 : 218, tiles: [
-                for (final a in _known)
-                  ServerTile(
-                      label: _nameOf(a),
-                      address: Uri.parse(a.origin).authority,
-                      detail: _known
-                                  .where((o) => _nameOf(o) == _nameOf(a))
-                                  .length >
-                              1
-                          ? Uri.parse(a.origin).authority
-                          : null,
-                      selected: _server == a.origin,
-                      onTap: _busy ? null : () => _choose(a.origin)),
-                ServerTile(
-                    label: l.serverOtherServer,
-                    icon: Icons.add,
-                    selected: _server == _another,
-                    onTap: _busy ? null : () => _choose(_another)),
-              ]),
-            ),
-            if (_server != null) const SizedBox(height: 14),
-          ],
-          if (_showAddress) ...[
-            TextField(
-              key: const ValueKey('join-address'),
-              controller: _address,
-              enabled: !_busy,
-              focusNode: _addressFocus,
-              autofocus: _address.text.isEmpty,
-              style: OnoteType.mono.copyWith(fontSize: 13),
-              decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 12),
-                  labelText: l.serverAddress,
-                  // stays-english: an example address
-                  hintText: 'notes.school.example'),
-              onChanged: _pasted,
-              onSubmitted: (_) => _busy || !_ready ? null : _next(),
-            ),
-            const SizedBox(height: 14),
-          ],
-          if (_known.isEmpty || _server != null)
-            Semantics(
-              label: l.serverCode,
-              child: TextField(
-                key: const ValueKey('join-code'),
-                controller: _code,
-                enabled: !_busy,
-                focusNode: _codeFocus,
-                textAlign: TextAlign.center,
-                textCapitalization: TextCapitalization.characters,
-                autocorrect: false,
-                enableSuggestions: false,
-                inputFormatters: const [JoinCodeFormatter()],
-                style: _codeStyle,
-                decoration: InputDecoration(
-                    // stays-english: the shape of a code
-                    hintText: '000 0000',
-                    hintStyle: _codeStyle.copyWith(color: s.textDisabled),
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 14),
-                    errorMaxLines: 3,
-                    errorText: switch (joinCodeProblem(_code.text)) {
-                      JoinCodeProblem.badLetters => l.serverCodeBadLetters,
-                      JoinCodeProblem.tooLong => l.serverCodeTooLong,
-                      JoinCodeProblem.mistyped => l.serverCodeMistyped,
-                      JoinCodeProblem.short || null => null,
-                    },
-                    helperMaxLines: 3,
-                    helperText:
-                        joinCodeProblem(_code.text) == JoinCodeProblem.short
-                            ? l.serverCodeShort
-                            : null),
-                onChanged: _pasted,
-                onSubmitted: (_) => _busy || !_ready ? null : _next(),
-              ),
-            ),
-          error(),
-          if (_signedIn case final a?) ...[
-            const SizedBox(height: 10),
-            ServerNotebookList(
-                key: ValueKey(a.org),
-                app: widget.app,
-                account: a,
-                onGot: () {
-                  if (mounted) setState(() => _got = true);
-                },
-                debugNotebooks: widget.debugNotebooks),
-          ],
-          // Not where this device is signed in already.
-          if (_provider != null &&
-              _signedIn == null &&
-              (_known.isEmpty || _server != null)) ...[
-            const SizedBox(height: 20),
-            Text(l.serverSignInOffered, style: help),
-            const SizedBox(height: 8),
-            OutlinedButton(
-                onPressed: _busy ? null : _signInStart,
-                child: Text(signInButtonText(l, _provider!))),
-          ],
-        ];
-        actions = [
-          TextButton(
-              onPressed: _busy ? null : () => Navigator.pop(context),
-              child: Text(_got ? l.commonClose : l.commonCancel)),
-          FilledButton(
-              // Off until the code is whole and its server is known, so half a
-              // code, or one for somewhere else, is never sent.
-              onPressed: _busy || !_ready ? null : _next,
-              child: Text(l.commonNext)),
-        ];
-      case _Step.details:
-        title = l.serverJoinNamed(found!.title);
-        final who = found.approver;
-        body = [
-          Row(children: [
-            // The class's own colour (never grey), so the right class is
-            // recognisable; a shared notebook in the default notebook colour;
-            // the organisation's mark otherwise.
-            if (found.isSpace || found.isNotebook)
-              NotebookIcon(
-                  color: sectionColorIn(context, found.color), size: 28)
-            else
-              Icon(Icons.domain_outlined, size: 28, color: s.textSecondary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(found.title,
-                        style: OnoteType.uiStrong),
-                    Text(
-                        found.isNotebook
-                            ? [
-                                if (who != null) who,
-                                switch (found.level) {
-                                  'manage' => l.serverCanManage,
-                                  'write' => l.serverCanEdit,
-                                  _ => l.serverCanView,
-                                }
-                              ].join(' · ')
-                            : [found.orgName, if (who != null) who].join(' · '),
-                        style: help),
-                  ]),
-            ),
-          ]),
-          // Add device: the server already knows who this is.
-          if (!found.isDevice) ...[
-            const SizedBox(height: 16),
-            TextField(
-              controller: _name,
-              enabled: !_busy,
-              autofocus: true,
-              decoration: InputDecoration(
-                  isDense: true,
-                  labelText: l.serverYourName,
-                  // A share code makes a new person: the owner's own other
-                  // device joined this way would only be able to view.
-                  helperText: found.isNotebook ? l.serverOwnNotebookHint : null,
-                  helperMaxLines: 2),
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
-          if (found.needsMemberId) ...[
-            const SizedBox(height: 16),
-            TextField(
-              controller: _member,
-              enabled: !_busy,
-              decoration: InputDecoration(
-                  isDense: true,
-                  labelText: l.serverMemberId,
-                  helperText: found.memberIdExample),
-            ),
-          ],
-          if (found.needsEmail) ...[
-            const SizedBox(height: 16),
-            TextField(
-              controller: _email,
-              enabled: !_busy,
-              keyboardType: TextInputType.emailAddress,
-              decoration:
-                  InputDecoration(isDense: true, labelText: l.serverEmail),
-            ),
-          ],
-          const SizedBox(height: 16),
-          ShieldNote(found.isNotebook
-              ? (found.needsApproval && who != null
-                  ? l.serverShareAskNote(who)
-                  : l.serverShareKeptOn)
-              : !found.needsApproval
-                  ? l.serverKeptOn(found.orgName)
-                  : who != null
-                      ? l.serverAskNote(who, found.orgName)
-                      : l.serverAskNoteAdmin(found.orgName)),
-          error(),
-        ];
-        actions = [
-          TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => setState(() {
-                        _step = _Step.code;
-                        _error = null;
-                      }),
-              child: Text(l.commonBack)),
-          FilledButton(
-              onPressed: _busy || (!found.isDevice && _name.text.trim().isEmpty)
-                  ? null
-                  : _ask,
-              child:
-                  Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
-        ];
-      case _Step.person:
-        final old = _old!;
-        title = l.joinAreYou(old.person);
-        body = [
-          _line(old, l.joinPersonsDevice(old.person)),
-          const SizedBox(height: 16),
-          Text(l.joinActsAs(old.person, old.server),
-              style: OnoteType.ui.copyWith(height: 1.45)),
-          const SizedBox(height: 12),
-          ShieldNote(l.joinSomeoneElses),
-          error(),
-        ];
-        actions = [
-          TextButton(
-              onPressed: _busy ? null : _leaveDevice,
-              child: Text(l.commonCancel)),
-          FilledButton(
-              onPressed: _busy ? null : _iAm,
-              child: Text(l.joinIAm(old.person))),
-        ];
-      case _Step.device:
-        final old = _old!;
-        title = l.joinWaitTitle(old.card.name);
-        body = [
-          _line(old, l.joinPersonsDevice(old.person)),
-          const SizedBox(height: 16),
-          Row(children: [
-            SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, value: widget.debugWaiting ? 0.7 : null)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(l.joinWaitBody(old.card.name),
-                    style: OnoteType.ui)),
-          ]),
-          error(),
-        ];
-        actions = [
-          TextButton(
-              onPressed: _joining ? null : _leaveDevice,
-              child: Text(l.commonCancel)),
-        ];
-      case _Step.signin:
-        title = l.serverSignInTitle;
-        body = [
-          Row(children: [
-            SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, value: widget.debugSigningIn ? 0.7 : null)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(l.serverSignInBody,
-                    style: OnoteType.ui)),
-          ]),
-          error(),
-        ];
-        actions = [
-          TextButton(
-              onPressed:
-                  _signIn == null ? null : () => PlatformOpen.url(_signIn!.url),
-              child: Text(l.serverSignInAgain)),
-          const Spacer(),
-          TextButton(
-              onPressed: () => setState(() {
-                    _signIn = null;
-                    _step = _Step.code;
-                  }),
-              child: Text(l.commonCancel)),
-        ];
-      case _Step.waiting:
-        final who = found!.approver;
-        title = who != null ? l.serverWaitingFor(who) : l.serverWaiting;
-        final at = clockIn(l, _askedAt!);
-        body = [
-          Row(children: [
-            SizedBox(
-                width: 14,
-                height: 14,
-                // Still for the screenshot, which waits for the screen to
-                // settle.
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, value: widget.debugWaiting ? 0.7 : null)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(l.serverAskedAt(found.title, at),
-                    style: OnoteType.ui)),
-          ]),
-          const SizedBox(height: 12),
-          Text(l.serverWaitingBody, style: prose),
-          error(),
-        ];
-        actions = [
-          TextButton(
-              onPressed: _busy ? null : _withdraw,
-              child: Text(l.serverWithdraw)),
-          const Spacer(),
-          FilledButton(
-              onPressed: () => Navigator.pop(context,
-                  (title: found.title, waiting: _account, opened: null)),
-              child: Text(l.commonClose)),
-        ];
-    }
-
+    final (:title, :body, :actions) = switch (_step) {
+      _Step.code => _codeStep(l),
+      _Step.details => _detailsStep(l),
+      _Step.person => _personStep(l),
+      _Step.device => _deviceStep(l),
+      _Step.signin => _signinStep(l),
+      _Step.waiting => _waitingStep(l),
+    };
     return AlertDialog(
       title: Text(title),
       content: DialogBody(

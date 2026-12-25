@@ -60,6 +60,53 @@ Future<bool> forgetServer(
   return true;
 }
 
+/// What went wrong while joining or setting up a server. When the address now
+/// answers as another organisation, the old one, which a redeploy replaced, can
+/// be forgotten from here (docs/server/15 B1). Nothing when [error] is null.
+class ServerErrorNote extends StatelessWidget {
+  const ServerErrorNote(
+      {super.key,
+      required this.app,
+      required this.error,
+      required this.code,
+      required this.address,
+      required this.busy,
+      required this.onForgot});
+
+  final AppState app;
+  final String? error;
+
+  /// The server's own name for the problem, such as `wrong_server`.
+  final String? code;
+  final String address;
+  final bool busy;
+  final VoidCallback onForgot;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = this.error;
+    if (error == null) return const SizedBox.shrink();
+    final old = code == 'wrong_server' ? app.serverAccountAt(address) : null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(error, style: OnoteType.small.danger(context)),
+        if (old != null)
+          TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (await forgetServer(context, app, old) &&
+                          context.mounted) {
+                        onForgot();
+                      }
+                    },
+              child: Text(L.of(context).serversForgetOld)),
+      ]),
+    );
+  }
+}
+
 class ServersDialog extends StatefulWidget {
   const ServersDialog({super.key, required this.app});
   final AppState app;

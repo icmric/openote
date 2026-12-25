@@ -503,90 +503,7 @@ class _AppShellState extends State<AppShell> {
 
     // Escape: close find / exit our editors / clear selection. Gated on our
     // own state so a dialog's own Escape-to-cancel still works.
-    if (k == LogicalKeyboardKey.escape) {
-      if (_shortcutsOpen) {
-        Navigator.of(context, rootNavigator: true).pop();
-        return true;
-      }
-      // Everything below is the SHELL's Escape ladder, and none of it may
-      // run while a dialog owns the screen. This handler fires regardless of
-      // what is on top, and a HardwareKeyboard handler's `true` does not stop
-      // the framework popping the dialog on the same keystroke — so one
-      // Escape aimed at a dialog was ALSO toggling find off and unfocusing
-      // the dialog's own text field on the way past. Traversal already
-      // checked this; the ladder never did.
-      if (_routeOnTop) return false;
-      if (app.diagramWalk.value != null) {
-        app.diagramWalk.value = null;
-        return true;
-      }
-      // While an equation holds the keyboard, Escape means "leave the
-      // equation" and nothing else — the field's own handler runs onExit,
-      // and the HOST decides where the caret lands. Without this gate one
-      // Escape both closed the equation AND deselected the block.
-      if (_mathFieldFocused()) return false;
-      if (app.flowJoin.value != null) {
-        app.flowJoin.value = null;
-        return true;
-      }
-      // Something inside the card's side has the keyboard (a code block):
-      // Escape leaves THAT, back to the side, and nothing more.
-      if (app.writingInCard &&
-          (app.activeSession?.inlineChildFocused ?? false)) {
-        return false;
-      }
-      // The same for a card being written beside other writing: Escape
-      // finishes the CARD (its own handler), and the box stays open with the
-      // caret just after it. Leaving the box is the next Escape. A card that
-      // is all its box holds has nothing beside it to go back to, so one
-      // Escape leaves the box (the rung below).
-      if (app.writingInCard &&
-          app.activeEditor?.block.type == BlockType.text &&
-          !app.isSoleCard(app.activeEditor!.block.id)) {
-        return false;
-      }
-      if (app.findOpen) {
-        app.toggleFind();
-        return true;
-      }
-      if (app.editingBlockId != null || app.titleEditing) {
-        FocusManager.instance.primaryFocus?.unfocus();
-        // Hand focus back to the canvas so Tab/arrow traversal keeps
-        // working after climbing out of an editor — the root scope would
-        // otherwise let the framework's own focus walk take the arrows.
-        _canvasFocus.requestFocus();
-        // A shape stays chosen, so drawing goes on from it by keyboard. The
-        // next Escape lets it go.
-        final was = app.editingBlockId;
-        app.select(was != null && (app.blockById(was)?.type.isFlow ?? false)
-            ? was
-            : null);
-        return true;
-      }
-      if (!editable && app.selectedIds.isNotEmpty) {
-        app.select(null);
-        _canvasFocus.requestFocus();
-        return true;
-      }
-      // **Last rung: put the tool down.** With the Done chip gone, a tool
-      // somebody chose from the Draw tab needs a way out that is not a trip
-      // back to that tab — and Escape already means "step back out of the
-      // thing you are in" everywhere above. The pen's own tool puts itself
-      // down when the mouse comes back, so this rung is only ever reached by
-      // a tool that was picked on purpose.
-      if (app.tool != Tool.select) {
-        app.setTool(Tool.select);
-        return true;
-      }
-      // Deliberately NOT a rung for the reminder cards, though they were the
-      // one popup with no keyboard route at all (phase-3 audit). Dismissing a
-      // reminder writes through to the store — `PlannerState.dismissAlert`
-      // calls `reminders.dismiss`, which persists — so it is an action with a
-      // consequence, not a step back, and a third idle Escape would silently
-      // lose a reminder that had never been read. They join the F6 rotation
-      // instead, which puts Done, Snooze and Dismiss all under the keyboard.
-      return false;
-    }
+    if (k == LogicalKeyboardKey.escape) return _onEscape(editable);
 
     // F6 / Shift+F6 — walk the window's big areas. Sits with the navigator
     // chords BEFORE the typing early-return on purpose: getting out of the
@@ -718,168 +635,10 @@ class _AppShellState extends State<AppShell> {
     // While typing: allow only formatting accelerators; everything else
     // flows to the field untouched.
     if (editable) {
-      // **Undo, redo and paste inside a box are NOT handled here.** They are
-      // the field's own text-editing intents, and this handler cannot take
-      // them: a `HardwareKeyboard` handler's `true` does not stop the
-      // framework's `Shortcuts`/`Actions` layer running on the same keystroke
-      // (`KeyEventManager.handleRawKeyMessage` dispatches to it either way),
-      // so claiming them here left BOTH running — one app undo and one field
-      // undo per press, one box paste and one clipboard paste per Ctrl+V.
-      // They are overridden where an override actually wins, in
-      // [_blockTextActions]; see the note there.
-      // `canFormatText` is the same gate the command bar's own buttons
-      // read, and it is what stands these chords down while an equation or a
-      // table cell inside the paragraph has the keyboard — otherwise Ctrl+B
-      // in a cell silently queues a style on the sentence outside it.
-      if (ctrl &&
-          app.activeEditor != null &&
-          !_mathFieldFocused() &&
-          app.canFormatText) {
-        if (k == LogicalKeyboardKey.keyB) {
-          app.wrapSelection('**');
-          return true;
-        }
-        if (k == LogicalKeyboardKey.keyI) {
-          app.wrapSelection('*');
-          return true;
-        }
-        // Ctrl+Shift+U — UPPERCASE, and back to lowercase. Before plain
-        // Ctrl+U (underline), which does not look at Shift.
-        if (shift && k == LogicalKeyboardKey.keyU) {
-          app.toggleCase();
-          return true;
-        }
-        if (k == LogicalKeyboardKey.keyU) {
-          app.wrapSelection('++'); // underline (TEXT-1)
-          return true;
-        }
-        // Ctrl+= / Ctrl+Shift+= — small text below / above the line
-        // (`H~2~O`, `x^2^`), on OneNote's own chords. Reached only from
-        // INSIDE a text box: the canvas keeps Ctrl+= for zoom, which is why
-        // this sits behind the `editable` early-return and that one does not.
-        //
-        // `add` is the `+` CHARACTER a shifted `=` reports on layouts that
-        // hand Flutter the shifted logical key, so it means "above the line"
-        // however Shift arrives; `equal` plus the Shift flag is what Windows
-        // sends.
-        if (_isEqualsKey(k)) {
-          app.wrapSelection(
-              (shift || k == LogicalKeyboardKey.add) ? '^' : '~');
-          return true;
-        }
-        // Ctrl+Shift+C — flick the selection to the last colour and back.
-        if (shift && k == LogicalKeyboardKey.keyC) {
-          app.toggleTextColor();
-          return true;
-        }
-        // Ctrl+1/2/3 — tag the caret's line. OneNote's own chords, so the
-        // muscle memory a switching person already has keeps working.
-        final tag = switch (k) {
-          LogicalKeyboardKey.digit1 => TagKind.todo,
-          LogicalKeyboardKey.digit2 => TagKind.important,
-          LogicalKeyboardKey.digit3 => TagKind.question,
-          LogicalKeyboardKey.digit4 => TagKind.remember,
-          LogicalKeyboardKey.digit5 => TagKind.definition,
-          _ => null,
-        };
-        if (tag != null) {
-          // Tags are a text box's: on a card's side the chord does nothing,
-          // but it is still taken, so the digit is not typed into the card.
-          if (app.inTextBox) app.toggleTagOnSelection(tag);
-          return true;
-        }
-        // Ctrl + a Markdown marker character — wrap the word at the caret in
-        // it, and press again for another layer: `*w*`, `**w**`, `***w***`,
-        // and then nothing, because `****w****` is not emphasis. Which
-        // characters count, and where each one stops, come from the grammar
-        // (`AppState.markerChordLadders`), so a Ctrl+chord with a character
-        // Markdown does not use falls straight through to the field.
-        //
-        // LAST of the writing chords on purpose: every named accelerator
-        // above keeps its meaning, which is why Ctrl+= is still subscript
-        // rather than highlight even though `=` has a ladder.
-        final produced = _producedCharacter(e, shift);
-        if (produced != null && app.cycleMarker(produced)) return true;
-      }
-      return false;
+      return _onTypingKey(e, ctrl: ctrl, shift: shift);
     }
 
-    if (ctrl) {
-      if (k == LogicalKeyboardKey.keyC) {
-        if (app.selectedIds.isEmpty) return false;
-        app.copySelectedBlocks();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyX) {
-        if (app.selectedIds.isEmpty) return false;
-        app.cutSelectedBlocks();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyV) {
-        // System clipboard first (an image from a screenshot tool), our own
-        // block clipboard second. The reverse order would make Ctrl+V paste a
-        // stale block instead of the screenshot just taken — and copying a
-        // block is far rarer than copying an image from elsewhere. The one
-        // exception lives in _pasteFromSystemOrBlocks: plain text that is
-        // OLDER than the blocks loses to them.
-        _pasteFromSystemOrBlocks();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyF) {
-        app.toggleFind();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyP) {
-        // Muscle memory, and the reason P13 was worth doing at all: a person
-        // printing a revision sheet reaches for Ctrl+P, not a menu. Unawaited
-        // because the OS dialog owns the interaction from here.
-        unawaited(printCurrentPage(app));
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyZ && !shift) {
-        app.undo();
-        return true;
-      }
-      if ((k == LogicalKeyboardKey.keyZ && shift) ||
-          k == LogicalKeyboardKey.keyY) {
-        app.redo();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyD) {
-        final s = app.selectedBlockId;
-        if (s != null) app.duplicateBlock(s);
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyG) {
-        // Ctrl+G joins, Ctrl+Shift+G takes apart — the pairing every drawing
-        // tool has used for thirty years, so it needs no teaching.
-        //
-        // Not swallowed when there is nothing to do: a chord that returns
-        // true having changed nothing is a dead key, and this one is reached
-        // whenever the canvas has the keyboard.
-        if (shift) {
-          if (!app.canUngroup) return false;
-          app.ungroupSelected();
-        } else {
-          if (!app.canGroup) return false;
-          app.groupSelected();
-        }
-        return true;
-      }
-      if (k == LogicalKeyboardKey.equal || k == LogicalKeyboardKey.add) {
-        app.canvas.setZoom(app.canvas.scale * 1.2);
-        return true;
-      }
-      if (k == LogicalKeyboardKey.minus) {
-        app.canvas.setZoom(app.canvas.scale / 1.2);
-        return true;
-      }
-      if (k == LogicalKeyboardKey.digit0) {
-        app.canvas.reset();
-        return true;
-      }
-      return false;
-    }
+    if (ctrl) return _onPageChord(k, shift: shift);
 
     // Bare keys — only reached when no text field is focused. Tool letters
     // additionally step aside when the selection is a box you can TYPE
@@ -907,6 +666,260 @@ class _AppShellState extends State<AppShell> {
         app.removeSelected();
         return true;
       }
+    }
+    return false;
+  }
+
+  /// Escape: one step back out of whatever the person is in.
+  bool _onEscape(bool editable) {
+    if (_shortcutsOpen) {
+      Navigator.of(context, rootNavigator: true).pop();
+      return true;
+    }
+    // Everything below is the SHELL's Escape ladder, and none of it may
+    // run while a dialog owns the screen. This handler fires regardless of
+    // what is on top, and a HardwareKeyboard handler's `true` does not stop
+    // the framework popping the dialog on the same keystroke — so one
+    // Escape aimed at a dialog was ALSO toggling find off and unfocusing
+    // the dialog's own text field on the way past. Traversal already
+    // checked this; the ladder never did.
+    if (_routeOnTop) return false;
+    if (app.diagramWalk.value != null) {
+      app.diagramWalk.value = null;
+      return true;
+    }
+    // While an equation holds the keyboard, Escape means "leave the
+    // equation" and nothing else — the field's own handler runs onExit,
+    // and the HOST decides where the caret lands. Without this gate one
+    // Escape both closed the equation AND deselected the block.
+    if (_mathFieldFocused()) return false;
+    if (app.flowJoin.value != null) {
+      app.flowJoin.value = null;
+      return true;
+    }
+    // Something inside the card's side has the keyboard (a code block):
+    // Escape leaves THAT, back to the side, and nothing more.
+    if (app.writingInCard &&
+        (app.activeSession?.inlineChildFocused ?? false)) {
+      return false;
+    }
+    // The same for a card being written beside other writing: Escape
+    // finishes the CARD (its own handler), and the box stays open with the
+    // caret just after it. Leaving the box is the next Escape. A card that
+    // is all its box holds has nothing beside it to go back to, so one
+    // Escape leaves the box (the rung below).
+    if (app.writingInCard &&
+        app.activeEditor?.block.type == BlockType.text &&
+        !app.isSoleCard(app.activeEditor!.block.id)) {
+      return false;
+    }
+    if (app.findOpen) {
+      app.toggleFind();
+      return true;
+    }
+    if (app.editingBlockId != null || app.titleEditing) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      // Hand focus back to the canvas so Tab/arrow traversal keeps
+      // working after climbing out of an editor — the root scope would
+      // otherwise let the framework's own focus walk take the arrows.
+      _canvasFocus.requestFocus();
+      // A shape stays chosen, so drawing goes on from it by keyboard. The
+      // next Escape lets it go.
+      final was = app.editingBlockId;
+      app.select(was != null && (app.blockById(was)?.type.isFlow ?? false)
+          ? was
+          : null);
+      return true;
+    }
+    if (!editable && app.selectedIds.isNotEmpty) {
+      app.select(null);
+      _canvasFocus.requestFocus();
+      return true;
+    }
+    // **Last rung: put the tool down.** With the Done chip gone, a tool
+    // somebody chose from the Draw tab needs a way out that is not a trip
+    // back to that tab — and Escape already means "step back out of the
+    // thing you are in" everywhere above. The pen's own tool puts itself
+    // down when the mouse comes back, so this rung is only ever reached by
+    // a tool that was picked on purpose.
+    if (app.tool != Tool.select) {
+      app.setTool(Tool.select);
+      return true;
+    }
+    // Deliberately NOT a rung for the reminder cards, though they were the
+    // one popup with no keyboard route at all (phase-3 audit). Dismissing a
+    // reminder writes through to the store — `PlannerState.dismissAlert`
+    // calls `reminders.dismiss`, which persists — so it is an action with a
+    // consequence, not a step back, and a third idle Escape would silently
+    // lose a reminder that had never been read. They join the F6 rotation
+    // instead, which puts Done, Snooze and Dismiss all under the keyboard.
+    return false;
+  }
+
+  /// A key pressed while a text field has the keyboard. Only the formatting
+  /// chords are taken; everything else is left to the field.
+  bool _onTypingKey(KeyEvent e, {required bool ctrl, required bool shift}) {
+    final k = e.logicalKey;
+    // **Undo, redo and paste inside a box are NOT handled here.** They are
+    // the field's own text-editing intents, and this handler cannot take
+    // them: a `HardwareKeyboard` handler's `true` does not stop the
+    // framework's `Shortcuts`/`Actions` layer running on the same keystroke
+    // (`KeyEventManager.handleRawKeyMessage` dispatches to it either way),
+    // so claiming them here left BOTH running — one app undo and one field
+    // undo per press, one box paste and one clipboard paste per Ctrl+V.
+    // They are overridden where an override actually wins, in
+    // [_blockTextActions]; see the note there.
+    // `canFormatText` is the same gate the command bar's own buttons
+    // read, and it is what stands these chords down while an equation or a
+    // table cell inside the paragraph has the keyboard — otherwise Ctrl+B
+    // in a cell silently queues a style on the sentence outside it.
+    if (ctrl &&
+        app.activeEditor != null &&
+        !_mathFieldFocused() &&
+        app.canFormatText) {
+      if (k == LogicalKeyboardKey.keyB) {
+        app.wrapSelection('**');
+        return true;
+      }
+      if (k == LogicalKeyboardKey.keyI) {
+        app.wrapSelection('*');
+        return true;
+      }
+      // Ctrl+Shift+U — UPPERCASE, and back to lowercase. Before plain
+      // Ctrl+U (underline), which does not look at Shift.
+      if (shift && k == LogicalKeyboardKey.keyU) {
+        app.toggleCase();
+        return true;
+      }
+      if (k == LogicalKeyboardKey.keyU) {
+        app.wrapSelection('++'); // underline (TEXT-1)
+        return true;
+      }
+      // Ctrl+= / Ctrl+Shift+= — small text below / above the line
+      // (`H~2~O`, `x^2^`), on OneNote's own chords. Reached only from
+      // INSIDE a text box: the canvas keeps Ctrl+= for zoom, which is why
+      // this sits behind the `editable` early-return and that one does not.
+      //
+      // `add` is the `+` CHARACTER a shifted `=` reports on layouts that
+      // hand Flutter the shifted logical key, so it means "above the line"
+      // however Shift arrives; `equal` plus the Shift flag is what Windows
+      // sends.
+      if (_isEqualsKey(k)) {
+        app.wrapSelection(
+            (shift || k == LogicalKeyboardKey.add) ? '^' : '~');
+        return true;
+      }
+      // Ctrl+Shift+C — flick the selection to the last colour and back.
+      if (shift && k == LogicalKeyboardKey.keyC) {
+        app.toggleTextColor();
+        return true;
+      }
+      // Ctrl+1/2/3 — tag the caret's line. OneNote's own chords, so the
+      // muscle memory a switching person already has keeps working.
+      final tag = switch (k) {
+        LogicalKeyboardKey.digit1 => TagKind.todo,
+        LogicalKeyboardKey.digit2 => TagKind.important,
+        LogicalKeyboardKey.digit3 => TagKind.question,
+        LogicalKeyboardKey.digit4 => TagKind.remember,
+        LogicalKeyboardKey.digit5 => TagKind.definition,
+        _ => null,
+      };
+      if (tag != null) {
+        // Tags are a text box's: on a card's side the chord does nothing,
+        // but it is still taken, so the digit is not typed into the card.
+        if (app.inTextBox) app.toggleTagOnSelection(tag);
+        return true;
+      }
+      // Ctrl + a Markdown marker character — wrap the word at the caret in
+      // it, and press again for another layer: `*w*`, `**w**`, `***w***`,
+      // and then nothing, because `****w****` is not emphasis. Which
+      // characters count, and where each one stops, come from the grammar
+      // (`AppState.markerChordLadders`), so a Ctrl+chord with a character
+      // Markdown does not use falls straight through to the field.
+      //
+      // LAST of the writing chords on purpose: every named accelerator
+      // above keeps its meaning, which is why Ctrl+= is still subscript
+      // rather than highlight even though `=` has a ladder.
+      final produced = _producedCharacter(e, shift);
+      if (produced != null && app.cycleMarker(produced)) return true;
+    }
+    return false;
+  }
+
+  /// Ctrl and a key, while nothing is being typed in: the page's own chords.
+  bool _onPageChord(LogicalKeyboardKey k, {required bool shift}) {
+    if (k == LogicalKeyboardKey.keyC) {
+      if (app.selectedIds.isEmpty) return false;
+      app.copySelectedBlocks();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyX) {
+      if (app.selectedIds.isEmpty) return false;
+      app.cutSelectedBlocks();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyV) {
+      // System clipboard first (an image from a screenshot tool), our own
+      // block clipboard second. The reverse order would make Ctrl+V paste a
+      // stale block instead of the screenshot just taken — and copying a
+      // block is far rarer than copying an image from elsewhere. The one
+      // exception lives in _pasteFromSystemOrBlocks: plain text that is
+      // OLDER than the blocks loses to them.
+      _pasteFromSystemOrBlocks();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyF) {
+      app.toggleFind();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyP) {
+      // Muscle memory, and the reason P13 was worth doing at all: a person
+      // printing a revision sheet reaches for Ctrl+P, not a menu. Unawaited
+      // because the OS dialog owns the interaction from here.
+      unawaited(printCurrentPage(app));
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyZ && !shift) {
+      app.undo();
+      return true;
+    }
+    if ((k == LogicalKeyboardKey.keyZ && shift) ||
+        k == LogicalKeyboardKey.keyY) {
+      app.redo();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyD) {
+      final s = app.selectedBlockId;
+      if (s != null) app.duplicateBlock(s);
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyG) {
+      // Ctrl+G joins, Ctrl+Shift+G takes apart — the pairing every drawing
+      // tool has used for thirty years, so it needs no teaching.
+      //
+      // Not swallowed when there is nothing to do: a chord that returns
+      // true having changed nothing is a dead key, and this one is reached
+      // whenever the canvas has the keyboard.
+      if (shift) {
+        if (!app.canUngroup) return false;
+        app.ungroupSelected();
+      } else {
+        if (!app.canGroup) return false;
+        app.groupSelected();
+      }
+      return true;
+    }
+    if (k == LogicalKeyboardKey.equal || k == LogicalKeyboardKey.add) {
+      app.canvas.setZoom(app.canvas.scale * 1.2);
+      return true;
+    }
+    if (k == LogicalKeyboardKey.minus) {
+      app.canvas.setZoom(app.canvas.scale / 1.2);
+      return true;
+    }
+    if (k == LogicalKeyboardKey.digit0) {
+      app.canvas.reset();
+      return true;
     }
     return false;
   }
