@@ -67,7 +67,7 @@ which is audited and shown to the other leads.
 
 | Kind | Fixed rule |
 |---|---|
-| `part` | Its owner always has `write`; the space's leads always have `manage`; nobody else may be granted anything |
+| `part` | Its owner always has `write`; the space's leads have `read`, and `write` only while the admin has given leads the permission *Edit members' pages* (`permissions.lead.editMemberPages`, off by default; never `manage`); nobody else may be granted anything. A lead's feedback and marks go in a notebook of their own, not here |
 | `group` | Only the group's members and the space's leads |
 | `material` | The space's members have at most `read` |
 | `personal` | The owner always has `manage` and is the only one who can give or take it (*Can manage*, 20 Dec 2026: a teacher or a second device of someone else); sharing with others needs `personal.membersMayShare` for members |

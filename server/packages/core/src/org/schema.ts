@@ -675,4 +675,12 @@ CREATE TABLE signin_custom (
 -- additive
 ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
 `,
+  /* 23: leads read a member's own pages (Eric, 25 Dec 2026: feedback goes in its own layer; writing to a member's page is
+     a permission, `permissions.lead.editMemberPages`, off by default). Rows are left as they are (access.ts caps a lead's
+     level on a member's notebook by the permission, so an older row can never open more). This only bumps the access
+     copy of every member's own notebook so each is sent again with the new level. Nothing is dropped or rewritten. */
+`
+-- additive
+UPDATE notebook SET access_version = access_version + 1 WHERE kind = 'part';
+`,
 ];

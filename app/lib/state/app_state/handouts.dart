@@ -96,7 +96,13 @@ extension AppHandouts on AppState {
     final oldToNew = <String, String>{};
     final copied = [
       for (final b in data.blocks)
-        Block.fromJson({...b.toJson(), 'id': oldToNew[b.id] = newId()})
+        // `origin` says which block of the handout this came from, so a lead's review can tell what the member
+        // added or changed. It rides in the block's unknown fields: older builds keep it and ignore it.
+        Block.fromJson({
+          ...b.toJson(),
+          'id': oldToNew[b.id] = newId(),
+          'origin': {'p': pageId, 'b': b.id},
+        })
     ];
     AppState.relinkGraphsIn(copied, oldToNew);
     final nodes = _repo.loadNodes(to);

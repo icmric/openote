@@ -44,7 +44,8 @@ void main() {
             title: 'Lab 1',
             position: 'b0'));
     final block = Block(
-        type: BlockType.text, x: 60, y: 100, w: 400, content: {'text': 'Measure.'});
+        type: BlockType.text, x: 60, y: 100, w: 400, content: {'text': 'Measure.'})
+      ..worth = 3;
     app.importPage(from, src.id, [block], PageProps(background: 'grid'));
 
     final id = await app.copyPageAcross(
@@ -58,6 +59,9 @@ void main() {
     expect(copy.title, 'Lab 1');
     final data = repo.readPage(to, id!);
     expect(data.blocks.single.content['text'], 'Measure.');
+    // The copy remembers which block of the handout it came from, and what a question is worth travels with it.
+    expect(data.blocks.single.origin, {'p': src.id, 'b': block.id});
+    expect(data.blocks.single.worth, 3);
     expect(data.blocks.single.id, isNot(block.id));
 
     // Again, replacing: still one page, no second section.

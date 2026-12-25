@@ -25,6 +25,10 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   // Whether people may add their own devices with an Add device code (owner, 25 Dec 2026). Off, only an
   // admin can make a sign-in code for them. Admins can always add their own.
   'devices.selfAdd': { school: true, business: true, personal: true },
+  // Whether a team lead may edit a member's own pages directly (Eric, 25 Dec 2026). Off: leads can read them and
+  // give feedback, which lives in its own notebook, but cannot change them. A permission a role can be given; until
+  // roles can be edited it is this one switch, for the lead role.
+  'permissions.lead.editMemberPages': { school: false, business: false, personal: false },
   'personal.allowed': { school: true, business: true, personal: true },
   // On a personal server, whether people the owner shared with may also add notebooks of their own
   // there. Off unless the owner turns it on (owner, 19 Dec 2026). School and business keep
@@ -91,6 +95,7 @@ export const EDITABLE: Record<string, (v: unknown) => boolean> = {
   // Lowering it signs nobody out: it applies from the next device that joins.
   'devices.max': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 20,
   'devices.selfAdd': (v) => typeof v === 'boolean',
+  'permissions.lead.editMemberPages': (v) => typeof v === 'boolean',
   // Docker's nightly backup (05 §5): when, and how many nights are kept.
   'backup.time': (v) => typeof v === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
   'backup.keep': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 365,
