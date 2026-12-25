@@ -10401,4 +10401,43 @@ class LEs extends L {
   @override
   String get serverSignInCustomDomains =>
       'Dominios de correo que pueden unirse';
+
+  @override
+  String get serverRecoverUse => 'Usar un código de recuperación';
+
+  @override
+  String get serverRecoverBody =>
+      'Vuelve a entrar en un servidor cuando ninguno de tus dispositivos puede. Openote inicia sesión en este dispositivo y el servidor te da un código de recuperación nuevo. El anterior deja de funcionar.';
+
+  @override
+  String get serverRecoverGo => 'Volver a entrar';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'Este código de recuperación nuevo reemplaza al anterior, que ya no funciona. Guárdalo en un lugar seguro, lejos de este dispositivo.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'Ese código de recuperación no es correcto. Revisa cada carácter.';
+
+  @override
+  String get serverNotFinished => 'Sin terminar';
+
+  @override
+  String get serverContinue => 'Continuar';
+
+  @override
+  String get serverNotFinishedRemove => 'Quitar';
+
+  @override
+  String get serverNotFinishedRemoveTitle =>
+      '¿Quitar este servidor de la lista?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'Lo que ya se creó en tu cuenta de alojamiento se queda allí. Openote solo olvida que empezó este.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'Esta configuración no puede continuar desde este dispositivo, porque no se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste.';
 }

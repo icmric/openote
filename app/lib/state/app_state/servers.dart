@@ -3,6 +3,22 @@
 part of '../app_state.dart';
 
 extension AppServers on AppState {
+  /// Servers whose setup has not finished, kept on this device from before
+  /// the first change was made in the hosting account.
+  PendingServers get _pending => PendingServers(_repo.workspaceDir.path);
+
+  List<PendingServer> pendingServers() => _pending.load();
+
+  Future<void> savePendingServer(PendingServer p) async {
+    await _pending.save(p);
+    _changed();
+  }
+
+  Future<void> removePendingServer(String id) async {
+    await _pending.remove(id);
+    _changed();
+  }
+
   bool isServerNotebook(String nb) => _repo.getSetting(AppState._serverKey(nb)) is Map;
 
   /// What this person may do in server notebook [nb] (`read`, `write` or

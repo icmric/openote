@@ -13751,5 +13751,49 @@
   "serverSignInCustomDomains": "Email domains that may join",
   "@serverSignInCustomDomains": {
     "description": "Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in."
+  },
+  "serverRecoverUse": "Use a recovery code",
+  "@serverRecoverUse": {
+    "description": "Button and dialog title: get back into a server with its recovery code."
+  },
+  "serverRecoverBody": "Get back into a server when none of your devices can. Openote signs this device in, and the server gives you a new recovery code. The old one stops working.",
+  "@serverRecoverBody": {
+    "description": "Prose in the dialog that uses a recovery code."
+  },
+  "serverRecoverGo": "Get back in",
+  "@serverRecoverGo": {
+    "description": "Button: uses the recovery code typed."
+  },
+  "serverRecoveryNewBody": "This new recovery code replaces the old one, which no longer works. Keep it somewhere safe, away from this device.",
+  "@serverRecoveryNewBody": {
+    "description": "Prose above a new recovery code that replaced the old one."
+  },
+  "serverErrRecoveryCode": "That recovery code isn’t right. Check each character.",
+  "@serverErrRecoveryCode": {
+    "description": "Error: the recovery code is not this server\u2019s."
+  },
+  "serverNotFinished": "Not finished",
+  "@serverNotFinished": {
+    "description": "Label on a server whose setup stopped part way."
+  },
+  "serverContinue": "Continue",
+  "@serverContinue": {
+    "description": "Button: carries on a setup that stopped part way."
+  },
+  "serverNotFinishedRemove": "Remove",
+  "@serverNotFinishedRemove": {
+    "description": "Button: takes an unfinished server off the list."
+  },
+  "serverNotFinishedRemoveTitle": "Remove this server from the list?",
+  "@serverNotFinishedRemoveTitle": {
+    "description": "Title of the question before an unfinished server is removed from the list."
+  },
+  "serverNotFinishedRemoveBody": "Anything already made in your hosting account stays there. Openote only forgets it started this one.",
+  "@serverNotFinishedRemoveBody": {
+    "description": "Body of that question."
+  },
+  "serverNotFinishedLost": "This setup can’t carry on from this device, because its codes weren’t kept. Use the recovery code from the file you saved.",
+  "@serverNotFinishedLost": {
+    "description": "Error when an unfinished server\u2019s codes are missing on this device."
   }
 }

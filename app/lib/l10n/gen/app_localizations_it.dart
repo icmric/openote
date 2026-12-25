@@ -10410,4 +10410,43 @@ class LIt extends L {
 
   @override
   String get serverSignInCustomDomains => 'Domini email che possono entrare';
+
+  @override
+  String get serverRecoverUse => 'Usa un codice di ripristino';
+
+  @override
+  String get serverRecoverBody =>
+      'Rientra in un server quando nessuno dei tuoi dispositivi ci riesce. Openote accede da questo dispositivo e il server ti dà un nuovo codice di ripristino. Quello vecchio smette di funzionare.';
+
+  @override
+  String get serverRecoverGo => 'Rientra';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'Questo nuovo codice di ripristino sostituisce il vecchio, che non funziona più. Conservalo in un posto sicuro, lontano da questo dispositivo.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'Quel codice di ripristino non è corretto. Controlla ogni carattere.';
+
+  @override
+  String get serverNotFinished => 'Non terminato';
+
+  @override
+  String get serverContinue => 'Continua';
+
+  @override
+  String get serverNotFinishedRemove => 'Rimuovi';
+
+  @override
+  String get serverNotFinishedRemoveTitle =>
+      'Rimuovere questo server dall’elenco?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'Quello che è già stato creato nel tuo account di hosting resta lì. Openote dimentica solo di aver avviato questo.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'Questa configurazione non può proseguire da questo dispositivo, perché i suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.';
 }

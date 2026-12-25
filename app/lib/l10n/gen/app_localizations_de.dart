@@ -10430,4 +10430,43 @@ class LDe extends L {
   @override
   String get serverSignInCustomDomains =>
       'E-Mail-Domains, die beitreten dürfen';
+
+  @override
+  String get serverRecoverUse => 'Wiederherstellungscode verwenden';
+
+  @override
+  String get serverRecoverBody =>
+      'Kommen Sie wieder auf einen Server, wenn kein Gerät mehr hineinkommt. Openote meldet dieses Gerät an, und der Server gibt Ihnen einen neuen Wiederherstellungscode. Der alte funktioniert dann nicht mehr.';
+
+  @override
+  String get serverRecoverGo => 'Wieder hineinkommen';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'Dieser neue Wiederherstellungscode ersetzt den alten, der nicht mehr funktioniert. Bewahren Sie ihn sicher auf, nicht auf diesem Gerät.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'Dieser Wiederherstellungscode stimmt nicht. Prüfen Sie jedes Zeichen.';
+
+  @override
+  String get serverNotFinished => 'Nicht fertig';
+
+  @override
+  String get serverContinue => 'Fortsetzen';
+
+  @override
+  String get serverNotFinishedRemove => 'Entfernen';
+
+  @override
+  String get serverNotFinishedRemoveTitle =>
+      'Diesen Server aus der Liste entfernen?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'Was in Ihrem Hosting-Konto schon angelegt wurde, bleibt dort. Openote vergisst nur, dass es diesen begonnen hat.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen, weil ihre Codes nicht gespeichert wurden. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei.';
 }

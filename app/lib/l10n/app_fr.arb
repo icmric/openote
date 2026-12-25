@@ -2681,5 +2681,16 @@
   "serverSignInIssuer": "Adresse de connexion",
   "serverSignInCustomSave": "Enregistrer la connexion de l'organisation",
   "serverSignInCustomClient": "Identifiant client enregistré pour Openote",
-  "serverSignInCustomDomains": "Domaines de courriel autorisés à rejoindre"
+  "serverSignInCustomDomains": "Domaines de courriel autorisés à rejoindre",
+  "serverRecoverUse": "Utiliser un code de récupération",
+  "serverRecoverBody": "Retrouvez l’accès à un serveur quand aucun de vos appareils n’y arrive. Openote connecte cet appareil et le serveur vous donne un nouveau code de récupération. L’ancien ne fonctionne plus.",
+  "serverRecoverGo": "Retrouver l’accès",
+  "serverRecoveryNewBody": "Ce nouveau code de récupération remplace l’ancien, qui ne fonctionne plus. Gardez-le en lieu sûr, loin de cet appareil.",
+  "serverErrRecoveryCode": "Ce code de récupération n’est pas le bon. Vérifiez chaque caractère.",
+  "serverNotFinished": "Pas terminé",
+  "serverContinue": "Continuer",
+  "serverNotFinishedRemove": "Retirer",
+  "serverNotFinishedRemoveTitle": "Retirer ce serveur de la liste ?",
+  "serverNotFinishedRemoveBody": "Ce qui a déjà été créé dans votre compte d’hébergement y reste. Openote oublie seulement qu’il a commencé celui-ci.",
+  "serverNotFinishedLost": "Cette configuration ne peut pas continuer depuis cet appareil, car ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré."
 }

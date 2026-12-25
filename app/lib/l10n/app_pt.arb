@@ -2681,5 +2681,16 @@
   "serverSignInIssuer": "Endereço de início de sessão",
   "serverSignInCustomSave": "Guardar o início de sessão da organização",
   "serverSignInCustomClient": "ID de cliente registado para o Openote",
-  "serverSignInCustomDomains": "Domínios de email que podem entrar"
+  "serverSignInCustomDomains": "Domínios de email que podem entrar",
+  "serverRecoverUse": "Usar um código de recuperação",
+  "serverRecoverBody": "Volte a entrar num servidor quando nenhum dos seus dispositivos consegue. O Openote inicia sessão neste dispositivo e o servidor dá-lhe um novo código de recuperação. O antigo deixa de funcionar.",
+  "serverRecoverGo": "Voltar a entrar",
+  "serverRecoveryNewBody": "Este novo código de recuperação substitui o antigo, que deixou de funcionar. Guarde-o num local seguro, longe deste dispositivo.",
+  "serverErrRecoveryCode": "Esse código de recuperação não está certo. Verifique cada carácter.",
+  "serverNotFinished": "Por terminar",
+  "serverContinue": "Continuar",
+  "serverNotFinishedRemove": "Remover",
+  "serverNotFinishedRemoveTitle": "Remover este servidor da lista?",
+  "serverNotFinishedRemoveBody": "O que já foi criado na sua conta de alojamento fica lá. O Openote só se esquece de que começou este.",
+  "serverNotFinishedLost": "Esta configuração não pode continuar a partir deste dispositivo, porque os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou."
 }

@@ -10446,4 +10446,42 @@ class LFr extends L {
   @override
   String get serverSignInCustomDomains =>
       'Domaines de courriel autorisés à rejoindre';
+
+  @override
+  String get serverRecoverUse => 'Utiliser un code de récupération';
+
+  @override
+  String get serverRecoverBody =>
+      'Retrouvez l’accès à un serveur quand aucun de vos appareils n’y arrive. Openote connecte cet appareil et le serveur vous donne un nouveau code de récupération. L’ancien ne fonctionne plus.';
+
+  @override
+  String get serverRecoverGo => 'Retrouver l’accès';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'Ce nouveau code de récupération remplace l’ancien, qui ne fonctionne plus. Gardez-le en lieu sûr, loin de cet appareil.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'Ce code de récupération n’est pas le bon. Vérifiez chaque caractère.';
+
+  @override
+  String get serverNotFinished => 'Pas terminé';
+
+  @override
+  String get serverContinue => 'Continuer';
+
+  @override
+  String get serverNotFinishedRemove => 'Retirer';
+
+  @override
+  String get serverNotFinishedRemoveTitle => 'Retirer ce serveur de la liste ?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'Ce qui a déjà été créé dans votre compte d’hébergement y reste. Openote oublie seulement qu’il a commencé celui-ci.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'Cette configuration ne peut pas continuer depuis cet appareil, car ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
 }

@@ -10383,4 +10383,42 @@ class LPt extends L {
 
   @override
   String get serverSignInCustomDomains => 'Domínios de email que podem entrar';
+
+  @override
+  String get serverRecoverUse => 'Usar um código de recuperação';
+
+  @override
+  String get serverRecoverBody =>
+      'Volte a entrar num servidor quando nenhum dos seus dispositivos consegue. O Openote inicia sessão neste dispositivo e o servidor dá-lhe um novo código de recuperação. O antigo deixa de funcionar.';
+
+  @override
+  String get serverRecoverGo => 'Voltar a entrar';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'Este novo código de recuperação substitui o antigo, que deixou de funcionar. Guarde-o num local seguro, longe deste dispositivo.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'Esse código de recuperação não está certo. Verifique cada carácter.';
+
+  @override
+  String get serverNotFinished => 'Por terminar';
+
+  @override
+  String get serverContinue => 'Continuar';
+
+  @override
+  String get serverNotFinishedRemove => 'Remover';
+
+  @override
+  String get serverNotFinishedRemoveTitle => 'Remover este servidor da lista?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'O que já foi criado na sua conta de alojamento fica lá. O Openote só se esquece de que começou este.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'Esta configuração não pode continuar a partir deste dispositivo, porque os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
 }

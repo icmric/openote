@@ -148,4 +148,40 @@ class ServerSetup {
     }
     return (address: address, code: short);
   }
+
+  /// **Gets back into a server with its recovery code** (the recovery code
+  /// is the one way in when no device is left, and the way a half-made
+  /// setup is carried on when its first answer was lost). Returns a sign-in
+  /// code for this device and the NEW recovery code, which replaces the one
+  /// given at once: the caller keeps it before doing anything else.
+  /// Throws [ServerProblem]: `bad_recovery_code` for a code that is not one
+  /// or not this server's, `bad_address`, or the server's own.
+  static Future<({String address, String code, String recoveryCode})> recover(
+      String address, String recoveryCode,
+      {ServerClient Function(String origin)? clientFor}) async {
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final given = normaliseRecoveryCode(recoveryCode);
+    if (given == null) throw ServerProblem('bad_recovery_code');
+    final Map<String, dynamic> a;
+    try {
+      a = await (clientFor ?? ServerClient.new)(origin).recover(given);
+    } on ServerProblem catch (e) {
+      if (e.code == 'forbidden') throw ServerProblem('bad_recovery_code');
+      rethrow;
+    }
+    final code = a['code'], fresh = a['recoveryCode'];
+    if (code is! String || fresh is! String) {
+      throw ServerProblem('bad_answer');
+    }
+    return (address: origin, code: code, recoveryCode: fresh);
+  }
+}
+
+/// A recovery code as typed (any case, with or without dashes or spaces) in
+/// its one true form, six groups of four; null when it cannot be one.
+String? normaliseRecoveryCode(String typed) {
+  final s = typed.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
+  if (!RegExp('^[$_alphabet]{24}\$').hasMatch(s)) return null;
+  return [for (var i = 0; i < 24; i += 4) s.substring(i, i + 4)].join('-');
 }

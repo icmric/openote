@@ -370,6 +370,19 @@ class ServerClient {
     return _answer(r.status, r.body);
   }
 
+  /// Uses the server's recovery code (`POST /recover`, the server's own page
+  /// for it, asked for as data). The answer has a sign-in code for this
+  /// device, and a NEW recovery code: the one given stops working.
+  Future<Map<String, dynamic>> recover(String recoveryCode) async {
+    final r = await _send('POST', '/recover',
+        body: utf8.encode(jsonEncode({'recoveryCode': recoveryCode})),
+        contentType: 'application/json',
+        session: false,
+        // stays-english: an HTTP header, never shown
+        headers: {'Accept': 'application/json'});
+    return _answer(r.status, r.body);
+  }
+
   /// Whether the server offers sign-in with Google or Microsoft (`provider`
   /// is null when it does not), and whether new people must use it.
   Future<Map<String, dynamic>> signinOptions() =>

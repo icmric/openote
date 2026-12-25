@@ -10301,4 +10301,43 @@ class LEn extends L {
 
   @override
   String get serverSignInCustomDomains => 'Email domains that may join';
+
+  @override
+  String get serverRecoverUse => 'Use a recovery code';
+
+  @override
+  String get serverRecoverBody =>
+      'Get back into a server when none of your devices can. Openote signs this device in, and the server gives you a new recovery code. The old one stops working.';
+
+  @override
+  String get serverRecoverGo => 'Get back in';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'This new recovery code replaces the old one, which no longer works. Keep it somewhere safe, away from this device.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'That recovery code isn’t right. Check each character.';
+
+  @override
+  String get serverNotFinished => 'Not finished';
+
+  @override
+  String get serverContinue => 'Continue';
+
+  @override
+  String get serverNotFinishedRemove => 'Remove';
+
+  @override
+  String get serverNotFinishedRemoveTitle =>
+      'Remove this server from the list?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'Anything already made in your hosting account stays there. Openote only forgets it started this one.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'This setup can’t carry on from this device, because its codes weren’t kept. Use the recovery code from the file you saved.';
 }
