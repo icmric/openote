@@ -2626,6 +2626,7 @@
   "ownAskTitle": "Deixar “{device}” entrar em “{server}”?",
   "ownAskBody": "O seu dispositivo. Entra em seu nome, {name}.",
   "ownAskReplaces": "Atingiu lá o limite de dispositivos, por isso “{device}” terminará a sessão. Escolha Permitir de novo se estiver bem.",
+  "ownAskAway": "O Openote precisa verificar primeiro com {servers} e não consegue ligar. Tente mais tarde.",
   "ownAllow": "Permitir",
   "ownOfferTitle": "{devices} também está em “{server}”",
   "ownOfferBody": "Entrar também neste dispositivo?",

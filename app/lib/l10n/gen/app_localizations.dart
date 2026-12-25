@@ -15864,6 +15864,12 @@ abstract class L {
   /// **'You’re at your device limit there, so “{device}” will be signed out. Choose Allow again if that’s fine.'**
   String ownAskReplaces(String device);
 
+  /// Under it, after Allow, when a server the device is on could not be reached. {servers} is one or more server names.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote has to check with {servers} first, and can’t reach it. Try again later.'**
+  String ownAskAway(String servers);
+
   /// Button: let the person's own device join.
   ///
   /// In en, this message translates to:

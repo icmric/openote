@@ -41,6 +41,9 @@ class FakeServer {
   String get orgKey => b64url(key.publicKey);
   String get origin => 'https://$host';
 
+  /// The key it says is its own, when that is not the one it holds.
+  String? claims;
+
   /// Every body that passed through, as sent.
   final seen = <String>[];
 
@@ -54,6 +57,9 @@ class FakeServer {
   final grants = <String, String>{}; // device → key
   final mail = <({int id, String from, String to, String body})>[];
   bool selfAdd = true;
+
+  /// Every path asked for.
+  final asked = <String>[];
 
   /// Cannot be reached.
   bool away = false;
@@ -75,12 +81,16 @@ class FakeServer {
   Future<(int, Object)> answer(String method, Uri uri, String? token,
       Map<String, dynamic> body, String? signer) async {
     final path = uri.path, q = uri.queryParameters;
+    asked.add('$method $path');
     // `me` calls come from the device whose session it is.
     final me = token;
     (int, Object) no(int s, String e, [Map<String, Object?> x = const {}]) =>
         (s, {'error': e, 'message': e, ...x});
     if (path == '/.well-known/openote') {
-      return (200, {'org': org, 'name': name, 'kind': 'personal', 'key': orgKey, 'state': 'active', 'protocol': {'min': 1, 'max': 1}, 'features': ['ownDevices']});
+      return (200, {'org': org, 'name': name, 'kind': 'personal', 'key': claims ?? orgKey, 'state': 'active', 'protocol': {'min': 1, 'max': 1}, 'features': ['ownDevices']});
+    }
+    if (path == '/api/v1/org/prove') {
+      return (200, {'signature': b64url(key.sign(utf8.encode('openote-org-v1\n$origin\n${body['nonce']}')))});
     }
     if (path == '/api/v1/session/challenge') return (200, {'nonce': body['device'] as Object});
     if (path == '/api/v1/session') {

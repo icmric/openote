@@ -136,7 +136,7 @@ class _AskCardState extends State<_AskCard> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (code != null && code != 'replaces') {
+      if (code != null && code != 'replaces' && code != 'unasked') {
         _error = serverProblemText(L.of(context), ServerProblem(code));
       }
     });
@@ -151,6 +151,7 @@ class _AskCardState extends State<_AskCard> {
       title: l.ownAskTitle(a.device, OwnDevicesState.nameOf(a.account)),
       lines: [
         l.ownAskBody(a.account.name),
+        if (a.unasked.isNotEmpty) l.ownAskAway(a.unasked.join(', ')),
         if (a.replaces case final r?) l.ownAskReplaces(r.label),
       ],
       error: _error,

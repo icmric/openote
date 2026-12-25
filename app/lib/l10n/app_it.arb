@@ -2626,6 +2626,7 @@
   "ownAskTitle": "Lasciare che “{device}” si unisca a “{server}”?",
   "ownAskBody": "Il tuo dispositivo. Si unisce come te, {name}.",
   "ownAskReplaces": "Lì hai raggiunto il limite di dispositivi, quindi “{device}” verrà disconnesso. Scegli di nuovo Consenti se va bene.",
+  "ownAskAway": "Openote deve prima controllare con {servers}, ma non riesce a raggiungerlo. Riprova più tardi.",
   "ownAllow": "Consenti",
   "ownOfferTitle": "{devices} è anche su “{server}”",
   "ownOfferBody": "Unirti anche su questo dispositivo?",

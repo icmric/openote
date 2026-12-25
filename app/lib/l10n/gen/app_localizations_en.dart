@@ -10117,6 +10117,11 @@ class LEn extends L {
   }
 
   @override
+  String ownAskAway(String servers) {
+    return 'Openote has to check with $servers first, and can’t reach it. Try again later.';
+  }
+
+  @override
   String get ownAllow => 'Allow';
 
   @override

@@ -2,9 +2,10 @@
 /// strong key, and anyone between them learns nothing they could test guesses
 /// against later. One wrong guess costs one try, which the code counts.
 ///
-/// This is the published protocol (Abdalla and Pointcheval; RFC 9382) over the
-/// Ed25519 group, byte for byte as the Python `spake2` package and Magic
-/// Wormhole speak it, so it is checked against that separate implementation
+/// This is the published protocol of Abdalla and Pointcheval over the Ed25519
+/// group, byte for byte as the Python `spake2` package and Magic Wormhole speak
+/// it. RFC 9382 is the same protocol with other fixed points and another
+/// transcript, so the RFC's own test values do not apply here. It is checked against that separate implementation
 /// (`test/spake2_test.dart`, vectors made by `tool/make_spake2_vectors.py`) and
 /// not only against itself. Nothing here is Openote's own idea, and nothing
 /// here should be: see docs/server/28-your-devices.md before changing a line.

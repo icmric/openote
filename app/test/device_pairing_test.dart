@@ -197,6 +197,40 @@ void main() {
     expect(await found, isNull);
   });
 
+  test('a server that names the real key without holding it hears no code',
+      () async {
+    final p = await open();
+    final fake = FakeServer(_org, 'Home', host: 'home-login.example')
+      ..claims = s.orgKey;
+    await expectLater(
+        meet(p.code, at: fake),
+        throwsA(isA<ServerProblem>()
+            .having((e) => e.code, 'code', 'wrong_server')));
+    expect(fake.seen, isEmpty);
+    await onDevice('old', p.close);
+  });
+
+  test('a proof that is not even a proof is a wrong code', () async {
+    for (final side in ['new', 'old']) {
+      final p = await open();
+      String broken(String body) {
+        final m = _open(body);
+        return m.containsKey('c') ? _shut({...m, 'c': '%%%'}) : body;
+      }
+
+      s
+        ..onOld = side == 'new' ? broken : null
+        ..onNew = side == 'old' ? broken : null;
+      final found = onDevice('old', p.wait);
+      await expectLater(
+          meet(p.code),
+          throwsA(isA<ServerProblem>()
+              .having((e) => e.code, 'code', 'wrong_code')));
+      await onDevice('old', p.close);
+      expect(await found, isNull);
+    }
+  });
+
   test('the code: check character, letters in both parts, no other shape', () {
     final r = Random(7);
     const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -229,7 +263,8 @@ class _Mirror extends FakeServer {
   @override
   Future<(int, Object)> answer(String method, Uri uri, String? token,
           Map<String, dynamic> body, String? signer) =>
-      uri.path.startsWith('/.well-known')
+      // It is honest about its key, which is not the one the laptop knows.
+      uri.path.startsWith('/.well-known') || uri.path.endsWith('/org/prove')
           ? super.answer(method, uri, token, body, signer)
           : real.answer(method, uri, token, body, signer);
 }

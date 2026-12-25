@@ -33,7 +33,10 @@ codes (`lib/sync/device_code.dart`): 3 to find the other device, 5 secret, 1 che
 1. The old device opens a pairing under the first three characters.
 2. Both run SPAKE2 (`lib/sync/spake2.dart`) with the secret half as the password and the server's
    identity key in the transcript. A server or anyone in between learns nothing it can test guesses
-   on: one try is one guess, and the third closes the code.
+   on: one try is one guess, and the third closes the code. Before the code is used, the server at that
+   address proves it holds the identity key, by signing its address and a fresh number
+   (`ServerAccount.proveServer`, docs/server/05 §8.2a). SPAKE2 here is the variant the Python `spake2`
+   package and Magic Wormhole speak: the fixed points and the transcript are not RFC 9382's.
 3. Inside the resulting key they swap **cards**: name, platform, device id, a signing key and a sealing
    key.
 4. The new device asks *Are you Eric?*, the old one *Is this your device?*.
@@ -56,7 +59,8 @@ to the other. No grant is made then.
 - Each tells the others which servers it is on, except those marked *Hide from my other devices*.
 - **Join** makes a fresh key for the other server and asks. **Allow** on a device that is on it tells
   *that* server, directly, to grant that key, then answers with the server's address and identity key.
-  The asker checks the identity key before it joins.
+  The server there has to prove it holds that key before the asker joins.
+- A question is taken back when it is cancelled or answered elsewhere, and dropped after 14 days.
 - **Add** on a device's row skips the question, since the press was made on the device that would be
   asked.
 - Nothing is joined by itself, ever. *Not now* on a card keeps the server in *Your devices*.
@@ -67,7 +71,9 @@ The remover signs the device out of every server it shares with it, directly. Th
 The message to the other devices is a courtesy: a server could withhold it. A server that cannot be
 reached is tried again until it answers. Devices the removed one added are offered in the same window.
 Before Allow, the asker is checked against the servers' own lists, so a device signed out somewhere
-cannot ask its way back in.
+cannot ask its way back in. While one of those servers cannot be reached, Allow waits and says which.
+Word of a removal that comes after the device was added again is ignored, and a device's keys are only
+ever replaced by adding it with a code, never on another device's word.
 
 ## 6. What is kept where
 

@@ -13529,6 +13529,15 @@
       }
     }
   },
+  "ownAskAway": "Openote has to check with {servers} first, and can’t reach it. Try again later.",
+  "@ownAskAway": {
+    "description": "Under it, after Allow, when a server the device is on could not be reached. {servers} is one or more server names.",
+    "placeholders": {
+      "servers": {
+        "type": "String"
+      }
+    }
+  },
   "ownAllow": "Allow",
   "@ownAllow": {
     "description": "Button: let the person's own device join."

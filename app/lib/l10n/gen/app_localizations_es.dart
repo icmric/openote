@@ -10212,6 +10212,11 @@ class LEs extends L {
   }
 
   @override
+  String ownAskAway(String servers) {
+    return 'Openote tiene que consultar antes a $servers y no puede conectar. Inténtalo más tarde.';
+  }
+
+  @override
   String get ownAllow => 'Permitir';
 
   @override

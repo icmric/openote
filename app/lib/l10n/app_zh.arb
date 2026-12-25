@@ -2626,6 +2626,7 @@
   "ownAskTitle": "允许“{device}”加入“{server}”？",
   "ownAskBody": "你的设备。它将以你的身份（{name}）加入。",
   "ownAskReplaces": "你在那里的设备数量已达上限，“{device}”将被退出。如果可以，请再次选择“允许”。",
+  "ownAskAway": "Openote 需要先向 {servers} 确认，但现在无法连接。请稍后再试。",
   "ownAllow": "允许",
   "ownOfferTitle": "{devices} 也在“{server}”上",
   "ownOfferBody": "也在此设备上加入吗？",

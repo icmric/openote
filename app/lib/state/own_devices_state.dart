@@ -75,7 +75,11 @@ typedef DeviceAsk = ({
   ServerAccount account,
 
   /// The device signed out there for it, once the server has said so.
-  ({String device, String label})? replaces
+  ({String device, String label})? replaces,
+
+  /// The servers that have to be asked about the device first and could not
+  /// be reached, once Allow has been tried.
+  List<String> unasked
 });
 
 /// A small note that a device was added, or that this one joined a server.
@@ -112,6 +116,7 @@ class OwnDevicesState extends ChangeNotifier {
   /// Servers too old to carry messages, this time the app is open.
   final _tooOld = <String>{};
   final Map<String, ({String device, String label})> _replaces = {};
+  final Map<String, List<String>> _unasked = {};
 
   List<ServerAccount> get _mine => [
         for (final a in _host.serverAccounts())
@@ -460,9 +465,24 @@ class OwnDevicesState extends ChangeNotifier {
   }
 
   void cancelWant(String org) {
-    list.wants.remove(org);
+    final w = list.wants.remove(org);
+    if (w != null) _withdraw(org, w);
     list.save();
     _changed();
+  }
+
+  /// Takes the question [w] about [org] back from every device still holding
+  /// it, so none of them is left with a card nobody is waiting on.
+  void _withdraw(String org, Map<String, dynamic> w) {
+    for (final to in (w['to'] as List).cast<String>()) {
+      // One not sent yet need not be.
+      final waiting = list.outbox.length;
+      list.outbox.removeWhere((m) =>
+          m['type'] == 'ask' && (m['data'] as Map)['ask'] == w['id'] && m['to'] == to);
+      if (list.outbox.length == waiting) {
+        _post(to, 'cancel', {'org': org, 'ask': w['id']});
+      }
+    }
   }
 
   /// This device's servers [d] is not on, for **Add to “Riverside”**.
@@ -470,7 +490,8 @@ class OwnDevicesState extends ChangeNotifier {
       ? const []
       : [
           for (final a in _mine)
-            if (!d.servers.containsKey(a.org) &&
+            if (!isHidden(a.org) &&
+                !d.servers.containsKey(a.org) &&
                 !_listed(a).containsKey(d.card.device))
               a
         ];
@@ -500,13 +521,15 @@ class OwnDevicesState extends ChangeNotifier {
                   id: e.key,
                   device: d.card.name,
                   account: a,
-                  replaces: _replaces[e.key]
+                  replaces: _replaces[e.key],
+                  unasked: _unasked[e.key] ?? const []
                 )
       ];
 
-  /// **Allow** or **Not now**. Null when it is done; `replaces` when the
-  /// server would sign another device out for it, which [asks] then names so
-  /// the person can say yes to that too; or what stopped it.
+  /// **Allow** or **Not now**. Null when it is done, or what stopped it. Two
+  /// of those [asks] then says more about: `replaces` when the server would
+  /// sign another device out for it, so the person can say yes to that too,
+  /// and `unasked` when a server that has to be asked first is away.
   Future<String?> answer(String id, bool yes) async {
     final ask = list.asks[id];
     if (ask == null) return null;
@@ -516,6 +539,7 @@ class OwnDevicesState extends ChangeNotifier {
     void done(Map<String, dynamic> say) {
       list.asks.remove(id);
       _replaces.remove(id);
+      _unasked.remove(id);
       _post(from, 'answer', {'org': org, 'ask': id, ...say});
       list.save();
       _changed();
@@ -531,10 +555,17 @@ class OwnDevicesState extends ChangeNotifier {
       await a.ensureSession();
       final key = a.orgKey;
       if (key == null) return 'no_server_key';
-      if (await _signedOutSomewhere(d)) {
+      final asked = await _whereItStands(d);
+      if (asked.signedOut) {
         done({'state': WantState.signedOut.name});
         return null;
       }
+      if (asked.away.isNotEmpty) {
+        _unasked[id] = asked.away;
+        _changed();
+        return 'unasked';
+      }
+      _unasked.remove(id);
       await a.letIn(d.card.device, ask['key'] as String,
           replaces: _replaces[id]?.device);
       done({'state': 'yes', 'address': a.origin, 'orgKey': key});
@@ -558,20 +589,26 @@ class OwnDevicesState extends ChangeNotifier {
     }
   }
 
-  /// True when a server [d] was on, that this device is on too, no longer
-  /// lists it: another of the person's devices may have removed it, and the
-  /// word of that can be held back by a server. It is then not let in
-  /// anywhere until it has been added again with a code.
-  Future<bool> _signedOutSomewhere(OwnDevice d) async {
+  /// Asks every server [d] was on, that this device is on too, whether it
+  /// still is. `signedOut` when one no longer lists it: another of the
+  /// person's devices may have removed it, and the word of that can be held
+  /// back by a server. It is then not let in anywhere until it has been added
+  /// again with a code. `away` names the ones that could not be asked, and it
+  /// is not let in until they can be: not knowing is not a yes.
+  Future<({bool signedOut, List<String> away})> _whereItStands(
+      OwnDevice d) async {
+    final away = <String>[];
     for (final a in _mine) {
       if (!d.servers.containsKey(a.org)) continue;
       try {
-        if (!(await _readDevices(a)).containsKey(d.card.device)) return true;
+        if (!(await _readDevices(a)).containsKey(d.card.device)) {
+          return (signedOut: true, away: const <String>[]);
+        }
       } on ServerProblem {
-        // That server is away; the others still say.
+        away.add(nameOf(a));
       }
     }
-    return false;
+    return (signedOut: false, away: away);
   }
 
   // ── Notes ─────────────────────────────────────────────────────────────
@@ -649,6 +686,7 @@ class OwnDevicesState extends ChangeNotifier {
     try {
       while (_again && !_gone) {
         _again = false;
+        _dropOld();
         await _oweSignOuts();
         if (crossServer && list.all.isNotEmpty) {
           _tellServers();
@@ -661,6 +699,16 @@ class OwnDevicesState extends ChangeNotifier {
     } finally {
       _plan();
     }
+  }
+
+  /// A question is not kept for ever: whoever asked has long stopped waiting.
+  void _dropOld() {
+    final before = nowMs() - _keep.inMilliseconds;
+    final n = list.asks.length;
+    list.asks.removeWhere((_, a) => (a['at'] as int? ?? 0) < before);
+    if (list.asks.length == n) return;
+    list.save();
+    _changed();
   }
 
   Future<void> _oweSignOuts() async {
@@ -708,7 +756,7 @@ class OwnDevicesState extends ChangeNotifier {
       if (d != null && !done) {
         final body = _seal(keys, d, m);
         for (final a in _mine) {
-          if (_tooOld.contains(a.org)) continue;
+          if (_tooOld.contains(a.org) || !_shares(d, a)) continue;
           try {
             // stays-english: an HTTP method, never shown
             await a.manage('POST', '/api/v1/me/mail',
@@ -747,17 +795,18 @@ class OwnDevicesState extends ChangeNotifier {
   // stays-english: a label inside the signature
   static const _context = 'openote-own-devices-v1\n';
 
+  /// Whether [d] is on [a] too, as far as is known here. A server it is not on
+  /// is never asked about it, and so never learns of it.
+  bool _shares(OwnDevice d, ServerAccount a) =>
+      d.servers.containsKey(a.org) || _listed(a).containsKey(d.card.device);
+
   Future<void> _fetch() async {
     final keys = LinkKeys.read();
     if (keys == null) return;
     for (final a in _mine) {
       if (_gone || _tooOld.contains(a.org)) continue;
       // Only a server one of the others is on can have anything.
-      if (!list.all.any((d) =>
-          d.servers.containsKey(a.org) ||
-          _listed(a).containsKey(d.card.device))) {
-        continue;
-      }
+      if (!list.all.any((d) => _shares(d, a))) continue;
       try {
         // stays-english: an HTTP method, never shown
         final r = await a.manage('GET', '/api/v1/me/mail');
@@ -841,8 +890,12 @@ class OwnDevicesState extends ChangeNotifier {
         final card = DeviceCard.read(data['card']);
         if (card == null || card.link == LinkKeys.read()?.link) return;
         if (card.device == _host.localDeviceId()) return;
-        final have = list.byLink(card.link);
-        if (have != null) return;
+        // Known already. Under other keys too: only the code changes what a
+        // device is known by, never the word of another one.
+        if (list.byLink(card.link) != null ||
+            list.byDevice(card.device) != null) {
+          return;
+        }
         final kept = list.put(
             OwnDevice(card,
                 addedBy: d.id,
@@ -874,6 +927,11 @@ class OwnDevicesState extends ChangeNotifier {
         }
       case 'ask':
         await _asked(d, data);
+      case 'cancel':
+        final ask = list.asks[data['ask']];
+        if (ask != null && ask['from'] == d.id) {
+          list.asks.remove(data['ask']);
+        }
       case 'answer':
         await _answered(d, data);
     }
@@ -934,6 +992,11 @@ class OwnDevicesState extends ChangeNotifier {
           org: org,
           orgKey: data['orgKey'] as String);
       list.wants.remove(org);
+      // The others asked need not answer any more.
+      _withdraw(org, {
+        ...w,
+        'to': [...(w['to'] as List)]..remove(d.id)
+      });
       _note('joined', nameOf(a));
       _changed();
       await _host.addServerNotebooks(a, joined: true);

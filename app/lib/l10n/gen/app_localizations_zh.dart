@@ -9655,6 +9655,11 @@ class LZh extends L {
   }
 
   @override
+  String ownAskAway(String servers) {
+    return 'Openote 需要先向 $servers 确认，但现在无法连接。请稍后再试。';
+  }
+
+  @override
   String get ownAllow => '允许';
 
   @override

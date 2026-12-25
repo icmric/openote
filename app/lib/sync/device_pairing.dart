@@ -84,8 +84,9 @@ Map<String, dynamic> _unpack(Object? s) {
 }
 
 /// Who each side is meant to be, bound into the key: the roles, the server,
-/// and the server's own signing key, so a server at another address passing
-/// itself off as this one gets nothing.
+/// and the server's own signing key, so a server that names another key than the
+/// real one gets nowhere. One that names the real key has to prove it holds it
+/// before the code is used ([ServerAccount.proveServer]).
 List<int> _id(String side, String org, String orgKey) =>
     utf8.encode('openote-devices-v1|$side|$org|$orgKey');
 
@@ -101,6 +102,15 @@ Uint8List _finish(Spake2 s, Object? theirs) {
     return s.finish(unb64url(theirs as String));
   } catch (_) {
     throw ServerProblem('wrong_code');
+  }
+}
+
+/// Whether [theirs] is the proof [ours]. What is not even a proof is not one.
+bool _proves(Object? theirs, List<int> ours) {
+  try {
+    return theirs is String && sameBytes(unb64url(theirs), ours);
+  } on FormatException {
+    return false;
   }
 }
 
@@ -205,10 +215,7 @@ class DevicePairing {
     await _send({'try': t, 'body': _pack({'p': b64url(mine.message)})});
     final proof = await _next(t, first.first.n);
     if (proof == null) return null;
-    final c = proof.body['c'];
-    if (c is! String || !sameBytes(unb64url(c), agreed.proof('new'))) {
-      return null;
-    }
+    if (!_proves(proof.body['c'], agreed.proof('new'))) return null;
     await _send({
       'try': t,
       'body': _pack({
@@ -338,6 +345,7 @@ class DeviceAnswer {
     }
     // Every server new enough for this has a key to say it is itself.
     if (orgKey is! String) throw ServerProblem('server_too_old');
+    await ServerAccount.proveServer(client, orgKey);
     final as = await ServerAccount.identityFor(org, device);
     final mine = _side(false, code, org, orgKey);
     final began = await client.pair('', as, body: {
@@ -354,8 +362,7 @@ class DeviceAnswer {
       await _say(client, as, id, {'c': b64url(agreed.proof('new'))});
       // A wrong code shows here: the other device ends the try.
       final proof = await _next(client, as, id, half.n, closed: 'wrong_code');
-      final c = proof.body['c'];
-      if (c is! String || !sameBytes(unb64url(c), agreed.proof('old'))) {
+      if (!_proves(proof.body['c'], agreed.proof('old'))) {
         throw ServerProblem('wrong_code');
       }
       final j = agreed.open('old', proof.body['s']);

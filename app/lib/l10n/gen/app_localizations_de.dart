@@ -10242,6 +10242,11 @@ class LDe extends L {
   }
 
   @override
+  String ownAskAway(String servers) {
+    return 'Openote muss zuerst bei $servers nachfragen, erreicht es aber nicht. Versuche es später noch einmal.';
+  }
+
+  @override
   String get ownAllow => 'Erlauben';
 
   @override

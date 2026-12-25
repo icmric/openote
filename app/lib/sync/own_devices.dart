@@ -274,14 +274,18 @@ class OwnDevices {
     signOuts.removeWhere((o) => o.device == d.card.device);
     told.remove(d.id);
     // One entry for one device: the same id with a new key is the same device
-    // set up again.
+    // set up again and added with a code. (Another device's word for it is not
+    // enough: see `OwnDevicesState._act`.)
     all.removeWhere((x) => x.id == d.id || x.card.device == d.card.device);
     all.add(d);
     save();
     return true;
   }
 
+  /// Forgets [link], removed at [at]. One added again after that stays, as
+  /// word of a removal can come late.
   void remove(String link, {required int at}) {
+    if ((byLink(link)?.addedAt ?? -1) > at) return;
     all.removeWhere((d) => d.id == link);
     removed[link] = at;
     outbox.removeWhere((m) => m['to'] == link);

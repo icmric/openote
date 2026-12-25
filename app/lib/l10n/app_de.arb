@@ -2626,6 +2626,7 @@
   "ownAskTitle": "„{device}“ zu „{server}“ lassen?",
   "ownAskBody": "Dein Gerät. Es tritt als du bei, {name}.",
   "ownAskReplaces": "Du hast dort deine Gerätegrenze erreicht, daher wird „{device}“ abgemeldet. Wähle noch einmal Erlauben, wenn das in Ordnung ist.",
+  "ownAskAway": "Openote muss zuerst bei {servers} nachfragen, erreicht es aber nicht. Versuche es später noch einmal.",
   "ownAllow": "Erlauben",
   "ownOfferTitle": "{devices} ist auch auf „{server}“",
   "ownOfferBody": "Auch auf diesem Gerät beitreten?",

@@ -514,6 +514,7 @@ class ServerAccount {
     if (proto is Map && (proto['min'] as int? ?? 1) > 1) {
       throw ServerProblem('upgrade_required');
     }
+    if (orgKey != null) await proveServer(client, orgKey);
     final dir = Directory(p.join(serversDir(workspace).path, org));
     ServerAccount? known;
     for (final a in all(workspace)) {
@@ -692,12 +693,7 @@ class ServerAccount {
         about['state'] != 'active') {
       throw ServerProblem('wrong_server');
     }
-    final n = nonce?.call() ??
-        b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
-    final sig = await c.prove(n);
-    final proved = DeviceKey.verify(
-        unb64url(known), utf8.encode('openote-org-v1\n$o\n$n'), unb64url(sig));
-    if (!proved) throw ServerProblem('wrong_server');
+    await proveServer(c, known, nonce: nonce);
     final fresh = await c.signIn(id);
     if (fresh.org['id'] != org || fresh.org['key'] != known) {
       throw ServerProblem('wrong_server');
@@ -706,6 +702,26 @@ class ServerAccount {
     client = c;
     session = fresh;
     _save();
+  }
+
+  /// Has the server [c] talks to show that it holds [orgKey], by signing its
+  /// own address and a number made up here. The key is public, so naming it
+  /// shows nothing. Throws `wrong_server` when it cannot.
+  static Future<void> proveServer(ServerClient c, String orgKey,
+      {String Function()? nonce}) async {
+    final n = nonce?.call() ??
+        b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
+    final signature = await c.prove(n);
+    bool proved;
+    try {
+      proved = DeviceKey.verify(
+          unb64url(orgKey),
+          utf8.encode('openote-org-v1\n${c.origin}\n$n'),
+          unb64url(signature));
+    } on FormatException {
+      proved = false;
+    }
+    if (!proved) throw ServerProblem('wrong_server');
   }
 
   /// A management call as this device (spec 15 §11, §12), signed in first.

@@ -2626,6 +2626,7 @@
   "ownAskTitle": "¿Dejar que «{device}» se una a «{server}»?",
   "ownAskBody": "Tu dispositivo. Se une como tú, {name}.",
   "ownAskReplaces": "Allí llegaste a tu límite de dispositivos, así que se cerrará la sesión de «{device}». Elige Permitir otra vez si te parece bien.",
+  "ownAskAway": "Openote tiene que consultar antes a {servers} y no puede conectar. Inténtalo más tarde.",
   "ownAllow": "Permitir",
   "ownOfferTitle": "{devices} también está en «{server}»",
   "ownOfferBody": "¿Unirte también en este dispositivo?",

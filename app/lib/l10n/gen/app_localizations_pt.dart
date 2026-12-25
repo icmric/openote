@@ -10200,6 +10200,11 @@ class LPt extends L {
   }
 
   @override
+  String ownAskAway(String servers) {
+    return 'O Openote precisa verificar primeiro com $servers e não consegue ligar. Tente mais tarde.';
+  }
+
+  @override
   String get ownAllow => 'Permitir';
 
   @override

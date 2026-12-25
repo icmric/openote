@@ -10222,6 +10222,11 @@ class LIt extends L {
   }
 
   @override
+  String ownAskAway(String servers) {
+    return 'Openote deve prima controllare con $servers, ma non riesce a raggiungerlo. Riprova più tardi.';
+  }
+
+  @override
   String get ownAllow => 'Consenti';
 
   @override

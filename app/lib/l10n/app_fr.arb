@@ -2626,6 +2626,7 @@
   "ownAskTitle": "Laisser « {device} » rejoindre « {server} » ?",
   "ownAskBody": "Votre appareil. Il rejoint en votre nom, {name}.",
   "ownAskReplaces": "Vous y avez atteint votre limite d’appareils : « {device} » sera déconnecté. Choisissez encore Autoriser si cela convient.",
+  "ownAskAway": "Openote doit d’abord vérifier auprès de {servers}, mais ne peut pas le joindre. Réessayez plus tard.",
   "ownAllow": "Autoriser",
   "ownOfferTitle": "{devices} est aussi sur « {server} »",
   "ownOfferBody": "Le rejoindre aussi sur cet appareil ?",

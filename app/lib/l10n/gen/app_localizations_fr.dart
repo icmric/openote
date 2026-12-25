@@ -10254,6 +10254,11 @@ class LFr extends L {
   }
 
   @override
+  String ownAskAway(String servers) {
+    return 'Openote doit d’abord vérifier auprès de $servers, mais ne peut pas le joindre. Réessayez plus tard.';
+  }
+
+  @override
   String get ownAllow => 'Autoriser';
 
   @override
