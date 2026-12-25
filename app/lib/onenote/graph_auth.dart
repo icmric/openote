@@ -116,7 +116,12 @@ class GraphSession {
     required this.accessToken,
     required this.expiresAt,
     this.refreshToken,
+    this.idToken,
   });
+
+  /// The signed token naming who signed in, when `openid` was asked for. Used
+  /// by sign-in to an Openote Server; never stored.
+  final String? idToken;
 
   final String accessToken;
   final DateTime expiresAt;
@@ -201,10 +206,23 @@ class GraphAuth {
   /// [onPrompt] is handed the URL actually opened, so the UI can offer it as
   /// something to copy when a browser does not appear — a headless or
   /// locked-down machine should not be a dead end.
+  ///
+  /// With no other arguments this is the OneNote import sign-in. Signing in to
+  /// an Openote Server uses the same registration and the same loopback round
+  /// trip, asking only to know who the person is: [scopes] `openid email
+  /// profile`, [authority] the work and school address, the server's [nonce]
+  /// (which the signed token carries back), and [remember] false so no refresh
+  /// token is kept.
   Future<GraphSession> signIn({
     void Function(String url)? onPrompt,
     Duration timeout = const Duration(minutes: 5),
+    List<String>? scopes,
+    String? authority,
+    String? nonce,
+    bool remember = true,
   }) async {
+    final asked = scopes ?? kGraphScopes;
+    final at = authority ?? kGraphAuthority;
     if (!graphSignInConfigured) {
       throw GraphAuthException(GraphProblem.noSignInSetUp,
           details: 'OPENOTE_GRAPH_CLIENT_ID was not compiled in');
@@ -232,13 +250,14 @@ class GraphAuth {
     // loopback, and a browser that tries `::1` first falls back.
     final redirect = 'http://localhost:${server.port}';
     try {
-      final url = Uri.parse('$kGraphAuthority/oauth2/v2.0/authorize').replace(
+      final url = Uri.parse('$at/oauth2/v2.0/authorize').replace(
         queryParameters: {
           'client_id': clientId,
           'response_type': 'code',
           'redirect_uri': redirect,
           'response_mode': 'query',
-          'scope': kGraphScopes.join(' '),
+          'scope': asked.join(' '),
+          if (nonce != null) 'nonce': nonce,
           'code_challenge': challenge,
           'code_challenge_method': 'S256',
           'state': state,
@@ -277,18 +296,21 @@ class GraphAuth {
       _listening = null;
       await server.close(force: true);
       final session = await _exchange(
+        authority: at,
         body: {
           'client_id': clientId,
           'grant_type': 'authorization_code',
           'code': code,
           'redirect_uri': redirect,
           'code_verifier': verifier,
-          'scope': kGraphScopes.join(' '),
+          'scope': asked.join(' '),
         },
       );
-      _session = session;
-      final refresh = session.refreshToken;
-      if (refresh != null) await SecretStore.write(_kRefreshKey, refresh);
+      if (remember) {
+        _session = session;
+        final refresh = session.refreshToken;
+        if (refresh != null) await SecretStore.write(_kRefreshKey, refresh);
+      }
       return session;
     } finally {
       // Always, on every path: a web server left listening after a failed
@@ -386,13 +408,15 @@ class GraphAuth {
     }
   }
 
-  Future<GraphSession> _exchange({required Map<String, String> body}) async {
+  Future<GraphSession> _exchange(
+      {required Map<String, String> body, String? authority}) async {
     final fake = debugTokenEndpoint;
     if (fake != null) {
       final (status, json) = await fake(body);
       return _sessionFrom(status, json);
     }
-    final uri = Uri.parse('$kGraphAuthority/oauth2/v2.0/token');
+    final uri =
+        Uri.parse('${authority ?? kGraphAuthority}/oauth2/v2.0/token');
     late HttpClientResponse response;
     late String text;
     try {
@@ -431,6 +455,7 @@ class GraphAuth {
       accessToken: json['access_token'] as String? ?? '',
       expiresAt: DateTime.now().add(Duration(seconds: expires)),
       refreshToken: json['refresh_token'] as String?,
+      idToken: json['id_token'] as String?,
     );
   }
 

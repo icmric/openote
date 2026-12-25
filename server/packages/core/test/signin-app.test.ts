@@ -36,12 +36,13 @@ const amy = (extra: Partial<Consent> = {}): Consent => ({ sub: 'ms-amy', email: 
 
 describe('sign in with an account Openote is registered with', () => {
   it('offers only providers whose client id is built in', async () => {
-    const { s } = await world();
+    const { s, idp } = await world();
     const on = await j(await s.fetch('/api/v1/signin/app/options'));
     expect(on.body).toEqual({ providers: [{ provider: 'microsoft', clientId: CLIENT }] });
     expect(validate('http', 'signinAppOptions', on.body)).toEqual([]);
     // Before Openote has registered (no id built in), nothing is offered.
     const bare = new TestServer();
+    bare.oidc = { ...idp.oidc(), builtIn: { microsoft: '' } };
     await bare.setUp('Alex Admin', 'Riverside High School', 'school');
     expect((await j(await bare.fetch('/api/v1/signin/app/options'))).body).toEqual({ providers: [] });
   });
