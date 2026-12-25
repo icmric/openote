@@ -8,6 +8,7 @@ import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'page_list.dart';
 import 'protect_dialog.dart' show confirmWindowOnto;
 
 /// Insert a live page window (EMBED-2): pick a page, then drag out the area of
@@ -33,7 +34,6 @@ class _InsertPortalDialog extends StatefulWidget {
 
 class _InsertPortalDialogState extends State<_InsertPortalDialog> {
   String? _pageId;
-  String _query = '';
 
   /// The dragged region, in source-page coordinates.
   Rect? _sel;
@@ -71,60 +71,6 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
 
   Widget _pickPage(BuildContext context) {
     final l = L.of(context);
-    final q = _query.trim().toLowerCase();
-    // The tree in sidebar order: sections head their pages. Filtering keeps a
-    // section visible while any of its pages match.
-    final rows = <Widget>[];
-    var sectionShown = false;
-    TreeNode? pendingSection;
-    for (final n in app.nodes) {
-      if (n.kind == NodeKind.section) {
-        pendingSection = n;
-        sectionShown = false;
-        continue;
-      }
-      if (n.kind != NodeKind.page) continue;
-      final title = n.title.isEmpty ? l.defaultPageName : n.title;
-      if (q.isNotEmpty && !title.toLowerCase().contains(q)) continue;
-      if (pendingSection != null && !sectionShown) {
-        sectionShown = true;
-        rows.add(Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 2),
-          child: Text(
-            pendingSection.title.isEmpty
-                ? l.navBinKindSection
-                : pendingSection.title,
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: context.surfaces.textDisabled),
-          ),
-        ));
-      }
-      rows.add(ListTile(
-        dense: true,
-        visualDensity: VisualDensity.compact,
-        contentPadding: EdgeInsets.only(left: 8.0 + n.level * 16, right: 8),
-        leading: Icon(
-            app.governingNode(n.id) == null
-                ? Icons.description_outlined
-                : Icons.lock_outline,
-            size: 15),
-        title: Text(n.id == app.pageId ? l.windowThisPage(title) : title,
-            style: const TextStyle(fontSize: 13)),
-        onTap: () async {
-          // The next step draws the page to pick an area from, so a page
-          // with a passcode asks for it first (bug 33).
-          if (!await confirmWindowOnto(context, app, n.id) || !mounted) {
-            return;
-          }
-          setState(() {
-            _pageId = n.id;
-            _sel = null;
-          });
-        },
-      ));
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -133,22 +79,21 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
         Text(l.windowExplain,
             style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
         const SizedBox(height: 10),
-        TextField(
-          autofocus: true,
-          decoration: InputDecoration(
-            isDense: true,
-            prefixIcon: const Icon(Icons.search, size: 16),
-            hintText: l.windowFindPage,
-          ),
-          onChanged: (v) => setState(() => _query = v),
-        ),
-        const SizedBox(height: 6),
         Expanded(
-          child: rows.isEmpty
-              ? Center(
-                  child: Text(l.windowNoMatch,
-                      style: TextStyle(color: context.surfaces.textDisabled)))
-              : ListView(children: rows),
+          child: PageList(
+            pages: pageChoices(app, andThis: true),
+            onPick: (p) async {
+              // The next step draws the page to pick an area from, so a page
+              // with a passcode asks for it first (bug 33).
+              if (!await confirmWindowOnto(context, app, p.id) || !mounted) {
+                return;
+              }
+              setState(() {
+                _pageId = p.id;
+                _sel = null;
+              });
+            },
+          ),
         ),
         Align(
           alignment: Alignment.centerRight,

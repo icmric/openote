@@ -46,6 +46,7 @@ import '../ui/hint_toast.dart';
 import '../ui/link_dialog.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import '../ui/save_picture.dart';
+import '../ui/page_list.dart';
 
 /// The engine we own: a [TextField] driven by [LiveMarkdownController] for the
 /// live container, [MarkdownView] for the read-only ones.
@@ -2229,10 +2230,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// Every other page in this notebook, for the dialog's "or link to a page"
   /// half. Empty is a perfectly good answer — the section simply does not
   /// appear — which is what a brand-new notebook shows.
-  List<LinkablePage> _linkablePages() => [
-        for (final p in app.pages)
-          if (p.id != app.pageId) (id: p.id, title: p.title)
-      ];
+  List<PageChoice> _linkablePages() => pageChoices(app);
 
   /// **"Edit link…", and only when there is a link to edit.**
   ///

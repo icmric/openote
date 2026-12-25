@@ -27,6 +27,7 @@ import '../editor/live_markdown_controller.dart';
 import '../theme/tokens.dart';
 import 'toast.dart';
 import 'onote_dialog.dart';
+import 'page_list.dart';
 
 /// What the dialog came back with.
 class LinkChoice {
@@ -49,9 +50,6 @@ class LinkChoice {
   final bool remove;
 }
 
-/// A page this notebook could link to.
-typedef LinkablePage = ({String id, String title});
-
 /// Ask for a link.
 ///
 /// [label] is what Ctrl+K found to attach to — a selection, or the word the
@@ -64,7 +62,7 @@ Future<LinkChoice?> showLinkDialog(
   String label = '',
   String? target,
   bool wiki = false,
-  List<LinkablePage> pages = const [],
+  List<PageChoice> pages = const [],
 }) =>
     showDialog<LinkChoice>(
       context: context,
@@ -104,7 +102,7 @@ class _LinkDialog extends StatefulWidget {
   final String label;
   final String? target;
   final bool wiki;
-  final List<LinkablePage> pages;
+  final List<PageChoice> pages;
 
   @override
   State<_LinkDialog> createState() => _LinkDialogState();
@@ -191,10 +189,10 @@ class _LinkDialogState extends State<_LinkDialog> {
     });
   }
 
-  void _pickPage(LinkablePage p) {
+  void _pickPage(PageChoice p) {
     final words = _words.text.trim();
     Navigator.pop(
-        context, LinkChoice.page(words.isEmpty ? p.title : words, p.id));
+        context, LinkChoice.page(words.isEmpty ? pageChoiceName(L.of(context), p) : words, p.id));
   }
 
   @override
@@ -287,25 +285,12 @@ class _LinkDialogState extends State<_LinkDialog> {
               Expanded(child: Divider(color: s.border)),
             ]),
             const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 180),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: widget.pages.length,
-                itemBuilder: (_, i) {
-                  final p = widget.pages[i];
-                  return ListTile(
-                    dense: true,
-                    visualDensity: VisualDensity.compact,
-                    leading:
-                        const Icon(Icons.description_outlined, size: 16),
-                    title: Text(p.title,
-                        style: const TextStyle(fontSize: 13),
-                        overflow: TextOverflow.ellipsis),
-                    onTap: () => _pickPage(p),
-                  );
-                },
-              ),
+            SizedBox(
+              // Short for a small notebook, and scrolling on its own in a
+              // large one, so the fields above stay in view.
+              height: (92.0 + widget.pages.length * 34).clamp(130.0, 260.0),
+              child: PageList(
+                  pages: widget.pages, autofocus: false, onPick: _pickPage),
             ),
           ],
         ],
@@ -345,7 +330,7 @@ class _LinkDialogState extends State<_LinkDialog> {
 Future<bool> runLinkFlow(
   BuildContext context,
   TextEditingController ctl, {
-  List<LinkablePage> pages = const [],
+  List<PageChoice> pages = const [],
 }) async {
   final site = linkSiteAt(ctl.text, ctl.selection);
   if (!site.ok) {

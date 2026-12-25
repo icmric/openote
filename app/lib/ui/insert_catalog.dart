@@ -68,6 +68,7 @@ import 'media_link_dialog.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 import 'advanced_details.dart';
+import 'page_list.dart';
 
 /// Put one thing on the page. [at] is the top-left the block should take.
 typedef InsertRun = Future<void> Function(
@@ -793,10 +794,7 @@ Future<void> copyVideoIntoNotebook(BuildContext context, AppState app, Offset at
 /// canvas — is still the only sensible one.
 Future<void> insertPageLink(
     BuildContext context, AppState app, Offset at) async {
-  final pages = [
-    for (final p in app.pages)
-      if (p.id != app.pageId) (id: p.id, title: p.title)
-  ];
+  final pages = pageChoices(app);
 
   final ae = app.activeEditor;
   if (ae != null && app.canFormatText) {
@@ -814,25 +812,8 @@ Future<void> insertPageLink(
     _say(context, L.of(context).insertNoOtherPages);
     return;
   }
-  final choice = await showOnoteDialog<String>(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      title: Text(L.of(ctx).insertLinkToPage),
-      children: [
-        for (final p in pages)
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(ctx, p.id),
-            child: Row(children: [
-              const Icon(Icons.description_outlined, size: 16),
-              const SizedBox(width: 8),
-              Flexible(child: Text(p.title, overflow: TextOverflow.ellipsis)),
-            ]),
-          ),
-      ],
-    ),
-  );
-  if (choice == null) return;
-  app.insertPageLink(choice);
+  final choice = await showPagePicker(context, pages);
+  if (choice != null) app.insertPageLink(choice.id);
 }
 
 /// Import a PDF, with progress.

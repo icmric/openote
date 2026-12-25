@@ -115,6 +115,9 @@ import 'package:openote/sync/own_devices.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/ui/add_device_dialog.dart';
 import 'package:openote/ui/your_devices_dialog.dart';
+import 'package:openote/ui/page_list.dart';
+import 'package:openote/core/system_fonts.dart';
+import 'package:openote/ui/font_picker.dart';
 
 final bool _enabled = Platform.environment['ONOTE_SCREENSHOTS'] == '1';
 
@@ -215,6 +218,25 @@ List<Block> _morning() {
     arrow('room', 'doc'),
   ];
 }
+
+/// Pages to choose from, under two sections.
+final List<PageChoice> _somePages = [
+  for (final (i, (section, title)) in const [
+    ('Lectures', 'Week 1'),
+    ('Lectures', 'Week 2'),
+    ('Lectures', 'Week 3'),
+    ('Labs', 'Pendulum'),
+    ('Labs', 'Circuits'),
+  ].indexed)
+    (
+      id: '$i',
+      title: title,
+      section: section,
+      level: title == 'Week 2' ? 1 : 0,
+      locked: title == 'Pendulum',
+      here: false
+    ),
+];
 
 void main() {
   var haveSqlite = false;
@@ -2030,11 +2052,17 @@ void main() {
               'state': {'phase': 'idle'},
               'canInstall': null,
             }))),
+    'font': (t, app, c) async {
+      // Read first: the window waits for the device's list of fonts.
+      await t.runAsync(SystemFonts.families);
+      unawaited(showFontPicker(c));
+    },
     // A link to a file on this device: making one, and the question a click
     // asks (issue #117).
     for (final (name, open) in <(String, void Function(BuildContext))>[
       ('first-close', showFirstCloseNote),
       ('link', (c) => showLinkDialog(c, label: 'slides')),
+      ('link-page', (c) => showLinkDialog(c, label: 'slides', pages: _somePages)),
       ('link-file', (c) => showLinkDialog(c,
           label: 'slides', target: 'file:///home/sam/Uni/Slides/week1.pdf')),
       ('link-file-open', (c) => openFileLink(

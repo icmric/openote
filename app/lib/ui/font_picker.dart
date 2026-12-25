@@ -1,122 +1,91 @@
+/// The Font window: every font on this device, each row in its own face.
+library;
+
 import 'package:flutter/material.dart';
 
 import '../core/system_fonts.dart';
 import '../l10n/l10n.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'search_list.dart';
 
-/// Searchable system-font picker (§7a.3): every installed family, each row
-/// rendered in its own face. Returns the family name, or null.
-Future<String?> showFontPicker(BuildContext context, {String? current}) {
-  return showOnoteDialog<String>(
-    context: context,
-    builder: (ctx) => _FontPickerDialog(current: current),
-  );
-}
+/// Opens the window (§7a.3). The family's name, '' for the app's own font, or
+/// null when it is closed without a choice.
+Future<String?> showFontPicker(BuildContext context, {String? current}) =>
+    showOnoteDialog<String>(
+      context: context,
+      builder: (_) => _FontPicker(current: current ?? _default),
+    );
 
-class _FontPickerDialog extends StatefulWidget {
-  const _FontPickerDialog({this.current});
-  final String? current;
+/// The app's own face, first in the list, which is no font set.
+const _default = '';
+
+/// The faces that come with Openote. A device's list never has them, and they
+/// are the two we most want people to pick.
+const _bundled = ['Inter', 'JetBrains Mono'];
+
+class _FontPicker extends StatefulWidget {
+  const _FontPicker({required this.current});
+  final String current;
 
   @override
-  State<_FontPickerDialog> createState() => _FontPickerDialogState();
+  State<_FontPicker> createState() => _FontPickerState();
 }
 
-class _FontPickerDialogState extends State<_FontPickerDialog> {
-  String _query = '';
-
-  /// The app's own face, first in the list. Stands for "no font set", which
-  /// is what picking it returns (an empty name).
-  static const _default = '';
+class _FontPickerState extends State<_FontPicker> {
+  final _families = SystemFonts.families();
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    String shownName(String f) => f == _default ? l.fontDefault : f;
-    return AlertDialog(
-      title: Text(l.barTextFont),
-      content: SizedBox(
-        width: 360,
-        height: 420,
-        child: Column(children: [
-          TextField(
-            autofocus: true,
-            decoration: InputDecoration(
-              isDense: true,
-              prefixIcon: const Icon(Icons.search, size: 18),
-              hintText: l.fontSearch,
-            ),
-            onChanged: (v) => setState(() => _query = v.toLowerCase()),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: FutureBuilder<List<String>>(
-              future: SystemFonts.families(),
-              builder: (context, snap) {
-                if (!snap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final all = [
-                  _default,
-                  // The bundled faces never appear in the OS font enumeration,
-                  // so they'd be unpickable without this — and they are the
-                  // two we most want people to pick.
-                  'Inter',
-                  'JetBrains Mono',
-                  ...snap.data!.where(
-                      (f) => f != 'Inter' && f != 'JetBrains Mono'),
-                ];
-                final shown = _query.isEmpty
-                    ? all
-                    : [
-                        for (final f in all)
-                          if (shownName(f).toLowerCase().contains(_query)) f
-                      ];
-                if (shown.isEmpty) {
-                  return Center(
-                      child: Text(l.fontNoMatch,
-                          style:
-                              TextStyle(color: context.surfaces.textSecondary)));
-                }
-                return ListView.builder(
-                  itemCount: shown.length,
-                  itemBuilder: (context, i) {
-                    final f = shown[i];
-                    final isCurrent = f == widget.current ||
-                        (f == _default &&
-                            (widget.current == null || widget.current == ''));
-                    return ListTile(
-                      dense: true,
-                      selected: isCurrent,
-                      title: Text(
-                        shownName(f),
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontFamily: f == _default ? null : f),
-                      ),
-                      subtitle: f == _default
-                          ? null
-                          : Text(l.fontSample,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontFamily: f,
-                                  color: context.surfaces.textSecondary)),
-                      onTap: () => Navigator.pop(context, f),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
+    String nameOf(String f) => f == _default ? l.fontDefault : f;
+    return SearchWindow(
+      title: l.barTextFont,
+      list: FutureBuilder<List<String>>(
+        future: _families,
+        builder: (context, snap) {
+          if (!snap.hasData) return const DialogLoading();
+          final all = [
+            _default,
+            ..._bundled,
+            ...snap.data!.where((f) => !_bundled.contains(f)),
+          ];
+          return SearchList<String>(
+            groups: (typed) => [
+              (
+                null,
+                [
+                  for (final f in all)
+                    if (nameOf(f).toLowerCase().contains(typed.toLowerCase())) f
+                ]
+              )
+            ],
+            hint: l.fontSearch,
+            noMatch: l.fontNoMatch,
+            itemPadding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+            onPick: (f) => Navigator.pop(context, f),
+            item: (context, f, _) => _row(context, f, nameOf(f)),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, String f, String name) {
+    final face = f == _default ? null : f;
+    return Row(children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name, style: OnoteType.ui.copyWith(fontSize: 15, fontFamily: face)),
+          if (face != null)
+            Text(L.of(context).fontSample,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    OnoteType.small.quiet(context).copyWith(fontFamily: face)),
         ]),
       ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l.commonCancel)),
-      ],
-    );
+      if (f == widget.current) const Icon(Icons.check, size: OnoteIcon.sm),
+    ]);
   }
 }

@@ -1,14 +1,10 @@
 /// The Diagram window: a search box over pictures of every diagram, with the
 /// ones used lately at the top.
 ///
-/// The same window as choosing a code language ([CodeLanguagePicker]), with
-/// tiles for rows: typing narrows it to one list, best match first, and Enter
-/// takes the first. Tab and the arrow keys move through the tiles, and Enter
-/// or Space on one picks it.
+/// A [SearchList] of tiles: typing narrows it to one list, best match first.
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../canvas/flow_view.dart' show flowFill;
 import '../canvas/drawing_view.dart';
@@ -21,6 +17,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'placed_picture.dart';
+import 'search_list.dart';
 
 /// Opens the window. Null when it is closed without a choice. [only] is what
 /// is offered, the likeliest first, when it is not everything.
@@ -204,7 +201,7 @@ List<AnyDiagram> searchDiagrams(String query, L l, [List<AnyDiagram>? from]) {
   return [for (final r in ranked) r.$3];
 }
 
-class DiagramPicker extends StatefulWidget {
+class DiagramPicker extends StatelessWidget {
   const DiagramPicker({super.key, this.recent = const [], this.only});
 
   /// Names of the ones used lately, newest first.
@@ -213,240 +210,44 @@ class DiagramPicker extends StatefulWidget {
   /// Offered instead of everything, under no heading.
   final List<AnyDiagram>? only;
 
-  @override
-  State<DiagramPicker> createState() => _DiagramPickerState();
-}
-
-class _DiagramPickerState extends State<DiagramPicker> {
-  final _search = TextEditingController();
-  final _searchFocus = FocusNode();
-  final List<FocusNode> _tileFocus = [];
-
-  @override
-  void dispose() {
-    _search.dispose();
-    _searchFocus.dispose();
-    for (final f in _tileFocus) {
-      f.dispose();
-    }
-    super.dispose();
-  }
-
-  /// The headings and what is under each. While searching, one list and no
-  /// heading.
-  List<(String?, List<AnyDiagram>)> _groups(L l) {
-    if (_search.text.trim().isNotEmpty) {
-      return [(null, searchDiagrams(_search.text, l, widget.only))];
-    }
-    if (widget.only case final only?) return [(null, only)];
-    final recent = [
-      for (final r in widget.recent)
-        for (final k in allDiagrams)
-          if (k.name == r) k
-    ];
+  List<SearchGroup<AnyDiagram>> _groups(L l, String typed) {
+    if (typed.isNotEmpty) return [(null, searchDiagrams(typed, l, only))];
+    if (only case final only?) return [(null, only)];
     return [
-      if (recent.isNotEmpty) (l.codeGroupRecent, recent),
+      (
+        l.codeGroupRecent,
+        [
+          for (final r in recent)
+            for (final k in allDiagrams)
+              if (k.name == r) k
+        ]
+      ),
       for (final (name, of) in _headings) (name(l), of),
     ];
-  }
-
-  /// Kept across rebuilds, so focus is not lost while the tiles are walked.
-  FocusNode _nodeFor(int i) {
-    while (_tileFocus.length <= i) {
-      _tileFocus.add(FocusNode());
-    }
-    return _tileFocus[i];
-  }
-
-  KeyEventResult _onSearchKey(KeyEvent e, int count) {
-    if (e is KeyUpEvent ||
-        e.logicalKey != LogicalKeyboardKey.arrowDown ||
-        count == 0) {
-      return KeyEventResult.ignored;
-    }
-    _nodeFor(0).requestFocus();
-    return KeyEventResult.handled;
-  }
-
-  /// [rows] holds each row's first tile and how many it has.
-  KeyEventResult _onTileKey(int i, List<(int, int)> rows, KeyEvent e) {
-    if (e is KeyUpEvent) return KeyEventResult.ignored;
-    final row = rows.indexWhere((r) => i < r.$1 + r.$2);
-    void to(int r) {
-      if (r < 0) return _searchFocus.requestFocus();
-      if (r >= rows.length) return;
-      final (first, n) = rows[r];
-      _nodeFor(first + (i - rows[row].$1).clamp(0, n - 1)).requestFocus();
-    }
-
-    switch (e.logicalKey) {
-      case LogicalKeyboardKey.arrowDown:
-        to(row + 1);
-      case LogicalKeyboardKey.arrowUp:
-        to(row - 1);
-      case LogicalKeyboardKey.arrowRight:
-        final (first, n) = rows.last;
-        if (i + 1 < first + n) _nodeFor(i + 1).requestFocus();
-      case LogicalKeyboardKey.arrowLeft:
-        i == 0 ? _searchFocus.requestFocus() : _nodeFor(i - 1).requestFocus();
-      default:
-        return KeyEventResult.ignored;
-    }
-    return KeyEventResult.handled;
   }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final groups = _groups(l);
-    final all = [for (final (_, of) in groups) ...of];
-    final searching = _search.text.trim().isNotEmpty;
-    final screen = MediaQuery.sizeOf(context);
-    final width = (screen.width - 112).clamp(200.0, 372.0);
-    final columns = width ~/ 88;
-
-    final rows = <(int, int)>[];
-    final children = <Widget>[];
-    var n = 0;
-    for (final (heading, of) in groups) {
-      if (heading != null) children.add(_Heading(heading));
-      for (var at = 0; at < of.length; at += columns) {
-        final some = of.skip(at).take(columns).toList();
-        rows.add((n, some.length));
-        children.add(Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (j, k) in some.indexed)
-                Expanded(child: _tile(l, k, n + j, rows, searching)),
-              for (var j = some.length; j < columns; j++) const Spacer(),
-            ]));
-        n += some.length;
-      }
-    }
-
-    return AlertDialog(
-      title: Text(l.insertDiagram),
-      contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      content: SizedBox(
-        width: width,
-        height: (screen.height * .7).clamp(240.0, 560.0),
-        child: Column(children: [
-          Focus(
-            onKeyEvent: (_, e) => _onSearchKey(e, all.length),
-            child: TextField(
-              controller: _search,
-              focusNode: _searchFocus,
-              autofocus: true,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 18),
-                hintText: l.diagramSearch,
-              ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => searching && all.isNotEmpty
-                  ? Navigator.pop(context, all.first)
-                  : _searchFocus.requestFocus(),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: all.isEmpty
-                ? Center(
-                    child: Text(l.diagramNoMatch,
-                        style:
-                            TextStyle(color: context.surfaces.textSecondary)))
-                : FocusTraversalGroup(
-                    child:
-                        ListView(padding: EdgeInsets.zero, children: children)),
-          ),
-        ]),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l.commonCancel)),
-      ],
-    );
-  }
-
-  Widget _tile(
-          L l, AnyDiagram k, int i, List<(int, int)> rows, bool searching) =>
-      Focus(
-        skipTraversal: true,
-        onKeyEvent: (_, e) => _onTileKey(i, rows, e),
-        child: _Tile(
-          kind: k,
-          name: diagramNames(l, k).$1,
-          // While searching, the one Enter would take looks ready to be taken.
-          top: searching && i == 0,
-          focusNode: _nodeFor(i),
-          onPick: () => Navigator.pop(context, k),
-        ),
-      );
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 12, 8, 2),
-        child: Text(text,
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: context.surfaces.textDisabled)),
-      );
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile(
-      {required this.kind,
-      required this.name,
-      required this.top,
-      required this.focusNode,
-      required this.onPick});
-  final AnyDiagram kind;
-  final String name;
-  final bool top;
-  final FocusNode focusNode;
-  final VoidCallback onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      focusNode: focusNode,
-      mouseCursor: WidgetStateMouseCursor.clickable,
-      borderRadius: OnoteRadius.mdAll,
-      // One reached by Tab or an arrow scrolls into view.
-      onFocusChange: (on) {
-        if (!on) return;
-        for (final p in const [
-          ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-          ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-        ]) {
-          Scrollable.ensureVisible(context, alignmentPolicy: p);
-        }
-      },
-      onTap: onPick,
-      child: Ink(
-        decoration: BoxDecoration(
-          color: top ? scheme.primary.withValues(alpha: .08) : null,
-          borderRadius: OnoteRadius.mdAll,
-        ),
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-        child: Column(children: [
-          DiagramPicture(kind),
-          const SizedBox(height: 6),
-          Text(name,
+    final width = (MediaQuery.sizeOf(context).width - 112).clamp(200.0, 372.0);
+    return SearchWindow(
+      title: l.insertDiagram,
+      width: width,
+      list: SearchList<AnyDiagram>(
+        groups: (typed) => _groups(l, typed),
+        hint: l.diagramSearch,
+        noMatch: l.diagramNoMatch,
+        columns: width ~/ 88,
+        itemPadding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        onPick: (k) => Navigator.pop(context, k),
+        item: (context, k, top) => Column(children: [
+          DiagramPicture(k),
+          const SizedBox(height: OnoteSpace.x3),
+          Text(diagramNames(l, k).$1,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 12.5,
+              style: OnoteType.small.copyWith(
                   height: 1.2,
-                  color: top ? scheme.primary : null)),
+                  color: top ? Theme.of(context).colorScheme.primary : null)),
         ]),
       ),
     );
