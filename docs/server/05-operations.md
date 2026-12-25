@@ -177,7 +177,7 @@ needs no address the provider knows about). The server keeps the sign-in it is g
 back. It reaches only what Openote made: Google's `drive.file`, Microsoft's app folder (`Apps/<name>`). A
 sign-in that was withdrawn shows as a failed copy, and the admin signs in again.
 
-Each provider has to know the program. The registrations are in `core/src/offsite/apps.ts` (`BUILT_IN`), one for
+Each provider has to know the program. The registrations are in `core/src/offsite/apps.ts` (`BUILT_IN`; never Google's, whose secret may not go in public code), one for
 every Openote server; a provider with none is not offered. A server owner can use their own instead:
 
 | | Docker | Cloudflare | Value |
