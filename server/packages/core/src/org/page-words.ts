@@ -21,7 +21,7 @@ const en = {
   organisationHint: 'Teams, and the people in them. A school, a business, a club',
   members: 'How do members work together?',
   membersApart: 'Separately',
-  membersApartHint: 'Members see their own work. Leaders see everyone’s',
+  membersApartHint: 'Members see their own work. Team leads see everyone’s',
   membersTogether: 'Together',
   membersTogetherHint: 'Members see each other’s work and can share links',
   about: 'About it',

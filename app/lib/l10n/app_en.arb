@@ -9349,7 +9349,7 @@
   "@serverErrMemberId": {
     "description": "Error under the student ID field."
   },
-  "serverErrTaken": "Someone has already joined with that member ID. Ask your team leader.",
+  "serverErrTaken": "Someone has already joined with that member ID. Ask your team lead.",
   "@serverErrTaken": {
     "description": "Error: someone already joined with that student ID."
   },
@@ -10040,7 +10040,7 @@
   "@classEnded": {
     "description": "Sidebar: under a class that ended or that the person was removed from. Nothing is deleted."
   },
-  "classViewOnly": "You can view this. Only a leader can change it.",
+  "classViewOnly": "You can view this. Only a team lead can change it.",
   "@classViewOnly": {
     "description": "Tooltip on the lock: this class notebook can be read but not changed."
   },
@@ -10842,7 +10842,7 @@
   "@serverRoleAdmin": {
     "description": "A person's role on a School or Business server: administrator."
   },
-  "serverRoleLead": "Leader",
+  "serverRoleLead": "Team lead",
   "@serverRoleLead": {
     "description": "A person's role on a Business server: owner of teams (staff)."
   },
@@ -13141,7 +13141,7 @@
   "@serverApart": {
     "description": "Setup choice: members work apart."
   },
-  "serverApartHint": "Members see their own work. Leaders see everyone’s",
+  "serverApartHint": "Members see their own work. Team leads see everyone’s",
   "@serverApartHint": {
     "description": "Caption under Separately."
   },

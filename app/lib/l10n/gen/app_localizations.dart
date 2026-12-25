@@ -10904,7 +10904,7 @@ abstract class L {
   /// Error: someone already joined with that student ID.
   ///
   /// In en, this message translates to:
-  /// **'Someone has already joined with that member ID. Ask your team leader.'**
+  /// **'Someone has already joined with that member ID. Ask your team lead.'**
   String get serverErrTaken;
 
   /// Error: this device has already joined that.
@@ -11732,7 +11732,7 @@ abstract class L {
   /// Tooltip on the lock: this class notebook can be read but not changed.
   ///
   /// In en, this message translates to:
-  /// **'You can view this. Only a leader can change it.'**
+  /// **'You can view this. Only a team lead can change it.'**
   String get classViewOnly;
 
   /// Tooltip on the ⋮ of a class heading.
@@ -12680,7 +12680,7 @@ abstract class L {
   /// A person's role on a Business server: owner of teams (staff).
   ///
   /// In en, this message translates to:
-  /// **'Leader'**
+  /// **'Team lead'**
   String get serverRoleLead;
 
   /// A person's role on a Business server: member.
@@ -15489,7 +15489,7 @@ abstract class L {
   /// Caption under Separately.
   ///
   /// In en, this message translates to:
-  /// **'Members see their own work. Leaders see everyone’s'**
+  /// **'Members see their own work. Team leads see everyone’s'**
   String get serverApartHint;
 
   /// Setup choice: members see each other and share links.

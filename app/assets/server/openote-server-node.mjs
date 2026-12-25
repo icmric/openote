@@ -23277,7 +23277,7 @@ var en = {
   organisationHint: "Teams, and the people in them. A school, a business, a club",
   members: "How do members work together?",
   membersApart: "Separately",
-  membersApartHint: "Members see their own work. Leaders see everyone\u2019s",
+  membersApartHint: "Members see their own work. Team leads see everyone\u2019s",
   membersTogether: "Together",
   membersTogetherHint: "Members see each other\u2019s work and can share links",
   about: "About it",

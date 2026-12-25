@@ -1033,7 +1033,7 @@ closes and a toast says *Joined “Year 10 Physics”*.
 2. **Join “name”.** A summary row says what the code joins, so nobody joins the
    wrong thing: the class mark in the class's colour (§3.8 data colours, never
    grey) or the organisation mark, the name in `ui-strong`, and *Organisation ·
-   leader* in `caption`. Then *Your name* and, only when the server asks,
+   team lead* in `caption`. Then *Your name* and, only when the server asks,
    *Member ID* with the server's example as helper text. For a notebook's
    share code, *Your name* has the helper *Your own notebook? On a device that
    already has it, choose Add one of my devices instead.*, because a share code makes a
@@ -1770,10 +1770,10 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **kept because it changed after it was deleted** | The recycle bin row’s second line (in place of *Page · 2 days ago*, same look) for something another device deleted for good while this or another device was still changing it: the late work was put in the bin instead of being lost (S6). Restore and *Delete permanently* work as on any row; deleted for good again, it stays gone | conflict, resurrected, undeleted, purged |
 | **Server** | An Openote Server: a computer an organisation or a person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
 | **Organisation** | The one kind of server for groups: teams and the people in them (a school, a business, a club). The other kind is **Personal** | school server, business server, org, tenant |
-| **Team** | A group of people and notebooks on an organisation's server, with its leaders | class, space, course |
-| **Team material** | A team's notebook of the leaders' material (§7b-3) | Class material, Content library |
+| **Team** | A group of people and notebooks on an organisation's server, with its team leads | class, space, course |
+| **Team material** | A team's notebook of the team leads’ material (§7b-3) | Class material, Content library |
 | **My work** | A member's own notebook in a team (§7b-3) | Student notebook |
-| **Leader**, **Member** | The two roles in a team. A server's own person is its **Admin** | teacher, student, owner (in a team) |
+| **Team lead**, **Member** | The two roles in a team. A server's own person is its **Admin** | teacher, student, owner (in a team) |
 | **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code). Shown `482 9167`; the last digit is a check digit, never explained to people | sign up, enrol |
 | **Personal** | A server that is one person's own, for their notebooks and the people they share them with | Just me, personal org |
 | **Share** | Letting other people have a whole notebook, to view or to edit. Its people are **People** | invite, collaborate |

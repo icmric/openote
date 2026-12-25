@@ -7120,7 +7120,7 @@ class LEn extends L {
 
   @override
   String get serverErrTaken =>
-      'Someone has already joined with that member ID. Ask your team leader.';
+      'Someone has already joined with that member ID. Ask your team lead.';
 
   @override
   String get serverErrAlready =>
@@ -7620,7 +7620,8 @@ class LEn extends L {
   String get classEnded => 'Ended. You can still read it.';
 
   @override
-  String get classViewOnly => 'You can view this. Only a leader can change it.';
+  String get classViewOnly =>
+      'You can view this. Only a team lead can change it.';
 
   @override
   String get classMenu => 'Class menu';
@@ -8202,7 +8203,7 @@ class LEn extends L {
   String get serverRoleAdmin => 'Admin';
 
   @override
-  String get serverRoleLead => 'Leader';
+  String get serverRoleLead => 'Team lead';
 
   @override
   String get serverRoleMember => 'Member';
@@ -9857,7 +9858,7 @@ class LEn extends L {
 
   @override
   String get serverApartHint =>
-      'Members see their own work. Leaders see everyone’s';
+      'Members see their own work. Team leads see everyone’s';
 
   @override
   String get serverTogether => 'Together';
