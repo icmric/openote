@@ -16,7 +16,8 @@ import { oneLine } from '../util/one-line.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { b64url, fromB64url, randomBytes, sameBytes, sha256 } from '../auth/bytes.js';
-import { authorizeUrl, discover, emailInDomains, exchange, ISSUERS, newPkce, OidcError, verifyIdToken, type Claims, type Discovery, type OidcFetch, type Provider } from '../auth/oidc.js';
+import { BUILT_IN, isBuiltIn, type BuiltInProvider } from '../auth/builtin.js';
+import { authorizeUrl, discover, emailInDomains, exchange, ISSUERS, MICROSOFT_ANY, newPkce, OidcError, verifyIdToken, type Claims, type Discovery, type OidcFetch, type Provider } from '../auth/oidc.js';
 import type { OrgActor } from './actor.js';
 import { bodyOf, type Call } from './gate.js';
 import { DEVICE_CODE_MS, makeCode } from './identity.js';
@@ -330,4 +331,115 @@ export async function poll(a: OrgActor, call: Call, id: string): Promise<Respons
     a.env.sql.run(Q.attemptUsed, at!.id);
   }
   return json(out);
+}
+
+// ---------------------------------------------------------------- sign in with an account Openote is registered with
+//
+// No registration by the server's owner: the app does the browser sign-in itself (PKCE, on the device's own
+// loopback address) with Openote's public client id, and gives the provider's signed token to the server. The
+// token is good only here because it carries the nonce this server made for this one attempt, and the attempt
+// belongs to the device key that signs the finish. Nothing is trusted but the token and the provider's own keys.
+
+const builtInId = (a: OrgActor, p: BuiltInProvider): string => a.env.oidc?.builtIn?.[p] ?? BUILT_IN[p].clientId;
+
+interface OrgRow {
+  [k: string]: string | number | null;
+  provider: string;
+  tenant: string;
+  label: string;
+}
+
+/** What anyone may ask before they have an account: which providers can sign them in. */
+export function appOptions(a: OrgActor): Response {
+  const providers = (Object.keys(BUILT_IN) as BuiltInProvider[]).map((provider) => ({ provider, clientId: builtInId(a, provider) })).filter((p) => p.clientId);
+  return json({ providers });
+}
+
+/** The organisations an admin has let in. */
+export function orgsGet(a: OrgActor): Response {
+  return json({ provider: 'microsoft', orgs: a.env.sql.all<OrgRow>(Q.signinOrgList, 'microsoft').map((o) => ({ tenant: o.tenant, label: o.label })) });
+}
+
+/** An admin names the organisations whose people join by signing in. Replaces the list. */
+export function orgsPut(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  requireAdmin(w);
+  const b = bodyOf<{ provider: 'microsoft'; orgs: { tenant: string; label?: string }[] }>(call, 'management', 'signinOrgsPut');
+  const now = a.env.clock.now();
+  const seen = new Set<string>();
+  a.env.sql.run(Q.signinOrgClear, b.provider);
+  for (const o of b.orgs) {
+    const tenant = o.tenant.toLowerCase();
+    if (seen.has(tenant)) continue;
+    seen.add(tenant);
+    a.env.sql.run(Q.signinOrgInsert, b.provider, tenant, oneLine(o.label ?? '') ?? '', w.person.id, now);
+  }
+  a.audit(w.person, w.device.id, 'signin.orgs', 'org', { provider: b.provider, count: seen.size });
+  return orgsGet(a);
+}
+
+/** A device that is not on this server yet asks to sign in with an account. The answer carries the nonce to put in the sign-in request. */
+export async function appStart(a: OrgActor, call: Call): Promise<Response> {
+  a.requireActive();
+  const b = bodyOf<{ device: string; publicKey: string; platform: string; label?: string }>(call, 'http', 'signinStartRequest');
+  const key = fromB64url(b.publicKey)!;
+  if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, key)) fail('bad_signature', 'signed with another key');
+  const known = a.env.sql.one<DeviceRow>(Q.deviceGet, b.device);
+  if (known && known.revoked_at === null) fail('forbidden', 'device already signed in; sign in first');
+  a.rate('signin', call.ip, 'hit', 300);
+  const now = a.env.clock.now();
+  a.env.sql.run(Q.attemptPrune, now - 60 * 60_000);
+  const id = crypto.randomUUID();
+  const nonce = b64url(randomBytes(32));
+  a.env.sql.run(Q.attemptInsert, id, b64url(randomBytes(32)), 'in', b.device, call.signer!.publicKey, b.platform, b.label?.trim() || null, null, nonce, '', null, now, now + ATTEMPT_MS);
+  return json({ id, nonce, expires: now + ATTEMPT_MS });
+}
+
+const refused = (reason: string): Response => json({ state: 'failed', reason });
+
+/** The device hands over the provider's signed token. Decided here, and the code is handed back in the same answer. */
+export async function appFinish(a: OrgActor, call: Call): Promise<Response> {
+  a.requireActive();
+  a.rate('signin', call.ip, 'hit', 300);
+  const b = bodyOf<{ id: string; provider: string; idToken: string }>(call, 'http', 'signinAppFinishRequest');
+  if (!isBuiltIn(b.provider)) fail('bad_request', 'unknown provider', { field: 'provider' });
+  const found = a.env.sql.one<AttemptRow>(Q.attemptGet, b.id);
+  // The same answer for another device's attempt as for none, so nothing is revealed.
+  if (!found || found.device_id !== call.signer!.device || found.purpose !== 'in' || found.port !== null || found.verifier !== '') fail('not_found');
+  const at = found!;
+  const provider = b.provider as BuiltInProvider;
+  if (at.status !== 'waiting') return refused('expired');
+  // One go: the attempt is spent before anything is checked, so a stolen or replayed token cannot try again.
+  a.env.sql.run(Q.attemptUsed, at.id);
+  if (at.expires_at <= a.env.clock.now()) return refused('expired');
+  const clientId = builtInId(a, provider);
+  if (!clientId) return refused('provider');
+
+  const net = http(a);
+  let claims: Claims;
+  try {
+    const d = await discover(net.fetch, net.issuers.microsoft(MICROSOFT_ANY), net.allowHttp);
+    claims = await verifyIdToken(net.fetch, d, b.idToken, { provider: 'microsoft', tenant: MICROSOFT_ANY, clientId, nonce: at.nonce, now: a.env.clock.now(), anyTenant: true }, net.allowHttp);
+  } catch (e) {
+    return refused(e instanceof OidcError ? e.reason : 'provider');
+  }
+
+  // Already linked to a person: they are that person. Otherwise only an organisation an admin allowed joins,
+  // and only as an ordinary member: the directory is named by the signed token, never by anything the app says.
+  const held = a.env.sql.one<IdentityRow>(Q.identityGet, provider, claims.sub);
+  let person: PersonRow | undefined = held ? a.env.sql.one<PersonRow>(Q.personGet, held.person_id) : undefined;
+  if (held && (!person || person.status !== 'active')) return refused('no_account');
+  if (!person) {
+    const org = a.env.sql.one<OrgRow>(Q.signinOrgGet, provider, (claims.tid ?? '').toLowerCase());
+    if (!org) return refused('wrong_domain');
+    const now = a.env.clock.now();
+    const id = crypto.randomUUID();
+    a.env.sql.run(Q.personInsert, id, claims.name, 'member', 'active', null, claims.email, now, null, now, now);
+    a.env.sql.run(Q.identityInsert, provider, claims.sub, id, claims.email, now);
+    person = a.env.sql.one<PersonRow>(Q.personGet, id)!;
+    a.audit(person, at.device_id, 'signin.create', `person:${id}`, { provider });
+  }
+  const made = await makeCode(a, call.origin, { scope: 'device', personId: person.id, ttl: DEVICE_CODE_MS, by: 'sso' });
+  a.audit(person, at.device_id, 'signin', `person:${person.id}`, { provider });
+  return json({ state: 'done', code: made.row.short, as: person.name });
 }
