@@ -113,7 +113,7 @@ void main() {
     expect(find.text('PLANNER'), findsOneWidget);
     expect(find.text('Nothing dated yet.'), findsOneWidget);
     // Never a dead end — the rule the study panel was rebuilt around.
-    expect(find.text('Add exam date'), findsOneWidget);
+    expect(find.text('Add deadline'), findsOneWidget);
     expect(find.text('Add reminder'), findsOneWidget);
     expect(find.text('Add calendar'), findsOneWidget);
   });

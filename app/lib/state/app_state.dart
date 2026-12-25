@@ -1873,17 +1873,10 @@ class AppState extends ChangeNotifier
   /// server is not copied to the next: a person may want a different one
   /// there, and a name from an old device must not follow them around.
   String get serverPersonName {
-    // The name in Settings first (it is what other people see this device as),
-    // which itself starts as the system's own name.
+    // The name typed in Settings first (what other people see this device as),
+    // otherwise the system's own name, which is also what Settings starts with.
     final typed = _repo.getSetting(_typedComputerNameKey) as String?;
     if (typed != null && typed.trim().isNotEmpty) return typed.trim();
-    if (notebookId != null) {
-      final own = thisComputerName;
-      // A generic fallback such as "Windows device" is not a name for a person.
-      final generic = DeviceLabels.hostLabel(Platform.localHostname) == null &&
-          own == DeviceLabels.defaultLabel(strings);
-      if (own.isNotEmpty && !generic) return own;
-    }
     try {
       return DeviceLabels.hostLabel(Platform.localHostname) ?? '';
     } catch (_) {
