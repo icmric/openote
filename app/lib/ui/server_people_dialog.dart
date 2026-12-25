@@ -437,7 +437,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     final l = L.of(context);
     final list = _list;
     final code = list?.staffCode;
-    return AlertDialog(
+    return dialogOrPage(context,
       title: Text(l.sharePeople),
       content: DialogBody(
         width: 520,
@@ -491,8 +491,10 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
         ],
       ),
       actions: [
-        FilledButton(
-            onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
+        if (!InPage.of(context))
+          FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonDone)),
       ],
     );
   }

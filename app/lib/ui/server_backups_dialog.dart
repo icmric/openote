@@ -518,7 +518,7 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
   Widget build(BuildContext context) {
     final l = L.of(context);
     final body = OnoteType.ui.quiet(context);
-    return AlertDialog(
+    return dialogOrPage(context,
       title: Text(l.serverBackupsTitle),
       content: DialogBody(
         width: 440,
@@ -533,8 +533,10 @@ class _ServerBackupsDialogState extends State<ServerBackupsDialog>
               ],
       ),
       actions: [
-        FilledButton(
-            onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
+        if (!InPage.of(context))
+          FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonDone)),
       ],
     );
   }

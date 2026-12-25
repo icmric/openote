@@ -17,13 +17,13 @@ import '../theme/tokens.dart';
 import 'compact_choice.dart';
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'onote_dialog.dart';
-import 'server_activity_dialog.dart' show showServerActivityDialog;
-import 'server_backups_dialog.dart' show ArchiveCopies, showServerBackupsDialog;
+import 'server_activity_dialog.dart' show ServerActivityDialog;
+import 'server_backups_dialog.dart' show ArchiveCopies, ServerBackupsDialog;
 import 'server_mail_dialog.dart' show showServerMailDialog;
 import 'server_notebooks.dart';
-import 'server_people_dialog.dart' show showServerPeopleDialog;
-import 'server_signin_dialog.dart' show showServerSignInDialog;
-import 'server_updates_dialog.dart' show showServerUpdatesDialog;
+import 'server_people_dialog.dart' show ServerPeopleDialog;
+import 'server_signin_dialog.dart' show ServerSignInDialog, showServerSignInDialog;
+import 'server_updates_dialog.dart' show ServerUpdatesDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'toast.dart';
 import 'your_devices_dialog.dart' show showYourDevicesDialog;
@@ -308,7 +308,45 @@ class AccountPage extends StatelessWidget {
 
 // ------------------------------------------------------------- Admin pages
 
-/// **People**: who is waiting, who is here, and what happened.
+/// A page of two or three views of one thing, chosen with a row of choices
+/// (the dialogs they hold are shown as pages, without a frame or Done).
+class _Tabbed extends StatefulWidget {
+  const _Tabbed({required this.title, required this.tabs});
+  final String title;
+
+  /// Name and view, in order.
+  final List<(String, Widget Function())> tabs;
+
+  @override
+  State<_Tabbed> createState() => _TabbedState();
+}
+
+class _TabbedState extends State<_Tabbed> {
+  int _at = 0;
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(widget.title, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, children: [
+          for (var i = 0; i < widget.tabs.length; i++)
+            ChoiceChip(
+              label: Text(widget.tabs[i].$1),
+              selected: i == _at,
+              onSelected: (_) => setState(() => _at = i),
+            ),
+        ]),
+        const SizedBox(height: 8),
+        // A key for each view, so its own state starts again when chosen.
+        Expanded(
+            child: InPage(
+                key: ValueKey(_at), child: widget.tabs[_at].$2())),
+      ]);
+}
+
+/// **People**, then **Activity**: who is waiting and who is here, and what
+/// happened.
 class PeoplePage extends StatelessWidget {
   const PeoplePage({super.key, required this.host});
   final ServerPageHost host;
@@ -317,14 +355,13 @@ class PeoplePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final a = host.account;
-    return PageFrame(title: l.sharePeople, children: [
-      PageRow(l.sharePeople,
-          hint: l.serverPeopleTip,
-          action: rowButton(l.commonOpen, () => showServerPeopleDialog(context, a))),
-      PageRow(l.serverActivityButton,
-          hint: l.serverActivityTip,
-          action: rowButton(
-              l.commonOpen, () => showServerActivityDialog(context, a))),
+    return _Tabbed(title: l.sharePeople, tabs: [
+      (
+        l.sharePeople,
+        () => ServerPeopleDialog(
+            kind: a.kind, origin: a.origin, me: a.person, call: a.manage)
+      ),
+      (l.serverActivityButton, () => ServerActivityDialog(a)),
     ]);
   }
 }
@@ -337,16 +374,19 @@ class SignInPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    return PageFrame(title: l.serverPageSignIn, children: [
-      PageRow(l.serverSignInButton,
-          hint: l.serverSignInButtonTip,
-          action: rowButton(l.commonOpen,
-              () => showServerSignInDialog(context, host.account))),
+    final a = host.account;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(l.serverPageSignIn, style: OnoteType.uiStrong.copyWith(fontSize: 15)),
+      const SizedBox(height: 8),
+      Expanded(
+          child: InPage(
+              child: ServerSignInDialog(
+                  origin: a.origin, isAdmin: a.isAdmin, call: a.manage))),
     ]);
   }
 }
 
-/// **Server**: updates and backups.
+/// **Server**: updates, then backups.
 class ServerPage extends StatelessWidget {
   const ServerPage({super.key, required this.host});
   final ServerPageHost host;
@@ -356,23 +396,26 @@ class ServerPage extends StatelessWidget {
     final l = L.of(context);
     final a = host.account;
     final app = host.app;
-    return PageFrame(title: l.serverHeading, children: [
-      PageRow(l.serverUpdatesButton,
-          hint: l.serverUpdatesTip,
-          action: rowButton(
-              l.commonOpen,
-              () => showServerUpdatesDialog(context, a,
-                  onSetUpAgain: () => showSetupServerDialog(context, app,
-                      updateName: workerNameOfAddress(a.origin))))),
-      PageRow(l.serverBackupsHeading,
-          hint: l.serverBackupsTip,
-          action: rowButton(
-              l.commonOpen,
-              () => showServerBackupsDialog(context, a,
-                  copies: ArchiveCopies(
-                      current: () => app.archiveAuto(a.org),
-                      start: (folder) => app.startArchiveCopies(a, folder),
-                      stop: () => app.stopArchiveCopies(a.org))))),
+    return _Tabbed(title: l.serverHeading, tabs: [
+      (
+        l.serverUpdatesButton,
+        () => ServerUpdatesDialog(
+            orgName: a.orgName,
+            origin: a.origin,
+            call: a.manage,
+            onSetUpAgain: () => showSetupServerDialog(context, app,
+                updateName: workerNameOfAddress(a.origin)))
+      ),
+      (
+        l.serverBackupsHeading,
+        () => ServerBackupsDialog(
+            orgName: a.orgName,
+            call: a.manage,
+            copies: ArchiveCopies(
+                current: () => app.archiveAuto(a.org),
+                start: (folder) => app.startArchiveCopies(a, folder),
+                stop: () => app.stopArchiveCopies(a.org)))
+      ),
     ]);
   }
 }

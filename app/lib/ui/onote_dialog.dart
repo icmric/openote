@@ -119,6 +119,43 @@ class _DialogScrollBodyState extends State<DialogScrollBody> {
       );
 }
 
+/// Says that the dialog below it is shown as a **page** of a management window
+/// (style guide §7h-3), not as a dialog: [dialogOrPage] leaves out the frame,
+/// the title and the buttons that only close it, and [DialogBody] fills the
+/// page's width.
+class InPage extends InheritedWidget {
+  const InPage({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<InPage>() != null;
+
+  @override
+  bool updateShouldNotify(InPage oldWidget) => false;
+}
+
+/// An `AlertDialog`, or, inside [InPage], just its content with the actions
+/// that remain (a dialog leaves out its closing buttons there) under it.
+Widget dialogOrPage(BuildContext context,
+    {required Widget title,
+    required Widget content,
+    List<Widget> actions = const []}) {
+  if (!InPage.of(context)) {
+    return AlertDialog(title: title, content: content, actions: actions);
+  }
+  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Expanded(child: content),
+    if (actions.isNotEmpty)
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 4,
+            children: actions),
+      ),
+  ]);
+}
+
 /// What a dialog holds: a column [width] wide that scrolls, with room for its
 /// bar, when there is more than fits.
 ///
@@ -147,7 +184,8 @@ class DialogBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: width,
+        // In a page of the server window it is as wide as the page.
+        width: InPage.of(context) ? double.infinity : width,
         child: DialogScrollBody(
           child: Column(
             mainAxisSize: MainAxisSize.min,

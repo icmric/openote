@@ -1919,6 +1919,10 @@ void main() {
         _serverWindowShot(app, c, ServerWindowPage.notebooks, school: true),
     'server-window-account': (t, app, c) async =>
         _serverWindowShot(app, c, ServerWindowPage.account),
+    'server-window-people': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.people, school: true),
+    'server-window-signin': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.signIn, school: true),
     'server-window-server': (t, app, c) async =>
         _serverWindowShot(app, c, ServerWindowPage.server),
     'server-window-advanced': (t, app, c) async =>

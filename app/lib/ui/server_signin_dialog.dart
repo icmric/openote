@@ -191,7 +191,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
     final small = OnoteType.caption.copyWith(color: s.textSecondary);
     final cfg = _cfg;
     final linked = _linked;
-    return AlertDialog(
+    return dialogOrPage(context,
       title: Text(l.serverSignInSettingsTitle),
       content: DialogBody(
         width: 460,
@@ -334,9 +334,10 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
           TextButton(
               onPressed: isBusy() ? null : _turnOff,
               child: Text(l.serverSignInTurnOff)),
-        TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(widget.isAdmin ? l.commonCancel : l.commonDone)),
+        if (!InPage.of(context))
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(widget.isAdmin ? l.commonCancel : l.commonDone)),
         if (widget.isAdmin)
           FilledButton(
               onPressed: isBusy() || cfg == null || !_canSave ? null : _save,

@@ -210,11 +210,12 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
     final l = L.of(context);
     final s = context.surfaces;
     final entries = _entries;
-    return AlertDialog(
+    final page = InPage.of(context);
+    return dialogOrPage(context,
       title: Text(l.serverActivityTitle),
       content: SizedBox(
-        width: 560,
-        height: 420,
+        width: page ? double.infinity : 560,
+        height: page ? double.infinity : 420,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _status(l),
           const SizedBox(height: 8),
@@ -262,8 +263,10 @@ class _ServerActivityDialogState extends State<ServerActivityDialog>
         OutlinedButton(
             onPressed: isBusy('save') ? null : _save,
             child: Text(l.serverActivitySave)),
-        TextButton(
-            onPressed: () => Navigator.pop(context), child: Text(l.commonClose)),
+        if (!page)
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonClose)),
       ],
     );
   }

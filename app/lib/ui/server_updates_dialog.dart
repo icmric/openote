@@ -197,7 +197,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
     final blocked = _blockedText(l);
     final canInstall =
         a != null && ready != null && _blocked == null && !_installing;
-    return AlertDialog(
+    final page = InPage.of(context);
+    return dialogOrPage(context,
       title: Text(l.serverUpdatesTitle),
       content: DialogBody(
         width: 440,
@@ -246,7 +247,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                   onPressed: _installing
                       ? null
                       : () {
-                          Navigator.pop(context);
+                          if (!page) Navigator.pop(context);
                           widget.onSetUpAgain!();
                         },
                   icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
@@ -256,9 +257,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
       ),
       actions: [
         if (canInstall) ...[
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.updateNotNow)),
+          if (!page)
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.updateNotNow)),
           FilledButton(
               onPressed: isBusy() ? null : () => _install(ready),
               child: Text(l.updateNow)),
@@ -270,9 +272,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                   ? null
                   : () => _ask(() => widget.call('POST', '$_path/check')),
               child: Text(l.settingsCheckUpdates)),
-          FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.commonDone)),
+          if (!page)
+            FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.commonDone)),
         ],
       ],
     );
