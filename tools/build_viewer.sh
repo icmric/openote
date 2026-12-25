@@ -16,8 +16,9 @@ rm -rf "$out/canvaskit/skwasm"* "$out/canvaskit/wimp"* "$out/canvaskit/experimen
 # (a symbol, a rare script) at fontFallbackBaseUrl, by default fonts.gstatic.com. It is pointed at the
 # server's own /web/fonts/ instead, and the few fonts it most needs are put there, each checked against the
 # hash listed in tools/viewer-fonts.txt (Roboto and Noto, SIL Open Font License). Any other font is simply
-# missing there (a box instead of the character), never fetched elsewhere. Chinese, Japanese and Korean
-# fallback fonts are large and are not carried yet.
+# missing there (a box instead of the character), never fetched elsewhere. Chinese (simplified, traditional,
+# Hong Kong), Japanese and Korean come as about 100 small slices each (about 12 MB in all); a visitor's browser
+# fetches only the slices its text needs.
 while read -r sum path; do
   [ -n "$sum" ] || continue
   mkdir -p "$out/fonts/$(dirname "$path")"
