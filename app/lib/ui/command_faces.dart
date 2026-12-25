@@ -1,7 +1,7 @@
 /// **The command row's two faces** — the band of chrome that belongs to what you
 /// are touching.
 ///
-/// > The tab row belongs to the student. The command row belongs to the tab they
+/// > The tab row belongs to the person. The command row belongs to the tab they
 /// > chose — and lends itself to an equation while they are writing one.
 ///
 /// That is the whole design, and it exists because moving somebody to a new tab
@@ -20,7 +20,7 @@
 ///    layout assertion — it is what once killed the entire Draw row. Push
 ///    things apart with a `SizedBox`.
 ///  * **Nothing may reach through `FocusManager`.** Every control here acts on
-///    something the student is in the middle of writing; taking the caret
+///    something the person is in the middle of writing; taking the caret
 ///    away to run a command is the bug this release opened with.
 library;
 
@@ -348,7 +348,7 @@ class _WordCountState extends State<WordCount> {
               width: widget.width == null ? null : widget.width! - 16,
               child: Text(
                 // Through a plural message, not an `== 1` in Dart: "1 words" is
-                // the sort of thing that makes a student trust nothing else the
+                // the sort of thing that makes a person trust nothing else the
                 // app tells them, and every language draws that line somewhere
                 // different — several have a form for two, and for a few.
                 l.objectRowWordTally(stats.words, _n(stats.words)),

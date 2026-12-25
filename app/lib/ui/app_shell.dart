@@ -1,3 +1,10 @@
+/// The window around the page: the top bar, the sidebar, the page and the side
+/// panels, and the keyboard shortcuts that work wherever the caret is.
+///
+/// [AppShell] decides what is on screen at each width (phone, tablet, desktop).
+/// What each part shows is in that part's own file.
+library;
+
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import '../viewer/viewer_mode.dart';
 import 'opening_mark.dart';
@@ -249,7 +256,7 @@ class _AppShellState extends State<AppShell> {
   /// A `MathField` counts, and used not to. It is a bare `Focus` rather than
   /// an `EditableText` — it has no linear string to own — so the shell did not
   /// recognise it as an editor and **Ctrl+X cut the whole block out from under
-  /// a student mid-equation.** The field's own Ctrl+X never even ran: the
+  /// a person mid-equation.** The field's own Ctrl+X never even ran: the
   /// shell's global handler sees the key first, before focus dispatch.
   bool _editableFocused() {
     final ctx = FocusManager.instance.primaryFocus?.context;
@@ -408,7 +415,7 @@ class _AppShellState extends State<AppShell> {
   ///   as the logical one, where `character` may be absent) is taken only when
   ///   Shift is not held. With Shift down the label is ambiguous — on Windows
   ///   it is the unshifted key — so guessing would fire Ctrl+Shift+` as
-  ///   backtick/code when the student asked for a tilde.
+  ///   backtick/code when the person asked for a tilde.
   static String? _producedCharacter(KeyEvent e, bool shift) {
     bool printable(String s) =>
         s.length == 1 && s.codeUnitAt(0) > 0x20 && s.codeUnitAt(0) != 0x7f;
@@ -436,7 +443,7 @@ class _AppShellState extends State<AppShell> {
   /// it was always meant to be. The selection is seeded into BOTH
   /// `linearSource` and `latex`: an equation whose `latex` is empty is swept
   /// away when the editor closes, so seeding only the source would lose the
-  /// text if the student pressed Escape without typing.
+  /// text if the person pressed Escape without typing.
   void _startEquation({bool forceBlock = false}) {
     // Already writing an equation? Then the chord has nothing to add, and a
     // second empty block appearing underneath would be a surprise.
@@ -449,7 +456,7 @@ class _AppShellState extends State<AppShell> {
     // writing used to drop a separate equation block below it — which is why
     // the owner reported that Openote "doesnt seem to allow me to do
     // equations inline with a regular text block yet" — and selected words
-    // were cut OUT and floated below. Now they stay where the student put
+    // were cut OUT and floated below. Now they stay where the person put
     // them. Alt+Shift+= is the way to a display block of its own (except in a
     // card, which has no "below").
     if ((!forceBlock || app.writingInCard) && app.insertMathAtCaret()) return;
@@ -607,7 +614,7 @@ class _AppShellState extends State<AppShell> {
     // **Shift+F10 / the Menu key — the same menu the right button opens.**
     //
     // It was reachable from `kSecondaryMouseButton` and from nowhere else, so
-    // half of what a student can add to a page had no keyboard route at all.
+    // half of what a person can add to a page had no keyboard route at all.
     // Anchored at the middle of the page area, which is also where the block
     // lands, so what you get is what the anchor said.
     if ((k == LogicalKeyboardKey.f10 && shift) ||
@@ -766,7 +773,7 @@ class _AppShellState extends State<AppShell> {
           return true;
         }
         // Ctrl+1/2/3 — tag the caret's line. OneNote's own chords, so the
-        // muscle memory a switching student already has keeps working.
+        // muscle memory a switching person already has keeps working.
         final tag = switch (k) {
           LogicalKeyboardKey.digit1 => TagKind.todo,
           LogicalKeyboardKey.digit2 => TagKind.important,
@@ -823,7 +830,7 @@ class _AppShellState extends State<AppShell> {
         return true;
       }
       if (k == LogicalKeyboardKey.keyP) {
-        // Muscle memory, and the reason P13 was worth doing at all: a student
+        // Muscle memory, and the reason P13 was worth doing at all: a person
         // printing a revision sheet reaches for Ctrl+P, not a menu. Unawaited
         // because the OS dialog owns the interaction from here.
         unawaited(printCurrentPage(app));
@@ -1929,7 +1936,7 @@ class _AppShellState extends State<AppShell> {
                     // A notebook this device can only read says why, and its
                     // page takes no typing (see [ReadOnlyPage]).
                     ReadOnlyBar(app: app),
-                    // A teacher looking at one student's work: whose, and the
+                    // A teacher looking at one person's work: whose, and the
                     // arrows to the next (docs/server/19 §3).
                     StudentStrip(app: app),
                     Expanded(
@@ -2653,7 +2660,7 @@ class _StatusBar extends StatelessWidget {
               // linked, with the live page content-hash it computed on save.
               //
               // DEBUG BUILDS ONLY. The stale-library trap this chip exists for
-              // is a developer problem; a student reading "Rust · a3f9c210"
+              // is a developer problem; a person reading "Rust · a3f9c210"
               // learns nothing except that the app is talking to itself. It
               // is the first thing to give way when the bar is short.
               if (kDebugMode && room.maxWidth >= 160)

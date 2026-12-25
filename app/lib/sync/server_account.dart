@@ -126,7 +126,7 @@ class ServerLookup {
   /// notebook's, [approver] its owner, [level] what the code gives.
   final bool isNotebook;
 
-  /// Who a code from Add a device joins as: the person who made it, so there
+  /// Who a code from Add device joins as: the person who made it, so there
   /// is no name to ask for. Null for any other code, for a recovery code
   /// (which makes a new admin) and from a server too old to say.
   final String? joinsAs;
@@ -216,7 +216,7 @@ class ServerAccount {
   bool get isAdmin => role == 'admin';
 
   /// Whether this person may add notebooks of their own here, as the last
-  /// session said: on a Just me server, the owner, or anyone once the owner
+  /// session said: on a personal server, the owner, or anyone once the owner
   /// allows it. Null from a server too old to say, which let everyone; the
   /// server checks again either way.
   bool? addNotebooks;
@@ -569,7 +569,7 @@ class ServerAccount {
       answer = await ask();
     }
     account
-      // A code from Add a device joins as the person who made it, and the
+      // A code from Add device joins as the person who made it, and the
       // server says who that is: the name typed (if any) is not theirs.
       ..name = answer['as'] as String? ?? name
       ..request = answer['request'] as String?

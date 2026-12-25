@@ -11,7 +11,7 @@ library;
 //   ONOTE_VIEWER_DIR=<empty temp folder> ONOTE_VIEWER_PAGES=5 \
 //     flutter test test/viewer_e2e_test.dart
 //
-// It sets the server up as "Just me", makes a notebook with the given number of
+// It sets the server up as "Personal", makes a notebook with the given number of
 // pages, opens it to browsers, writes its share code to `<dir>/code.txt`, and
 // then lets in whoever asks (as the owner would) until `<dir>/done` appears. A
 // browser script does the asking. Temp folders and a throwaway server only.

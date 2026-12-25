@@ -44,7 +44,7 @@ TextStyle mathStyleIn(TextStyle text) =>
 ///     `$…$`) are rewritten into ones it has instead of being lost.
 ///  2. When an equation genuinely cannot be drawn, it says so in words and
 ///     shows the source. The old behaviour printed the raw LaTeX in grey with
-///     no explanation at all — indistinguishable, to a student, from the app
+///     no explanation at all — indistinguishable, to a person, from the app
 ///     having eaten their equation and left the backslashes behind.
 class OnoteMath extends StatelessWidget {
   const OnoteMath(
@@ -88,7 +88,7 @@ class OnoteMath extends StatelessWidget {
     // **A screen reader gets the source.** `Math.tex` paints glyph boxes and
     // says nothing, so an equation was a silent hole in a page whose prose
     // reads perfectly well (v0.24 §5). The LaTeX is not spoken maths — that
-    // is designed in v0.21 and not built — but it is what the student typed,
+    // is designed in v0.21 and not built — but it is what the person typed,
     // and it is unambiguously better than silence.
     return Semantics(
       label: L.of(context).mathSemanticLabel(tex),
@@ -111,7 +111,7 @@ class OnoteMath extends StatelessWidget {
   }
 }
 
-/// What a student sees when the display, not the maths, is the limitation.
+/// What a person sees when the display, not the maths, is the limitation.
 class MathSourceFallback extends StatelessWidget {
   const MathSourceFallback({
     super.key,
@@ -180,7 +180,7 @@ class MathSourceFallback extends StatelessWidget {
 ///
 /// One place, because the answer is needed by four: the equation's own Ctrl+C,
 /// its Ctrl+V, a paste into a paragraph, and a paste onto the canvas. They
-/// disagreed before, and the symptom was always the same — the student looked
+/// disagreed before, and the symptom was always the same — the person looked
 /// at backslashes.
 class MathClipboard {
   MathClipboard._();
@@ -229,7 +229,7 @@ class MathClipboard {
     return '\$$t\$';
   }
 
-  /// Does this text look like maths a student meant to paste as maths?
+  /// Does this text look like maths a person meant to paste as maths?
   ///
   /// Deliberately narrow. A false positive turns someone's prose into an
   /// equation, which is worse than a false negative leaving them to press the

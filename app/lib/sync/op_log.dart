@@ -371,7 +371,7 @@ class OpLogStore {
   void ensureInitialised(
       {required String notebookId, required String title, L? words}) {
     opsDir.createSync(recursive: true);
-    // The one thing a student can double-click (v0.17 plan, Step 8b). Written
+    // The one thing a person can double-click (v0.17 plan, Step 8b). Written
     // HERE because this is the single place every `.onotebook` comes into
     // existence — created fresh, moved into Drive, adopted from a git clone —
     // and a pointer file that only some notebooks had would be worse than none

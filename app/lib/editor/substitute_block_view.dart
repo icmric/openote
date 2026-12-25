@@ -106,7 +106,7 @@ class _SubstituteBlockViewState extends State<SubstituteBlockView> {
     super.dispose();
   }
 
-  /// What the student has typed, by variable name — either spelling.
+  /// What the person has typed, by variable name — either spelling.
   Map<String, String> get _values => storedValues(b.content, _variables);
 
   void _write(String name, String text) {
@@ -137,7 +137,7 @@ class _SubstituteBlockViewState extends State<SubstituteBlockView> {
   ///
   /// A tap on a `TextField` is won by the field's own gesture recognizer, so
   /// it never reaches `BlockView._tap` and nothing told the app that the
-  /// student had left the sentence or the equation they were in. The reported
+  /// person had left the sentence or the equation they were in. The reported
   /// symptom was the other box staying lit: *"the original one i was editing
   /// before still seems to stay selected which is kinda odd"* — and the
   /// reported WORKAROUND, clicking the containing box first, is precisely

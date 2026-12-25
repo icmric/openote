@@ -5,7 +5,7 @@
 ///  1. Openote makes a random secret (the *verifier*) and sends only its
 ///     SHA-256 hash (the *challenge*) to Microsoft.
 ///  2. It starts a web server on this machine, on a port nothing else is
-///     using, and opens the student's **real browser** at Microsoft's sign-in
+///     using, and opens the person's **real browser** at Microsoft's sign-in
 ///     page.
 ///  3. They sign in there. Openote never sees the password, cannot see it, and
 ///     is not in a position to — which is the whole reason the system browser
@@ -72,7 +72,7 @@ bool get graphSignInConfigured =>
 
 /// `common` — both work-or-school and personal accounts.
 ///
-/// A student's notebook is very often on a **university** account, which is a
+/// A person's notebook is very often on a **university** account, which is a
 /// work account, and just as often on a personal one. Anything narrower here
 /// locks out half the audience, which is why the registration is
 /// "Any Entra ID Tenant + Personal Microsoft accounts".
@@ -99,11 +99,11 @@ const String kGraphAuthority = 'https://login.microsoftonline.com/common';
 /// question. Microsoft's own account picker shows which account is being
 /// chosen (`prompt=select_account`, always), and the notebook list that comes
 /// back names the notebooks — which is a far better signal than an email
-/// address, since it is the notebooks the student is actually looking for. For
+/// address, since it is the notebooks the person is actually looking for. For
 /// a remembered sign-in the picker offers "use a different account", which
 /// solves the same problem without knowing who anybody is.
 ///
-/// So Openote never learns the student's name, username, email or user id, and
+/// So Openote never learns the person's name, username, email or user id, and
 /// the consent screen has two lines on it instead of four.
 const List<String> kGraphScopes = ['Notes.Read', 'offline_access'];
 
@@ -434,10 +434,10 @@ class GraphAuth {
     );
   }
 
-  /// The failures a student can actually do something about.
+  /// The failures a person can actually do something about.
   static GraphProblem _friendlyTokenError(String? code, String? description) {
     // Checked BEFORE the code, because Microsoft returns this one under
-    // several different codes and it is the only failure here a student
+    // several different codes and it is the only failure here a person
     // cannot fix alone. Read from the code alone it arrives as
     // `invalid_grant`, which would tell them their sign-in had expired and
     // send them round the loop again for ever.

@@ -6,7 +6,7 @@
 ///
 /// **It shows rather than tells.** The two form rows are the answer itself,
 /// drawn as a decimal and drawn as a fraction, with a tick against the one on
-/// the page — no words like "decimal" or "improper fraction" for a student to
+/// the page — no words like "decimal" or "improper fraction" for a person to
 /// have to map back onto the number in front of them. The figures row is the
 /// same idea compressed: press 3 and read `0.707`. That is the owner's rule
 /// for instructions, applied to a menu: *"rely as much on mapping, icons, and
@@ -26,7 +26,7 @@ import 'math_editor.dart';
 import 'math_tree.dart';
 import 'math_view.dart';
 
-/// The figures a student is ever likely to want, and the one that means
+/// The figures a person is ever likely to want, and the one that means
 /// "however many the number needs".
 ///
 /// Three to six is the range every school and first-year lab report asks for;

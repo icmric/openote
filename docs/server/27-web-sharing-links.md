@@ -1,4 +1,4 @@
-# 27. Web sharing links: plan (24 Dec 2026, design only, nothing built)
+# 27. Web sharing links: the plan (24 Dec 2026, built the same day)
 
 Mockups: `web-sharing-light.png` / `-dark.png` (W1 to W6). Builds on 21 (links, joining), 04 (permissions),
 22 (Google/Microsoft sign-in), 25 (email alerts), and the web demo (`wrangler.demo.jsonc`).

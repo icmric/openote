@@ -1,6 +1,6 @@
 /// Vector PDF export (OPEN-7) — text as text, ink as paths.
 ///
-/// **Why this replaces the raster capture.** Students share notes as PDFs; it is
+/// **Why this replaces the raster capture.** People share notes as PDFs; it is
 /// the one export a classmate will actually open. The previous exporter
 /// screenshotted the canvas at 2×, which meant the result was unsearchable,
 /// unselectable, enormous, and blurry when zoomed — three of the four things
@@ -1322,7 +1322,7 @@ pw.Widget? _plainTextWidget(Block b,
         }
         // Nothing painted: print the source, delimiters and all. That is what
         // a maths BLOCK does when its raster fails, and the equation the
-        // student wrote is worth more on the page as backslashes than gone.
+        // person wrote is worth more on the page as backslashes than gone.
         spans.add(pw.TextSpan(text: '\$${run.text}\$', style: style));
         continue;
       }

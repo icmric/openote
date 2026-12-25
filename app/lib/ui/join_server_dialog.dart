@@ -914,7 +914,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                   ]),
             ),
           ]),
-          // Add a device: the server already knows who this is.
+          // Add device: the server already knows who this is.
           if (!found.isDevice) ...[
             const SizedBox(height: 16),
             TextField(
@@ -938,7 +938,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
               enabled: !_busy,
               decoration: InputDecoration(
                   isDense: true,
-                  labelText: l.serverStudentId,
+                  labelText: l.serverMemberId,
                   helperText: found.memberIdExample),
             ),
           ],

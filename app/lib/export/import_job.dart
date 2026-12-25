@@ -165,7 +165,7 @@ class ImportJob extends ChangeNotifier {
   /// Begin importing a notebook straight out of OneNote over the internet.
   ///
   /// Shares every field, the progress card, and cancel with the `.onepkg`
-  /// path, because to a student they are the same thing happening. What
+  /// path, because to a person they are the same thing happening. What
   /// differs is underneath: there is no file and no parse, so no writer
   /// isolate — the work is network latency, and the writing happens here in
   /// small batches so the notebook fills in **as it arrives** rather than
@@ -298,7 +298,7 @@ class ImportJob extends ChangeNotifier {
           // **Kept here, not only on the way out.** `importedPages` used to be
           // assigned after the import RETURNED, so an import that failed
           // partway looked like it had brought nothing — and the teardown
-          // below then deleted the notebook, with every page the student had
+          // below then deleted the notebook, with every page the person had
           // just watched arrive. A failure must cost the rest, never the part
           // that already worked.
           if (p.pagesDone > importedPages) importedPages = p.pagesDone;
@@ -308,7 +308,7 @@ class ImportJob extends ChangeNotifier {
           final waiting = p.waitingFor;
           if (p.preparing && waiting == null) {
             // Named plainly, because "enumerating sections" is not a sentence
-            // anybody outside this file would write. What the student wants to
+            // anybody outside this file would write. What the person wants to
             // know is that something is happening and roughly how big this is
             // going to be.
             if (p.sectionsTotal == 0) {
@@ -325,7 +325,7 @@ class ImportJob extends ChangeNotifier {
             // and a half minutes of reading before the first refusal, with a
             // cooldown still in force minutes later. A card that sits silent
             // for two minutes cannot be told from one that has hung, and the
-            // student's next move would be to kill the app halfway through
+            // person's next move would be to kill the app halfway through
             // their own notebook.
             final secs = waiting.inSeconds;
             _say(ImportStatus(ImportStage.throttled, count: secs));
@@ -359,7 +359,7 @@ class ImportJob extends ChangeNotifier {
 
       if (result.cancelled) {
         // NOT torn down, unlike the file path. A cancelled cloud import has
-        // already put real pages on screen and the student has been watching
+        // already put real pages on screen and the person has been watching
         // them arrive; deleting them because they pressed stop would be the
         // opposite of what stop means.
         // Stopped ON PURPOSE. Recorded so the notebook still says it is
@@ -429,7 +429,7 @@ class ImportJob extends ChangeNotifier {
         app.reloadNodes();
         app.refresh();
       }
-      // Not `failed` when something arrived. The student has a notebook with
+      // Not `failed` when something arrived. The person has a notebook with
       // real pages in it, and calling that a failure invites them to delete it
       // and start again — which is the one thing that would actually lose
       // work.
@@ -449,7 +449,7 @@ class ImportJob extends ChangeNotifier {
     } catch (e) {
       error = '$e';
       // Same rule as the branch above, and for the same reason: an unexpected
-      // fault is no more entitled to delete pages the student is looking at
+      // fault is no more entitled to delete pages the person is looking at
       // than an expected one is.
       if (nb.isNotEmpty && importedPages == 0) {
         await _teardown();
@@ -683,7 +683,7 @@ class ImportJob extends ChangeNotifier {
   /// import could leave the half-built notebook sitting in the list.
   ///
   /// **Only a notebook this job made.** A resume writes into one that already
-  /// holds the pages an earlier run brought over, and the student may have
+  /// holds the pages an earlier run brought over, and the person may have
   /// edited them since; failing to sign in again must not delete that (#59).
   /// So when [intoNotebook] is set this only refreshes what is on screen.
   Future<void> _teardown() async {

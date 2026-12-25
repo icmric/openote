@@ -2,7 +2,7 @@
 ///
 /// **Why this file exists separately from `flashcards.dart`.** The study loop
 /// was built; the *motivation to open it* was not. A deck that says "12 due"
-/// and nothing else gives a student no reason to come back tomorrow, which is
+/// and nothing else gives a person no reason to come back tomorrow, which is
 /// the difference between a feature that exists and one that gets used. What
 /// closes that gap is small and well understood: show that the work is
 /// finite ("128 of 168 seen"), show that yesterday counted ("5-day streak"),
@@ -26,7 +26,7 @@ library;
 typedef StudyDays = Map<String, int>;
 
 /// How many days of history to keep. A semester plus a comfortable margin, so
-/// a returning student still sees last term's activity, and the blob stays
+/// a returning person still sees last term's activity, and the blob stays
 /// around 3 KB at its absolute worst (one entry per day, every day).
 const int studyDaysKept = 240;
 
@@ -74,7 +74,7 @@ String _dayKeyBefore(DateTime d, int n) => dayKey(DateTime(d.year, d.month, d.da
 ///
 /// **Yesterday counts, and that is the whole design.** A streak that resets the
 /// instant midnight passes punishes you for not having studied yet on a day
-/// that has barely started — so the number a student sees over breakfast is
+/// that has barely started — so the number a person sees over breakfast is
 /// zero, which is exactly when they stop caring about it. The streak is alive
 /// while there is still a day to save it in; it only breaks once a whole day
 /// has passed with nothing in it.
@@ -154,7 +154,7 @@ class ExamPlan {
   /// **Deliberately counts first sightings, not reviews.** Promising "12 cards
   /// a day and you're done" while spaced repetition quietly adds re-reviews on
   /// top would be a target that recedes as you approach it, and a plan a
-  /// student stops trusting after two days. Getting through the *unseen* pile
+  /// person stops trusting after two days. Getting through the *unseen* pile
   /// is a claim that stays true.
   ///
   /// Zero when there is nothing left to see, or the exam is today or past —

@@ -1,4 +1,4 @@
-/// **Share**: a notebook on a "Just me" server, with other people, to view or
+/// **Share**: a notebook on a personal server, with other people, to view or
 /// to edit (style guide §7k; docs/server/14 §3.2, §3.3).
 ///
 /// Two codes (Can view, Can edit), the people waiting to be let in, the

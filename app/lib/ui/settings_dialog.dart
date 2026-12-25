@@ -397,7 +397,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 _toggle(app.spellCheckEnabled, app.setSpellCheck)),
             // **Four independent switches and a language, in plain words.**
             // Grammar, small-typo fixing and capitals each have their own
-            // because people differ on which they want (a student who dislikes
+            // because people differ on which they want (a person who dislikes
             // being corrected mid-sentence still wants the red underline). On
             // by default; all of them do nothing outside English, and the line
             // under them says so rather than leaving a German reader to wonder.

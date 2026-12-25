@@ -219,7 +219,7 @@ class _CodeCellState extends State<CodeCell> {
     //
     // **Text blocks too**, not only table blocks: a table now lives inside a
     // paragraph, and a query over "the tables on this page" that only looked
-    // at table blocks would quietly return fewer tables than the student can
+    // at table blocks would quietly return fewer tables than the person can
     // see. Reading order is the block's, then the order the tables appear
     // within it, so t1…tn still means what it looks like it means.
     final tableBlocks = [
@@ -308,7 +308,7 @@ class _CodeCellState extends State<CodeCell> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // The display name, not the id: a student reads
+                        // The display name, not the id: a person reads
                         // "C++", never "cpp".
                         Text(codeLanguageNameIn(L.of(context), lang),
                             maxLines: 1,

@@ -67,7 +67,7 @@ const List<Locale> kOnoteLocales = L.supportedLocales;
 /// wanted: a Chinese machine gets Chinese with nothing to set up. But when
 /// NOTHING matches it returns `supportedLocales.first`, and that list is
 /// generated in alphabetical order of the `.arb` files. The first entry is
-/// `de`. So an Icelandic student, whose language Openote does not have, was
+/// `de`. So an Icelandic person, whose language Openote does not have, was
 /// being handed **German** — a language they very likely do not read, chosen
 /// because "de" sorts before "en".
 ///

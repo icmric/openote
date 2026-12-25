@@ -1,3 +1,12 @@
+/// The text editor behind `OnoteTextEditor` (ADR-0004): one ordinary Flutter
+/// text field that shows Markdown as it will read, as it is typed.
+///
+/// [LiveMarkdownEngine] owns the field, its focus and its keys, and the small
+/// editors that open inside a sentence, such as an equation. How each marker is
+/// drawn is `live_markdown_controller.dart`'s job; the Markdown grammar itself is
+/// in `markdown/md_syntax.dart`.
+library;
+
 import 'dart:async';
 
 import '../ui/diagram_from.dart';
@@ -365,7 +374,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
       return app.inlineGraphTint(host, latex,
           editing: _graphAnchor != null && _graphAnchor == latex.trim());
     };
-    // A click that lands OUTSIDE the equation is the one signal the student
+    // A click that lands OUTSIDE the equation is the one signal the person
     // has left it - the host caret is parked inside the run while editing,
     // so any selection outside [start, end] means "close" (v0.20 B.2.5).
     controller.addListener(_maybeCloseOnCaretExit);
@@ -400,7 +409,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// The `$$` pair is written first so the equation has somewhere to live -
   /// caret arithmetic requires a placeholder to stand on at least one real
   /// code unit (v0.20 C.2) - and the editor then mounts IN that span. No
-  /// card, no dollars on screen: the student sees the same empty tint chip a
+  /// card, no dollars on screen: the person sees the same empty tint chip a
   /// half-filled fraction already taught them, at the exact place they were
   /// typing.
   @override
@@ -836,7 +845,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
       if (run.start == start) continue; // it does its own
       if (!run.latex.contains('boxed')) continue;
       // Read in the mode the digits were WRITTEN in, so the figures the
-      // student chose for each one are recognised; refreshed in the mode
+      // person chose for each one are recognised; refreshed in the mode
       // that is on now.
       final saved = mathAngleMode;
       mathAngleMode = writtenIn;
@@ -895,7 +904,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     _mathEnd = run.end;
     final tidy = next.trim();
     // An emptied equation stays as its `$$` pair WHILE editing - removing
-    // the dollars would unmount the very editor the student is typing into.
+    // the dollars would unmount the very editor the person is typing into.
     // The pair is swept on close.
     final wrap = r'$' * _mathDollars;
     final written = tidy.isEmpty ? '\$\$' : '$wrap$tidy$wrap';
@@ -1009,7 +1018,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     final sel = controller.selection;
     if (!sel.isValid) return;
     if (sel.baseOffset < start || sel.baseOffset > _mathEnd) {
-      // The student clicked somewhere else in the paragraph; the host's own
+      // The person clicked somewhere else in the paragraph; the host's own
       // tap already placed the caret, so don't yank it back.
       closeInlineMath(MathExit.done, reposition: false);
     }
@@ -1138,7 +1147,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
   /// is the click unambiguous — there is nowhere else it could have meant.
   ///
   /// Escape is still one key away, and lands the caret back at `run.end` with
-  /// the editor closed, so a student who wants to keep writing can.
+  /// the editor closed, so a person who wants to keep writing can.
   ///
   /// [tapGlobal] is the click that caused this, when there was one — the
   /// FIRST click on a paragraph that was not yet being edited never reaches
@@ -1571,7 +1580,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     // keyboard, every keystroke that bubbles up here was already offered to
     // the equation and declined - it belongs to nobody else in this session.
     // Above the Alt+X check on purpose: Alt+X would otherwise rewrite the
-    // code point at the HOST caret while the student is inside an equation.
+    // code point at the HOST caret while the person is inside an equation.
     if (inlineChildFocused) return KeyEventResult.ignored;
     if (isAltXChord(event) && _applyAltX()) return KeyEventResult.handled;
     // A REPEAT counts. Holding Enter on `- item` fires one down event and
@@ -1615,7 +1624,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     // without needing Ctrl, since there is no text caret for a plain arrow
     // to belong to yet. The first real keystroke clears
     // `pendingEmptyBlockId` (see `TextBlockView`'s `onChanged`), so this
-    // never fires again once the student has actually started writing.
+    // never fires again once the person has actually started writing.
     if (!part &&
         !hw.isShiftPressed &&
         app.pendingEmptyBlockId == app.editingBlockId) {
@@ -2082,7 +2091,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
         // LAST, and it has to be: the formatter above is what turns "bold"
         // into `**bold**` with the caret parked inside the closing markers,
         // and this one is what stops the very next space from taking that
-        // apart in front of the student. It needs to see the wrapped text.
+        // apart in front of the person. It needs to see the wrapped text.
         EmphasisGuardFormatter(app, s.block.id),
         // After everything else, on the text as it will actually be: a
         // certain typo or a missing capital, fixed as the word is finished.

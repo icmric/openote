@@ -48,7 +48,7 @@ const int calendarFetchMaxBytes = 16 * 1024 * 1024;
 ///
 /// This layer has no language to speak in, so it says *which* problem it was
 /// and the planner says it in the reader's words (`calendarProblemIn`). Every
-/// kind is one a student can act on: "the address needs a password" tells you
+/// kind is one a person can act on: "the address needs a password" tells you
 /// to go and get the private link, where `HttpException: Connection closed…`
 /// tells you nothing you can do.
 enum CalendarProblem {
@@ -73,7 +73,7 @@ enum CalendarProblem {
   String code([int? n]) => n == null ? name : '$name:$n';
 }
 
-/// Thrown for a failure worth telling a student about.
+/// Thrown for a failure worth telling a person about.
 class CalendarFetchException implements Exception {
   const CalendarFetchException(this.problem, {this.status, this.sizeMb});
 

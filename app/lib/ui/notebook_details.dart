@@ -835,7 +835,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   Widget _serverCard() {
     final l = L.of(context);
     final s = context.surfaces;
-    // Only the notebook's owner, on a "Just me" server, shares it (§7k).
+    // Only the notebook's owner, on a personal server, shares it (§7k).
     final sharing = app.sharingFor(nb);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -947,7 +947,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               const SizedBox(height: 2),
               Text(l.nbdOnlyHereHint,
                   style: OnoteType.small.copyWith(color: s.textSecondary)),
-              // A "Just me" server here: the notebook can sync through it (§7k).
+              // A personal server here: the notebook can sync through it (§7k).
               if (_moveToServerButton() case final move?) ...[
                 const SizedBox(height: 8),
                 move,
@@ -1043,7 +1043,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
   /// **Nothing here happens on its own.** The file is in the user's Drive, and
   /// Openote does not move or delete things in someone's cloud folder without
   /// being asked. So this is an offer, in plain words, with the reason a year
-  /// 10 student can act on ("a sync app can damage it") and every technical
+  /// 10 person can act on ("a sync app can damage it") and every technical
   /// word — WAL, SQLite, container, torn database — behind Advanced, matching
   /// `open_notice_dialog.dart` and `save_problem_dialog.dart`.
   Widget _containerInCloudCard() {
@@ -1113,7 +1113,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
     }
   }
 
-  /// **Move to my server**, when there is a "Just me" server here and the
+  /// **Move to my server**, when there is a personal server here and the
   /// notebook can go to it: kept on this device, or in a cloud folder (§7k).
   Widget? _moveToServerButton() {
     if (app.moveTargets().isEmpty || !app.canMoveToServer(nb)) return null;
@@ -1354,7 +1354,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                   : () async {
                       // **It says what happened.** It used to give no
                       // feedback of any kind, in either direction, so a
-                      // student could not tell a copy that worked from one
+                      // person could not tell a copy that worked from one
                       // that silently failed.
                       setState(() => _busy = true);
                       await app.runMirrors(nb, force: true);
@@ -1703,7 +1703,7 @@ class _StorageSectionState extends State<_StorageSection> {
   /// **Opt-in, and it stays opt-in.** Nothing runs this on open. Decision 4 of
   /// the plan ships macOS with no human pass, so a one-way v1 → v2 migration
   /// will run for the first time on a platform nobody has driven by hand; the
-  /// answer is that the student picks the moment, the app runs indefinitely
+  /// answer is that the person picks the moment, the app runs indefinitely
   /// without it, and if a problem is ever reported the advice can be "don't
   /// press it yet" rather than "we already did".
   ///
@@ -2504,7 +2504,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
   final TextEditingController _token = TextEditingController();
 
   /// Private unless the user says otherwise. These are somebody's notes, and a
-  /// public repository of a student's coursework created by a default nobody
+  /// public repository of a person's coursework created by a default nobody
   /// read is not a mistake to make on their behalf.
   bool _private = true;
   bool _busy = false;
@@ -2548,7 +2548,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
     final l = L.of(context);
     // **Only move on if the browser actually opened.** The result was
     // discarded, so a machine with no registered browser flipped straight to
-    // "paste your token here" — asking for something the student had never
+    // "paste your token here" — asking for something the person had never
     // been shown how to get.
     final messenger = ScaffoldMessenger.maybeOf(context);
     final opened = await PlatformOpen.url(GitHubApi.tokenPage);

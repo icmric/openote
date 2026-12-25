@@ -33,7 +33,7 @@ describe('setup (05 §3.1)', () => {
     expect(form.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
     const html = await form.text();
     expect(html).toContain('Recovery code');
-    // Just me is first and ticked (Eric's first deploy made a School server by default).
+    // Personal is first and ticked (Eric's first deploy made a School server by default).
     expect(html).toMatch(/name="kind" value="personal" checked/);
     expect(html.indexOf('value="personal"')).toBeLessThan(html.indexOf('value="organisation"'));
     // No time zone is guessed: empty unless the host knows the visitor's.
@@ -729,7 +729,7 @@ describe('recovery (05 §7)', () => {
     expect((await j(await d.signIn())).body.person).toMatchObject({ name: 'Jo Smith', role: 'admin' });
   });
 
-  it('on a "Just me" server it brings back the owner, with their notebooks (owner, 19 Dec 2026)', async () => {
+  it('on a personal server it brings back the owner, with their notebooks (owner, 19 Dec 2026)', async () => {
     const s = new TestServer();
     const { admin, recoveryCode } = await s.setUp('Eric', "Eric's notebooks", 'personal');
     const nb = crypto.randomUUID();

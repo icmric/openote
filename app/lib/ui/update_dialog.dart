@@ -39,7 +39,7 @@ Future<void> showUpdateDialog(BuildContext context, AppState app) {
 /// What's new in the update, drawn the way it was written.
 ///
 /// The release body arrives as Markdown, and this used to be a plain [Text] —
-/// so a student was shown `**The download is about half the size**`,
+/// so a person was shown `**The download is about half the size**`,
 /// asterisks and all, with `##` in front of every heading. Eric, 2026-08-17:
 /// "it shows words **like this** rather than bolded which is not the best
 /// look."

@@ -61,7 +61,7 @@ const int _maxDepth = 3;
 /// A relocated edit, and the marker whose run it just stepped out of.
 ///
 /// [carryOn] is non-null only at a CLOSING edge, and it is what lets the
-/// caller keep the style going: the student was writing in bold and pressed
+/// caller keep the style going: the person was writing in bold and pressed
 /// space, so they are still writing in bold.
 typedef EdgeMove = ({TextEditingValue value, String? carryOn});
 

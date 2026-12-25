@@ -65,7 +65,7 @@ class PeopleListing {
   final List<ServerBlock> blocks;
 
   /// The staff code's short form, null when there is none yet. Not used on
-  /// a "Just me" server.
+  /// a personal server.
   final String? staffCode;
 }
 
@@ -371,7 +371,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog>
     final id = r['id'] as String;
     final busy = isBusy(id);
     final kind = DeviceLabels.kindOf(l, r['platform'] as String? ?? '');
-    return DialogRow(r['name'] as String? ?? '', lines: [[r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedClass, kind]
+    return DialogRow(r['name'] as String? ?? '', lines: [[r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedTeam, kind]
             .whereType<String>()
             .join(' · ')], actions: [
           OutlinedButton(

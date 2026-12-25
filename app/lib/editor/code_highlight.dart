@@ -1043,7 +1043,7 @@ final Map<String, _LangCfg> _langs = {
     'f32', 'f64', 'bool', 'char', 'str', 'String', 'Vec', 'Option', 'Result'
   }, charQuote: true),
   'c': const _LangCfg(_cKeywords, types: _cTypes, preproc: true),
-  // C++ over C: the tokens a student's snippet actually opens with —
+  // C++ over C: the tokens a person's snippet actually opens with —
   // `#include <iostream>`, `std::`, `nullptr`, `using namespace std`.
   'cpp': const _LangCfg({
     ..._cKeywords, 'class', 'public', 'private', 'protected', 'virtual',

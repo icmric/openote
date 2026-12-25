@@ -1,7 +1,7 @@
 /// **What an import is doing, as data rather than as an English sentence.**
 ///
 /// The import card was the last surface in the app speaking only English. Six
-/// languages shipped deliberately, and a German student picking their notebook
+/// languages shipped deliberately, and a German person picking their notebook
 /// out of OneNote — the very first thing they do — watched it arrive in
 /// English the whole way.
 ///

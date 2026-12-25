@@ -65,7 +65,7 @@ class TableBinding {
 /// **320 was too tight**, which is what *"its not quite expanding enough to
 /// contain the words"* turned out to be. It is about 22 characters, so
 /// `Deoxyribonucleic acid` — 21 — wanted 322.5px, was capped at 320, and
-/// wrapped one and a half pixels short. A chemistry term a student types every
+/// wrapped one and a half pixels short. A chemistry term a person types every
 /// day is not the "crazy long cell" this was aimed at; a cell holding a
 /// sentence is. 420 is about 29 characters, which fits the terms and still
 /// stops the sentences, and two such columns still sit inside a normal page

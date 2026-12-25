@@ -2,7 +2,7 @@
 /// and gone the moment you finish.
 ///
 /// **A door per KIND of thing, not one marked "Symbols".** A single door is a
-/// filing cabinet: a student after a summation then has to know it is filed under
+/// filing cabinet: a person after a summation then has to know it is filed under
 /// symbols rather than under shapes. This layout is the fourth attempt and the
 /// three before it are in the archived v0.18 plan; what each of them ran into was
 /// width. The default window is **1280 px** and an earlier arrangement needed
@@ -23,7 +23,7 @@
 ///  * **The shapes never move.** Their positions *are* the muscle memory.
 ///  * **Every tooltip teaches the keyboard route**, so the palette is a way to
 ///    learn the syntax rather than a replacement for it.
-///  * **The search speaks plain student** — "times", not the backslash name.
+///  * **The search speaks plain person** — "times", not the backslash name.
 ///  * **The LaTeX view is one item behind the ellipsis**, never on the bar.
 library;
 
@@ -48,7 +48,7 @@ import 'line_icons.dart';
 /// FIVE, not eight. Once every kind of thing has its own named door the row
 /// is 1385 px measured, which is wider than the 1280 px window the app opens
 /// at — so the chips pay for the doors, and these are the five that survive a
-/// "would a student reach for this today" test.
+/// "would a person reach for this today" test.
 ///
 /// **The rule that makes these consistent with the doors beside them**, which
 /// was reported as missing: *"we have some options (like fraction, square
@@ -80,7 +80,7 @@ const List<String> kMathQuickShapes = [
 /// space to play with in that bar than your using, so we can break symbols,
 /// opperators, large opperators, functions, etc out into their own things."*
 ///
-/// Right: one door marked "Symbols" is a filing cabinet, and a student looking
+/// Right: one door marked "Symbols" is a filing cabinet, and a person looking
 /// for ∑ has to know it is filed under symbols rather than under shapes. Doors
 /// named after what is behind them are a shorter path than a search box for
 /// anyone who can see the door. The search is still there for the rest.
@@ -106,7 +106,7 @@ const Map<String, List<MathCat>> kMathDoorSweeps = {
   'sets': [MathCat.sets],
 };
 
-/// Ordered so a student reading left to right meets things in the order they
+/// Ordered so a person reading left to right meets things in the order they
 /// meet them at school, and so the pairs that belong together sit together.
 ///
 /// The audit found the first cut was ordered by how the inventory happened to
@@ -127,7 +127,7 @@ const Map<String, List<MathCat>> kMathDoorSweeps = {
 /// out of, the arithmetic you do to them, the relations you write between
 /// them, then calculus, then the alphabet, then sets and logic, then named
 /// functions, then one door per subject. That is the order the topics
-/// arrive in, which is the only order a student has already learnt.
+/// arrive in, which is the only order a person has already learnt.
 const List<MathDoor> kMathDoors = [
   (
     // stays-english: an id, worded by mathTitleIn
@@ -183,7 +183,7 @@ const List<MathDoor> kMathDoors = [
     //
     // Right, and the fix is not just a word: it is that the word made the
     // door's CONTENTS wrong. "Not Big, a door named after a size tells a
-    // student nothing" was the reason for the symbols, and it was sound —
+    // person nothing" was the reason for the symbols, and it was sound —
     // but the honest name for sums, integrals, limits and the derivative
     // forms is Calculus, and once it is named that, d/dx, ∂ and the prime
     // belong in it. They were filed under Shapes, so differentiating and
@@ -315,7 +315,7 @@ List<MathItem> mathDoorItems(MathDoor door) {
 /// Most doors are one list and get no heading — the owner's own judgement,
 /// and it holds: a heading over the only group on screen is a label for
 /// nothing. `More` is the exception, because it is three unrelated subjects
-/// sharing a door, and a student looking for an angle should not have to scan
+/// sharing a door, and a person looking for an angle should not have to scan
 /// past the statistics to find it.
 typedef MathGroup = ({String title, List<MathItem> items});
 
@@ -579,7 +579,7 @@ class _MathBarState extends State<MathBar> {
   /// Every door is the same widget with a different word in it — see
   /// [_DoorButton] — so its width is that word's width plus a constant, and
   /// `TextPainter` knows the word's width exactly. Taking the text scaler
-  /// from the context matters: a student reading at 150% has wider words, and
+  /// from the context matters: a person reading at 150% has wider words, and
   /// a table of constants measured at 100% would fold nothing while the row
   /// overflowed.
   double _doorWidth(BuildContext context, String label) =>
@@ -606,7 +606,7 @@ class _MathBarState extends State<MathBar> {
   /// is cleaner)."*
   ///
   /// Order is what makes a fold acceptable here. The doors are listed in the
-  /// order a student meets the topics, so the ones that fold are the far
+  /// order a person meets the topics, so the ones that fold are the far
   /// ones — Subjects before Functions, Functions before Sets — and never
   /// Shapes. Nothing becomes unreachable: the fold's panel is the hidden
   /// doors' own contents, each under its own name, which the panel already
@@ -1089,7 +1089,7 @@ class MathChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final preview = item.preview;
-    // The tooltip is a teaching surface: what a student would call it, then
+    // The tooltip is a teaching surface: what a person would call it, then
     // the keyboard route. Every press is a chance to make the next one
     // unnecessary.
     // `name (REPLACE_BX)`, not `name — type REPLACE_BX`: the owner's call, and the

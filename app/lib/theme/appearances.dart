@@ -10,13 +10,13 @@ import 'tokens.dart';
 /// one light, one dark — handed to `MaterialApp` as `theme:` and
 /// `darkTheme:`. An appearance is a registry entry instead: the catalogue is a
 /// list of these, Settings persists ids, and `MaterialApp` is handed whichever
-/// two entries the student has chosen.
+/// two entries the person has chosen.
 ///
 /// **There are two choices, not one.** `MaterialApp` has a light slot and a
 /// dark slot, and Auto / Light / Dark (`ThemeMode`) decides which slot is
-/// showing. So the student picks the appearance for each slot: a light one and
+/// showing. So the person picks the appearance for each slot: a light one and
 /// a dark one. Nothing here reads the platform brightness — that is the mode's
-/// job — so a student's choice for one slot can never be lost by the other.
+/// job — so a person's choice for one slot can never be lost by the other.
 @immutable
 class OnoteAppearance {
   const OnoteAppearance({
@@ -29,7 +29,7 @@ class OnoteAppearance {
   });
 
   /// Stable, machine-readable, and persisted. Never rename a live id: a
-  /// student's saved choice is a string, and renaming it silently reverts them
+  /// person's saved choice is a string, and renaming it silently reverts them
   /// to the default.
   final String id;
 
@@ -37,7 +37,7 @@ class OnoteAppearance {
   /// theme is a light or a dark one (text selection, scrollbars, status bar).
   final Brightness brightness;
 
-  /// The name shown in Settings, in the student's language.
+  /// The name shown in Settings, in the person's language.
   final String Function(L l) name;
 
   /// This appearance's colour roles — the page, the chrome, the borders and
@@ -127,12 +127,12 @@ OnoteAppearance appearanceById(String? id, Brightness family,
 /// **The two `ThemeData`s `MaterialApp` is handed.** [light] fills the light
 /// slot and [dark] the dark one; Auto / Light / Dark picks between them. No
 /// mode and no platform read here — that is what lets every combination of
-/// mode and system setting show exactly what the student chose.
+/// mode and system setting show exactly what the person chose.
 ({ThemeData light, ThemeData dark}) themesFor(
         OnoteAppearance light, OnoteAppearance dark) =>
     (light: light.buildTheme(), dark: dark.buildTheme());
 
-/// The pair for screens drawn before the student's settings are known (startup
+/// The pair for screens drawn before the person's settings are known (startup
 /// errors, the blocked-workspace screen): each family's default.
 ({ThemeData light, ThemeData dark}) defaultThemes() => themesFor(
     appearanceById(null, Brightness.light),

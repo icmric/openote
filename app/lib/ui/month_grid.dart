@@ -2,7 +2,7 @@
 ///
 /// **Deliberately second, and deliberately small.** The v0.5 plan is explicit
 /// that a grid is a lot of layout before any of the model is exercised, and
-/// that an agenda is what a student actually reads daily. So this is not a
+/// that an agenda is what a person actually reads daily. So this is not a
 /// calendar application: it is a compact month strip that answers "when in the
 /// month is that?" and hands the day back to the list below it.
 ///

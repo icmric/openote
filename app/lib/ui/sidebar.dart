@@ -828,8 +828,8 @@ class _SidebarState extends State<Sidebar> {
             _ClassHeading(app: app, title: w.title),
             _ClassNote(
                 text: w.approver == null
-                    ? l.classWaiting
-                    : l.classWaitingFor(w.approver!),
+                    ? l.teamWaiting
+                    : l.teamWaitingFor(w.approver!),
                 busy: true),
           ],
         ],
@@ -838,7 +838,7 @@ class _SidebarState extends State<Sidebar> {
   }
 
   /// One class: its heading, then (unless folded) its notebooks, a teacher's
-  /// Students and Groups folds (docs/server/19 §2, §3).
+  /// People and Groups folds (docs/server/19 §2, §3).
   List<Widget> _classBlock(BuildContext context, ClassBlock c,
       Widget Function(NotebookRef, {String? label, bool noIcon, bool classRow})
           block) {
@@ -846,17 +846,17 @@ class _SidebarState extends State<Sidebar> {
     final key = c.space.key;
     final open = !app.isClassFolded(key);
     String? labelOf(NotebookRef n) => switch (app.classInfoOf(n.id)?.kind) {
-          'material' => l.classMaterial,
-          'shared' => l.classShared,
-          'part' => l.classMyWork,
+          'material' => l.teamMaterial,
+          'shared' => l.teamShared,
+          'part' => l.teamMyWork,
           _ => null,
         };
-    // Students and Groups start folded: the key records them OPEN.
+    // People and Groups start folded: the key records them OPEN.
     final studentsKey = '$key#students-open', groupsKey = '$key#groups-open';
     return [
       _ClassHeading(app: app, title: c.space.name, block: c),
       if (open) ...[
-        if (c.ended) _ClassNote(text: l.classEnded),
+        if (c.ended) _ClassNote(text: l.teamEnded),
         for (final n in c.notebooks)
           block(n, label: labelOf(n), classRow: true),
         if (c.students.isNotEmpty) ...[
@@ -864,7 +864,7 @@ class _SidebarState extends State<Sidebar> {
               app: app,
               foldKey: studentsKey,
               icon: Icons.group_outlined,
-              label: l.classStudents,
+              label: l.teamMembers,
               count: c.students.length),
           if (app.isClassFolded(studentsKey))
             _StudentList(
@@ -877,7 +877,7 @@ class _SidebarState extends State<Sidebar> {
               app: app,
               foldKey: groupsKey,
               icon: Icons.workspaces_outlined,
-              label: l.classGroups,
+              label: l.teamGroups,
               count: c.groups.length),
           if (app.isClassFolded(groupsKey))
             for (final n in c.groups) block(n, noIcon: true, classRow: true),
@@ -3423,7 +3423,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         // section, and this covers the rest.
         _nodeItem('newpage', Icons.note_add_outlined, l.navMenuNewPage),
         _nodeItem('togroup', Icons.drive_file_move_outline, l.navMenuMoveToGroup),
-        // The navigator is where a student thinks in subjects rather than in
+        // The navigator is where a person thinks in subjects rather than in
         // decks, so it is the more natural of the two places an exam date is
         // set. The label carries the current value: a menu that says only
         // "Exam date…" makes you open a dialog to find out whether there is
@@ -3432,9 +3432,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         if (app.study.examDate(node.id) case final exam?) ...[
           _nodeItem('exam', Icons.flag_outlined,
               _examMenuLabel(context, app, node.id, exam)),
-          _nodeItem('examclear', Icons.event_busy_outlined, l.navMenuRemoveExam),
+          _nodeItem('examclear', Icons.event_busy_outlined, l.navMenuRemoveDeadline),
         ] else
-          _nodeItem('exam', Icons.event_outlined, l.navMenuSetExam),
+          _nodeItem('exam', Icons.event_outlined, l.navMenuSetDeadline),
       ],
       // A page can always indent (make subpage) or outdent (promote) at some
       // level in 0..2, so the separator is shown whenever those items are.
@@ -3527,7 +3527,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
     // **These five VISIT another page and come home.**
     //
     // Each of them needs the page open to work on it, and each used to leave
-    // the student sitting on it afterwards — with the page they had been
+    // the person sitting on it afterwards — with the page they had been
     // writing on now behind them and its undo stack cleared, because
     // `selectPage` clears it. They asked to print a page, not to go there.
     case 'print':
@@ -3608,13 +3608,13 @@ String _examMenuLabel(
   final date = shortDateIn(l, exam, now);
   final when =
       minute == null ? date : '$date, ${examTimeLabel(context, minute)}';
-  return l.studyExamMenu(when, countdownIn(l, daysBetween(now, exam)));
+  return l.studyDeadlineMenu(when, countdownIn(l, daysBetween(now, exam)));
 }
 
 /// Do something that needs [pageId] open, then go back to where you were.
 ///
 /// `selectPage` also clears the undo stack, so the cost of the detour is not
-/// only the view: a student who printed a neighbouring page lost the ability
+/// only the view: a person who printed a neighbouring page lost the ability
 /// to undo on the one they were writing.
 Future<void> _onPage(AppState app, String pageId, Future<void> Function() body)
     async {
@@ -3872,7 +3872,7 @@ class _NotebookRow extends StatefulWidget {
   /// in the server's.
   final String? label;
 
-  /// A student's row under Students: the name, no mark, so names have room.
+  /// A person's row under People: the name, no mark, so names have room.
   final bool noIcon;
 
   /// In a class (docs/server/19): not dragged, and its menu has nothing that
@@ -4098,7 +4098,7 @@ class _NotebookRowState extends State<_NotebookRow> {
             if (info != null && info.readOnly && !trouble) ...[
               const SizedBox(width: 4),
               Tooltip(
-                message: l.classViewOnly,
+                message: l.teamViewOnly,
                 child: Icon(Icons.lock_outline,
                     size: OnoteIcon.mark, color: s.textSecondary),
               ),
@@ -4321,7 +4321,7 @@ class _ClassHeadingState extends State<_ClassHeading> {
       context: context,
       position: RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
       items: [
-        _nodeItem('fold', Icons.unfold_less, l.classFoldAll),
+        _nodeItem('fold', Icons.unfold_less, l.teamFoldAll),
         _nodeItem('hide', Icons.visibility_off_outlined, l.nbdHide),
       ],
     );
@@ -4402,7 +4402,7 @@ class _ClassHeadingState extends State<_ClassHeading> {
                 Builder(
                   builder: (bc) => IconTap(
                     icon: Icons.more_vert,
-                    label: l.classMenu,
+                    label: l.teamMenu,
                     size: OnoteIcon.sm,
                     width: 24,
                     height: 26,
@@ -4457,7 +4457,7 @@ class _ClassNote extends StatelessWidget {
   }
 }
 
-/// A teacher's *Students* or *Groups* row: a fold with an icon and a count.
+/// A teacher's *People* or *Groups* row: a fold with an icon and a count.
 /// Starts folded; [foldKey] records it open.
 class _FoldRow extends StatelessWidget {
   const _FoldRow({
@@ -4514,7 +4514,7 @@ class _FoldRow extends StatelessWidget {
   }
 }
 
-/// A teacher's students, one row each, with *Find* above them once there are
+/// A teacher's people, one row each, with *Find* above them once there are
 /// more than ten (docs/server/19 §3).
 class _StudentList extends StatefulWidget {
   const _StudentList({super.key, required this.students, required this.row});
@@ -4553,7 +4553,7 @@ class _StudentListState extends State<_StudentList> {
                 style: OnoteType.small.copyWith(color: s.textPrimary),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: l.classFind,
+                  hintText: l.teamFind,
                   prefixIcon: Icon(Icons.search, size: OnoteIcon.sm, color: s.textSecondary),
                   prefixIconConstraints:
                       const BoxConstraints(minWidth: 28, minHeight: 20),

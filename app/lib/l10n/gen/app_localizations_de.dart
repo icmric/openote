@@ -141,14 +141,6 @@ class LDe extends L {
   String get barPageOverview => 'Seitenübersicht';
 
   @override
-  String barPenSize(String size) {
-    return 'Stiftgröße $size';
-  }
-
-  @override
-  String get barPenSizeExact => 'Genaue Größe';
-
-  @override
   String get barPlanner => 'Planer';
 
   @override
@@ -210,7 +202,7 @@ class LDe extends L {
       'Markiere eine Zeile als Frage oder Definition, um Karteikarten zu erstellen';
 
   @override
-  String barStudyExamCountdown(String when) {
+  String barStudyDeadlineCountdown(String when) {
     return ' · Frist $when';
   }
 
@@ -474,7 +466,7 @@ class LDe extends L {
   String get insertFlashcardItem => 'Karteikarte';
 
   @override
-  String get insertGroupBringIn => 'Importieren';
+  String get insertGroupImport => 'Importieren';
 
   @override
   String get insertGroupLinkUp => 'Links';
@@ -516,7 +508,7 @@ class LDe extends L {
   String get insertPdfOntoThisPage => ' auf diese Seite';
 
   @override
-  String get insertPdfPerSlide => 'Jede auf einer eigenen Seite';
+  String get insertPdfPerPage => 'Jede auf einer eigenen Seite';
 
   @override
   String get insertPdfPrintout => 'Ausdruck auf dieser Seite';
@@ -786,7 +778,7 @@ class LDe extends L {
   String get navMenuPrintSection => 'Abschnitt drucken';
 
   @override
-  String get navMenuRemoveExam => 'Frist entfernen';
+  String get navMenuRemoveDeadline => 'Frist entfernen';
 
   @override
   String get navMenuRemoveFavourite => 'Aus den Favoriten entfernen';
@@ -798,7 +790,7 @@ class LDe extends L {
   String get navMenuRename => 'Umbenennen';
 
   @override
-  String get navMenuSetExam => 'Frist setzen';
+  String get navMenuSetDeadline => 'Frist setzen';
 
   @override
   String get navMenuSortAZ => 'Nach Name sortieren';
@@ -2347,13 +2339,13 @@ class LDe extends L {
   String get studyExportAnki => 'Nach Anki exportieren';
 
   @override
-  String get studySetExam => 'Frist festlegen';
+  String get studySetDeadline => 'Frist festlegen';
 
   @override
-  String get studyChangeExam => 'Frist ändern';
+  String get studyChangeDeadline => 'Frist ändern';
 
   @override
-  String get studyRemoveExam => 'Frist entfernen';
+  String get studyRemoveDeadline => 'Frist entfernen';
 
   @override
   String get studyForgetSchedule => 'Zeitplan zurücksetzen';
@@ -2403,7 +2395,7 @@ class LDe extends L {
   String get studyThisSection => 'Diesen Abschnitt wiederholen';
 
   @override
-  String studyExamWhen(String when) {
+  String studyDeadlineWhen(String when) {
     return 'Frist $when';
   }
 
@@ -2411,10 +2403,10 @@ class LDe extends L {
   String get studyKeepSchedule => 'Diese Karteikarten behalten ihren Zeitplan.';
 
   @override
-  String get studyExamGoodLuck => 'Alle Karteikarten gesehen. Viel Erfolg.';
+  String get studyDeadlineGoodLuck => 'Alle Karteikarten gesehen. Viel Erfolg.';
 
   @override
-  String studyExamUnseenToday(int count) {
+  String studyDeadlineUnseenToday(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -2434,7 +2426,7 @@ class LDe extends L {
   }
 
   @override
-  String get studyExamToday => 'Frist heute';
+  String get studyDeadlineToday => 'Frist heute';
 
   @override
   String get studySeen => 'Gesehen';
@@ -2445,7 +2437,7 @@ class LDe extends L {
   }
 
   @override
-  String get studyAddExam => 'Frist hinzufügen';
+  String get studyAddDeadline => 'Frist hinzufügen';
 
   @override
   String studyReviewedToday(int count) {
@@ -2533,15 +2525,15 @@ class LDe extends L {
   }
 
   @override
-  String get studyExamTodayDot => 'Frist heute.';
+  String get studyDeadlineTodayDot => 'Frist heute.';
 
   @override
-  String studyUntilExam(String countdown) {
+  String studyUntilDeadline(String countdown) {
     return '$countdown bis zur Frist.';
   }
 
   @override
-  String studyUntilExamUnseen(String countdown, String count) {
+  String studyUntilDeadlineUnseen(String countdown, String count) {
     return '$countdown bis zur Frist · $count noch nicht gesehen.';
   }
 
@@ -2599,20 +2591,20 @@ class LDe extends L {
   String get studyFillBlank => 'Lücke füllen';
 
   @override
-  String studyExamMenu(String when, String countdown) {
+  String studyDeadlineMenu(String when, String countdown) {
     return 'Frist $when · $countdown';
   }
 
   @override
-  String get examDateTitle => 'Frist';
+  String get deadlineTitle => 'Frist';
 
   @override
-  String examTitleFor(String section) {
+  String deadlineTitleFor(String section) {
     return 'Frist: $section';
   }
 
   @override
-  String examRemoved(String date) {
+  String deadlineRemoved(String date) {
     return 'Frist entfernt ($date).';
   }
 
@@ -2764,7 +2756,7 @@ class LDe extends L {
   String get planMenuReminder => 'Erinnerung';
 
   @override
-  String get planMenuExam => 'Frist';
+  String get planMenuDeadline => 'Frist';
 
   @override
   String get planMenuTask => 'Fälligkeit auf dieser Seite';
@@ -3847,9 +3839,6 @@ class LDe extends L {
   String get nbmNewEmpty => 'Neues Notizbuch';
 
   @override
-  String get nbmImportFrom => 'Importieren aus';
-
-  @override
   String get nbmKeepLargest => 'Größtes';
 
   @override
@@ -4717,9 +4706,6 @@ class LDe extends L {
 
   @override
   String get colourHighlightTitle => 'Markierfarbe';
-
-  @override
-  String get commonApply => 'Anwenden';
 
   @override
   String get fontSearch => 'Schriftarten suchen';
@@ -6742,7 +6728,7 @@ class LDe extends L {
   String get mergeTitle => 'Notizbücher zusammenführen';
 
   @override
-  String get mergeBringIn => 'Zusammenführen';
+  String get mergeAction => 'Zusammenführen';
 
   @override
   String get mergeInto => 'In';
@@ -7108,7 +7094,7 @@ class LDe extends L {
       'Dein eigenes Notizbuch? Wähle auf einem Gerät, das es schon hat, stattdessen Gerät hinzufügen.';
 
   @override
-  String get serverStudentId => 'Mitgliedsnummer';
+  String get serverMemberId => 'Mitgliedsnummer';
 
   @override
   String get serverEmail => 'E-Mail';
@@ -7340,9 +7326,6 @@ class LDe extends L {
   String get shareAskEach => 'Du lässt jede Person einzeln herein';
 
   @override
-  String get shareOpen => 'Wer den Code hat, kommt herein';
-
-  @override
   String get shareMakeCode => 'Code erstellen';
 
   @override
@@ -7354,9 +7337,6 @@ class LDe extends L {
   @override
   String get shareNewCodeTip =>
       'Erstellt einen neuen Code. Der alte funktioniert dann nicht mehr';
-
-  @override
-  String get shareMore => 'Mehr';
 
   @override
   String shareCopyLinkText(String name, String link, String code) {
@@ -7460,10 +7440,10 @@ class LDe extends L {
   String get serverSetupAbout => 'Über deinen Server';
 
   @override
-  String get serverKindJustMe => 'Persönlich';
+  String get serverKindPersonal => 'Persönlich';
 
   @override
-  String get serverKindJustMeHint =>
+  String get serverKindPersonalHint =>
       'Deine eigenen Notizbücher auf allen Geräten und die Menschen, mit denen du sie teilst';
 
   @override
@@ -7675,52 +7655,52 @@ class LDe extends L {
       'Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare.';
 
   @override
-  String get classMaterial => 'Team-Material';
+  String get teamMaterial => 'Team-Material';
 
   @override
-  String get classMyWork => 'Meine Arbeit';
+  String get teamMyWork => 'Meine Arbeit';
 
   @override
-  String get classShared => 'Gemeinsam';
+  String get teamShared => 'Gemeinsam';
 
   @override
-  String get classStudents => 'Mitglieder';
+  String get teamMembers => 'Mitglieder';
 
   @override
-  String get classGroups => 'Gruppen';
+  String get teamGroups => 'Gruppen';
 
   @override
-  String get classFind => 'Suchen';
+  String get teamFind => 'Suchen';
 
   @override
-  String classWaitingFor(String name) {
+  String teamWaitingFor(String name) {
     return 'Warten auf $name';
   }
 
   @override
-  String get classWaiting => 'Warten auf Beitritt';
+  String get teamWaiting => 'Warten auf Beitritt';
 
   @override
-  String get classEnded => 'Beendet. Du kannst es weiterhin lesen.';
+  String get teamEnded => 'Beendet. Du kannst es weiterhin lesen.';
 
   @override
-  String get classViewOnly =>
+  String get teamViewOnly =>
       'Du kannst es ansehen. Nur die Leitung kann es ändern.';
 
   @override
-  String get classMenu => 'Teammenü';
+  String get teamMenu => 'Teammenü';
 
   @override
-  String get classFoldAll => 'Alle einklappen';
+  String get teamFoldAll => 'Alle einklappen';
 
   @override
-  String get classPrevStudent => 'Vorheriges Mitglied, gleiche Seite';
+  String get teamPrevMember => 'Vorheriges Mitglied, gleiche Seite';
 
   @override
-  String get classNextStudent => 'Nächstes Mitglied, gleiche Seite';
+  String get teamNextMember => 'Nächstes Mitglied, gleiche Seite';
 
   @override
-  String classStudentOf(int n, int total) {
+  String teamMemberOf(int n, int total) {
     return '$n von $total';
   }
 
@@ -8269,12 +8249,6 @@ class LDe extends L {
       'Alle auf diesem Server können es sehen und beitreten';
 
   @override
-  String get shareDiscoverOpen => 'Alle auf diesem Server kommen hinein';
-
-  @override
-  String get shareDiscoverTip => 'Ändern, wie Personen beitreten';
-
-  @override
   String get serverSetupUpdatedTitle => 'Dein Server ist aktualisiert';
 
   @override
@@ -8350,7 +8324,7 @@ class LDe extends L {
   String get serverAskedStaff => 'Möchte als Personal beitreten';
 
   @override
-  String get serverAskedClass => 'Möchte einem Team beitreten';
+  String get serverAskedTeam => 'Möchte einem Team beitreten';
 
   @override
   String get serverStaffCode => 'Beitrittscode für Personal';
@@ -9935,11 +9909,6 @@ class LDe extends L {
 
   @override
   String get viewerTryAgain => 'Noch einmal';
-
-  @override
-  String viewerReadingBanner(String what) {
-    return 'Du liest $what. Zum Bearbeiten öffne es in Openote.';
-  }
 
   @override
   String get shareWebTitle => 'Auch im Browser öffnen';

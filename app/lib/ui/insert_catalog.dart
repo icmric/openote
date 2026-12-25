@@ -73,7 +73,7 @@ import 'page_list.dart';
 typedef InsertRun = Future<void> Function(
     BuildContext context, AppState app, Offset at);
 
-/// One thing a student can add.
+/// One thing a person can add.
 class InsertItem {
   const InsertItem({
     required this.id,
@@ -316,7 +316,7 @@ List<InsertItem> get kMenuItemsAndExtras => [
 /// The catalog.
 ///
 /// Three groups, because three is the number of genuinely different things a
-/// student is doing: making something to fill in, bringing something in from
+/// person is doing: making something to fill in, bringing something in from
 /// elsewhere, and pointing at something that already exists.
 final List<InsertGroup> kInsertGroups = [
   InsertGroup(title: (l) => l.insertGroupWrite, items: [
@@ -420,7 +420,7 @@ final List<InsertGroup> kInsertGroups = [
       },
     ),
   ]),
-  InsertGroup(title: (l) => l.insertGroupBringIn, items: [
+  InsertGroup(title: (l) => l.insertGroupImport, items: [
     InsertItem(
       id: 'image',
       needs: Capability.localFiles,
@@ -451,7 +451,7 @@ final List<InsertGroup> kInsertGroups = [
           id: 'pdf-pages',
       needs: Capability.localFiles,
           icon: Icons.auto_stories_outlined,
-          label: (l) => l.insertPdfPerSlide,
+          label: (l) => l.insertPdfPerPage,
           size: Size.zero,
           run: (c, a, at) =>
               importPdfWithProgress(c, a, placement: PdfPlacement.pagePerSlide),

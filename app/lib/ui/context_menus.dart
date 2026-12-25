@@ -318,7 +318,7 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
           b.locked ? Icons.lock_open_outlined : Icons.lock_outline,
           b.locked ? l.menuUnpin : l.menuPin),
       // **And the other thirty-nine pages of it.** A deck imported a page at
-      // a time is one object in the student's head, so unlocking it one slide
+      // a time is one object in the person's head, so unlocking it one slide
       // at a time is forty right-clicks: *"if they want to make changes to
       // every page that would quickly become annoying if they have to right
       // click and unlock each page individually."* They are linked by the

@@ -193,20 +193,6 @@
   "@barPageOverview": {
     "description": "Tooltip on the one button that opens the outline, tags and links views of the current page."
   },
-  "barPenSize": "Pen size {size}",
-  "@barPenSize": {
-    "description": "Tooltip on one of the preset pen-thickness buttons. {size} is the thickness in pixels.",
-    "placeholders": {
-      "size": {
-        "type": "String",
-        "example": "2.5"
-      }
-    }
-  },
-  "barPenSizeExact": "Exact size",
-  "@barPenSizeExact": {
-    "description": "Tooltip on the button that opens a slider for a thickness none of the presets cover."
-  },
   "barPlanner": "Planner",
   "@barPlanner": {
     "description": "Opens the panel listing every date in the notebook."
@@ -276,7 +262,7 @@
   },
   "barStudyDue": "{due} of {total, plural, =1{1 flashcard} other{{total} flashcards}} due in this section{countdown}",
   "@barStudyDue": {
-    "description": "Tooltip on the study badge. {countdown} is either empty or barStudyExamCountdown.",
+    "description": "Tooltip on the study badge. {countdown} is either empty or barStudyDeadlineCountdown.",
     "placeholders": {
       "due": {
         "type": "int"
@@ -294,8 +280,8 @@
   "@barStudyEmpty": {
     "description": "Tooltip on the study badge when the section has no cards. 'Question' and 'Definition' are the names of two tags and should match barQuestionCard/barDefinitionCard."
   },
-  "barStudyExamCountdown": " · deadline {when}",
-  "@barStudyExamCountdown": {
+  "barStudyDeadlineCountdown": " · deadline {when}",
+  "@barStudyDeadlineCountdown": {
     "description": "Appended to barStudyDue when the section has an exam date. Keep the leading space and the separator.",
     "placeholders": {
       "when": {
@@ -639,8 +625,8 @@
   "@insertFlashcardItem": {
     "description": "Insert item: a revision card with a question on one side."
   },
-  "insertGroupBringIn": "Import",
-  "@insertGroupBringIn": {
+  "insertGroupImport": "Import",
+  "@insertGroupImport": {
     "description": "Heading over the Insert items that bring something in from elsewhere — a picture, a video, a file."
   },
   "insertGroupLinkUp": "Links",
@@ -691,8 +677,8 @@
   "@insertPdfOntoThisPage": {
     "description": "Appended when the slides landed on the page already open rather than on new pages. Keep the leading space."
   },
-  "insertPdfPerSlide": "Each on its own page",
-  "@insertPdfPerSlide": {
+  "insertPdfPerPage": "Each on its own page",
+  "@insertPdfPerPage": {
     "description": "PDF insert choice: each page of the PDF becomes a page of its own. Beside \"Printout on this page\"."
   },
   "insertPdfPrintout": "Printout on this page",
@@ -1053,8 +1039,8 @@
   "@navMenuPrintSection": {
     "description": "Context-menu item."
   },
-  "navMenuRemoveExam": "Remove deadline",
-  "@navMenuRemoveExam": {
+  "navMenuRemoveDeadline": "Remove deadline",
+  "@navMenuRemoveDeadline": {
     "description": "Context-menu item."
   },
   "navMenuRemoveFavourite": "Remove from favourites",
@@ -1069,8 +1055,8 @@
   "@navMenuRename": {
     "description": "Context-menu item. Renames a page, section or section group; the row turns into a field in place."
   },
-  "navMenuSetExam": "Set deadline",
-  "@navMenuSetExam": {
+  "navMenuSetDeadline": "Set deadline",
+  "@navMenuSetDeadline": {
     "description": "Context-menu item."
   },
   "navMenuSortAZ": "Sort by name",
@@ -3140,16 +3126,16 @@
   "@studyExportAnki": {
     "description": "Menu item: export cards for Anki."
   },
-  "studySetExam": "Set deadline",
-  "@studySetExam": {
+  "studySetDeadline": "Set deadline",
+  "@studySetDeadline": {
     "description": "Menu item: set the exam date."
   },
-  "studyChangeExam": "Change deadline",
-  "@studyChangeExam": {
+  "studyChangeDeadline": "Change deadline",
+  "@studyChangeDeadline": {
     "description": "Menu item: change the exam date."
   },
-  "studyRemoveExam": "Remove deadline",
-  "@studyRemoveExam": {
+  "studyRemoveDeadline": "Remove deadline",
+  "@studyRemoveDeadline": {
     "description": "Menu item and tooltip: remove the exam date."
   },
   "studyForgetSchedule": "Reset schedule",
@@ -3207,8 +3193,8 @@
   "@studyThisSection": {
     "description": "Banner action: study the section with the next exam."
   },
-  "studyExamWhen": "Deadline {when}",
-  "@studyExamWhen": {
+  "studyDeadlineWhen": "Deadline {when}",
+  "@studyDeadlineWhen": {
     "description": "Banner title: the exam, then when it is (a date or a countdown).",
     "placeholders": {
       "when": {
@@ -3220,12 +3206,12 @@
   "@studyKeepSchedule": {
     "description": "After the exam has passed."
   },
-  "studyExamGoodLuck": "All flashcards seen. Good luck.",
-  "@studyExamGoodLuck": {
+  "studyDeadlineGoodLuck": "All flashcards seen. Good luck.",
+  "@studyDeadlineGoodLuck": {
     "description": "Exam is today and every card has been seen."
   },
-  "studyExamUnseenToday": "{count, plural, other{{count} you haven't seen yet.}}",
-  "@studyExamUnseenToday": {
+  "studyDeadlineUnseenToday": "{count, plural, other{{count} you haven't seen yet.}}",
+  "@studyDeadlineUnseenToday": {
     "description": "Exam is today; how many cards were never seen.",
     "placeholders": {
       "count": {
@@ -3254,8 +3240,8 @@
       }
     }
   },
-  "studyExamToday": "Deadline today",
-  "@studyExamToday": {
+  "studyDeadlineToday": "Deadline today",
+  "@studyDeadlineToday": {
     "description": "Banner title: the exam is today."
   },
   "studySeen": "Seen",
@@ -3274,8 +3260,8 @@
       }
     }
   },
-  "studyAddExam": "Add deadline",
-  "@studyAddExam": {
+  "studyAddDeadline": "Add deadline",
+  "@studyAddDeadline": {
     "description": "Button: add an exam date."
   },
   "studyReviewedToday": "{count, plural, other{{count} studied today}}",
@@ -3385,12 +3371,12 @@
       }
     }
   },
-  "studyExamTodayDot": "Deadline today.",
-  "@studyExamTodayDot": {
+  "studyDeadlineTodayDot": "Deadline today.",
+  "@studyDeadlineTodayDot": {
     "description": "Session summary: the exam is today."
   },
-  "studyUntilExam": "{countdown} until the deadline.",
-  "@studyUntilExam": {
+  "studyUntilDeadline": "{countdown} until the deadline.",
+  "@studyUntilDeadline": {
     "description": "Session summary: time left before the exam.",
     "placeholders": {
       "countdown": {
@@ -3398,8 +3384,8 @@
       }
     }
   },
-  "studyUntilExamUnseen": "{countdown} until the deadline · {count} still unseen.",
-  "@studyUntilExamUnseen": {
+  "studyUntilDeadlineUnseen": "{countdown} until the deadline · {count} still unseen.",
+  "@studyUntilDeadlineUnseen": {
     "description": "Session summary: time left and cards never seen.",
     "placeholders": {
       "countdown": {
@@ -3475,8 +3461,8 @@
   "@studyFillBlank": {
     "description": "Heading over a fill-in-the-blank flashcard, shown in capitals."
   },
-  "studyExamMenu": "Deadline {when} · {countdown}",
-  "@studyExamMenu": {
+  "studyDeadlineMenu": "Deadline {when} · {countdown}",
+  "@studyDeadlineMenu": {
     "description": "Section menu row: the exam date and countdown.",
     "placeholders": {
       "when": {
@@ -3487,12 +3473,12 @@
       }
     }
   },
-  "examDateTitle": "Deadline",
-  "@examDateTitle": {
+  "deadlineTitle": "Deadline",
+  "@deadlineTitle": {
     "description": "Title of the exam date dialog and the date picker."
   },
-  "examTitleFor": "Deadline: {section}",
-  "@examTitleFor": {
+  "deadlineTitleFor": "Deadline: {section}",
+  "@deadlineTitleFor": {
     "description": "Title of the exam date dialog for a named section.",
     "placeholders": {
       "section": {
@@ -3500,8 +3486,8 @@
       }
     }
   },
-  "examRemoved": "Removed the deadline ({date}).",
-  "@examRemoved": {
+  "deadlineRemoved": "Removed the deadline ({date}).",
+  "@deadlineRemoved": {
     "description": "Toast after removing an exam date.",
     "placeholders": {
       "date": {
@@ -3697,8 +3683,8 @@
   "@planMenuReminder": {
     "description": "A reminder: the menu item, and a reminder row’s name when it has no words."
   },
-  "planMenuExam": "Deadline",
-  "@planMenuExam": {
+  "planMenuDeadline": "Deadline",
+  "@planMenuDeadline": {
     "description": "Add menu item."
   },
   "planMenuTask": "Due date on this page",
@@ -5182,10 +5168,6 @@
   "@nbmNewEmpty": {
     "description": "Menu item: make a new, empty notebook."
   },
-  "nbmImportFrom": "Import from",
-  "@nbmImportFrom": {
-    "description": "Small label in that menu over the import choices."
-  },
   "nbmKeepLargest": "Largest",
   "@nbmKeepLargest": {
     "description": "Label beside the largest of a set of copies."
@@ -6236,10 +6218,6 @@
   "colourHighlightTitle": "Highlight colour",
   "@colourHighlightTitle": {
     "description": "Title of the colour window when choosing a highlight colour."
-  },
-  "commonApply": "Apply",
-  "@commonApply": {
-    "description": "Button: use the colour or setting chosen in this window."
   },
   "fontSearch": "Search fonts",
   "@fontSearch": {
@@ -8695,8 +8673,8 @@
   "@mergeTitle": {
     "description": "Title of the merge dialog."
   },
-  "mergeBringIn": "Merge",
-  "@mergeBringIn": {
+  "mergeAction": "Merge",
+  "@mergeAction": {
     "description": "Merge dialog: heading over the notebooks to tick."
   },
   "mergeInto": "Into",
@@ -9205,10 +9183,10 @@
   },
   "serverOwnNotebookHint": "Your own notebook? On a device that already has it, choose Add device instead.",
   "@serverOwnNotebookHint": {
-    "description": "Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code."
+    "description": "Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add device, not a share code."
   },
-  "serverStudentId": "Member ID",
-  "@serverStudentId": {
+  "serverMemberId": "Member ID",
+  "@serverMemberId": {
     "description": "Field label: the student ID the school asks for."
   },
   "serverEmail": "Email",
@@ -9458,7 +9436,7 @@
   },
   "serverMoveButton": "Move to my server",
   "@serverMoveButton": {
-    "description": "Button in Notebook details: move this notebook onto your own \"Just me\" server."
+    "description": "Button in Notebook details: move this notebook onto your own personal server."
   },
   "serverMoveTitle": "Move “{name}” to your server?",
   "@serverMoveTitle": {
@@ -9525,10 +9503,6 @@
   "@shareAskEach": {
     "description": "Caption under a share code that needs the owner to let each person in."
   },
-  "shareOpen": "Anyone with the code gets in",
-  "@shareOpen": {
-    "description": "Caption under a share code that lets anyone with it straight in."
-  },
   "shareMakeCode": "Make code",
   "@shareMakeCode": {
     "description": "Button: make a share code for this level."
@@ -9544,10 +9518,6 @@
   "shareNewCodeTip": "Makes a new code. The old one stops working",
   "@shareNewCodeTip": {
     "description": "Tooltip on the share code menu."
-  },
-  "shareMore": "More",
-  "@shareMore": {
-    "description": "Tooltip on a share code's menu button."
   },
   "shareCopyLinkText": "Join “{name}” in Openote: {link} Or type the code {code}.",
   "@shareCopyLinkText": {
@@ -9706,13 +9676,13 @@
   "@serverSetupAbout": {
     "description": "Title of the second step of setting up a server."
   },
-  "serverKindJustMe": "Personal",
-  "@serverKindJustMe": {
+  "serverKindPersonal": "Personal",
+  "@serverKindPersonal": {
     "description": "A kind of server: one person's own."
   },
-  "serverKindJustMeHint": "Your own notebooks on all your devices, and the people you share them with",
-  "@serverKindJustMeHint": {
-    "description": "Caption under the Just me choice."
+  "serverKindPersonalHint": "Your own notebooks on all your devices, and the people you share them with",
+  "@serverKindPersonalHint": {
+    "description": "Caption under the Personal choice."
   },
   "serverKindOrganisation": "Organisation",
   "@serverKindOrganisation": {
@@ -9820,15 +9790,15 @@
   },
   "addDeviceBody": "On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.",
   "@addDeviceBody": {
-    "description": "Add a device: how to use the code on the other device."
+    "description": "Add device: how to use the code on the other device."
   },
   "addDeviceExpiry": "Works once, for 15 minutes.",
   "@addDeviceExpiry": {
-    "description": "Add a device: how long the code lasts."
+    "description": "Add device: how long the code lasts."
   },
   "addDeviceReplaces": "You’re at your device limit, so “{device}” will be signed out when the new one joins.",
   "@addDeviceReplaces": {
-    "description": "Add a device: this person is at their device limit.",
+    "description": "Add device: this person is at their device limit.",
     "placeholders": {
       "device": {
         "type": "String"
@@ -9987,32 +9957,32 @@
   "@cfErrRefused": {
     "description": "Error: Cloudflare refused a step."
   },
-  "classMaterial": "Team material",
-  "@classMaterial": {
+  "teamMaterial": "Team material",
+  "@teamMaterial": {
     "description": "Sidebar: a class's notebook of the teacher's material."
   },
-  "classMyWork": "My work",
-  "@classMyWork": {
+  "teamMyWork": "My work",
+  "@teamMyWork": {
     "description": "Sidebar: a student's own notebook in a class."
   },
-  "classShared": "Shared",
-  "@classShared": {
+  "teamShared": "Shared",
+  "@teamShared": {
     "description": "Sidebar: the notebook everyone in a class can edit."
   },
-  "classStudents": "Members",
-  "@classStudents": {
+  "teamMembers": "Members",
+  "@teamMembers": {
     "description": "Sidebar: the folding row that holds every student's work (teachers)."
   },
-  "classGroups": "Groups",
-  "@classGroups": {
+  "teamGroups": "Groups",
+  "@teamGroups": {
     "description": "Sidebar: the folding row that holds a class's groups (teachers)."
   },
-  "classFind": "Find",
-  "@classFind": {
+  "teamFind": "Find",
+  "@teamFind": {
     "description": "Sidebar: field that filters the students by name."
   },
-  "classWaitingFor": "Waiting for {name}",
-  "@classWaitingFor": {
+  "teamWaitingFor": "Waiting for {name}",
+  "@teamWaitingFor": {
     "description": "Sidebar: under a class the person asked to join; name is the teacher.",
     "placeholders": {
       "name": {
@@ -10020,36 +9990,36 @@
       }
     }
   },
-  "classWaiting": "Waiting to join",
-  "@classWaiting": {
+  "teamWaiting": "Waiting to join",
+  "@teamWaiting": {
     "description": "Sidebar: under a class the person asked to join, when the teacher is not known."
   },
-  "classEnded": "Ended. You can still read it.",
-  "@classEnded": {
+  "teamEnded": "Ended. You can still read it.",
+  "@teamEnded": {
     "description": "Sidebar: under a class that ended or that the person was removed from. Nothing is deleted."
   },
-  "classViewOnly": "You can view this. Only a team lead can change it.",
-  "@classViewOnly": {
+  "teamViewOnly": "You can view this. Only a team lead can change it.",
+  "@teamViewOnly": {
     "description": "Tooltip on the lock: this class notebook can be read but not changed."
   },
-  "classMenu": "Team menu",
-  "@classMenu": {
+  "teamMenu": "Team menu",
+  "@teamMenu": {
     "description": "Tooltip on the menu button of a team’s heading in the sidebar."
   },
-  "classFoldAll": "Fold all",
-  "@classFoldAll": {
+  "teamFoldAll": "Fold all",
+  "@teamFoldAll": {
     "description": "Class heading menu: fold every notebook in the class."
   },
-  "classPrevStudent": "Previous member, same page",
-  "@classPrevStudent": {
+  "teamPrevMember": "Previous member, same page",
+  "@teamPrevMember": {
     "description": "Tooltip: open the previous student's work at the same page (teachers)."
   },
-  "classNextStudent": "Next member, same page",
-  "@classNextStudent": {
+  "teamNextMember": "Next member, same page",
+  "@teamNextMember": {
     "description": "Tooltip: open the next student's work at the same page (teachers)."
   },
-  "classStudentOf": "{n} of {total}",
-  "@classStudentOf": {
+  "teamMemberOf": "{n} of {total}",
+  "@teamMemberOf": {
     "description": "Strip above a student's work: which student of how many, e.g. '14 of 28'.",
     "placeholders": {
       "n": {
@@ -10094,7 +10064,7 @@
   },
   "serverReadyDeviceBody": "The other device gets a code that works once. No approval is needed.",
   "@serverReadyDeviceBody": {
-    "description": "Under serverReadyDeviceTitle, beside the Add a device button."
+    "description": "Under serverReadyDeviceTitle, beside the Add device button."
   },
   "serverUpdatesButton": "Updates",
   "@serverUpdatesButton": {
@@ -10752,7 +10722,7 @@
   },
   "serverOthersMayAdd": "Let others add their own notebooks",
   "@serverOthersMayAdd": {
-    "description": "Server window, owner of a Just me server: switch letting people they share with add their own notebooks."
+    "description": "Server window, owner of a Personal server: switch letting people they share with add their own notebooks."
   },
   "serverOthersMayAddHint": "People you share a notebook with can keep their own notebooks here too.",
   "@serverOthersMayAddHint": {
@@ -10787,14 +10757,6 @@
   "shareDiscoverableHint": "Everyone on this server can see it and join",
   "@shareDiscoverableHint": {
     "description": "Share dialog: what Discoverable means."
-  },
-  "shareDiscoverOpen": "Anyone on this server gets in",
-  "@shareDiscoverOpen": {
-    "description": "Share dialog, discoverable notebook: anyone on the server gets in without being let in."
-  },
-  "shareDiscoverTip": "Change how people join",
-  "@shareDiscoverTip": {
-    "description": "Tooltip on the menu that changes the level and asking for a discoverable notebook."
   },
   "serverSetupUpdatedTitle": "Your server is updated",
   "@serverSetupUpdatedTitle": {
@@ -10848,11 +10810,11 @@
   },
   "serverRoleOwner": "Owner",
   "@serverRoleOwner": {
-    "description": "On a Just me server: the person whose server it is."
+    "description": "On a Personal server: the person whose server it is."
   },
   "serverRoleGuest": "Shared with you",
   "@serverRoleGuest": {
-    "description": "On a Just me server: someone the owner shared a notebook with."
+    "description": "On a Personal server: someone the owner shared a notebook with."
   },
   "serverYourDevices": "Your devices",
   "@serverYourDevices": {
@@ -10913,8 +10875,8 @@
   "@serverAskedStaff": {
     "description": "People, a request: someone asked to join as staff."
   },
-  "serverAskedClass": "Asked to join a team",
-  "@serverAskedClass": {
+  "serverAskedTeam": "Asked to join a team",
+  "@serverAskedTeam": {
     "description": "People, a request: someone asked to join a class or team."
   },
   "serverStaffCode": "Join code for staff",
@@ -11197,7 +11159,7 @@
   },
   "serverShareSpace": "Space for each person",
   "@serverShareSpace": {
-    "description": "Server window, admin of a Just me server: label of the choice for how much space each person shared with may use."
+    "description": "Server window, admin of a Personal server: label of the choice for how much space each person shared with may use."
   },
   "serverShareSpaceTip": "How much space each person you share with can use. Lowering it deletes nothing.",
   "@serverShareSpaceTip": {
@@ -11615,7 +11577,7 @@
   },
   "serverMoveChoose": "Choose which server to put it on.",
   "@serverMoveChoose": {
-    "description": "Move to my server: shown above the list when this person has more than one Just me server."
+    "description": "Move to my server: shown above the list when this person has more than one Personal server."
   },
   "cfForgetToken": "Forget the saved token",
   "@cfForgetToken": {
@@ -13016,7 +12978,7 @@
   },
   "addDeviceAccount": "Or, once your account is linked, choose {signIn} there instead of typing the code.",
   "@addDeviceAccount": {
-    "description": "Add a device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.",
+    "description": "Add device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.",
     "placeholders": {
       "signIn": {
         "type": "String"
@@ -13081,15 +13043,6 @@
   "viewerTryAgain": "Try again",
   "@viewerTryAgain": {
     "description": "Web viewer: button to try again."
-  },
-  "viewerReadingBanner": "You are reading {what}. To edit, open it in Openote.",
-  "@viewerReadingBanner": {
-    "description": "Web viewer: the line across the top. {what} is the notebook.",
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
   },
   "shareWebTitle": "Also open in a web browser",
   "@shareWebTitle": {
@@ -13179,27 +13132,27 @@
   },
   "addDeviceHow": "On the new device, choose Add notebook, then Join with a code, and type this.",
   "@addDeviceHow": {
-    "description": "Add a device: what to do on the other device with the code below it."
+    "description": "Add device: what to do on the other device with the code below it."
   },
   "addDeviceOnlyYours": "Only for a device of yours. Never read it out or send it to anyone.",
   "@addDeviceOnlyYours": {
-    "description": "Add a device: warning under the code."
+    "description": "Add device: warning under the code."
   },
   "addDeviceWaiting": "Waiting for the device",
   "@addDeviceWaiting": {
-    "description": "Add a device: beside a small spinner, under the code."
+    "description": "Add device: beside a small spinner, under the code."
   },
   "addDeviceGone": "That code has stopped working. It ran out, or was typed wrong three times.",
   "@addDeviceGone": {
-    "description": "Add a device: the code no longer works."
+    "description": "Add device: the code no longer works."
   },
   "addDeviceIsYours": "Is this your device?",
   "@addDeviceIsYours": {
-    "description": "Add a device: title once a device has typed the code."
+    "description": "Add device: title once a device has typed the code."
   },
   "addDeviceActs": "It will act as you on “{server}”.",
   "@addDeviceActs": {
-    "description": "Add a device: what saying yes does. {server} is a server's name.",
+    "description": "Add device: what saying yes does. {server} is a server's name.",
     "placeholders": {
       "server": {
         "type": "String"
@@ -13217,7 +13170,7 @@
   },
   "addDeviceAsked": "Did someone ask you for the code? Choose Not mine.",
   "@addDeviceAsked": {
-    "description": "Add a device: a warning about being talked into it. Not mine is the button addDeviceNotMine."
+    "description": "Add device: a warning about being talked into it. Not mine is the button addDeviceNotMine."
   },
   "addDeviceMine": "It’s mine",
   "@addDeviceMine": {
@@ -13229,7 +13182,7 @@
   },
   "addDeviceDone": "“{device}” is yours",
   "@addDeviceDone": {
-    "description": "Add a device: title once it is added.",
+    "description": "Add device: title once it is added.",
     "placeholders": {
       "device": {
         "type": "String"
@@ -13238,7 +13191,7 @@
   },
   "addDeviceDoneBody": "Your notebooks on “{server}” are on their way to it.",
   "@addDeviceDoneBody": {
-    "description": "Add a device: under the title once it is added.",
+    "description": "Add device: under the title once it is added.",
     "placeholders": {
       "server": {
         "type": "String"

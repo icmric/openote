@@ -713,7 +713,7 @@ class _MarkdownViewState extends State<MarkdownView> {
             // renderer lacks (`\begin{align}`, a top-level `\\`) instead of
             // losing them, and when an equation genuinely cannot be drawn it
             // says so in words. The fallback here used to be the raw LaTeX in
-            // graphite400 — 2.80:1 in the contrast audit, and to a student
+            // graphite400 — 2.80:1 in the contrast audit, and to a person
             // indistinguishable from the app eating their equation and
             // leaving the backslashes behind.
             // The same scale as everything else — a display equation is not

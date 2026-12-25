@@ -4,8 +4,8 @@
 /// First where the server runs: on Cloudflare, made from here with an access
 /// key (docs/server/16), or a server the person already has. Then, in one
 /// dialog like Join with a code: the address and the setup code (skipped on
-/// Cloudflare, where the app made both), then what the server is (Just me, School or Business), its
-/// name and the person's, then the recovery code, shown once. Then this
+/// Cloudflare, where the app made both), then what the server is (Personal or
+/// Organisation), its name and the person's, then the recovery code, shown once. Then this
 /// device joins as the server's first admin, and a last step says what to do
 /// next (docs/server/15 B4).
 library;
@@ -1464,8 +1464,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               for (final (k, name, line) in [
                 (
                   ServerKind.personal,
-                  l.serverKindJustMe,
-                  l.serverKindJustMeHint
+                  l.serverKindPersonal,
+                  l.serverKindPersonalHint
                 ),
                 (
                   ServerKind.organisation,

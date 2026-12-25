@@ -197,7 +197,7 @@ CREATE TABLE secret_hash (
 ALTER TABLE notebook ADD COLUMN access_pushed INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX access_grant_subject ON access_grant(subject);
 `,
-  /* 4: "Just me" organisations and notebook share codes (docs/server/14 §3.1, §3.2). A CHECK can
+  /* 4: Personal servers and notebook share codes (docs/server/14 §3.1, §3.2). A CHECK can
      only change by rebuilding its table. The code table is a parent of join_request, and SQLite counts a
      dropped parent's children as broken even when the table comes straight back, so the child is
      set aside first and put back after. */ `
@@ -525,7 +525,7 @@ CREATE TABLE copy_signin (
   person_id TEXT NOT NULL
 );
 `,
-  /* 15: one kind of server besides "Just me": an organisation (Eric, 24 Dec 2026). A school or business server keeps
+  /* 15: one kind of server besides "Personal": an organisation (Eric, 24 Dec 2026). A school or business server keeps
      exactly what it had: what its old kind chose for itself is written down as settings first, so nothing changes.
      The CHECK on the kind changes by rebuilding the table, as in migration 4. */ `
 INSERT OR IGNORE INTO setting (key, value, updated_by, updated_at)

@@ -17,7 +17,7 @@ import '../state/app_state.dart';
 /// > reachable while the caret is still inside it**.
 ///
 /// An equation qualifies: two hundred and thirty symbols behind eight doors,
-/// and a student in the middle of writing one cannot go and find them. A
+/// and a person in the middle of writing one cannot go and find them. A
 /// graph will qualify. A table, a code block, a picture, a board, a file and
 /// a page window do **not** — their handful of controls belong on the block
 /// or in its right-click menu, which is where they already are. A row that
@@ -25,7 +25,7 @@ import '../state/app_state.dart';
 /// exists to remove.
 ///
 /// Text gets no face either: Home already carries the formatting, on the tab
-/// the student chose.
+/// the person chose.
 enum ObjectFace {
   /// Nothing is being written. The thing you are touching is the page.
   page,

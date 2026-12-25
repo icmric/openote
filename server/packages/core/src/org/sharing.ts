@@ -1,4 +1,4 @@
-// Sharing one notebook with other people on a "Just me" server (docs/server/14 §3.2, §3.3): its
+// Sharing one notebook with other people on a personal server (docs/server/14 §3.2, §3.3): its
 // share codes, who has it, and taking it back. Every route is session + signed and needs `manage`
 // of the notebook; to anyone else the notebook does not exist (not_found, as 04 §3).
 import { fail } from '../http/errors.js';
@@ -21,9 +21,9 @@ function managed(a: OrgActor, call: Call, id: string): NotebookRow {
   return nb!;
 }
 
-/** Share codes exist only for a personal notebook on a "Just me" server (14 §1, §3.2). */
+/** Share codes exist only for a personal notebook on a personal server (14 §1, §3.2). */
 function shareable(a: OrgActor, nb: NotebookRow): void {
-  if (a.org().kind !== 'personal' || nb.kind !== 'personal') fail('forbidden', 'share codes are for a "Just me" server');
+  if (a.org().kind !== 'personal' || nb.kind !== 'personal') fail('forbidden', 'share codes are for a personal server');
 }
 
 function peopleOf(a: OrgActor, nb: NotebookRow) {

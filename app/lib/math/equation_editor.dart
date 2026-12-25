@@ -467,7 +467,7 @@ class RenderKeepBaseline extends RenderProxyBox {
     // `hasSize` and NOT `debugNeedsLayout`. That getter assigns its result
     // inside an `assert`, so with asserts stripped it throws a
     // LateInitializationError — in RELEASE and PROFILE only, which is every
-    // build a student ever runs and no build a test ever runs. The throw
+    // build a person ever runs and no build a test ever runs. The throw
     // happened inside the paragraph's layout, where `RenderObject.layout`
     // logs rather than rethrows, so every open inline equation broke its
     // paragraph's layout, silently, once per frame. `hasSize` is the check

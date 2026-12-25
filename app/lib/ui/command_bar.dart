@@ -1,3 +1,10 @@
+/// The bar above the page: the tabs, and the row of buttons for the open tab.
+///
+/// [CommandBar] picks the row from the tab and from what is being edited (text,
+/// an equation, a table, ink). What the Insert tab offers is listed in
+/// `insert_catalog.dart`.
+library;
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -114,7 +121,7 @@ class _CommandBarState extends State<CommandBar>
   /// Tapping a tab mid-equation is the way out, for the rare case of wanting
   /// Home's formatting while an equation is open.
   /// Whether the row is showing the equation's palette right now — an
-  /// equation is open AND the student has not tabbed off this one.
+  /// equation is open AND the person has not tabbed off this one.
   ///
   /// Read by the badge as well as by [_face], because the badge is now how
   /// you get back and has to say whether you are already there.
@@ -398,7 +405,7 @@ class _CommandBarState extends State<CommandBar>
                 //
                 // It was deliberately unpressable — "there is nothing here to
                 // be moved onto and nothing to be moved back from" — which
-                // was true of the row but not of the student. Tapping a tab
+                // was true of the row but not of the person. Tapping a tab
                 // mid-equation IS a way off it, and it was one-way:
                 // `_tabbedAwayFrom` is set and nothing could ever clear it,
                 // so the palette was gone until the equation was closed and
@@ -415,7 +422,7 @@ class _CommandBarState extends State<CommandBar>
                 // So it presses. It still is not a tab — it exists only while
                 // an equation does, and it is drawn as a chip in the place
                 // the old Maths tab sat — but it now carries which face the
-                // row is showing, which is the one thing the student needed
+                // row is showing, which is the one thing the person needed
                 // it to say.
                 if (objectFaceOf(app) == ObjectFace.equation)
                   _EquationTab(
@@ -1210,7 +1217,7 @@ class _CommandBarState extends State<CommandBar>
   /// with no text box to act on it greys out and its tooltip says why. An
   /// earlier version collapsed to three group heads with nothing focused, and
   /// clicking into a box then shoved everything across the toolbar at the
-  /// moment the student started using it (§7a.2).
+  /// moment the person started using it (§7a.2).
   static List<(IconData, String, String, MdInline)> _lines(L l) => [
         (
           Icons.format_underlined,
@@ -1255,7 +1262,7 @@ class _CommandBarState extends State<CommandBar>
     final canFormat = app.canFormatText;
     final why = l.barClickIntoTextBox;
     // What is switched ON at the caret. With the markers hidden in the
-    // editor, these buttons are the ONLY thing that can tell a student
+    // editor, these buttons are the ONLY thing that can tell a person
     // whether the word they are in is already bold.
     final active = app.marksAtCaret();
     ToolbarControl mark(
@@ -1532,7 +1539,7 @@ class _CommandBarState extends State<CommandBar>
   List<ToolbarControl> _drawControls(BuildContext context) {
     final l = L.of(context);
     final scheme = Theme.of(context).colorScheme;
-    // **The eraser lights up while the pen's button is held**, so a student
+    // **The eraser lights up while the pen's button is held**, so a person
     // can see the app was told about the button at all.
     ToolbarControl tool(Tool t, String name, String tip,
         {IconData? icon, Widget? glyph}) {
@@ -2117,7 +2124,7 @@ class _StudyButton extends StatelessWidget {
         daysLeft != null && daysLeft >= 0 && daysLeft <= _urgentDays && due > 0;
     final countdown = daysLeft == null || daysLeft < 0
         ? ''
-        : l.barStudyExamCountdown(countdownIn(l, daysLeft));
+        : l.barStudyDeadlineCountdown(countdownIn(l, daysLeft));
     return Tooltip(
       message:
           total == 0 ? l.barStudyEmpty : l.barStudyDue(due, total, countdown),

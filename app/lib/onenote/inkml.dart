@@ -148,7 +148,7 @@ Map<String, _Brush> _readBrushes(XmlDocument doc) {
       }
     }
     out[id] = _Brush(
-      // Black is what OneNote writes when the student never chose a colour,
+      // Black is what OneNote writes when the person never chose a colour,
       // and `auto` is the app's word for "whatever suits the theme" — which
       // is what keeps imported ink legible on a dark page. An explicit colour
       // is kept exactly.

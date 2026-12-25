@@ -198,7 +198,7 @@ class PaperSize {
   static const tabloid = PaperSize('Tabloid', 1320, 2040);
 
   /// Offered in the picker, metric first — the default is A4 and most of the
-  /// world's students are on it.
+  /// world's people are on it.
   static const all = [a4, a5, a3, letter, legal, tabloid];
 
   static PaperSize byName(String? n) =>

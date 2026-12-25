@@ -138,14 +138,6 @@ class LZh extends L {
   String get barPageOverview => '页面总览';
 
   @override
-  String barPenSize(String size) {
-    return '笔迹粗细 $size';
-  }
-
-  @override
-  String get barPenSizeExact => '精确大小';
-
-  @override
   String get barPlanner => '日程';
 
   @override
@@ -204,7 +196,7 @@ class LZh extends L {
   String get barStudyEmpty => '把一行标记为“问题”或“定义”即可制作记忆卡';
 
   @override
-  String barStudyExamCountdown(String when) {
+  String barStudyDeadlineCountdown(String when) {
     return ' · 截止 $when';
   }
 
@@ -454,7 +446,7 @@ class LZh extends L {
   String get insertFlashcardItem => '记忆卡';
 
   @override
-  String get insertGroupBringIn => '导入';
+  String get insertGroupImport => '导入';
 
   @override
   String get insertGroupLinkUp => '链接';
@@ -495,7 +487,7 @@ class LZh extends L {
   String get insertPdfOntoThisPage => '到本页';
 
   @override
-  String get insertPdfPerSlide => '每页单独一页';
+  String get insertPdfPerPage => '每页单独一页';
 
   @override
   String get insertPdfPrintout => '作为讲义放在本页';
@@ -742,7 +734,7 @@ class LZh extends L {
   String get navMenuPrintSection => '打印分区';
 
   @override
-  String get navMenuRemoveExam => '移除截止日期';
+  String get navMenuRemoveDeadline => '移除截止日期';
 
   @override
   String get navMenuRemoveFavourite => '取消收藏';
@@ -754,7 +746,7 @@ class LZh extends L {
   String get navMenuRename => '重命名';
 
   @override
-  String get navMenuSetExam => '设置截止日期';
+  String get navMenuSetDeadline => '设置截止日期';
 
   @override
   String get navMenuSortAZ => '按名称排序';
@@ -2224,13 +2216,13 @@ class LZh extends L {
   String get studyExportAnki => '导出到 Anki';
 
   @override
-  String get studySetExam => '设置截止日期';
+  String get studySetDeadline => '设置截止日期';
 
   @override
-  String get studyChangeExam => '修改截止日期';
+  String get studyChangeDeadline => '修改截止日期';
 
   @override
-  String get studyRemoveExam => '移除截止日期';
+  String get studyRemoveDeadline => '移除截止日期';
 
   @override
   String get studyForgetSchedule => '重置复习计划';
@@ -2279,7 +2271,7 @@ class LZh extends L {
   String get studyThisSection => '回顾这个分区';
 
   @override
-  String studyExamWhen(String when) {
+  String studyDeadlineWhen(String when) {
     return '截止 $when';
   }
 
@@ -2287,10 +2279,10 @@ class LZh extends L {
   String get studyKeepSchedule => '这些记忆卡保持原有的复习计划。';
 
   @override
-  String get studyExamGoodLuck => '所有记忆卡都看过了。祝你好运。';
+  String get studyDeadlineGoodLuck => '所有记忆卡都看过了。祝你好运。';
 
   @override
-  String studyExamUnseenToday(int count) {
+  String studyDeadlineUnseenToday(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -2310,7 +2302,7 @@ class LZh extends L {
   }
 
   @override
-  String get studyExamToday => '今天截止';
+  String get studyDeadlineToday => '今天截止';
 
   @override
   String get studySeen => '已看过';
@@ -2321,7 +2313,7 @@ class LZh extends L {
   }
 
   @override
-  String get studyAddExam => '添加截止日期';
+  String get studyAddDeadline => '添加截止日期';
 
   @override
   String studyReviewedToday(int count) {
@@ -2403,15 +2395,15 @@ class LZh extends L {
   }
 
   @override
-  String get studyExamTodayDot => '今天截止。';
+  String get studyDeadlineTodayDot => '今天截止。';
 
   @override
-  String studyUntilExam(String countdown) {
+  String studyUntilDeadline(String countdown) {
     return '距离截止：$countdown。';
   }
 
   @override
-  String studyUntilExamUnseen(String countdown, String count) {
+  String studyUntilDeadlineUnseen(String countdown, String count) {
     return '距离截止：$countdown · 还有 $count 张没看过。';
   }
 
@@ -2468,20 +2460,20 @@ class LZh extends L {
   String get studyFillBlank => '填空';
 
   @override
-  String studyExamMenu(String when, String countdown) {
+  String studyDeadlineMenu(String when, String countdown) {
     return '截止 $when · $countdown';
   }
 
   @override
-  String get examDateTitle => '截止日期';
+  String get deadlineTitle => '截止日期';
 
   @override
-  String examTitleFor(String section) {
+  String deadlineTitleFor(String section) {
     return '截止：$section';
   }
 
   @override
-  String examRemoved(String date) {
+  String deadlineRemoved(String date) {
     return '已移除截止日期（$date）。';
   }
 
@@ -2629,7 +2621,7 @@ class LZh extends L {
   String get planMenuReminder => '提醒';
 
   @override
-  String get planMenuExam => '截止日期';
+  String get planMenuDeadline => '截止日期';
 
   @override
   String get planMenuTask => '本页的到期日';
@@ -3656,9 +3648,6 @@ class LZh extends L {
   String get nbmNewEmpty => '新建笔记本';
 
   @override
-  String get nbmImportFrom => '导入自';
-
-  @override
   String get nbmKeepLargest => '最大';
 
   @override
@@ -4461,9 +4450,6 @@ class LZh extends L {
 
   @override
   String get colourHighlightTitle => '高亮颜色';
-
-  @override
-  String get commonApply => '应用';
 
   @override
   String get fontSearch => '搜索字体';
@@ -6392,7 +6378,7 @@ class LZh extends L {
   String get mergeTitle => '合并笔记本';
 
   @override
-  String get mergeBringIn => '合并';
+  String get mergeAction => '合并';
 
   @override
   String get mergeInto => '并入';
@@ -6733,7 +6719,7 @@ class LZh extends L {
   String get serverOwnNotebookHint => '是你自己的笔记本？请在已有它的设备上选择“添加设备”。';
 
   @override
-  String get serverStudentId => '成员编号';
+  String get serverMemberId => '成员编号';
 
   @override
   String get serverEmail => '电子邮箱';
@@ -6940,9 +6926,6 @@ class LZh extends L {
   String get shareAskEach => '由你逐一放行';
 
   @override
-  String get shareOpen => '有代码的人都能进入';
-
-  @override
   String get shareMakeCode => '生成代码';
 
   @override
@@ -6953,9 +6936,6 @@ class LZh extends L {
 
   @override
   String get shareNewCodeTip => '生成新代码。旧代码将失效';
-
-  @override
-  String get shareMore => '更多';
 
   @override
   String shareCopyLinkText(String name, String link, String code) {
@@ -7055,10 +7035,10 @@ class LZh extends L {
   String get serverSetupAbout => '关于你的服务器';
 
   @override
-  String get serverKindJustMe => '个人';
+  String get serverKindPersonal => '个人';
 
   @override
-  String get serverKindJustMeHint => '你自己的笔记本（在所有设备上），以及你与之共享的人';
+  String get serverKindPersonalHint => '你自己的笔记本（在所有设备上），以及你与之共享的人';
 
   @override
   String get serverKindOrganisation => '组织';
@@ -7255,51 +7235,51 @@ class LZh extends L {
   String get cfErrRefused => 'Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。';
 
   @override
-  String get classMaterial => '团队资料';
+  String get teamMaterial => '团队资料';
 
   @override
-  String get classMyWork => '我的作业';
+  String get teamMyWork => '我的作业';
 
   @override
-  String get classShared => '共享';
+  String get teamShared => '共享';
 
   @override
-  String get classStudents => '成员';
+  String get teamMembers => '成员';
 
   @override
-  String get classGroups => '小组';
+  String get teamGroups => '小组';
 
   @override
-  String get classFind => '查找';
+  String get teamFind => '查找';
 
   @override
-  String classWaitingFor(String name) {
+  String teamWaitingFor(String name) {
     return '等待$name';
   }
 
   @override
-  String get classWaiting => '等待加入';
+  String get teamWaiting => '等待加入';
 
   @override
-  String get classEnded => '已结束。你仍可以阅读。';
+  String get teamEnded => '已结束。你仍可以阅读。';
 
   @override
-  String get classViewOnly => '你可以查看，只有负责人可以修改。';
+  String get teamViewOnly => '你可以查看，只有负责人可以修改。';
 
   @override
-  String get classMenu => '团队菜单';
+  String get teamMenu => '团队菜单';
 
   @override
-  String get classFoldAll => '全部折叠';
+  String get teamFoldAll => '全部折叠';
 
   @override
-  String get classPrevStudent => '上一位成员，同一页';
+  String get teamPrevMember => '上一位成员，同一页';
 
   @override
-  String get classNextStudent => '下一位成员，同一页';
+  String get teamNextMember => '下一位成员，同一页';
 
   @override
-  String classStudentOf(int n, int total) {
+  String teamMemberOf(int n, int total) {
     return '第$n位，共$total位';
   }
 
@@ -7810,12 +7790,6 @@ class LZh extends L {
   String get shareDiscoverableHint => '此服务器上的所有人都能看到并加入';
 
   @override
-  String get shareDiscoverOpen => '此服务器上的任何人都能进入';
-
-  @override
-  String get shareDiscoverTip => '更改加入方式';
-
-  @override
   String get serverSetupUpdatedTitle => '你的服务器已更新';
 
   @override
@@ -7888,7 +7862,7 @@ class LZh extends L {
   String get serverAskedStaff => '申请以员工身份加入';
 
   @override
-  String get serverAskedClass => '申请加入团队';
+  String get serverAskedTeam => '申请加入团队';
 
   @override
   String get serverStaffCode => '员工加入代码';
@@ -9371,11 +9345,6 @@ class LZh extends L {
 
   @override
   String get viewerTryAgain => '重试';
-
-  @override
-  String viewerReadingBanner(String what) {
-    return '你正在阅读 $what。要编辑，请在 Openote 中打开。';
-  }
 
   @override
   String get shareWebTitle => '也可在网页浏览器中打开';

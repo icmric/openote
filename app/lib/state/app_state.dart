@@ -1,3 +1,13 @@
+/// What the app knows and everything it can change: the open notebook, its
+/// sections and pages, the open page's boxes, undo, saving and syncing.
+///
+/// Screens read [AppState] and call it; they never write to a notebook
+/// themselves. It is large because so much meets here, and it is being split: a
+/// part with its own subject lives in its own file beside this one
+/// (`chart_ops.dart`, `own_devices_state.dart` and others). Put something new in
+/// such a file, not here.
+library;
+
 import 'dart:async';
 import 'chart_ops.dart';
 import 'dart:convert';
@@ -293,7 +303,7 @@ class OpenNotebookResult {
 /// Something Openote could not write down, in the words it will actually use.
 ///
 /// The same three-part split as [OpenNotebookResult], for the same reason: a
-/// student reading `FileSystemException: ... errno = 13` learns nothing they
+/// person reading `FileSystemException: ... errno = 13` learns nothing they
 /// can act on. [short] is the status-bar chip, [message] says what happened
 /// and what to do about it, and [details] is the raw error — behind an
 /// Advanced fold, never on the bar.
@@ -2299,8 +2309,8 @@ class AppState extends ChangeNotifier
     }
   }
 
-  /// The class block the open notebook is a student's work in, for the
-  /// teacher's next-student strip; null otherwise.
+  /// The class block the open notebook is a person's work in, for the
+  /// teacher's next-person strip; null otherwise.
   ClassBlock? get openStudentClass {
     final nb = notebookId;
     if (nb == null) return null;
@@ -2312,7 +2322,7 @@ class AppState extends ChangeNotifier
     return null;
   }
 
-  /// Open [student]'s work at the page with the same title as the one open
+  /// Open [person]'s work at the page with the same title as the one open
   /// now, or at their first page (docs/server/19 §3).
   Future<void> openStudentAtSamePage(NotebookRef student) async {
     final open = pageId == null ? null : node(pageId!);
@@ -2539,7 +2549,7 @@ class AppState extends ChangeNotifier
 
   /// The servers a notebook can be moved to (docs/server/14 §3.4): every one
   /// this device has joined where this person may add notebooks (the owner,
-  /// or anyone once the owner allows it). "Just me" servers come first, then
+  /// or anyone once the owner allows it). Personal servers come first, then
   /// the rest, each by name, so a person with several servers chooses where
   /// it goes. A server that does not take personal notebooks refuses, and the
   /// move says so.
@@ -2623,7 +2633,7 @@ class AppState extends ChangeNotifier
   }
 
   /// The sharing of server notebook [nb], when this person may share it: its
-  /// owner, on a "Just me" server (docs/server/14 §3.2). Null otherwise.
+  /// owner, on a personal server (docs/server/14 §3.2). Null otherwise.
   NotebookSharing? sharingFor(String nb) {
     final raw = _repo.getSetting(_serverKey(nb));
     if (raw is! Map) return null;
@@ -6461,7 +6471,7 @@ class AppState extends ChangeNotifier
     // load was still running, its `_backfillTree` wrote to the container the
     // move had just replaced, and SQLite answered *"attempt to write a readonly
     // database"* — which Step 1 routes to the save-problem dialog, so a
-    // successful migration would have shown the student an error about a file
+    // successful migration would have shown the person an error about a file
     // that was fine.
     await settleBackgroundWork();
     final out = await _repo.demoteContainerToCache(nb);
@@ -6574,7 +6584,7 @@ class AppState extends ChangeNotifier
     // **Silent while a reclaim holds the workspace** (v0.17 Step 7). This scan
     // marks an unclaimed workspace `.onote` `safeToDelete: true`, and treats a
     // `-wal`/`-shm` whose `.onote` is absent as an orphan — which is exactly
-    // the state a migration creates for its own duration. Offering a student
+    // the state a migration creates for its own duration. Offering a person
     // their own half-migrated notebook as a leftover to delete is the one way
     // this feature could destroy a notebook, so it returns nothing at all
     // rather than something filtered: a filter has to be right about every
@@ -6960,7 +6970,7 @@ class AppState extends ChangeNotifier
   /// Bring a notebook over from OneNote, over the internet.
   ///
   /// Starts a background job and returns immediately: the import writes a
-  /// section at a time, so the notebook fills in on screen while the student
+  /// section at a time, so the notebook fills in on screen while the person
   /// carries on. Everything difficult lives in `onenote/` — this is the seam
   /// the UI presses, and it exists so a dialog never has to hold a Graph
   /// client or a token.
@@ -7083,7 +7093,7 @@ class AppState extends ChangeNotifier
           shouldCancel: shouldCancel,
           skipPageIds: u.donePageIds.toSet(),
           seedLinks: u.linkMap,
-          // The notebook is the student's already; its sections are not a
+          // The notebook is the person's already; its sections are not a
           // starter to clear away (#58).
           purgeStarter: false,
         );
@@ -7885,7 +7895,7 @@ class AppState extends ChangeNotifier
     // **No `docRevision++`.** Every block widget is keyed by it, so bumping it
     // threw the text box away and built a new one — with a fresh controller,
     // an invalid selection, and the caret at the very END of the paragraph.
-    // A student who pressed Ctrl+1 mid-sentence to mark the line asked for a
+    // A person who pressed Ctrl+1 mid-sentence to mark the line asked for a
     // tag, not to be moved. The same fix, for the same reason, as the
     // degrees/radians button above; a tag lives in `content['tags']`, not in
     // the text, so a plain notify redraws the gutter marker.
@@ -8547,7 +8557,7 @@ class AppState extends ChangeNotifier
     //
     // Proved by `math_angle_focus_test.dart`: with the bump in place, an
     // equation being written INSIDE A SENTENCE is torn out from under the
-    // student — the paragraph's editing session goes with the block, so the
+    // person — the paragraph's editing session goes with the block, so the
     // equation, the caret and the next keystroke are all lost. A block
     // equation survived only because it re-autofocuses on the way back,
     // which is luck rather than design.
@@ -8565,7 +8575,7 @@ class AppState extends ChangeNotifier
   /// It is needed to READ them: an answer showing three figures is recognised
   /// by asking the working what it comes to and seeing which rounding matches,
   /// and asking in the new mode gets a different number, so nothing matches
-  /// and the student's choice of figures is thrown away by the very pass that
+  /// and the person's choice of figures is thrown away by the very pass that
   /// exists to keep the page honest.
   int reworkAnswersForAngleMode({AngleMode? writtenIn}) {
     var changed = 0;
@@ -9099,7 +9109,7 @@ class AppState extends ChangeNotifier
     return true;
   }
 
-  /// The language, when the student has picked one; **null means follow the
+  /// The language, when the person has picked one; **null means follow the
   /// computer**, which is the default and what almost everybody wants.
   ///
   /// Null is not "English". Handing `MaterialApp.locale` a null makes Flutter
@@ -9475,7 +9485,7 @@ class AppState extends ChangeNotifier
   String lastColor = 'C63838'; // the chosen text colour; default red
 
   /// The one before [lastColor]. Only [applyTextColor] moves it, so flicking
-  /// does not reorder the pair under the student's fingers.
+  /// does not reorder the pair under the person's fingers.
   String prevColor = 'auto';
   final List<String> customColors = []; // recent/custom, persisted
   /// Keep [hex] at the front of *My colours* (the colour picker's own
@@ -9609,7 +9619,7 @@ class AppState extends ChangeNotifier
   /// Found while fixing GitHub #17 rather than reported: text colour has a
   /// full picker and the highlighter was one hard-coded yellow, for an app
   /// whose owner says *"Colour is a really important thing to me that we get
-  /// right"* and whose students highlight to triage a reading list.
+  /// right"* and whose people highlight to triage a reading list.
   ///
   /// `==x==` still means the default yellow — it is in notes already and
   /// every other Markdown tool understands it — and a chosen colour is
@@ -9924,7 +9934,7 @@ class AppState extends ChangeNotifier
   /// anchor until something is typed.
   ///
   /// It is not always the anchor, because an IME composes IN the buffer: a
-  /// student typing Japanese has `ん` in the text and the caret past it before
+  /// person typing Japanese has `ん` in the text and the caret past it before
   /// any of it is committed. Without somewhere to record that, the "the caret
   /// left, so the queue is stale" rule would fire on the first keystroke of
   /// every composed word and the style would silently never apply.
@@ -9967,7 +9977,7 @@ class AppState extends ChangeNotifier
   ///
   /// Re-arming the same queue Ctrl+B uses is what carries it on: the next word
   /// is wrapped as its own run, and `mergeRunAtCaret` folds the two back into
-  /// one. What the student sees is bold that simply kept going.
+  /// one. What the person sees is bold that simply kept going.
   void carryStyleOn(Set<String> marks,
       {required String blockId, required int at}) {
     if (marks.isEmpty) return;
@@ -10160,7 +10170,7 @@ class AppState extends ChangeNotifier
     // is never re-scanned), so the markers would be visible forever — the
     // same failure the whole command was rewritten to stop producing.
     // Applying one over the other therefore SWAPS the run's markers, which is
-    // also what a student means by "no, make it the other one".
+    // also what a person means by "no, make it the other one".
     final opposite = _oppositeMark[mark];
     if (opposite != null) {
       final other = _runAround(t, s, e, opposite);
@@ -10439,7 +10449,7 @@ class AppState extends ChangeNotifier
   /// ladder safe. The caret inside the `it` of `**bold *it* end**` already
   /// carries three asterisks a side, and a fourth would write
   /// `**bold **it** end**` — which the grammar re-reads as one bold run with a
-  /// literal `**` inside it, i.e. two asterisks the student can see and cannot
+  /// literal `**` inside it, i.e. two asterisks the person can see and cannot
   /// get rid of. Counting three there is what refuses that press.
   ///
   /// Separate from [_runAround] on purpose: that one answers "is this exact
@@ -10543,7 +10553,7 @@ class AppState extends ChangeNotifier
     }
     // Top of the ladder: do nothing, and specifically do not write the
     // markers anyway. A marker pair no renderer matches is punctuation the
-    // student can see and cannot delete in one press — the whole bug class
+    // person can see and cannot delete in one press — the whole bug class
     // wrapSelection was rewritten to stop producing.
     if (next < 0) return true;
     if (run == null) {
@@ -10592,7 +10602,7 @@ class AppState extends ChangeNotifier
   /// Which inline marks apply at the caret — what lights the toolbar up.
   ///
   /// With markers collapsed to nothing, the buttons are the ONLY thing that
-  /// can tell a student whether the next thing they type will be bold, which
+  /// can tell a person whether the next thing they type will be bold, which
   /// is why "just have it appear in the toolbar as on" is the whole ask.
   Set<MdInline> marksAtCaret() {
     final ae = activeEditor;
@@ -10627,7 +10637,7 @@ class AppState extends ChangeNotifier
       scan = inner.inner;
       if (lo < 0 || hi > scan.length) break;
     }
-    // Bold+italic lights BOTH buttons — it is both, and a student pressing
+    // Bold+italic lights BOTH buttons — it is both, and a person pressing
     // Ctrl+B on it expects the bold to come off.
     if (out.contains(MdInline.boldItalic)) {
       out..add(MdInline.bold)..add(MdInline.italic);
@@ -11948,7 +11958,7 @@ class AppState extends ChangeNotifier
   //
   // Two doors, one funnel: `openote path/to/notebook.onote` from a terminal,
   // and a double-click on a `.onote` in the file manager. The second is the
-  // one the audience uses — "a year 10 student wont know … how to run a
+  // one the audience uses — "a year 10 person wont know … how to run a
   // command in their terminal" — so every answer below is a sentence, not an
   // exception. The technical half (which path, which error) goes in
   // [OpenNotebookResult.details], which the UI keeps behind an Advanced fold.
@@ -11958,7 +11968,7 @@ class AppState extends ChangeNotifier
   /// confirmation. Cleared by whoever displays it.
   /// Why [nb]'s container will not open, in words, or null when it opens fine.
   ///
-  /// The sentences matter as much as the check. A student who reads
+  /// The sentences matter as much as the check. A person who reads
   /// `SqliteException(1546): disk I/O error` learns nothing they can act on,
   /// and that is exactly what a real build put in front of one — full screen,
   /// on launch, with the app refusing to start at all. So: name the notebook,
@@ -12120,7 +12130,7 @@ class AppState extends ChangeNotifier
       _resolveHandedPath(String path) async {
     // ── v0.17 Step 8b: what arrives here is no longer always a container ────
     //
-    // Since decision 2 ("register the folder instead") the thing a student
+    // Since decision 2 ("register the folder instead") the thing a person
     // double-clicks is the `.onotebook` DIRECTORY, or the pointer file inside
     // it. Without this branch the sniff below answers `notAFile` and the app
     // says "That's a folder, not a notebook, so there is nothing to open" —
@@ -13368,7 +13378,7 @@ class AppState extends ChangeNotifier
   /// The importer emitted a hyperlink as raw Word field scaffolding —
   /// `﷟HYPERLINK "https://…"` sitting next to the words it was attached to,
   /// unclickable. Fixing the importer does nothing for notes imported before
-  /// the fix, and asking a student to re-import a term's notes to get their
+  /// the fix, and asking a person to re-import a term's notes to get their
   /// links back is not a fix. So a page repairs itself the first time it is
   /// opened.
   ///
@@ -13566,7 +13576,7 @@ class AppState extends ChangeNotifier
       );
       if (h.hasPendingWrites) _repo.flushHistory(nb, h);
       // Free, and only here: the label is what turns a device id into a name,
-      // and doing it on the save path means a student never meets a question
+      // and doing it on the save path means a person never meets a question
       // about it at first run.
       // **A name the person typed follows them to a new device id.** An id is
       // replaced when another installation has been writing as this one (two
@@ -13597,7 +13607,7 @@ class AppState extends ChangeNotifier
       // **Remembered, so the dialog does not call this "nothing".** With the
       // tables dropped, `pageAuthors()` returns an empty map and
       // `recentDeletions()` an empty list, and the change dialog then told a
-      // student "Nothing recorded for this page yet" and offered no way to
+      // person "Nothing recorded for this page yet" and offered no way to
       // put back the page they had just deleted. That dialog's own opening
       // comment says an empty list reading as "nothing was recorded" is "the
       // one thing this must never say wrongly", and this was the path that
@@ -16037,7 +16047,7 @@ class AppState extends ChangeNotifier
   /// verdict — *"this isnt great. I want them in the bar up the top like it is
   /// in onenote"* — and they are right for a reason worth writing down: a
   /// palette inside the box competes with the equation for the space the
-  /// student is actually looking at, and it moves every time the equation
+  /// person is actually looking at, and it moves every time the equation
   /// grows. A contextual toolbar tab stays put.
   ///
   /// Both placements register here: an equation block on the page, and the
@@ -16045,12 +16055,12 @@ class AppState extends ChangeNotifier
   ActiveMathEditor? activeMath;
 
   /// Symbols reached for lately, newest first, at most twelve. Shown at the top
-  /// of the symbol panel so the θ a student used a minute ago is one click
+  /// of the symbol panel so the θ a person used a minute ago is one click
   /// away rather than eight categories away.
   ///
   /// Session-scoped on purpose for now: it is a convenience, and persisting it
   /// would put a new key in the workspace file for something nobody misses
-  /// across a restart. Seeded with what a student reaches for first.
+  /// across a restart. Seeded with what a person reaches for first.
   final List<String> recentMathIds = [
     'pi', 'degree', 'pm', 'leq', 'theta',
   ];
@@ -16086,7 +16096,7 @@ class AppState extends ChangeNotifier
   /// blocks.
   ///
   /// [at] is the block's top-left in page coordinates. [seed] is text the
-  /// student had selected when they pressed Alt+= — the words come WITH them
+  /// person had selected when they pressed Alt+= — the words come WITH them
   /// rather than being left behind.
   /// A card on the page, in a box of its own, opened ready to be written.
   ///
@@ -16261,7 +16271,7 @@ class AppState extends ChangeNotifier
     // A link into a sentence is anchored to the equation's TEXT, because a
     // paragraph's offsets shift on every keystroke; the price is that two
     // equations reading the same thing are the same thing as far as the link
-    // can tell. Moving both would rewrite a graph the student never touched,
+    // can tell. Moving both would rewrite a graph the person never touched,
     // so neither moves. The other half of this — an equation that has
     // TRANSIENTLY grown into another one's text — is caught in the engine,
     // which is the only place that can see the sentence as it stands this
@@ -16283,14 +16293,14 @@ class AppState extends ChangeNotifier
   /// **Auto-fit whenever the equation actually changes**, not just when the
   /// graph is first drawn. Reported: "the scale in the graph doesnt auto
   /// update to better fit the graph when it changes" — `fitY` goes false
-  /// (see [GraphBlockView._setView]) the moment a student pans or zooms by
+  /// (see [GraphBlockView._setView]) the moment a person pans or zooms by
   /// hand, which is correct for *looking around a stable curve*, but it also
   /// meant the window they chose for `y=3x+10` stayed put, unrefitted, once
   /// they rewrote it as `y=x^2` or `y=\sin x` — often showing nothing
   /// recognisable at all. The equation changing is exactly the moment a
   /// fixed window stops being a choice and starts being stale, so this is
   /// the same reset `GraphBlockView._reset` makes on a double-tap, run
-  /// automatically the instant a followed equation is edited. A student who
+  /// automatically the instant a followed equation is edited. A person who
   /// re-pans afterwards keeps that window until the NEXT edit, same as ever.
   void _refitGraph(Block g) {
     g.content.remove('view');
@@ -16342,7 +16352,7 @@ class AppState extends ChangeNotifier
   ///
   /// Both halves are in the condition: there must be a link, and one END of
   /// it must be selected. DERIVED, never stored — a tint written into
-  /// `content['bg']` is the student's own chosen fill, and would be
+  /// `content['bg']` is the person's own chosen fill, and would be
   /// permanent, would dirty the page and would sync.
   Color? graphLinkHighlight(Block b) {
     final selected = selectedIds;
@@ -16375,7 +16385,7 @@ class AppState extends ChangeNotifier
   /// block beside the equation, carrying its own copy of the latex and a
   /// note of where it came from — the same shape [insertGraph] uses, so
   /// "draw the graph" and "evaluate at a value" behave identically to a
-  /// student, and a substitute block keeps itself in step with its equation
+  /// person, and a substitute block keeps itself in step with its equation
   /// the same way a graph does.
   Block insertSubstitute(
       {required String latex, String? from, String? fromLatex, Offset? at}) {
@@ -16575,7 +16585,7 @@ class AppState extends ChangeNotifier
     final nb = notebookId;
     if (nb == null || pdfRef.isEmpty) return 0;
     var changed = 0;
-    // The page in front of the student is held in memory and may have edits
+    // The page in front of the person is held in memory and may have edits
     // that are not on disk yet, so it is changed there and left to the
     // ordinary save.
     for (final b in blocks) {
@@ -17459,7 +17469,7 @@ class AppState extends ChangeNotifier
   /// readable but not writable.
   ///
   /// The message deliberately never says "envelope", "op", "v2" or
-  /// "encryption" — the audience is a year 10 student, and the version numbers
+  /// "encryption" — the audience is a year 10 person, and the version numbers
   /// live in [SaveProblem.details] behind the Advanced fold, exactly as
   /// `open_notice_dialog.dart` and `save_problem_dialog.dart` do it.
   void _noteLogAhead(String nb, SyncRecorder r) {

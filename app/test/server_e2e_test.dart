@@ -373,7 +373,7 @@ void main() {
   }
 
   test(
-      'a notebook on this device moves to a "Just me" server, keeps its '
+      'a notebook on this device moves to a personal server, keeps its '
       'pages, and someone it is shared with gets it and writes back', () async {
     // Set up from the app, as Set up a server does: no hand-made calls.
     final setup = await ServerSetup.at(_server!);

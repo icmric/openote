@@ -9,7 +9,7 @@ const GB = 1_000_000_000;
 type Kind = 'organisation' | 'personal';
 type Value = string | number | boolean | null;
 
-// `personal` is a "Just me" server: one person's own notebooks, shared with whom they choose
+// `personal` is a personal server: one person's own notebooks, shared with whom they choose
 // (docs/server/14 §3.1).
 export const SETTINGS: Record<string, { school: Value; business: Value; personal: Value; organisation?: Value }> = {
   'spaces.whoCreates': { school: 'leads', business: 'leads', personal: 'admins' },
@@ -20,25 +20,25 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   'join.requireMemberId': { school: false, business: false, personal: false },
   'join.memberIdPattern': { school: '', business: '', personal: '' },
   'join.requireEmail': { school: false, business: false, personal: false },
-  // Just me: 10 (owner, 19 Dec 2026, plan item 4: all of one person's own devices). An admin can change it.
+  // Personal: 10 (owner, 19 Dec 2026, plan item 4: all of one person's own devices). An admin can change it.
   'devices.max': { school: 2, business: 2, personal: 10 },
-  // Whether people may add their own devices with an Add a device code (owner, 25 Dec 2026). Off, only an
+  // Whether people may add their own devices with an Add device code (owner, 25 Dec 2026). Off, only an
   // admin can make a sign-in code for them. Admins can always add their own.
   'devices.selfAdd': { school: true, business: true, personal: true },
   'personal.allowed': { school: true, business: true, personal: true },
-  // On a Just me server, whether people the owner shared with may also add notebooks of their own
+  // On a personal server, whether people the owner shared with may also add notebooks of their own
   // there. Off unless the owner turns it on (owner, 19 Dec 2026). School and business keep
   // `personal.allowed` alone.
   'personal.othersMayAdd': { school: true, business: true, personal: false },
   'storage.limit.personal': { school: null, business: null, personal: null },
   // Whether a notebook's manager may open it to web browsers (docs/server/27). Off on a server shared by
-  // several people until an admin allows it; on for "Just me", where the owner is the admin. Each notebook
+  // several people until an admin allows it; on for "Personal", where the owner is the admin. Each notebook
   // is still off until its manager turns it on (Eric, 24 Dec 2026).
   'web.allowed': { school: false, business: false, personal: true },
   'personal.membersMayShare': { school: false, business: true, personal: true },
   'links.allowed': { school: false, business: true, personal: true },
   'ai.allowedByDefault': { school: true, business: true, personal: true },
-  // Just me: 5 GB for each person the owner shares with (owner, 22 Dec 2026). The owner is a lead, so unlimited.
+  // Personal: 5 GB for each person the owner shares with (owner, 22 Dec 2026). The owner is a lead, so unlimited.
   'storage.limit.member': { school: 1 * GB, business: 5 * GB, personal: 5 * GB, organisation: 5 * GB },
   'storage.limit.lead': { school: 10 * GB, business: 10 * GB, personal: null },
   'storage.maxFile': { school: 200_000_000, business: 200_000_000, personal: 200_000_000 },

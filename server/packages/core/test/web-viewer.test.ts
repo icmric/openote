@@ -24,7 +24,7 @@ async function eric() {
 const body = new TextEncoder().encode('{"a":1}\n');
 
 describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', () => {
-  it('defaults: the notebook is off, and the server allows it only on "Just me"', () => {
+  it('defaults: the notebook is off, and the server allows it only on "Personal"', () => {
     expect(SETTINGS['web.allowed']).toEqual({ school: false, business: false, personal: true });
   });
 

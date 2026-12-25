@@ -63,7 +63,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
   // ── Keyboard (v0.16 phase 4) ────────────────────────────────────────────
   //
   // The board was mouse-only: cards moved by `Draggable`/`DragTarget` and
-  // nothing else, so a student who cannot use a mouse could read a board and
+  // nothing else, so a person who cannot use a mouse could read a board and
   // change nothing on it. Enter on the selected block steps IN, arrows walk
   // the cards, Ctrl+arrows carry the card with you, Enter edits, Delete
   // removes, and Escape (the shell's ladder) steps back out.

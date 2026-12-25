@@ -64,7 +64,7 @@ export function requests(a: OrgActor, call: Call): Response {
   const w = call.who!;
   const rows = a.env.sql.all<PendingRow>(Q.joinPendingList, now(a) - 14 * 86_400_000);
   // A share code's requests go to whoever manages that notebook, and to them only: an admin of a
-  // "Just me" server is its owner anyway (14 §3.2).
+  // personal server is its owner anyway (14 §3.2).
   const visible = rows.filter((r) =>
     r.code_scope === 'notebook' ? managesNotebook(a, w, r.code_notebook) : isAdmin(w) || (r.code_scope === 'space' && leadsSpace(a, w, r.code_space)),
   );
@@ -393,7 +393,7 @@ export function myDevices(a: OrgActor, call: Call): Response {
   });
 }
 
-/** Add a device (05 §6): a 15-minute one-time code for the person's own next device, no approval. */
+/** Add device (05 §6): a 15-minute one-time code for the person's own next device, no approval. */
 export async function addDevice(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
   maySelfAdd(a, w);

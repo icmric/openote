@@ -1,5 +1,5 @@
 /// **Move to my server**: a notebook kept on this device, or in a cloud
-/// folder, starts syncing through the person's "Just me" server, and stays
+/// folder, starts syncing through the person's personal server, and stays
 /// here too (style guide §7k; docs/server/14 §3.4).
 library;
 
@@ -15,7 +15,7 @@ import 'server_tile.dart';
 import 'servers_dialog.dart' show shownAddress;
 import 'toast.dart';
 
-/// Asks, moves, and says so. Does nothing when there is no "Just me" server.
+/// Asks, moves, and says so. Does nothing when there is no personal server.
 Future<void> showMoveToServerDialog(
     BuildContext context, AppState app, String nb, String title) async {
   final servers = app.moveTargets();

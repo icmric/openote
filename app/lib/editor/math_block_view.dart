@@ -114,7 +114,7 @@ class _MathBlockViewState extends State<MathBlockView> {
   /// from the LaTeX: the caret rule, the empty `\square` boxes and a
   /// summation's stacked limits all add width no string-inspection would
   /// predict. Grow only — never shrink — because shrinking mid-keystroke makes
-  /// the box twitch while you type, and a student who has widened it by hand
+  /// the box twitch while you type, and a person who has widened it by hand
   /// should keep that width.
   void _growToWidth(double fieldWidth) {
     if (!mounted) return;

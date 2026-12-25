@@ -341,18 +341,6 @@ abstract class L {
   /// **'Page overview'**
   String get barPageOverview;
 
-  /// Tooltip on one of the preset pen-thickness buttons. {size} is the thickness in pixels.
-  ///
-  /// In en, this message translates to:
-  /// **'Pen size {size}'**
-  String barPenSize(String size);
-
-  /// Tooltip on the button that opens a slider for a thickness none of the presets cover.
-  ///
-  /// In en, this message translates to:
-  /// **'Exact size'**
-  String get barPenSizeExact;
-
   /// Opens the panel listing every date in the notebook.
   ///
   /// In en, this message translates to:
@@ -413,7 +401,7 @@ abstract class L {
   /// **'Recap'**
   String get barStudy;
 
-  /// Tooltip on the study badge. {countdown} is either empty or barStudyExamCountdown.
+  /// Tooltip on the study badge. {countdown} is either empty or barStudyDeadlineCountdown.
   ///
   /// In en, this message translates to:
   /// **'{due} of {total, plural, =1{1 flashcard} other{{total} flashcards}} due in this section{countdown}'**
@@ -429,7 +417,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **' · deadline {when}'**
-  String barStudyExamCountdown(String when);
+  String barStudyDeadlineCountdown(String when);
 
   /// Toolbar tab: pens, highlighters and erasers.
   ///
@@ -777,7 +765,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Import'**
-  String get insertGroupBringIn;
+  String get insertGroupImport;
 
   /// Heading over the Insert items that point at something that already exists — a page link, a window onto a page.
   ///
@@ -843,7 +831,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Each on its own page'**
-  String get insertPdfPerSlide;
+  String get insertPdfPerPage;
 
   /// Insert choice: lay the PDF's pages onto this page to write over, the way a paper printout would be.
   ///
@@ -1293,7 +1281,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Remove deadline'**
-  String get navMenuRemoveExam;
+  String get navMenuRemoveDeadline;
 
   /// Context-menu item.
   ///
@@ -1317,7 +1305,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Set deadline'**
-  String get navMenuSetExam;
+  String get navMenuSetDeadline;
 
   /// Context-menu item: order the pages by title. Use this language's own alphabet in the arrow, e.g. А→Я.
   ///
@@ -3765,19 +3753,19 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Set deadline'**
-  String get studySetExam;
+  String get studySetDeadline;
 
   /// Menu item: change the exam date.
   ///
   /// In en, this message translates to:
   /// **'Change deadline'**
-  String get studyChangeExam;
+  String get studyChangeDeadline;
 
   /// Menu item and tooltip: remove the exam date.
   ///
   /// In en, this message translates to:
   /// **'Remove deadline'**
-  String get studyRemoveExam;
+  String get studyRemoveDeadline;
 
   /// Menu item: reset the review schedule.
   ///
@@ -3843,7 +3831,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline {when}'**
-  String studyExamWhen(String when);
+  String studyDeadlineWhen(String when);
 
   /// After the exam has passed.
   ///
@@ -3855,13 +3843,13 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'All flashcards seen. Good luck.'**
-  String get studyExamGoodLuck;
+  String get studyDeadlineGoodLuck;
 
   /// Exam is today; how many cards were never seen.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, other{{count} you haven\'t seen yet.}}'**
-  String studyExamUnseenToday(int count);
+  String studyDeadlineUnseenToday(int count);
 
   /// Every card has been seen before the exam.
   ///
@@ -3879,7 +3867,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline today'**
-  String get studyExamToday;
+  String get studyDeadlineToday;
 
   /// Study panel heading, shown in capitals.
   ///
@@ -3897,7 +3885,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Add deadline'**
-  String get studyAddExam;
+  String get studyAddDeadline;
 
   /// How many cards were reviewed today.
   ///
@@ -3999,19 +3987,19 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline today.'**
-  String get studyExamTodayDot;
+  String get studyDeadlineTodayDot;
 
   /// Session summary: time left before the exam.
   ///
   /// In en, this message translates to:
   /// **'{countdown} until the deadline.'**
-  String studyUntilExam(String countdown);
+  String studyUntilDeadline(String countdown);
 
   /// Session summary: time left and cards never seen.
   ///
   /// In en, this message translates to:
   /// **'{countdown} until the deadline · {count} still unseen.'**
-  String studyUntilExamUnseen(String countdown, String count);
+  String studyUntilDeadlineUnseen(String countdown, String count);
 
   /// Button: review the cards graded Again.
   ///
@@ -4107,25 +4095,25 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline {when} · {countdown}'**
-  String studyExamMenu(String when, String countdown);
+  String studyDeadlineMenu(String when, String countdown);
 
   /// Title of the exam date dialog and the date picker.
   ///
   /// In en, this message translates to:
   /// **'Deadline'**
-  String get examDateTitle;
+  String get deadlineTitle;
 
   /// Title of the exam date dialog for a named section.
   ///
   /// In en, this message translates to:
   /// **'Deadline: {section}'**
-  String examTitleFor(String section);
+  String deadlineTitleFor(String section);
 
   /// Toast after removing an exam date.
   ///
   /// In en, this message translates to:
   /// **'Removed the deadline ({date}).'**
-  String examRemoved(String date);
+  String deadlineRemoved(String date);
 
   /// Date picker confirm button.
   ///
@@ -4347,7 +4335,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline'**
-  String get planMenuExam;
+  String get planMenuDeadline;
 
   /// Add menu item: give a tagged line on this page a due date.
   ///
@@ -6053,12 +6041,6 @@ abstract class L {
   /// **'New notebook'**
   String get nbmNewEmpty;
 
-  /// Small label in that menu over the import choices.
-  ///
-  /// In en, this message translates to:
-  /// **'Import from'**
-  String get nbmImportFrom;
-
   /// Label beside the largest of a set of copies.
   ///
   /// In en, this message translates to:
@@ -7252,12 +7234,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Highlight colour'**
   String get colourHighlightTitle;
-
-  /// Button: use the colour or setting chosen in this window.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply'**
-  String get commonApply;
 
   /// Font window: the search box.
   ///
@@ -10233,7 +10209,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Merge'**
-  String get mergeBringIn;
+  String get mergeAction;
 
   /// Merge dialog: heading over the notebook they all go into.
   ///
@@ -10751,7 +10727,7 @@ abstract class L {
   /// **'Your name'**
   String get serverYourName;
 
-  /// Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code.
+  /// Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add device, not a share code.
   ///
   /// In en, this message translates to:
   /// **'Your own notebook? On a device that already has it, choose Add device instead.'**
@@ -10761,7 +10737,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Member ID'**
-  String get serverStudentId;
+  String get serverMemberId;
 
   /// Field label: an email address the organisation asks for.
   ///
@@ -11039,7 +11015,7 @@ abstract class L {
   /// **'This notebook can’t be changed right now.'**
   String get readOnlyOther;
 
-  /// Button in Notebook details: move this notebook onto your own "Just me" server.
+  /// Button in Notebook details: move this notebook onto your own personal server.
   ///
   /// In en, this message translates to:
   /// **'Move to my server'**
@@ -11105,12 +11081,6 @@ abstract class L {
   /// **'You let each person in'**
   String get shareAskEach;
 
-  /// Caption under a share code that lets anyone with it straight in.
-  ///
-  /// In en, this message translates to:
-  /// **'Anyone with the code gets in'**
-  String get shareOpen;
-
   /// Button: make a share code for this level.
   ///
   /// In en, this message translates to:
@@ -11134,12 +11104,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Makes a new code. The old one stops working'**
   String get shareNewCodeTip;
-
-  /// Tooltip on a share code's menu button.
-  ///
-  /// In en, this message translates to:
-  /// **'More'**
-  String get shareMore;
 
   /// What Copy puts on the clipboard for a share code: a link that works on any server, and the code as a fallback.
   ///
@@ -11307,13 +11271,13 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Personal'**
-  String get serverKindJustMe;
+  String get serverKindPersonal;
 
-  /// Caption under the Just me choice.
+  /// Caption under the Personal choice.
   ///
   /// In en, this message translates to:
   /// **'Your own notebooks on all your devices, and the people you share them with'**
-  String get serverKindJustMeHint;
+  String get serverKindPersonalHint;
 
   /// A kind of server: an organisation.
   ///
@@ -11441,19 +11405,19 @@ abstract class L {
   /// **'Forget the old server'**
   String get serversForgetOld;
 
-  /// Add a device: how to use the code on the other device.
+  /// Add device: how to use the code on the other device.
   ///
   /// In en, this message translates to:
   /// **'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.'**
   String get addDeviceBody;
 
-  /// Add a device: how long the code lasts.
+  /// Add device: how long the code lasts.
   ///
   /// In en, this message translates to:
   /// **'Works once, for 15 minutes.'**
   String get addDeviceExpiry;
 
-  /// Add a device: this person is at their device limit.
+  /// Add device: this person is at their device limit.
   ///
   /// In en, this message translates to:
   /// **'You’re at your device limit, so “{device}” will be signed out when the new one joins.'**
@@ -11661,91 +11625,91 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Team material'**
-  String get classMaterial;
+  String get teamMaterial;
 
   /// Sidebar: a student's own notebook in a class.
   ///
   /// In en, this message translates to:
   /// **'My work'**
-  String get classMyWork;
+  String get teamMyWork;
 
   /// Sidebar: the notebook everyone in a class can edit.
   ///
   /// In en, this message translates to:
   /// **'Shared'**
-  String get classShared;
+  String get teamShared;
 
   /// Sidebar: the folding row that holds every student's work (teachers).
   ///
   /// In en, this message translates to:
   /// **'Members'**
-  String get classStudents;
+  String get teamMembers;
 
   /// Sidebar: the folding row that holds a class's groups (teachers).
   ///
   /// In en, this message translates to:
   /// **'Groups'**
-  String get classGroups;
+  String get teamGroups;
 
   /// Sidebar: field that filters the students by name.
   ///
   /// In en, this message translates to:
   /// **'Find'**
-  String get classFind;
+  String get teamFind;
 
   /// Sidebar: under a class the person asked to join; name is the teacher.
   ///
   /// In en, this message translates to:
   /// **'Waiting for {name}'**
-  String classWaitingFor(String name);
+  String teamWaitingFor(String name);
 
   /// Sidebar: under a class the person asked to join, when the teacher is not known.
   ///
   /// In en, this message translates to:
   /// **'Waiting to join'**
-  String get classWaiting;
+  String get teamWaiting;
 
   /// Sidebar: under a class that ended or that the person was removed from. Nothing is deleted.
   ///
   /// In en, this message translates to:
   /// **'Ended. You can still read it.'**
-  String get classEnded;
+  String get teamEnded;
 
   /// Tooltip on the lock: this class notebook can be read but not changed.
   ///
   /// In en, this message translates to:
   /// **'You can view this. Only a team lead can change it.'**
-  String get classViewOnly;
+  String get teamViewOnly;
 
   /// Tooltip on the menu button of a team’s heading in the sidebar.
   ///
   /// In en, this message translates to:
   /// **'Team menu'**
-  String get classMenu;
+  String get teamMenu;
 
   /// Class heading menu: fold every notebook in the class.
   ///
   /// In en, this message translates to:
   /// **'Fold all'**
-  String get classFoldAll;
+  String get teamFoldAll;
 
   /// Tooltip: open the previous student's work at the same page (teachers).
   ///
   /// In en, this message translates to:
   /// **'Previous member, same page'**
-  String get classPrevStudent;
+  String get teamPrevMember;
 
   /// Tooltip: open the next student's work at the same page (teachers).
   ///
   /// In en, this message translates to:
   /// **'Next member, same page'**
-  String get classNextStudent;
+  String get teamNextMember;
 
   /// Strip above a student's work: which student of how many, e.g. '14 of 28'.
   ///
   /// In en, this message translates to:
   /// **'{n} of {total}'**
-  String classStudentOf(int n, int total);
+  String teamMemberOf(int n, int total);
 
   /// The Servers list when this device has joined none: its heading.
   ///
@@ -11795,7 +11759,7 @@ abstract class L {
   /// **'Use it on another device'**
   String get serverReadyDeviceTitle;
 
-  /// Under serverReadyDeviceTitle, beside the Add a device button.
+  /// Under serverReadyDeviceTitle, beside the Add device button.
   ///
   /// In en, this message translates to:
   /// **'The other device gets a code that works once. No approval is needed.'**
@@ -12575,7 +12539,7 @@ abstract class L {
   /// **'Join'**
   String get serverJoinNow;
 
-  /// Server window, owner of a Just me server: switch letting people they share with add their own notebooks.
+  /// Server window, owner of a Personal server: switch letting people they share with add their own notebooks.
   ///
   /// In en, this message translates to:
   /// **'Let others add their own notebooks'**
@@ -12622,18 +12586,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Everyone on this server can see it and join'**
   String get shareDiscoverableHint;
-
-  /// Share dialog, discoverable notebook: anyone on the server gets in without being let in.
-  ///
-  /// In en, this message translates to:
-  /// **'Anyone on this server gets in'**
-  String get shareDiscoverOpen;
-
-  /// Tooltip on the menu that changes the level and asking for a discoverable notebook.
-  ///
-  /// In en, this message translates to:
-  /// **'Change how people join'**
-  String get shareDiscoverTip;
 
   /// Set up a server, run again for a Cloudflare server already set up: its title.
   ///
@@ -12683,13 +12635,13 @@ abstract class L {
   /// **'Member'**
   String get serverRoleMember;
 
-  /// On a Just me server: the person whose server it is.
+  /// On a Personal server: the person whose server it is.
   ///
   /// In en, this message translates to:
   /// **'Owner'**
   String get serverRoleOwner;
 
-  /// On a Just me server: someone the owner shared a notebook with.
+  /// On a Personal server: someone the owner shared a notebook with.
   ///
   /// In en, this message translates to:
   /// **'Shared with you'**
@@ -12759,7 +12711,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Asked to join a team'**
-  String get serverAskedClass;
+  String get serverAskedTeam;
 
   /// People: heading over the join code for staff.
   ///
@@ -13127,7 +13079,7 @@ abstract class L {
   /// **'Turn off'**
   String get hintTurnOff;
 
-  /// Server window, admin of a Just me server: label of the choice for how much space each person shared with may use.
+  /// Server window, admin of a Personal server: label of the choice for how much space each person shared with may use.
   ///
   /// In en, this message translates to:
   /// **'Space for each person'**
@@ -13523,7 +13475,7 @@ abstract class L {
   /// **'Use a different token'**
   String get cfDifferentToken;
 
-  /// Move to my server: shown above the list when this person has more than one Just me server.
+  /// Move to my server: shown above the list when this person has more than one Personal server.
   ///
   /// In en, this message translates to:
   /// **'Choose which server to put it on.'**
@@ -15342,7 +15294,7 @@ abstract class L {
   /// **'Thicker'**
   String get barPenThicker;
 
-  /// Add a device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.
+  /// Add device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.
   ///
   /// In en, this message translates to:
   /// **'Or, once your account is linked, choose {signIn} there instead of typing the code.'**
@@ -15413,12 +15365,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Try again'**
   String get viewerTryAgain;
-
-  /// Web viewer: the line across the top. {what} is the notebook.
-  ///
-  /// In en, this message translates to:
-  /// **'You are reading {what}. To edit, open it in Openote.'**
-  String viewerReadingBanner(String what);
 
   /// Share dialog: the switch that also lets people read the notebook in a web browser.
   ///
@@ -15534,37 +15480,37 @@ abstract class L {
   /// **'{address} is already an Openote server on this account. Update it, or go back and choose another address.'**
   String addrExistingServer(String address);
 
-  /// Add a device: what to do on the other device with the code below it.
+  /// Add device: what to do on the other device with the code below it.
   ///
   /// In en, this message translates to:
   /// **'On the new device, choose Add notebook, then Join with a code, and type this.'**
   String get addDeviceHow;
 
-  /// Add a device: warning under the code.
+  /// Add device: warning under the code.
   ///
   /// In en, this message translates to:
   /// **'Only for a device of yours. Never read it out or send it to anyone.'**
   String get addDeviceOnlyYours;
 
-  /// Add a device: beside a small spinner, under the code.
+  /// Add device: beside a small spinner, under the code.
   ///
   /// In en, this message translates to:
   /// **'Waiting for the device'**
   String get addDeviceWaiting;
 
-  /// Add a device: the code no longer works.
+  /// Add device: the code no longer works.
   ///
   /// In en, this message translates to:
   /// **'That code has stopped working. It ran out, or was typed wrong three times.'**
   String get addDeviceGone;
 
-  /// Add a device: title once a device has typed the code.
+  /// Add device: title once a device has typed the code.
   ///
   /// In en, this message translates to:
   /// **'Is this your device?'**
   String get addDeviceIsYours;
 
-  /// Add a device: what saying yes does. {server} is a server's name.
+  /// Add device: what saying yes does. {server} is a server's name.
   ///
   /// In en, this message translates to:
   /// **'It will act as you on “{server}”.'**
@@ -15576,7 +15522,7 @@ abstract class L {
   /// **'It will act as you on “{server}”, admin included.'**
   String addDeviceActsAdmin(String server);
 
-  /// Add a device: a warning about being talked into it. Not mine is the button addDeviceNotMine.
+  /// Add device: a warning about being talked into it. Not mine is the button addDeviceNotMine.
   ///
   /// In en, this message translates to:
   /// **'Did someone ask you for the code? Choose Not mine.'**
@@ -15594,13 +15540,13 @@ abstract class L {
   /// **'Not mine'**
   String get addDeviceNotMine;
 
-  /// Add a device: title once it is added.
+  /// Add device: title once it is added.
   ///
   /// In en, this message translates to:
   /// **'“{device}” is yours'**
   String addDeviceDone(String device);
 
-  /// Add a device: under the title once it is added.
+  /// Add device: under the title once it is added.
   ///
   /// In en, this message translates to:
   /// **'Your notebooks on “{server}” are on their way to it.'**

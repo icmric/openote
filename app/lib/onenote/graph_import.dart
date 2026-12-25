@@ -1,6 +1,6 @@
 /// **Importing a OneNote notebook over the internet, a section at a time.**
 ///
-/// **Nothing here batches to the end**, because a student who picks a notebook and
+/// **Nothing here batches to the end**, because a person who picks a notebook and
 /// then watches a frozen window for thirty seconds has no idea whether it is
 /// working. A section's pages are fetched, converted and **written** before the
 /// next section is written, and the write goes through the same `AppState` funnel
@@ -143,7 +143,7 @@ Future<GraphImportResult> importNotebookFromGraph({
   ///
   /// **Explicit, never inferred.** A resume writes into a notebook that already
   /// holds every section the earlier run brought over, and `sink.nodes()` is
-  /// that whole tree: treating it as "the starter" purged the student's
+  /// that whole tree: treating it as "the starter" purged the person's
   /// sections the moment the resumed run wrote a page (#58). Only a run that
   /// made its own notebook may pass true; `resumeOneNoteImport` passes false.
   bool purgeStarter = true,
@@ -197,7 +197,7 @@ Future<GraphImportResult> importNotebookFromGraph({
       preparing: true,
     ));
     // **Every section's page list up front, together.** Asked for one at a time
-  // inside the loop, each was a round trip the student waited through with
+  // inside the loop, each was a round trip the person waited through with
   // nothing happening — *"it also seems to take a while when changing
   // sections"*. It also makes the total known, so progress can say how far
   // through it is rather than only how far it has got.

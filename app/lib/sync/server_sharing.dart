@@ -1,4 +1,4 @@
-// Sharing one notebook on a "Just me" server (docs/server/14 §3.2, §3.3):
+// Sharing one notebook on a personal server (docs/server/14 §3.2, §3.3):
 // its two share codes, who has it, who is waiting, and taking it back. Every
 // call needs `manage` of the notebook, which only its owner has.
 import '../model/models.dart' show NotebookRef;

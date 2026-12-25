@@ -5,9 +5,9 @@
 /// can open, each **On this device** or with **Add to this device**, and the
 /// ones anyone on the server can find, with **Join** or **Ask to join**. A
 /// notebook is brought onto a device only when asked for here, or when this
-/// device joins it (owner, 19 Dec 2026). On a "Just me" server its owner
-/// also sees **Let others add their own notebooks**. The actions: **Add a
-/// device**, and for admins **Updates**.
+/// device joins it (owner, 19 Dec 2026). On a personal server its owner
+/// also sees **Let others add their own notebooks**. Admins also
+/// get **People**, **Backups**, **Activity**, sign-in and **Updates**.
 ///
 /// Everything shown is what the server answered just now; nothing is guessed.
 library;
@@ -64,11 +64,11 @@ class ServerListing {
   /// Whether people may add their own devices, for an admin; null for others.
   final bool? selfAddSetting;
 
-  /// The owner's setting on a "Just me" server; null when this person does
+  /// The owner's setting on a personal server; null when this person does
   /// not manage it.
   final bool? othersMayAdd;
 
-  /// The space each person shared with may use, in gigabytes (admin of a Just me server), or null.
+  /// The space each person shared with may use, in gigabytes (admin of a personal server), or null.
   final int? shareGb;
 }
 

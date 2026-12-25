@@ -322,7 +322,7 @@ void _readContainer(
   /// Start a new line for a block. Never doubles a newline that is there.
   ///
   /// [evenIfEmpty] is what keeps a blank line blank. An empty paragraph is not
-  /// nothing — it is the gap the student typed — and dropping it ran their
+  /// nothing — it is the gap the person typed — and dropping it ran their
   /// paragraphs together: *"if i put an extra return between paragraphs, that
   /// is gone and they are now touching, doesnt matter if it was 1 or 10."*
   /// Measured on the real notebook: 492 paragraphs and 332 `<br>`s across
@@ -448,7 +448,7 @@ void _readContainer(
         // Taken off the wire: some `<img>` carry
         // `style="position:absolute;left:799px;top:144px"` and some carry no
         // style at all. Treating both as part of the paragraph put a diagram
-        // the student had dragged to the side of the page back into the middle
+        // the person had dragged to the side of the page back into the middle
         // of their sentence.
         final floating = _hasPosition(node);
         final ref = _readImage(node, images.length, inFlow: !floating);
@@ -821,7 +821,7 @@ List<double> _columnWidths(
     }
   }
   final total = weights.reduce((a, b) => a + b);
-  // The outline is the room the student gave it. Without one, a page-ish width
+  // The outline is the room the person gave it. Without one, a page-ish width
   // that at least does not run off the side.
   final available = outlineWidth ?? (620 * kGraphPxToCanvas);
   // **Reserve the minimum first, then share what is left.** Clamping each
@@ -948,7 +948,7 @@ String? _styledRun(dom.Element el, String inner) {
 }
 
 /// A weight is bold at 600 and above, which is what `bold` means in CSS and
-/// what OneNote writes when a student presses Ctrl+B.
+/// what OneNote writes when a person presses Ctrl+B.
 bool _isBold(String lowerStyle) {
   final m = RegExp(r'font-weight\s*:\s*([a-z0-9]+)').firstMatch(lowerStyle);
   if (m == null) return false;

@@ -1,7 +1,7 @@
 /// Getting media onto the page: paste, drag-and-drop, and the file picker
 /// (MEDIA-1).
 ///
-/// For a student this is *the* capture flow — screenshot a slide, paste it
+/// For a person this is *the* capture flow — screenshot a slide, paste it
 /// into the page. Until now the only route was Insert → Image → file dialog,
 /// which means saving the screenshot to disk first. Three entry points now
 /// share one insertion function so an image lands identically however it

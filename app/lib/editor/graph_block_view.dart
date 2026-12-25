@@ -72,7 +72,7 @@ class _GraphBlockViewState extends State<GraphBlockView> {
       ? initialViewFor(_latex)
       : GraphView.fromJson(b.content['view']);
 
-  /// True until the student moves the window themselves. Fitting the height
+  /// True until the person moves the window themselves. Fitting the height
   /// to the curve is right for a graph that has just been made and wrong the
   /// moment somebody has said where they want to look.
   bool get _fitY => b.content['fitY'] != false;
@@ -206,7 +206,7 @@ class _GraphBlockViewState extends State<GraphBlockView> {
     // alright ... although its pretty jagged". A trackpad's own gesture
     // recognition is not clean two-finger-centroid data: the pan it reports
     // alongside a pinch is largely an artifact of the pinch itself, not the
-    // student asking to pan, and running it through the same conversion an
+    // person asking to pan, and running it through the same conversion an
     // intentional two-finger PAN uses reads as a much bigger, unwanted
     // slide — the jaggedness on touch is this same stray pan, smaller but
     // still there every frame.
@@ -463,7 +463,7 @@ class _HoverLabel extends StatelessWidget {
 /// A small, quiet way back to the default window — see the comment where
 /// this is placed for the report it answers. Deliberately not a full
 /// `IconButton`'s 48px tap target: at that size, in a graph's own corner,
-/// it would eat the one place a student might want to pan or zoom FROM.
+/// it would eat the one place a person might want to pan or zoom FROM.
 class _ResetButton extends StatelessWidget {
   const _ResetButton({required this.onPressed});
 

@@ -156,7 +156,7 @@ Future<List<T>> graphPool<T>(List<Future<T> Function()> jobs,
 /// How many pages one `\$batch` carries. Twenty is Microsoft's maximum.
 const int kGraphBatchRequests = 20;
 
-/// Talks to Graph on behalf of a signed-in student.
+/// Talks to Graph on behalf of a signed-in person.
 class GraphClient {
   /// The reader's language, for the names given to things with none.
   final L words;
@@ -355,7 +355,7 @@ class GraphClient {
   ///
   /// Three quick attempts covers a blip in about three seconds. Deliberately
   /// no more than that: if the connection is genuinely gone, saying so
-  /// promptly is more useful than a long silence, and the student is told
+  /// promptly is more useful than a long silence, and the person is told
   /// plainly that nothing already brought over was lost.
   static const int _networkRetries = 3;
 
@@ -379,7 +379,7 @@ class GraphClient {
   ///
   /// Measured on a genuinely rate-limited account: forty minutes, one page
   /// imported, and every line of the log a throttle wait. Retrying for ever is
-  /// not persistence, it is a hang with a progress message — and the student
+  /// not persistence, it is a hang with a progress message — and the person
   /// is sitting in front of a notebook that is never going to finish.
   ///
   /// Four minutes of being refused with nothing getting through is enough to
@@ -438,7 +438,7 @@ class GraphClient {
     // most of the wait between choosing a notebook and seeing anything.
     //
     // **Fetched in parallel, assembled in order.** Appending to one shared
-    // list as the replies arrived would have put the student's sections in
+    // list as the replies arrived would have put the person's sections in
     // whatever order the network happened to answer in — a different order
     // every import, and never OneNote's. So each call returns its own list and
     // the results are concatenated afterwards, which is deterministic no

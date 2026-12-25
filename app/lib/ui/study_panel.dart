@@ -6,7 +6,7 @@
 /// session left the same screen with a banner. A card graded Again came back
 /// tomorrow, so "let me try that one again" was impossible. And there was no
 /// way to go over a topic before an exam, which is the single most common
-/// thing a student wants from a review tool.
+/// thing a person wants from a review tool.
 ///
 /// So: every state offers a next action, the schedule is previewed on the
 /// buttons rather than hidden, and Practice is always available and never
@@ -329,13 +329,13 @@ class _StudyPanelState extends State<StudyPanel> {
                         value: 'exam',
                         height: 36,
                         child: Text(
-                            hasExam ? l.studyChangeExam : l.studySetExam,
+                            hasExam ? l.studyChangeDeadline : l.studySetDeadline,
                             style: menu)),
                   if (hasExam)
                     PopupMenuItem(
                         value: 'examclear',
                         height: 36,
-                        child: Text(l.studyRemoveExam, style: menu)),
+                        child: Text(l.studyRemoveDeadline, style: menu)),
                   PopupMenuItem(
                       value: 'reset',
                       height: 36,
@@ -474,13 +474,13 @@ class _StudyPanelState extends State<StudyPanel> {
 
     if (plan.isPast) {
       // Kept visible rather than quietly dropped: a countdown that vanishes
-      // reads as a bug, and the student is the only one who can say whether
+      // reads as a bug, and the person is the only one who can say whether
       // the date was wrong or the exam is simply over.
       return _bannerBox(
         dark: dark,
         tint: context.surfaces.textSecondary,
         icon: Icons.event_available_outlined,
-        title: l.studyExamWhen(countdownIn(l, plan.daysLeft)),
+        title: l.studyDeadlineWhen(countdownIn(l, plan.daysLeft)),
         trailing: shortDateIn(l, plan.date, DateTime.now()),
         detail: l.studyKeepSchedule,
         onClear: sectionId == null
@@ -490,8 +490,8 @@ class _StudyPanelState extends State<StudyPanel> {
     }
 
     final detail = switch ((plan.isToday, plan.unseen)) {
-      (true, 0) => l.studyExamGoodLuck,
-      (true, final n) => l.studyExamUnseenToday(n),
+      (true, 0) => l.studyDeadlineGoodLuck,
+      (true, final n) => l.studyDeadlineUnseenToday(n),
       (false, 0) => l.studyAllSeen('${plan.total}'),
       (false, final n) => l.studyToLearn('$n', '${plan.newPerDay}'),
     };
@@ -500,8 +500,8 @@ class _StudyPanelState extends State<StudyPanel> {
       tint: OnoteColors.brass500,
       icon: Icons.flag_outlined,
       title: plan.isToday
-          ? l.studyExamToday
-          : l.studyExamWhen(shortDateIn(l, plan.date, DateTime.now())),
+          ? l.studyDeadlineToday
+          : l.studyDeadlineWhen(shortDateIn(l, plan.date, DateTime.now())),
       trailing: countdownIn(l, plan.daysLeft),
       detail: detail,
       onTap: sectionId == null
@@ -558,7 +558,7 @@ class _StudyPanelState extends State<StudyPanel> {
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(minWidth: 26, minHeight: 22),
-                      tooltip: L.of(context).studyRemoveExam,
+                      tooltip: L.of(context).studyRemoveDeadline,
                       color: context.surfaces.textSecondary,
                       onPressed: onClear,
                     ),
@@ -632,7 +632,7 @@ class _StudyPanelState extends State<StudyPanel> {
           _activityStrip(app.study.studyActivity(), dark),
         ],
         // The only place an exam date can be added from the study side. Quiet
-        // by design — it is an offer, not a demand, and a student with no exam
+        // by design — it is an offer, not a demand, and a person with no exam
         // in sight should not be nagged about one.
         if (!hasExam && sectionId != null && _scope != DeckScope.notebook) ...[
           const SizedBox(height: 10),
@@ -640,7 +640,7 @@ class _StudyPanelState extends State<StudyPanel> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               icon: const Icon(Icons.event_outlined, size: OnoteIcon.sm),
-              label: Text(L.of(context).studyAddExam,
+              label: Text(L.of(context).studyAddDeadline,
                   style: OnoteType.small),
               style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
@@ -815,7 +815,7 @@ class _StudyPanelState extends State<StudyPanel> {
               textAlign: TextAlign.center,
               style: OnoteType.small.quiet(context),
             ),
-            // The payoff. Finishing a sitting is the one moment a student is
+            // The payoff. Finishing a sitting is the one moment a person is
             // certain to be looking at this panel, so it is where the streak
             // is worth stating — a number that only ever appears in a corner
             // of an overview screen is a number nobody notices going up.
@@ -841,11 +841,11 @@ class _StudyPanelState extends State<StudyPanel> {
               const SizedBox(height: 6),
               Text(
                 p.isToday
-                    ? l.studyExamTodayDot
+                    ? l.studyDeadlineTodayDot
                     : p.unseen > 0
-                        ? l.studyUntilExamUnseen(
+                        ? l.studyUntilDeadlineUnseen(
                             countdownIn(l, p.daysLeft), '${p.unseen}')
-                        : l.studyUntilExam(countdownIn(l, p.daysLeft)),
+                        : l.studyUntilDeadline(countdownIn(l, p.daysLeft)),
                 textAlign: TextAlign.center,
                 style: OnoteType.small.quiet(context),
               ),

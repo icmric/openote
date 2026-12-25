@@ -1,7 +1,7 @@
 /// Setting the exam date — and, optionally, the time — on a section (P1).
 ///
 /// One helper rather than a copy in each caller, because the two entry points
-/// are deliberately far apart: the **navigator**, where a student thinks in
+/// are deliberately far apart: the **navigator**, where a person thinks in
 /// subjects ("Discrete Maths has an exam"), and the **study panel**, where they
 /// think in decks. Both must open the same picker with the same defaults, or
 /// the date silently becomes two different features.
@@ -55,8 +55,8 @@ Future<bool> pickExamDate(
     context: context,
     builder: (ctx) => _ExamWhenDialog(
       title: section == null || section.title.isEmpty
-          ? L.of(context).examDateTitle
-          : L.of(context).examTitleFor(section.title),
+          ? L.of(context).deadlineTitle
+          : L.of(context).deadlineTitleFor(section.title),
       day: initialDay,
       minuteOfDay: app.study.examMinuteOfDay(sectionId),
       firstDate: start,
@@ -82,7 +82,7 @@ void clearExamDate(BuildContext context, AppState app, String sectionId) {
   final l = L.of(context);
   ScaffoldMessenger.of(context).showToast(SnackBar(
       content:
-          Text(l.examRemoved(shortDateIn(l, had, DateTime.now())))));
+          Text(l.deadlineRemoved(shortDateIn(l, had, DateTime.now())))));
 }
 
 /// A minute of the day as the app writes a time.
@@ -122,7 +122,7 @@ class _ExamWhenDialogState extends State<_ExamWhenDialog> {
     final day = await pickDay(context, _day,
         first: first,
         last: DateTime(first.year + 3, first.month, first.day),
-        help: l.examDateTitle,
+        help: l.deadlineTitle,
         confirm: l.examUseDate);
     if (day != null && mounted) setState(() => _day = day);
   }

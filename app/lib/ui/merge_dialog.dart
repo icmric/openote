@@ -186,7 +186,7 @@ class _MergeDialogState extends State<MergeDialog> {
         width: 520,
         stretch: true,
         children: [
-          detailsHeading(context, l.mergeBringIn),
+          detailsHeading(context, l.mergeAction),
           const SizedBox(height: 6),
           Container(
             decoration: BoxDecoration(

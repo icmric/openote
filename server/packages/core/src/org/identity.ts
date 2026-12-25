@@ -19,7 +19,7 @@ import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-export const DEVICE_CODE_MS = 15 * 60_000; // Add a device (05 §6)
+export const DEVICE_CODE_MS = 15 * 60_000; // Add device (05 §6)
 /** How many browsers one person may have signed in at once. */
 export const WEB_DEVICES_MAX = 3;
 export const SIGN_IN_CODE_MS = DAY; // sign-in code, and the first admin's code from setup
@@ -229,7 +229,7 @@ export async function lookup(a: OrgActor, call: Call): Promise<Response> {
     out.mode = a.setting<boolean>('join.staffApproval') ? 'approve' : 'open';
   } else {
     out.mode = 'open';
-    // A code from Add a device joins as the person who made it, so the app has no name to ask
+    // A code from Add device joins as the person who made it, so the app has no name to ask
     // for. A recovery code makes a new admin and has no one yet.
     const p = code.person_id ? a.env.sql.one<PersonRow>(Q.personGet, code.person_id) : undefined;
     if (p) out.as = p.name;
@@ -367,7 +367,7 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     (code.scope === 'device' && !replaces) ||
     // The person was shown which device is signed out before they let this one in.
     (code.bound_key !== null && replaces?.id === code.replaces_device) ||
-    // The recovery code on a "Just me" server: its owner lost every device, so nobody is left to
+    // The recovery code on a personal server: its owner lost every device, so nobody is left to
     // approve the one this replaces (pages.ts recoverFinish).
     (code.scope === 'device' && code.created_by === 'recovery') ||
     (code.scope === 'staff' && !a.setting<boolean>('join.staffApproval')) ||

@@ -274,7 +274,7 @@ class PlannerState extends ChangeNotifier {
   ///
   /// One subscription, not a list. Two feeds is a manager — add, remove,
   /// rename, colour, enable — and the v0.5 brakes say anything needing a schema
-  /// of its own is out of scope. A student has one timetable; when someone has
+  /// of its own is out of scope. A person has one timetable; when someone has
   /// two, that is the trigger to revisit.
   Future<void> subscribeCalendar(String url) async {
     var trimmed = url.trim();
@@ -313,7 +313,7 @@ class PlannerState extends ChangeNotifier {
   ///
   /// **A failure never blanks the timetable.** The cached body stays, the
   /// error is recorded beside it, and the UI can say "showing Tuesday's copy".
-  /// A student on a train whose planner emptied itself would reasonably
+  /// A person on a train whose planner emptied itself would reasonably
   /// conclude the feature had lost their timetable.
   Future<void> refreshCalendar() {
     // One loop at a time. A second ask while one runs joins it: the loop reads
@@ -406,7 +406,7 @@ class PlannerState extends ChangeNotifier {
 
   /// Network errors stringify as things like
   /// `SocketException: Failed host lookup: 'x' (OS Error: …, errno = -2)`.
-  /// A student reading that learns nothing they can act on.
+  /// A person reading that learns nothing they can act on.
   static String _readableError(Object e) {
     // `fetchCalendar` has already done this work, and done it with more
     // context than is available here — it knows which rung of the retry ladder

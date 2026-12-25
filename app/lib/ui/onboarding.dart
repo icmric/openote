@@ -119,7 +119,7 @@ class _OnboardingState extends State<_Onboarding>
   /// set would keep the old language after a locale change.
   String Function(L)? _error;
 
-  /// The exception itself, shown only if the student asks for it.
+  /// The exception itself, shown only if the person asks for it.
   String? _errorDetail;
 
   @override

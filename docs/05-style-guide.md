@@ -617,47 +617,47 @@ group · Icon and colour · Manage · Export · Hide from sidebar · Move to rec
 (red, last, after a divider). Under the tree, one row opens the notebook
 manager: **Manage** (longer is cut off at the usual width).
 
-### 7b-3. Classes in the navigator *(added 5 December — normative; docs/server/19)*
+### 7b-3. Teams in the navigator *(added 5 December — normative; docs/server/19)*
 
-A class (a server's space; a business says team) is a **heading** in the
+A team (a *space* on the server) is a **heading** in the
 notebooks column, drawn like the column's own *Notebooks* heading: 11 px,
 bold, letter-spaced capitals in `textSecondary`, a fold caret on the left, a
 `border` rule above it, the full name in a tooltip. Its notebooks sit under it
-as ordinary notebook rows **at the same indent as the person's own**: a class
-adds no level. The person's own notebooks come first; classes follow.
+as ordinary notebook rows **at the same indent as the person's own**: a team
+adds no level. The person's own notebooks come first; teams follow.
 
 - **Names** come from the app, never the server: *Team material*, *My
   work*, *Shared*; groups and members by their own names.
-- **Colour:** a class's notebooks wear the class's section colour token on
+- **Colour:** a team's notebooks wear the team's section colour token on
   their mark. The heading has no colour.
 - **Marks** (14 px, right): `Icons.lock_outline` in `textSecondary` when the
-  person can only view (tooltip *You can view this. Only the teacher can
-  change it.*); `Icons.sync_problem` in `warning` when the server can't be
+  person can only view (tooltip *You can view this. Only a team lead
+  can change it.*); `Icons.sync_problem` in `warning` when the server can't be
   reached, on the notebook and on its heading, with the sync dot's words as
   its tooltip (§7j). No cloud: the status bar names the server.
-- **Teachers:** *Students* (`Icons.group_outlined`) and *Groups*
+- **Team leads:** *Members* (`Icons.group_outlined`) and *Groups*
   (`Icons.workspaces_outlined`) are folding rows with a count in 11 px
-  `textSecondary`, folded at first. A student is one row, caret and name, no
-  mark. *Find* (a 28 px field) shows above the students when there are more
+  `textSecondary`, folded at first. A member is one row, caret and name, no
+  mark. *Find* (a 28 px field) shows above the members when there are more
   than ten.
-- **The next-student strip:** while a teacher has a student's work open, a
+- **The next-member strip:** while a team lead has a member's work open, a
   36 px strip above the page (`chrome`, `border` under it): ink
   `chevron_left`, the name in 12.5 px semibold, *3 of 28* in `textSecondary`,
-  ink `chevron_right`. The arrows open that student at the page with the same
+  ink `chevron_right`. The arrows open that member at the page with the same
   title, or their first page.
-- **States:** an ended class (archived, or the person removed) shows one
+- **States:** an ended team (archived, or the person removed) shows one
   `caption` line, *Ended. You can still read it.*, and locks; nothing is
-  removed. A class waiting for its teacher is a heading with one line and an
+  removed. A team waiting for its team lead is a heading with one line and an
   11 px spinner: *Waiting for Ms Patel*.
 - **Menus:** the heading's ⋮ (on hover; right-click and long-press always)
-  holds *Fold all* and *Hide from sidebar*. A class notebook's menu has no
+  holds *Fold all* and *Hide from sidebar*. A team notebook's menu has no
   *Rename*, *Merge* or *Move to recycle bin*; a view-only one has no *New
-  section* either. Class notebooks are not dragged, sections are not dragged
+  section* either. Team notebooks are not dragged, sections are not dragged
   out of them, and nothing is dropped into a view-only one.
-- **⋮ on notebook rows** (all of them, not only classes) shows on hover, on
+- **⋮ on notebook rows** (all of them, not only teams) shows on hover, on
   the open notebook, or with the keyboard on the row, so names keep their
   room. The right-click and long-press menus are unchanged.
-- **Width:** the notebooks column widens to 168 px the first time a class
+- **Width:** the notebooks column widens to 168 px the first time a team
   appears, unless the person has set their own width.
 
 ### 7b-4. Icons, colours and search *(added 23 December, issue #117 — normative)*
@@ -1051,7 +1051,7 @@ closes and a toast says *Joined “Year 10 Physics”*.
    (Primary) for the code, off until it is whole. A code never goes to a server
    it is not for. A pasted invite or a link chooses the server.
 2. **Join “name”.** A summary row says what the code joins, so nobody joins the
-   wrong thing: the class mark in the class's colour (§3.8 data colours, never
+   wrong thing: the team mark in the team's colour (§3.8 data colours, never
    grey) or the organisation mark, the name in `ui-strong`, and *Organisation ·
    team lead* in `caption`. Then *Your name* and, only when the server asks,
    *Member ID* with the server's example as helper text. For a notebook's
@@ -1061,9 +1061,9 @@ closes and a toast says *Joined “Year 10 Physics”*.
    (`surfaceMuted`, `radius-md`, a shield icon) saying who will be asked and
    where the notes are kept. Actions: *Back* (Quiet), **Ask to join**
    (Primary), or **Join** when no one has to approve.
-3. **Waiting for “teacher”.** A small spinner and *Asked to join “Year 10
+3. **Waiting for “name”.** A small spinner and *Asked to join “Year 10
    Physics” at 9:02 am.*, then prose: *You can close this and keep working.
-   Openote will tell you when you're in, and the class will appear in the
+   Openote will tell you when you're in, and the notebooks will appear in the
    sidebar.* Actions: *Withdraw request* (Quiet, on the left), **Close**
    (Primary).
 
@@ -1150,8 +1150,8 @@ this device as ordinary notebooks, and nothing is deleted.* The server window's
 is talking to the server its Primary shows the busy state of §7a.6 and the
 fields are disabled.
 
-**Until the class sidebar has its design round**, a server's notebooks are
-ordinary notebooks in the sidebar (owner, 4 December). Where one lives is said
+**A server's notebooks** are ordinary notebooks in the sidebar (owner,
+4 December), and a team's sit under its heading (§7b-3). Where one lives is said
 in Notebook details: a card in the place of the folder card, *On “Riverside
 High School”*, then a line with the sync dot and its words (*Connected to
 “Org”*, *Syncs with “Org” when open*, *Connecting*, *Not connected…*), then
@@ -1160,10 +1160,10 @@ notebook offers no folder move and no git: it lives on its server. The status
 bar's sync chip names the organisation with `Icons.dns_outlined`, in the dot's
 colour, and has no *check now* (sending is live).
 
-The class mark is the notebook mark (`NotebookIcon`, 28 px) in the class's
+The team mark is the notebook mark (`NotebookIcon`, 28 px) in the team's
 section colour token; a token the app does not know falls back as any section
 colour does. A staff or whole-organisation code shows `Icons.domain_outlined`
-in `textSecondary`. The student ID's helper is the server's example, or nothing.
+in `textSecondary`. The Member ID's helper is the server's example, or nothing.
 Closing the dialog while waiting keeps the request alive: the app asks again
 until it is answered (also after a restart) and says so in a toast: *Joined*,
 *declined*, or *ran out. Ask again with the code*.
@@ -1302,7 +1302,7 @@ What is on their devices stays there.* with *Cancel* and **Stop sharing**
 
 **What you can do, on the server card** (Notebook details, §7j): one line
 in `small` under the status. The notebook's owner on a Personal server reads
-**You own it**; someone who manages a notebook they do not own (a class's
+**You own it**; someone who manages a notebook they do not own (a team
 lead) reads **You manage it**; everyone else **Can edit** or **Can view**
 (20 December: the owner's own device said *Can edit*, which read as less
 than they are).
@@ -1325,7 +1325,7 @@ the admin")*. When a server blocks a network, or everyone, for guessing at
 codes, its admins see a card in the same corner, above every other card: a
 `danger` border and shield icon, *Joining was blocked on SERVER* in
 `ui-strong`, then in `small` what was tried and from where, until when, and
-the classes and notebooks whose code lets people in without asking (or *Nobody
+the teams and notebooks whose code lets people in without asking (or *Nobody
 can join without being let in*). **Unblock joining** (Standard) shows only for
 one network's join codes; **Activity** (Quiet) opens the log. Wrong recovery
 codes read *Someone tried to take over SERVER*. One device blocked by itself reads
@@ -1432,7 +1432,7 @@ the other (docs/server/04 §4).
 
 - **One colour per person**: one of the eight section hues (§3.9), picked
   from the person's name, so it is the same on every device and every page.
-  In a big class two people can share one; the name tag tells them apart.
+  In a big team two people can share one; the name tag tells them apart.
 - **Writing in a box** (changed 20 December, Eric: *"while im typing in a box,
   we should hide my cursor on other devices as it currently moves heaps and
   blocks it, but instead should highlight the outline of the box in the
@@ -1875,7 +1875,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Remove from this device** (a server notebook) | Takes it off this device only, once everything written here has reached the server. It stays on the server, where **Add to this device** brings it back | delete, leave |
 | **Forget** (a server) | This device signs out of a server and keeps its notebooks as ordinary ones. Never deletes | remove, leave, disconnect |
 | **Recovery code** | The one code that gets the owner back in after losing every device | backup code, master password |
-| **Ask to join** | Sending a join request that a teacher or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |
+| **Ask to join** | Sending a join request that a team lead or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
 
 **Study and planner**
@@ -1917,7 +1917,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 
 ### 11.3 Writing rules *(operative, agreed 26 November)*
 
-1. **Plain words.** A year-10 student understands it. Technical words only under *Advanced*.
+1. **Plain words.** A fifteen year old understands it. Technical words only under *Advanced*.
 2. **Australian English:** colour, organise, maths.
 3. **Sentence case everywhere.** Names are lower case inside a sentence (*notebook*, *recycle bin*). Capitals only for the first word, brands (*Openote*, *OneNote*, *Google Drive*) and a quoted menu path.
 4. **Headings in capitals are styled that way**, never typed in capitals.

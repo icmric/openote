@@ -83,7 +83,7 @@ class _ServersDialogState extends State<ServersDialog> {
   }
 
   String _kindName(L l, String kind) => switch (kind) {
-        'personal' => l.serverKindJustMe,
+        'personal' => l.serverKindPersonal,
         _ => l.serverKindOrganisation,
       };
 

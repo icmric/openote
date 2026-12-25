@@ -93,7 +93,7 @@ class GitHubApi {
   /// Create a repository and return its clone URL.
   ///
   /// PRIVATE by default, and not as a default anyone has to think about:
-  /// these are somebody's notes. A public repository of a student's lecture
+  /// these are somebody's notes. A public repository of a person's lecture
   /// notes, created by a checkbox they did not read, is not a mistake this
   /// should make on their behalf.
   Future<GitHubCreate> createRepo(String name,

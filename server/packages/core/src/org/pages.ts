@@ -229,7 +229,7 @@ function done(req: Request, lang: Lang, brand: string, origin: string, code: str
 export function recoverForm(a: OrgActor, req: Request, _call: Call): Response {
   if (a.org().state !== 'active') fail('not_found');
   const { w, lang } = wordsOf(a, req);
-  // On a "Just me" server the code brings back its owner, not a new admin (owner, 19 Dec 2026).
+  // On a personal server the code brings back its owner, not a new admin (owner, 19 Dec 2026).
   const personal = a.org().kind === 'personal';
   return page(
     lang,
@@ -252,7 +252,7 @@ export async function recoverFinish(a: OrgActor, req: Request, call: Call): Prom
   // A one-time code that makes a new admin (05 §7), and a new recovery code, shown once.
   const fresh = newRecoveryCode();
   a.env.sql.run(Q.secretHashPut, 'recovery', await sha256(fresh), a.env.clock.now());
-  // On a "Just me" server it is a device code for its owner, so the device that uses it is the owner
+  // On a personal server it is a device code for its owner, so the device that uses it is the owner
   // again, with every notebook; anywhere else, a new admin (05 §7). Owner, 19 Dec 2026.
   const owner = a.org().kind === 'personal' ? a.env.sql.one<PersonRow>(Q.personFirstAdmin) : undefined;
   const made = owner

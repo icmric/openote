@@ -10,7 +10,7 @@
 ///
 /// **Four streams, one list.** Exams, dated to-dos, reminders and a subscribed
 /// timetable are stored in four different places for four good reasons (see
-/// `planner_state.dart`), and a student does not care about any of them. They
+/// `planner_state.dart`), and a person does not care about any of them. They
 /// arrive here flattened into rows that all behave the same way: click to go
 /// there, right-click to re-date.
 ///
@@ -60,7 +60,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
   /// The month grid is **off by default** and remembered per session.
   ///
   /// v0.5 §4 is explicit that a grid is presentation and the agenda is what a
-  /// student reads daily. Opening on the calendar would put the layout first
+  /// person reads daily. Opening on the calendar would put the layout first
   /// and the answer second.
   bool _showMonth = false;
 
@@ -128,7 +128,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
   // ── The catch-up list (v0.5 §1) ──────────────────────────────────────
   //
   // A desktop app that is not running cannot interrupt you. Pretending
-  // otherwise is the worst outcome — a student who trusts a reminder that never
+  // otherwise is the worst outcome — a person who trusts a reminder that never
   // arrives is worse off than one who never set it — so a reminder that came
   // due while Openote was closed is a first-class state, said out loud.
 
@@ -227,7 +227,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
           ),
         // Surfaced rather than buried in a menu. A lecture shown at the wrong
         // hour, or a monthly seminar appearing once, is the kind of thing a
-        // student would otherwise conclude was a bug in Openote — and the
+        // person would otherwise conclude was a bug in Openote — and the
         // parser already knows exactly what it could not read.
         if (planner.calendarWarnings.isNotEmpty)
           Padding(
@@ -421,7 +421,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
         actions: [
           PanelAction(
               icon: Icons.flag_outlined,
-              label: L.of(context).studyAddExam,
+              label: L.of(context).studyAddDeadline,
               onTap: _addExam),
           PanelAction(
               icon: Icons.notifications_none,
@@ -451,7 +451,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
           onSelected: (v) => _onAdd(v, now),
           itemBuilder: (_) => [
             PopupMenuItem(value: 'reminder', child: Text(l.planMenuReminder)),
-            PopupMenuItem(value: 'exam', child: Text(l.planMenuExam)),
+            PopupMenuItem(value: 'exam', child: Text(l.planMenuDeadline)),
             PopupMenuItem(value: 'task', child: Text(l.planMenuTask)),
             const PopupMenuDivider(),
             PopupMenuItem(value: 'ics', child: Text(l.planSubscribe)),
@@ -719,7 +719,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
     // Attached to the open page when there is one, free-standing when there
     // isn't. v0.5 §7 left that an open decision; allowing it is the resolution,
     // because "call the tutor at 3" belongs to no page and refusing it means
-    // the student simply loses the reminder rather than filing it better.
+    // the person simply loses the reminder rather than filing it better.
     planner.reminders.add(
       text: r.text,
       at: r.at,
@@ -797,7 +797,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
 /// Setting a reminder: what, and when.
 ///
 /// **Relative buttons first, an exact time second.** "In an hour" is what a
-/// student actually means when they think "come back to this", and making them
+/// person actually means when they think "come back to this", and making them
 /// compute 15:40 from 14:40 is the friction that stops the thought being
 /// captured at all.
 class _ReminderDialog extends StatefulWidget {
@@ -914,7 +914,7 @@ class _ReminderDialogState extends State<_ReminderDialog> {
           ]),
           const SizedBox(height: 4),
           // Said plainly rather than buried in a help page: a reminder a
-          // student wrongly believes will interrupt them is worse than no
+          // person wrongly believes will interrupt them is worse than no
           // reminder at all (v0.5 §1).
           Text(
             l.planNudgeNote,

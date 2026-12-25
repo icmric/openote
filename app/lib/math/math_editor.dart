@@ -3,7 +3,7 @@
 ///
 /// Two rules run through everything here.
 ///
-/// **Nothing the student typed is ever destroyed.** Backspace at the right
+/// **Nothing the person typed is ever destroyed.** Backspace at the right
 /// edge of a structure steps INSIDE it, at the end, and deletes from there —
 /// the way every other equation editor works. It never removes a structure and
 /// its contents in one keypress. That is the "the app ate my equation" moment
@@ -58,7 +58,7 @@ class MathEditor {
   late MRow caretRow;
   late int caretIndex;
 
-  /// A `\text{…}` the student is currently filling. Words go into it instead
+  /// A `\text{…}` the person is currently filling. Words go into it instead
   /// of becoming maths atoms. Cleared by any caret movement, and by inserting
   /// anything from the palette — otherwise the next symbol pressed left the
   /// box armed and the typing after it landed inside the words instead of in
@@ -68,7 +68,7 @@ class MathEditor {
   /// A space is a SPACE.
   ///
   /// It used to be swallowed whenever it did not trigger a build-up, so a
-  /// student could never put one in — reported as "i can never have a space
+  /// person could never put one in — reported as "i can never have a space
   /// included". It is a real atom now, which also means two characters with a
   /// space between them are no longer adjacent, so `x < -3` cannot pair itself
   /// into `x ← 3` by accident.
@@ -99,7 +99,7 @@ class MathEditor {
   /// [showCaret] false draws the tree with no caret at all — for the ONE
   /// frame between a click opening this equation and that click's own
   /// position resolving (`MathField._armInitialTap`): `caretIndex` is not
-  /// yet the position the student clicked, only wherever the editor's own
+  /// yet the position the person clicked, only wherever the editor's own
   /// plain default happens to be, and showing a caret there for a frame
   /// just to snap it away again is a flash to a place nobody clicked and
   /// nobody meant, reported as "it moves the cursor to the end then to the
@@ -129,7 +129,7 @@ class MathEditor {
   // the fraction would have no meaning to copy, cut or replace, and every
   // operation on it would need a special case. Shift+arrow therefore steps
   // OVER a structure rather than into it — selecting a fraction selects the
-  // whole fraction, which is what a student means by dragging across one.
+  // whole fraction, which is what a person means by dragging across one.
 
   MRow? _anchorRow;
   int _anchorIndex = -1;
@@ -146,7 +146,7 @@ class MathEditor {
       hasSelection ? (_anchorIndex < caretIndex ? caretIndex : _anchorIndex) : -1;
 
   /// Forget the highlight. Every plain movement does this — a selection that
-  /// survives an arrow key is one the student has stopped seeing.
+  /// survives an arrow key is one the person has stopped seeing.
   void clearSelection() {
     _anchorRow = null;
     _anchorIndex = -1;
@@ -358,7 +358,7 @@ class MathEditor {
   }
 
   /// Highlight exactly the root-row child at [child]. A double-click — which
-  /// for a fraction selects the fraction, the whole thing a student means.
+  /// for a fraction selects the fraction, the whole thing a person means.
   bool selectChild(int child) {
     if (child < 0 || child >= root.length) return false;
     _openText = null;
@@ -623,7 +623,7 @@ class MathEditor {
   ///
   /// LaTeX first, then the linear grammar (`1/2`, `\sum_(n=1)^oo`) so maths
   /// copied out of a message still arrives as maths, and finally the plain
-  /// characters — pasting must never be refused outright, because the student
+  /// characters — pasting must never be refused outright, because the person
   /// can always see what they pasted and fix it.
   InsertOutcome insertSource(String source) {
     bool place(MathParseResult r) {
@@ -643,7 +643,7 @@ class MathEditor {
     // Delimiters come off first, whichever flavour: `$…$`, `$$…$$`, and the
     // `\(…\)` / `\[…\]` that ChatGPT and every LaTeX editor hand you. All
     // four were understood by the renderer and by neither paste path, so the
-    // student saw backslashes at both ends of their own equation.
+    // person saw backslashes at both ends of their own equation.
     source = MathClipboard.unwrap(source);
 
     // The LINEAR reading goes first, but only when it actually says something
@@ -659,7 +659,7 @@ class MathEditor {
     // LaTeX the tree cannot hold is REFUSED, untouched (v0.20 D.2). The old
     // fallback escaped it character by character, and the escaping layer
     // turned every backslash into `\backslash` — TYPESET backslashes that
-    // re-parse cleanly, so the student's own clipboard content was silently
+    // re-parse cleanly, so the person's own clipboard content was silently
     // rewritten into something no undo could recover the meaning of.
     // Measured: 22 of 79 realistic constructs landed there.
     if (source.contains('\\')) return InsertOutcome.refused;
@@ -706,7 +706,7 @@ class MathEditor {
     if (_openText == null) ch = halfWidth(ch);
     // **An opening bracket wraps a highlight; everything else replaces it.**
     // Before the delete, because the delete is what used to throw the
-    // student's selected working away — see [wrapSelection].
+    // person's selected working away — see [wrapSelection].
     if (wrapSelection(ch)) return true;
     // Typing over a highlight replaces it, the way it does in every editor.
     deleteSelection();
@@ -724,7 +724,7 @@ class MathEditor {
         // both put the space inside the box the command had just opened, so
         // `\sqrt` came out as a root with a space already under it.
         if (_buildControlWord()) return true;
-        // `2+3=` and a space writes `5` — the calculator where the student is
+        // `2+3=` and a space writes `5` — the calculator where the person is
         // already looking. It used to live as a readout at the top of the
         // window, which the owner found unintuitive: an answer belongs in the
         // equation, at the moment you ask for it.
@@ -754,7 +754,7 @@ class MathEditor {
         // the closing bracket." Auto-closing always inserted an EMPTY grower
         // and pushed whatever followed the caret out past its closing `)` —
         // never wrapping it, just stranding it on the far side of a pair
-        // the student did not ask for. Right at the end of the row (or a
+        // the person did not ask for. Right at the end of the row (or a
         // slot on its own), there IS nothing to strand, so the ordinary
         // case below still applies — this is what makes `\sin(` keep
         // opening its argument's grower exactly as it always has.
@@ -875,7 +875,7 @@ class MathEditor {
   /// `text`, `deg` and every Greek letter are ordinary English words and
   /// ordinary variable names, so writing any of them turned into a symbol
   /// nobody asked for. Requiring the backslash is the LaTeX convention, it is
-  /// unambiguous, and a student who wants the letters simply types the letters.
+  /// unambiguous, and a person who wants the letters simply types the letters.
   (int, String) _commandBefore() {
     var k = caretIndex;
     final buf = StringBuffer();
@@ -907,7 +907,7 @@ class MathEditor {
     if (start < 0 || word.isEmpty) return false;
     // **The root family.** `\4rt` is a fourth root with the four already in
     // its index, `\12rt` a twelfth. Written as a pattern rather than twenty
-    // palette entries because there is no end to the numbers, and a student
+    // palette entries because there is no end to the numbers, and a person
     // who has met `\3rt` should not have to wonder whether `\7rt` was one of
     // the ones we thought of.
     final root = RegExp(r'^([0-9]+)rt$').firstMatch(word);
@@ -965,13 +965,13 @@ class MathEditor {
   ///    simply leaves you a space, exactly as before.
   ///
   /// Returns false whenever any of that fails, and the space is then just a
-  /// space — the student never has to know the feature was considered.
+  /// space — the person never has to know the feature was considered.
   bool answerAfterEquals() {
     // **Only at the top level of the equation.** An answer is the end of a
     // line of working, and inside a structure it is nonsense: typing `1/2=`
     // and a space without stepping out of the denominator first produced
     // `\frac{1}{2=2}` — the answer buried in the bottom of the fraction. A
-    // student who does that gets a plain space, which is the same quiet
+    // person who does that gets a plain space, which is the same quiet
     // refusal every other unanswerable case gets.
     if (!identical(caretRow, root)) return false;
     if (caretIndex < 2) return false;
@@ -996,12 +996,12 @@ class MathEditor {
       slice.children.add(caretRow.children[i]);
     }
     // **A lone LETTER is a name, not a sum.** `e` is Euler's number to the
-    // evaluator and names are lowercased, so a physics student typing `E`,
+    // evaluator and names are lowercased, so a physics person typing `E`,
     // `=`, space — the ordinary way to start `E = mc^2` — had
     // 2.71828182846 written into their page. Same for `e`, and `E` is what
     // both the expected-value and capital-epsilon palette buttons insert.
     //
-    // A lone letter is what a student is DEFINING. `\pi` is not a letter
+    // A lone letter is what a person is DEFINING. `\pi` is not a letter
     // they typed but a symbol they chose, and nobody defines pi, so it
     // still answers — as does a lone root or fraction, which is one NODE
     // but not one letter.
@@ -1017,14 +1017,14 @@ class MathEditor {
     if (!r.isOk) return false;
     final answer = r.display;
     // `undefined`, `∞` and the like are honest readings but not maths a
-    // student can go on typing with.
+    // person can go on typing with.
     if (answer.isEmpty || !_isPlainNumber(answer)) {
       return false;
     }
     // **A fraction in, a fraction out.** The owner: *"if the equation is a
     // fraction it should ideally give a fractional answer (if its a clean
     // fraction, otherwise decimal)"*. So the question asked of the working is
-    // not "is the answer tidy" but "was the student thinking in fractions" —
+    // not "is the answer tidy" but "was the person thinking in fractions" —
     // and only then whether it lands on a tidy one.
     final wantsFraction = _looksLikeFractionWork(from, caretIndex - 1);
     caretRow.insert(
@@ -1070,7 +1070,7 @@ class MathEditor {
   /// calculator, and the presence or absence of the ring is exactly what says
   /// which mode worked the answer out. It also composes — `sin` of an answer
   /// written `30` with a ring on it is still a half, whichever mode the
-  /// student is in by then, because the ring travels with the number.
+  /// person is in by then, because the ring travels with the number.
   ///
   /// The same symbol the palette's own degrees button writes, so there is one
   /// degree sign in the app rather than two that must be kept in step.
@@ -1161,7 +1161,7 @@ class MathEditor {
   /// Run once, when an equation is read off the page, while the working and
   /// the answer still agree. `0.707` is three figures of cos 45 and it is
   /// also just a number — the digits cannot tell you which, and guessing
-  /// "just a number" threw the student's choice away on their next keystroke.
+  /// "just a number" threw the person's choice away on their next keystroke.
   /// The working can tell you exactly: round it to one figure, then two, and
   /// see which rounding the page is showing.
   ///
@@ -1181,7 +1181,7 @@ class MathEditor {
       // as at each precision. Comparing the written form rather than a run
       // of digits is what makes it work for `30°` and for
       // `1.268×10³⁰` as well as for `0.7071`: a scientific answer has no
-      // digit run at all, so the figures the student chose for one used to be
+      // digit run at all, so the figures the person chose for one used to be
       // thrown away on the very next keystroke.
       final have = rowToTex(a.content, kStoreCtx);
       // The ordinary rendering — there is no choice to remember.
@@ -1199,7 +1199,7 @@ class MathEditor {
     }
   }
 
-  /// Was the working written with fractions in it? Looks at what the student
+  /// Was the working written with fractions in it? Looks at what the person
   /// actually wrote, not at the answer — `1/4 + 1/4` deserves `1/2` even
   /// though `0.5` is perfectly tidy.
   bool _looksLikeFractionWork(int from, int to) {
@@ -1207,7 +1207,7 @@ class MathEditor {
       final n = caretRow.children[i];
       if (n is MFrac) return true;
       if (n is MSym && n.tex == '/') return true;
-      // A fraction the student already toggled counts too, so `1/2 = 0.5`
+      // A fraction the person already toggled counts too, so `1/2 = 0.5`
       // switched to a fraction does not flip back on the next line.
       if (n is MAnswer && n.content.children.any((c) => c is MFrac)) return true;
     }
@@ -1218,7 +1218,7 @@ class MathEditor {
   ///
   /// A plain run of digits for an ordinary number — and `6.02 × 10²³` for one
   /// that needs an exponent, because `6.02000000000e+23` is programmer
-  /// notation and a student reads straight past it. Big answers were being
+  /// notation and a person reads straight past it. Big answers were being
   /// REFUSED outright before this (the digits-only test threw them away), so
   /// `20!` and `2^100` produced no answer at all.
   static MRow _digits(String written) {
@@ -1305,7 +1305,7 @@ class MathEditor {
     if (fraction && _tidyFraction(v) == null) return false;
     // A click is a click: it ends any highlight, exactly as clicking
     // anywhere else in the equation does. Leaving one alive meant the next
-    // keystroke ran `deleteSelection` and took the student's working with
+    // keystroke ran `deleteSelection` and took the person's working with
     // it — the click LOOKED like it had only changed a fraction to a
     // decimal.
     clearSelection();
@@ -1326,7 +1326,7 @@ class MathEditor {
 
   /// Work this answer out again from the working in front of it — what to
   /// press after switching between degrees and radians, or after any change
-  /// the app decided not to make on the student's behalf.
+  /// the app decided not to make on the person's behalf.
   bool recalculateAnswer(MAnswer a) {
     final v = _valueOf(a);
     if (!v.isOk) return false;
@@ -1460,7 +1460,7 @@ class MathEditor {
   /// can no longer stand behind is a lie — and one that would be believed,
   /// because it looks exactly like a true one. Typing `= ` brings it back.
   ///
-  /// How it is WRITTEN is preserved: an answer the student switched to a
+  /// How it is WRITTEN is preserved: an answer the person switched to a
   /// fraction stays a fraction if the new value has one.
   /// Whether this equation holds an answer at all — checked before arming
   /// the refresh timer, so an equation with no maths worked out in it never
@@ -1538,7 +1538,7 @@ class MathEditor {
   /// The fraction for a value, but only when it is the SAME number.
   ///
   /// [rationalOf] accepts anything within 1e-9, which is right for asking
-  /// "is there an odd root here" and wrong for rewriting a student's answer:
+  /// "is there an odd root here" and wrong for rewriting a person's answer:
   /// a decimal they typed as `0.6666666667` became `2/3`, and clicking back
   /// gave `0.666666666667` — a different number, and no way to get the first
   /// one back. The promise is a change of FORM, never of value, so the
@@ -1574,7 +1574,7 @@ class MathEditor {
   /// the backslash. The `(` is what makes the intent unambiguous, so this
   /// does not violate the no-greedy-conversion rule ("alpha doesnt convert,
   /// \alpha does"): a bare word converts only when it is a known FUNCTION
-  /// name and the student has just opened its argument. Backspace hands the
+  /// name and the person has just opened its argument. Backspace hands the
   /// letters back, as for every remembered conversion.
   ///
   /// (It used to alias [_buildControlWord], which requires the backslash —
@@ -1599,7 +1599,7 @@ class MathEditor {
     caretIndex = k;
     _insertRemembering(item, word);
     // A template already has its brackets and its boxes; a plain function
-    // name does not, and the `(` the student typed still has work to do.
+    // name does not, and the `(` the person typed still has work to do.
     return item.build().first is MCall;
   }
 
@@ -1651,7 +1651,7 @@ class MathEditor {
 
     // The palette's own base symbol has no memory of the letters that
     // would have spelled it — tag a fresh one exactly as
-    // `_buildControlWord` does, since this student DID spell it.
+    // `_buildControlWord` does, since this person DID spell it.
     final fn = script.base.children.single as MSym;
     script.base.removeAt(0);
     script.base.insert(0, MSym(fn.tex, cls: fn.cls, typed: word));
@@ -1673,7 +1673,7 @@ class MathEditor {
       if (head.isEmpty) continue;
       if (caretIndex < head.length) continue;
       // **`20!=` is a factorial, not a not-equals.** The `!=` run consumed
-      // the `!` the student had just typed and left `20≠` — their factorial
+      // the `!` the person had just typed and left `20≠` — their factorial
       // deleted, and no answer, on the one shape every factorial line has.
       // After a number or a closing bracket, `!` is an operator that has
       // already been applied to something; ≠ never follows one.
@@ -1790,7 +1790,7 @@ class MathEditor {
 
   void _buildScript({required bool sup}) {
     // `x_i^2` — the caret is sitting at the end of the INDEX when `^` arrives.
-    // The power belongs to the x, not to the i. Without this, a student typing
+    // The power belongs to the x, not to the i. Without this, a person typing
     // the most ordinary thing in algebra gets a power nested inside their own
     // subscript.
     //
@@ -1873,7 +1873,7 @@ class MathEditor {
       if (n is MSym) {
         caretRow.removeAt(caretIndex - 1);
         caretIndex--;
-        // Autocorrect gave the student a symbol for a word they typed; taking
+        // Autocorrect gave the person a symbol for a word they typed; taking
         // it away should give the word back, not swallow both.
         final typed = n.typed;
         if (typed != null && typed.isNotEmpty) {
@@ -1944,7 +1944,7 @@ class MathEditor {
     // would leave you.
     //
     // Excluded for a fixed base (`\sum`, `\int`, …): that base is the
-    // operator sign itself, never something the student typed, and
+    // operator sign itself, never something the person typed, and
     // draining it into the row as a plain character is the exact class of
     // summation corruption `fixedBase` exists to prevent (see its doc).
     // A subscript+superscript pair (`x_i^2`) is left alone too — the
@@ -2008,7 +2008,7 @@ class MathEditor {
       // there, which a flattened `\sum n` still contains.
       //
       // There is nothing to unwrap TO: the base is the sign, not something
-      // the student wrote, so the only safe move is the one the caret
+      // the person wrote, so the only safe move is the one the caret
       // already makes leaving an ordinary structure from outside it — step
       // to just before the whole sign, contents and all, untouched.
       caretRow = parent;
@@ -2021,7 +2021,7 @@ class MathEditor {
   }
 
   /// Take a structure's wrapper away and leave its contents in its place, in
-  /// order. Used when the student deletes off the FRONT of a structure that
+  /// order. Used when the person deletes off the FRONT of a structure that
   /// still holds work: the frame goes, every character they typed stays.
   /// [caretAfter] is how many of the drained items the caret lands past —
   /// `0` for a Backspace off the true front of the structure, where the
@@ -2122,6 +2122,6 @@ class MathEditor {
 
 /// What [MathEditor.insertSource] did with the clipboard. `refused` means the
 /// text was LaTeX the tree cannot hold and NOTHING changed — the caller tells
-/// the student it is still on their clipboard, because a paste that silently
+/// the person it is still on their clipboard, because a paste that silently
 /// rewrites what was pasted is worse than one that declines.
 enum InsertOutcome { placed, chars, refused }

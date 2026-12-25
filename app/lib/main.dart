@@ -1,3 +1,10 @@
+/// Starts Openote: opens the window, reads the settings, opens the last notebook,
+/// and then shows the shell (`ui/app_shell.dart`).
+///
+/// When the notebooks folder can't be opened, the person gets a screen that says
+/// what is wrong and what they can do, never an empty app.
+library;
+
 import 'dart:async' show unawaited;
 import 'core/opened_links.dart';
 import 'core/pen_buttons.dart';
@@ -317,7 +324,7 @@ class _WorkspaceBlocked {
 
 /// **"Openote cannot save here"**, and one button that fixes it.
 ///
-/// This screen exists because of what the old one said instead. A student
+/// This screen exists because of what the old one said instead. A person
 /// whose Documents folder is guarded by Windows Defender got a SQLite
 /// exception and a stack trace about a notebook that could not be read — which
 /// names neither the cause (an antivirus setting), the place (one folder), nor
@@ -327,7 +334,7 @@ class _WorkspaceBlocked {
 /// So: say what is blocking, say where, and offer to move the notebooks
 /// somewhere it does not apply. The manual route is spelled out underneath for
 /// anyone who would rather keep their notes in Documents and allow Openote —
-/// both are legitimate and the student picks.
+/// both are legitimate and the person picks.
 class _BlockedWorkspace extends StatefulWidget {
   const _BlockedWorkspace({required this.blocked, required this.onMove});
 
@@ -539,11 +546,11 @@ class _OpenoteAppState extends State<OpenoteApp> {
           // exact match, then language, then script — so Openote installed on
           // a Chinese machine opens in Chinese with nothing to set up, and
           // falls back to English only when it has nothing closer. A locale
-          // is set here only when the student has picked one in Settings.
+          // is set here only when the person has picked one in Settings.
           locale: widget.app.uiLocale,
           debugShowCheckedModeBanner: false,
           // The catalogue: the light slot and the dark slot each hold the
-          // appearance the student chose for it. The mode picks between them.
+          // appearance the person chose for it. The mode picks between them.
           theme: themesFor(widget.app.lightAppearance, widget.app.darkAppearance).light,
           darkTheme: themesFor(widget.app.lightAppearance, widget.app.darkAppearance).dark,
           themeMode: widget.app.themeMode, // Settings: Auto / Light / Dark

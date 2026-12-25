@@ -11,7 +11,7 @@ import 'onote_dialog.dart';
 import 'toast.dart';
 import 'advanced_details.dart';
 
-/// AI access (spec 14 §8). The audience is a student who has never heard
+/// AI access (spec 14 §8). The audience is a person who has never heard
 /// the word MCP: the visible path is a switch and ONE button — "Connect
 /// Claude Code" — and Openote writes the connection itself. Every piece of
 /// jargon (MCP, server, port, token, config) lives behind the Advanced

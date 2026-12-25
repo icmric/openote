@@ -228,7 +228,7 @@ class InlineMathAtom extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // **An equation with nothing in it yet.** Alt+= writes `$$` at the caret,
-    // and without this the student saw two dollar signs appear in the middle
+    // and without this the person saw two dollar signs appear in the middle
     // of their sentence — the owner: "It shows the $$ around it while its in
     // that mode ... id like to make it super clean and not have random things
     // popup as this would be jarring to a user who doesnt know LaTeX or
@@ -236,7 +236,7 @@ class InlineMathAtom extends StatelessWidget {
     //
     // What they see instead is the SAME empty box the editor already draws
     // inside a half-filled fraction: one affordance, learned once, in the only
-    // place a student has already met it. Not a wide "Type equation here" —
+    // place a person has already met it. Not a wide "Type equation here" —
     // OneNote can afford that because its equation is on its own line, and
     // four words mid-sentence would shove the paragraph apart.
     final surfaces = Theme.of(context).extension<OnoteSurfaces>() ??

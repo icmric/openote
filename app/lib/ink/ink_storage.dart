@@ -73,7 +73,7 @@ const String kStrokesKey = 'strokes';
 /// A block with more than one stroke and no [kLooseKey] is a **group**: what
 /// the lasso makes when somebody says "these belong together". It is written
 /// and read exactly as before, which is what keeps grouping a thing the
-/// student decides rather than a consequence of how the file is laid out.
+/// person decides rather than a consequence of how the file is laid out.
 const String kLooseKey = 'loose';
 
 /// Separates a loose stroke's derived id from the block it came out of.

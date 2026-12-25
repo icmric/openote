@@ -1,3 +1,12 @@
+/// The page: an endless surface that boxes, ink and pictures sit on.
+///
+/// [PageCanvas] draws the page and turns pointers, wheels and keys into what the
+/// person meant: writing with a pen, dragging and resizing boxes, selecting with
+/// a lasso, panning and zooming. The maths of zoom and position is in
+/// `canvas_controller.dart`, and what a gesture changes goes through `AppState`,
+/// which owns the page and its undo steps.
+library;
+
 import 'dart:io';
 
 import '../ink/ink_storage.dart';
@@ -1611,7 +1620,7 @@ class _PageCanvasState extends State<PageCanvas> {
         (e.buttons & kSecondaryMouseButton) != 0) {
       _mode = _DragMode.none;
       // ...unless this "right-click" is a pen's barrel button arriving the
-      // long way round, and the student has said what that button is for.
+      // long way round, and the person has said what that button is for.
       // See [PenButtons.suppressesMenu].
       if (!_downOnLocked && !PenButtons.suppressesMenu(app.penButton)) {
         // Over handwriting it is the block's menu, as for any other box
@@ -2598,7 +2607,7 @@ class _PageCanvasState extends State<PageCanvas> {
         // **A drop that lands nothing says so.** It used to be silent, which
         // is indistinguishable from the app not having noticed the drop at
         // all — and the commonest cause is a FOLDER, which nothing anywhere
-        // told the student was not accepted.
+        // told the person was not accepted.
         final messenger = ScaffoldMessenger.of(context);
         if (n > 0) {
           messenger.showToast(
