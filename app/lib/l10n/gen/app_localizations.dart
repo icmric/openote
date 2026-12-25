@@ -16217,6 +16217,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'After hand-in'**
   String get handoutLateMark;
+
+  /// Join: button for the sign-in of the server's organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your organisation'**
+  String get serverSignInOrganisation;
+
+  /// Server sign-in page, admin: heading for an organisation's own sign-in (Okta, Keycloak, a university's).
+  ///
+  /// In en, this message translates to:
+  /// **'Your organisation\'s own sign-in'**
+  String get serverSignInCustomTitle;
+
+  /// Server sign-in page, admin: how to set up an organisation's own sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'For Okta, Keycloak, a university or any other OpenID Connect sign-in. Whoever looks after it registers Openote there as a public client with PKCE and the redirect address http://localhost (any port). People at the domains below join as members as soon as they sign in.'**
+  String get serverSignInCustomHelp;
+
+  /// Server sign-in page, admin: field for the provider's address (issuer).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in address'**
+  String get serverSignInIssuer;
+
+  /// Server sign-in page, admin: saves the organisation's own sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Save organisation sign-in'**
+  String get serverSignInCustomSave;
+
+  /// Server sign-in page, admin: field for the client id registered for Openote at the organisation's own sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID registered for Openote'**
+  String get serverSignInCustomClient;
+
+  /// Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Email domains that may join'**
+  String get serverSignInCustomDomains;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

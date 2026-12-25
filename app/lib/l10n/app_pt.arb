@@ -2684,5 +2684,12 @@
   "handoutShowOnPage": "Mostrar na página",
   "serverWaitingStrip": "{count, plural, =1{1 pessoa espera para entrar} other{{count} pessoas esperam para entrar}}",
   "serverWaitingOpen": "Ver quem",
-  "handoutLateMark": "Depois de entregar"
+  "handoutLateMark": "Depois de entregar",
+  "serverSignInOrganisation": "Iniciar sessão com a sua organização",
+  "serverSignInCustomTitle": "O início de sessão da sua organização",
+  "serverSignInCustomHelp": "Para Okta, Keycloak, uma universidade ou qualquer outro início de sessão OpenID Connect. Quem o gere regista lá o Openote como cliente público com PKCE e o endereço de redirecionamento http://localhost (qualquer porta). As pessoas dos domínios abaixo entram como membros assim que iniciam sessão.",
+  "serverSignInIssuer": "Endereço de início de sessão",
+  "serverSignInCustomSave": "Guardar o início de sessão da organização",
+  "serverSignInCustomClient": "ID de cliente registado para o Openote",
+  "serverSignInCustomDomains": "Domínios de email que podem entrar"
 }

@@ -13743,5 +13743,33 @@
   "serverWaitingOpen": "See who",
   "@serverWaitingOpen": {"description": "Opens the People page"},
   "handoutLateMark": "After hand-in",
-  "@handoutLateMark": {"description": "The label on a block done after a hand-in"}
+  "@handoutLateMark": {"description": "The label on a block done after a hand-in"},
+  "serverSignInOrganisation": "Sign in with your organisation",
+  "@serverSignInOrganisation": {
+    "description": "Join: button for the sign-in of the server's organisation."
+  },
+  "serverSignInCustomTitle": "Your organisation's own sign-in",
+  "@serverSignInCustomTitle": {
+    "description": "Server sign-in page, admin: heading for an organisation's own sign-in (Okta, Keycloak, a university's)."
+  },
+  "serverSignInCustomHelp": "For Okta, Keycloak, a university or any other OpenID Connect sign-in. Whoever looks after it registers Openote there as a public client with PKCE and the redirect address http://localhost (any port). People at the domains below join as members as soon as they sign in.",
+  "@serverSignInCustomHelp": {
+    "description": "Server sign-in page, admin: how to set up an organisation's own sign-in."
+  },
+  "serverSignInIssuer": "Sign-in address",
+  "@serverSignInIssuer": {
+    "description": "Server sign-in page, admin: field for the provider's address (issuer)."
+  },
+  "serverSignInCustomSave": "Save organisation sign-in",
+  "@serverSignInCustomSave": {
+    "description": "Server sign-in page, admin: saves the organisation's own sign-in."
+  },
+  "serverSignInCustomClient": "Client ID registered for Openote",
+  "@serverSignInCustomClient": {
+    "description": "Server sign-in page, admin: field for the client id registered for Openote at the organisation's own sign-in."
+  },
+  "serverSignInCustomDomains": "Email domains that may join",
+  "@serverSignInCustomDomains": {
+    "description": "Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in."
+  }
 }

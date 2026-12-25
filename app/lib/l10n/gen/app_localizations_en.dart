@@ -10318,4 +10318,26 @@ class LEn extends L {
 
   @override
   String get handoutLateMark => 'After hand-in';
+
+  @override
+  String get serverSignInOrganisation => 'Sign in with your organisation';
+
+  @override
+  String get serverSignInCustomTitle => 'Your organisation\'s own sign-in';
+
+  @override
+  String get serverSignInCustomHelp =>
+      'For Okta, Keycloak, a university or any other OpenID Connect sign-in. Whoever looks after it registers Openote there as a public client with PKCE and the redirect address http://localhost (any port). People at the domains below join as members as soon as they sign in.';
+
+  @override
+  String get serverSignInIssuer => 'Sign-in address';
+
+  @override
+  String get serverSignInCustomSave => 'Save organisation sign-in';
+
+  @override
+  String get serverSignInCustomClient => 'Client ID registered for Openote';
+
+  @override
+  String get serverSignInCustomDomains => 'Email domains that may join';
 }

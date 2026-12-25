@@ -423,9 +423,11 @@ extension AppServers on AppState {
   /// code to join with (see [ServerAccount.signInWithAccount]).
   Future<({String state, String? code, String? as, String? reason})>
       signInToServerWithAccount(String address,
-              {void Function(String url)? onPrompt}) =>
+              {String provider = 'microsoft',
+              void Function(String url)? onPrompt}) =>
           ServerAccount.signInWithAccount(
               address: address,
+              provider: provider,
               device: localDeviceId(),
               label: thisComputerName,
               onPrompt: onPrompt);

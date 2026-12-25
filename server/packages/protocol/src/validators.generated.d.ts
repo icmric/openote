@@ -97,6 +97,7 @@ export declare const management_signinConfigPut: import('./types.js').CompiledVa
 export declare const management_signinOrgsPut: import('./types.js').CompiledValidator;
 export declare const management_signinOrgVerifyRequest: import('./types.js').CompiledValidator;
 export declare const management_signinOrgAddRequest: import('./types.js').CompiledValidator;
+export declare const management_signinCustomPut: import('./types.js').CompiledValidator;
 export declare const management_signinOrgs: import('./types.js').CompiledValidator;
 export declare const management_signinConfig: import('./types.js').CompiledValidator;
 export declare const management_org: import('./types.js').CompiledValidator;

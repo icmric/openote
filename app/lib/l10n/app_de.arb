@@ -2684,5 +2684,12 @@
   "handoutShowOnPage": "Auf der Seite zeigen",
   "serverWaitingStrip": "{count, plural, =1{1 Person wartet auf Aufnahme} other{{count} Personen warten auf Aufnahme}}",
   "serverWaitingOpen": "Ansehen",
-  "handoutLateMark": "Nach der Abgabe"
+  "handoutLateMark": "Nach der Abgabe",
+  "serverSignInOrganisation": "Mit deiner Organisation anmelden",
+  "serverSignInCustomTitle": "Die Anmeldung deiner Organisation",
+  "serverSignInCustomHelp": "Für Okta, Keycloak, eine Hochschule oder jede andere OpenID-Connect-Anmeldung. Wer sie betreut, trägt Openote dort als öffentlichen Client mit PKCE und der Weiterleitungsadresse http://localhost (beliebiger Port) ein. Personen mit den unten genannten Domains treten als Mitglieder bei, sobald sie sich anmelden.",
+  "serverSignInIssuer": "Anmeldeadresse",
+  "serverSignInCustomSave": "Anmeldung der Organisation speichern",
+  "serverSignInCustomClient": "Für Openote registrierte Client-ID",
+  "serverSignInCustomDomains": "E-Mail-Domains, die beitreten dürfen"
 }

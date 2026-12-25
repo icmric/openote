@@ -255,6 +255,30 @@ void main() {
     setUp(() => calls = []);
 
     testWidgets(
+        'an admin names their organisation\'s own sign-in: address, client id and the domains that join',
+        (t) async {
+      answer = cfg();
+      final l = await open(t, admin: true);
+      await t.enterText(find.widgetWithText(TextField, l.serverSignInIssuer),
+          'https://login.riverside.example/oauth');
+      await t.enterText(
+          find.widgetWithText(TextField, l.serverSignInCustomClient), 'abc');
+      await t.enterText(
+          find.widgetWithText(TextField, l.serverSignInCustomDomains),
+          'riverside.example, staff.riverside.example');
+      await t.pump();
+      await t.ensureVisible(find.text(l.serverSignInCustomSave));
+      await t.tap(find.text(l.serverSignInCustomSave));
+      await t.pumpAndSettle();
+      final put = calls.lastWhere((c) => c.$2 == '/api/v1/org/sign-in/custom' && c.$1 == 'PUT');
+      expect(put.$3, {
+        'issuer': 'https://login.riverside.example/oauth',
+        'clientId': 'abc',
+        'domains': ['riverside.example', 'staff.riverside.example'],
+      });
+    });
+
+    testWidgets(
         'an admin adds their own organisation by signing in, with no ID typed',
         (t) async {
       answer = {
