@@ -171,6 +171,13 @@ List<Mark> _marks(ChartKind kind) => switch (kind) {
           _layer(38, 17, 29, 11, 20, 'fern'),
           _layer(38, 32, 44, 22, 31, 'brass'),
         ],
+      ChartKind.gantt => [
+          for (final (i, (x, w, c)) in const [
+            (8.0, 22.0, 'ink'), (22.0, 26.0, 'fern'), (40.0, 20.0, 'brass'), (54.0, 15.0, 'sky'), //
+          ].indexed)
+            _rect(x, 4 + i * 10.5, w, 7, c),
+          _line(_axes),
+        ],
       ChartKind.funnel => [
           _layer(38, 2, 14, 32, 22, 'ink'),
           _layer(38, 17, 29, 20, 11, 'fern'),

@@ -258,7 +258,8 @@ class VersionView {
   final bool rebuilt;
 
   /// How many things differ, for the line at the top.
-  int get differences => kind == NodeKind.page ? boxes.length + boxesAdded : rows.length;
+  int get differences =>
+      kind == NodeKind.page ? boxes.length + boxesAdded : rows.length;
 }
 
 // ── Reading the history ──────────────────────────────────────────────────
@@ -267,8 +268,7 @@ class VersionView {
 ///
 /// [gapMs] is [versionGap] unless a test says otherwise: an int, because it
 /// crosses to another isolate.
-Future<VersionList> listVersions(String logDir, String targetId,
-        {int? gapMs}) {
+Future<VersionList> listVersions(String logDir, String targetId, {int? gapMs}) {
   final gap = gapMs ?? versionGap.inMilliseconds;
   return offThread(() => _list(logDir, targetId, gap));
 }
@@ -439,8 +439,9 @@ Materializer _stateAt(List<Op> ops, VersionCut cut) {
 
 /// A box as it compares: without the times, which change on every save and
 /// say nothing about what it looks like.
-String _boxSig(Map<String, dynamic> b) =>
-    canonicalJson({...b}..remove('updatedAt')..remove('createdAt'));
+String _boxSig(Map<String, dynamic> b) => canonicalJson({...b}
+  ..remove('updatedAt')
+  ..remove('createdAt'));
 
 class _Ctx {
   _Ctx(this.then, this.now, this.existing, this.inBin);
@@ -466,8 +467,10 @@ class _Ctx {
     });
 
   /// Live children of [parent], then and now, in sidebar order.
-  List<MatNode> childrenThen(String parent) =>
-      [for (final n in _thenOrdered) if (n.parentId == parent) n];
+  List<MatNode> childrenThen(String parent) => [
+        for (final n in _thenOrdered)
+          if (n.parentId == parent) n
+      ];
   List<MatNode> childrenNow(String parent) => [
         for (final n in _nowOrdered)
           if (n.parentId == parent && live(n.id)) n
@@ -537,8 +540,9 @@ VersionView _compare(String logDir, String targetId, VersionCut cut,
   final scope = scopeOf(ops, targetId);
   final nowCut = ops.isEmpty ? null : VersionCut.of(ops.last);
   final target = now.nodes[targetId] ?? then.nodes[targetId];
-  final kind =
-      target == null ? NodeKind.page : nodeKindFromWire(target.kind) ?? NodeKind.page;
+  final kind = target == null
+      ? NodeKind.page
+      : nodeKindFromWire(target.kind) ?? NodeKind.page;
   final c = _Ctx(then, now, existing, inBin);
   // Anything deleted permanently is left out, even of a copy.
   final thenNodes = {
@@ -645,8 +649,10 @@ List<RestoreStep> _pageSteps(_Ctx c, String id, VersionChange change) =>
     };
 
 _Part _compareSection(_Ctx c, String sid) {
-  final thenList = c.childrenThen(sid).where((n) => c.kindOf(n) == NodeKind.page).toList();
-  final nowList = c.childrenNow(sid).where((n) => c.kindOf(n) == NodeKind.page).toList();
+  final thenList =
+      c.childrenThen(sid).where((n) => c.kindOf(n) == NodeKind.page).toList();
+  final nowList =
+      c.childrenNow(sid).where((n) => c.kindOf(n) == NodeKind.page).toList();
   final nowIds = {for (final n in nowList) n.id};
   final thenIds = {for (final n in thenList) n.id};
 
@@ -707,7 +713,8 @@ _Part _compareSection(_Ctx c, String sid) {
   final all = <RestoreStep>[];
   final own = c.thenNode(sid);
   if (own != null &&
-      (own.title != c.now.nodes[sid]?.title || own.color != c.now.nodes[sid]?.color ||
+      (own.title != c.now.nodes[sid]?.title ||
+          own.color != c.now.nodes[sid]?.color ||
           (own.icon ?? '') != (c.now.nodes[sid]?.icon ?? ''))) {
     all.add(c.putNode(sid));
   }
@@ -752,15 +759,18 @@ _Part _compareSection(_Ctx c, String sid) {
 }
 
 _Part _compareGroup(_Ctx c, String gid) {
-  final thenKids = c.childrenThen(gid).where((n) => c.kindOf(n) != NodeKind.page).toList();
-  final nowKids = c.childrenNow(gid).where((n) => c.kindOf(n) != NodeKind.page).toList();
+  final thenKids =
+      c.childrenThen(gid).where((n) => c.kindOf(n) != NodeKind.page).toList();
+  final nowKids =
+      c.childrenNow(gid).where((n) => c.kindOf(n) != NodeKind.page).toList();
   final nowIds = {for (final n in nowKids) n.id};
   final thenIds = {for (final n in thenKids) n.id};
   final rows = <RowDiff>[];
   final per = <String, List<RestoreStep>>{};
   final all = <RestoreStep>[];
   final own = c.thenNode(gid);
-  if (own != null && own.title != c.now.nodes[gid]?.title) all.add(c.putNode(gid));
+  if (own != null && own.title != c.now.nodes[gid]?.title)
+    all.add(c.putNode(gid));
 
   _Part inner(MatNode n) => c.kindOf(n) == NodeKind.section
       ? _compareSection(c, n.id)
@@ -780,7 +790,8 @@ _Part _compareGroup(_Ctx c, String gid) {
           n.color != c.now.nodes[n.id]?.color ||
           (n.icon ?? '') != (c.now.nodes[n.id]?.icon ?? '');
       if (part.rows.isEmpty && !renamed) continue;
-      final steps = _ordered(part.all.isEmpty && renamed ? [c.putNode(n.id)] : part.all);
+      final steps =
+          _ordered(part.all.isEmpty && renamed ? [c.putNode(n.id)] : part.all);
       rows.add(RowDiff(
           id: n.id,
           kind: kind,

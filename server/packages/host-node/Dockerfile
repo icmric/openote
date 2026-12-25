@@ -14,9 +14,12 @@ RUN node packages/host-node/scripts/bundle.mjs
 FROM node:22.23.5-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 ENV NODE_ENV=production \
     OPENOTE_DATA=/data \
-    OPENOTE_PORT=8080
+    OPENOTE_PORT=8080 \
+    OPENOTE_WEB=/app/web
 WORKDIR /app
 COPY --from=build /src/packages/host-node/dist/openote-server.mjs /app/openote-server.mjs
+# The web viewer, when the release pipeline has put it in web-viewer/ (see the README there); empty otherwise.
+COPY packages/host-node/web-viewer/ /app/web/
 RUN mkdir -p /data && chown node:node /data && chmod 700 /data
 USER node
 VOLUME /data

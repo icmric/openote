@@ -15,6 +15,10 @@ import 'code_language_picker.dart';
 import 'code_languages.dart';
 import 'wrap_selection.dart';
 
+/// Which of the two sets of colours [highlightCode] has is for here.
+bool codeIsDark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
 /// **Where a code cell's content lives, and how it is saved.**
 ///
 /// One code view, two homes: a code block of its own on the page
@@ -259,7 +263,7 @@ class _CodeCellState extends State<CodeCell> {
   Widget build(BuildContext context) {
     if (_wasEditing && !widget.editing) _undoPushed = false;
     _wasEditing = widget.editing;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = codeIsDark(context);
     final mono = TextStyle(
       fontFamily: 'JetBrains Mono',
       fontFamilyFallback: onoteFontFallback,

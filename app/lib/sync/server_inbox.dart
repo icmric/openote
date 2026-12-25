@@ -21,7 +21,7 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
+import '../store/fs.dart';
 
 import 'package:path/path.dart' as p;
 
@@ -147,7 +147,8 @@ class InboxProblem {
 bool _isLogId(String log, String device) =>
     log == device ||
     (log.startsWith('$device (') &&
-        RegExp(r'^ \([1-9][0-9]{0,2}\)$').hasMatch(log.substring(device.length)));
+        RegExp(r'^ \([1-9][0-9]{0,2}\)$')
+            .hasMatch(log.substring(device.length)));
 
 class ServerInbox {
   ServerInbox(String logDir, {required this.self})

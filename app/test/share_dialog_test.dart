@@ -30,6 +30,7 @@ Map<String, dynamic> _state(
         if (kim)
           {'person': 'p1', 'name': 'Kim', 'level': 'write', 'owner': false},
       ],
+      'web': {'on': false, 'allowed': true},
       'requests': [
         if (lou) {'id': 'r1', 'name': 'Lou', 'level': 'read', 'created': 0},
       ],
@@ -66,6 +67,8 @@ class _Fake implements ShareActions {
   Future<ShareState> setDiscover(bool on,
           {String level = 'read', bool open = false}) =>
       _say(on ? 'find $level${open ? ' open' : ''}' : 'private');
+  @override
+  Future<ShareState> setWeb(bool on) => _say(on ? 'web on' : 'web off');
 }
 
 /// The dialog is taller than the test's default window; every row on screen.
@@ -134,6 +137,26 @@ void main() {
     await t.tap(find.text('Can also share, rename and delete'));
     await t.pumpAndSettle();
     expect(f.calls.last, 'level p1 write');
+  });
+
+  testWidgets('someone who is in a web browser is tagged beside their name',
+      (t) async {
+    tall(t);
+    final f = _Fake()..next = _state(open: true);
+    f.next['people'] = [
+      {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+      {
+        'person': 'p1',
+        'name': 'Kim',
+        'level': 'read',
+        'owner': false,
+        'web': true
+      },
+    ];
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    expect(find.text('A browser'), findsOneWidget);
   });
 
   testWidgets(
@@ -249,7 +272,7 @@ void main() {
       ..._state(open: true),
       'discover': {'level': 'read', 'mode': 'open'}
     };
-    await t.tap(find.byType(Switch));
+    await t.tap(find.byType(Switch).first);
     await t.pumpAndSettle();
     expect(f.calls, ['load', 'code read open', 'find read open']);
     expect(find.text('Anyone with a code, or who finds it, gets in'),
@@ -258,5 +281,30 @@ void main() {
     await t.tap(find.text('Make code').first);
     await t.pumpAndSettle();
     expect(f.calls.last, 'code write open');
+  });
+
+  testWidgets('the web switch is off until the owner turns it on', (t) async {
+    tall(t);
+    final f = _Fake();
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    expect(find.text('Off. Only the Openote app opens it.'), findsOneWidget);
+    await t.tap(find.text('Also open in a web browser'));
+    await t.pumpAndSettle();
+    expect(f.calls, contains('web on'));
+  });
+
+  testWidgets('no web switch when the server does not allow it', (t) async {
+    tall(t);
+    final f = _Fake()
+      ..next = ({
+        ..._state(),
+        'web': {'on': false, 'allowed': false}
+      });
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    expect(find.text('Also open in a web browser'), findsNothing);
   });
 }

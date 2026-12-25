@@ -10,7 +10,6 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../state/app_state.dart';
 import 'md_common.dart';
-import '../store/atomic_write.dart';
 
 /// A photograph of the open page, fitted to its content, at 2×.
 typedef PagePicture = ({Uint8List png, int width, int height});
@@ -65,18 +64,15 @@ Future<String?> exportPagePdf(AppState app) async {
   final pic = await captureOpenPage(app);
   if (pic == null) return null;
 
-  final location = await chooseSaveLocation(
+  final doc = pw.Document(title: page.title, creator: 'Openote');
+  doc.addPage(pictureSheet(pic));
+  return saveBytesAs(
     suggestedName: '${safeFilename(page.title, fallback: 'page')}.pdf',
     acceptedTypeGroups: const [
       XTypeGroup(label: 'PDF', extensions: ['pdf'])
     ],
+    bytes: Uint8List.fromList(await doc.save()),
   );
-  if (location == null) return null;
-
-  final doc = pw.Document(title: page.title, creator: 'Openote');
-  doc.addPage(pictureSheet(pic));
-  await atomicWriteBytes(location.path, await doc.save());
-  return finishSave(location.path);
 }
 
 /// One PDF sheet holding [pic], sized to it.

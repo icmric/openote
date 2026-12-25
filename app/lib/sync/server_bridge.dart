@@ -17,7 +17,8 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show debugPrint, mapEquals, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show debugPrint, mapEquals, visibleForTesting;
 
 import '../store/notebook_writer.dart' show sha256Hex;
 import 'folder_bridge.dart';
@@ -318,8 +319,8 @@ class ServerBridge implements NotebookBridge {
       } catch (_) {/* what is left is sent next time; the dot says so */}
     }
     try {
-      unsentAtStop = (await _ownAfter(_welcomed ? _sent : state.sent))
-          .isNotEmpty;
+      unsentAtStop =
+          (await _ownAfter(_welcomed ? _sent : state.sent)).isNotEmpty;
     } catch (_) {
       unsentAtStop = true; // unsure is not "synced"
     }
@@ -977,9 +978,7 @@ class ServerBridge implements NotebookBridge {
   /// A picture the server does not have yet (its writer has not sent it)
   /// is asked for again after ten seconds, not at every redraw.
   late final BlobFetchQueue _pictures = BlobFetchQueue(
-      fetch: _fetch,
-      has: store.hasBlob,
-      retry: const Duration(seconds: 10));
+      fetch: _fetch, has: store.hasBlob, retry: const Duration(seconds: 10));
 
   @override
   void want(String hash, void Function() arrived) =>
@@ -1027,9 +1026,8 @@ Map<String, String> picturesIn(List<Op> ops) {
     final bare = hash is String ? hash.replaceFirst('sha256:', '') : null;
     if (bare == null || !blobHashPattern.hasMatch(bare)) continue;
     final mime = d['mime'];
-    out[bare] = mime is String && mime.isNotEmpty
-        ? mime
-        : 'application/octet-stream';
+    out[bare] =
+        mime is String && mime.isNotEmpty ? mime : 'application/octet-stream';
   }
   return out;
 }
@@ -1047,7 +1045,8 @@ Map<String, String> picturesIn(List<Op> ops) {
 /// Without it, a refusal is thrown, and so is `over_limit` when [holdWhenFull]
 /// is false.
 Future<int> sendPictures(OpLogStore store, String notebook,
-    {required Future<List<String>> Function(String nb, List<String> ids) missing,
+    {required Future<List<String>> Function(String nb, List<String> ids)
+        missing,
     required Future<void> Function(String nb, String id, Uint8List bytes,
             {required String mime})
         putFile,
@@ -1088,8 +1087,7 @@ Future<int> sendPictures(OpLogStore store, String notebook,
           mime: mimes[h] ?? 'application/octet-stream');
     } on ServerProblem catch (e) {
       final full = e.code == 'over_limit';
-      if (held == null ||
-          !(full ? holdWhenFull : e.code == 'file_too_large')) {
+      if (held == null || !(full ? holdWhenFull : e.code == 'file_too_large')) {
         rethrow;
       }
       debugPrint('[openote/server] file $h not taken: ${e.code}');
@@ -1117,4 +1115,3 @@ ServerBridge bridgeFor(ServerAccount account, String notebook,
         ownDevice: ownDevice,
         onArrived: onArrived,
         onChanged: onChanged);
-

@@ -90,6 +90,7 @@ import '../spell/spell_checker.dart';
 import '../spell/review_marks.dart' show reviewColor;
 import '../spell/writing_review.dart';
 import 'hint_ledger.dart';
+import 'own_devices_state.dart';
 import 'planner_state.dart';
 import 'study_state.dart';
 import '../sync/device_identity.dart';
@@ -428,7 +429,7 @@ typedef LookKeys = ({String on, int across, int down});
 /// App-wide state. Deliberately simple (ChangeNotifier) for the MVP; the
 /// domain layer beneath it is what carries forward.
 class AppState extends ChangeNotifier
-    implements StudyDocument, PlannerDocument {
+    implements StudyDocument, PlannerDocument, OwnDevicesHost {
   AppState(this._repo, {DocumentEngine? engine})
       : engine = engine ?? _selectEngine(_repo) {
     // Forwarded, not replaced. Every surface listens to `AppState`, so the
@@ -1823,6 +1824,7 @@ class AppState extends ChangeNotifier
           found.addAll(_joinAsks.where((x) => x.account.org == a.org));
         }
       }
+      unawaited(bringOwnNotebooks());
       found.sort((x, y) => x.request.at.compareTo(y.request.at));
       if (_disposed) return;
       String shown() => [
@@ -1867,13 +1869,20 @@ class AppState extends ChangeNotifier
 
   bool _serverAccountsRead = false;
 
-  /// The name this person gave on a server joined here, to fill in the next
-  /// time a server asks. Empty when no server has one.
+  /// What to fill in when a server asks for a name: this device's own name
+  /// when it has a real one (ideapad), otherwise nothing. A name given on one
+  /// server is not copied to the next: a person may want a different one
+  /// there, and a name from an old device must not follow them around.
   String get serverPersonName {
-    for (final a in serverAccounts().reversed) {
-      if (a.name.trim().isNotEmpty) return a.name.trim();
+    // The name typed in Settings first (what other people see this device as),
+    // otherwise the system's own name, which is also what Settings starts with.
+    final typed = _repo.getSetting(_typedComputerNameKey) as String?;
+    if (typed != null && typed.trim().isNotEmpty) return typed.trim();
+    try {
+      return DeviceLabels.hostLabel(Platform.localHostname) ?? '';
+    } catch (_) {
+      return '';
     }
-    return '';
   }
 
   ServerAccount? _serverAccount(String org) {
@@ -2050,10 +2059,12 @@ class AppState extends ChangeNotifier
   /// throws [ServerProblem], whose code the screen puts in its own words.
   Future<ServerAccount> joinServer(
       {required String address,
-      required String code,
+      required String? code,
       required String name,
       String? memberId,
       String? email,
+      String? org,
+      String? orgKey,
       Map<String, dynamic>? waitingFor}) async {
     final a = await ServerAccount.join(
         workspace: _repo.workspaceDir.path,
@@ -2063,11 +2074,36 @@ class AppState extends ChangeNotifier
         memberId: memberId,
         email: email,
         waitingFor: waitingFor,
+        onlyOrg: org,
+        orgKey: orgKey,
         label: thisComputerName,
         device: localDeviceId());
     _serverAccounts[a.org] = a;
     return a;
   }
+
+  /// The person's own devices: the list, adding one, and what they ask each
+  /// other (docs/server/28).
+  OwnDevicesState get ownDevices =>
+      _ownDevices ??= OwnDevicesState(this, _repo.workspaceDir.path)
+        ..addListener(notifyListeners);
+  OwnDevicesState? _ownDevices;
+
+  @override
+  String get thisDeviceName => thisComputerName;
+
+  /// Joins a server one of the person's own devices let this one into.
+  @override
+  Future<ServerAccount> joinLetIn(
+          {required String address,
+          required String org,
+          required String orgKey}) =>
+      joinServer(
+          address: address,
+          code: null,
+          name: thisComputerName,
+          org: org,
+          orgKey: orgKey);
 
   /// **What does [code] join** at the server at [address]? Only ever the
   /// server the code is for: see [ServerAccount.lookup].
@@ -2122,6 +2158,7 @@ class AppState extends ChangeNotifier
 
   /// Requests asked before the app last closed are waited on again.
   void _resumeServerJoins() {
+    ownDevices.poke();
     for (final a in serverAccounts()) {
       if (a.waiting) unawaited(watchServerJoin(a));
       // Classes and notebooks made since the app last ran, and classes that
@@ -2345,8 +2382,16 @@ class AppState extends ChangeNotifier
   /// how many were added. Throws [ServerProblem] when the server cannot be
   /// asked; a notebook that cannot be read in all the way is not added (it
   /// is tried again next time).
+  ///
+  /// **Their own devices are one person** (owner, 25 Dec 2026): the
+  /// notebooks this person made themselves come onto every device, as they
+  /// are made, and a device just added with a device code gets everything it
+  /// is on here ([joined]). Hiding one here, with Remove from this device, is not
+  /// passed on. Notebooks shared with them later still wait to be added.
+  @override
   Future<int> addServerNotebooks(ServerAccount account,
-      {bool joined = false, void Function(String title)? onNotebook}) async {
+      {bool joined = false,
+      void Function(String title)? onNotebook}) async {
     final session = await account.ensureSession(again: true);
     final known = _serverNotebooksHere(account);
     _keepClasses(account, session);
@@ -2362,7 +2407,11 @@ class AppState extends ChangeNotifier
       // what was joined; otherwise (an account from before this was added)
       // what is there is already on the devices that had it.
       final fresh = seen == null ? joined : !seen.contains(id);
-      if (!inClass && !(joined && fresh)) continue;
+      // A notebook this person made on another of their devices comes too
+      // (owner, 25 Dec 2026): their devices are one person. One they hid here
+      // with Remove from this device was seen before, so it stays away.
+      final own = n['mine'] == true && fresh;
+      if (!inClass && !((joined && fresh) || own)) continue;
       if (await _addServerNotebook(account, n, onNotebook: onNotebook)) {
         added++;
       }
@@ -2374,6 +2423,30 @@ class AppState extends ChangeNotifier
     _invalidateSyncStatus();
     notifyListeners();
     return added;
+  }
+
+  final _ownSweep = <String, DateTime>{};
+
+  /// **One person on all their devices**: every so often, brings onto this
+  /// device the notebooks this person made on another of their devices
+  /// ([addServerNotebooks] picks them out). Each server is asked at most
+  /// every ten minutes, and a server that cannot be reached is left for next
+  /// time.
+  Future<void> bringOwnNotebooks() async {
+    for (final a in serverAccounts()) {
+      if (_disposed || a.state != JoinState.approved) continue;
+      final last = _ownSweep[a.org];
+      if (last != null &&
+          DateTime.now().difference(last) < const Duration(minutes: 10)) {
+        continue;
+      }
+      _ownSweep[a.org] = DateTime.now();
+      try {
+        await addServerNotebooks(a);
+      } on Object catch (e) {
+        debugPrint('[openote/server] own notebooks: $e');
+      }
+    }
   }
 
   /// The ids, on [account]'s server, of the server notebooks on this device
@@ -13495,6 +13568,17 @@ class AppState extends ChangeNotifier
       // Free, and only here: the label is what turns a device id into a name,
       // and doing it on the save path means a student never meets a question
       // about it at first run.
+      // **A name the person typed follows them to a new device id.** An id is
+      // replaced when another installation has been writing as this one (two
+      // builds on one notebook, as a developer does), and the name lived in
+      // the old id's file, so it came back as the machine's default. It is
+      // remembered here, on this installation, and put back.
+      final typed = _repo.getSetting(_typedComputerNameKey) as String?;
+      if (typed != null &&
+          typed.isNotEmpty &&
+          DeviceLabels.labelOf(store, localDeviceId()) == null) {
+        DeviceLabels.set(store, localDeviceId(), typed);
+      }
       DeviceLabels.ensureNamed(store, localDeviceId(), words: strings);
       // And which formats this build reads, so the notebook knows when every
       // device can read a newer one (ADR-0009 §5).
@@ -13526,11 +13610,29 @@ class AppState extends ChangeNotifier
   List<NotableDeletion> recentDeletions() =>
       notebookId == null ? const [] : (_histories[notebookId]?.deletions ?? const []);
 
+  static const _typedComputerNameKey = 'typedComputerName';
+
   /// The name each device goes by in [nb]'s manifest. Absent means unnamed,
   /// which the interface renders as *"another computer"* and never as an id.
   Map<String, String> deviceLabels(String nb) {
     final store = _bareLog(nb);
     return store == null ? const {} : DeviceLabels.read(store);
+  }
+
+  /// True when [device] is another of this person's own devices on [nb]'s
+  /// server (by the server's own list of their devices). Their edits are the
+  /// person's own, not somebody else's (owner, 25 Dec 2026).
+  bool isMyOtherDevice(String nb, String device) {
+    if (device == localDeviceId()) return false;
+    final raw = _repo.getSetting(_serverKey(nb));
+    final org = raw is Map ? raw['org'] : null;
+    if (org is! String) return false;
+    // The ids come from the server's own list of this person's devices, never
+    // from names: two people can share a name.
+    final devices = _serverAccount(org)?.session?.raw['devices'];
+    final mine = devices is Map ? devices['mine'] : null;
+    if (mine is! List) return false;
+    return mine.any((d) => d is Map && d['id'] == device && d['this'] != true);
   }
 
   /// What other people in this notebook see this computer called.
@@ -13550,6 +13652,7 @@ class AppState extends ChangeNotifier
   /// Name this computer in every notebook here. False when any notebook's
   /// manifest could not be written; the others keep the new name.
   bool setThisComputerName(String label) {
+    _repo.setSetting(_typedComputerNameKey, label.trim());
     var ok = true;
     for (final n in _repo.notebooks) {
       if (_bareLog(n.id) == null) continue;
@@ -17747,6 +17850,7 @@ class AppState extends ChangeNotifier
     flowJoin.dispose();
     lookKeys.dispose();
     _joinAskTimer?.cancel();
+    _ownDevices?.dispose();
     _archiveTimer?.cancel();
     _archiveSoon?.cancel();
     _folderPushTimer?.cancel();

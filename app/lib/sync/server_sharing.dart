@@ -27,9 +27,13 @@ class SharePerson {
       : id = j['person'] as String? ?? '',
         name = j['name'] as String? ?? '',
         level = j['level'] as String? ?? 'read',
-        owner = j['owner'] == true;
+        owner = j['owner'] == true,
+        web = j['web'] == true;
   final String id;
   final String name;
+
+  /// Has a web browser signed in (the viewer, docs/server/27).
+  final bool web;
 
   /// `read`, `write`, or `manage` (the owner).
   final String level;
@@ -41,10 +45,14 @@ class ShareRequest {
       : id = j['id'] as String? ?? '',
         name = j['name'] as String? ?? '',
         level = j['level'] as String? ?? 'read',
+        platform = j['platform'] as String? ?? '',
         at = DateTime.fromMillisecondsSinceEpoch(j['created'] as int? ?? 0);
   final String id;
   final String name;
   final String level;
+
+  /// What kind of device asked, as the device says (`windows`, `android`...).
+  final String platform;
   final DateTime at;
 }
 
@@ -70,7 +78,18 @@ class ShareState {
                     : 'read',
                 open: (j['discover'] as Map)['mode'] == 'open'
               )
+            : null,
+        web = j['web'] is Map
+            ? (
+                on: (j['web'] as Map)['on'] == true,
+                allowed: (j['web'] as Map)['allowed'] == true
+              )
             : null;
+
+  /// Whether browsers may read this notebook, and whether the server lets
+  /// anything be opened that way at all. Null from a server that has no web
+  /// viewing, which hides the switch.
+  final ({bool on, bool allowed})? web;
 
   /// Null when the notebook is private (only its codes let people in);
   /// otherwise how anyone already on the server joins it (14 §3.6).
@@ -104,6 +123,9 @@ abstract interface class ShareActions {
   /// [level], let in at once when [open].
   Future<ShareState> setDiscover(bool on,
       {String level = 'read', bool open = false});
+
+  /// Let people read the notebook in a web browser ([on]), or not.
+  Future<ShareState> setWeb(bool on);
 }
 
 /// One notebook's sharing on [account]'s server. Each change answers with the
@@ -169,6 +191,12 @@ class NotebookSharing implements ShareActions {
       if (on) 'level': level,
       if (on) 'mode': open ? 'open' : 'approve',
     });
+    return load();
+  }
+
+  @override
+  Future<ShareState> setWeb(bool on) async {
+    await account.manage('PUT', '$_n/web', body: {'on': on});
     return load();
   }
 }

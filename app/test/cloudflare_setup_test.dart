@@ -28,6 +28,17 @@ class _FakeCloudflare {
   final secrets = <String, String>{};
   int failUploadTimes = 0;
 
+  /// The account's own domains, the DNS names already in use in them, and the
+  /// addresses given to Workers (host to Worker name).
+  final zones = <String, String>{'z1': 'example.com'};
+  final dnsNames = <String>{};
+  final domains = <String, String>{};
+
+  /// The viewer's files as Cloudflare's asset upload saw them.
+  Map<String, dynamic>? assetManifest;
+  final assetsSent = <String, Uint8List>{};
+  int bucketsLeft = 0;
+
   /// Other Workers in the account, by name: their settings (and so whether
   /// they carry Openote's marker) and migration tag.
   final others = <String, Map<String, dynamic>>{};
@@ -62,7 +73,10 @@ class _FakeCloudflare {
   Future<void> _handle(HttpRequest r) async {
     final path = r.uri.path.replaceFirst('/client/v4', '');
     calls.add('${r.method} $path');
-    if (r.headers.value('authorization') != 'Bearer $key') {
+    // The files themselves go with the token of the upload session, not the key.
+    final isAssetUpload = path == '/accounts/$_acct/workers/assets/upload';
+    if (r.headers.value('authorization') !=
+        'Bearer ${isAssetUpload ? 'upload-jwt' : key}') {
       return _reply(r, 401, null, errors: [
         {'code': 10000, 'message': 'Authentication error'}
       ]);
@@ -121,7 +135,45 @@ class _FakeCloudflare {
         return _reply(r, 200, {'enabled': true, 'previews_enabled': false});
       }
     }
+    if (r.method == 'GET' &&
+        path.startsWith('/zones/') &&
+        path.endsWith('/dns_records')) {
+      final name = r.uri.queryParameters['name'];
+      return _reply(r, 200, [
+        if (dnsNames.contains(name))
+          {'id': 'r', 'name': name, 'type': 'CNAME', 'content': 'x'}
+      ]);
+    }
+    if (path == '/accounts/$_acct/workers/domains') {
+      if (r.method == 'GET') {
+        final svc = r.uri.queryParameters['service'];
+        final host = r.uri.queryParameters['hostname'];
+        return _reply(r, 200, [
+          for (final e in domains.entries)
+            if ((svc == null || e.value == svc) &&
+                (host == null || e.key == host))
+              {'hostname': e.key, 'service': e.value, 'zone_id': 'z1'}
+        ]);
+      }
+      if (r.method == 'PUT') {
+        final j = jsonDecode(utf8.decode(bytes)) as Map;
+        final host = j['hostname'] as String;
+        if (dnsNames.contains(host) || domains.containsKey(host)) {
+          return _reply(r, 409, null, errors: [
+            {'code': 100116, 'message': 'hostname already in use'}
+          ]);
+        }
+        domains[host] = j['service'] as String;
+        dnsNames.add(host);
+        return _reply(r, 200, {'hostname': host});
+      }
+    }
     switch ((r.method, path)) {
+      case ('GET', '/zones'):
+        return _reply(r, 200, [
+          for (final e in zones.entries)
+            {'id': e.key, 'name': e.value, 'status': 'active'}
+        ]);
       case ('GET', '/accounts/$_acct/workers/scripts'):
         return _reply(r, 200, [
           if (worker != null) {'id': 'openote'},
@@ -129,6 +181,29 @@ class _FakeCloudflare {
         ]);
       case ('GET', '/accounts'):
         return _reply(r, 200, accountList);
+      case ('POST', final p) when p == '$_script/assets-upload-session':
+        assetManifest = (jsonDecode(utf8.decode(bytes)) as Map)['manifest']
+            as Map<String, dynamic>;
+        final hashes = [
+          for (final v in assetManifest!.values) (v as Map)['hash'] as String
+        ];
+        // Two buckets, as Cloudflare splits a big upload.
+        final half = (hashes.length / 2).ceil();
+        bucketsLeft = hashes.length > half ? 2 : 1;
+        return _reply(r, 200, {
+          'jwt': 'upload-jwt',
+          'buckets': [
+            hashes.take(half).toList(),
+            if (hashes.length > half) hashes.skip(half).toList(),
+          ]
+        });
+      case ('POST', '/accounts/$_acct/workers/assets/upload'):
+        final parts = _parts(r.headers.contentType!, bytes);
+        parts.forEach((h, v) => assetsSent[h] =
+            Uint8List.fromList(base64.decode(latin1.decode(v))));
+        bucketsLeft--;
+        return _reply(r, bucketsLeft == 0 ? 201 : 200,
+            bucketsLeft == 0 ? {'jwt': 'complete-jwt'} : null);
       case ('GET', '/accounts/$_acct/tokens/verify'):
         return _reply(r, 200, {'id': 't', 'status': 'active'});
       case ('GET', '$_script/settings'):
@@ -313,7 +388,136 @@ void main() {
     expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
   });
 
+  test('an own address, several levels deep, is given to the Worker', () async {
+    final api = _Api('good-key', base: cf.base);
+    final s = setupWith(api)
+      ..hostname = 'notes.team.example.com'
+      ..zoneId = 'z1';
+    await s.checkKey();
+    await s.run();
+    expect(s.origin, 'https://notes.team.example.com');
+    expect(cf.domains, {'notes.team.example.com': 'openote'});
+    expect(s.waitingForSetup, isTrue);
+    // A second run (a try again) keeps it and changes nothing.
+    final again = setupWith(_Api('good-key', base: cf.base))
+      ..hostname = 'notes.team.example.com'
+      ..zoneId = 'z1';
+    await again.checkKey();
+    await again.run();
+    expect(again.origin, 'https://notes.team.example.com');
+    expect(cf.domains.length, 1);
+  });
+
+  test('an address something already uses is never taken over', () async {
+    cf.dnsNames.add('notes.example.com');
+    final api = _Api('good-key', base: cf.base);
+    final s = setupWith(api)
+      ..hostname = 'notes.example.com'
+      ..zoneId = 'z1';
+    await s.checkKey();
+    await expectLater(
+        s.run(),
+        throwsA(isA<CloudflareProblem>()
+            .having((e) => e.code, 'code', 'address_taken')));
+    expect(cf.domains, isEmpty);
+    expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+  });
+
+  test('an address that is another Worker\'s is never taken over either',
+      () async {
+    cf.domains['notes.example.com'] = 'someone-else';
+    final api = _Api('good-key', base: cf.base);
+    final s = setupWith(api)
+      ..hostname = 'notes.example.com'
+      ..zoneId = 'z1';
+    await s.checkKey();
+    await expectLater(
+        s.run(),
+        throwsA(isA<CloudflareProblem>()
+            .having((e) => e.code, 'code', 'address_taken')));
+    expect(cf.domains, {'notes.example.com': 'someone-else'});
+  });
+
+  test('an address is looked at before setup: free, an Openote server, or taken',
+      () async {
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    await s.findServers();
+    var r = await s.checkAddress('z1', 'free.example.com');
+    expect(r.state, AddressState.free);
+    cf.dnsNames.add('busy.example.com');
+    r = await s.checkAddress('z1', 'busy.example.com');
+    expect(r.state, AddressState.taken);
+    cf.domains['other.example.com'] = 'someone-else';
+    r = await s.checkAddress('z1', 'other.example.com');
+    expect(r.state, AddressState.taken);
+    expect(cf.calls.where((c) => !c.startsWith('GET')), isEmpty);
+  });
+
+  test('the account\'s own domains are listed, and addresses checked',
+      () async {
+    final api = _Api('good-key', base: cf.base);
+    final z = await api.zones(_acct);
+    expect(z.map((e) => e.name), ['example.com']);
+    expect(await api.addressInUse('z1', 'free.example.com'), isFalse);
+    cf.dnsNames.add('busy.example.com');
+    expect(await api.addressInUse('z1', 'busy.example.com'), isTrue);
+  });
+
   const marker = {'type': 'plain_text', 'name': 'OPENOTE'};
+
+  test(
+      'the web viewer\'s files go up as static assets, and an update with '
+      'none keeps the ones there', () async {
+    final viewer = {
+      '/index.html': Uint8List.fromList(utf8.encode('<html></html>')),
+      '/main.dart.js': Uint8List.fromList(utf8.encode('main();')),
+      '/assets/a.json': Uint8List.fromList(utf8.encode('{}')),
+    };
+    final first = CloudflareSetup(
+        api: _Api('good-key', base: cf.base),
+        module: module,
+        viewer: viewer,
+        random: Random(7),
+        readyWait: const Duration(seconds: 2),
+        readyEvery: const Duration(milliseconds: 10));
+    await first.checkKey();
+    await first.run();
+    expect(cf.assetManifest!.keys.toSet(), viewer.keys.toSet());
+    // Every file arrived, by the hash it was announced with.
+    expect(cf.assetsSent.length, 3);
+    final announced = {
+      for (final e in cf.assetManifest!.entries)
+        (e.value as Map)['hash'] as String: e.key
+    };
+    cf.assetsSent.forEach((h, bytes) => expect(bytes, viewer[announced[h]]));
+    final md = cf.lastMetadata!;
+    expect((md['assets'] as Map)['jwt'], 'complete-jwt');
+    expect(
+        ((md['assets'] as Map)['config'] as Map)['run_worker_first'], isTrue);
+    expect(
+        (md['bindings'] as List)
+            .cast<Map>()
+            .any((b) => b['type'] == 'assets' && b['name'] == 'ASSETS'),
+        isTrue);
+
+    // Updated later with no viewer to give: the ones there stay.
+    final again = setupWith(_Api('good-key', base: cf.base));
+    await again.checkKey();
+    await again.run();
+    expect(cf.lastMetadata!['keep_assets'], isTrue);
+    expect(cf.lastMetadata!.containsKey('assets'), isFalse);
+  });
+
+  test('without a viewer a server is made as before: no assets anywhere',
+      () async {
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    await s.run();
+    expect(cf.assetManifest, isNull);
+    expect(cf.lastMetadata!.containsKey('assets'), isFalse);
+    expect(cf.lastMetadata!.containsKey('keep_assets'), isFalse);
+  });
 
   test(
       'a second server is made beside the first: its own Worker, its own '

@@ -32,6 +32,7 @@ import '../state/app_state.dart';
 import '../study/flashcards.dart';
 import '../study/study_stats.dart';
 import '../theme/onote_theme.dart';
+import 'diagram_card.dart';
 import 'exam_date.dart';
 import 'side_panel.dart';
 import '../theme/tokens.dart';
@@ -957,7 +958,16 @@ class _StudyPanelState extends State<StudyPanel> {
                   // on the page, with the same two sides, the same maths,
                   // lists and code, and the same turn.
                   : SingleChildScrollView(
-                      child: CardFlip(
+                      child: c.isShape
+                          ? DiagramCard(
+                              key: ValueKey('study-${c.id}'),
+                              app: app,
+                              card: c,
+                              revealed: _revealed,
+                              onTurned: (b) => setState(() => _revealed = b),
+                              leading: _toNote(c),
+                            )
+                          : CardFlip(
                         key: ValueKey('study-${c.id}'),
                         front: c.front,
                         back: c.back,
@@ -976,19 +986,7 @@ class _StudyPanelState extends State<StudyPanel> {
                                     ? app.blob(src)
                                     : null),
                         // Where the pencil is on the page, the way back to it.
-                        leading: IconButton(
-                          icon: const Icon(Icons.open_in_new, size: 14),
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints:
-                              const BoxConstraints(minWidth: 26, minHeight: 26),
-                          color: context.surfaces.textSecondary,
-                          tooltip: L.of(context).studyOpenNote,
-                          onPressed: () {
-                            app.selectPage(c.pageId);
-                            app.jumpToBlock(c.blockId);
-                          },
-                        ),
+                        leading: _toNote(c),
                       ),
                     ),
             ),
@@ -1010,6 +1008,19 @@ class _StudyPanelState extends State<StudyPanel> {
       ),
     );
   }
+
+  Widget _toNote(Flashcard c) => IconButton(
+        icon: const Icon(Icons.open_in_new, size: 14),
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+        color: context.surfaces.textSecondary,
+        tooltip: L.of(context).studyOpenNote,
+        onPressed: () {
+          app.selectPage(c.pageId);
+          app.jumpToBlock(c.blockId);
+        },
+      );
 
   /// The card itself: a real surface with two sides, so the reveal reads as
   /// turning it over rather than as more text appearing underneath.
@@ -1200,7 +1211,11 @@ class _StudyPanelState extends State<StudyPanel> {
           _mode == StudyMode.cram && g != Grade.again
               ? '—'
               : delayIn(L.of(context), previewDelayMs(state, g, now)),
-          style: TextStyle(fontSize: 11, color: context.surfaces.textSecondary),
+          style: TextStyle(
+              fontSize: 11,
+              color: g == Grade.good
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : context.surfaces.textSecondary),
         ),
       ],
     );

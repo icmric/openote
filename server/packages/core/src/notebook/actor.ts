@@ -31,7 +31,7 @@ export interface AccessCopy {
   generation: number;
   seeEachOther: boolean;
   people: { id: string; level: Level; name: string; role: 'lead' | 'member' }[];
-  devices: { id: string; person: string; key?: string }[];
+  devices: { id: string; person: string; key?: string; web?: boolean }[];
 }
 
 export interface MetaRow {
@@ -249,7 +249,7 @@ export class NotebookActor {
       sql.run(Q.accessClear);
       sql.run(Q.accessDeviceClear);
       for (const p of copy.people) sql.run(Q.accessInsert, p.id, p.level, p.name ?? '', p.role ?? 'member');
-      for (const d of copy.devices) sql.run(Q.accessDeviceInsert, d.id, d.person, d.key ?? null);
+      for (const d of copy.devices) sql.run(Q.accessDeviceInsert, d.id, d.person, d.key ?? null, d.web ? 1 : 0);
       sql.run(Q.metaSetAccess, copy.aclVersion, copy.state, copy.generation ?? 0, copy.seeEachOther ? 1 : 0);
       return true;
     });

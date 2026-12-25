@@ -89,6 +89,8 @@
       "pattern": "^[A-Za-z0-9 -]{6,10}$",
       "description": "7 digits, the last a check digit (spec 15 §2.1), or 8 characters from ABCDEFGHJKMNPQRSTUVWXYZ23456789 in any case; one '-' or space allowed. 6-digit codes made before 24 December 2026 still work"
     },
+    "locator": {"type": "string", "pattern": "^[A-HJKMNP-Z2-9]{3}$", "description": "The first three characters of a device code; the rest is never sent"},
+    "sealed": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 24000},
     "linkToken": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{43}$"

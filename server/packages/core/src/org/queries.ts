@@ -30,6 +30,7 @@ export const Q = {
   requestSet: 'UPDATE admin_request SET state = ?, decided_by = ?, decided_at = ?, result = ?, body = NULL WHERE id = ?',
   requestApproved: "SELECT 1 AS n FROM admin_request WHERE by_person = ? AND route = ? AND state = 'done' AND decided_at > ? LIMIT 1",
   adminsActive: "SELECT * FROM person WHERE role = 'admin' AND status = 'active'",
+  personSetName: 'UPDATE person SET name = ?, updated_at = ? WHERE id = ?',
   personSetStatus: 'UPDATE person SET status = ?, updated_at = ? WHERE id = ?',
   personSeen: 'UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
   personList: 'SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?',
@@ -42,6 +43,9 @@ export const Q = {
   deviceReinstate: 'UPDATE device SET person_id = ?, public_key = ?, box_key = ?, label = ?, platform = ?, app_version = ?, protocol = ?, last_seen_at = ?, revoked_at = NULL, revoked_by = NULL, updated_at = ? WHERE id = ? AND revoked_at IS NOT NULL',
   deviceSeen: 'UPDATE device SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
   devicesOfPerson: 'SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL ORDER BY COALESCE(last_seen_at, created_at), created_at',
+  // The devices the limit counts: browsers (docs/server/27) are neither counted nor ever signed out to make room.
+  devicesOfPersonNative: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform <> 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
   devicesOfPersonAll: 'SELECT * FROM device WHERE person_id = ? ORDER BY created_at',
 
   // Sign-in records
@@ -85,6 +89,9 @@ export const Q = {
   codeActiveStaff: "SELECT * FROM code WHERE scope = 'staff' AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codeActiveForSpace: "SELECT * FROM code WHERE scope = 'space' AND space_id = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesVisible: "SELECT * FROM code WHERE scope IN ('staff','space') AND state IN ('active','paused') ORDER BY created_at",
+  codeBind: 'UPDATE code SET bound_device = ?, bound_key = ? WHERE id = ?',
+  codeBoundTo: "SELECT * FROM code WHERE bound_device = ? AND state = 'active' ORDER BY created_at DESC",
+  codesEndBoundTo: "UPDATE code SET state = 'replaced' WHERE bound_device = ? AND created_by = ? AND state = 'active'",
   codePrune: "UPDATE code SET state = 'used' WHERE scope IN ('device','admin') AND state = 'active' AND expires_at <= ?",
   codesOfSpace: "SELECT * FROM code WHERE scope = 'space' AND space_id = ? AND state IN ('active','paused') ORDER BY created_at",
 
@@ -118,6 +125,7 @@ export const Q = {
   notebookPushed: 'UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?',
   notebookUnpushed: 'SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100',
   notebooksOfSpace: 'SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at',
+  notebookSetWeb: 'UPDATE notebook SET web_view = ? WHERE id = ?',
   notebooksAll: "SELECT id FROM notebook WHERE state != 'deleted'",
   partOf: "SELECT * FROM notebook WHERE space_id = ? AND kind = 'part' AND owner_id = ?",
   notebooksOfPerson:
@@ -130,7 +138,7 @@ export const Q = {
   grantsKeepOnly: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?',
   spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
-  devicesOfPersonIds: 'SELECT id, public_key FROM device WHERE person_id = ? AND revoked_at IS NULL',
+  devicesOfPersonIds: 'SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL',
 
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",
@@ -180,5 +188,32 @@ export const Q = {
   attemptVerified: "UPDATE signin_attempt SET status = 'verified', claims = ? WHERE id = ? AND status = 'waiting'",
   attemptFail: "UPDATE signin_attempt SET status = 'failed', reason = ? WHERE id = ? AND status IN ('waiting', 'verified')",
   attemptUsed: "UPDATE signin_attempt SET status = 'used', code = NULL WHERE id = ?",
+  // A person's own devices (docs/server/28)
+  pairingInsert: 'INSERT OR IGNORE INTO pairing (id, locator, person_id, device_id, expires_at) VALUES (?, ?, ?, ?, ?)',
+  pairingGet: 'SELECT * FROM pairing WHERE id = ?',
+  pairingByLocator: 'SELECT * FROM pairing WHERE locator = ?',
+  pairingsGone: 'SELECT id FROM pairing WHERE expires_at <= ? OR device_id = ?',
+  pairingsOfPerson: 'SELECT id FROM pairing WHERE person_id = ?',
+  pairingTried: 'UPDATE pairing SET tries = tries + 1 WHERE id = ?',
+  pairingDelete: 'DELETE FROM pairing WHERE id = ?',
+  tryInsert: "INSERT INTO pairing_try (id, pairing_id, device_id, public_key, state, created_at) VALUES (?, ?, ?, ?, 'open', ?)",
+  tryGet: 'SELECT * FROM pairing_try WHERE id = ?',
+  tryOpen: "SELECT * FROM pairing_try WHERE pairing_id = ? AND state = 'open' ORDER BY created_at DESC LIMIT 1",
+  tryKeyForDevice: 'SELECT public_key FROM pairing_try WHERE device_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1',
+  tryClose: "UPDATE pairing_try SET state = 'closed' WHERE id = ?",
+  triesEnd: "UPDATE pairing_try SET state = 'closed' WHERE pairing_id = ?",
+  triesPrune: 'DELETE FROM pairing_try WHERE created_at <= ?',
+  tryMessagesDelete: 'DELETE FROM pairing_message WHERE try_id IN (SELECT id FROM pairing_try WHERE pairing_id = ?)',
+  tryMessageInsert: 'INSERT INTO pairing_message (try_id, n, side, body) VALUES (?, ?, ?, ?)',
+  tryMessageCount: 'SELECT COUNT(*) AS n FROM pairing_message WHERE try_id = ?',
+  tryMessages: 'SELECT n, side, body FROM pairing_message WHERE try_id = ? AND n > ? ORDER BY n',
+  ownMailInsert: 'INSERT INTO device_mail (to_device, from_device, body, created_at) VALUES (?, ?, ?, ?)',
+  ownMailCount: 'SELECT COUNT(*) AS n FROM device_mail WHERE to_device = ?',
+  ownMailCountFrom: 'SELECT COUNT(*) AS n FROM device_mail WHERE to_device = ? AND from_device = ?',
+  ownMailFor: 'SELECT id, from_device, body, created_at FROM device_mail WHERE to_device = ? ORDER BY id LIMIT 50',
+  ownMailTake: 'DELETE FROM device_mail WHERE id = ? AND to_device = ?',
+  ownMailOfDevice: 'DELETE FROM device_mail WHERE to_device = ? OR from_device = ?',
+  ownMailPrune: 'DELETE FROM device_mail WHERE created_at <= ?',
+
   attemptPrune: 'DELETE FROM signin_attempt WHERE expires_at < ?',
 } as const;

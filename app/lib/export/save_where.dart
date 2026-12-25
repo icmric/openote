@@ -23,11 +23,15 @@ import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../store/atomic_write.dart' show atomicWriteBytes;
 import '../sync/saf_folder.dart' show safAvailable;
+import 'browser_download_native.dart'
+    if (dart.library.js_interop) 'browser_download_web.dart';
 
 /// Where the caller should write. A path and nothing else, so it reads the same
 /// as the dialog's own result did.
@@ -42,14 +46,40 @@ const _stagingPrefix = 'save-';
 /// Ask where to save a file called [suggestedName]. Null if the person backs out.
 Future<SaveSpot?> chooseSaveLocation(
     {String? suggestedName, List<XTypeGroup>? acceptedTypeGroups}) async {
+  // A browser has no Save dialog to ask; the file goes to its downloads, under
+  // this name (#49).
+  if (kIsWeb) return SaveSpot(suggestedName ?? 'openote');
   if (!safAvailable) {
     final loc = await getSaveLocation(
-        suggestedName: suggestedName, acceptedTypeGroups: acceptedTypeGroups ?? const <XTypeGroup>[]);
+        suggestedName: suggestedName,
+        acceptedTypeGroups: acceptedTypeGroups ?? const <XTypeGroup>[]);
     return loc == null ? null : SaveSpot(loc.path);
   }
   final dir = await _newStagingDir();
   return SaveSpot(p.join(dir.path, suggestedName ?? 'openote'));
 }
+
+/// Save [bytes] as [suggestedName]: through the Save dialog where there is
+/// one, as a browser download on the web. Returns what to name in the "Saved"
+/// message, or null if the person backed out.
+Future<String?> saveBytesAs(
+    {required String suggestedName,
+    required Uint8List bytes,
+    List<XTypeGroup>? acceptedTypeGroups}) async {
+  if (kIsWeb) {
+    await browserDownload(suggestedName, bytes, mimeFor(suggestedName));
+    return suggestedName;
+  }
+  final spot = await chooseSaveLocation(
+      suggestedName: suggestedName, acceptedTypeGroups: acceptedTypeGroups);
+  if (spot == null) return null;
+  await atomicWriteBytes(spot.path, bytes);
+  return finishSave(spot.path);
+}
+
+/// Hand [bytes] to the browser as a download called [name] (web only).
+Future<bool> downloadInBrowser(String name, Uint8List bytes) =>
+    browserDownload(name, bytes, mimeFor(name));
 
 /// Ask for a folder to write a whole tree into. On Android that is the staging
 /// folder, delivered as one zip by [finishSave].
@@ -62,8 +92,8 @@ Future<String?> chooseExportFolder({String? confirmButtonText}) async {
 
 Future<Directory> _newStagingDir() async {
   final tmp = await getTemporaryDirectory();
-  final dir = Directory(
-      p.join(tmp.path, '$_stagingPrefix${DateTime.now().microsecondsSinceEpoch}'));
+  final dir = Directory(p.join(
+      tmp.path, '$_stagingPrefix${DateTime.now().microsecondsSinceEpoch}'));
   await dir.create(recursive: true);
   return dir;
 }
@@ -104,7 +134,7 @@ Future<String?> finishSave(String? path) async {
     Uint8List bytes;
     if (files.length == 1) {
       name = p.basename(files.single.path);
-      mime = _mimeFor(name);
+      mime = mimeFor(name);
       bytes = await files.single.readAsBytes();
     } else {
       // A page with pictures, or a whole notebook: one zip, with the same
@@ -117,7 +147,8 @@ Future<String?> finishSave(String? path) async {
       final zip = ZipEncoder();
       final archive = Archive();
       for (final f in files) {
-        final rel = p.relative(f.path, from: staging.path).replaceAll('\\', '/');
+        final rel =
+            p.relative(f.path, from: staging.path).replaceAll('\\', '/');
         final data = await f.readAsBytes();
         archive.addFile(ArchiveFile(rel, data.length, data));
       }
@@ -133,7 +164,8 @@ Future<String?> finishSave(String? path) async {
   }
 }
 
-String _mimeFor(String name) => switch (p.extension(name).toLowerCase()) {
+/// The type a file of this name is sent as.
+String mimeFor(String name) => switch (p.extension(name).toLowerCase()) {
       '.pdf' => 'application/pdf',
       '.md' => 'text/markdown',
       '.txt' => 'text/plain',
@@ -143,8 +175,10 @@ String _mimeFor(String name) => switch (p.extension(name).toLowerCase()) {
       '.webp' => 'image/webp',
       '.svg' => 'image/svg+xml',
       '.drawio' => 'application/vnd.jgraph.mxfile',
-      '.excalidraw' => 'application/json',
+      '.excalidraw' || '.canvas' => 'application/json',
       '.mmd' => 'text/plain',
       '.zip' => 'application/zip',
+      '.canvas' || '.json' => 'application/json',
+      '.inkml' => 'application/inkml+xml',
       _ => 'application/octet-stream',
     };

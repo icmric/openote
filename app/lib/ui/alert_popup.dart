@@ -38,6 +38,7 @@ import '../sync/server_sharing.dart' show JoinAsk;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'event_alert_dialog.dart' show eventKindLabel;
+import 'own_device_cards.dart';
 import 'server_activity_dialog.dart' show showServerActivityDialog;
 import 'share_dialog.dart' show askedWhen;
 import 'toast.dart';
@@ -68,15 +69,20 @@ class AlertPopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alerts = app.planner.pendingAlerts;
+    final own = ownDeviceCards(app);
     // People asking to join a notebook this person shares (§7k) come first:
     // someone is waiting on them now.
     // A server under attack comes before even that.
     final blocks = app.blockAlerts.take(alertStackMax).toList();
-    final asks = app.joinAsks.take(alertStackMax - blocks.length).toList();
-    if (alerts.isEmpty && asks.isEmpty && blocks.isEmpty) {
+    final mine = own.take(alertStackMax - blocks.length).toList();
+    final asks = app.joinAsks
+        .take(alertStackMax - blocks.length - mine.length)
+        .toList();
+    if (alerts.isEmpty && asks.isEmpty && blocks.isEmpty && mine.isEmpty) {
       return const SizedBox.shrink();
     }
-    final room = alertStackMax - blocks.length - asks.length;
+    final room =
+        alertStackMax - blocks.length - mine.length - asks.length;
     final shown = alerts.length <= room
         ? alerts
         : alerts.sublist(alerts.length - room);
@@ -102,6 +108,11 @@ class AlertPopup extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: OnoteSpace.x3),
                 child: _BlockCard(app: app, alert: b),
+              ),
+            for (final w in mine)
+              Padding(
+                padding: const EdgeInsets.only(top: OnoteSpace.x3),
+                child: w,
               ),
             for (final a in asks)
               Padding(

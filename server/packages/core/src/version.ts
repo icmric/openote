@@ -12,4 +12,4 @@ export const SERVER_VERSION = '1.1.1';
 export const PROTOCOL_MIN = 1;
 export const PROTOCOL_MAX = 1;
 export const MIN_APP = '1.1.0';
-export const FEATURES = ['spaces', 'personal', 'deviceCodes', 'updates', 'discover'] as const;
+export const FEATURES = ['spaces', 'personal', 'deviceCodes', 'updates', 'discover', 'ownDevices'] as const;

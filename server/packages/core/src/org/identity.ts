@@ -11,6 +11,7 @@ import { PROTOCOL_MAX } from '../version.js';
 import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { memberAdded } from './spaces.js';
 import type { OrgActor } from './actor.js';
+import { grantFor } from './devices.js';
 import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
@@ -20,6 +21,8 @@ import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 export const DEVICE_CODE_MS = 15 * 60_000; // Add a device (05 §6)
+/** How many browsers one person may have signed in at once. */
+export const WEB_DEVICES_MAX = 3;
 export const SIGN_IN_CODE_MS = DAY; // sign-in code, and the first admin's code from setup
 export const RECOVERY_CODE_MS = HOUR; // 05 §7
 const PENDING_MS = 14 * DAY;
@@ -120,7 +123,8 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
   }
   // A discover code is used only by people already on the server (POST /notebooks/:id/join), so
   // typed or linked it does not exist.
-  if (!code || code.discover === 1) {
+  // Nor does one made for a single device's key (docs/server/28).
+  if (!code || code.discover === 1 || code.bound_key) {
     if (req.token === undefined) {
       a.lookupRate(network, 'hit');
       if (device) deviceHit(a, device, call.ip);
@@ -198,7 +202,7 @@ export async function sessionAnswer(a: OrgActor, person: PersonRow, device: Devi
       mine: mine.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id })),
     },
     spaces: a.env.sql.all(Q.spacesOfPerson, person.id),
-    notebooks: notebooksFor(a, person.id),
+    notebooks: notebooksFor(a, person.id, device.platform === 'web'),
   };
 }
 
@@ -250,6 +254,8 @@ export async function lookup(a: OrgActor, call: Call): Promise<Response> {
 interface JoinBody {
   code?: string;
   token?: string;
+  /** A device of this person already here let this one in, by its key (docs/server/28). */
+  grant?: true;
   device: string;
   publicKey: string;
   boxKey?: string | null;
@@ -269,9 +275,16 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, publicKey)) fail('bad_signature', 'signed with another key');
   const who = await optionalSession(a, req);
   if (who && who.device.id !== b.device) fail('bad_request', 'session is for another device', { field: 'device' });
-  const code = await findCode(a, call, b);
+  // No code to guess: the request is signed with the very key that was let in.
+  const code = b.grant ? grantFor(a, b.device, publicKey) : await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail('code_closed', reason, { reason });
+  // A browser asks only for a notebook whose manager has opened it to browsers (docs/server/27).
+  const ssoBrowser = code.scope === 'device' && code.created_by === 'sso';
+  if (b.platform === 'web' && !ssoBrowser) {
+    const nb = code.scope === 'notebook' && code.notebook_id ? a.env.sql.one<NotebookRow>(Q.notebookGet, code.notebook_id) : undefined;
+    if (!nb || nb.state === 'deleted' || nb.web_view !== 1 || !a.setting<boolean>('web.allowed')) fail('forbidden', 'web viewing is off', { reason: 'web_off' });
+  }
   // Where the organisation asks for Google or Microsoft sign-in, a new person comes in that way first.
   if (!who && code.scope !== 'admin' && code.scope !== 'device' && signinRequired(a)) fail('forbidden', 'sign in with the organisation account first', { reason: 'sign_in_required' });
 
@@ -301,8 +314,11 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
         sql.run(Q.codeSetState, 'used', code.id);
         return json({ request: crypto.randomUUID(), state: 'approved', as: target.name });
       }
-      const active = sql.all<DeviceRow>(Q.devicesOfPerson, target.id);
-      if (active.length >= a.setting<number>('devices.max')) {
+      // A browser is not one of the person's devices for the limit, and never takes a real device's place:
+      // it only ever replaces the browser it has gone unused longest (docs/server/27).
+      const web = b.platform === 'web';
+      const active = web ? sql.all<DeviceRow>(Q.devicesOfPersonWeb, target.id) : sql.all<DeviceRow>(Q.devicesOfPersonNative, target.id);
+      if (active.length >= (web ? WEB_DEVICES_MAX : a.setting<number>('devices.max'))) {
         replaces = (code.replaces_device ? active.find((d) => d.id === code.replaces_device) : undefined) ?? active[0]!;
       }
     }
@@ -357,6 +373,8 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     // A device code made after a verified Google or Microsoft sign-in: that is the approval, even if it replaces the oldest device.
     (code.scope === 'device' && code.created_by === 'sso') ||
     (code.scope === 'device' && !replaces) ||
+    // The person was shown which device is signed out before they let this one in.
+    (code.bound_key !== null && replaces?.id === code.replaces_device) ||
     // The recovery code on a "Just me" server: its owner lost every device, so nobody is left to
     // approve the one this replaces (pages.ts recoverFinish).
     (code.scope === 'device' && code.created_by === 'recovery') ||
@@ -468,21 +486,7 @@ function ownRequest(a: OrgActor, call: Call, id: string): JoinRow {
 
 export async function wait(a: OrgActor, call: Call, id: string): Promise<Response> {
   let r = ownRequest(a, call, id);
-  const seconds = Math.min(25, Math.max(0, Number(call.url.searchParams.get('wait') ?? '0') || 0));
-  if (r.state === 'pending' && seconds > 0) {
-    await new Promise<void>((resolve) => {
-      const set = a.waiters.get(id) ?? new Set();
-      const done = () => {
-        clearTimeout(timer);
-        set.delete(done);
-        resolve();
-      };
-      const timer = setTimeout(done, seconds * 1000);
-      set.add(done);
-      a.waiters.set(id, set);
-    });
-    r = a.env.sql.one<JoinRow>(Q.joinGet, id)!;
-  }
+  if (r.state === 'pending' && (await a.waitFor(id, call))) r = a.env.sql.one<JoinRow>(Q.joinGet, id)!;
   return json({ state: r.state });
 }
 

@@ -334,8 +334,7 @@ class FolderBridge implements NotebookBridge {
       if (mine != null && mine.existsSync()) {
         final text = mine.readAsStringSync();
         if (text != _sentDeviceFile) {
-          final docId =
-              root.where((e) => _isDir(e, 'devices')).firstOrNull?.id;
+          final docId = root.where((e) => _isDir(e, 'devices')).firstOrNull?.id;
           final there = docId == null
               ? null
               : (await folder.list(doc: docId))

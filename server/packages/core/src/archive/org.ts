@@ -176,6 +176,8 @@ export async function archiveImport(a: OrgActor, call: Call): Promise<Response> 
   if (page.last) {
     if (sql.one<{ n: number }>(Q.countActiveAdmins)!.n < 1) fail('bad_request', 'This archive has no admin who can sign in.');
     for (const r of sql.all<{ id: string }>("SELECT id FROM notebook WHERE state != 'deleted' AND access_pushed != -1")) await finish(r.id);
+    // Nothing that was let in on the old server and had not joined yet is let in here.
+    sql.run("UPDATE code SET state = 'replaced' WHERE bound_key IS NOT NULL AND state = 'active'");
     sql.run("UPDATE org SET state = 'active', updated_at = ?", now);
     sql.run("DELETE FROM secret_hash WHERE name = ?", IMPORT);
     a.audit(null, null, 'org.restored', `org:${a.org().id}`);

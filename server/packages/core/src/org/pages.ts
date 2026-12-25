@@ -10,7 +10,7 @@ import { pickLang, wordsFor, type Lang, type Words } from './page-words.js';
 import { RECOVER_PER_NETWORK_HOUR, type OrgActor } from './actor.js';
 import type { Call } from './gate.js';
 import { Q } from './queries.js';
-import { putSetting } from './settings.js';
+import { putSetting, TOGETHER } from './settings.js';
 import { dropHalfImport } from '../archive/org.js';
 import { couldBeCode, makeCode, RECOVERY_CODE_MS, SIGN_IN_CODE_MS } from './identity.js';
 import type { CodeRow, PersonRow, SpaceRow } from './rows.js';
@@ -147,7 +147,8 @@ export async function setupForm(a: OrgActor, req: Request, call: Call): Promise<
     'Openote Server',
     `<h1>${esc(w.setupTitle)}</h1><p class="lead">${esc(w.setupLead)}</p><p class="note">${esc(w.setupApp)}</p>
 <form method="post" action="/setup"><input type="hidden" name="code" value="${esc(code!)}"><input type="hidden" name="recoveryCode" value="${esc(recovery)}">
-${sec(1, w.kind, choice('personal', w.personal, w.personalHint, true) + choice('school', w.school, w.schoolHint, false) + choice('business', w.business, w.businessHint, false))}
+${sec(1, w.kind, choice('personal', w.personal, w.personalHint, true) + choice('organisation', w.organisation, w.organisationHint, false)
+  + `<div id="together"><h3>${esc(w.members)}</h3>` + `<label class="choice"><input type="radio" name="together" value="false" checked><b>${esc(w.membersApart)}</b><span>${esc(w.membersApartHint)}</span></label><label class="choice"><input type="radio" name="together" value="true"><b>${esc(w.membersTogether)}</b><span>${esc(w.membersTogetherHint)}</span></label></div>`)}
 ${sec(
   2,
   w.about,
@@ -176,7 +177,8 @@ const NAME = /^[^\u0000-\u001f\u007f]{1,120}$/;
 export async function setupFinish(a: OrgActor, req: Request, call: Call): Promise<Response> {
   const f = await formOrJson(req, call);
   await setupAllowed(a, f.code ?? null);
-  const kind = f.kind === 'business' || f.kind === 'personal' ? f.kind : 'school';
+  // An older app may still send 'school' or 'business': both are an organisation now.
+  const kind = f.kind === 'personal' ? 'personal' : 'organisation';
   const name = (f.name ?? '').trim();
   const adminName = (f.adminName ?? '').trim();
   const timeZone = (f.timeZone ?? '').trim();
@@ -200,6 +202,7 @@ export async function setupFinish(a: OrgActor, req: Request, call: Call): Promis
     sql.run(Q.secretHashPut, 'recovery', recoveryHash, now);
     putSetting(sql, 'updates.auto', f.updatesAuto === 'true', adminId, now);
     putSetting(sql, 'updates.time', updatesTime, adminId, now);
+    if (kind === 'organisation' && f.together === 'true') for (const [k, v] of Object.entries(TOGETHER)) putSetting(sql, k, v, adminId, now);
   });
   const admin = sql.one<PersonRow>(Q.personGet, adminId)!;
   const made = await makeCode(a, call.origin, { scope: 'device', personId: adminId, ttl: SIGN_IN_CODE_MS, by: adminId });
@@ -279,11 +282,14 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
   // What the code joins, and who asked, as the app's lookup says it (identity.ts).
   let what = org;
   let who: string | null = null;
+  let onWeb = false;
   if (row.scope === 'notebook' && row.notebook_id) {
     const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, row.notebook_id);
     if (nb?.title) what = nb.title;
     const owner = nb?.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
     who = owner?.name ?? null;
+    // Only when the owner has opened this notebook to browsers and the server allows it (docs/server/27).
+    onWeb = nb?.web_view === 1 && !!a.setting<boolean>('web.allowed') && !!short;
   } else if (row.scope === 'space' && row.space_id) {
     const space = a.env.sql.one<SpaceRow>(Q.spaceGet, row.space_id);
     if (space?.name) what = space.name;
@@ -299,7 +305,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     'Openote',
     `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="/web/#${encodeURIComponent(row.short)}">${esc(w.viewWeb)}</a>` : ''}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
     200,
     true,
   );

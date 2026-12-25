@@ -13,6 +13,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -39,7 +40,8 @@ import 'toast.dart';
 Future<void> showExportDialog(BuildContext context, AppState app,
     {String? nodeId, ExportScope? scope}) async {
   final id = nodeId ?? app.pageId;
-  final node = id == null ? null : app.nodes.where((n) => n.id == id).firstOrNull;
+  final node =
+      id == null ? null : app.nodes.where((n) => n.id == id).firstOrNull;
   final start = scope ??
       switch (node?.kind) {
         NodeKind.page => ExportScope.page,
@@ -101,10 +103,8 @@ Future<void> openOpenoteFileWithFeedback(
     ScaffoldMessengerState messenger, AppState app, String path) async {
   final l = L.of(messenger.context);
   final arrived = await importOpenoteCopy(app, path);
-  final title = app.notebooks
-      .where((n) => n.id == arrived.notebookId)
-      .firstOrNull
-      ?.title;
+  final title =
+      app.notebooks.where((n) => n.id == arrived.notebookId).firstOrNull?.title;
   messenger.showToast(SnackBar(
     content: Text(switch (arrived.refusal) {
       null => l.copyArrived(title ?? ''),
@@ -129,9 +129,8 @@ class _ExportDialog extends StatefulWidget {
 
 class _ExportDialogState extends State<_ExportDialog> {
   AppState get app => widget.app;
-  late ExportScope _scope = widget.scope == ExportScope.pageGroup
-      ? ExportScope.page
-      : widget.scope;
+  late ExportScope _scope =
+      widget.scope == ExportScope.pageGroup ? ExportScope.page : widget.scope;
   late bool _wholeGroup = widget.scope == ExportScope.pageGroup;
   ExportFormat _format = ExportFormat.pdf;
   bool _more = false;
@@ -318,21 +317,23 @@ class _ExportDialogState extends State<_ExportDialog> {
     final l = L.of(context);
     final s = context.surfaces;
     final plan = _plan;
-    // A browser has no files to write to (#49): the dialog stays, so it is
-    // learnt, and its buttons are greyed until a download route exists.
-    final canSave = Capabilities.has(Capability.localFiles);
+    // A browser has no files to write to, but it can download one (#49): a PDF
+    // and the page formats are offered there; the formats built from files, and
+    // printing, wait for a disk.
+    final canPrint = Capabilities.has(Capability.localFiles);
+    final canSave = canPrint || kIsWeb;
     final busy = _progress != null;
     final page = _of(NodeKind.page);
     final group = page == null ? null : pageGroupOf(app, page.id);
-    final notebook = app.notebooks
-            .where((n) => n.id == app.notebookId)
-            .firstOrNull
-            ?.title ??
-        '';
+    final notebook =
+        app.notebooks.where((n) => n.id == app.notebookId).firstOrNull?.title ??
+            '';
     final formats = [
       (ExportFormat.pdf, l.expPdf, l.expPdfLine),
-      (ExportFormat.markdown, l.expMd, l.expMdLine),
-      (ExportFormat.openote, l.expOpenote, l.expOpenoteLine),
+      if (canPrint) ...[
+        (ExportFormat.markdown, l.expMd, l.expMdLine),
+        (ExportFormat.openote, l.expOpenote, l.expOpenoteLine),
+      ],
     ];
     return AlertDialog(
       title: Text(l.expTitle),
@@ -351,9 +352,8 @@ class _ExportDialogState extends State<_ExportDialog> {
                     ButtonSegment(value: sc, label: Text(name)),
                 ],
                 selected: {_scope},
-                onSelectionChanged: busy
-                    ? null
-                    : (v) => setState(() => _scope = v.first),
+                onSelectionChanged:
+                    busy ? null : (v) => setState(() => _scope = v.first),
               ),
               const SizedBox(height: 10),
               // What it is: the name, and how many pages.
@@ -377,8 +377,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                           if (_scope != ExportScope.notebook) notebook,
                         ].join(' · '),
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            TextStyle(fontSize: 11, color: s.textSecondary)),
+                        style: TextStyle(fontSize: 11, color: s.textSecondary)),
                   ],
                 ),
               ),
@@ -427,8 +426,8 @@ class _ExportDialogState extends State<_ExportDialog> {
                   onChanged: busy
                       ? null
                       : (v) => setState(() => _asFolder = v ?? false),
-                  title: Text(l.expMdFolder,
-                      style: const TextStyle(fontSize: 13)),
+                  title:
+                      Text(l.expMdFolder, style: const TextStyle(fontSize: 13)),
                 ),
               // How big it will be, for the formats that carry the pictures.
               // The line's place is kept while it is worked out, so nothing
@@ -443,8 +442,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                             ? l.syncMeasuring
                             : l.expSizeAbout(formatBytes(l, snap.data!)),
                         key: const ValueKey('export-size'),
-                        style:
-                            TextStyle(fontSize: 11, color: s.textSecondary)),
+                        style: TextStyle(fontSize: 11, color: s.textSecondary)),
                   ),
                 ),
               if (plan.locked > 0)
@@ -455,8 +453,8 @@ class _ExportDialogState extends State<_ExportDialog> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(l.expLockedOut(plan.locked),
-                          style: TextStyle(
-                              fontSize: 11, color: s.textSecondary)),
+                          style:
+                              TextStyle(fontSize: 11, color: s.textSecondary)),
                     ),
                   ]),
                 ),
@@ -472,7 +470,8 @@ class _ExportDialogState extends State<_ExportDialog> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
-                    onPressed: busy ? null : () => setState(() => _more = !_more),
+                    onPressed:
+                        busy ? null : () => setState(() => _more = !_more),
                     icon: AnimatedRotation(
                       turns: _more ? .25 : 0,
                       duration: OnoteMotion.of(context, OnoteMotion.standard),
@@ -488,18 +487,23 @@ class _ExportDialogState extends State<_ExportDialog> {
                       OutlinedButton.icon(
                         icon: const Icon(Icons.image_outlined, size: 16),
                         label: Text(l.barExportPdfPicture),
-                        onPressed: busy || !canSave ? null : () => _single(exportPagePdf),
+                        onPressed: busy || !canSave
+                            ? null
+                            : () => _single(exportPagePdf),
                       ),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.hub_outlined, size: 16),
                         label: Text(l.barExportCanvas),
-                        onPressed:
-                            busy || !canSave ? null : () => _single(exportPageJsonCanvas),
+                        onPressed: busy || !canSave
+                            ? null
+                            : () => _single(exportPageJsonCanvas),
                       ),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.gesture, size: 16),
                         label: Text(l.barExportInk),
-                        onPressed: busy || !canSave ? null : () => _single(exportPageInkML),
+                        onPressed: busy || !canSave
+                            ? null
+                            : () => _single(exportPageInkML),
                       ),
                     ]),
                   ),
@@ -522,12 +526,11 @@ class _ExportDialogState extends State<_ExportDialog> {
           TextButton.icon(
             icon: const Icon(Icons.print_outlined, size: 16),
             label: Text(l.barExportPrint),
-            onPressed: canSave ? _print : null,
+            onPressed: canPrint ? _print : null,
           ),
         TextButton(
-          onPressed: busy
-              ? () => _cancel = true
-              : () => Navigator.of(context).pop(),
+          onPressed:
+              busy ? () => _cancel = true : () => Navigator.of(context).pop(),
           child: Text(l.commonCancel),
         ),
         FilledButton.icon(

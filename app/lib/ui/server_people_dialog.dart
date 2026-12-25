@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import '../sync/device_label.dart';
 import '../sync/server_blocks.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
@@ -199,10 +200,8 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
         ('personal', 'admin') => l.serverRoleOwner,
         ('personal', _) => l.serverRoleGuest,
         (_, 'admin') => l.serverRoleAdmin,
-        ('business', 'lead') => l.serverRoleLead,
-        ('business', _) => l.serverRoleMember,
-        (_, 'lead') => l.serverRoleTeacher,
-        _ => l.serverRoleStudent,
+        (_, 'lead') => l.serverRoleLead,
+        _ => l.serverRoleMember,
       };
 
   Future<void> _setRole(Map<String, dynamic> p, String role) async {
@@ -424,26 +423,33 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
   Widget _request(L l, Map<String, dynamic> r) {
     final id = r['id'] as String;
     final busy = _busy.contains(id);
-    return _row(r['name'] as String? ?? '',
-        r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedClass, [
-      OutlinedButton(
-          onPressed: busy
-              ? null
-              : () => _act(
-                  id,
-                  () => widget.call('POST', '/api/v1/org/requests/$id/approve',
-                      body: const {})),
-          child: Text(l.shareLetIn)),
-      const SizedBox(width: 4),
-      TextButton(
-          onPressed: busy
-              ? null
-              : () => _act(
-                  id,
-                  () => widget.call('POST', '/api/v1/org/requests/$id/decline',
-                      body: const {})),
-          child: Text(l.shareDecline)),
-    ]);
+    final kind = DeviceLabels.kindOf(l, r['platform'] as String? ?? '');
+    return _row(
+        r['name'] as String? ?? '',
+        [r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedClass, kind]
+            .whereType<String>()
+            .join(' · '),
+        [
+          OutlinedButton(
+              onPressed: busy
+                  ? null
+                  : () => _act(
+                      id,
+                      () => widget.call(
+                          'POST', '/api/v1/org/requests/$id/approve',
+                          body: const {})),
+              child: Text(l.shareLetIn)),
+          const SizedBox(width: 4),
+          TextButton(
+              onPressed: busy
+                  ? null
+                  : () => _act(
+                      id,
+                      () => widget.call(
+                          'POST', '/api/v1/org/requests/$id/decline',
+                          body: const {})),
+              child: Text(l.shareDecline)),
+        ]);
   }
 
   Widget _person(L l, Map<String, dynamic> p) {
@@ -454,31 +460,36 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     final busy = _busy.contains(id);
     final ask = _askLine(l, p);
     final canTrust = ask != null && !mine && (_list?.canApprove ?? false);
-    return _row(p['name'] as String? ?? '',
-        suspended ? l.serverSuspended : (ask ?? ''), [
-      if (canTrust)
-        Tooltip(
-          message: l.serverTrustTip,
-          child: TextButton(
-              onPressed: busy ? null : () => _trust(p),
-              child: Text(l.serverTrust)),
-        ),
-      if (mine || _personal)
-        Text(_roleName(l, role),
-            style:
-                TextStyle(fontSize: 12, color: context.surfaces.textSecondary))
-      else
-        compactChoice<String>(context, const ['admin', 'lead', 'member'], role,
-            (v) {
-          if (!busy && v != role) _setRole(p, v);
-        }, (v) => _roleName(l, v)),
-      if (!mine) ...[
-        const SizedBox(width: 4),
-        TextButton(
-            onPressed: busy ? null : () => _suspend(p),
-            child: Text(suspended ? l.serverResume : l.serverSuspend)),
-      ],
-    ]);
+    return _row(
+        p['name'] as String? ?? '',
+        [
+          suspended ? l.serverSuspended : ask,
+          if (p['web'] == true) l.deviceBrowser,
+        ].whereType<String>().where((x) => x.isNotEmpty).join(' · '),
+        [
+          if (canTrust)
+            Tooltip(
+              message: l.serverTrustTip,
+              child: TextButton(
+                  onPressed: busy ? null : () => _trust(p),
+                  child: Text(l.serverTrust)),
+            ),
+          if (mine || _personal)
+            Text(_roleName(l, role),
+                style: TextStyle(
+                    fontSize: 12, color: context.surfaces.textSecondary))
+          else
+            compactChoice<String>(
+                context, const ['admin', 'lead', 'member'], role, (v) {
+              if (!busy && v != role) _setRole(p, v);
+            }, (v) => _roleName(l, v)),
+          if (!mine) ...[
+            const SizedBox(width: 4),
+            TextButton(
+                onPressed: busy ? null : () => _suspend(p),
+                child: Text(suspended ? l.serverResume : l.serverSuspend)),
+          ],
+        ]);
   }
 
   @override

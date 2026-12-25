@@ -37,6 +37,9 @@ export interface Call {
 const ARCHIVE_IMPORT = '/api/v1/org/archive/import';
 const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 
+/** The only organisation routes a browser's session may use. */
+const WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
+
 export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<Call> {
   const url = new URL(req.url);
   const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === 'setup' ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
@@ -105,6 +108,9 @@ async function session(actor: OrgActor, req: Request): Promise<Who> {
   if (person.status === 'pending') fail('person_pending');
   if (person.status !== 'active') fail('unauthorised', 'not active');
   if (org.state === 'moved') fail('org_moved', 'moved', { to: org.moved_to });
+  // A browser reads notebooks and nothing else here: no management, no sharing, no settings (docs/server/27).
+  // Adding one of the person's own devices stays open (it is how a viewer becomes the app).
+  if (device!.platform === 'web' && !WEB_MAY.test(new URL(req.url).pathname)) fail('forbidden', 'not for a web browser', { reason: 'web_device' });
   return { person, device: device!, token: token! };
 }
 
@@ -135,7 +141,9 @@ async function signed(actor: OrgActor, req: Request, call: Call, mustBe: DeviceR
     })();
     // A sign-in with Google or Microsoft in progress keeps the key it started with, for the app's polling.
     const attempt = sql.one<{ public_key: Uint8Array }>(Q.attemptKeyForDevice, header!.device, actor.env.clock.now() - 60 * 60_000);
-    publicKey = bodyKey ?? pending?.public_key ?? attempt?.public_key ?? null;
+    // So does a device answering a code of Your devices (docs/server/28), for the messages after its first.
+    const pairing = call.url.pathname.startsWith('/api/v1/pair/') ? sql.one<{ public_key: Uint8Array }>(Q.tryKeyForDevice, header!.device) : undefined;
+    publicKey = bodyKey ?? pairing?.public_key ?? pending?.public_key ?? attempt?.public_key ?? null;
   }
   if (!publicKey) fail('bad_signature', 'no key');
   const now = actor.env.clock.now();

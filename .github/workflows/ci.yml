@@ -318,6 +318,43 @@ jobs:
   # The Rust core (Apache-2.0 tier). Independent of Flutter by design — the core
   # is meant to be usable standalone, so CI proves it builds and tests without a
   # Flutter toolchain anywhere in sight.
+  # The browser build, compiled. Nothing else in CI compiles for the web, so
+  # a desktop-only import (dart:ffi, a real Directory) broke the demo for
+  # weeks without a red mark. Also writes the build's size to the run
+  # summary: the web viewer for share links (docs/server/27) will be served
+  # from each server, and Cloudflare allows 25 MiB per asset file.
+  # Its own cache keys, for the reason given in demo.yml.
+  web:
+    name: web build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          cache: true
+          cache-key: 'demo-flutter-:os:-:channel:-:version:'
+          pub-cache-key: 'demo-pub-:os:-:channel:-:version:'
+      - run: flutter pub get
+        working-directory: app
+      - name: Build
+        run: flutter build web --release --base-href /demo/
+        working-directory: app
+      - name: Report the size, and refuse a file Cloudflare would not take
+        working-directory: app/build/web
+        run: |
+          set -e
+          {
+            echo "### Web build size"
+            echo "Total: $(du -sh . | cut -f1)  ·  main.dart.js: $(du -h main.dart.js | cut -f1) ($(gzip -9 -c main.dart.js | wc -c | numfmt --to=iec) gzipped)"
+            echo
+            echo "Largest files:"
+            find . -type f -printf '%s %p\n' | sort -rn | head -8 | numfmt --field=1 --to=iec | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+          big=$(find . -type f -size +25M)
+          if [ -n "$big" ]; then echo "::error::over Cloudflare's 25 MiB asset limit: $big"; exit 1; fi
+
   core:
     name: core (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

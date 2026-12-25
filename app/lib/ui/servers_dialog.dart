@@ -1,11 +1,9 @@
 /// **Servers**: the servers this device has joined, from Settings ▸
 /// Connections (style guide §7j; docs/server/15 B1, B2).
 ///
-/// Each one with its name, address and what this device is there, and two
-/// actions: **Add a device**, a 15-minute code for the person's next device,
-/// and **Forget**, which signs this device out and keeps every notebook here
-/// as an ordinary notebook. Nothing in either is guessed: the code is what the
-/// server answers, and Forget says exactly what it does before it does it.
+/// Each one with its name, address and what this device is there, and
+/// **Forget**, which signs this device out and keeps every notebook here as an
+/// ordinary notebook, and says exactly what it does before it does it.
 library;
 
 import 'package:flutter/material.dart';
@@ -14,10 +12,8 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_bridge.dart' show ServerLinkState;
-import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show serverProblemText, showJoinServerDialog;
+import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'onote_dialog.dart';
 import 'change_address_dialog.dart';
 import 'server_window.dart' show showServerWindow;
@@ -42,10 +38,8 @@ String? serverRoleName(L l, ServerAccount a) => switch ((a.kind, a.role)) {
       ('personal', 'admin') => l.serverRoleOwner,
       ('personal', _) => l.serverRoleGuest,
       (_, 'admin') => l.serverRoleAdmin,
-      ('business', 'lead') => l.serverRoleLead,
-      ('business', _) => l.serverRoleMember,
-      (_, 'lead') => l.serverRoleTeacher,
-      _ => l.serverRoleStudent,
+      (_, 'lead') => l.serverRoleLead,
+      _ => l.serverRoleMember,
     };
 
 /// Forget [account] on this device, after asking. True when it was forgotten.
@@ -90,8 +84,7 @@ class _ServersDialogState extends State<ServersDialog> {
 
   String _kindName(L l, String kind) => switch (kind) {
         'personal' => l.serverKindJustMe,
-        'business' => l.serverKindBusiness,
-        _ => l.serverKindSchool,
+        _ => l.serverKindOrganisation,
       };
 
   Widget _server(ServerAccount a) {
@@ -142,13 +135,6 @@ class _ServersDialogState extends State<ServersDialog> {
                   onPressed: () => showServerWindow(context, widget.app, a),
                   child: Text(l.commonOpen)),
             ),
-          if (joined)
-            OutlinedButton(
-                onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => AddDeviceDialog(
-                        origin: a.origin, ask: a.addDeviceCode)),
-                child: Text(l.serversAddDevice)),
           TextButton(
               onPressed: () async {
                 if (await forgetServer(context, widget.app, a) && mounted) {
@@ -291,110 +277,6 @@ class _ServersDialogState extends State<ServersDialog> {
               },
               icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
               label: Text(l.serverFinishTitle)),
-        FilledButton(
-            onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
-      ],
-    );
-  }
-}
-
-/// **Add a device** (mockup A8): the address and a one-time code, large, for
-/// the person's next device. Asked of the server when the dialog opens.
-typedef DeviceCode = ({String code, DateTime? expires, String? replaces});
-
-class AddDeviceDialog extends StatefulWidget {
-  const AddDeviceDialog(
-      {super.key, required this.origin, required this.ask, this.debugCode});
-
-  /// The server's address.
-  final String origin;
-
-  /// Asks the server for the code ([ServerAccount.addDeviceCode]).
-  final Future<DeviceCode> Function() ask;
-
-  /// For the screenshots and tests: show this instead of asking the server.
-  final DeviceCode? debugCode;
-
-  @override
-  State<AddDeviceDialog> createState() => _AddDeviceDialogState();
-}
-
-class _AddDeviceDialogState extends State<AddDeviceDialog> {
-  DeviceCode? _made;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _made = widget.debugCode;
-    if (_made == null) _ask();
-  }
-
-  Future<void> _ask() async {
-    try {
-      final c = await widget.ask();
-      if (mounted) setState(() => _made = c);
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final s = context.surfaces;
-    final made = _made;
-    final small = TextStyle(fontSize: 12, height: 1.4, color: s.textSecondary);
-    return AlertDialog(
-      title: Text(l.serversAddDevice),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(l.addDeviceBody,
-                  style: TextStyle(
-                      fontSize: 13, height: 1.45, color: s.textSecondary)),
-            ),
-            const SizedBox(height: 16),
-            if (made == null && _error == null)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2)),
-              ),
-            if (made != null) ...[
-              SelectableText(shownAddress(widget.origin),
-                  textAlign: TextAlign.center,
-                  style: OnoteType.mono.copyWith(fontSize: 16)),
-              const SizedBox(height: 4),
-              SelectableText(made.code,
-                  textAlign: TextAlign.center,
-                  style: OnoteType.mono.copyWith(
-                      fontSize: 34,
-                      letterSpacing: 3,
-                      fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Text(l.addDeviceExpiry,
-                  textAlign: TextAlign.center, style: small),
-              if (made.replaces != null) ...[
-                const SizedBox(height: 4),
-                Text(l.addDeviceReplaces(made.replaces!),
-                    textAlign: TextAlign.center, style: small),
-              ],
-            ],
-            if (_error != null)
-              Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
-          ],
-        ),
-      ),
-      actions: [
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
       ],

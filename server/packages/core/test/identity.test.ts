@@ -35,7 +35,7 @@ describe('setup (05 §3.1)', () => {
     expect(html).toContain('Recovery code');
     // Just me is first and ticked (Eric's first deploy made a School server by default).
     expect(html).toMatch(/name="kind" value="personal" checked/);
-    expect(html.indexOf('value="personal"')).toBeLessThan(html.indexOf('value="school"'));
+    expect(html.indexOf('value="personal"')).toBeLessThan(html.indexOf('value="organisation"'));
     // No time zone is guessed: empty unless the host knows the visitor's.
     expect(html).toContain('name="timeZone" value=""');
     // The recovery code can be saved as a file without any script: the same code as the form sends.
@@ -746,6 +746,8 @@ describe('recovery (05 §7)', () => {
     const session = await j(await d.signIn());
     expect(session.body.person).toMatchObject({ id: admin.person!.id, name: 'Eric', role: 'admin' });
     expect(session.body.notebooks.map((n: { id: string }) => n.id)).toContain(nb);
+    // The session says which notebooks are this person's own, so another device of theirs can bring them in by itself.
+    expect(session.body.notebooks.find((n: { id: string }) => n.id === nb)).toMatchObject({ mine: true });
   });
 
   it('recovery tries are limited: 10 an hour per address', async () => {
@@ -770,5 +772,22 @@ describe('daily clean-up', () => {
     expect(list.status).toBe(401);
     await admin.signIn();
     expect((await j(await admin.req('GET', '/api/v1/org/requests'))).body.items).toHaveLength(0);
+  });
+});
+
+describe('adding your own device can be turned off (owner, 25 Dec 2026)', () => {
+  it('stops people making an Add a device code, but not an admin', async () => {
+    const { aClass, j: jj } = await import('./fixtures.js');
+    const c = await aClass();
+    const sam = await c.student('Sam');
+    expect((await sam.req('POST', '/api/v1/me/devices', {})).status).toBe(201);
+    expect((await c.admin.req('PATCH', '/api/v1/org/settings', { 'devices.selfAdd': false })).status).toBe(200);
+    c.s.clock.advance(1);
+    const refused = await jj(await sam.req('POST', '/api/v1/me/devices', {}));
+    expect(refused.status).toBe(403);
+    expect(refused.body.reason).toBe('devices_off');
+    expect((await jj(await sam.req('GET', '/api/v1/me/devices'))).body.selfAdd).toBe(false);
+    c.s.clock.advance(1);
+    expect((await c.admin.req('POST', '/api/v1/me/devices', {})).status).toBe(201);
   });
 });

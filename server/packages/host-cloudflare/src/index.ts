@@ -15,6 +15,7 @@ import {
   type Log,
   type Secrets,
   type Updater,
+  type WebFiles,
   KEEP_MS,
   mayStart,
   notStarted,
@@ -35,6 +36,8 @@ export interface Env extends CloudflareUpdateEnv {
   FILESTORE?: DurableObjectNamespace<FileObject>;
   /** "r2" or "objects" (the No card store), chosen at setup. */
   FILE_STORE?: string;
+  /** The web viewer's files, uploaded with the Worker at setup (docs/server/27). Absent when none were. */
+  ASSETS?: { fetch(request: Request): Promise<Response> };
   SESSION_KEY?: string;
   SETUP_TOKEN?: string;
   /** "1" only in `npm run local -- --lan`: plain http from private network addresses. */
@@ -57,6 +60,25 @@ const secretsOf = (env: Env): Secrets => ({ get: async (n) => env[n] });
 /** R2 when chosen at setup and bound; otherwise the No card store; nothing silently goes nowhere. */
 const blobsOf = (env: Env): Blobs =>
   env.FILE_STORE === 'r2' && env.FILES ? new R2Blobs(env.FILES) : env.FILE_STORE !== 'r2' && env.FILESTORE ? new ObjectBlobs({ FILESTORE: env.FILESTORE }) : new NoBlobs();
+
+/**
+ * The viewer's files as the front reads them: by path, from the Worker's own static assets. Nothing is
+ * served from here directly; the front checks the path first and adds the security headers.
+ */
+function webOf(env: Env): WebFiles | undefined {
+  const assets = env.ASSETS;
+  if (!assets) return undefined;
+  return {
+    async get(path, opts) {
+      // The assets service keeps each file's tag and answers 304 itself; Cloudflare compresses what leaves this Worker.
+      const res = await assets.fetch(new Request(`https://assets.invalid/${path.split('/').map(encodeURIComponent).join('/')}`, opts?.ifNoneMatch ? { headers: { 'If-None-Match': opts.ifNoneMatch } } : {}));
+      const etag = res.headers.get('ETag') ?? undefined;
+      if (res.status === 304 && etag) return { notModified: true as const, etag };
+      if (res.status !== 200) return null;
+      return { body: new Uint8Array(await res.arrayBuffer()), type: res.headers.get('Content-Type') ?? 'application/octet-stream', ...(etag ? { etag } : {}) };
+    },
+  };
+}
 
 function actorsOf(env: Env): ActorHost {
   return {
@@ -220,7 +242,7 @@ export default {
   fetch(request: Request, env: Env): Promise<Response> {
     const ip = request.headers.get('CF-Connecting-IP') ?? undefined;
     const tz = (request as { cf?: { timezone?: unknown } }).cf?.timezone;
-    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env) }, request, {
+    return handleFront({ clock, log, secrets: secretsOf(env), actors: actorsOf(env), blobs: blobsOf(env), ...(env.ASSETS ? { web: webOf(env)! } : {}) }, request, {
       ...(ip ? { ip } : {}),
       ...(typeof tz === 'string' ? { timeZone: tz } : {}),
       lanTest: env.LAN_TEST === '1',

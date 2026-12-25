@@ -29,9 +29,13 @@ import 'widget_raster.dart';
 const double _edge = 16;
 
 /// [of] (shapes, arrows and charts) with [_edge] of empty page round them.
-/// Colours are paper's, on a [page] of it or on nothing. Null when there is nothing among them to draw.
+/// Colours are paper's, on a [page] of it or on nothing. [blob] is for a page of
+/// a notebook that is not open. Null when there is nothing among them to draw.
 Future<Drawing?> diagramDrawing(AppState app, List<Block> of, L l,
-    {double edge = _edge, bool page = true}) async {
+    {double edge = _edge,
+    bool page = true,
+    Uint8List? Function(String hash)? blob}) async {
+  final pictureOf = blob ?? app.blob;
   final scene = flowSceneOf(of);
   final back = <Mark>[], under = <Mark>[], over = <Mark>[];
   Rect? all;
@@ -46,7 +50,7 @@ Future<Drawing?> diagramDrawing(AppState app, List<Block> of, L l,
         under.addAll(arrowMarks(b, path));
         final lines = flowLinesOf(b, kFlowLabelWidth);
         if (lines.isEmpty && !_rich(b)) continue;
-        final words = await _words(app, b, kFlowLabelWidth, (size) {
+        final words = await _words(pictureOf, b, kFlowLabelWidth, (size) {
           return Rect.fromCenter(
               center: look.labelAt(path), width: size.width, height: size.height);
         });
@@ -63,7 +67,7 @@ Future<Drawing?> diagramDrawing(AppState app, List<Block> of, L l,
           to.addAll(_turnedWords(b, look, r));
           continue;
         }
-        final (_, marks) = await _words(app, b, look.textRoom(r.size),
+        final (_, marks) = await _words(pictureOf, b, look.textRoom(r.size),
             (s) => r.topLeft + look.textAt(r.size, s) & s);
         to.addAll(marks);
       case BlockType.chart:
@@ -175,19 +179,20 @@ Future<Uint8List?> _drawable(Uint8List? bytes, Size size) async {
 
 /// What [b] says, in the box [place] gives for its size: plain words as words,
 /// anything more as a picture of what is on the page.
-Future<(Rect, List<Mark>)> _words(AppState app, Block b, double room,
+Future<(Rect, List<Mark>)> _words(
+    Uint8List? Function(String) blob, Block b, double room,
     Rect Function(Size) place) async {
   if (flowPictureIn(b) case final p?) {
     final size = p.size ?? Size(room, room);
     final shown = size.width > room
         ? Size(room, size.height * room / size.width)
         : size;
-    final png = await _drawable(app.blob(p.hash), shown);
+    final png = await _drawable(blob(p.hash), shown);
     final under = Block.fromJson(b.toJson())
       ..content = {...b.content, 'text': p.words};
     var words = const <Mark>[];
     late Rect all;
-    await _words(app, under, room, (s) {
+    await _words(blob, under, room, (s) {
       all = place(Size(math.max(shown.width, s.width),
           shown.height + (p.words.isEmpty ? 0 : s.height)));
       return Rect.fromLTWH(all.center.dx - s.width / 2,

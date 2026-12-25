@@ -28,7 +28,6 @@ import 'package:openote/ui/command_button.dart';
 import 'package:openote/ui/pen_size_button.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/theme/onote_theme.dart';
-import 'package:openote/ui/color_picker.dart';
 import 'package:openote/ui/command_bar.dart';
 
 import 'support/app.dart';
@@ -149,7 +148,8 @@ void main() {
       await tester.tap(find.byIcon(Icons.colorize_outlined));
       await tester.pump();
       expect(app.pickingInkColor, isTrue);
-      expect(find.textContaining('Click the page to pick its colour'), findsOneWidget,
+      expect(find.textContaining('Click the page to pick its colour'),
+          findsOneWidget,
           reason: 'a mode with no visible state is a mode nobody can leave');
     });
 
@@ -180,144 +180,57 @@ void main() {
       }
     });
 
-    testWidgets('pen thickness is a few dots, not a slider to aim at',
+    testWidgets('pen size: less, more, a number to type, presets behind a ▾',
         (tester) async {
-      // The owner: *"The slider to adjust the pen size is not intuitive,
-      // please have just a few options for size, then maybe an option to
-      // adjust it to something more exact or specific."*
-      //
-      // 1-to-10 across 110px is nine pixels per unit, so choosing a thickness
-      // was a drag you had to aim and reading the one you had meant looking
-      // at a handle position rather than at a thickness.
+      // Issue #56: the size sits in the row as - dot [2.5 v] +, and nothing
+      // opens a second window.
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
       final app = await fixture(tester, 'onote_ink_size_');
       app.tool = Tool.pen;
       await drawTab(tester, app);
+      await tester.pumpAndSettle();
+      Finder inSize(IconData i) => find.descendant(
+          of: find.byType(PenSizeButton), matching: find.byIcon(i));
+      expect(find.byType(Slider), findsNothing);
 
-      expect(find.byType(Slider), findsNothing,
-          reason: 'not on the toolbar any more');
+      final start = app.penSize;
+      await tester.tap(inSize(Icons.add));
+      await tester.pumpAndSettle();
+      expect(app.penSize, start + 0.5);
+      await tester.tap(inSize(Icons.remove));
+      await tester.pumpAndSettle();
+      expect(app.penSize, start);
 
-      // **Behind one button now**, which the owner asked for in turn: *"Pen
-      // size doesnt change regularly so that can be hiden behind a single
-      // menu. The whole drawing menu has sprawled out a lot."* The dots are
-      // still the way you choose — the thing that was wrong with the slider
-      // — they are just one click further in, and the button draws the size
-      // it would put down so the row still says what the pen is set to.
-      await tester.tap(find.byType(PenSizeButton));
+      // The presets are behind the ▾.
+      await tester.tap(inSize(Icons.arrow_drop_down));
       await tester.pumpAndSettle();
       for (final v in kPenSizes) {
-        expect(
-            find.text('${v == v.roundToDouble() ? v.toInt() : v}'),
-            findsOneWidget,
-            reason: 'a dot and its size for $v');
+        expect(find.text('${v == v.roundToDouble() ? v.toInt() : v}'),
+            findsWidgets,
+            reason: 'a preset for $v');
+      }
+      await tester.tap(find.text('8').last);
+      await tester.pumpAndSettle();
+      expect(app.penSize, 8);
+
+      // A typed size is snapped to a half and kept inside the range.
+      Future<void> type(String v) async {
+        await tester.enterText(
+            find.descendant(
+                of: find.byType(PenSizeButton),
+                matching: find.byType(TextField)),
+            v);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
       }
 
-      await tester.tap(find.text('5'));
-      await tester.pumpAndSettle();
-      expect(app.penSize, 5);
-
-      // And anything the four do not cover is still reachable.
-      await tester.tap(find.byType(PenSizeButton));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Exact size'));
-      await tester.pumpAndSettle();
-      expect(find.byType(Slider), findsOneWidget,
-          reason: 'the slider is behind a button, not gone');
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('the exact-size popup is popup-sized, and shows the dot',
-        (tester) async {
-      // The owner: *"The 'exact size' popup has the right length but its
-      // height expands as far as it can. Some numbers also have a huge amount
-      // of decimal places… Also it would be nice to have a circle on there
-      // which shows the size of the dot that it will draw. This dot should
-      // also be coloured the same as the currently selected colour."*
-      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      final app = await fixture(tester, 'onote_ink_exact_');
-      app.tool = Tool.pen;
-      app.setInkColor('#7A3E9D');
-      await drawTab(tester, app);
-
-      await tester.tap(find.byType(PenSizeButton));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Exact size'));
-      await tester.pumpAndSettle();
-
-      // The dialog's SURFACE, not `AlertDialog`'s own render box — that one
-      // is the full-screen `Align` every dialog is centred by, and measuring
-      // it says 900 for a perfectly ordinary popup.
-      final surface = tester.getSize(find
-          .descendant(
-              of: find.byType(AlertDialog), matching: find.byType(Material))
-          .first);
-      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
-      expect(surface.height, lessThan(screen.height * 0.5),
-          reason: '`showOnoteDialog` goes through `showGeneralDialog`, whose '
-              'page fills the screen. Measured before the fix: 852 of 900, '
-              'because `Row(mainAxisSize: min)` sizes its CROSS axis to its '
-              'tallest child, and a `SizedBox` that sets only a width passes '
-              'the height constraint straight through to the Slider');
-
-      // The dot, at the size AND colour the pen will draw with.
-      final dot = tester.widget<Container>(find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.byWidgetPredicate((w) =>
-              w is Container &&
-              w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).shape == BoxShape.circle)));
-      expect((dot.decoration as BoxDecoration).color,
-          onoteColorFromHex('#7A3E9D'));
-
-      // **The drag tells the rest of the app once, at the end.**
-      //
-      // The owner: *"Dragging the slider is super laggy."* Every step used to
-      // call `app.refresh()`, which notifies `AppState` and rebuilds the whole
-      // shell — navigator, command bar and a canvas full of blocks — to move a
-      // dot inside a dialog.
-      var notified = 0;
-      void count() => notified++;
-      app.addListener(count);
-
-      final before = app.penSize;
-      final bar = tester.getRect(find.byType(Slider));
-      final g = await tester.startGesture(bar.centerLeft + const Offset(8, 0));
-      for (var i = 0; i < 12; i++) {
-        await g.moveBy(const Offset(18, 0));
-        await tester.pump();
-      }
-      final steps = app.penSize;
-      await g.up();
-      await tester.pumpAndSettle();
-      app.removeListener(count);
-
-      expect(steps, greaterThan(before),
-          reason: 'the drag really did walk through a lot of sizes');
-      expect(notified, 1,
-          reason: 'once, when the finger came off — not once per step. '
-              '`penSize` is a plain field that nothing reads until the next '
-              'stroke is drawn');
-
-      // Half-pixel steps, kept half-pixel: 19.5/39 added repeatedly in binary
-      // floating point is what produced 3.4000000000000004.
-      expect(app.penSize, snapPenSize(app.penSize),
-          reason: 'the stored size IS a half — it does not merely print as one');
+      await type('3.4');
+      expect(app.penSize, snapPenSize(3.4));
       expect(app.penSize * 2, (app.penSize * 2).roundToDouble());
-
-      // And it goes further than it did: *"would be nice to be able to make
-      // it a little bigger"*.
-      final wide = await tester.startGesture(bar.centerLeft);
-      await wide.moveTo(bar.centerRight + const Offset(40, 0));
-      await tester.pump();
-      await wide.up();
-      await tester.pumpAndSettle();
+      await type('99');
       expect(app.penSize, kPenSizeMax);
-      expect(kPenSizeMax, greaterThan(20.0));
-
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 500));
+      await type('0');
+      expect(app.penSize, 0.5);
     });
 
     testWidgets('the row shows two mixed colours, not four', (tester) async {

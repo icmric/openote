@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../store/fs.dart' as fsx;
 import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
 import '../core/platform_open.dart';
@@ -26,8 +27,10 @@ import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart' show newRecoveryCode;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'code_from_file.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'choice_card.dart';
+import 'keep_code.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 
@@ -549,7 +552,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       _error = null;
     });
     try {
-      await saveArchive(call: widget.call, key: key, out: File(loc.path));
+      await saveArchive(call: widget.call, key: key, out: fsx.File(loc.path));
       if (mounted) {
         ScaffoldMessenger.of(context).showToast(
             SnackBar(content: Text(L.of(context).serverArchiveSaved)));
@@ -874,11 +877,11 @@ class _BackupKeyDialogState extends State<_BackupKeyDialog> {
             ),
             const SizedBox(height: 10),
             Center(
-              child: OutlinedButton.icon(
-                  onPressed: () =>
-                      Clipboard.setData(ClipboardData(text: widget.backupKey)),
-                  icon: const Icon(Icons.copy, size: OnoteIcon.sm),
-                  label: Text(l.commonCopy)),
+              child: KeepCodeButtons(
+                  code: widget.backupKey,
+                  fileName: l.serverBackupKeyFile,
+                  text: '${l.serverBackupKeyFile}: ${widget.backupKey}\r\n',
+                  onSaved: () => setState(() => _saved = true)),
             ),
             const SizedBox(height: 8),
             Text(widget.warn, style: prose),
@@ -936,6 +939,19 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
     _key.dispose();
     _typed.dispose();
     super.dispose();
+  }
+
+  Future<void> _openKey() async {
+    final code = await openCodeFile();
+    if (code == null || !mounted) return;
+    setState(() {
+      if (code.isEmpty) {
+        _error = L.of(context).serverCodeFileNone;
+      } else {
+        _error = null;
+        _key.text = code;
+      }
+    });
   }
 
   bool get _locked =>
@@ -1023,7 +1039,13 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
                         style: OnoteType.mono.copyWith(fontSize: 13),
                         decoration: InputDecoration(
                             isDense: true, labelText: l.serverBackupRestoreKey),
-                        onChanged: (_) => setState(() {}),
+                        onChanged: (_) => setState(() => tidyPastedCode(_key)),
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                            onPressed: _busy ? null : _openKey,
+                            child: Text(l.serverCodeOpenFile)),
                       ),
                     ],
                     const SizedBox(height: 12),

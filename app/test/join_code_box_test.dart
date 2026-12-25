@@ -6,6 +6,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,7 @@ import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 import 'package:openote/ui/join_server_dialog.dart';
 import 'package:openote/ui/server_notebooks.dart';
+import 'package:openote/sync/device_code.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_client.dart' show ServerProblem;
 
@@ -51,40 +53,83 @@ TextEditingValue backspace(TextEditingValue v) {
 
 void main() {
   group('as it is typed', () {
-    test('capitals by themselves, and the hyphen after the fourth', () {
+    test('capitals by themselves, and the spacing added', () {
       expect(typeInto('7hm').text, '7HM');
-      expect(typeInto('7hmv').text, '7HMV-');
+      expect(typeInto('7hmv').text, '7HM-V');
       expect(typeInto('7hmv').selection.extentOffset, 5);
+      expect(typeInto('k7q4xh9tp').text, 'K7Q-4XH-9TP');
+      expect(typeInto('k7q-4xh-9tp').text, 'K7Q-4XH-9TP');
+      expect(typeInto('k7q-4xh-9tp').selection.extentOffset, 11);
       expect(typeInto('4829').text, '482 9');
       expect(typeInto('482916').text, '482 916');
       expect(typeInto('482 916').text, '482 916');
       expect(typeInto('4829167').text, '482 9167');
-      expect(typeInto('7hmvq2kd').text, '7HMV-Q2KD');
-      // Typing the hyphen too gives one hyphen, not two.
+      // An older code has its dash after the fourth, and only typed.
+      expect(typeInto('7hmv-').text, '7HMV-');
       expect(typeInto('7hmv-q2kd').text, '7HMV-Q2KD');
+      expect(typeInto('4829-qktm').text, '4829-QKTM');
+      expect(typeInto('7hmvq2kd').text, '7HM-VQ2-KD');
     });
 
     test('spaces and other marks are not let in', () {
       expect(typeInto('7h m!v@q#2 k.d').text, '7HMV-Q2KD');
-      expect(typeInto('é7HMV').text, '7HMV-');
+      expect(typeInto('é7HMV').text, '7HM-V');
     });
 
-    test('backspace takes the added hyphen away, then the fourth character',
-        () {
+    test('backspace takes the last character, or a typed dash, away', () {
       var v = typeInto('7hmv');
-      expect(v.text, '7HMV-');
-      v = backspace(v);
-      expect(v.text, '7HMV');
       v = backspace(v);
       expect(v.text, '7HM');
-      v = typeInto('v', v);
+      v = typeInto('v-', v);
       expect(v.text, '7HMV-');
+      v = backspace(v);
+      expect(v.text, '7HM-V');
     });
 
-    test('a code pasted in any form comes out in the 4-4 form', () {
+    test('the dash of an older code can be added at the end', () {
+      var v = typeInto('7hmvq2kd');
+      expect(joinCodeProblem(v.text), JoinCodeProblem.short);
+      expect(joinCodeReady(v.text), isFalse);
+      v = typeInto('-',
+          v.copyWith(selection: const TextSelection.collapsed(offset: 5)));
+      expect(v.text, '7HMV-Q2KD');
+      expect(joinCodeReady(v.text), isTrue);
+    });
+
+    test('however a device\'s code is typed over, no part of it is ready', () {
+      // Eight letters of it would go to the server, which may see three.
+      final r = Random(11);
+      const f = JoinCodeFormatter();
+      for (var i = 0; i < 4000; i++) {
+        final code = DeviceCode9.make(r);
+        var v = i.isEven
+            ? typeInto(code.shown.replaceAll('-', '').substring(0, r.nextInt(10)))
+            : f.formatEditUpdate(TextEditingValue.empty,
+                TextEditingValue(text: code.shown.substring(r.nextInt(4), 7 + r.nextInt(5))));
+        for (var step = 0; step < 12; step++) {
+          final from = r.nextInt(v.text.length + 1);
+          final to = r.nextInt(3) == 0
+              ? from
+              : (from + r.nextInt(4)).clamp(0, v.text.length);
+          final put = r.nextInt(2) == 0
+              ? ''
+              : code.shown.replaceAll('-', '')[r.nextInt(9)];
+          v = f.formatEditUpdate(
+              v,
+              TextEditingValue(
+                  text: v.text.replaceRange(from, to, put),
+                  selection:
+                      TextSelection.collapsed(offset: from + put.length)));
+          if (joinCodeReady(v.text) && DeviceCode9.parse(v.text) == null) {
+            expect(v.text, matches(RegExp(r'^[\d ]+$')));
+          }
+        }
+      }
+    });
+
+    test('an older code pasted in any form comes out in the 4-4 form', () {
       const f = JoinCodeFormatter();
       for (final pasted in [
-        '7hmvq2kd',
         '7HMV Q2KD',
         ' 7hmv-q2kd ',
         '7HMV–Q2KD'
@@ -108,8 +153,8 @@ void main() {
 
     test('extra characters and letters no code uses are kept, so they show',
         () {
-      expect(typeInto('7hmvq2kdx').text, '7HMV-Q2KDX');
-      expect(typeInto('7hmvq2ko').text, '7HMV-Q2KO');
+      expect(typeInto('7hmvq2kdxa').text, '7HM-VQ2-KDXA');
+      expect(typeInto('7hmv-q2ko').text, '7HMV-Q2KO');
     });
 
     test('editing in the middle keeps the cursor where it was', () {
@@ -119,8 +164,8 @@ void main() {
           const TextEditingValue(
               text: '7HxMV-Q2KD',
               selection: TextSelection.collapsed(offset: 3)));
-      expect(v.text, '7HXM-VQ2KD');
-      expect(v.selection.extentOffset, 3);
+      expect(v.text, '7HX-MVQ-2KD');
+      expect(v.selection.extentOffset, 4); // past the dash, to type on
     });
   });
 
@@ -163,7 +208,8 @@ void main() {
       expect(joinCodeProblem('7HMV-Q'), isNull);
       expect(joinCodeProblem('7HMO'), JoinCodeProblem.badLetters);
       expect(joinCodeProblem('7HMV-Q2K0'), JoinCodeProblem.badLetters);
-      expect(joinCodeProblem('7HMV-Q2KDX'), JoinCodeProblem.tooLong);
+      expect(joinCodeProblem('7HMV-Q2KDXA'), JoinCodeProblem.tooLong);
+      expect(joinCodeProblem('7HM-VQ2-KDX'), JoinCodeProblem.mistyped);
       expect(joinCodeProblem('401 106'), isNull); // 0 and 1 are fine in digits
     });
 
@@ -229,15 +275,21 @@ void main() {
 
       await tester.enterText(code, '7hmv');
       await tester.pump();
-      expect(find.text('7HMV-'), findsOneWidget);
+      expect(find.text('7HM-V'), findsOneWidget);
       expect(next().onPressed, isNull, reason: 'half a code');
 
       await tester.enterText(code, '7hmvq2kd');
       await tester.pump();
+      expect(find.text(l.serverCodeShort), findsOneWidget);
+      expect(next().onPressed, isNull, reason: 'part of a device code?');
+
+      await tester.enterText(code, '');
+      await tester.enterText(code, '7hmv-q2kd');
+      await tester.pump();
       expect(find.text('7HMV-Q2KD'), findsOneWidget);
       expect(next().onPressed, isNotNull, reason: 'a whole code');
 
-      await tester.enterText(code, '7hmvq2kdx');
+      await tester.enterText(code, '7hmvq2kdxa');
       await tester.pump();
       expect(next().onPressed, isNull, reason: 'one too many');
       expect(find.text(l.serverCodeTooLong), findsOneWidget);
@@ -247,7 +299,8 @@ void main() {
       expect(next().onPressed, isNull, reason: 'O is never in a code');
       expect(find.text(l.serverCodeBadLetters), findsOneWidget);
 
-      await tester.enterText(code, '7hmv q2k!d');
+      await tester.enterText(code, '');
+      await tester.enterText(code, '7hmv q2kd ');
       await tester.pump();
       expect(find.text('7HMV-Q2KD'), findsOneWidget,
           reason: 'the space and the mark are not let in');

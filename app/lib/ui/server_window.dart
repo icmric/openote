@@ -22,6 +22,8 @@ import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import '../state/own_devices_state.dart' show OwnDevicesState;
+import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'compact_choice.dart';
 import 'onote_dialog.dart';
 import 'server_activity_dialog.dart';
@@ -30,7 +32,7 @@ import 'server_people_dialog.dart' show showServerPeopleDialog;
 import 'server_signin_dialog.dart' show showServerSignInDialog;
 import 'server_updates_dialog.dart' show ArchiveCopies, showServerUpdatesDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
-import 'servers_dialog.dart' show AddDeviceDialog, serverRoleName, shownAddress;
+import 'servers_dialog.dart' show serverRoleName, shownAddress;
 
 Future<void> showServerWindow(
         BuildContext context, AppState app, ServerAccount account) =>
@@ -65,7 +67,9 @@ class ServerListing {
       this.shareGb,
       this.devices = const [],
       this.maxDevices,
-      this.maxEditable = false});
+      this.maxEditable = false,
+      this.selfAdd = true,
+      this.selfAddSetting});
   final List<ServerNotebook> mine;
   final List<ServerNotebook> toJoin;
 
@@ -74,6 +78,11 @@ class ServerListing {
   final List<ServerDevice> devices;
   final int? maxDevices;
   final bool maxEditable;
+
+  /// Whether this person may make an Add a device code here, and (for an
+  /// admin) the server's setting behind it.
+  final bool selfAdd;
+  final bool? selfAddSetting;
 
   /// The owner's setting on a "Just me" server; null when this person does
   /// not manage it.
@@ -145,6 +154,12 @@ class _ServerWindowState extends State<ServerWindow> {
       // Whole gigabytes, as the server counts them; a server that has no limit shows no choice.
       if (m is int && m >= 1000000000) shareGb = (m / 1000000000).round();
     }
+    bool? selfAddSetting;
+    if (_a.isAdmin) {
+      final s = await _a.manage('GET', '/api/v1/org/settings');
+      final v = (s['devices.selfAdd'] as Map?)?['value'];
+      if (v is bool) selfAddSetting = v;
+    }
     final mineDevices = await _a.manage('GET', '/api/v1/me/devices');
     final devices = [
       for (final d in (mineDevices['items'] as List? ?? const []))
@@ -166,7 +181,9 @@ class _ServerWindowState extends State<ServerWindow> {
         shareGb: shareGb,
         devices: devices,
         maxDevices: mineDevices['max'] as int?,
-        maxEditable: _a.isAdmin);
+        maxEditable: _a.isAdmin,
+        selfAdd: mineDevices['selfAdd'] != false,
+        selfAddSetting: selfAddSetting);
   }
 
   Future<void> _act(String key, Future<void> Function() work) async {
@@ -189,6 +206,15 @@ class _ServerWindowState extends State<ServerWindow> {
         // stays-english: an HTTP method, never shown
         return _a.manage('PATCH', '/api/v1/org/settings', body: {key: value});
       });
+
+  /// The person's own name on this server, changed from here.
+  Future<void> _renameMe() async {
+    final l = L.of(context);
+    final v = await promptForText(context,
+        title: l.serverYourName, okLabel: l.navMenuRename, hintText: _a.name);
+    if (v == null || !mounted) return;
+    await _act('name', () => _a.renameMe(v));
+  }
 
   Future<void> _signOut(ServerDevice d) async {
     final l = L.of(context);
@@ -247,8 +273,8 @@ class _ServerWindowState extends State<ServerWindow> {
   Widget _row(ServerNotebook n) => ServerNotebookRow(n,
       onGet: _busy.contains(n.id)
           ? null
-          : () => _act(
-              n.id, () => getServerNotebook(context, widget.app, _a, n)));
+          : () =>
+              _act(n.id, () => getServerNotebook(context, widget.app, _a, n)));
 
   @override
   Widget build(BuildContext context) {
@@ -295,6 +321,15 @@ class _ServerWindowState extends State<ServerWindow> {
                   _heading(l.serverNotebooksToJoin),
                   ...list.toJoin.map(_row),
                 ],
+                _heading(l.serverYourName),
+                Row(children: [
+                  Expanded(
+                      child: Text(_a.name.isEmpty ? '–' : _a.name,
+                          style: const TextStyle(fontSize: 13))),
+                  TextButton(
+                      onPressed: _busy.contains('name') ? null : _renameMe,
+                      child: Text(l.navMenuRename)),
+                ]),
                 if (list.devices.isNotEmpty) ...[
                   _heading(l.serverYourDevices),
                   ...list.devices.map((d) => _device(l, d)),
@@ -322,6 +357,31 @@ class _ServerWindowState extends State<ServerWindow> {
                       ]),
                     ),
                 ],
+                if (OwnDevicesState.crossServer)
+                  SwitchListTile(
+                    value: widget.app.ownDevices.isHidden(_a.org),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.yourDevicesHide,
+                        style: const TextStyle(fontSize: 13)),
+                    subtitle: Text(l.yourDevicesHideHint,
+                        style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                    onChanged: (v) => setState(
+                        () => widget.app.ownDevices.setHidden(_a.org, v)),
+                  ),
+                if (list.selfAddSetting != null)
+                  SwitchListTile(
+                    value: list.selfAddSetting!,
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.serverDevicesSelfAdd,
+                        style: const TextStyle(fontSize: 13)),
+                    subtitle: Text(l.serverDevicesSelfAddHint,
+                        style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                    onChanged: _busy.contains('settings')
+                        ? null
+                        : (v) => _setting('devices.selfAdd', v),
+                  ),
                 if (list.othersMayAdd != null) ...[
                   const SizedBox(height: 12),
                   SwitchListTile(
@@ -409,12 +469,13 @@ class _ServerWindowState extends State<ServerWindow> {
                 onPressed: () => showServerSignInDialog(context, _a),
                 child: Text(l.serverSignInButton)),
           ),
-        TextButton(
-            onPressed: () => showOnoteDialog<void>(
-                context: context,
-                builder: (_) =>
-                    AddDeviceDialog(origin: _a.origin, ask: _a.addDeviceCode)),
-            child: Text(l.serversAddDevice)),
+        if (_list?.selfAdd != false)
+          TextButton(
+              onPressed: () async {
+                await showAddDeviceDialog(context, widget.app, account: _a);
+                if (mounted) await _load();
+              },
+              child: Text(l.serversAddDevice)),
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
       ],

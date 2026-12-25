@@ -7,10 +7,11 @@ import type { OrgActor } from './actor.js';
 import type { Call, Who } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
+import { endDevice } from './devices.js';
 import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
 import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
-import { EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
+import { defaultFor, EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
 import { isNew, newUntil } from './approvals.js';
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
@@ -179,7 +180,7 @@ export async function codeState(a: OrgActor, call: Call, id: string, action: 'pa
 
 // ---------------------------------------------------------------- people
 
-function personOut(p: PersonRow, full: boolean, at?: number) {
+function personOut(a: OrgActor, p: PersonRow, full: boolean, at?: number) {
   return {
     id: p.id,
     name: p.name,
@@ -189,6 +190,8 @@ function personOut(p: PersonRow, full: boolean, at?: number) {
     email: full ? p.email : null,
     storageLimit: p.storage_limit,
     lastSeen: p.last_seen_at,
+    // Whether this person has a web browser signed in (docs/server/27), for a tag beside the name.
+    web: a.env.sql.all<DeviceRow>(Q.devicesOfPersonWeb, p.id).length > 0,
     // A new admin asks before the big actions until this time (docs/server/23); null for everyone else.
     ...(at !== undefined ? { askUntil: newUntil(p, at) } : {}),
   };
@@ -199,7 +202,7 @@ export function people(a: OrgActor, call: Call): Response {
   const after = call.url.searchParams.get('after') ?? '';
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get('limit') ?? '100') || 100));
   const rows = a.env.sql.all<PersonRow>(Q.personList, after, 'erased', limit + 1);
-  const items = rows.slice(0, limit).map((p) => personOut(p, true, now(a)));
+  const items = rows.slice(0, limit).map((p) => personOut(a, p, true, now(a)));
   return json({ items, next: rows.length > limit ? rows[limit - 1]!.id : null });
 }
 
@@ -208,7 +211,7 @@ export function person(a: OrgActor, call: Call, id: string): Response {
   const p = personOr404(a, id);
   if (!isAdmin(w) && w.person.id !== id && !leadsMember(a, w, id)) fail('forbidden');
   const devices = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
-  return json({ ...personOut(p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id), now(a)), devices });
+  return json({ ...personOut(a, p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id), now(a)), devices });
 }
 
 function lastAdminGuard(a: OrgActor, p: PersonRow): void {
@@ -254,11 +257,28 @@ export function patchPerson(a: OrgActor, call: Call, id: string): Response {
         sql.run(Q.proposalInsert, proposal, p.id, b.role!, w.person.id, now(a));
       });
       a.audit(w.person, w.device.id, 'admin.propose', `person:${id}`, { from: p.role, to: b.role, proposal });
-      return json({ proposal, state: 'open', person: personOut(p, true) }, 202);
+      return json({ proposal, state: 'open', person: personOut(a, p, true) }, 202);
     }
     applyRole(a, { person: w.person, deviceId: w.device.id }, p, b.role, null);
   }
-  return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
+  return json(personOut(a, a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
+}
+
+/** A person renames themselves (owner, 24 Dec 2026): the name others see in People and Share. Only the
+ *  name, only their own; everything shown from the person row follows at once. */
+export function renameMe(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  const b = parsed<{ name?: string }>(call, 'personPatch');
+  const name = typeof b.name === 'string' ? b.name.trim() : '';
+  if (!name) fail('bad_request', 'name');
+  if (name !== w.person.name) {
+    a.env.sql.tx(() => {
+      a.env.sql.run(Q.personSetName, name, now(a), w.person.id);
+      touch(a, notebooksOfPerson(a, w.person.id));
+    });
+    a.audit(w.person, w.device.id, 'person.rename', `person:${w.person.id}`);
+  }
+  return json(personOut(a, a.env.sql.one<PersonRow>(Q.personGet, w.person.id)!, false));
 }
 
 /** What an admin proposal asks for besides a role: these are kept in `new_role`. */
@@ -274,7 +294,7 @@ function proposeFor(a: OrgActor, w: NonNullable<Call['who']>, p: PersonRow, what
     sql.run(Q.proposalInsert, proposal, p.id, what, w.person.id, now(a));
   });
   a.audit(w.person, w.device.id, 'admin.propose', `person:${p.id}`, { action, proposal });
-  return json({ proposal, state: 'open', person: personOut(p, true) }, 202);
+  return json({ proposal, state: 'open', person: personOut(a, p, true) }, 202);
 }
 
 const proposalOut = (a: OrgActor, r: ProposalRow, me: string) => {
@@ -318,7 +338,7 @@ export function agreeProposal(a: OrgActor, call: Call, id: string): Response {
     } else if (r.new_role !== SIGN_IN && p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role as PersonRow['role'], r.id);
     sql.run(Q.proposalSetState, 'agreed', w.person.id, now(a), r.id);
   });
-  return json(personOut(sql.one<PersonRow>(Q.personGet, p.id)!, true));
+  return json(personOut(a, sql.one<PersonRow>(Q.personGet, p.id)!, true));
 }
 
 /** Any admin declines it; the one who proposed it withdraws it. */
@@ -344,7 +364,7 @@ export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspende
     touch(a, notebooksOfPerson(a, id));
   });
   a.audit(w.person, w.device.id, status === 'suspended' ? 'person.suspend' : 'person.resume', `person:${id}`);
-  return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
+  return json(personOut(a, a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
 }
 
 // ---------------------------------------------------------------- devices
@@ -365,6 +385,7 @@ export function revoke(a: OrgActor, call: Call, personId: string, deviceId: stri
     // A lost or stolen device must not leave working codes behind: what the person made and nobody
     // has used yet is closed (they make new ones from a device they trust).
     sql.run(Q.codesEndByPerson, personId);
+    endDevice(a, personId, deviceId);
     touch(a, notebooksOfPerson(a, personId));
   });
   a.audit(w.person, w.device.id, 'device.revoke', `device:${deviceId}`, { person: personId });
@@ -375,6 +396,7 @@ export function myDevices(a: OrgActor, call: Call): Response {
   const w = call.who!;
   return json({
     max: a.setting<number>('devices.max'),
+    selfAdd: isAdmin(w) || a.setting<boolean>('devices.selfAdd'),
     items: a.env.sql.all<DeviceRow>(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id })),
   });
 }
@@ -382,6 +404,7 @@ export function myDevices(a: OrgActor, call: Call): Response {
 /** Add a device (05 §6): a 15-minute one-time code for the person's own next device, no approval. */
 export async function addDevice(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
+  maySelfAdd(a, w);
   return json(await deviceCode(a, call, w.person, DEVICE_CODE_MS), 201);
 }
 
@@ -404,11 +427,20 @@ export async function signInCode(a: OrgActor, call: Call, id: string): Promise<R
   return json(await deviceCode(a, call, p, SIGN_IN_CODE_MS), 201);
 }
 
+/** Whether this person may add a device of their own here. */
+export function maySelfAdd(a: OrgActor, w: Who): void {
+  if (!isAdmin(w) && !a.setting<boolean>('devices.selfAdd')) fail('forbidden', 'adding devices is off on this server', { reason: 'devices_off' });
+}
+
+/** The device signed out when this person's next one joins: the one used least recently, at the limit (07 A9). */
+export function nextReplaces(a: OrgActor, w: Who, personId: string): DeviceRow | null {
+  const active = a.env.sql.all<DeviceRow>(Q.devicesOfPersonNative, personId);
+  return active.length >= a.setting<number>('devices.max') ? active.find((d) => d.id !== (personId === w.person.id ? w.device.id : '')) ?? active[0]! : null;
+}
+
 async function deviceCode(a: OrgActor, call: Call, p: PersonRow, ttl: number) {
   const w = call.who!;
-  const active = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, p.id);
-  // At the limit, the one used least recently is signed out when the new one joins; say so first (07 A9).
-  const replaces = active.length >= a.setting<number>('devices.max') ? active.find((d) => d.id !== (p.id === w.person.id ? w.device.id : '')) ?? active[0]! : null;
+  const replaces = nextReplaces(a, w, p.id); // said first
   const m = await newCode(a, call.origin, { scope: 'device', personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
   a.audit(w.person, w.device.id, ttl === DEVICE_CODE_MS ? 'device.code' : 'person.sign-in-code', `person:${p.id}`, { code: m.row.id });
   return {
@@ -451,9 +483,9 @@ export function settingsGet(a: OrgActor, call: Call): Response {
   requireAdmin(call.who!);
   const kind = a.org().kind;
   const out: Record<string, { value: unknown; default: unknown; changed: boolean; editable: boolean }> = {};
-  for (const [key, def] of Object.entries(SETTINGS)) {
+  for (const key of Object.keys(SETTINGS)) {
     const value = setting(a.env.sql, kind, key);
-    out[key] = { value, default: def[kind], changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
+    out[key] = { value, default: defaultFor(key, kind), changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
   }
   return json(out);
 }
@@ -475,6 +507,8 @@ export function settingsPatch(a: OrgActor, call: Call): Response {
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v as boolean | number, w.person.id, t);
   });
+  // Browsers are let in or out of every notebook at once (docs/server/27).
+  if (changes.some(([k]) => k === 'web.allowed')) touch(a, a.env.sql.all<{ id: string }>(Q.notebooksAll).map((r) => r.id));
   a.audit(w.person, w.device.id, 'org.settings', `org:${a.org().id}`, Object.fromEntries(changes));
   return settingsGet(a, call);
 }

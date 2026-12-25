@@ -525,4 +525,79 @@ CREATE TABLE copy_signin (
   person_id TEXT NOT NULL
 );
 `,
+  /* 15: one kind of server besides "Just me": an organisation (Eric, 24 Dec 2026). A school or business server keeps
+     exactly what it had: what its old kind chose for itself is written down as settings first, so nothing changes.
+     The CHECK on the kind changes by rebuilding the table, as in migration 4. */ `
+INSERT OR IGNORE INTO setting (key, value, updated_by, updated_at)
+  SELECT k.key, k.value, NULL, 0 FROM (
+    SELECT 'spaces.membersSeeEachOther' AS key, 'true' AS value
+    UNION ALL SELECT 'spaces.cursors', '"everyone"'
+    UNION ALL SELECT 'spaces.submitting', 'false'
+    UNION ALL SELECT 'personal.membersMayShare', 'true'
+    UNION ALL SELECT 'links.allowed', 'true'
+  ) k WHERE (SELECT kind FROM org LIMIT 1) = 'business';
+INSERT OR IGNORE INTO setting (key, value, updated_by, updated_at)
+  SELECT 'storage.limit.member', '1000000000', NULL, 0 WHERE (SELECT kind FROM org LIMIT 1) = 'school';
+
+CREATE TABLE org_v15 (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('organisation','personal')),
+  time_zone TEXT NOT NULL,
+  locale TEXT NOT NULL,
+  region TEXT,
+  state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('setup','active','moving','moved')),
+  moved_to TEXT,
+  generation INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO org_v15 SELECT id, name, CASE WHEN kind = 'personal' THEN 'personal' ELSE 'organisation' END, time_zone, locale, region, state, moved_to, generation, created_at, updated_at FROM org;
+DROP TABLE org;
+ALTER TABLE org_v15 RENAME TO org;
+`,
+  /* 16: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */ `
+ALTER TABLE notebook ADD COLUMN web_view INTEGER NOT NULL DEFAULT 0;
+`,
+  /* 17: a person's own devices (docs/server/28). `pairing` is a device waiting for the person's next one;
+     its tries and messages go with it. `device_mail` is what a person's devices leave for each other: the
+     server cannot read it. A code with `bound_key` lets in that one device and is never typed. */ `
+-- additive
+ALTER TABLE code ADD COLUMN bound_device TEXT;
+ALTER TABLE code ADD COLUMN bound_key BLOB;
+CREATE INDEX code_bound ON code(bound_device);
+CREATE TABLE pairing (
+  id TEXT PRIMARY KEY,
+  locator TEXT NOT NULL UNIQUE,
+  person_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  tries INTEGER NOT NULL DEFAULT 0,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE pairing_try (
+  id TEXT PRIMARY KEY,
+  pairing_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  public_key BLOB NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('open','closed')),
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX pairing_try_pairing ON pairing_try(pairing_id);
+CREATE INDEX pairing_try_device ON pairing_try(device_id);
+CREATE TABLE pairing_message (
+  try_id TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  side TEXT NOT NULL CHECK (side IN ('old','new')),
+  body TEXT NOT NULL,
+  PRIMARY KEY (try_id, n)
+);
+CREATE TABLE device_mail (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_device TEXT NOT NULL,
+  from_device TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX device_mail_to ON device_mail(to_device);
+`,
 ];

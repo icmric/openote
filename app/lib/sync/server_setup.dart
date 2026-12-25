@@ -52,7 +52,7 @@ String deviceTimeZone(
 }
 
 /// The kinds of server the app sets up.
-enum ServerKind { personal, school, business }
+enum ServerKind { personal, organisation }
 
 class ServerSetup {
   ServerSetup._(this.client);
@@ -118,6 +118,7 @@ class ServerSetup {
     String? timeZone,
     String locale = 'en-AU',
     bool autoUpdate = true,
+    bool together = false,
   }) async {
     final Map<String, dynamic> a;
     try {
@@ -130,6 +131,8 @@ class ServerSetup {
         'locale': locale,
         // Left out, the server takes it as off: say it either way.
         'updatesAuto': autoUpdate,
+        // Members of an organisation see each other's work and share links.
+        'together': together,
         'updatesTime': '03:00',
         'recoveryCode': recoveryCode,
         'saved': true,

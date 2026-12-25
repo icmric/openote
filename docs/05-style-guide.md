@@ -491,6 +491,7 @@ One rule for every tab: **a control shows its name, shows its value, or is a gly
 - **Icons are one line weight**: Material outlined icons use 2 units in 24; a symbol drawn to sit beside them (`ui/line_icons.dart`) uses 2.4, as a lone symbol has less ink than an icon with a frame. **Where the board draws an icon Material does not have, the app draws the board's** (Snap, Subjects), so the two never disagree. The Equation tab's family symbols (±, ≤, ∫, α, ∈, f(x)) are drawn as line icons at that weight (`mathFamilyGlyph`), not set in the maths font, whose ±, ≤, ∫ and ∈ are hairlines and have no bold.
 - **Value controls** (Style, Font, Size) are fields: a 30px box with a 1px border showing the current value and a ▾. They need no name; the tooltip carries it.
 - **Two or more glyphs that are seldom pressed share one** *(owner, 24 December)*: the button does what its picture shows and the arrow beside it opens the rest. Underline also holds strikethrough, subscript and superscript. Bullets also holds numbers and checklist, and shows the one used last. Link is on Home.
+- **Pen size** *(issue #56)* is one control in the row: a minus, the dot the pen will put down, the size as a field that can be typed into with a ▾ for the presets, and a plus. Steps are half a pixel, typing is snapped to the same and kept in range. Nothing opens a second window. Its name, Size, sits under it on the named row.
 - **Glyph controls** (bold, italic, lists, the colour buttons, Tag, zoom) are 30px square with an 18px icon on the 44px row, and 36px with a 22px icon on the 60px row, so a tab of glyphs fills the height the names give it rather than sitting in dead space (owner, 1 December). Their name is a tooltip. A colour button has a 3px bar under its glyph in the colour it will use and an arrow for the picker. Tag has a ▾ and shows the caret line's tag in its own colour. Home has no names: Tag had the only one, and it stood out.
 - Small controls sit in the middle of the row. Groups are divided by the bar's hairline.
 - **Narrowing.** The row is 60px while every tab fits with its names. When any tab would not, the names go on **every** tab at once and the row is 44px, so switching tabs or opening an equation never changes the row's height. Only then does anything fold into **More**: from the end of the row, except where a tab says otherwise (Home folds the font field first and keeps bold, italic and underline to the last). Hints that only explain fold away first. The Equation tab is the one exception to the order: its families fold into its own More before the names go, because its row is by far the widest and would otherwise take the names off every tab at an ordinary window.
@@ -620,8 +621,8 @@ bold, letter-spaced capitals in `textSecondary`, a fold caret on the left, a
 as ordinary notebook rows **at the same indent as the person's own**: a class
 adds no level. The person's own notebooks come first; classes follow.
 
-- **Names** come from the app, never the server: *Class material*, *My
-  work*, *Shared*; groups and students by their own names.
+- **Names** come from the app, never the server: *Team material*, *My
+  work*, *Shared*; groups and members by their own names.
 - **Colour:** a class's notebooks wear the class's section colour token on
   their mark. The heading has no colour.
 - **Marks** (14 px, right): `Icons.lock_outline` in `textSecondary` when the
@@ -812,7 +813,7 @@ non-zero stops being read, so badge "due now", never "total". Colour never
 carries the meaning alone (§9): the tooltip says which state it is.
 *(25 November, owner:)* **a badge never shows more than "9+"**, and every
 badge is the one `CountBadge` widget (`ui/count_badge.dart`), so the cap,
-size and place are the same everywhere. The **Study** badge counts only
+size and place are the same everywhere. The **Recap** badge counts only
 reviews the person has started that have come due, never cards not yet
 studied; any later study tool follows the same rule. **No other button
 carries a count** (sections in a group, items in the bin, hidden notebooks):
@@ -1031,11 +1032,11 @@ closes and a toast says *Joined “Year 10 Physics”*.
    it is not for. A pasted invite or a link chooses the server.
 2. **Join “name”.** A summary row says what the code joins, so nobody joins the
    wrong thing: the class mark in the class's colour (§3.8 data colours, never
-   grey) or the organisation mark, the name in `ui-strong`, and *School ·
-   teacher* in `caption`. Then *Your name* and, only when the server asks,
-   *Student ID* with the server's example as helper text. For a notebook's
+   grey) or the organisation mark, the name in `ui-strong`, and *Organisation ·
+   team lead* in `caption`. Then *Your name* and, only when the server asks,
+   *Member ID* with the server's example as helper text. For a notebook's
    share code, *Your name* has the helper *Your own notebook? On a device that
-   already has it, choose Add one of my devices instead.*, because a share code makes a
+   already has it, choose Add device instead.*, because a share code makes a
    new person who can only view or edit. Then one tinted note
    (`surfaceMuted`, `radius-md`, a shield icon) saying who will be asked and
    where the notes are kept. Actions: *Back* (Quiet), **Ask to join**
@@ -1046,10 +1047,24 @@ closes and a toast says *Joined “Year 10 Physics”*.
    sidebar.* Actions: *Withdraw request* (Quiet, on the left), **Close**
    (Primary).
 
-**Set up a server** is the same kind of dialog, 440 px, three steps:
+**Set up a server** (new server on Cloudflare or Docker, 25 Dec 2026): every
+question comes before the slow part. *Where* (two choice cards) → *About your
+server* (**Personal** or **Organisation**, *Server name*, *Your name*; an
+Organisation also asks *How do members work together?* with **Separately**
+(chosen) and **Together**, which write the server's members-see-each-other,
+cursor and link settings) → *Connect* (the key, then *Pick an address*: a free
+part the person types, cleaned as they type to lower-case letters, digits and
+hyphens with dots between up to four parts, then a drop-down of the domains in
+the Cloudflare account (workers.dev too, for Cloudflare), and the full address
+shown under it; a Docker address with more than one part shows a warning that
+Cloudflare's free certificate covers one) → *Setting up* → *Your recovery
+code*, with the archive row, then *ready*. An address already used by anything
+in the account is never taken over: the error says so and offers another. A
+server that already exists (*Finish a server*) keeps the older order below.
+The steps in that older order:
 *Set up a server* (prose, *Server address* and *Setup code*, both `mono`;
-*Cancel*, **Next**); *About your server* (three choice cards (§7a), **Just me**,
-*School*, *Business*, each with its one line, then *Server name* with the
+*Cancel*, **Next**); *About your server* (two choice cards (§7a), **Personal**,
+*Organisation*, each with its one line, then *Server name* with the
 helper *What people see when they join*, and *Your name*; *Back*, **Next**);
 *Your recovery code* (prose saying it is the only way back in and to keep it
 away from this device, the code centred in `mono` 17 px semibold in its own
@@ -1062,8 +1077,8 @@ fourth step, *“Eric's notebooks” is ready*, opens with a `success` tick and
 *This device has joined it.* (otherwise *…as its first admin*), the address in
 `mono` 12 px under it, then one card per next step, each with an icon, a
 `ui-strong` title, a `caption` line and its own button (Standard): *Move a
-notebook to it* with *Open notebooks* (Just me only), and *Use it on another
-device* with *Add one of my devices*, which opens Add one of my devices for the new server.
+notebook to it* with *Open notebooks* (Personal only), and *Use it on another
+device* with *Add device*, which opens Add device for the new server (§7j-4).
 **Done** (Primary) is the only action at the foot. *(Polish pass 2, 5
 December: the steps were one paragraph naming menus.)* An address this device already knows answers *This address
 now belongs to another organisation* before setup starts, with **Forget the old
@@ -1097,21 +1112,18 @@ skipped, since the app made both.
 **Servers** *(added 4 December, docs/server/15)*. Settings ▸ Connections has a
 *Servers* row that opens a 520 px dialog listing each server this device has
 joined: a card (`chrome2`, `border`, `radius-md`) with `Icons.dns_outlined`,
-the server's name in `ui-strong` and *address · Just me · Joined as Eric* in
+the server's name in `ui-strong` and *address · Personal · Joined as Eric* in
 `caption`, a third line with the sync dot of §7e and its words (*Connected*,
 *Connecting*, *Not connected…*, *Waiting for an answer*, or *Syncs when one of
 its notebooks is open* with the hollow dot, since only the open notebook keeps
-a connection), then **Add one of my devices** (Standard) and **Forget** (Quiet). With no
+a connection), then **Add device** (Standard, §7j-4) and **Forget** (Quiet). With no
 server yet the list is one card, centred: the server icon at 28 px, *No servers
 yet* in `ui-strong`, one line, then *Join with a code* and *Set up a server*
 (Standard, with the icons the Add notebook menu uses), which close the list
 and open those dialogs. Forget asks
 first (danger confirm): *This device signs out of it. Its notebooks stay on
-this device as ordinary notebooks, and nothing is deleted.* **Add one of my devices**
-(mockup A8) is a 420 px dialog: one line of prose, then the address in `mono`
-16 px and the code in `mono` 34 px, centred, *Works once, for 15 minutes.*
-in `caption`, and the device that will be signed out when the person is at
-their limit; **Done**.
+this device as ordinary notebooks, and nothing is deleted.* The server window's
+**Add device** (Quiet) opens the same window as this one.
 
 **Errors** sit under the field they are about, in `danger`, in the words of
 §11.3 rule 10; the server's own English never reaches the screen. While a step
@@ -1144,14 +1156,66 @@ kept here and sent later*), *Update Openote to keep syncing* (warning), *Not
 sending* with the reason in its tooltip (warning). A server notebook that is
 not open reads as Connected: it catches up when opened.
 
+### 7j-4. Your devices *(added 25 December, docs/server/28)*
+
+**Your devices** is the one home for a person's own devices: a row under
+*Servers* in Settings ▸ Connections, with a chevron. It opens a 520 px dialog.
+Each device is a row: its own icon (laptop, desktop or phone outline), the name
+in `ui-strong`, then in `caption` *This device* or the servers it is on and, when
+another device added it, *added by “…”*. A three-dot menu holds *Add to “…”* and
+**Remove device** (the only danger item). Under them, *Also on your other
+devices* lists servers this device is not on, each with **Join** (Standard); once
+asked, words take the button's place (*Open Openote on Ideapad and choose
+Allow*). A server someone turned down with *Not now* stays here. **Add device**
+(Secondary, plus icon) sits under the lists, **Done** (Primary) at the foot.
+
+**The device line** says that two devices are being, or have been, made one
+person's. Two rounded squares (`chrome2`, `border`) with device icons in
+the ink hue, a name and a `caption` under each, and a line between them:
+**dashed while someone is deciding, solid once both are yours**. A
+device is always a square and a person always a round. The line never stands
+alone: the title above it asks or says the same in words, and a screen reader
+hears a sentence. Use it for nothing else.
+
+**Add device**, one window from Settings, Servers, a server's window and the
+last step of setup:
+
+1. The code: one line on what to do on the other device, the server (a menu only
+   when there is more than one), the address in `mono` 16 px, the code in `mono`
+   34 px, *Works once, for 15 minutes.*, the shield note (*Only for a device of
+   yours. Never read it out or send it to anyone.*), and a small spinner with
+   *Waiting for the device*. Only **Cancel** (Quiet).
+2. *Is this your device?*: the device line, dashed. What saying yes does, admin
+   included when that is so, and the shield note. *Not mine* (Quiet), **It's
+   mine** (Primary).
+3. *“…” is yours*: the line solid. The person's other servers, each with **Add**
+   (Standard). **Done**.
+
+On the new device, **Join with a code** (§7j) shows the matching pair: *Are you
+Eric?* with the dashed line, then *Waiting for “Ideapad”*. Both sides always say
+whose device joins as whom.
+
+**The code box** groups as it is typed: device codes in threes, notebook codes as
+three and four. Eight letters in threes is one short, so **Next** stays off and
+the helper says so. A whole device code goes on by itself.
+
+**Cards** use the corner stack (the alert popup), one thing each: *Let “…” join
+“…”?* (**Allow**, *Not now*), *“…” is also on “…”* (**Join**, *Not now*), and
+*“…” was added to your devices* (*OK* as Standard, *Not mine* as Quiet, since the
+usual answer is that nothing is wrong). *Not mine* opens **Remove device**.
+
+**Remove “…”?** names the servers it is signed out of, offers the devices it
+added as check boxes, says that notes on it stay, then **Remove** (danger). It
+ends in a report, one row per server, when any could not be done.
+
 ## 7k. Sharing a notebook *(added 5 December — normative)*
 
-A notebook on a "Just me" server can be shared with other people, a whole
+A notebook on a Personal server can be shared with other people, a whole
 notebook at a time, to view or to edit (docs/server/14). Only its owner shares.
 
 **Move to my server.** In Notebook details, the *Only on this device* card
 gains a Standard button, **Move to my server** (`Icons.dns_outlined`), when
-this device belongs to a "Just me" server and the notebook syncs nowhere else.
+this device belongs to a Personal server and the notebook syncs nowhere else.
 It opens one confirm (§7h, 440 px): *Move “Kitchen” to your server?*, then
 prose: *It will sync through “Eric's notebooks”. It stays on this device too,
 and nothing is deleted.* Actions: *Cancel* (Quiet), **Move** (Primary). While
@@ -1214,7 +1278,7 @@ What is on their devices stays there.* with *Cancel* and **Stop sharing**
 (`danger` fill, the guide's look for loss).
 
 **What you can do, on the server card** (Notebook details, §7j): one line
-in `small` under the status. The notebook's owner on a Just me server reads
+in `small` under the status. The notebook's owner on a Personal server reads
 **You own it**; someone who manages a notebook they do not own (a class's
 lead) reads **You manage it**; everyone else **Can edit** or **Can view**
 (20 December: the owner's own device said *Can edit*, which read as less
@@ -1259,6 +1323,14 @@ unchanged. The summary row shows the notebook mark in the default notebook
 colour, the notebook's title in `ui-strong`, and *Eric · Can view* in
 `caption`; the waiting step waits for the owner.
 
+**Also open in a web browser** *(added 24 December)*. The Share dialog has one
+switch row under *Let people in without asking*, the same kind of row: *Also
+open in a web browser*, with a line under it that says what it does (*Off.
+Only the Openote app opens it.* / *People you let in can read it in a browser.
+They cannot change it.*). Off unless the owner turns it on, and not shown at
+all when the server does not allow web viewing. A browser is approved like any
+other request and can only read.
+
 ## 7l. The website's guides *(added 5 December — normative; docs/server/17)*
 
 openote.org/guides/ holds short task guides. They use the home page's tokens and type from one
@@ -1297,7 +1369,7 @@ and brand colours are never used). Pressing it opens the browser and the dialog
 becomes a small waiting step (*Signing in*, a spinner, *Finish signing in in
 your browser. Then come back to Openote.*) with *Open the browser again*
 (Quiet, left) and *Cancel* (Quiet, right). When the server has the answer the
-dialog carries on as for an *Add one of my devices* code. Every way it can
+dialog carries on by itself. Every way it can
 fail has its own sentence in the dialog's red error line.
 
 The server window has **Account sign-in** (Quiet, with a tooltip) for admins,
@@ -1380,9 +1452,14 @@ mouse as it was, where a pen changes what the mouse does.
   search at the top, *Recent* under it, then headings with everything. Nothing
   folds out (the owner turned down a menu that grew a second list).
 - **A tile is a small picture with its name under it**, 76 by 46, drawn in the
-  section colours with the canvas's own fills. The pictures are drawn by hand
-  in code (`chart_picture.dart`), not from numbers. The tile Enter would take
+  section colours with the canvas's own fills. The pictures of charts are drawn by
+  hand in code (`chart_picture.dart`), not from numbers. A diagram whose parts
+  each have a place (*Timeline*, *Venn*, *Circuit*) is its own picture made
+  small (`placed_picture.dart`). The tile Enter would take
   has the selection tint.
+- **Headings, in order:** *Shapes and arrows*, *Charts*, *Plans*, *Comparing*,
+  *Computing*, *Science and maths*. A chart goes where somebody would look for it:
+  *Gantt* is a plan, and *Pyramid* and *Funnel* compare.
 - **Opened from something on the page** (right-click a table, highlighted
   numbers, a list, or Mermaid text), it shows only what fits, the likeliest
   first, with no headings. The menu has no Diagram row when nothing fits.
@@ -1488,6 +1565,21 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
 - **Not sure means nothing happens.** No message, no choice to make. One undo
   gives the drawing back as it was.
 
+### 7n.2d Diagrams where the place means something
+
+- **They are made of the same shapes and arrows**, so everything else in §7n holds.
+  Tidy is not offered, because it would take a circuit apart.
+- **They start with no words**, except letters and numbers that are the same in
+  every language (*B* and *b*, *n = 1*) and the four names of a SWOT.
+- **One more is made just like the last**: the same shape, size and arrow, in the
+  next colour. On a timeline it goes at the end, on the other side, and the line
+  grows. A fishbone has two to a place and its head moves along. In a sequence
+  diagram, across is one more person and down is the next thing said.
+- **A Gantt chart** is a chart, so its numbers are in a table: what, start, how
+  long. The scale is in days, weeks from a Monday, or months, written the
+  reader's way. Colours go by the parts of the plan where it has them. Something
+  that takes no time is a diamond.
+
 ### 7n.3 Step through
 
 - Everything but the way taken fades, and **a card at the foot of the page**
@@ -1498,6 +1590,38 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   Primary: Openote never suggests an answer (owner, 24 December).
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
+
+### 7n.3a Run
+
+- A flowchart with sums in it (*total = total + n*, *Input n*, *n > 5?*) is
+  **run** as it is gone through. The same button and menu row then say *Run*,
+  and it always begins at the start. One that is only words says *Step through*
+  as before, and nobody is asked which they want.
+- It is the same card with more in it, from the top: the values as chips, what
+  was shown, the code when it is asked for, then the buttons. A value the last
+  step changed has a primary border and tint.
+- A question that can be worked out has one Primary button, with the words on
+  that arrow. One that cannot is a choice, as in Step through.
+- Beside the Primary button, ⏩ (Standard) goes on to the end, or to where the
+  person has to do something. A field takes the place of both for an answer,
+  and Enter goes on.
+- A step that cannot be done says why in one line with the warning icon, and
+  goes no further. Openote never guesses at a sum.
+- **Code** is an icon beside close. The lines of the shape it is at are tinted.
+  Copy and *Add to page* are icons in its corner.
+- An AI helper can make and change a flowchart, and can never run one.
+
+### 7n.3b Study
+
+- *Make flashcards* on the right-click menu of a diagram makes one of every
+  shape in it that has words, or of the ones chosen where there are several.
+  The same row then says *Remove flashcards*. Frames and arrows are never one.
+- **The question is the diagram itself**, as it is on the page, with a **?** in
+  place of that shape's words and a 2 px frame in the primary colour round it.
+  Turning the card puts the words back. It is never drawn smaller than three
+  quarters, so a big diagram is shown in part, about the shape asked for.
+- Where a card can only be words (Anki), it says what leads to the shape and
+  what it leads to: *Sea → **?** → Rain*.
 
 ### 7n.4 Charts
 
@@ -1518,10 +1642,11 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
 ### 7n.5 Save as
 
 *Save as* on the right-click menu opens a second menu of format names alone:
-*PNG, SVG, draw.io, Excalidraw, Mermaid*. A format that cannot hold the diagram
+*PNG, SVG, draw.io, Excalidraw, Obsidian, Mermaid*. A format that cannot hold the diagram
 is not in it. A PNG and an SVG are drawn as on paper, whatever the theme.
-A saved draw.io or Excalidraw file looks the same there, and comes back into
-Openote exactly as it went unless somebody changed it in between.
+A saved draw.io or Excalidraw file looks the same there. An Obsidian one has the
+same words, colours and arrows on Obsidian's own cards. All three come back into
+Openote exactly as they went unless somebody changed them in between.
 
 ## 8. Canvas interaction guidelines
 
@@ -1642,6 +1767,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Numbers** | A chart's own table | data, dataset |
 | **Tidy** | Lining a whole diagram up | auto-layout, arrange |
 | **Step through** | Following a diagram one shape at a time | play, present, walk |
+| **Run** | Doing what something says: a code box, or a flowchart with sums in it | execute, play, start |
 | **Shape** | One step, decision or other piece of a diagram. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump*, *Oval*, *List with a heading*, *Text*, *Frame* | node, symbol, container |
 | **Arrow** | The line joining two shapes | connector, edge |
 | **Auto shapes**, **Make shapes** | Rough drawings made neat: as they are drawn, or from what is chosen. Not *Snap*, which is the page's grid | ink to shape, recognise, convert |
@@ -1663,7 +1789,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 |---|---|---|
 | **Toolbar** | The bar across the top, with tabs **Home, Insert, Draw, Page** | ribbon |
 | **Sidebar** | The left side: notebooks, sections and pages | navigator, section list |
-| **Panel** | The right side: **Study, Planner, Tags, Outline, Links** | side panel |
+| **Panel** | The right side: **Recap, Planner, Tags, Outline, Links** | side panel |
 | **Notebooks** | The screen that lists and manages notebooks | notebook manager |
 | **Settings** | App-wide choices | |
 | **Theme** | A set of app colours | look, appearance |
@@ -1691,13 +1817,14 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Two versions** | A box that two devices changed at the same time in ways that can’t be put together. The status bar says **Choose a version** (warning colour) and the dialog **Choose what to keep** offers **Keep both** (the default: the other version goes beside it as a second box), **This version** and **The other version**, each with a preview. Buttons: **Keep**, **Later** | conflict, conflict copy, duplicate |
 | **Kept a box deleted on another device** | Status bar note (secondary text, the housekeeping note’s look) while the person is still in a box another device deleted; the box stays and is saved back. Goes when they leave the box. Not a warning and nothing to click | conflict, restored, undeleted |
 | **kept because it changed after it was deleted** | The recycle bin row’s second line (in place of *Page · 2 days ago*, same look) for something another device deleted for good while this or another device was still changing it: the late work was put in the bin instead of being lost (S6). Restore and *Delete permanently* work as on any row; deleted for good again, it stays gone | conflict, resurrected, undeleted, purged |
-| **Server** | An Openote Server: a computer a school, team or person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
-| **Organisation** | Whoever a server belongs to: a school, a business, or one person | org, tenant |
-| **Class** | A group of people and notebooks on a school's server, with its teachers. A business says **Team** | space, course |
-| **Class material** | A class's notebook of the teacher's material (§7b-3) | Content library |
-| **My work** | A student's own notebook in a class (§7b-3) | Student notebook |
+| **Server** | An Openote Server: a computer an organisation or a person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
+| **Organisation** | The one kind of server for groups: teams and the people in them (a school, a business, a club). The other kind is **Personal** | school server, business server, org, tenant |
+| **Team** | A group of people and notebooks on an organisation's server, with its team leads | class, space, course |
+| **Team material** | A team's notebook of the team leads’ material (§7b-3) | Class material, Content library |
+| **My work** | A member's own notebook in a team (§7b-3) | Student notebook |
+| **Team lead**, **Member** | The two roles in a team. A server's own person is its **Admin** | teacher, student, owner (in a team) |
 | **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code). Shown `482 9167`; the last digit is a check digit, never explained to people | sign up, enrol |
-| **Just me** | A server that is one person's own, for their notebooks and the people they share them with | personal org |
+| **Personal** | A server that is one person's own, for their notebooks and the people they share them with | Just me, personal org |
 | **Share** | Letting other people have a whole notebook, to view or to edit. Its people are **People** | invite, collaborate |
 | **Can view** / **Can edit** | What someone may do with a shared notebook | read-only, viewer, editor |
 | **Let in** / **Decline** | Answering someone who asked to join | approve, accept, reject |
@@ -1706,14 +1833,19 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
 | **API token** | Cloudflare's own name for what Openote needs to set a server up there, so the steps match Cloudflare's page (owner, 17 Dec 2026). Never kept on the device | access key, API key, key |
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |
-| **Add one of my devices** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
+| **Add device** | Making another device of yours one of **Your devices**, with a code typed on the new one. There is one way to do it and one window for it, wherever it is opened from | Add one of my devices, pair, link device |
+| **It's mine** / **Not mine** | Answering *Is this your device?*. Only for a person's own devices | approve, trust, confirm |
+| **I'm Eric** | The same question from the new device's side (*Are you Eric?*), with the person's name in the button | continue as |
+| **Allow** | Letting your own device onto a server you are on. **Let in** stays for other people | approve, grant |
+| **Remove device** | Signing one of your devices out of every server you share with it | revoke, unlink, unpair |
+| **Hide from my other devices** | A server your other devices are not told about | private server |
 | **Address name** | Set up a server on a Cloudflare account that already has Openote servers: the first part of the new server's web address (its Worker's name), suggested as the next free `openote-2`. The choice there is **Make a new server** or **Update “name”**; a second server's note says the API token reaches every server on the account, with **Use a different token** | Worker name, script name |
 | **Server updates** | Where an admin sees the server's version, installs a newer one (**Check for updates**, **Update now**) and turns **Update the server automatically** on or off. The button on a server in Servers is **Updates**, for admins only. A server on Cloudflare also has **Set up again** (Quiet), which runs Set up a server with the same account: it puts the server this app carries in place and keeps everything, and never replaces a newer server with an older one | upgrade, patch |
 | **You own it** / **You manage it** | What the server card in Notebook details says for the notebook's owner, or for someone who manages a notebook they do not own, in place of *Can edit* | owner access, admin |
 | **Private** / **Discoverable** | Who can find a server notebook (*Who can find it* in Share): only people with its code, or everyone already on the server, who can **Join** it (or **Ask to join** when its owner lets each person in) | hidden, public, listed |
 | **Add to this device** | Bring a server notebook this person can open onto this device, from the server window. Nothing comes onto a device by itself | download, sync, sync down |
 | **Server page** | The server's own web page (its `/status`), opened in the browser | dashboard, portal |
-| **Your devices** | The devices you are signed in with on a server, in the server window. Each can be signed out (**Sign out**) | sessions, logins |
+| **Your devices** | The devices that are yours, in Settings ▸ Connections (§7j-4); in a server's own window, the ones signed in there, each with **Sign out** | sessions, logins, linked devices |
 | **People** (a server) | Everyone on a server, for its admins: who is waiting to be let in, the staff code, each person's role, **Suspend** and **Resume** | users, members, directory |
 | **Suspend** / **Resume** | Stop someone using the server for now, keeping everything of theirs; and let them back | ban, disable, block |
 | **Remove from this device** (a server notebook) | Takes it off this device only, once everything written here has reached the server. It stays on the server, where **Add to this device** brings it back | delete, leave |
@@ -1726,16 +1858,16 @@ One name for each thing, in every string. "Not" lists the words the name replace
 
 | Name | Means | Not |
 |---|---|---|
-| **Study** | Going through flashcards that are due | review |
+| **Recap** | Going through flashcards that are due (the name was Study; owner 25 Dec 2026: Recall, Review, Quiz, Memorise rejected) | study |
 | **Practice** | Going through flashcards without changing the schedule | |
 | **Deck** | The flashcards being studied: this page, this section or the whole notebook | |
 | **Review** | Checking spelling, grammar and punctuation | |
-| **Due date** | The date a tagged line is due | deadline |
+| **Due date** | The date a tagged line is due | |
 | **Reminder** | A message at a time you chose | nudge |
 | **Alert** | The pop-up before a calendar event | |
 | **Calendar** | A calendar you subscribe to, shown read-only | timetable |
 | **Event** | One item in a calendar | |
-| **Exam date** | The date a section is being studied for | |
+| **Deadline** | The date a section is being worked towards (was Exam date; owner 25 Dec 2026) | exam date |
 
 **Actions**
 

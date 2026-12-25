@@ -51,6 +51,7 @@ run_one "forgotten while"
 run_one "moves to"
 run_one "a cloud folder"
 run_one "my other device"
+run_one "your devices:"
 
 fi
 

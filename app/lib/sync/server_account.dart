@@ -8,13 +8,24 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io'
+    hide
+        Directory,
+        File,
+        FileMode,
+        FileStat,
+        FileSystemEntity,
+        FileSystemEntityType,
+        FileSystemException,
+        OSError,
+        RandomAccessFile;
 import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
 
 import '../core/secret_store.dart';
 import '../store/atomic_write.dart';
+import '../store/fs.dart';
 import 'server_client.dart';
 import 'server_wire.dart';
 
@@ -38,8 +49,8 @@ JoinState _joinState(String s) => switch (s) {
 /// or more than one of either, is left as typed: null.
 ({String address, String code})? splitInvite(String text) {
   // A join link carries both: `https://<server address>/j/4829167`.
-  final onlyLink =
-      RegExp(r'^https?://[^\s/]+/j/(\d{3})(\d{3,4})/?$').firstMatch(text.trim());
+  final onlyLink = RegExp(r'^https?://[^\s/]+/j/(\d{3})(\d{3,4})/?$')
+      .firstMatch(text.trim());
   if (onlyLink != null) {
     return (
       address: _originOf(text.trim()),
@@ -141,13 +152,17 @@ class ServerLookup {
   }
 }
 
+/// What a server says it is, as the app names it. Servers made before the two became one
+/// still say 'school' or 'business', and a server that says nothing is not guessed to be personal.
+String serverKindOf(Object? raw) => raw == 'personal' ? 'personal' : 'organisation';
+
 class ServerAccount {
   ServerAccount._(this.dir, Map<String, dynamic> j, {ServerClient? client})
       : origin = j['origin'] as String,
         orgKey = j['orgKey'] as String?,
         org = j['org'] as String,
         orgName = j['orgName'] as String? ?? '',
-        kind = j['kind'] as String? ?? 'school',
+        kind = serverKindOf(j['kind']),
         device = j['device'] as String,
         name = j['name'] as String? ?? '',
         request = j['request'] as String?,
@@ -344,9 +359,7 @@ class ServerAccount {
       if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
         return null;
       }
-      await _ensureKey(org);
-      return ServerIdentity(
-          device, DeviceKey.fromSeed(unb64url(SecretStore.read(keyName(org))!)));
+      return await identityFor(org, device);
     } on ServerProblem catch (e) {
       if (e.code == 'offline') rethrow;
       return null;
@@ -365,6 +378,13 @@ class ServerAccount {
       seed = SecretStore.read(keyName(org));
       if (seed == null) throw ServerProblem('no_key_store');
     }
+  }
+
+  /// This device as server [org] will know it, its key made if need be.
+  static Future<ServerIdentity> identityFor(String org, String device) async {
+    await _ensureKey(org);
+    return ServerIdentity(
+        device, DeviceKey.fromSeed(unb64url(SecretStore.read(keyName(org))!)));
   }
 
   /// Which sign-in the server at [address] offers (`google` or `microsoft`),
@@ -407,20 +427,46 @@ class ServerAccount {
     // The end of the sign-in comes back to this device's own browser: the
     // server sends it to this loopback address with a secret, so a sign-in
     // link sent to somebody else cannot finish on a device other than this one.
-    final listener = await ServerSignInListener.open(origin);
+    // A browser page has no such address (and a page cannot listen): its
+    // answer comes back to the page itself, in the address's fragment.
+    final listener = client.platform != 'web'
+        ? await ServerSignInListener.open(origin)
+        : null;
     try {
       final started =
-          await client.signinStart(id, label: label, port: listener.port);
+          await client.signinStart(id, label: label, port: listener?.port);
       final url = started['url'];
       final attempt = started['id'];
       if (url is! String || attempt is! String) {
         throw ServerProblem('bad_answer');
       }
-      return ServerSignIn._(origin, client, id, attempt, url, listener);
+      return ServerSignIn._(origin, client, id, attempt, url, listener,
+          org: org);
     } catch (_) {
-      await listener.close();
+      await listener?.close();
       rethrow;
     }
+  }
+
+  /// **A browser page coming back from the provider**: the sign-in that was
+  /// begun on this page (before it went to Google or Microsoft) is asked
+  /// about again with [secret], what the server put in the address.
+  static Future<ServerSignIn> resumeWebSignIn({
+    required String address,
+    required String device,
+    required String org,
+    required String attempt,
+    required String secret,
+    ServerClient Function(String origin)? clientFor,
+  }) async {
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final seed = SecretStore.read(keyName(org));
+    if (seed == null) throw ServerProblem('no_key');
+    final client = (clientFor ?? ServerClient.new)(origin);
+    final id = ServerIdentity(device, DeviceKey.fromSeed(unb64url(seed)));
+    return ServerSignIn._(origin, client, id, attempt, '', null,
+        org: org, webSecret: secret);
   }
 
   /// **Ask to join** the server at [address] with [code].
@@ -431,10 +477,17 @@ class ServerAccount {
   /// be kept, `wrong_server` when a server already known here now gives
   /// another organisation, `upgrade_required` when this app is too old, or
   /// the server's own refusal.
+  ///
+  /// With no [code], one of the person's own devices has let this device's key
+  /// in there (docs/server/28). [orgKey] is then the server's own key as that
+  /// device knows it, and [onlyOrg] its organisation: a server that shows
+  /// another is not the one it meant.
   static Future<ServerAccount> join({
     required String workspace,
     required String address,
-    required String code,
+    required String? code,
+    String? orgKey,
+    String? onlyOrg,
     required String name,
     required String device,
     String? memberId,
@@ -445,13 +498,17 @@ class ServerAccount {
   }) async {
     final origin = serverOrigin(address);
     if (origin == null) throw ServerProblem('bad_address');
-    final c = normaliseCode(code);
-    if (c == null) throw ServerProblem('bad_code');
+    final c = code == null ? null : normaliseCode(code);
+    if (code != null && c == null) throw ServerProblem('bad_code');
     final client = (clientFor ?? ServerClient.new)(origin);
     final about = await client.discover();
     final org = about['org'];
     if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
       throw ServerProblem('bad_answer');
+    }
+    if (orgKey != null && about['key'] != orgKey ||
+        onlyOrg != null && org != onlyOrg) {
+      throw ServerProblem('wrong_server');
     }
     final proto = about['protocol'];
     if (proto is Map && (proto['min'] as int? ?? 1) > 1) {
@@ -476,7 +533,7 @@ class ServerAccount {
               'origin': origin,
               'org': org,
               'orgName': about['name'] as String? ?? '',
-              'kind': about['kind'] as String? ?? 'school',
+              'kind': serverKindOf(about['kind']),
               'device': device,
               'name': name,
             },
@@ -598,6 +655,8 @@ class ServerAccount {
     session = fresh;
     person = fresh.person['id'] as String? ?? person;
     role = fresh.person['role'] as String? ?? role;
+    final pn = fresh.person['name'];
+    if (pn is String && pn.trim().isNotEmpty) name = pn.trim();
     addNotebooks = fresh.org['addNotebooks'] as bool? ?? addNotebooks;
     final n = fresh.org['name'];
     if (n is String && n.isNotEmpty) orgName = n;
@@ -633,10 +692,11 @@ class ServerAccount {
         about['state'] != 'active') {
       throw ServerProblem('wrong_server');
     }
-    final n = nonce?.call() ?? b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
+    final n = nonce?.call() ??
+        b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
     final sig = await c.prove(n);
-    final proved = DeviceKey.verify(unb64url(known),
-        utf8.encode('openote-org-v1\n$o\n$n'), unb64url(sig));
+    final proved = DeviceKey.verify(
+        unb64url(known), utf8.encode('openote-org-v1\n$o\n$n'), unb64url(sig));
     if (!proved) throw ServerProblem('wrong_server');
     final fresh = await c.signIn(id);
     if (fresh.org['id'] != org || fresh.org['key'] != known) {
@@ -650,11 +710,32 @@ class ServerAccount {
 
   /// A management call as this device (spec 15 §11, §12), signed in first.
   Future<Map<String, dynamic>> manage(String method, String path,
-      {Object? body}) async {
+      {Object? body, Duration timeout = const Duration(seconds: 60)}) async {
     await ensureSession();
     final id = _identity;
     if (id == null) throw ServerProblem('no_key');
-    return client.manage(method, path, id, body: body);
+    return client.manage(method, path, id, body: body, timeout: timeout);
+  }
+
+  /// Lets the person's own [device] join here as them, by its [key]
+  /// (docs/server/28). [replaces] is the device they were told is signed out
+  /// for it; the server refuses (`confirm_required`) if that has changed.
+  Future<void> letIn(String device, String key, {String? replaces}) =>
+      // stays-english: an HTTP method, never shown
+      manage('POST', '/api/v1/me/grants',
+          body: {'device': device, 'publicKey': key, 'replaces': replaces});
+
+  /// **Rename the person** on the server: the name the others see in People
+  /// and Share. Other devices of this person pick it up when they next sign
+  /// in. A server older than this answers `not_found` (said as an error).
+  Future<void> renameMe(String newName) async {
+    final n = newName.trim();
+    if (n.isEmpty) return;
+    // stays-english: an HTTP method, never shown
+    final r = await manage('PATCH', '/api/v1/me', body: {'name': n});
+    final got = r['name'];
+    name = got is String && got.isNotEmpty ? got : n;
+    _save();
   }
 
   /// **Forget this server on this device** (docs/server/15 B1). Moves the
@@ -738,12 +819,25 @@ class ServerAccount {
 /// [url]; the app asks [poll] until the server has the answer.
 class ServerSignIn {
   ServerSignIn._(this.origin, this._client, this._identity, this.id, this.url,
-      this._listener);
+      this._listener,
+      {required this.org, this.webSecret});
 
-  final ServerSignInListener _listener;
+  /// Null for a browser page, which has nothing to listen on.
+  final ServerSignInListener? _listener;
+
+  /// The server's organisation id, which names this device's key.
+  final String org;
+
+  /// For a browser page that came back from the provider: what the server put
+  /// in the address. Asked with in place of the listener's.
+  final String? webSecret;
+
+  /// This browser page's own key and device id, to keep through the trip to
+  /// the provider (see `viewer/signin_trip.dart`).
+  String get deviceId => _identity.device;
 
   /// Stops listening. Safe to call more than once.
-  Future<void> close() => _listener.close();
+  Future<void> close() async => _listener?.close();
 
   /// The server's address.
   final String origin;
@@ -761,10 +855,10 @@ class ServerSignIn {
   Future<({String state, String? code, String? as, String? reason})>
       poll() async {
     try {
-      final a =
-          await _client.signinPoll(id, _identity, secret: _listener.secret);
+      final a = await _client.signinPoll(id, _identity,
+          secret: _listener?.secret ?? webSecret);
       final state = a['state'];
-      if (state == 'done' || state == 'failed') unawaited(_listener.close());
+      if (state == 'done' || state == 'failed') unawaited(close());
       return (
         state:
             state == 'done' || state == 'failed' ? state as String : 'waiting',

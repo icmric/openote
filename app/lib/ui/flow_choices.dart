@@ -189,13 +189,16 @@ List<FlowChoices> chartChoices(BuildContext context, AppState app, Block chart,
   final l = L.of(context);
   final fits = chartsFor(TableData.from(chart.content).cells);
   final kind = ChartKind.of(chart.content['kind']);
+  final all = fits.isEmpty
+      ? ChartKind.values
+      : [...fits, if (!fits.contains(kind)) kind];
   void change(void Function(Block) by) {
     if (app.blockById(chart.id) case final now?) by(now);
   }
 
   return [
     FlowChoices('kind', l.chartKind, [
-      for (final k in fits.isEmpty ? ChartKind.values : fits)
+      for (final k in all)
         FlowChoice(
             diagramNames(l, k).$1,
             FittedBox(child: DiagramPicture(k)),

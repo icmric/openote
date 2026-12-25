@@ -73,6 +73,18 @@ void main() {
         final before = app.blocks.length;
         // Half off the page, where a click near its corner would put it.
         final first = app.insertDiagram(kind, const Offset(-60, -40));
+        if (kind.isPlaced) {
+          expect(app.canTidy([first]), isFalse, reason: 'its places mean something');
+          expect(shapes(), isNotEmpty);
+          for (final b in shapes()) {
+            final r = app.blockRect(b);
+            expect(r.left, greaterThanOrEqualTo(0));
+            expect(r.top, greaterThanOrEqualTo(0));
+          }
+          app.undo();
+          expect(app.blocks, hasLength(before));
+          return;
+        }
         expect(shapes(), hasLength(kind.shapes.length));
         expect(arrows(), hasLength(kind.joins.length));
         expect(app.editingBlockId, first.id);
@@ -200,13 +212,13 @@ void main() {
         LogicalKeyboardKey.arrowRight, // Database
         LogicalKeyboardKey.arrowDown, // under it: Mind map
         LogicalKeyboardKey.arrowLeft, // Flowchart
-        LogicalKeyboardKey.arrowDown, // Concept map
+        LogicalKeyboardKey.arrowDown, // Decision tree
         LogicalKeyboardKey.enter,
       ]) {
         await t.sendKeyEvent(k);
         await t.pumpAndSettle();
       }
-      expect(got(), DiagramKind.conceptMap);
+      expect(got(), DiagramKind.decisionTree);
     });
 
     testWidgets('it fits a phone', (t) async {

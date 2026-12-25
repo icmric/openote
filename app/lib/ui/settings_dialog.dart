@@ -17,6 +17,7 @@ import 'mcp_dialog.dart';
 import 'onboarding.dart';
 import 'onote_dialog.dart';
 import 'servers_dialog.dart';
+import 'your_devices_dialog.dart' show showYourDevicesDialog;
 import 'pen_test_dialog.dart';
 import 'shortcut_overlay.dart';
 import 'notebook_details.dart' show ComputerNameField, PullChangesSetting;
@@ -502,6 +503,11 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     showNotebookManager(context, app, focusId: app.notebookId)),
             _door(Icons.dns_outlined, l.settingsServers, l.settingsServersHint,
                 () => showServersDialog(context, app)),
+            _door(
+                Icons.devices_outlined,
+                l.serverYourDevices,
+                l.yourDevicesHint,
+                () => showYourDevicesDialog(context, app)),
             // Two things that cover every notebook rather than one, so they
             // moved here from the old Sync dialog (owner, 25 Nov).
             Padding(
