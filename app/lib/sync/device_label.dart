@@ -34,6 +34,8 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../l10n/l10n.dart';
 import 'op_log.dart';
 
@@ -181,6 +183,8 @@ abstract final class DeviceLabels {
   /// whoever minds.
   static String defaultLabel([L? words, String? host]) {
     final l = words ?? onoteStrings(null);
+    // A browser has no host name and `Platform` throws there.
+    if (kIsWeb) return l.deviceBrowser;
     final named = hostLabel(host ?? _ownHost());
     if (named != null) return named;
     if (Platform.isWindows) return l.deviceWindows;

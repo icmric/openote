@@ -56,7 +56,24 @@ export function sharing(a: OrgActor, call: Call, id: string): Response {
     requests: sql.all<PendingRow>(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
+    // Whether people can read it in a web browser, and whether this server allows that at all (27).
+    web: { on: nb.web_view === 1, allowed: a.setting<boolean>('web.allowed') },
   });
+}
+
+/** Turns reading this notebook in a web browser on or off. Off by default; a browser only ever reads. */
+export function webPut(a: OrgActor, call: Call, id: string): Response {
+  const nb = managed(a, call, id);
+  const b = call.body.length ? call.json<{ on?: unknown }>() : {};
+  if (typeof b.on !== 'boolean') fail('bad_request', 'on is true or false', { field: 'on' });
+  if (b.on && !a.setting<boolean>('web.allowed')) fail('forbidden', 'web viewing is off on this server', { reason: 'web_off' });
+  const want = b.on ? 1 : 0;
+  if (nb.web_view !== want) {
+    a.env.sql.run(Q.notebookSetWeb, want, nb.id);
+    touch(a, [nb.id]);
+    a.audit(call.who!.person, call.who!.device.id, 'notebook.web', `notebook:${nb.id}`, { on: b.on });
+  }
+  return json({ web: { on: b.on, allowed: a.setting<boolean>('web.allowed') } });
 }
 
 /** A share code for [level], replacing the one there was (the old one stops working). */

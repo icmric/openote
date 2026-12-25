@@ -75,6 +75,7 @@ class CloudflareApi {
       {List<int>? body,
       String? contentType,
       bool auth = true,
+      String? bearer,
       String? accept,
       Duration timeout = const Duration(seconds: 60)}) async {
     try {
@@ -82,7 +83,7 @@ class CloudflareApi {
       // stays-english: an HTTP header
       if (accept != null) req.headers.set('Accept', accept);
       // stays-english: an HTTP header
-      if (auth) req.headers.set('Authorization', 'Bearer $key');
+      if (auth) req.headers.set('Authorization', 'Bearer ${bearer ?? key}');
       // stays-english: an HTTP header
       if (contentType != null) req.headers.set('Content-Type', contentType);
       final bytes = body ?? const <int>[];
@@ -104,9 +105,13 @@ class CloudflareApi {
 
   /// The `result` of a call Cloudflare says succeeded; otherwise a problem.
   Future<Object?> _call(String method, String path,
-      {Object? json, List<int>? body, String? contentType}) async {
+      {Object? json,
+      List<int>? body,
+      String? contentType,
+      String? bearer}) async {
     final r = await _raw(method, '$base$path',
         body: json == null ? body : utf8.encode(jsonEncode(json)),
+        bearer: bearer,
         contentType: json == null ? contentType : 'application/json');
     final j = r.json;
     if (j is Map && j['success'] == true) return j['result'];
@@ -188,6 +193,84 @@ class CloudflareApi {
       for (final w in r)
         if (w is Map && w['id'] is String) w['id'] as String
     ];
+  }
+
+  /// **The web viewer's files as the Worker's static assets**
+  /// (docs/server/27). Cloudflare's own three steps: say which files there
+  /// are, send the ones it does not have yet, and get back the token the
+  /// Worker's upload names them by. The files are the viewer's own, checked
+  /// and unpacked by [viewerFilesFrom]; paths start with a slash.
+  Future<String> uploadAssets(
+      String account, String name, Map<String, Uint8List> files) async {
+    String hashOf(String path, Uint8List bytes) {
+      final dot = path.lastIndexOf('.');
+      final ext = dot > path.lastIndexOf('/') ? path.substring(dot + 1) : '';
+      return crypto.sha256
+          .convert(utf8.encode('${base64.encode(bytes)}$ext'))
+          .toString()
+          .substring(0, 32);
+    }
+
+    final byHash = <String, MapEntry<String, Uint8List>>{};
+    final manifest = <String, Object?>{};
+    files.forEach((path, bytes) {
+      final h = hashOf(path, bytes);
+      byHash[h] = MapEntry(path, bytes);
+      manifest[path] = {'hash': h, 'size': bytes.length};
+    });
+    final session = await _call('POST',
+        '/accounts/$account/workers/scripts/$name/assets-upload-session',
+        json: {'manifest': manifest});
+    if (session is! Map || session['jwt'] is! String) {
+      throw CloudflareProblem('bad_answer');
+    }
+    var token = session['jwt'] as String;
+    final buckets = session['buckets'];
+    for (final bucket in (buckets is List ? buckets : const [])) {
+      if (bucket is! List) continue;
+      final boundary = 'openote${Random.secure().nextInt(1 << 32)}';
+      final b = BytesBuilder(copy: false);
+      for (final h in bucket) {
+        final f = byHash[h];
+        if (f == null) throw CloudflareProblem('bad_answer');
+        // stays-english: multipart headers
+        b.add(utf8.encode('--$boundary\r\n'
+            'Content-Disposition: form-data; name="$h"; filename="$h"\r\n'
+            'Content-Type: ${_assetType(f.key)}\r\n\r\n'));
+        b.add(utf8.encode(base64.encode(f.value)));
+        b.add(utf8.encode('\r\n'));
+      }
+      b.add(utf8.encode('--$boundary--\r\n'));
+      final r = await _call(
+          'POST', '/accounts/$account/workers/assets/upload?base64=true',
+          bearer: session['jwt'] as String,
+          body: b.takeBytes(),
+          contentType: 'multipart/form-data; boundary=$boundary');
+      // The last bucket answers with the token that names every file.
+      if (r is Map && r['jwt'] is String) token = r['jwt'] as String;
+    }
+    return token;
+  }
+
+  static String _assetType(String path) {
+    final dot = path.lastIndexOf('.');
+    final ext = dot < 0 ? '' : path.substring(dot + 1).toLowerCase();
+    return switch (ext) {
+      'html' => 'text/html',
+      'js' || 'mjs' => 'text/javascript',
+      'css' => 'text/css',
+      'json' => 'application/json',
+      'wasm' => 'application/wasm',
+      'png' => 'image/png',
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'svg' => 'image/svg+xml',
+      'ico' => 'image/x-icon',
+      'otf' => 'font/otf',
+      'ttf' => 'font/ttf',
+      'woff2' => 'font/woff2',
+      'txt' => 'text/plain',
+      _ => 'application/octet-stream',
+    };
   }
 
   /// Uploads the Worker: one ES module and its settings.
@@ -511,7 +594,9 @@ Map<String, Object?> workerMetadata(
         String? account,
         String? script,
         String? token,
-        Map<String, String>? secrets}) =>
+        Map<String, String>? secrets,
+        String? assetsJwt,
+        bool keepAssets = false}) =>
     {
       'main_module': 'index.js',
       'compatibility_date': '2026-11-15',
@@ -536,6 +621,11 @@ Map<String, Object?> workerMetadata(
         // stays-english: binding names the Worker reads
         if (token != null)
           {'type': 'secret_text', 'name': 'CF_TOKEN', 'text': token},
+        // The web viewer's files (docs/server/27): new ones, or the ones the
+        // Worker already has, which an update leaves where they are.
+        if (assetsJwt != null || keepAssets)
+          // stays-english: binding names the Worker reads
+          {'type': 'assets', 'name': 'ASSETS'},
         if (secrets != null)
           for (final e in secrets.entries)
             {'type': 'secret_text', 'name': e.key, 'text': e.value}
@@ -545,6 +635,20 @@ Map<String, Object?> workerMetadata(
           for (final n in const ['SESSION_KEY', 'SETUP_TOKEN'])
             {'type': 'inherit', 'name': n},
       ],
+      if (assetsJwt != null)
+        'assets': {
+          'jwt': assetsJwt,
+          // The Worker answers every request itself, so the viewer's files
+          // get the same headers as everything else, and an asset never
+          // shadows an API path.
+          'config': {
+            'html_handling': 'none',
+            'not_found_handling': 'none',
+            'run_worker_first': true,
+          },
+        }
+      else if (keepAssets)
+        'keep_assets': true,
       // The same migrations as wrangler.jsonc, from where the Worker is.
       if (oldTag != 'v2')
         'migrations': {
@@ -574,6 +678,7 @@ class CloudflareSetup {
       this.name = 'openote',
       this.mustBeNew = false,
       this.version,
+      this.viewer,
       Random? random,
       this.readyWait = const Duration(minutes: 2),
       this.readyEvery = const Duration(seconds: 3)})
@@ -596,6 +701,11 @@ class CloudflareSetup {
   /// says it runs a newer one is never replaced by it: an older server on a
   /// newer database could lose what the newer one wrote.
   final String? version;
+
+  /// The web viewer's files (path to bytes), or null when there are none to
+  /// give (not downloaded, or this release has none): the server then works
+  /// without a web viewer, and keeps one it already has.
+  Map<String, Uint8List>? viewer;
   final Random _random;
   final Duration readyWait, readyEvery;
 
@@ -604,6 +714,7 @@ class CloudflareSetup {
   CloudflareAccount? account;
   String? _migrationTag;
   bool _ours = false;
+  bool _hasViewer = false;
   bool _uploaded = false;
 
   /// Every Worker in the account, and the Openote servers among them, as
@@ -691,6 +802,9 @@ class CloudflareSetup {
                 b['type'] == openoteMarker['type']);
             if (!_ours) throw CloudflareProblem('taken');
             _migrationTag = w.migrationTag;
+            _hasViewer = w.bindings.any((b) =>
+                // stays-english: binding names the Worker reads
+                b['name'] == 'ASSETS' && b['type'] == 'assets');
             await _refuseOlder(a.id);
           }
         case CloudflareStep.upload:
@@ -708,6 +822,10 @@ class CloudflareSetup {
           }
           _uploaded = true;
           try {
+            final files = viewer;
+            final assets = files == null || files.isEmpty
+                ? null
+                : await api.uploadAssets(a.id, name, files);
             await api.upload(
                 a.id,
                 name,
@@ -717,7 +835,9 @@ class CloudflareSetup {
                     account: a.id,
                     script: name,
                     token: api.key,
-                    secrets: secrets));
+                    secrets: secrets,
+                    assetsJwt: assets,
+                    keepAssets: assets == null && _hasViewer));
           } catch (_) {
             // An upload that timed out may still have landed. Look at the
             // Worker again on the next try: one there now is ours, with its

@@ -9344,4 +9344,66 @@ class LZh extends L {
 
   @override
   String get deviceMineOther => '你的另一台设备';
+
+  @override
+  String viewerAskTitle(String what) {
+    return '申请查看“$what”';
+  }
+
+  @override
+  String get viewerYourName => '你的名字';
+
+  @override
+  String viewerAsk(String owner) {
+    return '询问 $owner';
+  }
+
+  @override
+  String get viewerAskOwner => '所有者';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return '正在等待 $owner';
+  }
+
+  @override
+  String get viewerWaitingBody => '已通知所有者。获准后，此页面会自动打开笔记本。';
+
+  @override
+  String get viewerDeclined => '你没有获准进入。';
+
+  @override
+  String get viewerClosed => '此链接无法在网页上打开。请询问所有者，或在 Openote 中打开。';
+
+  @override
+  String get viewerOffline => '无法连接到服务器。请检查网络后重试。';
+
+  @override
+  String get viewerTryAgain => '重试';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return '你正在阅读 $what。要编辑，请在 Openote 中打开。';
+  }
+
+  @override
+  String get shareWebTitle => '也可在网页浏览器中打开';
+
+  @override
+  String get shareWebOn => '获准的人可以在浏览器中阅读，但不能修改。';
+
+  @override
+  String get shareWebOff => '已关闭。只有 Openote 应用能打开。';
+
+  @override
+  String get viewerRemember => '记住此浏览器';
+
+  @override
+  String get viewerRememberHint => '在共用的电脑上请不要勾选。';
+
+  @override
+  String get viewerNothing => '目前没有为你在网页上开放任何内容。请询问所有者。';
+
+  @override
+  String get viewerSignInTitle => '登录以阅读你的笔记本';
 }

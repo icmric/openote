@@ -256,8 +256,7 @@ List<CloudFolder> detectCloudFolders() {
   add('Google Drive', p.join(home, 'Google Drive'), CloudKind.googleDrive);
   add('Google Drive', p.join(home, 'GoogleDrive'), CloudKind.googleDrive);
   if (Platform.isMacOS) {
-    add('Google Drive',
-        p.join(home, 'Library', 'CloudStorage', 'GoogleDrive'),
+    add('Google Drive', p.join(home, 'Library', 'CloudStorage', 'GoogleDrive'),
         CloudKind.googleDrive);
   }
 
@@ -293,4 +292,3 @@ List<CloudFolder> detectCloudFolders() {
 
   return out;
 }
-

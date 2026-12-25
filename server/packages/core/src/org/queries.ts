@@ -43,6 +43,9 @@ export const Q = {
   deviceReinstate: 'UPDATE device SET person_id = ?, public_key = ?, box_key = ?, label = ?, platform = ?, app_version = ?, protocol = ?, last_seen_at = ?, revoked_at = NULL, revoked_by = NULL, updated_at = ? WHERE id = ? AND revoked_at IS NOT NULL',
   deviceSeen: 'UPDATE device SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
   devicesOfPerson: 'SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL ORDER BY COALESCE(last_seen_at, created_at), created_at',
+  // The devices the limit counts: browsers (docs/server/27) are neither counted nor ever signed out to make room.
+  devicesOfPersonNative: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform <> 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
   devicesOfPersonAll: 'SELECT * FROM device WHERE person_id = ? ORDER BY created_at',
 
   // Sign-in records
@@ -119,6 +122,7 @@ export const Q = {
   notebookPushed: 'UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?',
   notebookUnpushed: 'SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100',
   notebooksOfSpace: 'SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at',
+  notebookSetWeb: 'UPDATE notebook SET web_view = ? WHERE id = ?',
   notebooksAll: "SELECT id FROM notebook WHERE state != 'deleted'",
   partOf: "SELECT * FROM notebook WHERE space_id = ? AND kind = 'part' AND owner_id = ?",
   notebooksOfPerson:
@@ -131,7 +135,7 @@ export const Q = {
   grantsKeepOnly: 'DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?',
   spaceMembersByRole: 'SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL',
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
-  devicesOfPersonIds: 'SELECT id, public_key FROM device WHERE person_id = ? AND revoked_at IS NULL',
+  devicesOfPersonIds: 'SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL',
 
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",

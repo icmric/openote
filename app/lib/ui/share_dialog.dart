@@ -184,6 +184,24 @@ class _ShareDialogState extends State<ShareDialog> {
     );
   }
 
+  /// **Also open in a web browser**: off unless the owner turns it on, and
+  /// only offered when the server allows it at all. Browsers only ever read.
+  Widget _webRow() {
+    final l = L.of(context);
+    final w = _state?.web;
+    if (w == null || !w.allowed) return const SizedBox.shrink();
+    return SwitchListTile(
+      value: w.on,
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: Text(l.shareWebTitle, style: const TextStyle(fontSize: 13)),
+      subtitle: Text(w.on ? l.shareWebOn : l.shareWebOff,
+          style:
+              TextStyle(fontSize: 11, color: context.surfaces.textSecondary)),
+      onChanged: _busy ? null : (on) => _run(() => widget.sharing.setWeb(on)),
+    );
+  }
+
   /// **Who can find it**: private (only a code lets people in) or
   /// discoverable to everyone already on the server. Two words side by side,
   /// so both choices are always in view; the line under says what the chosen
@@ -419,6 +437,7 @@ class _ShareDialogState extends State<ShareDialog> {
                 _codeRow('read'),
                 _codeRow('write'),
                 _openRow(),
+                _webRow(),
                 if (st.requests.isNotEmpty) ...[
                   _heading(l.shareWaiting),
                   ...st.requests.map(_requestRow),

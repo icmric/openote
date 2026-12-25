@@ -8,13 +8,24 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io'
+    hide
+        Directory,
+        File,
+        FileMode,
+        FileStat,
+        FileSystemEntity,
+        FileSystemEntityType,
+        FileSystemException,
+        OSError,
+        RandomAccessFile;
 import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
 
 import '../core/secret_store.dart';
 import '../store/atomic_write.dart';
+import '../store/fs.dart';
 import 'server_client.dart';
 import 'server_wire.dart';
 
@@ -411,20 +422,46 @@ class ServerAccount {
     // The end of the sign-in comes back to this device's own browser: the
     // server sends it to this loopback address with a secret, so a sign-in
     // link sent to somebody else cannot finish on a device other than this one.
-    final listener = await ServerSignInListener.open(origin);
+    // A browser page has no such address (and a page cannot listen): its
+    // answer comes back to the page itself, in the address's fragment.
+    final listener = client.platform != 'web'
+        ? await ServerSignInListener.open(origin)
+        : null;
     try {
       final started =
-          await client.signinStart(id, label: label, port: listener.port);
+          await client.signinStart(id, label: label, port: listener?.port);
       final url = started['url'];
       final attempt = started['id'];
       if (url is! String || attempt is! String) {
         throw ServerProblem('bad_answer');
       }
-      return ServerSignIn._(origin, client, id, attempt, url, listener);
+      return ServerSignIn._(origin, client, id, attempt, url, listener,
+          org: org);
     } catch (_) {
-      await listener.close();
+      await listener?.close();
       rethrow;
     }
+  }
+
+  /// **A browser page coming back from the provider**: the sign-in that was
+  /// begun on this page (before it went to Google or Microsoft) is asked
+  /// about again with [secret], what the server put in the address.
+  static Future<ServerSignIn> resumeWebSignIn({
+    required String address,
+    required String device,
+    required String org,
+    required String attempt,
+    required String secret,
+    ServerClient Function(String origin)? clientFor,
+  }) async {
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final seed = SecretStore.read(keyName(org));
+    if (seed == null) throw ServerProblem('no_key');
+    final client = (clientFor ?? ServerClient.new)(origin);
+    final id = ServerIdentity(device, DeviceKey.fromSeed(unb64url(seed)));
+    return ServerSignIn._(origin, client, id, attempt, '', null,
+        org: org, webSecret: secret);
   }
 
   /// **Ask to join** the server at [address] with [code].
@@ -758,12 +795,25 @@ class ServerAccount {
 /// [url]; the app asks [poll] until the server has the answer.
 class ServerSignIn {
   ServerSignIn._(this.origin, this._client, this._identity, this.id, this.url,
-      this._listener);
+      this._listener,
+      {required this.org, this.webSecret});
 
-  final ServerSignInListener _listener;
+  /// Null for a browser page, which has nothing to listen on.
+  final ServerSignInListener? _listener;
+
+  /// The server's organisation id, which names this device's key.
+  final String org;
+
+  /// For a browser page that came back from the provider: what the server put
+  /// in the address. Asked with in place of the listener's.
+  final String? webSecret;
+
+  /// This browser page's own key and device id, to keep through the trip to
+  /// the provider (see `viewer/signin_trip.dart`).
+  String get deviceId => _identity.device;
 
   /// Stops listening. Safe to call more than once.
-  Future<void> close() => _listener.close();
+  Future<void> close() async => _listener?.close();
 
   /// The server's address.
   final String origin;
@@ -781,10 +831,10 @@ class ServerSignIn {
   Future<({String state, String? code, String? as, String? reason})>
       poll() async {
     try {
-      final a =
-          await _client.signinPoll(id, _identity, secret: _listener.secret);
+      final a = await _client.signinPoll(id, _identity,
+          secret: _listener?.secret ?? webSecret);
       final state = a['state'];
-      if (state == 'done' || state == 'failed') unawaited(_listener.close());
+      if (state == 'done' || state == 'failed') unawaited(close());
       return (
         state:
             state == 'done' || state == 'failed' ? state as String : 'waiting',

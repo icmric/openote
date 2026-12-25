@@ -21,6 +21,7 @@ export interface NotebookRow {
   state: 'active' | 'paused' | 'archived' | 'deleted';
   access_version: number;
   access_pushed: number;
+  web_view: number;
 }
 
 /** The grants a kind starts with (01 §4). */
@@ -129,8 +130,17 @@ export const notebooksOfSpace = (a: OrgActor, spaceId: string): string[] => a.en
 export function copyOf(a: OrgActor, nb: NotebookRow) {
   const levels = resolve(a, nb);
   // Each device's public key goes too, so a notebook can check signed requests itself (12 §13, 4e).
-  const devices: { id: string; person: string; key: string }[] = [];
-  for (const p of levels.keys()) for (const d of a.env.sql.all<{ id: string; public_key: Uint8Array }>(Q.devicesOfPersonIds, p)) devices.push({ id: d.id, person: p, key: b64url(d.public_key) });
+  // A browser is let in only where the manager has turned web viewing on and the server allows it
+  // (docs/server/27); the notebook then reads for it and never writes.
+  const webOk = nb.web_view === 1 && a.setting<boolean>('web.allowed');
+  const devices: { id: string; person: string; key: string; web?: boolean }[] = [];
+  for (const p of levels.keys()) {
+    for (const d of a.env.sql.all<{ id: string; public_key: Uint8Array; platform: string }>(Q.devicesOfPersonIds, p)) {
+      if (d.platform === 'web') {
+        if (webOk) devices.push({ id: d.id, person: p, key: b64url(d.public_key), web: true });
+      } else devices.push({ id: d.id, person: p, key: b64url(d.public_key) });
+    }
+  }
   const sql = a.env.sql;
   return {
     aclVersion: nb.access_version,
@@ -193,12 +203,17 @@ export async function retryUnpushed(a: OrgActor): Promise<boolean> {
 }
 
 /** Every notebook a person can use, with their level (for the session answer). */
-export function notebooksFor(a: OrgActor, personId: string) {
+export function notebooksFor(a: OrgActor, personId: string, browser = false) {
   const out: { id: string; title: string; kind: string; space: string | null; level: Level; state: string; mine: boolean }[] = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
     if (!nb) continue;
-    const level = resolve(a, nb).get(personId);
+    let level = resolve(a, nb).get(personId);
+    // A browser is told only of notebooks opened to it, and reads them (docs/server/27).
+    if (browser) {
+      if (nb.web_view !== 1 || !a.setting<boolean>('web.allowed')) continue;
+      level = level ? 'read' : undefined;
+    }
     if (level) out.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state, mine: nb.owner_id === personId });
   }
   return out.sort((x, y) => x.title.localeCompare(y.title));

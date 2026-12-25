@@ -9863,4 +9863,71 @@ class LPt extends L {
 
   @override
   String get deviceMineOther => 'Seu outro dispositivo';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Pedir para ver “$what”';
+  }
+
+  @override
+  String get viewerYourName => 'O teu nome';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Perguntar a $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'o proprietário';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'A aguardar $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'O proprietário foi avisado. Esta página abre o caderno sozinha assim que fores aceite.';
+
+  @override
+  String get viewerDeclined => 'Não foste aceite.';
+
+  @override
+  String get viewerClosed =>
+      'Esta ligação não abre na web. Pergunta ao proprietário, ou abre-a no Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Não foi possível chegar ao servidor. Verifica a ligação e tenta de novo.';
+
+  @override
+  String get viewerTryAgain => 'Tentar de novo';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'Estás a ler $what. Para editar, abre-o no Openote.';
+  }
+
+  @override
+  String get shareWebTitle => 'Abrir também no navegador';
+
+  @override
+  String get shareWebOn =>
+      'Quem entrar pode lê-lo no navegador, mas não o pode alterar.';
+
+  @override
+  String get shareWebOff => 'Desligado. Só a app Openote o abre.';
+
+  @override
+  String get viewerRemember => 'Lembrar este navegador';
+
+  @override
+  String get viewerRememberHint => 'Deixa desligado num computador partilhado.';
+
+  @override
+  String get viewerNothing =>
+      'Ainda não foi aberto nada na web para ti. Pergunta ao proprietário.';
+
+  @override
+  String get viewerSignInTitle => 'Inicia sessão para leres os teus cadernos';
 }

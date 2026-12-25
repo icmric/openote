@@ -92,7 +92,12 @@ export class CloudflareUpdater implements Updater {
 export function uploadMetadata(m: ReleaseManifest, have: readonly { name: string; type: string }[], tag: string | null): Record<string, unknown> {
   const cf = m.cloudflare;
   const own = new Set(cf.bindings.map((b) => b.name));
-  const bindings: unknown[] = [...cf.bindings, ...have.filter((b) => !own.has(b.name)).map((b) => ({ type: 'inherit', name: b.name }))];
+  // The viewer's files are not part of a release's Worker: they stay as they are, and keep their binding.
+  const assets = have.some((b) => b.name === 'ASSETS' && b.type === 'assets');
+  const bindings: unknown[] = [
+    ...cf.bindings,
+    ...have.filter((b) => !own.has(b.name)).map((b) => (b.type === 'assets' ? { type: 'assets', name: b.name } : { type: 'inherit', name: b.name })),
+  ];
   const tags = cf.migrations.map((s) => s.tag);
   const at = tag === null ? -1 : tags.indexOf(tag);
   if (tag !== null && at < 0) throw new Error(`the Worker is at migration ${tag}, which this release does not list`);
@@ -101,6 +106,7 @@ export function uploadMetadata(m: ReleaseManifest, have: readonly { name: string
     main_module: 'index.js',
     compatibility_date: cf.compatibilityDate,
     bindings,
+    ...(assets ? { keep_assets: true } : {}),
     ...(after.length
       ? {
           migrations: {

@@ -1,5 +1,6 @@
 // One Node process of the Openote Server (docs/server/18 §1): the HTTP server, the front, and the
 // actors this process owns. `router.ts` puts several of these together to use every core.
+import { webFolder } from './web.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -32,6 +33,8 @@ export interface NodeOptions {
   /** How the server installs its own update (the process that holds the organisation). */
   updater?: Updater;
   backups?: Backups;
+  /** The folder holding the web viewer's files (`OPENOTE_WEB`); none means this server carries no viewer. */
+  web?: string;
 }
 
 export interface RunningNode {
@@ -126,12 +129,13 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
   routed = {
     call: (kind, id, request) => (owns(kind, id) || !role ? actors.call(kind, id, request) : role.remote(kind, id, request)),
   };
+  const web = webFolder(o.web);
   const origin = new URL(o.address).origin;
   // A worker hears only the router, which says who the client is; the router drops any such header a client sends.
   const peer: PeerRule = role?.worker ? { trustProxy: false, peerHeader: PEER_HEADER } : { trustProxy: o.trustProxy ?? false };
   const drop = [PEER_HEADER];
   const front = (r: Request, ip?: string) =>
-    handleFront({ clock, log, secrets, actors: routed, blobs }, r, { ...(ip ? { ip } : {}), ...(o.timeZone ? { timeZone: o.timeZone } : {}) });
+    handleFront({ clock, log, secrets, actors: routed, blobs, ...(web ? { web } : {}) }, r, { ...(ip ? { ip } : {}), ...(o.timeZone ? { timeZone: o.timeZone } : {}) });
 
   const server = http.createServer({ requestTimeout: 15 * 60_000, headersTimeout: 30_000, keepAliveTimeout: 65_000 }, (req, res) => {
     void (async () => {

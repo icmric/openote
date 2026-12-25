@@ -8,13 +8,14 @@ export const Q = {
   accessClear: 'DELETE FROM access',
   accessDeviceClear: 'DELETE FROM access_device',
   accessInsert: 'INSERT INTO access (person_id, level, name, role) VALUES (?, ?, ?, ?)',
-  accessDeviceInsert: 'INSERT INTO access_device (device_id, person_id, public_key) VALUES (?, ?, ?)',
+  accessDeviceInsert: 'INSERT INTO access_device (device_id, person_id, public_key, web) VALUES (?, ?, ?, ?)',
   accessDeviceKey: 'SELECT public_key FROM access_device WHERE device_id = ?',
   signatureSeen: 'INSERT INTO seen_signature (signature, at) VALUES (?, ?) ON CONFLICT (signature) DO NOTHING',
   signaturePrune: 'DELETE FROM seen_signature WHERE at < ?',
   importOpen: 'UPDATE meta SET importing = 1, import_device = ?',
   importClose: 'UPDATE meta SET importing = 0, import_device = NULL, epoch = ?',
-  accessOfDevice: 'SELECT a.level, a.person_id, a.name, a.role FROM access_device d JOIN access a ON a.person_id = d.person_id WHERE d.device_id = ?',
+  // A browser reads and never writes, whatever its person may do from an app (docs/server/27).
+  accessOfDevice: "SELECT CASE WHEN d.web = 1 THEN 'read' ELSE a.level END AS level, a.person_id, a.name, a.role FROM access_device d JOIN access a ON a.person_id = d.person_id WHERE d.device_id = ?",
   accessAll: 'SELECT person_id, level, name, role FROM access ORDER BY person_id',
   accessDevicesAll: 'SELECT device_id, person_id FROM access_device ORDER BY device_id',
 

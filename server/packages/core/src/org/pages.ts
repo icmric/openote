@@ -282,11 +282,14 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
   // What the code joins, and who asked, as the app's lookup says it (identity.ts).
   let what = org;
   let who: string | null = null;
+  let onWeb = false;
   if (row.scope === 'notebook' && row.notebook_id) {
     const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, row.notebook_id);
     if (nb?.title) what = nb.title;
     const owner = nb?.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
     who = owner?.name ?? null;
+    // Only when the owner has opened this notebook to browsers and the server allows it (docs/server/27).
+    onWeb = nb?.web_view === 1 && !!a.setting<boolean>('web.allowed') && !!short;
   } else if (row.scope === 'space' && row.space_id) {
     const space = a.env.sql.one<SpaceRow>(Q.spaceGet, row.space_id);
     if (space?.name) what = space.name;
@@ -302,7 +305,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     'Openote',
     `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="/web/#${encodeURIComponent(row.short)}">${esc(w.viewWeb)}</a>` : ''}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
     200,
     true,
   );

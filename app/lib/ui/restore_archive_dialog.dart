@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import '../store/fs.dart' as fsx;
 import '../l10n/l10n.dart';
 import '../sync/server_archive.dart';
 import '../sync/server_client.dart' show ServerProblem;
@@ -100,7 +101,7 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
       _progress = null;
     });
     try {
-      final pages = await archivePages([for (final f in _files) File(f.path)]);
+      final pages = await archivePages([for (final f in _files) fsx.File(f.path)]);
       if (pages.isEmpty) throw ServerProblem('bad_request');
       final name = await restoreArchive(
           files: pages,

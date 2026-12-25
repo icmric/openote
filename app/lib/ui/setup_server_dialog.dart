@@ -21,6 +21,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import '../sync/viewer_bundle.dart';
 import '../sync/cloudflare_setup.dart';
 import '../sync/docker_setup.dart';
 import '../sync/server_account.dart' show JoinState;
@@ -451,6 +452,12 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _error = null;
     });
     try {
+      // The web viewer comes from the signed release, once, and only when this
+      // run is not already past uploading. Without one (offline, or a release
+      // without it) the server is made as it was and works without a viewer.
+      if (cf.viewer == null && !cf.done.contains(CloudflareStep.upload)) {
+        cf.viewer = await fetchViewerFiles();
+      }
       await cf.run(onStep: (_) {
         if (mounted) setState(() {});
       });

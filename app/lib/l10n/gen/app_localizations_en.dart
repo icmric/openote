@@ -9781,4 +9781,71 @@ class LEn extends L {
 
   @override
   String get deviceMineOther => 'Your other device';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Ask to view “$what”';
+  }
+
+  @override
+  String get viewerYourName => 'Your name';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Ask $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'the owner';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'Waiting for $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'The owner has been told. This page opens the notebook by itself once you are let in.';
+
+  @override
+  String get viewerDeclined => 'You were not let in.';
+
+  @override
+  String get viewerClosed =>
+      'This link does not open on the web. Ask the owner, or open it in Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Could not reach the server. Check your connection and try again.';
+
+  @override
+  String get viewerTryAgain => 'Try again';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'You are reading $what. To edit, open it in Openote.';
+  }
+
+  @override
+  String get shareWebTitle => 'Also open in a web browser';
+
+  @override
+  String get shareWebOn =>
+      'People you let in can read it in a browser. They cannot change it.';
+
+  @override
+  String get shareWebOff => 'Off. Only the Openote app opens it.';
+
+  @override
+  String get viewerRemember => 'Remember this browser';
+
+  @override
+  String get viewerRememberHint => 'Leave this off on a shared computer.';
+
+  @override
+  String get viewerNothing =>
+      'Nothing has been opened to the web for you yet. Ask the owner.';
+
+  @override
+  String get viewerSignInTitle => 'Sign in to read your notebooks';
 }
