@@ -55,7 +55,7 @@ ol{padding-left:20px;margin:0 0 20px}li{margin:4px 0}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:0 0 16px;text-align:left}.panel ol{margin:0}.panel label:first-of-type{margin-top:0}
 h1+.panel{margin-top:16px}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.actions{display:flex;gap:8px;justify-content:center;margin-top:10px}.small{padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.small svg{flex:none}`;
+.gated a.button:first-child{pointer-events:none;opacity:.45}label:has(#saved:checked)+.gated a.button:first-child{pointer-events:auto;opacity:1}.panel button.small{margin:2px 0 8px}.actions{display:flex;gap:8px;justify-content:center;margin-top:10px}.small{padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.small svg{flex:none}`;
 
 /** A download arrow, in the button's own colour. */
 const DOWNLOAD = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.5 6.8 8 10.2l3.5-3.4M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -71,21 +71,32 @@ function recoveryPanel(w: Words, origin: string, code: string): string {
 }
 
 /** The address and code to type, in a panel under the steps that say where. */
-function codePanel(steps: string[], w: Words, origin: string, code: string): string {
-  return `<div class="panel"><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><hr><label>${esc(w.address)}</label><p class="addr">${esc(origin)}</p><label>${esc(w.code)}</label><p class="big">${esc(code)}</p></div>`;
+function codePanel(steps: string[], w: Words, origin: string, code: string, copy = false): string {
+  // Copy needs the page's one small script (see `page`); without it the buttons are left out.
+  const btn = (text: string) => (copy ? `<button type="button" class="outlined small" data-copy="${esc(text)}" data-done="${esc(w.copied)}">${esc(w.copy)}</button>` : '');
+  return `<div class="panel"><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><hr><label>${esc(w.address)}</label><p class="addr">${esc(origin)}</p>${btn(origin)}<label>${esc(w.code)}</label><p class="big">${esc(code)}</p>${btn(code)}</div>`;
 }
 
 /** The Openote mark: an open white ring with a brass dot, on ink. */
 const MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
 
-function page(lang: Lang, title: string, heading: string, body: string, status = 200, centre = false): Response {
+/** The only script a page of this server ever has: what the Copy buttons do. Allowed by a nonce made for the one response. */
+const COPY_SCRIPT = `for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent=b.dataset.done})})`;
+
+function page(lang: Lang, title: string, heading: string, body: string, status = 200, centre = false, withCopy = false): Response {
+  let nonce = '';
+  if (withCopy) {
+    const n = new Uint8Array(16);
+    crypto.getRandomValues(n);
+    nonce = btoa(String.fromCharCode(...n));
+  }
   return new Response(
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main${centre ? ' class="centre"' : ''}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main></body></html>`,
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main${centre ? ' class="centre"' : ''}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main>${withCopy ? `<script nonce="${nonce}">${COPY_SCRIPT}</script>` : ''}</body></html>`,
     {
       status,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+        'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; ${withCopy ? `script-src 'nonce-${nonce}'; ` : ''}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
       },
     },
   );
@@ -219,14 +230,21 @@ function done(req: Request, lang: Lang, brand: string, origin: string, code: str
   if ((req.headers.get('Accept') ?? '').includes('application/json')) {
     return json({ address: origin, code, link, expires: row.expires_at, ...(newRecovery ? { recoveryCode: newRecovery } : {}) }, 201);
   }
+  // What the app registers to open (Windows, Mac, Linux): the server's own address and the code. After a
+  // recovery the new recovery code comes first and the button stays off until it is ticked as saved,
+  // by style alone (a checkbox before the button), so it works without a script.
+  const openLink = `openote://join?server=${encodeURIComponent(origin)}&code=${row.short}`;
+  const gate = newRecovery ? `<label class="check" style="justify-content:center"><input type="checkbox" id="saved"> ${esc(w.saved)}</label>` : '';
   return page(
     lang,
     title,
     brand,
-    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${codePanel([w.step1, w.step2, step3], w, origin, code)}${
+    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${
       newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ''
-    }`,
+    }${codePanel([w.step1, w.step2, step3], w, origin, code, true)}${gate}<div class="stack${newRecovery ? ' gated' : ''}"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div>`,
     201,
+    true,
+    true,
   );
 }
 

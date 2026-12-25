@@ -25193,6 +25193,8 @@ var en = {
   recovery: "Recovery code",
   recoveryHint: "If you lose every device, this code is the only way back in. Keep it somewhere safe, away from this server. It is shown once.",
   saved: "I've saved it",
+  copy: "Copy",
+  copied: "Copied",
   download: "Download",
   fileName: "Openote recovery code",
   keepOpen: "Leave this page open until your device has joined.",
@@ -25269,6 +25271,8 @@ var de = {
   recovery: "Wiederherstellungscode",
   recoveryHint: "Wenn du alle Ger\xE4te verlierst, ist dieser Code der einzige Weg zur\xFCck. Bewahre ihn sicher auf, getrennt von diesem Server. Er wird nur einmal angezeigt.",
   saved: "Ich habe ihn gespeichert",
+  copy: "Kopieren",
+  copied: "Kopiert",
   download: "Herunterladen",
   fileName: "Openote Wiederherstellungscode",
   keepOpen: "Lass diese Seite offen, bis dein Ger\xE4t beigetreten ist.",
@@ -25345,6 +25349,8 @@ var es = {
   recovery: "C\xF3digo de recuperaci\xF3n",
   recoveryHint: "Si pierdes todos tus dispositivos, este c\xF3digo es la \xFAnica forma de volver a entrar. Gu\xE1rdalo en un lugar seguro, lejos de este servidor. Se muestra una sola vez.",
   saved: "Lo he guardado",
+  copy: "Copiar",
+  copied: "Copiado",
   download: "Descargar",
   fileName: "C\xF3digo de recuperaci\xF3n de Openote",
   keepOpen: "Deja esta p\xE1gina abierta hasta que tu dispositivo se haya unido.",
@@ -25421,6 +25427,8 @@ var fr = {
   recovery: "Code de r\xE9cup\xE9ration",
   recoveryHint: "Si vous perdez tous vos appareils, ce code est le seul moyen de revenir. Gardez-le en lieu s\xFBr, loin de ce serveur. Il n\u2019est affich\xE9 qu\u2019une fois.",
   saved: "Je l\u2019ai enregistr\xE9",
+  copy: "Copier",
+  copied: "Copi\xE9",
   download: "T\xE9l\xE9charger",
   fileName: "Code de r\xE9cup\xE9ration Openote",
   keepOpen: "Laissez cette page ouverte jusqu\u2019\xE0 ce que votre appareil ait rejoint le serveur.",
@@ -25497,6 +25505,8 @@ var it = {
   recovery: "Codice di recupero",
   recoveryHint: "Se perdi tutti i dispositivi, questo codice \xE8 l\u2019unico modo per rientrare. Conservalo in un posto sicuro, lontano da questo server. Viene mostrato una sola volta.",
   saved: "L\u2019ho salvato",
+  copy: "Copia",
+  copied: "Copiato",
   download: "Scarica",
   fileName: "Codice di recupero Openote",
   keepOpen: "Lascia aperta questa pagina finch\xE9 il dispositivo non si \xE8 unito.",
@@ -25573,6 +25583,8 @@ var pt = {
   recovery: "C\xF3digo de recupera\xE7\xE3o",
   recoveryHint: "Se perder todos os dispositivos, este c\xF3digo \xE9 a \xFAnica forma de voltar a entrar. Guarde-o num lugar seguro, longe deste servidor. \xC9 mostrado uma s\xF3 vez.",
   saved: "J\xE1 o guardei",
+  copy: "Copiar",
+  copied: "Copiado",
   download: "Transferir",
   fileName: "C\xF3digo de recupera\xE7\xE3o do Openote",
   keepOpen: "Deixe esta p\xE1gina aberta at\xE9 o seu dispositivo se juntar.",
@@ -25649,6 +25661,8 @@ var zh = {
   recovery: "\u6062\u590D\u7801",
   recoveryHint: "\u5982\u679C\u4F60\u4E22\u5931\u4E86\u6240\u6709\u8BBE\u5907\uFF0C\u8FD9\u4E2A\u4EE3\u7801\u662F\u91CD\u65B0\u8FDB\u5165\u7684\u552F\u4E00\u65B9\u6CD5\u3002\u8BF7\u59A5\u5584\u4FDD\u7BA1\uFF0C\u4E0D\u8981\u548C\u6B64\u670D\u52A1\u5668\u653E\u5728\u4E00\u8D77\u3002\u5B83\u53EA\u663E\u793A\u4E00\u6B21\u3002",
   saved: "\u6211\u5DF2\u4FDD\u5B58",
+  copy: "\u590D\u5236",
+  copied: "\u5DF2\u590D\u5236",
   download: "\u4E0B\u8F7D",
   fileName: "Openote \u6062\u590D\u7801",
   keepOpen: "\u5728\u4F60\u7684\u8BBE\u5907\u52A0\u5165\u4E4B\u524D\uFF0C\u8BF7\u4FDD\u6301\u6B64\u9875\u9762\u6253\u5F00\u3002",
@@ -26260,7 +26274,7 @@ ol{padding-left:20px;margin:0 0 20px}li{margin:4px 0}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:0 0 16px;text-align:left}.panel ol{margin:0}.panel label:first-of-type{margin-top:0}
 h1+.panel{margin-top:16px}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.actions{display:flex;gap:8px;justify-content:center;margin-top:10px}.small{padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.small svg{flex:none}`;
+.gated a.button:first-child{pointer-events:none;opacity:.45}label:has(#saved:checked)+.gated a.button:first-child{pointer-events:auto;opacity:1}.panel button.small{margin:2px 0 8px}.actions{display:flex;gap:8px;justify-content:center;margin-top:10px}.small{padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.small svg{flex:none}`;
 var DOWNLOAD = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.5 6.8 8 10.2l3.5-3.4M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function recoveryPanel(w, origin, code) {
   const text2 = `${w.recovery}: ${code}\r
@@ -26269,18 +26283,26 @@ ${w.address}: ${origin}\r
   const href = `data:text/plain;charset=utf-8,${encodeURIComponent(text2)}`;
   return `<p class="code">${esc(code)}</p><div class="actions"><a class="button outlined small" download="${esc(w.fileName)}.txt" href="${esc(href)}">${DOWNLOAD}${esc(w.download)}</a></div>`;
 }
-function codePanel(steps, w, origin, code) {
-  return `<div class="panel"><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><hr><label>${esc(w.address)}</label><p class="addr">${esc(origin)}</p><label>${esc(w.code)}</label><p class="big">${esc(code)}</p></div>`;
+function codePanel(steps, w, origin, code, copy = false) {
+  const btn = (text2) => copy ? `<button type="button" class="outlined small" data-copy="${esc(text2)}" data-done="${esc(w.copied)}">${esc(w.copy)}</button>` : "";
+  return `<div class="panel"><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><hr><label>${esc(w.address)}</label><p class="addr">${esc(origin)}</p>${btn(origin)}<label>${esc(w.code)}</label><p class="big">${esc(code)}</p>${btn(code)}</div>`;
 }
 var MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
-function page(lang, title, heading, body, status2 = 200, centre = false) {
+var COPY_SCRIPT = `for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent=b.dataset.done})})`;
+function page(lang, title, heading, body, status2 = 200, centre = false, withCopy = false) {
+  let nonce = "";
+  if (withCopy) {
+    const n = new Uint8Array(16);
+    crypto.getRandomValues(n);
+    nonce = btoa(String.fromCharCode(...n));
+  }
   return new Response(
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main${centre ? ' class="centre"' : ""}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main></body></html>`,
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main${centre ? ' class="centre"' : ""}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main>${withCopy ? `<script nonce="${nonce}">${COPY_SCRIPT}</script>` : ""}</body></html>`,
     {
       status: status2,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+        "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; ${withCopy ? `script-src 'nonce-${nonce}'; ` : ""}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
       }
     }
   );
@@ -26391,12 +26413,16 @@ function done(req, lang, brand, origin, code, link, row3, title, step3, w, newRe
   if ((req.headers.get("Accept") ?? "").includes("application/json")) {
     return json({ address: origin, code, link, expires: row3.expires_at, ...newRecovery ? { recoveryCode: newRecovery } : {} }, 201);
   }
+  const openLink = `openote://join?server=${encodeURIComponent(origin)}&code=${row3.short}`;
+  const gate2 = newRecovery ? `<label class="check" style="justify-content:center"><input type="checkbox" id="saved"> ${esc(w.saved)}</label>` : "";
   return page(
     lang,
     title,
     brand,
-    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${codePanel([w.step1, w.step2, step3], w, origin, code)}${newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ""}`,
-    201
+    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ""}${codePanel([w.step1, w.step2, step3], w, origin, code, true)}${gate2}<div class="stack${newRecovery ? " gated" : ""}"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div>`,
+    201,
+    true,
+    true
   );
 }
 function recoverForm(a, req, _call) {

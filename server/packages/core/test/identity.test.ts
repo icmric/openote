@@ -750,6 +750,24 @@ describe('recovery (05 §7)', () => {
     expect(session.body.notebooks.find((n: { id: string }) => n.id === nb)).toMatchObject({ mine: true });
   });
 
+  it('the server\'s own page hands over to the app, with copy buttons, once the new recovery code is ticked as saved', async () => {
+    const s = new TestServer();
+    const { recoveryCode } = await s.setUp();
+    const res = await s.fetch('/recover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recoveryCode }) });
+    expect(res.status).toBe(201);
+    const html = await res.text();
+    expect(html).toMatch(/href="openote:\/\/join\?server=[^"]+&amp;code=[A-Z0-9]+"/);
+    expect(html).toContain('data-copy=');
+    expect(html).toContain('id="saved"');
+    expect(html).toContain('class="stack gated"');
+    // One small script, allowed by this response's own nonce and nothing else.
+    const csp = res.headers.get('Content-Security-Policy')!;
+    const nonce = /script-src 'nonce-([^']+)'/.exec(csp)![1];
+    expect(html).toContain(`<script nonce="${nonce}">`);
+    expect(html.match(/<script/g)).toHaveLength(1);
+    expect(/script-src [^;]*unsafe-inline/.test(csp)).toBe(false);
+  });
+
   describe('a recovery whose answer was lost can be asked again (the app brings the new code)', () => {
     const post = (s: TestServer, body: Record<string, string>, ip?: string) =>
       s.fetch('/recover', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), ip });
