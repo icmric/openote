@@ -98,16 +98,6 @@ class _HandoutBoardState extends State<HandoutBoard> {
                     ),
               ]),
               actions: [
-                if (late != null && late.isNotEmpty)
-                  OutlinedButton(
-                      onPressed: () async {
-                        // The window and this list close, so the page is what is left to look at.
-                        final app = widget.app;
-                        final snap = (p['snapshot'] as Map).cast<String, dynamic>();
-                        Navigator.of(this.context).popUntil((r) => r.isFirst);
-                        await app.showLateWorkOnPage(nb!, p['page'] as String, snap);
-                      },
-                      child: Text(l.handoutShowOnPage)),
                 FilledButton(
                     onPressed: () => Navigator.pop(context),
                     child: Text(l.commonDone)),
