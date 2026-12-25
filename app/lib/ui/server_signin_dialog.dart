@@ -15,6 +15,8 @@ import 'package:flutter/services.dart';
 
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart' show graphProblemIn;
+import '../onenote/graph_auth.dart' show GraphAuthException;
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
@@ -35,13 +37,18 @@ class ServerSignInDialog extends StatefulWidget {
       required this.origin,
       required this.isAdmin,
       required this.call,
-      this.debugAnswer});
+      this.debugAnswer,
+      this.debugSignIn});
   final String origin;
   final bool isAdmin;
   final ManageCall call;
 
   /// For the screenshots and tests: show this instead of asking the server.
   final Map<String, dynamic>? debugAnswer;
+
+  /// For tests: the signed token for the server's nonce, instead of the
+  /// browser sign-in.
+  final Future<String> Function(String nonce)? debugSignIn;
 
   @override
   State<ServerSignInDialog> createState() => _ServerSignInDialogState();
@@ -112,6 +119,32 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
           '${x['tenant']}${(x['label'] as String? ?? '').isEmpty ? '' : ' ${x['label']}'}'
     ].join('\n');
   }
+
+  /// **Add my organisation**: the admin signs in at Microsoft and the server
+  /// adds the organisation the signed token names. Nobody types an ID.
+  Future<void> _addMine() => run(() async {
+        final st = await widget.call('POST', '$_path/orgs/start', body: {});
+        final id = st['id'];
+        final nonce = st['nonce'];
+        if (id is! String || nonce is! String) {
+          throw ServerProblem('bad_answer');
+        }
+        final String token;
+        try {
+          token = widget.debugSignIn != null
+              ? await widget.debugSignIn!(nonce)
+              : await ServerAccount.microsoftIdToken(nonce);
+        } on GraphAuthException catch (e) {
+          if (mounted) {
+            setState(() => error = graphProblemIn(L.of(context), e.message,
+                details: e.details));
+          }
+          return;
+        }
+        final o = await widget.call('POST', '$_path/orgs/add',
+            body: {'id': id, 'idToken': token});
+        if (mounted) setState(() => _fillOrgs(o));
+      });
 
   Future<void> _saveOrgs() => run(() async {
         final orgs = <Map<String, String>>[];
@@ -290,11 +323,18 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                     helperText: l.serverSignInOrgsHelp,
                     helperMaxLines: 3),
               ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: OutlinedButton(
-                    onPressed: isBusy() ? null : _saveOrgs,
-                    child: Text(l.serverSignInOrgsSave)),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton(
+                      onPressed: isBusy() ? null : _addMine,
+                      child: Text(l.serverSignInOrgsAdd)),
+                  OutlinedButton(
+                      onPressed: isBusy() ? null : _saveOrgs,
+                      child: Text(l.serverSignInOrgsSave)),
+                ],
               ),
               const SizedBox(height: 20),
               SegmentedButton<String>(

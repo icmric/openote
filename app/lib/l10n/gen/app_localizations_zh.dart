@@ -9737,8 +9737,11 @@ class LZh extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      '每行一个 Microsoft 目录 ID，之后可加名称。这些组织的人使用 Microsoft 登录后会立即以成员身份加入。';
+      '使用 Microsoft 登录即可添加你自己的组织，也可以输入目录 ID，每行一个，可加名称。这些组织的人使用 Microsoft 登录后会立即以成员身份加入。';
 
   @override
   String get serverSignInOrgsSave => '保存组织';
+
+  @override
+  String get serverSignInOrgsAdd => '添加我的组织';
 }

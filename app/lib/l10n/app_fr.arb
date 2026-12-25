@@ -2649,6 +2649,7 @@
   "deviceLineAsking": "« {a} » et « {b} », pas encore tous deux à vous",
   "yourDevice": "Votre appareil",
   "serverSignInOrgs": "Organisations qui rejoignent en se connectant",
-  "serverSignInOrgsHelp": "Un identifiant d'annuaire Microsoft par ligne, puis un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu'elles se connectent avec Microsoft.",
-  "serverSignInOrgsSave": "Enregistrer les organisations"
+  "serverSignInOrgsHelp": "Connectez-vous avec Microsoft pour ajouter votre propre organisation, ou saisissez des identifiants d'annuaire, un par ligne, avec un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu'elles se connectent avec Microsoft.",
+  "serverSignInOrgsSave": "Enregistrer les organisations",
+  "serverSignInOrgsAdd": "Ajouter mon organisation"
 }

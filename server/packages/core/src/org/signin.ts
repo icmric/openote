@@ -17,7 +17,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { b64url, fromB64url, randomBytes, sameBytes, sha256 } from '../auth/bytes.js';
 import { BUILT_IN, isBuiltIn, type BuiltInProvider } from '../auth/builtin.js';
-import { authorizeUrl, discover, emailInDomains, exchange, ISSUERS, MICROSOFT_ANY, newPkce, OidcError, verifyIdToken, type Claims, type Discovery, type OidcFetch, type Provider } from '../auth/oidc.js';
+import { authorizeUrl, discover, emailInDomains, exchange, ISSUERS, MICROSOFT_ANY, MICROSOFT_PERSONAL, newPkce, OidcError, verifyIdToken, type Claims, type Discovery, type OidcFetch, type Provider } from '../auth/oidc.js';
 import type { OrgActor } from './actor.js';
 import { bodyOf, type Call } from './gate.js';
 import { DEVICE_CODE_MS, makeCode } from './identity.js';
@@ -367,6 +367,7 @@ export function orgsPut(a: OrgActor, call: Call): Response {
   const b = bodyOf<{ provider: 'microsoft'; orgs: { tenant: string; label?: string }[] }>(call, 'management', 'signinOrgsPut');
   const now = a.env.clock.now();
   const seen = new Set<string>();
+  if (b.orgs.some((o) => o.tenant.toLowerCase() === MICROSOFT_PERSONAL)) fail('bad_request', 'personal accounts are not an organisation', { field: 'orgs' });
   a.env.sql.run(Q.signinOrgClear, b.provider);
   for (const o of b.orgs) {
     const tenant = o.tenant.toLowerCase();
@@ -442,4 +443,52 @@ export async function appFinish(a: OrgActor, call: Call): Promise<Response> {
   const made = await makeCode(a, call.origin, { scope: 'device', personId: person.id, ttl: DEVICE_CODE_MS, by: 'sso' });
   a.audit(person, at.device_id, 'signin', `person:${person.id}`, { provider });
   return json({ state: 'done', code: made.row.short, as: person.name });
+}
+
+/**
+ * An admin adds their own organisation by signing in to it: the server asks for a one-off number, the app
+ * signs the admin in at Microsoft with it, and the directory the signed token names is added. Nobody has to
+ * find or type a directory ID.
+ */
+export async function orgStart(a: OrgActor, call: Call): Promise<Response> {
+  const w = call.who!;
+  requireAdmin(w);
+  a.requireActive();
+  a.rate('signin', call.ip, 'hit', 300);
+  const now = a.env.clock.now();
+  a.env.sql.run(Q.attemptPrune, now - 60 * 60_000);
+  const id = crypto.randomUUID();
+  const nonce = b64url(randomBytes(32));
+  a.env.sql.run(Q.attemptInsert, id, b64url(randomBytes(32)), 'link', w.device.id, call.signer!.publicKey, w.device.platform, null, w.person.id, nonce, '', null, now, now + ATTEMPT_MS);
+  return json({ id, nonce, expires: now + ATTEMPT_MS });
+}
+
+export async function orgAdd(a: OrgActor, call: Call): Promise<Response> {
+  const w = call.who!;
+  requireAdmin(w);
+  a.rate('signin', call.ip, 'hit', 300);
+  const b = bodyOf<{ id: string; idToken: string }>(call, 'management', 'signinOrgAddRequest');
+  const found = a.env.sql.one<AttemptRow>(Q.attemptGet, b.id);
+  if (!found || found.person_id !== w.person.id || found.device_id !== w.device.id || found.purpose !== 'link' || found.verifier !== '') fail('not_found');
+  const at = found!;
+  if (at.status !== 'waiting' || at.expires_at <= a.env.clock.now()) fail('bad_request', 'expired', { field: 'id' });
+  a.env.sql.run(Q.attemptUsed, at.id);
+  const clientId = builtInId(a, 'microsoft');
+  if (!clientId) fail('bad_request', 'sign-in not available', { field: 'id' });
+  const net = http(a);
+  let claims: Claims;
+  try {
+    const d = await discover(net.fetch, net.issuers.microsoft(MICROSOFT_ANY), net.allowHttp);
+    claims = await verifyIdToken(net.fetch, d, b.idToken, { provider: 'microsoft', tenant: MICROSOFT_ANY, clientId, nonce: at.nonce, now: a.env.clock.now(), anyTenant: true }, net.allowHttp);
+  } catch (e) {
+    fail('bad_request', e instanceof OidcError && e.reason === 'wrong_domain' ? 'personal' : 'provider', { field: 'idToken' });
+  }
+  const tenant = claims!.tid!.toLowerCase();
+  if (!a.env.sql.one<OrgRow>(Q.signinOrgGet, 'microsoft', tenant)) {
+    // Named after the address the admin signed in with, as a first guess they can see in the list.
+    const label = oneLine(claims!.email.slice(claims!.email.lastIndexOf('@') + 1)) ?? '';
+    a.env.sql.run(Q.signinOrgInsert, 'microsoft', tenant, label, w.person.id, a.env.clock.now());
+    a.audit(w.person, w.device.id, 'signin.orgs', 'org', { provider: 'microsoft', added: 1 });
+  }
+  return orgsGet(a);
 }

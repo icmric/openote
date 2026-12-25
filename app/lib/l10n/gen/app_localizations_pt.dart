@@ -10278,8 +10278,11 @@ class LPt extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Um ID de diretório da Microsoft por linha e, se quiser, um nome. As pessoas destas organizações entram como membros assim que iniciam sessão com a Microsoft.';
+      'Inicie sessão com a Microsoft para adicionar a sua própria organização, ou escreva IDs de diretório, um por linha e, se quiser, um nome. As pessoas destas organizações entram como membros assim que iniciam sessão com a Microsoft.';
 
   @override
   String get serverSignInOrgsSave => 'Guardar organizações';
+
+  @override
+  String get serverSignInOrgsAdd => 'Adicionar a minha organização';
 }

@@ -10340,8 +10340,11 @@ class LFr extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Un identifiant d\'annuaire Microsoft par ligne, puis un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu\'elles se connectent avec Microsoft.';
+      'Connectez-vous avec Microsoft pour ajouter votre propre organisation, ou saisissez des identifiants d\'annuaire, un par ligne, avec un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu\'elles se connectent avec Microsoft.';
 
   @override
   String get serverSignInOrgsSave => 'Enregistrer les organisations';
+
+  @override
+  String get serverSignInOrgsAdd => 'Ajouter mon organisation';
 }

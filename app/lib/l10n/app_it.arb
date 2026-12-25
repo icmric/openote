@@ -2649,6 +2649,7 @@
   "deviceLineAsking": "“{a}” e “{b}”, non ancora entrambi tuoi",
   "yourDevice": "Il tuo dispositivo",
   "serverSignInOrgs": "Organizzazioni che entrano accedendo",
-  "serverSignInOrgsHelp": "Un ID di directory Microsoft per riga, poi un nome se vuoi. Le persone di queste organizzazioni entrano come membri non appena accedono con Microsoft.",
-  "serverSignInOrgsSave": "Salva le organizzazioni"
+  "serverSignInOrgsHelp": "Accedi con Microsoft per aggiungere la tua organizzazione, oppure scrivi gli ID di directory, uno per riga, con un nome se vuoi. Le persone di queste organizzazioni entrano come membri non appena accedono con Microsoft.",
+  "serverSignInOrgsSave": "Salva le organizzazioni",
+  "serverSignInOrgsAdd": "Aggiungi la mia organizzazione"
 }

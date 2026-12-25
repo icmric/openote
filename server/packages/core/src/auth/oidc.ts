@@ -17,6 +17,8 @@ export interface Issuers {
 }
 /** Microsoft's shared address for work and school accounts of any directory. Its issuer is a template filled in per directory. */
 export const MICROSOFT_ANY = 'organizations';
+/** The directory every personal Microsoft account signs in from. Never an organisation: letting it in would let in everyone with a personal account. */
+export const MICROSOFT_PERSONAL = '9188040d-6c67-4c5b-b112-36a304b66dad';
 export const ISSUERS: Issuers = {
   google: 'https://accounts.google.com',
   microsoft: (tenant) => `https://login.microsoftonline.com/${tenant}/v2.0`,
@@ -186,6 +188,7 @@ export async function verifyIdToken(
   // The claims.
   const tid = typeof claims.tid === 'string' ? claims.tid : undefined;
   if (expect.anyTenant && !(expect.provider === 'microsoft' && tid && GUID.test(tid))) throw new OidcError('provider', 'no directory');
+  if (expect.anyTenant && tid!.toLowerCase() === MICROSOFT_PERSONAL) throw new OidcError('wrong_domain', 'a personal account is not an organisation');
   if (claims.iss !== (expect.anyTenant ? d.issuer.replace('{tenantid}', tid!.toLowerCase()) : d.issuer)) throw new OidcError('provider', 'wrong issuer');
   // Microsoft: the tenant asked for is the one that signed the person in, when it was named by id.
   if (expect.provider === 'microsoft' && GUID.test(expect.tenant) && tid?.toLowerCase() !== expect.tenant.toLowerCase()) throw new OidcError('wrong_domain', 'another tenant');

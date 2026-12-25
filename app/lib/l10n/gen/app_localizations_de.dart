@@ -10326,8 +10326,11 @@ class LDe extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Eine Microsoft-Verzeichnis-ID pro Zeile, danach auf Wunsch ein Name. Personen aus diesen Organisationen treten als Mitglieder bei, sobald sie sich mit Microsoft anmelden.';
+      'Melde dich mit Microsoft an, um deine eigene Organisation hinzuzufügen, oder tippe Verzeichnis-IDs ein, eine pro Zeile, auf Wunsch mit Name. Personen aus diesen Organisationen treten als Mitglieder bei, sobald sie sich mit Microsoft anmelden.';
 
   @override
   String get serverSignInOrgsSave => 'Organisationen speichern';
+
+  @override
+  String get serverSignInOrgsAdd => 'Meine Organisation hinzufügen';
 }

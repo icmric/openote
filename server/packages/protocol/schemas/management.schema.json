@@ -36,6 +36,15 @@
       },
       "required": ["provider", "orgs"]
     },
+    "signinOrgAddRequest": {
+      "description": "The admin's own sign-in at Microsoft, with the number the server gave for it. The directory the signed token names is added",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "idToken": { "type": "string", "minLength": 20, "maxLength": 8192 }
+      },
+      "required": ["id", "idToken"]
+    },
     "signinOrgs": {
       "type": "object",
       "properties": {

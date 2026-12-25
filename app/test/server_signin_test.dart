@@ -255,6 +255,40 @@ void main() {
     setUp(() => calls = []);
 
     testWidgets(
+        'an admin adds their own organisation by signing in, with no ID typed',
+        (t) async {
+      answer = {
+        ...cfg(),
+        'id': 'attempt-1',
+        'nonce': 'server-nonce',
+        'orgs': [
+          {'tenant': '11111111-2222-4333-8444-555555555555', 'label': 'riverside.test'}
+        ],
+      };
+      t.view.physicalSize = const Size(1200, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      String? nonce;
+      await t.pumpWidget(testApp(Scaffold(
+          body: ServerSignInDialog(
+              origin: 'https://notes.example',
+              isAdmin: true,
+              call: call,
+              debugSignIn: (n) async {
+                nonce = n;
+                return 'signed.token.here';
+              }))));
+      await t.pumpAndSettle();
+      final l = L.of(t.element(find.byType(ServerSignInDialog)));
+      await t.tap(find.text(l.serverSignInOrgsAdd));
+      await t.pumpAndSettle();
+      expect(nonce, 'server-nonce');
+      final add = calls.lastWhere((c) => c.$2.endsWith('/orgs/add'));
+      expect(add.$3, {'id': 'attempt-1', 'idToken': 'signed.token.here'});
+      expect(find.textContaining('11111111-2222-4333-8444-555555555555 riverside.test'), findsOneWidget);
+    });
+
+    testWidgets(
         'an admin names the organisations that join by signing in, one directory per line, and saves them',
         (t) async {
       answer = cfg();

@@ -10294,8 +10294,11 @@ class LEs extends L {
 
   @override
   String get serverSignInOrgsHelp =>
-      'Un ID de directorio de Microsoft por línea y, si quieres, un nombre. Las personas de estas organizaciones se unen como miembros en cuanto inician sesión con Microsoft.';
+      'Inicia sesión con Microsoft para añadir tu propia organización, o escribe ID de directorio, uno por línea y, si quieres, un nombre. Las personas de estas organizaciones se unen como miembros en cuanto inician sesión con Microsoft.';
 
   @override
   String get serverSignInOrgsSave => 'Guardar organizaciones';
+
+  @override
+  String get serverSignInOrgsAdd => 'Añadir mi organización';
 }

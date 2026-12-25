@@ -145,4 +145,38 @@ describe('sign in with an account Openote is registered with', () => {
     expect(again.answer.body.state).toBe('done');
     expect((await signIn(idp, await s.device(), amy({ sub: 'ms-stranger', email: 's@school.test' }))).answer.body.reason).toBe('wrong_domain');
   });
+
+  it('lets an admin add their own organisation by signing in, and never a personal account as one', async () => {
+    const { s, idp, admin } = await world();
+    const PERSONAL = '9188040d-6c67-4c5b-b112-36a304b66dad';
+    const add = async (who: Consent, over: { clientId?: string; nonce?: string } = {}) => {
+      s.clock.advance(1000);
+      const st = await j(await admin.req('POST', '/api/v1/org/sign-in/orgs/start', {}));
+      expect(st.status).toBe(200);
+      const token = await idp.idTokenFor(who, { nonce: over.nonce ?? st.body.nonce, clientId: over.clientId ?? CLIENT });
+      s.clock.advance(1000);
+      return { st, r: await j(await admin.req('POST', '/api/v1/org/sign-in/orgs/add', { id: st.body.id, idToken: token })) };
+    };
+    const ok = await add(amy({ email: 'alex@riverside.test' }));
+    expect(ok.r.status).toBe(200);
+    expect(ok.r.body.orgs).toEqual([{ tenant: TENANT, label: 'riverside.test' }]);
+    // The person from that organisation now joins on their own.
+    expect((await signIn(idp, await s.device(), amy({ sub: 'ms-new', email: 'new@riverside.test' }))).answer.body.state).toBe('done');
+
+    // A personal account is not an organisation, however it gets here.
+    expect((await add(amy({ tid: PERSONAL }))).r.status).toBe(400);
+    expect((await allow(admin, [PERSONAL])).status).toBe(400);
+    s.clock.advance(1000);
+    await allow(admin, [PERSONAL.toUpperCase()]);
+    expect((await signIn(idp, await s.device(), amy({ tid: PERSONAL, sub: 'ms-personal' }))).answer.body.reason).toBe('wrong_domain');
+
+    // A token for another app or attempt adds nothing.
+    expect((await add(amy({ tid: OTHER }), { clientId: 'someone-elses-app' })).r.status).toBe(400);
+    expect((await add(amy({ tid: OTHER }), { nonce: 'another-attempt-nonce' })).r.status).toBe(400);
+    expect(((await j(await admin.req('GET', '/api/v1/org/sign-in/orgs'))).body.orgs as { tenant: string }[]).some((o) => o.tenant === OTHER)).toBe(false);
+
+    // Only an admin can ask.
+    const m = await s.device();
+    expect((await m.req('POST', '/api/v1/org/sign-in/orgs/start', {})).status).toBeGreaterThanOrEqual(400);
+  });
 });

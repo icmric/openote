@@ -16005,7 +16005,7 @@ abstract class L {
   /// Server sign-in page, admin: how to fill in the organisations list.
   ///
   /// In en, this message translates to:
-  /// **'One Microsoft directory ID per line, then a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.'**
+  /// **'Sign in with Microsoft to add your own organisation, or type directory IDs, one per line with a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.'**
   String get serverSignInOrgsHelp;
 
   /// Server sign-in page, admin: saves the organisations list.
@@ -16013,6 +16013,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Save organisations'**
   String get serverSignInOrgsSave;
+
+  /// Server sign-in page, admin: signs in at Microsoft and adds that organisation to the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my organisation'**
+  String get serverSignInOrgsAdd;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

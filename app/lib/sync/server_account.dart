@@ -406,6 +406,22 @@ class ServerAccount {
     }
   }
 
+  /// The person signs in at Microsoft in their own browser, carrying the
+  /// server's [nonce], and this is the signed token that names them. Asks for
+  /// nothing but who they are, and keeps nothing.
+  static Future<String> microsoftIdToken(String nonce,
+      {void Function(String url)? onPrompt}) async {
+    final s = await GraphAuth().signIn(
+        onPrompt: onPrompt,
+        scopes: const ['openid', 'email', 'profile'],
+        authority: 'https://login.microsoftonline.com/organizations',
+        nonce: nonce,
+        remember: false);
+    final t = s.idToken;
+    if (t == null || t.isEmpty) throw ServerProblem('bad_answer');
+    return t;
+  }
+
   /// Whether the server at [address] can sign people in with Microsoft
   /// without its owner setting anything up. Never throws.
   static Future<bool> appSignInOffered(String address,
@@ -515,14 +531,7 @@ class ServerAccount {
     }
     final token = signIn != null
         ? await signIn(nonce)
-        : (await GraphAuth().signIn(
-                onPrompt: onPrompt,
-                scopes: const ['openid', 'email', 'profile'],
-                authority: 'https://login.microsoftonline.com/organizations',
-                nonce: nonce,
-                remember: false))
-            .idToken;
-    if (token == null || token.isEmpty) throw ServerProblem('bad_answer');
+        : await microsoftIdToken(nonce, onPrompt: onPrompt);
     final a = await client.signinAppFinish(id, attempt, provider, token);
     final state = a['state'];
     return (
