@@ -9,12 +9,12 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 
+import '../store/fs.dart';
 import 'server_account.dart';
 import 'server_client.dart' show ServerProblem;
 import 'server_wire.dart' show DeviceKey, unb64url;

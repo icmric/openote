@@ -7489,24 +7489,6 @@ class LFr extends L {
       'Des équipes et les personnes qui les composent. Une école, une entreprise, un club';
 
   @override
-  String get serverTogetherTitle =>
-      'Comment les membres travaillent-ils ensemble ?';
-
-  @override
-  String get serverApart => 'Séparément';
-
-  @override
-  String get serverApartHint =>
-      'Chaque membre voit son propre travail. Les responsables voient tout';
-
-  @override
-  String get serverTogether => 'Ensemble';
-
-  @override
-  String get serverTogetherHint =>
-      'Les membres voient le travail des autres et peuvent partager des liens';
-
-  @override
   String get serverSetupAutoUpdate =>
       'Mettre à jour le serveur automatiquement';
 
@@ -7578,7 +7560,7 @@ class LFr extends L {
 
   @override
   String get addDeviceBody =>
-      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, administrateur compris.';
+      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, y compris administrateur. Les carnets que vous avez créés viennent avec.';
 
   @override
   String get addDeviceExpiry => 'Fonctionne une fois, pendant 15 minutes.';
@@ -8873,23 +8855,6 @@ class LFr extends L {
   }
 
   @override
-  String get addrErrBad =>
-      'Utilisez des lettres, des chiffres et des tirets, avec un point entre les parties. Quatre parties au plus.';
-
-  @override
-  String get addrDeepTunnel =>
-      'Le certificat gratuit de Cloudflare couvre une partie avant le domaine, comme notes.example.com. Davantage de parties demandent un certificat payant de Cloudflare. Utilisez une seule partie, ou mettez d’abord ce certificat en place.';
-
-  @override
-  String get addrNoDomains =>
-      'Pour utiliser votre propre domaine, refaites le jeton avec Ouvrir Cloudflare, afin qu’il voie vos domaines.';
-
-  @override
-  String addrTakenTry(String address) {
-    return 'Cette adresse est déjà utilisée par un élément de ce compte. Rien n’a été modifié. Essayez $address.';
-  }
-
-  @override
   String get cfSameTokenNote =>
       'Ce jeton peut modifier tous les serveurs de ce compte : les personnes qui en gèrent un pourraient modifier les autres. Si d’autres personnes géreront le nouveau serveur, utilise un autre jeton.';
 
@@ -9942,6 +9907,117 @@ class LFr extends L {
 
   @override
   String get barPenThicker => 'Plus épais';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Ou, une fois votre compte lié, choisissez $signIn là-bas au lieu de saisir le code.';
+  }
+
+  @override
+  String get deviceMineOther => 'Votre autre appareil';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Demander à voir « $what »';
+  }
+
+  @override
+  String get viewerYourName => 'Votre nom';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Demander à $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'le propriétaire';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'En attente de $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'Le propriétaire a été prévenu. Cette page ouvre le carnet toute seule dès que vous êtes accepté.';
+
+  @override
+  String get viewerDeclined => 'Vous n’avez pas été accepté.';
+
+  @override
+  String get viewerClosed =>
+      'Ce lien ne s’ouvre pas sur le web. Demandez au propriétaire, ou ouvrez-le dans Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get viewerTryAgain => 'Réessayer';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'Vous lisez $what. Pour modifier, ouvrez-le dans Openote.';
+  }
+
+  @override
+  String get shareWebTitle => 'Ouvrir aussi dans un navigateur';
+
+  @override
+  String get shareWebOn =>
+      'Les personnes acceptées peuvent le lire dans un navigateur, sans le modifier.';
+
+  @override
+  String get shareWebOff => 'Désactivé. Seule l’appli Openote l’ouvre.';
+
+  @override
+  String get viewerRemember => 'Se souvenir de ce navigateur';
+
+  @override
+  String get viewerRememberHint =>
+      'Laissez cette case décochée sur un ordinateur partagé.';
+
+  @override
+  String get viewerNothing =>
+      'Rien n’est encore ouvert sur le web pour vous. Demandez au propriétaire.';
+
+  @override
+  String get viewerSignInTitle => 'Connectez-vous pour lire vos carnets';
+
+  @override
+  String get serverTogetherTitle =>
+      'Comment les membres travaillent-ils ensemble ?';
+
+  @override
+  String get serverApart => 'Séparément';
+
+  @override
+  String get serverApartHint =>
+      'Chaque membre voit son propre travail. Les responsables voient tout';
+
+  @override
+  String get serverTogether => 'Ensemble';
+
+  @override
+  String get serverTogetherHint =>
+      'Les membres voient le travail des autres et peuvent partager des liens';
+
+  @override
+  String get addrErrBad =>
+      'Utilisez des lettres, des chiffres et des tirets, avec un point entre les parties. Quatre parties au plus.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Le certificat gratuit de Cloudflare couvre une partie avant le domaine, comme notes.example.com. Davantage de parties demandent un certificat payant de Cloudflare. Utilisez une seule partie, ou mettez d’abord ce certificat en place.';
+
+  @override
+  String get addrNoDomains =>
+      'Pour utiliser votre propre domaine, refaites le jeton avec Ouvrir Cloudflare, afin qu’il voie vos domaines.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Cette adresse est déjà utilisée par un élément de ce compte. Rien n’a été modifié. Essayez $address.';
+  }
 
   @override
   String addrExistingServer(String address) {

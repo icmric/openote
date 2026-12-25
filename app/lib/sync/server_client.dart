@@ -10,10 +10,10 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'server_http.dart';
 import 'server_wire.dart';
 
 /// A refusal or a failure to reach the server.
@@ -84,38 +84,20 @@ abstract interface class LiveChannel {
   Future<void> close([int code = 1000]);
 }
 
-/// The live connection's raw messages: JSON text messages as maps, binary
-/// frames as [Frame]s. Closed with the server's close code.
-class LiveSocket implements LiveChannel {
-  LiveSocket._(this._ws) {
-    _sub = _ws.listen((m) {
-      try {
-        if (m is String) {
-          final j = jsonDecode(m);
-          if (j is Map<String, dynamic>) _in.add(Frame(j));
-        } else if (m is List<int>) {
-          for (final f in decodeFrames(Uint8List.fromList(m))) {
-            _in.add(f);
-          }
-        }
-      } on Object catch (e) {
-        // A message the app cannot read: the connection is not trusted any
-        // more. Closing makes the bridge reconnect from what it has written.
-        _in.addError(e);
-        unawaited(close(4400));
-      }
-    }, onDone: () {
-      _closeCode = _ws.closeCode;
-      _in.close();
-    }, onError: (Object e) {
-      _in.addError(e);
-    });
-  }
+/// A notebook followed by asking, for a browser (which has no raw socket) and
+/// as the fallback of spec 15 §6.6. It looks like a live connection to the
+/// bridge: the `hello` starts it, frames come out of [messages], and it ends
+/// with a close code. It only reads: a browser never writes, so any attempt to
+/// send ops is refused here as well as by the server.
+class PollingChannel implements LiveChannel {
+  PollingChannel(this._c, this._nb);
 
-  final WebSocket _ws;
-  late final StreamSubscription<dynamic> _sub;
+  final ServerClient _c;
+  final String _nb;
   final StreamController<Frame> _in = StreamController<Frame>();
   int? _closeCode;
+  bool _closed = false;
+  bool _started = false;
 
   @override
   Stream<Frame> get messages => _in.stream;
@@ -124,44 +106,88 @@ class LiveSocket implements LiveChannel {
   int? get closeCode => _closeCode;
 
   @override
-  void send(Map<String, dynamic> message) => _ws.add(jsonEncode(message));
+  void send(Map<String, dynamic> message) {
+    // Only the `hello` means anything: where to start. Presence and the rest
+    // are live-only and a viewer needs none of it.
+    if (message['t'] != 'hello' || _started) return;
+    _started = true;
+    unawaited(_run(
+        (message['have'] as num?)?.toInt() ?? 0, message['epoch'] as String?));
+  }
 
   @override
   void sendFrame(Map<String, dynamic> header, Uint8List body) =>
-      _ws.add(encodeFrame(header, body));
+      throw ServerProblem('forbidden', status: 403);
 
-  @override
-  Future<void> close([int code = 1000]) async {
+  Future<void> _run(int have, String? epoch) async {
+    var first = true;
     try {
-      await _ws.close(code);
-    } catch (_) {}
-    await _sub.cancel();
-    if (!_in.isClosed) {
-      _closeCode ??= code;
-      await _in.close();
+      while (!_closed) {
+        final frames = await _c.since(_nb, have, epoch);
+        if (_closed) return;
+        var pos = have;
+        for (final f in frames) {
+          // One `welcome`, the first; a later one would only repeat it.
+          if (f.type == 'welcome') {
+            epoch = f.header['epoch'] as String? ?? epoch;
+            if (!first) continue;
+          }
+          if (f.type == 'caughtUp')
+            pos = (f.header['pos'] as num?)?.toInt() ?? pos;
+          _in.add(f);
+        }
+        first = false;
+        final more = pos > have;
+        have = pos;
+        // More than one page waiting: ask again at once; otherwise wait.
+        if (more && frames.length >= 500) continue;
+        // Ask again only when the server says something newer exists.
+        while (!_closed) {
+          if (await _c.waitAfter(_nb, have) > have) break;
+        }
+      }
+    } on ServerProblem catch (e) {
+      await _end(e.status == 401
+          ? 4401
+          : e.status == 403
+              ? 4403
+              : e.status == 404
+                  ? 4404
+                  : 1006);
+    } on Object catch (e) {
+      if (!_closed && !_in.isClosed) _in.addError(e);
+      await _end(1006);
     }
   }
+
+  Future<void> _end(int code) async {
+    _closeCode ??= code;
+    _closed = true;
+    if (!_in.isClosed) unawaited(_in.close());
+  }
+
+  @override
+  Future<void> close([int code = 1000]) => _end(code);
 }
 
 class ServerClient {
   ServerClient(this.origin,
-      {HttpClient? http,
+      {ServerHttp? http,
       int Function()? now,
       this.appVersion = '1.1.0',
       String? platform})
-      : _http = http ?? HttpClient(),
-        _now = now ?? (() => DateTime.now().millisecondsSinceEpoch),
-        platform = platform ?? _platform() {
-    _http.connectionTimeout = const Duration(seconds: 15);
+      : _http = http ?? createServerHttp(),
+        _now = now ?? (() => DateTime.now().millisecondsSinceEpoch) {
+    this.platform = platform ?? _http.platform;
   }
 
   /// `https://host[:port]` (or plain http for a private address), from
   /// [serverOrigin]. Signatures are made for exactly this.
   final String origin;
-  final HttpClient _http;
+  final ServerHttp _http;
   final int Function() _now;
   final String appVersion;
-  final String platform;
+  late final String platform;
 
   /// The session token, when signed in. Sent on every call but the open ones.
   String? token;
@@ -192,15 +218,7 @@ class ServerClient {
     return null;
   }
 
-  static String _platform() {
-    if (Platform.isWindows) return 'windows';
-    if (Platform.isMacOS) return 'macos';
-    if (Platform.isAndroid) return 'android';
-    if (Platform.isIOS) return 'ios';
-    return 'linux';
-  }
-
-  void close() => _http.close(force: true);
+  void close() => _http.close();
 
   // ── The plumbing ──────────────────────────────────────────────────────────
 
@@ -250,34 +268,19 @@ class ServerClient {
     required Duration timeout,
   }) async {
     try {
-      final req = await _http
-          .openUrl(method, Uri.parse('$origin$path'))
-          .timeout(const Duration(seconds: 20));
-      req.followRedirects = false;
-      req.headers.set('Openote-Protocol', '1');
-      req.headers.set('Openote-App', '$appVersion $platform');
-      if (contentType != null) req.headers.set('Content-Type', contentType);
-      for (final h in headers.entries) {
-        req.headers.set(h.key, h.value);
-      }
-      if (signAs != null) {
-        req.headers.set(
-            'Openote-Signature',
-            signatureHeader(signAs.key, signAs.device, origin, method, path,
-                _signedNow(), bytes));
-      }
+      final hs = <String, String>{
+        'Openote-Protocol': '1',
+        'Openote-App': '$appVersion $platform',
+        if (contentType != null) 'Content-Type': contentType,
+        ...headers,
+        if (signAs != null)
+          'Openote-Signature': signatureHeader(signAs.key, signAs.device,
+              origin, method, path, _signedNow(), bytes),
+      };
       final t = token;
-      if (session && t != null) req.headers.set('Authorization', 'Bearer $t');
-      req.contentLength = bytes.length;
-      if (bytes.isNotEmpty) req.add(bytes);
-      final res = await req.close().timeout(timeout);
-      final b = BytesBuilder(copy: false);
-      await for (final chunk in res.timeout(timeout)) {
-        b.add(chunk);
-      }
-      final hs = <String, String>{};
-      res.headers.forEach((k, v) => hs[k.toLowerCase()] = v.join(','));
-      return (status: res.statusCode, headers: hs, body: b.takeBytes());
+      if (session && t != null) hs['Authorization'] = 'Bearer $t';
+      return await _http.send(
+          method, Uri.parse('$origin$path'), hs, bytes, timeout);
     } on ServerProblem {
       rethrow;
     } on Object {
@@ -364,14 +367,14 @@ class ServerClient {
   /// Starts a sign-in with Google or Microsoft for this device. The answer
   /// has the address to open in the person's browser.
   Future<Map<String, dynamic>> signinStart(ServerIdentity as,
-          {String? label, required int port}) =>
+          {String? label, int? port}) =>
       _json('POST', '/api/v1/signin/start',
           body: {
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'platform': platform,
             'appVersion': appVersion,
-            'port': port,
+            if (port != null) 'port': port,
             if (label != null && label.trim().isNotEmpty)
               'label': label.trim().length > 120
                   ? label.trim().substring(0, 120)
@@ -609,17 +612,18 @@ class ServerClient {
   Future<LiveChannel> live(String nb) async {
     final t = token;
     if (t == null) throw ServerProblem('unauthorised', status: 401);
+    // A browser has no socket: it follows the notebook by asking (spec 15
+    // §6.6), through a channel that looks the same to the bridge.
+    if (!_http.hasSockets) return PollingChannel(this, nb);
     final ws = origin.replaceFirst(RegExp('^http'), 'ws');
     try {
-      final s = await WebSocket.connect('$ws${_n(nb)}/live', protocols: [
+      return await _http.openLive(Uri.parse('$ws${_n(nb)}/live'), [
         'openote.v1',
         'bearer.$t'
-      ], headers: {
+      ], {
         'Openote-Protocol': '1',
         'Openote-App': '$appVersion $platform',
-      }).timeout(const Duration(seconds: 20));
-      s.pingInterval = const Duration(seconds: 25);
-      return LiveSocket._(s);
+      });
     } on Object {
       throw ServerProblem('offline');
     }

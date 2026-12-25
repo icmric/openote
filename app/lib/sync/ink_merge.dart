@@ -150,9 +150,9 @@ Map<String, dynamic>? mergeInk(
     return Map<String, dynamic>.of(block)..['content'] = c;
   }
 
-  final merged = (mergeJson(envelope(base), envelope(mine), envelope(theirs))
-          as Map)
-      .cast<String, dynamic>();
+  final merged =
+      (mergeJson(envelope(base), envelope(mine), envelope(theirs)) as Map)
+          .cast<String, dynamic>();
   final content = <String, dynamic>{
     ...((merged['content'] as Map?)?.cast<String, dynamic>() ?? const {}),
     kStrokesKey: strokes,

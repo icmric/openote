@@ -202,8 +202,16 @@ export interface Backups {
 }
 
 /** What the front (the stateless request handler) is given. */
+/** The web viewer's files (docs/server/27), served under /web/. A host that has none leaves it out. */
+export interface WebFiles {
+  /** The file at [path] (no leading slash, already checked to hold no `..`), or null. */
+  get(path: string): Promise<{ body: Uint8Array; type: string } | null>;
+}
+
 export interface FrontEnv {
   clock: Clock;
+  /** The web viewer's files, when this host carries them. */
+  web?: WebFiles;
   log: Log;
   secrets: Secrets;
   actors: ActorHost;

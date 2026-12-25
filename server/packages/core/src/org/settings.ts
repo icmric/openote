@@ -28,6 +28,10 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   // `personal.allowed` alone.
   'personal.othersMayAdd': { school: true, business: true, personal: false },
   'storage.limit.personal': { school: null, business: null, personal: null },
+  // Whether a notebook's manager may open it to web browsers (docs/server/27). Off on a server shared by
+  // several people until an admin allows it; on for "Just me", where the owner is the admin. Each notebook
+  // is still off until its manager turns it on (Eric, 24 Dec 2026).
+  'web.allowed': { school: false, business: false, personal: true },
   'personal.membersMayShare': { school: false, business: true, personal: true },
   'links.allowed': { school: false, business: true, personal: true },
   'ai.allowedByDefault': { school: true, business: true, personal: true },
@@ -78,6 +82,7 @@ export const EDITABLE: Record<string, (v: unknown) => boolean> = {
   // Bytes, at least 1 MB. A person already over a lower limit loses nothing: only new writing is refused.
   'storage.limit.member': (v) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1_000_000,
   'personal.othersMayAdd': (v) => typeof v === 'boolean',
+  'web.allowed': (v) => typeof v === 'boolean',
   // Lowering it signs nobody out: it applies from the next device that joins.
   'devices.max': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 20,
   // Docker's nightly backup (05 §5): when, and how many nights are kept.

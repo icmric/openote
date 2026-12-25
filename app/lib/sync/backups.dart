@@ -126,8 +126,7 @@ Future<String?> backUp(
     await dest.rename(finalPath);
   }
   // Only once the new copy is whole is anything older removed.
-  await _prune(holder, at, target.every, target.keepVersions,
-      notebookId: nbId);
+  await _prune(holder, at, target.every, target.keepVersions, notebookId: nbId);
   await _collectStore(holder, at);
   return finalPath;
 }
@@ -327,7 +326,8 @@ Future<void> _collectStore(String holder, DateTime now,
     for (final f in dir.listSync().whereType<File>()) {
       final name = p.basename(f.path);
       if (keep[kind]!.contains(name)) continue;
-      if (!everything && now.difference(f.statSync().modified) < const Duration(days: 1)) {
+      if (!everything &&
+          now.difference(f.statSync().modified) < const Duration(days: 1)) {
         continue;
       }
       try {
@@ -392,8 +392,12 @@ Future<({String container, String logDir})?> unpackBackup(
     names[kind] = ok;
   }
   await Directory(scratch).create(recursive: true);
-  final container = p.join(scratch, p.basename(gz).replaceFirst(RegExp(r'\.gz$'), ''));
-  await File(gz).openRead().transform(gzip.decoder).pipe(File(container).openWrite());
+  final container =
+      p.join(scratch, p.basename(gz).replaceFirst(RegExp(r'\.gz$'), ''));
+  await File(gz)
+      .openRead()
+      .transform(gzip.decoder)
+      .pipe(File(container).openWrite());
   final holder = p.dirname(copyDir);
   for (final kind in const ['blobs', 'media']) {
     for (final name in names[kind]!) {
@@ -479,7 +483,8 @@ Set<DateTime> backupsToRemove(
   return gone;
 }
 
-final _stampPattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})(\d{2})$');
+final _stampPattern =
+    RegExp(r'^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})(\d{2})$');
 
 /// The time in a folder name Openote wrote for a dated copy, or null for any
 /// other name.
@@ -541,7 +546,8 @@ bool isDatedCopy(String dir) => _stampOf(p.basename(dir)) != null;
 /// manifest, or null when that can't be read.
 String? _notebookIdOf(String copyDir) {
   try {
-    final j = jsonDecode(File(p.join(copyDir, 'manifest.json')).readAsStringSync());
+    final j =
+        jsonDecode(File(p.join(copyDir, 'manifest.json')).readAsStringSync());
     final id = j is Map ? j['notebookId'] : null;
     return id is String && id.isNotEmpty ? id : null;
   } catch (_) {
@@ -578,8 +584,7 @@ Future<int> deleteBackupsOf(String targetPath, String notebookDir,
       if (_notebookIdOf(c.path) == notebookId) c.path,
     if (Directory(holder).existsSync())
       for (final d in Directory(holder).listSync().whereType<Directory>())
-        if (d.path.endsWith(_partial) &&
-            _notebookIdOf(d.path) == notebookId)
+        if (d.path.endsWith(_partial) && _notebookIdOf(d.path) == notebookId)
           d.path,
   ];
   for (final d in doomed) {

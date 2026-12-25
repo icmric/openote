@@ -84,10 +84,13 @@ class OpFolderWatcher {
         if (f is! File || !_looksLikeLog(f.path)) continue;
         if (f.path.contains(ownDevice)) continue; // our own writes
         final st = f.statSync();
-        final now = (size: st.size, modified: st.modified.millisecondsSinceEpoch);
+        final now =
+            (size: st.size, modified: st.modified.millisecondsSinceEpoch);
         final was = _seen[f.path];
         _seen[f.path] = now;
-        if (was == null || was.size != now.size || was.modified != now.modified) {
+        if (was == null ||
+            was.size != now.size ||
+            was.modified != now.modified) {
           changed = true;
         }
       }

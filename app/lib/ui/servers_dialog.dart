@@ -139,13 +139,6 @@ class _ServersDialogState extends State<ServersDialog> {
                   onPressed: () => showServerWindow(context, widget.app, a),
                   child: Text(l.commonOpen)),
             ),
-          if (joined)
-            OutlinedButton(
-                onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => AddDeviceDialog(
-                        origin: a.origin, ask: a.addDeviceCode)),
-                child: Text(l.serversAddDevice)),
           TextButton(
               onPressed: () async {
                 if (await forgetServer(context, widget.app, a) && mounted) {
@@ -301,7 +294,16 @@ typedef DeviceCode = ({String code, DateTime? expires, String? replaces});
 
 class AddDeviceDialog extends StatefulWidget {
   const AddDeviceDialog(
-      {super.key, required this.origin, required this.ask, this.debugCode});
+      {super.key,
+      required this.origin,
+      required this.ask,
+      this.signIn,
+      this.debugCode});
+
+  /// The sign-in the server offers (`google` or `microsoft`), when it does:
+  /// the new device can use it instead of the code. One way to add a device,
+  /// so it is said here and not in a second place.
+  final String? signIn;
 
   /// The server's address.
   final String origin;
@@ -383,6 +385,17 @@ class _AddDeviceDialogState extends State<AddDeviceDialog> {
                 Text(l.addDeviceReplaces(made.replaces!),
                     textAlign: TextAlign.center, style: small),
               ],
+            ],
+            if (widget.signIn != null) ...[
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                    l.addDeviceAccount(widget.signIn == 'microsoft'
+                        ? l.serverSignInMicrosoft
+                        : l.serverSignInGoogle),
+                    style: small),
+              ),
             ],
             if (_error != null)
               Text(_error!,

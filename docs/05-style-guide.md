@@ -1274,6 +1274,14 @@ unchanged. The summary row shows the notebook mark in the default notebook
 colour, the notebook's title in `ui-strong`, and *Eric · Can view* in
 `caption`; the waiting step waits for the owner.
 
+**Also open in a web browser** *(added 24 December)*. The Share dialog has one
+switch row under *Let people in without asking*, the same kind of row: *Also
+open in a web browser*, with a line under it that says what it does (*Off.
+Only the Openote app opens it.* / *People you let in can read it in a browser.
+They cannot change it.*). Off unless the owner turns it on, and not shown at
+all when the server does not allow web viewing. A browser is approved like any
+other request and can only read.
+
 ## 7l. The website's guides *(added 5 December — normative; docs/server/17)*
 
 openote.org/guides/ holds short task guides. They use the home page's tokens and type from one

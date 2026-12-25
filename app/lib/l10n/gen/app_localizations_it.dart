@@ -7469,23 +7469,6 @@ class LIt extends L {
       'Team e le persone che ne fanno parte. Una scuola, un’azienda, un club';
 
   @override
-  String get serverTogetherTitle => 'Come lavorano insieme i membri?';
-
-  @override
-  String get serverApart => 'Separati';
-
-  @override
-  String get serverApartHint =>
-      'Ogni membro vede il proprio lavoro. Chi guida vede tutto';
-
-  @override
-  String get serverTogether => 'Insieme';
-
-  @override
-  String get serverTogetherHint =>
-      'I membri vedono il lavoro degli altri e possono condividere link';
-
-  @override
   String get serverSetupAutoUpdate => 'Aggiorna il server automaticamente';
 
   @override
@@ -7558,7 +7541,7 @@ class LIt extends L {
 
   @override
   String get addDeviceBody =>
-      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questo. Diventa te, con tutto ciò che puoi fare ora, amministratore compreso.';
+      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questo. Diventa te, con tutto ciò che puoi fare ora, amministratore compreso. I quaderni che hai creato arrivano con lui.';
 
   @override
   String get addDeviceExpiry => 'Funziona una volta, per 15 minuti.';
@@ -8844,23 +8827,6 @@ class LIt extends L {
   }
 
   @override
-  String get addrErrBad =>
-      'Usa lettere, numeri e trattini, con un punto tra le parti. Al massimo quattro parti.';
-
-  @override
-  String get addrDeepTunnel =>
-      'Il certificato gratuito di Cloudflare copre una parte prima del dominio, come notes.example.com. Più parti richiedono un certificato a pagamento di Cloudflare. Usa una sola parte, oppure configura prima quel certificato.';
-
-  @override
-  String get addrNoDomains =>
-      'Per usare il tuo dominio, crea di nuovo il token con Apri Cloudflare, così potrà vedere i tuoi domini.';
-
-  @override
-  String addrTakenTry(String address) {
-    return 'Questo indirizzo è già usato da qualcosa in questo account. Non è stato cambiato nulla. Prova $address.';
-  }
-
-  @override
   String get cfSameTokenNote =>
       'Questo token può modificare ogni server di questo account, quindi chi ne gestisce uno potrebbe modificare gli altri. Se il nuovo server sarà gestito da altre persone, usa un altro token.';
 
@@ -9910,6 +9876,116 @@ class LIt extends L {
 
   @override
   String get barPenThicker => 'Più spesso';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Oppure, quando il tuo account è collegato, scegli $signIn lì invece di inserire il codice.';
+  }
+
+  @override
+  String get deviceMineOther => 'Il tuo altro dispositivo';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Chiedi di vedere “$what”';
+  }
+
+  @override
+  String get viewerYourName => 'Il tuo nome';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Chiedi a $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'il proprietario';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'In attesa di $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'Il proprietario è stato avvisato. Questa pagina apre il quaderno da sola appena vieni accettato.';
+
+  @override
+  String get viewerDeclined => 'Non sei stato accettato.';
+
+  @override
+  String get viewerClosed =>
+      'Questo link non si apre sul web. Chiedi al proprietario, oppure aprilo in Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Impossibile raggiungere il server. Controlla la connessione e riprova.';
+
+  @override
+  String get viewerTryAgain => 'Riprova';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'Stai leggendo $what. Per modificare, aprilo in Openote.';
+  }
+
+  @override
+  String get shareWebTitle => 'Apri anche nel browser';
+
+  @override
+  String get shareWebOn =>
+      'Chi viene accettato può leggerlo nel browser, ma non modificarlo.';
+
+  @override
+  String get shareWebOff => 'Disattivato. Lo apre solo l’app Openote.';
+
+  @override
+  String get viewerRemember => 'Ricorda questo browser';
+
+  @override
+  String get viewerRememberHint =>
+      'Lascialo disattivato su un computer condiviso.';
+
+  @override
+  String get viewerNothing =>
+      'Per ora non è stato aperto nulla sul web per te. Chiedi al proprietario.';
+
+  @override
+  String get viewerSignInTitle => 'Accedi per leggere i tuoi quaderni';
+
+  @override
+  String get serverTogetherTitle => 'Come lavorano insieme i membri?';
+
+  @override
+  String get serverApart => 'Separati';
+
+  @override
+  String get serverApartHint =>
+      'Ogni membro vede il proprio lavoro. Chi guida vede tutto';
+
+  @override
+  String get serverTogether => 'Insieme';
+
+  @override
+  String get serverTogetherHint =>
+      'I membri vedono il lavoro degli altri e possono condividere link';
+
+  @override
+  String get addrErrBad =>
+      'Usa lettere, numeri e trattini, con un punto tra le parti. Al massimo quattro parti.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Il certificato gratuito di Cloudflare copre una parte prima del dominio, come notes.example.com. Più parti richiedono un certificato a pagamento di Cloudflare. Usa una sola parte, oppure configura prima quel certificato.';
+
+  @override
+  String get addrNoDomains =>
+      'Per usare il tuo dominio, crea di nuovo il token con Apri Cloudflare, così potrà vedere i tuoi domini.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Questo indirizzo è già usato da qualcosa in questo account. Non è stato cambiato nulla. Prova $address.';
+  }
 
   @override
   String addrExistingServer(String address) {

@@ -503,7 +503,8 @@ class SyncRecorder {
       if (box == null || op.map.containsKey('b')) return op.data;
       final key = '${box.pageId}\u0000${box.blockId}';
       final w = state.pages[box.pageId]?.winner(box.blockId);
-      final b = lastHere[key] ?? (w == null ? null : [w.lamport, w.device, w.seq]);
+      final b =
+          lastHere[key] ?? (w == null ? null : [w.lamport, w.device, w.seq]);
       lastHere[key] = [op.lamport, op.device, seq];
       return {...op.map, 'b': b};
     }
@@ -1169,7 +1170,8 @@ class SyncRecorder {
   /// The ink layout this notebook may write ([FormatGate.inkWriteVersion]),
   /// read from the device files once and again after each pull (a device
   /// that updated, or a new one, is seen there).
-  int get inkWriteVersion => _inkWriteVersion ??= FormatGate.inkWriteVersion(store);
+  int get inkWriteVersion =>
+      _inkWriteVersion ??= FormatGate.inkWriteVersion(store);
   int? _inkWriteVersion;
 
   void commitPulled(void Function(String key, Object? value) writeSetting) {
@@ -1489,14 +1491,16 @@ class SyncRecorder {
         (inkInBlob(mine) || inkInBlob(theirs) || (b != null && inkInBlob(b)))) {
       if (b == null) {
         return [
-          _op(OpKind.blockSet, {'pageId': pid, 'block': besideCopy(fresh(mine))})
+          _op(OpKind.blockSet,
+              {'pageId': pid, 'block': besideCopy(fresh(mine))})
         ];
       }
       return _mergeInkOps(pid, b, fresh(mine), fresh(theirs), theirsJson);
     }
     var clash = false;
-    final merged = mergeJson(b ?? const <String, dynamic>{}, fresh(mine),
-        fresh(theirs), onClash: (path) {
+    final merged =
+        mergeJson(b ?? const <String, dynamic>{}, fresh(mine), fresh(theirs),
+            onClash: (path) {
       if (path == 'type' || path.startsWith('content')) clash = true;
     }) as Map<String, dynamic>;
     final out = <Op>[];
@@ -1504,7 +1508,8 @@ class SyncRecorder {
       out.add(_op(OpKind.blockSet, {'pageId': pid, 'block': fresh(merged)}));
     }
     if (clash) {
-      out.add(_op(OpKind.blockSet, {'pageId': pid, 'block': besideCopy(fresh(mine))}));
+      out.add(_op(
+          OpKind.blockSet, {'pageId': pid, 'block': besideCopy(fresh(mine))}));
     }
     return out;
   }
@@ -1743,16 +1748,19 @@ class SyncRecorder {
   /// `block.set`. When a version cannot be opened (its blob has not arrived),
   /// nothing is guessed: my drawing is kept as a second box in the same place,
   /// over theirs, so neither is lost.
-  List<Op> _mergeInkOps(String pageId, Map<String, dynamic> base,
-      Map<String, dynamic> mine, Map<String, dynamic> theirs, String theirsJson) {
+  List<Op> _mergeInkOps(
+      String pageId,
+      Map<String, dynamic> base,
+      Map<String, dynamic> mine,
+      Map<String, dynamic> theirs,
+      String theirsJson) {
     debugMerges++;
-    final merged = mergeInk(base, mine, theirs,
-        read: store.readBlob,
-        write: (bytes) {
-          final hash = sha256Hex(bytes);
-          blob(hash, inkMimeType, bytes.length, bytes);
-          return hash;
-        });
+    final merged =
+        mergeInk(base, mine, theirs, read: store.readBlob, write: (bytes) {
+      final hash = sha256Hex(bytes);
+      blob(hash, inkMimeType, bytes.length, bytes);
+      return hash;
+    });
     if (merged == null) {
       debugInkKeptBeside++;
       final copy = Map<String, dynamic>.of(mine)

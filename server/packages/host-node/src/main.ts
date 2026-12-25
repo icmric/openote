@@ -12,6 +12,7 @@
 //   OPENOTE_TIME_ZONE (or TZ)   the server's time zone, offered at setup
 //   OPENOTE_GOOGLE_DRIVE_APP    your own Google registration for copies to Google Drive, "id secret"; usually not needed
 //   OPENOTE_ONEDRIVE_APP        your own Microsoft registration for copies to OneDrive, the id; usually not needed
+//   OPENOTE_WEB                 the folder of the web viewer's files; leave unset to carry no viewer
 //   OPENOTE_SELF_UPDATE         "off" runs without the supervisor, so the server never updates itself
 //
 // The first process is the supervisor (supervisor.ts): it starts the newest checked build, which
@@ -82,6 +83,7 @@ export function settingsFrom(env: Record<string, string | undefined>): Settings 
       listen: { port: whole('OPENOTE_PORT', env.OPENOTE_PORT, 8080, 1, 65535) },
       trustProxy: ['true', '1', 'yes'].includes(trust),
       ...(timeZone ? { timeZone } : {}),
+      ...(env.OPENOTE_WEB ? { web: env.OPENOTE_WEB } : {}),
       // Shared between the notebook processes; the router holds only the organisation.
       maxOpenNotebooks: Math.max(1, Math.floor(open / Math.max(1, processes - 1))),
       env,

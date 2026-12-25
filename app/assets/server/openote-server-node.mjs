@@ -3863,7 +3863,7 @@ var require_websocket_server = __commonJS({
 
 // packages/host-node/src/main.ts
 import { fork as fork2 } from "node:child_process";
-import fs9 from "node:fs";
+import fs10 from "node:fs";
 import os2 from "node:os";
 
 // packages/core/src/version.ts
@@ -4083,12 +4083,43 @@ async function handleFront(env, req, facts = {}) {
     url.protocol = "https:";
     return Response.redirect(url.toString(), 308);
   }
+  if (url.pathname === "/web" || url.pathname.startsWith("/web/")) {
+    const served = await serveWeb(env, req, url);
+    if (served) return served;
+  }
   const clean = cleanRequest(req, { ...facts.ip ? { ip: facts.ip } : {}, ...facts.timeZone ? { tz: facts.timeZone } : {} });
   if (router.match(req.method, url.pathname)) return router.handle(env, clean);
   const nb = notebookOf(url.pathname);
   if (nb) return env.actors.call("notebook", nb, clean);
   return env.actors.call("org", "org", clean);
 }
+async function serveWeb(env, req, url) {
+  if (!env.web) return null;
+  if (req.method !== "GET" && req.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  if (url.pathname === "/web") return new Response(null, { status: 308, headers: { Location: "/web/" + url.search } });
+  let rel;
+  try {
+    rel = decodeURIComponent(url.pathname.slice("/web/".length));
+  } catch {
+    return notFoundWeb();
+  }
+  if (rel === "") rel = "index.html";
+  if (rel.length > 300 || rel.startsWith("/") || /[\\\u0000-\u001f]/.test(rel) || rel.split("/").some((s) => s === "" || s === "." || s === "..")) return notFoundWeb();
+  const file = await env.web.get(rel);
+  if (!file) return notFoundWeb();
+  const headers = {
+    "Content-Type": file.type,
+    "Content-Length": String(file.body.length),
+    "Cache-Control": "no-cache",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=31536000",
+    "Content-Security-Policy": WEB_CSP
+  };
+  return new Response(req.method === "HEAD" ? null : file.body, { status: 200, headers });
+}
+var notFoundWeb = () => new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+var WEB_CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
 
 // packages/core/src/util/migrate.ts
 var ADDITIVE = "-- additive";
@@ -4687,6 +4718,10 @@ CREATE TABLE org_v15 (
 INSERT INTO org_v15 SELECT id, name, CASE WHEN kind = 'personal' THEN 'personal' ELSE 'organisation' END, time_zone, locale, region, state, moved_to, generation, created_at, updated_at FROM org;
 DROP TABLE org;
 ALTER TABLE org_v15 RENAME TO org;
+`,
+  /* 16: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */
+  `
+ALTER TABLE notebook ADD COLUMN web_view INTEGER NOT NULL DEFAULT 0;
 `
 ];
 
@@ -4732,6 +4767,9 @@ var Q = {
   deviceReinstate: "UPDATE device SET person_id = ?, public_key = ?, box_key = ?, label = ?, platform = ?, app_version = ?, protocol = ?, last_seen_at = ?, revoked_at = NULL, revoked_by = NULL, updated_at = ? WHERE id = ? AND revoked_at IS NOT NULL",
   deviceSeen: "UPDATE device SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
   devicesOfPerson: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  // The devices the limit counts: browsers (docs/server/27) are neither counted nor ever signed out to make room.
+  devicesOfPersonNative: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform <> 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
   devicesOfPersonAll: "SELECT * FROM device WHERE person_id = ? ORDER BY created_at",
   // Sign-in records
   challengeInsert: "INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?)",
@@ -4802,6 +4840,7 @@ var Q = {
   notebookPushed: "UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?",
   notebookUnpushed: "SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100",
   notebooksOfSpace: "SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at",
+  notebookSetWeb: "UPDATE notebook SET web_view = ? WHERE id = ?",
   notebooksAll: "SELECT id FROM notebook WHERE state != 'deleted'",
   partOf: "SELECT * FROM notebook WHERE space_id = ? AND kind = 'part' AND owner_id = ?",
   notebooksOfPerson: "SELECT DISTINCT notebook_id AS id FROM access_grant WHERE subject = ? OR subject IN (SELECT 'space:' || space_id || ':' || space_role FROM space_member WHERE person_id = ? AND ended_at IS NULL)",
@@ -4813,7 +4852,7 @@ var Q = {
   grantsKeepOnly: "DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?",
   spaceMembersByRole: "SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL",
   personActive: "SELECT id FROM person WHERE id = ? AND status = 'active'",
-  devicesOfPersonIds: "SELECT id, public_key FROM device WHERE person_id = ? AND revoked_at IS NULL",
+  devicesOfPersonIds: "SELECT id, public_key, platform FROM device WHERE person_id = ? AND revoked_at IS NULL",
   // Spaces
   spaceInsert: "INSERT INTO space (id, name, color, layout, join_mode, options, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, '{}', 'active', ?, ?, ?)",
   spaceUpdate: "UPDATE space SET name = ?, color = ?, join_mode = ?, join_closes_at = ?, join_limit = ?, options = ?, updated_at = ? WHERE id = ?",
@@ -5012,6 +5051,7 @@ async function readToken(keys, token, now3) {
 // packages/core/src/org/gate.ts
 var ARCHIVE_IMPORT = "/api/v1/org/archive/import";
 var ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
+var WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
 async function gate(actor, req, auth) {
   const url = new URL(req.url);
   const body3 = req.method === "GET" || req.method === "HEAD" ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === "setup" ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);
@@ -5078,6 +5118,7 @@ async function session(actor, req) {
   if (person2.status === "pending") fail("person_pending");
   if (person2.status !== "active") fail("unauthorised", "not active");
   if (org.state === "moved") fail("org_moved", "moved", { to: org.moved_to });
+  if (device.platform === "web" && !WEB_MAY.test(new URL(req.url).pathname)) fail("forbidden", "not for a web browser", { reason: "web_device" });
   return { person: person2, device, token };
 }
 async function signed(actor, req, call, mustBe) {
@@ -5135,6 +5176,10 @@ var SETTINGS = {
   // `personal.allowed` alone.
   "personal.othersMayAdd": { school: true, business: true, personal: false },
   "storage.limit.personal": { school: null, business: null, personal: null },
+  // Whether a notebook's manager may open it to web browsers (docs/server/27). Off on a server shared by
+  // several people until an admin allows it; on for "Just me", where the owner is the admin. Each notebook
+  // is still off until its manager turns it on (Eric, 24 Dec 2026).
+  "web.allowed": { school: false, business: false, personal: true },
   "personal.membersMayShare": { school: false, business: true, personal: true },
   "links.allowed": { school: false, business: true, personal: true },
   "ai.allowedByDefault": { school: true, business: true, personal: true },
@@ -5174,6 +5219,7 @@ var EDITABLE = {
   // Bytes, at least 1 MB. A person already over a lower limit loses nothing: only new writing is refused.
   "storage.limit.member": (v) => typeof v === "number" && Number.isSafeInteger(v) && v >= 1e6,
   "personal.othersMayAdd": (v) => typeof v === "boolean",
+  "web.allowed": (v) => typeof v === "boolean",
   // Lowering it signs nobody out: it applies from the next device that joins.
   "devices.max": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 20,
   // Docker's nightly backup (05 §5): when, and how many nights are kept.
@@ -7161,7 +7207,7 @@ function validate57(data, { instancePath = "", parentData, parentDataProperty, r
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.device === void 0 && (missing0 = "device") || data.publicKey === void 0 && (missing0 = "publicKey") || data.platform === void 0 && (missing0 = "platform") || data.appVersion === void 0 && (missing0 = "appVersion") || data.port === void 0 && (missing0 = "port")) {
+      if (data.device === void 0 && (missing0 = "device") || data.publicKey === void 0 && (missing0 = "publicKey") || data.platform === void 0 && (missing0 = "platform") || data.appVersion === void 0 && (missing0 = "appVersion")) {
         validate57.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
@@ -8051,7 +8097,7 @@ function validate63(data, { instancePath = "", parentData, parentDataProperty, r
 }
 validate63.evaluated = { "props": { "device": true, "nonce": true, "signature": true }, "dynamicProps": false, "dynamicItems": false };
 var http_session = validate64;
-var schema125 = { "type": "object", "properties": { "token": { "type": "string", "pattern": "^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$", "maxLength": 2048 }, "expires": { "$ref": "common.schema.json#/$defs/time" }, "person": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "role": { "$ref": "common.schema.json#/$defs/role" } }, "required": ["id", "name", "role"] }, "org": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["organisation", "school", "business", "personal"] }, "timeZone": { "$ref": "common.schema.json#/$defs/text" }, "addNotebooks": { "type": "boolean", "description": "Whether this person may add notebooks of their own here (Just me: the owner, or anyone when the owner allows it)" } }, "required": ["id", "name", "kind", "timeZone"] }, "devices": { "type": "object", "properties": { "max": { "type": "integer", "minimum": 1, "maximum": 100 }, "mine": { "type": "array", "maxItems": 100, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/deviceId" }, "label": { "$ref": "common.schema.json#/$defs/name" }, "lastSeen": { "anyOf": [{ "$ref": "common.schema.json#/$defs/time" }, { "type": "null" }] }, "this": { "type": "boolean" } }, "required": ["id", "label", "lastSeen", "this"] } } }, "required": ["max", "mine"] }, "spaces": { "type": "array", "maxItems": 1e4, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "color": { "$ref": "common.schema.json#/$defs/color" }, "role": { "$ref": "common.schema.json#/$defs/spaceRole" } }, "required": ["id", "name", "color", "role"] } }, "notebooks": { "type": "array", "maxItems": 1e5, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "title": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "$ref": "common.schema.json#/$defs/notebookKind" }, "space": { "anyOf": [{ "$ref": "common.schema.json#/$defs/uuid" }, { "type": "null" }] }, "level": { "$ref": "common.schema.json#/$defs/level" }, "state": { "$ref": "common.schema.json#/$defs/notebookState" } }, "required": ["id", "title", "kind", "level", "state"] } } }, "required": ["token", "expires", "person", "org", "devices", "spaces", "notebooks"] };
+var schema125 = { "type": "object", "properties": { "token": { "type": "string", "pattern": "^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$", "maxLength": 2048 }, "expires": { "$ref": "common.schema.json#/$defs/time" }, "person": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "role": { "$ref": "common.schema.json#/$defs/role" } }, "required": ["id", "name", "role"] }, "org": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "enum": ["organisation", "school", "business", "personal"] }, "timeZone": { "$ref": "common.schema.json#/$defs/text" }, "addNotebooks": { "type": "boolean", "description": "Whether this person may add notebooks of their own here (Just me: the owner, or anyone when the owner allows it)" } }, "required": ["id", "name", "kind", "timeZone"] }, "devices": { "type": "object", "properties": { "max": { "type": "integer", "minimum": 1, "maximum": 100 }, "mine": { "type": "array", "maxItems": 100, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/deviceId" }, "label": { "$ref": "common.schema.json#/$defs/name" }, "lastSeen": { "anyOf": [{ "$ref": "common.schema.json#/$defs/time" }, { "type": "null" }] }, "this": { "type": "boolean" } }, "required": ["id", "label", "lastSeen", "this"] } } }, "required": ["max", "mine"] }, "spaces": { "type": "array", "maxItems": 1e4, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "name": { "$ref": "common.schema.json#/$defs/name" }, "color": { "$ref": "common.schema.json#/$defs/color" }, "role": { "$ref": "common.schema.json#/$defs/spaceRole" } }, "required": ["id", "name", "color", "role"] } }, "notebooks": { "type": "array", "maxItems": 1e5, "items": { "type": "object", "properties": { "id": { "$ref": "common.schema.json#/$defs/uuid" }, "title": { "$ref": "common.schema.json#/$defs/name" }, "kind": { "$ref": "common.schema.json#/$defs/notebookKind" }, "space": { "anyOf": [{ "$ref": "common.schema.json#/$defs/uuid" }, { "type": "null" }] }, "level": { "$ref": "common.schema.json#/$defs/level" }, "state": { "$ref": "common.schema.json#/$defs/notebookState" }, "mine": { "type": "boolean" } }, "required": ["id", "title", "kind", "level", "state"] } } }, "required": ["token", "expires", "person", "org", "devices", "spaces", "notebooks"] };
 var pattern52 = new RegExp("^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$", "u");
 function validate64(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -8850,6 +8896,18 @@ function validate64(data, { instancePath = "", parentData, parentDataProperty, r
                                                 var valid24 = _errs89 === errors;
                                               } else {
                                                 var valid24 = true;
+                                              }
+                                              if (valid24) {
+                                                if (data27.mine !== void 0) {
+                                                  const _errs91 = errors;
+                                                  if (typeof data27.mine !== "boolean") {
+                                                    validate64.errors = [{ instancePath: instancePath + "/notebooks/" + i2 + "/mine", schemaPath: "#/properties/notebooks/items/properties/mine/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                                    return false;
+                                                  }
+                                                  var valid24 = _errs91 === errors;
+                                                } else {
+                                                  var valid24 = true;
+                                                }
                                               }
                                             }
                                           }
@@ -21855,8 +21913,15 @@ var notebooksOfPerson = (a, personId) => a.env.sql.all(Q.notebooksOfPerson, `per
 var notebooksOfSpace = (a, spaceId) => a.env.sql.all(Q.notebooksOfSpace, spaceId).map((r) => r.id);
 function copyOf(a, nb) {
   const levels = resolve(a, nb);
+  const webOk = nb.web_view === 1 && a.setting("web.allowed");
   const devices = [];
-  for (const p of levels.keys()) for (const d of a.env.sql.all(Q.devicesOfPersonIds, p)) devices.push({ id: d.id, person: p, key: b64url(d.public_key) });
+  for (const p of levels.keys()) {
+    for (const d of a.env.sql.all(Q.devicesOfPersonIds, p)) {
+      if (d.platform === "web") {
+        if (webOk) devices.push({ id: d.id, person: p, key: b64url(d.public_key), web: true });
+      } else devices.push({ id: d.id, person: p, key: b64url(d.public_key) });
+    }
+  }
   const sql = a.env.sql;
   return {
     aclVersion: nb.access_version,
@@ -21912,13 +21977,17 @@ async function flush(a, ids = a.dirty) {
 async function retryUnpushed(a) {
   return flush(a, a.env.sql.all(Q.notebookUnpushed).map((r) => r.id));
 }
-function notebooksFor(a, personId) {
+function notebooksFor(a, personId, browser = false) {
   const out5 = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one(Q.notebookGet, id);
     if (!nb) continue;
-    const level = resolve(a, nb).get(personId);
-    if (level) out5.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state });
+    let level = resolve(a, nb).get(personId);
+    if (browser) {
+      if (nb.web_view !== 1 || !a.setting("web.allowed")) continue;
+      level = level ? "read" : void 0;
+    }
+    if (level) out5.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state, mine: nb.owner_id === personId });
   }
   return out5.sort((x, y) => x.title.localeCompare(y.title));
 }
@@ -22251,6 +22320,7 @@ function deviceHit(a, g, ip) {
 var HOUR = 36e5;
 var DAY = 24 * HOUR;
 var DEVICE_CODE_MS = 15 * 6e4;
+var WEB_DEVICES_MAX = 3;
 var SIGN_IN_CODE_MS = DAY;
 var RECOVERY_CODE_MS = HOUR;
 var PENDING_MS = 14 * DAY;
@@ -22384,7 +22454,7 @@ async function sessionAnswer(a, person2, device) {
       mine: mine.map((d) => ({ id: d.id, label: d.label, lastSeen: d.last_seen_at, this: d.id === device.id }))
     },
     spaces: a.env.sql.all(Q.spacesOfPerson, person2.id),
-    notebooks: notebooksFor(a, person2.id)
+    notebooks: notebooksFor(a, person2.id, device.platform === "web")
   };
 }
 async function optionalSession(a, req) {
@@ -22435,6 +22505,11 @@ async function join(a, req, call) {
   const code = await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail("code_closed", reason, { reason });
+  const ssoBrowser = code.scope === "device" && code.created_by === "sso";
+  if (b.platform === "web" && !ssoBrowser) {
+    const nb = code.scope === "notebook" && code.notebook_id ? a.env.sql.one(Q.notebookGet, code.notebook_id) : void 0;
+    if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !a.setting("web.allowed")) fail("forbidden", "web viewing is off", { reason: "web_off" });
+  }
   if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
   const sql = a.env.sql;
   const now3 = a.env.clock.now();
@@ -22457,8 +22532,9 @@ async function join(a, req, call) {
         sql.run(Q.codeSetState, "used", code.id);
         return json({ request: crypto.randomUUID(), state: "approved", as: target.name });
       }
-      const active = sql.all(Q.devicesOfPerson, target.id);
-      if (active.length >= a.setting("devices.max")) {
+      const web = b.platform === "web";
+      const active = web ? sql.all(Q.devicesOfPersonWeb, target.id) : sql.all(Q.devicesOfPersonNative, target.id);
+      if (active.length >= (web ? WEB_DEVICES_MAX : a.setting("devices.max"))) {
         replaces = (code.replaces_device ? active.find((d) => d.id === code.replaces_device) : void 0) ?? active[0];
       }
     }
@@ -22780,11 +22856,11 @@ function trust(a, call, id) {
   a.audit(w.person, w.device.id, "admin.trust", `person:${p.id}`, {});
   return json({ id: p.id, trusted: true });
 }
-function paramsOf(route, path8) {
+function paramsOf(route, path9) {
   const template = route.slice(route.indexOf(" ") + 1);
   const names = [];
   const re = new RegExp("^" + template.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:([a-zA-Z]+)/g, (_m, n) => (names.push(n), "([^/]+)")) + "$");
-  const m = re.exec(path8);
+  const m = re.exec(path9);
   const out5 = {};
   names.forEach((n, i) => out5[n] = decodeURIComponent(m?.[i + 1] ?? ""));
   return out5;
@@ -23119,7 +23195,7 @@ async function signInCode(a, call, id) {
 }
 async function deviceCode(a, call, p, ttl) {
   const w = call.who;
-  const active = a.env.sql.all(Q.devicesOfPerson, p.id);
+  const active = a.env.sql.all(Q.devicesOfPersonNative, p.id);
   const replaces = active.length >= a.setting("devices.max") ? active.find((d) => d.id !== (p.id === w.person.id ? w.device.id : "")) ?? active[0] : null;
   const m = await makeCode(a, call.origin, { scope: "device", personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
   a.audit(w.person, w.device.id, ttl === DEVICE_CODE_MS ? "device.code" : "person.sign-in-code", `person:${p.id}`, { code: m.row.id });
@@ -23176,6 +23252,7 @@ function settingsPatch(a, call) {
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v, w.person.id, t);
   });
+  if (changes.some(([k]) => k === "web.allowed")) touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
   a.audit(w.person, w.device.id, "org.settings", `org:${a.org().id}`, Object.fromEntries(changes));
   return settingsGet(a, call);
 }
@@ -23238,6 +23315,7 @@ var en = {
   joinTitle: "Join \u201C{what}\u201D",
   getApp: "Get Openote",
   openApp: "Open in Openote",
+  viewWeb: "View on the web",
   signinDone: "You are signed in",
   signinDoneBody: "Go back to Openote. You can close this tab.",
   signinFailed: "Sign-in did not work. Go back to Openote and try again.",
@@ -23313,6 +23391,7 @@ var de = {
   joinTitle: "\u201E{what}\u201C beitreten",
   getApp: "Openote holen",
   openApp: "In Openote \xF6ffnen",
+  viewWeb: "Im Browser ansehen",
   signinDone: "Du bist angemeldet",
   signinDoneBody: "Geh zur\xFCck zu Openote. Du kannst diesen Tab schlie\xDFen.",
   signinFailed: "Die Anmeldung hat nicht geklappt. Geh zur\xFCck zu Openote und versuche es noch einmal.",
@@ -23388,6 +23467,7 @@ var es = {
   joinTitle: "Unirse a \xAB{what}\xBB",
   getApp: "Obtener Openote",
   openApp: "Abrir en Openote",
+  viewWeb: "Ver en el navegador",
   signinDone: "Has iniciado sesi\xF3n",
   signinDoneBody: "Vuelve a Openote. Puedes cerrar esta pesta\xF1a.",
   signinFailed: "No se pudo iniciar sesi\xF3n. Vuelve a Openote e int\xE9ntalo de nuevo.",
@@ -23463,6 +23543,7 @@ var fr = {
   joinTitle: "Rejoindre \xAB {what} \xBB",
   getApp: "Obtenir Openote",
   openApp: "Ouvrir dans Openote",
+  viewWeb: "Voir dans le navigateur",
   signinDone: "Vous \xEAtes connect\xE9",
   signinDoneBody: "Retournez dans Openote. Vous pouvez fermer cet onglet.",
   signinFailed: "La connexion a \xE9chou\xE9. Retournez dans Openote et r\xE9essayez.",
@@ -23538,6 +23619,7 @@ var it = {
   joinTitle: "Unisciti a \xAB{what}\xBB",
   getApp: "Scarica Openote",
   openApp: "Apri in Openote",
+  viewWeb: "Vedi nel browser",
   signinDone: "Hai effettuato l\u2019accesso",
   signinDoneBody: "Torna a Openote. Puoi chiudere questa scheda.",
   signinFailed: "L\u2019accesso non \xE8 riuscito. Torna a Openote e riprova.",
@@ -23613,6 +23695,7 @@ var pt = {
   joinTitle: "Entrar em \xAB{what}\xBB",
   getApp: "Obter o Openote",
   openApp: "Abrir no Openote",
+  viewWeb: "Ver no navegador",
   signinDone: "Iniciou sess\xE3o",
   signinDoneBody: "Volte ao Openote. Pode fechar este separador.",
   signinFailed: "O in\xEDcio de sess\xE3o n\xE3o funcionou. Volte ao Openote e tente de novo.",
@@ -23688,6 +23771,7 @@ var zh = {
   joinTitle: "\u52A0\u5165\u201C{what}\u201D",
   getApp: "\u83B7\u53D6 Openote",
   openApp: "\u5728 Openote \u4E2D\u6253\u5F00",
+  viewWeb: "\u5728\u6D4F\u89C8\u5668\u4E2D\u67E5\u770B",
   signinDone: "\u4F60\u5DF2\u767B\u5F55",
   signinDoneBody: "\u8BF7\u56DE\u5230 Openote\u3002\u4F60\u53EF\u4EE5\u5173\u95ED\u6B64\u6807\u7B7E\u9875\u3002",
   signinFailed: "\u767B\u5F55\u6CA1\u6709\u6210\u529F\u3002\u8BF7\u56DE\u5230 Openote \u518D\u8BD5\u4E00\u6B21\u3002",
@@ -23885,6 +23969,10 @@ CREATE TABLE file_let_go (
   let_go_at INTEGER NOT NULL
 );
 CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
+`,
+  /* 6: a browser is a device that may only read (docs/server/27). The Org actor says which devices are browsers. */
+  `
+ALTER TABLE access_device ADD COLUMN web INTEGER NOT NULL DEFAULT 0;
 `
 ];
 
@@ -24456,11 +24544,13 @@ async function joinLink(a, req, call, token) {
   }
   let what = org;
   let who = null;
+  let onWeb = false;
   if (row3.scope === "notebook" && row3.notebook_id) {
     const nb = a.env.sql.one(Q.notebookGet, row3.notebook_id);
     if (nb?.title) what = nb.title;
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
     who = owner?.name ?? null;
+    onWeb = nb?.web_view === 1 && !!a.setting("web.allowed") && !!short;
   } else if (row3.scope === "space" && row3.space_id) {
     const space = a.env.sql.one(Q.spaceGet, row3.space_id);
     if (space?.name) what = space.name;
@@ -24475,7 +24565,7 @@ async function joinLink(a, req, call, token) {
     "Openote",
     `<h1>${esc(w.joinTitle.replace("{what}", what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ""}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="/web/#${encodeURIComponent(row3.short)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
     200,
     true
   );
@@ -24597,7 +24687,9 @@ async function start(a, call) {
   if (call.signer.device !== b.device || !sameBytes(call.signer.publicKey, key)) fail("bad_signature", "signed with another key");
   const known = a.env.sql.one(Q.deviceGet, b.device);
   if (known && known.revoked_at === null) fail("forbidden", "device already signed in; sign in first");
-  return begin(a, call, "in", null, { platform: b.platform, label: b.label?.trim() || null }, b.port);
+  const web = b.platform === "web";
+  if (web === (b.port !== void 0)) fail("bad_request", web ? "a browser sends no port" : "port needed", { field: "port" });
+  return begin(a, call, "in", null, { platform: b.platform, label: b.label?.trim() || null }, web ? void 0 : b.port);
 }
 async function startLink(a, call) {
   const d = call.who.device;
@@ -24648,7 +24740,13 @@ async function confirm2(a, req, call) {
   }
   const reason = await finish2(a, call, c, attempt, JSON.parse(attempt.claims));
   if (reason) a.env.sql.run(Q.attemptFail, reason, attempt.id);
-  if (reason !== null || attempt.purpose !== "in" || !attempt.port) return signinResult(a, req, reason === null);
+  if (reason !== null || attempt.purpose !== "in") return signinResult(a, req, reason === null);
+  if (!attempt.port && attempt.platform === "web") {
+    const secret2 = b64url(randomBytes(32));
+    a.env.sql.run(Q.attemptSecret, b64url(await sha256(secret2)), attempt.id);
+    return signinResult(a, req, true, `/web/#signin=${secret2}`);
+  }
+  if (!attempt.port) return signinResult(a, req, reason === null);
   const secret = b64url(randomBytes(32));
   a.env.sql.run(Q.attemptSecret, b64url(await sha256(secret)), attempt.id);
   return signinResult(a, req, true, `http://127.0.0.1:${attempt.port}/signin?secret=${secret}`);
@@ -24818,8 +24916,23 @@ function sharing(a, call, id) {
     people: peopleOf(a, nb),
     requests: sql.all(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
-    discover: discoverOf(a, nb.id)
+    discover: discoverOf(a, nb.id),
+    // Whether people can read it in a web browser, and whether this server allows that at all (27).
+    web: { on: nb.web_view === 1, allowed: a.setting("web.allowed") }
   });
+}
+function webPut(a, call, id) {
+  const nb = managed(a, call, id);
+  const b = call.body.length ? call.json() : {};
+  if (typeof b.on !== "boolean") fail("bad_request", "on is true or false", { field: "on" });
+  if (b.on && !a.setting("web.allowed")) fail("forbidden", "web viewing is off on this server", { reason: "web_off" });
+  const want = b.on ? 1 : 0;
+  if (nb.web_view !== want) {
+    a.env.sql.run(Q.notebookSetWeb, want, nb.id);
+    touch(a, [nb.id]);
+    a.audit(call.who.person, call.who.device.id, "notebook.web", `notebook:${nb.id}`, { on: b.on });
+  }
+  return json({ web: { on: b.on, allowed: a.setting("web.allowed") } });
 }
 async function shareCode(a, call, id) {
   const w = call.who;
@@ -26002,14 +26115,14 @@ function configFrom(a, b) {
   const url = text2("url", 500);
   const why = addressProblem(url, !!a.env.allowPrivateOffsite);
   if (why) fail("bad_request", why, { field: "url" });
-  const path8 = text2("path", 200).replace(/^\/+|\/+$/g, "");
-  if (path8.split("/").some((p) => p === ".." || p === ".")) fail("bad_request", "path", { field: "path" });
+  const path9 = text2("path", 200).replace(/^\/+|\/+$/g, "");
+  if (path9.split("/").some((p) => p === ".." || p === ".")) fail("bad_request", "path", { field: "path" });
   const bucket = kind === "s3" ? text2("bucket", 100) : "";
   if (kind === "s3" && !/^[A-Za-z0-9._-]{1,100}$/.test(bucket)) fail("bad_request", "bucket", { field: "bucket" });
   const user = text2("user");
   const secret = text2("secret", 500);
   if (!user || !secret) fail("bad_request", "secret", { field: user ? "secret" : "user" });
-  return { kind, url, bucket, region: kind === "s3" ? text2("region", 40) || "us-east-1" : "", path: path8, user, secret };
+  return { kind, url, bucket, region: kind === "s3" ? text2("region", 40) || "us-east-1" : "", path: path9, user, secret };
 }
 var FAILED = "unreachable";
 var reasonOf = (e) => e instanceof TargetError ? e.code : "other";
@@ -27239,6 +27352,7 @@ var routes2 = [
   { method: "PATCH", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personPatch(a, c, p.id, p.person) },
   { method: "DELETE", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personRemove(a, c, p.id, p.person) },
   { method: "POST", path: "/api/v1/notebooks/:id/stop-sharing", auth: "session+signed", handle: (a, _r, p, c) => stopSharing(a, c, p.id) },
+  { method: "PUT", path: "/api/v1/notebooks/:id/web", auth: "session+signed", handle: (a, _r, p, c) => webPut(a, c, p.id) },
   { method: "PUT", path: "/api/v1/notebooks/:id/discover", auth: "session+signed", handle: (a, _r, p, c) => discoverPut(a, c, p.id) },
   { method: "POST", path: "/api/v1/notebooks/:id/join", auth: "session+signed", handle: (a, _r, p, c) => discoverJoin(a, c, p.id) },
   { method: "GET", path: "/api/v1/discover", auth: "session+signed", handle: (a, _r, _p, c) => discoverList(a, c) },
@@ -27570,13 +27684,14 @@ var Q2 = {
   accessClear: "DELETE FROM access",
   accessDeviceClear: "DELETE FROM access_device",
   accessInsert: "INSERT INTO access (person_id, level, name, role) VALUES (?, ?, ?, ?)",
-  accessDeviceInsert: "INSERT INTO access_device (device_id, person_id, public_key) VALUES (?, ?, ?)",
+  accessDeviceInsert: "INSERT INTO access_device (device_id, person_id, public_key, web) VALUES (?, ?, ?, ?)",
   accessDeviceKey: "SELECT public_key FROM access_device WHERE device_id = ?",
   signatureSeen: "INSERT INTO seen_signature (signature, at) VALUES (?, ?) ON CONFLICT (signature) DO NOTHING",
   signaturePrune: "DELETE FROM seen_signature WHERE at < ?",
   importOpen: "UPDATE meta SET importing = 1, import_device = ?",
   importClose: "UPDATE meta SET importing = 0, import_device = NULL, epoch = ?",
-  accessOfDevice: "SELECT a.level, a.person_id, a.name, a.role FROM access_device d JOIN access a ON a.person_id = d.person_id WHERE d.device_id = ?",
+  // A browser reads and never writes, whatever its person may do from an app (docs/server/27).
+  accessOfDevice: "SELECT CASE WHEN d.web = 1 THEN 'read' ELSE a.level END AS level, a.person_id, a.name, a.role FROM access_device d JOIN access a ON a.person_id = d.person_id WHERE d.device_id = ?",
   accessAll: "SELECT person_id, level, name, role FROM access ORDER BY person_id",
   accessDevicesAll: "SELECT device_id, person_id FROM access_device ORDER BY device_id",
   logGet: "SELECT * FROM log WHERE log_id = ?",
@@ -28535,7 +28650,7 @@ var NotebookActor = class {
       sql.run(Q2.accessClear);
       sql.run(Q2.accessDeviceClear);
       for (const p of copy.people) sql.run(Q2.accessInsert, p.id, p.level, p.name ?? "", p.role ?? "member");
-      for (const d of copy.devices) sql.run(Q2.accessDeviceInsert, d.id, d.person, d.key ?? null);
+      for (const d of copy.devices) sql.run(Q2.accessDeviceInsert, d.id, d.person, d.key ?? null, d.web ? 1 : 0);
       sql.run(Q2.metaSetAccess, copy.aclVersion, copy.state, copy.generation ?? 0, copy.seeEachOther ? 1 : 0);
       return true;
     });
@@ -29083,9 +29198,54 @@ function roleOf(data, i, n) {
   return role;
 }
 
+// packages/host-node/src/web.ts
+import fs2 from "node:fs";
+import path3 from "node:path";
+var TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".css": "text/css; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".otf": "font/otf",
+  ".ttf": "font/ttf",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
+  ".map": "application/json; charset=utf-8"
+};
+function webFolder(dir) {
+  if (!dir) return void 0;
+  let root;
+  try {
+    root = fs2.realpathSync(dir);
+    if (!fs2.statSync(path3.join(root, "index.html")).isFile()) return void 0;
+  } catch {
+    return void 0;
+  }
+  return {
+    async get(rel) {
+      try {
+        const real = fs2.realpathSync(path3.join(root, rel));
+        if (!real.startsWith(root + path3.sep)) return null;
+        const st = fs2.statSync(real);
+        if (!st.isFile()) return null;
+        const body3 = new Uint8Array(await fs2.promises.readFile(real));
+        return { body: body3, type: TYPES[path3.extname(real).toLowerCase()] ?? "application/octet-stream" };
+      } catch {
+        return null;
+      }
+    }
+  };
+}
+
 // packages/host-node/src/server.ts
 import crypto3 from "node:crypto";
-import fs4 from "node:fs";
+import fs5 from "node:fs";
 import http3 from "node:http";
 import os from "node:os";
 
@@ -29241,8 +29401,8 @@ function wrap(host, s, secure) {
 }
 
 // packages/host-node/src/actors.ts
-import fs2 from "node:fs";
-import path3 from "node:path";
+import fs3 from "node:fs";
+import path4 from "node:path";
 
 // packages/host-node/src/sql.ts
 import { DatabaseSync } from "node:sqlite";
@@ -29254,8 +29414,8 @@ var NodeSql = class {
   db;
   cache = /* @__PURE__ */ new Map();
   depth = 0;
-  constructor(path8 = ":memory:") {
-    this.db = new DatabaseSync(path8);
+  constructor(path9 = ":memory:") {
+    this.db = new DatabaseSync(path9);
     this.db.exec(`PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = ${synchronous}; PRAGMA busy_timeout = 5000;`);
   }
   stmt(q2) {
@@ -29419,7 +29579,7 @@ var keyOf2 = (kind, id) => `${kind}:${id}`;
 var LocalActors = class {
   constructor(o) {
     this.o = o;
-    fs2.mkdirSync(o.data, { recursive: true });
+    fs3.mkdirSync(o.data, { recursive: true });
     this.alarms = new NodeSql(alarmsFile(o.data));
     this.alarms.script("CREATE TABLE IF NOT EXISTS alarm (kind TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, id))");
   }
@@ -29445,7 +29605,7 @@ var LocalActors = class {
     const had = this.slots.get(key);
     if (had) return had;
     const file = actorFile(this.o.data, kind, id);
-    fs2.mkdirSync(path3.dirname(file), { recursive: true });
+    fs3.mkdirSync(path4.dirname(file), { recursive: true });
     const sql = new NodeSql(file);
     const live = kind === "notebook" ? new NodeLive(this.o.upgrades, () => s.actor) : null;
     const env = {
@@ -29471,7 +29631,7 @@ var LocalActors = class {
   }
   call(kind, id, request) {
     if (this.stopped) return Promise.reject(new Error("server stopping"));
-    if (!this.slots.has(keyOf2(kind, id)) && !mayStart(kind, request) && !fs2.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted(request));
+    if (!this.slots.has(keyOf2(kind, id)) && !mayStart(kind, request) && !fs3.existsSync(actorFile(this.o.data, kind, id))) return Promise.resolve(notStarted(request));
     const s = this.slot(kind, id);
     s.busy++;
     s.used = this.o.clock.now();
@@ -29598,8 +29758,8 @@ var LocalActors = class {
 
 // packages/host-node/src/blobs.ts
 import { createHash as createHash2, randomUUID } from "node:crypto";
-import fs3 from "node:fs/promises";
-import path4 from "node:path";
+import fs4 from "node:fs/promises";
+import path5 from "node:path";
 import { Readable as Readable3 } from "node:stream";
 var LIST_LIMIT = 1e3;
 var LEFTOVER_MS = 36e5;
@@ -29610,7 +29770,7 @@ var FolderBlobs = class {
   data;
   async meta(file) {
     try {
-      return JSON.parse(await fs3.readFile(`${file}.json`, "utf8"));
+      return JSON.parse(await fs4.readFile(`${file}.json`, "utf8"));
     } catch (e) {
       if (e.code === "ENOENT") return null;
       throw e;
@@ -29619,11 +29779,11 @@ var FolderBlobs = class {
   async put(key, body3, size) {
     if (!Number.isSafeInteger(size) || size < 0) throw new Error("file store: bad size");
     const file = blobFile(this.data, key);
-    await fs3.mkdir(path4.dirname(file), { recursive: true });
+    await fs4.mkdir(path5.dirname(file), { recursive: true });
     const tmp = `${file}.${randomUUID()}.tmp`;
     const hash = createHash2("sha256");
     let total = 0;
-    const out5 = await fs3.open(tmp, "wx", 384);
+    const out5 = await fs4.open(tmp, "wx", 384);
     try {
       const chunks = body3 instanceof Uint8Array ? [body3] : Readable3.fromWeb(body3);
       for await (const c of chunks) {
@@ -29636,18 +29796,18 @@ var FolderBlobs = class {
       await out5.sync();
     } catch (e) {
       await out5.close();
-      await fs3.rm(tmp, { force: true });
+      await fs4.rm(tmp, { force: true });
       throw e;
     }
     await out5.close();
     const ver = randomUUID();
     const old = await this.meta(file);
-    await fs3.rename(tmp, `${file}.${ver}`);
+    await fs4.rename(tmp, `${file}.${ver}`);
     const meta = { key, size, etag: hash.digest("hex"), ver };
     const metaTmp = `${tmp}.json`;
-    await fs3.writeFile(metaTmp, JSON.stringify(meta), { mode: 384, flush: true });
-    await fs3.rename(metaTmp, `${file}.json`);
-    if (old) await fs3.rm(`${file}.${old.ver}`, { force: true });
+    await fs4.writeFile(metaTmp, JSON.stringify(meta), { mode: 384, flush: true });
+    await fs4.rename(metaTmp, `${file}.json`);
+    if (old) await fs4.rm(`${file}.${old.ver}`, { force: true });
     return { size, etag: meta.etag };
   }
   async get(key, range) {
@@ -29658,7 +29818,7 @@ var FolderBlobs = class {
       m = await this.meta(file);
       if (!m || m.key !== key) return null;
       try {
-        handle = await fs3.open(`${file}.${m.ver}`, "r");
+        handle = await fs4.open(`${file}.${m.ver}`, "r");
       } catch (e) {
         if (e.code !== "ENOENT") throw e;
       }
@@ -29679,8 +29839,8 @@ var FolderBlobs = class {
       const file = blobFile(this.data, key);
       const m = await this.meta(file);
       if (!m || m.key !== key) continue;
-      await fs3.rm(`${file}.json`, { force: true });
-      await fs3.rm(`${file}.${m.ver}`, { force: true });
+      await fs4.rm(`${file}.json`, { force: true });
+      await fs4.rm(`${file}.${m.ver}`, { force: true });
     }
   }
   /** Every key with this prefix, in order. Reads the sidecars; listing is rare (clean-ups only). */
@@ -29689,15 +29849,15 @@ var FolderBlobs = class {
     const root = filesDir(this.data);
     let dirs = [];
     try {
-      dirs = await fs3.readdir(root);
+      dirs = await fs4.readdir(root);
     } catch (e) {
       if (e.code === "ENOENT") return { keys: [], cursor: null };
       throw e;
     }
     for (const d of dirs) {
-      for (const name of await fs3.readdir(path4.join(root, d))) {
+      for (const name of await fs4.readdir(path5.join(root, d))) {
         if (!name.endsWith(".json") || name.includes(".tmp")) continue;
-        const m = await this.meta(path4.join(root, d, name.slice(0, -5)));
+        const m = await this.meta(path5.join(root, d, name.slice(0, -5)));
         if (m && m.key.startsWith(prefix) && (!cursor || m.key > cursor)) all.push(m.key);
       }
     }
@@ -29714,22 +29874,22 @@ var FolderBlobs = class {
     const root = filesDir(this.data);
     let dirs = [];
     try {
-      dirs = await fs3.readdir(root);
+      dirs = await fs4.readdir(root);
     } catch {
       return 0;
     }
     for (const d of dirs) {
-      for (const name of await fs3.readdir(path4.join(root, d))) {
-        const p = path4.join(root, d, name);
+      for (const name of await fs4.readdir(path5.join(root, d))) {
+        const p = path5.join(root, d, name);
         if (name.endsWith(".json") && !name.includes(".tmp")) continue;
         if (!name.includes(".tmp")) {
           const [h, ver] = name.split(".");
-          const m = await this.meta(path4.join(root, d, h));
+          const m = await this.meta(path5.join(root, d, h));
           if (m && m.ver === ver) continue;
         }
-        const st = await fs3.stat(p).catch(() => null);
+        const st = await fs4.stat(p).catch(() => null);
         if (st && now3 - st.mtimeMs > LEFTOVER_MS) {
-          await fs3.rm(p, { force: true });
+          await fs4.rm(p, { force: true });
           removed++;
         }
       }
@@ -29747,21 +29907,21 @@ var stdoutLog = {
 function loadSecrets(data, env = {}) {
   const file = secretsFile(data);
   let saved = {};
-  if (fs4.existsSync(file)) saved = JSON.parse(fs4.readFileSync(file, "utf8"));
+  if (fs5.existsSync(file)) saved = JSON.parse(fs5.readFileSync(file, "utf8"));
   const made = {
     SESSION_KEY: saved.SESSION_KEY ?? `k1:${crypto3.randomBytes(32).toString("base64url")}`,
     SETUP_TOKEN: saved.SETUP_TOKEN ?? crypto3.randomBytes(24).toString("base64url")
   };
   if (!saved.SESSION_KEY || !saved.SETUP_TOKEN) {
-    fs4.mkdirSync(data, { recursive: true });
+    fs5.mkdirSync(data, { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`;
-    fs4.writeFileSync(tmp, JSON.stringify(made, null, 2) + "\n", { mode: 384 });
+    fs5.writeFileSync(tmp, JSON.stringify(made, null, 2) + "\n", { mode: 384 });
     try {
-      fs4.linkSync(tmp, file);
+      fs5.linkSync(tmp, file);
     } catch {
     }
-    fs4.rmSync(tmp, { force: true });
-    Object.assign(made, JSON.parse(fs4.readFileSync(file, "utf8")));
+    fs5.rmSync(tmp, { force: true });
+    Object.assign(made, JSON.parse(fs5.readFileSync(file, "utf8")));
   }
   return {
     SESSION_KEY: env.OPENOTE_SESSION_KEY || made.SESSION_KEY,
@@ -29775,7 +29935,7 @@ function keepPrivate(data, log = { event() {
 } }) {
   if (process.platform === "win32") return;
   try {
-    if ((fs4.statSync(data).mode & 63) !== 0) fs4.chmodSync(data, 448);
+    if ((fs5.statSync(data).mode & 63) !== 0) fs5.chmodSync(data, 448);
   } catch (e) {
     log.event("host.data-folder-open", { error: String(e) });
   }
@@ -29783,7 +29943,7 @@ function keepPrivate(data, log = { event() {
 async function startNode(o) {
   setDurability(o.env?.OPENOTE_DURABILITY);
   const log = o.log ?? stdoutLog;
-  fs4.mkdirSync(o.data, { recursive: true, mode: 448 });
+  fs5.mkdirSync(o.data, { recursive: true, mode: 448 });
   keepPrivate(o.data, log);
   const keys = loadSecrets(o.data, o.env ?? {});
   const secrets = { get: async (n) => keys[n] };
@@ -29810,10 +29970,11 @@ async function startNode(o) {
   routed = {
     call: (kind, id, request) => owns(kind, id) || !role ? actors.call(kind, id, request) : role.remote(kind, id, request)
   };
+  const web = webFolder(o.web);
   const origin = new URL(o.address).origin;
   const peer = role?.worker ? { trustProxy: false, peerHeader: PEER_HEADER } : { trustProxy: o.trustProxy ?? false };
   const drop2 = [PEER_HEADER];
-  const front = (r, ip) => handleFront({ clock, log, secrets, actors: routed, blobs }, r, { ...ip ? { ip } : {}, ...o.timeZone ? { timeZone: o.timeZone } : {} });
+  const front = (r, ip) => handleFront({ clock, log, secrets, actors: routed, blobs, ...web ? { web } : {} }, r, { ...ip ? { ip } : {}, ...o.timeZone ? { timeZone: o.timeZone } : {} });
   const server = http3.createServer({ requestTimeout: 15 * 6e4, headersTimeout: 3e4, keepAliveTimeout: 65e3 }, (req, res) => {
     void (async () => {
       if (!SERVED_METHODS.has(req.method ?? "GET")) {
@@ -29906,14 +30067,14 @@ async function setupLine(node, address, given = false) {
 
 // packages/host-node/src/backup.ts
 import crypto5 from "node:crypto";
-import fs7 from "node:fs";
-import path6 from "node:path";
+import fs8 from "node:fs";
+import path7 from "node:path";
 import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
 import { createHash as createHash4 } from "node:crypto";
 
 // packages/host-node/src/backup-crypto.ts
 import crypto4 from "node:crypto";
-import fs5 from "node:fs";
+import fs6 from "node:fs";
 var MAGIC = Buffer.from("OBK1");
 var CHUNK2 = 64 * 1024;
 var TAG = 16;
@@ -29972,65 +30133,65 @@ var ivFor = (index, last) => {
 function encryptFile(src, dst, dk) {
   const salt = crypto4.randomBytes(16);
   const key = subKey(dk, salt);
-  const inFd = fs5.openSync(src, "r");
-  const outFd = fs5.openSync(dst, "w", 384);
+  const inFd = fs6.openSync(src, "r");
+  const outFd = fs6.openSync(dst, "w", 384);
   try {
-    const size = fs5.fstatSync(inFd).size;
-    fs5.writeSync(outFd, Buffer.concat([MAGIC, salt]));
+    const size = fs6.fstatSync(inFd).size;
+    fs6.writeSync(outFd, Buffer.concat([MAGIC, salt]));
     const buf = Buffer.alloc(CHUNK2);
     let done2 = 0;
     let index = 0;
     do {
-      const n = fs5.readSync(inFd, buf, 0, Math.min(CHUNK2, size - done2), done2);
+      const n = fs6.readSync(inFd, buf, 0, Math.min(CHUNK2, size - done2), done2);
       done2 += n;
       const last = done2 >= size;
       const c = crypto4.createCipheriv("aes-256-gcm", key, ivFor(index++, last));
-      fs5.writeSync(outFd, Buffer.concat([c.update(buf.subarray(0, n)), c.final(), c.getAuthTag()]));
+      fs6.writeSync(outFd, Buffer.concat([c.update(buf.subarray(0, n)), c.final(), c.getAuthTag()]));
     } while (done2 < size);
   } finally {
-    fs5.closeSync(inFd);
-    fs5.closeSync(outFd);
+    fs6.closeSync(inFd);
+    fs6.closeSync(outFd);
   }
 }
 function decryptFile(src, dst, dk) {
-  const inFd = fs5.openSync(src, "r");
-  const outFd = fs5.openSync(dst, "w", 384);
+  const inFd = fs6.openSync(src, "r");
+  const outFd = fs6.openSync(dst, "w", 384);
   try {
-    const size = fs5.fstatSync(inFd).size;
+    const size = fs6.fstatSync(inFd).size;
     const head = Buffer.alloc(MAGIC.length + 16);
-    if (size < head.length + TAG || fs5.readSync(inFd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey("A backup file is not one of ours, or was cut short.");
+    if (size < head.length + TAG || fs6.readSync(inFd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey("A backup file is not one of ours, or was cut short.");
     const key = subKey(dk, head.subarray(4));
     const buf = Buffer.alloc(CHUNK2 + TAG);
     let at = head.length;
     let index = 0;
     while (at < size) {
-      const n = fs5.readSync(inFd, buf, 0, Math.min(buf.length, size - at), at);
+      const n = fs6.readSync(inFd, buf, 0, Math.min(buf.length, size - at), at);
       at += n;
       const d = crypto4.createDecipheriv("aes-256-gcm", key, ivFor(index++, at >= size));
       d.setAuthTag(buf.subarray(n - TAG, n));
       try {
-        fs5.writeSync(outFd, Buffer.concat([d.update(buf.subarray(0, n - TAG)), d.final()]));
+        fs6.writeSync(outFd, Buffer.concat([d.update(buf.subarray(0, n - TAG)), d.final()]));
       } catch {
         throw new WrongKey("A backup file was changed or cut short.");
       }
     }
   } finally {
-    fs5.closeSync(inFd);
-    fs5.closeSync(outFd);
+    fs6.closeSync(inFd);
+    fs6.closeSync(outFd);
   }
 }
 function verifyFile(src, dk) {
-  const inFd = fs5.openSync(src, "r");
+  const inFd = fs6.openSync(src, "r");
   try {
-    const size = fs5.fstatSync(inFd).size;
+    const size = fs6.fstatSync(inFd).size;
     const head = Buffer.alloc(MAGIC.length + 16);
-    if (size < head.length + TAG || fs5.readSync(inFd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey("A backup file is not one of ours, or was cut short.");
+    if (size < head.length + TAG || fs6.readSync(inFd, head, 0, head.length, 0) !== head.length || !head.subarray(0, 4).equals(MAGIC)) throw new WrongKey("A backup file is not one of ours, or was cut short.");
     const key = subKey(dk, head.subarray(4));
     const buf = Buffer.alloc(CHUNK2 + TAG);
     let at = head.length;
     let index = 0;
     while (at < size) {
-      const n = fs5.readSync(inFd, buf, 0, Math.min(buf.length, size - at), at);
+      const n = fs6.readSync(inFd, buf, 0, Math.min(buf.length, size - at), at);
       at += n;
       const d = crypto4.createDecipheriv("aes-256-gcm", key, ivFor(index++, at >= size));
       d.setAuthTag(buf.subarray(n - TAG, n));
@@ -30042,22 +30203,22 @@ function verifyFile(src, dk) {
       }
     }
   } finally {
-    fs5.closeSync(inFd);
+    fs6.closeSync(inFd);
   }
 }
 
 // packages/host-node/src/update.ts
 import { createHash as createHash3 } from "node:crypto";
-import fs6 from "node:fs";
-import path5 from "node:path";
+import fs7 from "node:fs";
+import path6 from "node:path";
 var RESTART = 75;
 var VERSION2 = /^[0-9]+\.[0-9]+\.[0-9]+$/;
-var serverDir = (data) => path5.join(data, "server");
-var backupsDir = (data) => path5.join(data, "backups");
-var stateFile = (data) => path5.join(serverDir(data), "state.json");
+var serverDir = (data) => path6.join(data, "server");
+var backupsDir = (data) => path6.join(data, "backups");
+var stateFile = (data) => path6.join(serverDir(data), "state.json");
 function readState(data) {
   try {
-    const s = JSON.parse(fs6.readFileSync(stateFile(data), "utf8"));
+    const s = JSON.parse(fs7.readFileSync(stateFile(data), "utf8"));
     const ok = (b) => b === null || typeof b === "object" && VERSION2.test(b.version) && b.file === `${b.version}.mjs` && /^[0-9a-f]{64}$/.test(b.sha256);
     if (ok(s.current) && ok(s.trial) && Number.isInteger(s.tries)) return s;
   } catch {
@@ -30065,16 +30226,16 @@ function readState(data) {
   return { current: null, trial: null, tries: 0 };
 }
 function writeState(data, s) {
-  fs6.mkdirSync(serverDir(data), { recursive: true, mode: 448 });
+  fs7.mkdirSync(serverDir(data), { recursive: true, mode: 448 });
   const tmp = stateFile(data) + ".tmp";
-  fs6.writeFileSync(tmp, JSON.stringify(s, null, 2), { mode: 384 });
-  fs6.renameSync(tmp, stateFile(data));
+  fs7.writeFileSync(tmp, JSON.stringify(s, null, 2), { mode: 384 });
+  fs7.renameSync(tmp, stateFile(data));
 }
 var sha2562 = (b) => createHash3("sha256").update(b).digest("hex");
 function checkedBuild(data, b) {
-  const file = path5.join(serverDir(data), b.file);
+  const file = path6.join(serverDir(data), b.file);
   try {
-    return sha2562(fs6.readFileSync(file)) === b.sha256 ? file : null;
+    return sha2562(fs7.readFileSync(file)) === b.sha256 ? file : null;
   } catch {
     return null;
   }
@@ -30091,8 +30252,8 @@ var NodeUpdater = class {
   async blocked() {
     if (!this.o.supervised) return "not_supervised";
     try {
-      fs6.mkdirSync(serverDir(this.o.data), { recursive: true, mode: 448 });
-      fs6.accessSync(serverDir(this.o.data), fs6.constants.W_OK);
+      fs7.mkdirSync(serverDir(this.o.data), { recursive: true, mode: 448 });
+      fs7.accessSync(serverDir(this.o.data), fs7.constants.W_OK);
     } catch {
       return "read_only";
     }
@@ -30109,10 +30270,10 @@ var NodeUpdater = class {
     if (!VERSION2.test(m.server)) throw new Error("bad version");
     const name = `${m.server}.mjs`;
     const dir = serverDir(this.o.data);
-    fs6.mkdirSync(dir, { recursive: true, mode: 448 });
-    const tmp = path5.join(dir, name + ".tmp");
-    fs6.writeFileSync(tmp, file, { mode: 384 });
-    fs6.renameSync(tmp, path5.join(dir, name));
+    fs7.mkdirSync(dir, { recursive: true, mode: 448 });
+    const tmp = path6.join(dir, name + ".tmp");
+    fs7.writeFileSync(tmp, file, { mode: 384 });
+    fs7.renameSync(tmp, path6.join(dir, name));
     const s = readState(this.o.data);
     writeState(this.o.data, { current: s.current, trial: { version: m.server, file: name, sha256: sha2562(file) }, tries: 0 });
     setTimeout(() => this.o.restart(), 200).unref();
@@ -30130,17 +30291,17 @@ function markHealthy(data, version) {
 }
 
 // packages/host-node/src/backup.ts
-var keyPath = (data) => path6.join(data, "backup-key.json");
+var keyPath = (data) => path7.join(data, "backup-key.json");
 function readKeyFile(data) {
   try {
-    const k = JSON.parse(fs7.readFileSync(keyPath(data), "utf8"));
+    const k = JSON.parse(fs8.readFileSync(keyPath(data), "utf8"));
     return k.format === 1 && typeof k.dk === "string" ? k : null;
   } catch {
     return null;
   }
 }
 function writeKeyFile(data, k) {
-  fs7.mkdirSync(data, { recursive: true, mode: 448 });
+  fs8.mkdirSync(data, { recursive: true, mode: 448 });
   writeWhole(keyPath(data), JSON.stringify(k) + "\n");
 }
 function makeBackupKey(data, now3 = Date.now()) {
@@ -30153,19 +30314,19 @@ function keyState(data) {
   return k ? { set: true, at: k.createdAt } : { set: false };
 }
 var NAME2 = /^nightly-\d{8}-\d{6}$/;
-var lastFile = (data) => path6.join(backupsDir(data), "last.json");
+var lastFile = (data) => path7.join(backupsDir(data), "last.json");
 var stamp2 = (t) => new Date(t).toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
 function listBackups(data) {
   try {
-    return fs7.readdirSync(backupsDir(data)).filter((n) => NAME2.test(n)).sort().reverse();
+    return fs8.readdirSync(backupsDir(data)).filter((n) => NAME2.test(n)).sort().reverse();
   } catch {
     return [];
   }
 }
 function isEncrypted(dir) {
-  if (fs7.existsSync(path6.join(dir, "key.json"))) return true;
+  if (fs8.existsSync(path7.join(dir, "key.json"))) return true;
   try {
-    return JSON.parse(fs7.readFileSync(path6.join(dir, "backup.json"), "utf8")).encrypted === true;
+    return JSON.parse(fs8.readFileSync(path7.join(dir, "backup.json"), "utf8")).encrypted === true;
   } catch {
     return false;
   }
@@ -30182,43 +30343,43 @@ function expectLocked(data, dir, key, allowUnlocked) {
 function sqliteFiles(dir) {
   const out5 = [];
   const walk = (d) => {
-    for (const e of fs7.readdirSync(d, { withFileTypes: true })) {
-      const p = path6.join(d, e.name);
+    for (const e of fs8.readdirSync(d, { withFileTypes: true })) {
+      const p = path7.join(d, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.name.endsWith(".sqlite")) out5.push(p);
     }
   };
-  if (fs7.existsSync(dir)) walk(dir);
+  if (fs8.existsSync(dir)) walk(dir);
   return out5;
 }
 function settle(p) {
   let fd = null;
   try {
-    fd = fs7.openSync(p, "r");
-    fs7.fsyncSync(fd);
+    fd = fs8.openSync(p, "r");
+    fs8.fsyncSync(fd);
   } catch (e) {
-    if (fs7.existsSync(p) && !fs7.statSync(p).isDirectory()) throw e;
+    if (fs8.existsSync(p) && !fs8.statSync(p).isDirectory()) throw e;
   } finally {
-    if (fd !== null) fs7.closeSync(fd);
+    if (fd !== null) fs8.closeSync(fd);
   }
 }
 function writeWhole(file, text2) {
   const tmp = `${file}.new`;
-  fs7.writeFileSync(tmp, text2, { mode: 384, flush: true });
-  fs7.renameSync(tmp, file);
-  settle(path6.dirname(file));
+  fs8.writeFileSync(tmp, text2, { mode: 384, flush: true });
+  fs8.renameSync(tmp, file);
+  settle(path7.dirname(file));
 }
 var gone = (e) => e.code === "ENOENT";
 function noteOf(dir) {
   try {
-    return JSON.parse(fs7.readFileSync(path6.join(dir, "backup.json"), "utf8"));
+    return JSON.parse(fs8.readFileSync(path7.join(dir, "backup.json"), "utf8"));
   } catch {
     return null;
   }
 }
 var VERSION3 = /^[0-9a-f]+\.[0-9a-f]{8}-[0-9a-f-]{27}$/;
 function copyDatabase(from, to, dk) {
-  fs7.mkdirSync(path6.dirname(to), { recursive: true, mode: 448 });
+  fs8.mkdirSync(path7.dirname(to), { recursive: true, mode: 448 });
   const plain3 = dk ? `${to}.plain` : to;
   const db = new DatabaseSync2(from, { readOnly: true });
   try {
@@ -30231,23 +30392,23 @@ function copyDatabase(from, to, dk) {
     try {
       encryptFile(plain3, to, dk);
     } finally {
-      fs7.rmSync(plain3, { force: true });
+      fs8.rmSync(plain3, { force: true });
     }
   }
   settle(to);
 }
 function sizeOf(dir) {
   let n = 0;
-  for (const e of fs7.readdirSync(dir, { withFileTypes: true })) {
-    const p = path6.join(dir, e.name);
-    n += e.isDirectory() ? sizeOf(p) : fs7.statSync(p).size;
+  for (const e of fs8.readdirSync(dir, { withFileTypes: true })) {
+    const p = path7.join(dir, e.name);
+    n += e.isDirectory() ? sizeOf(p) : fs8.statSync(p).size;
   }
   return n;
 }
 function checkBackup(data, name) {
-  const dir = path6.join(backupsDir(data), name);
+  const dir = path7.join(backupsDir(data), name);
   const out5 = { ok: true, databases: 0, files: 0 };
-  const tmp = path6.join(backupsDir(data), `${name}.check`);
+  const tmp = path7.join(backupsDir(data), `${name}.check`);
   try {
     let dk = null;
     if (isEncrypted(dir)) {
@@ -30257,50 +30418,50 @@ function checkBackup(data, name) {
     } else if (readKeyFile(data)) {
       throw new NotLocked("This backup is not locked, but this server locks its backups.");
     }
-    fs7.mkdirSync(tmp, { recursive: true, mode: 448 });
-    const databases = [...sqliteFiles(path6.join(dir, "org")), ...sqliteFiles(path6.join(dir, "notebooks")), ...fs7.existsSync(path6.join(dir, "alarms.sqlite")) ? [path6.join(dir, "alarms.sqlite")] : []];
+    fs8.mkdirSync(tmp, { recursive: true, mode: 448 });
+    const databases = [...sqliteFiles(path7.join(dir, "org")), ...sqliteFiles(path7.join(dir, "notebooks")), ...fs8.existsSync(path7.join(dir, "alarms.sqlite")) ? [path7.join(dir, "alarms.sqlite")] : []];
     for (const f of databases) {
       let plain3 = f;
       if (dk) {
-        plain3 = path6.join(tmp, "db.sqlite");
+        plain3 = path7.join(tmp, "db.sqlite");
         decryptFile(f, plain3, dk);
       }
       const db = new DatabaseSync2(plain3, { readOnly: true });
       try {
         const r = db.prepare("PRAGMA quick_check").get();
-        if (r.quick_check !== "ok") throw new Error(`${path6.relative(dir, f)} is damaged.`);
+        if (r.quick_check !== "ok") throw new Error(`${path7.relative(dir, f)} is damaged.`);
       } finally {
         db.close();
       }
       out5.databases++;
     }
-    const secrets = path6.join(dir, "secrets.json");
-    if (fs7.existsSync(secrets)) {
+    const secrets = path7.join(dir, "secrets.json");
+    if (fs8.existsSync(secrets)) {
       if (dk) verifyFile(secrets, dk);
-      else JSON.parse(fs7.readFileSync(secrets, "utf8"));
+      else JSON.parse(fs8.readFileSync(secrets, "utf8"));
     }
     const turn = Math.floor((noteOf(dir)?.at ?? 0) / 864e5) % 14;
     const whole3 = (p, etag) => {
       if (dk) return verifyFile(p, dk);
       if (etag === null) return;
       const h = createHash4("sha256");
-      const fd = fs7.openSync(p, "r");
+      const fd = fs8.openSync(p, "r");
       try {
         const buf = Buffer.alloc(1024 * 1024);
-        for (let n; (n = fs7.readSync(fd, buf, 0, buf.length, null)) > 0; ) h.update(buf.subarray(0, n));
+        for (let n; (n = fs8.readSync(fd, buf, 0, buf.length, null)) > 0; ) h.update(buf.subarray(0, n));
       } finally {
-        fs7.closeSync(fd);
+        fs8.closeSync(fd);
       }
-      if (h.digest("hex") !== etag) throw new Error(`${path6.relative(dir, p)} is damaged.`);
+      if (h.digest("hex") !== etag) throw new Error(`${path7.relative(dir, p)} is damaged.`);
     };
     const walk = (d) => {
-      for (const e of fs7.readdirSync(d, { withFileTypes: true })) {
-        const p = path6.join(d, e.name);
+      for (const e of fs8.readdirSync(d, { withFileTypes: true })) {
+        const p = path7.join(d, e.name);
         if (e.isDirectory()) {
           walk(p);
           continue;
         }
-        const due = fs7.statSync(p).nlink === 1 || createHash4("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
+        const due = fs8.statSync(p).nlink === 1 || createHash4("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
         if (!e.name.endsWith(".json")) {
           if (due && !VERSION3.test(e.name)) whole3(p, null);
           if (!VERSION3.test(e.name)) out5.files++;
@@ -30308,43 +30469,43 @@ function checkBackup(data, name) {
         }
         let note = p;
         if (dk) {
-          note = path6.join(tmp, "note.json");
+          note = path7.join(tmp, "note.json");
           decryptFile(p, note, dk);
         }
-        const m = JSON.parse(fs7.readFileSync(note, "utf8"));
+        const m = JSON.parse(fs8.readFileSync(note, "utf8"));
         const bytes = p.slice(0, -"json".length) + m.ver;
-        if (!fs7.existsSync(bytes)) throw new Error(`${path6.relative(dir, bytes)} is missing.`);
-        if (!dk && fs7.statSync(bytes).size !== m.size) throw new Error(`${path6.relative(dir, bytes)} is damaged.`);
-        if (due || fs7.statSync(bytes).nlink === 1) whole3(bytes, m.etag);
+        if (!fs8.existsSync(bytes)) throw new Error(`${path7.relative(dir, bytes)} is missing.`);
+        if (!dk && fs8.statSync(bytes).size !== m.size) throw new Error(`${path7.relative(dir, bytes)} is damaged.`);
+        if (due || fs8.statSync(bytes).nlink === 1) whole3(bytes, m.etag);
         out5.files++;
       }
     };
-    if (fs7.existsSync(path6.join(dir, "files"))) walk(path6.join(dir, "files"));
+    if (fs8.existsSync(path7.join(dir, "files"))) walk(path7.join(dir, "files"));
   } catch (e) {
     out5.ok = false;
     out5.error = e instanceof Error ? e.message : String(e);
   } finally {
-    fs7.rmSync(tmp, { recursive: true, force: true });
+    fs8.rmSync(tmp, { recursive: true, force: true });
   }
   return out5;
 }
 var Busy = class extends Error {
 };
 function atWork(data) {
-  const f = path6.join(backupsDir(data), "busy.json");
+  const f = path7.join(backupsDir(data), "busy.json");
   try {
-    const { pid, at, began } = JSON.parse(fs7.readFileSync(f, "utf8"));
+    const { pid, at, began } = JSON.parse(fs8.readFileSync(f, "utf8"));
     return pid !== process.pid && isRunning(pid) && startOf(pid) === began && Date.now() - at < 12 * 36e5;
   } catch {
     return false;
   }
 }
 function only(data) {
-  const f = path6.join(backupsDir(data), "busy.json");
-  fs7.mkdirSync(backupsDir(data), { recursive: true, mode: 448 });
+  const f = path7.join(backupsDir(data), "busy.json");
+  fs8.mkdirSync(backupsDir(data), { recursive: true, mode: 448 });
   if (atWork(data)) throw new Busy("A backup is already being made or opened.");
-  fs7.writeFileSync(f, JSON.stringify({ pid: process.pid, at: Date.now(), began: startOf(process.pid) }), { mode: 384 });
-  return () => fs7.rmSync(f, { force: true });
+  fs8.writeFileSync(f, JSON.stringify({ pid: process.pid, at: Date.now(), began: startOf(process.pid) }), { mode: 384 });
+  return () => fs8.rmSync(f, { force: true });
 }
 function isRunning(pid) {
   try {
@@ -30356,8 +30517,8 @@ function isRunning(pid) {
 }
 function startOf(pid) {
   try {
-    const stat = fs7.readFileSync(`/proc/${pid}/stat`, "utf8");
-    return `${fs7.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim()}:${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
+    const stat = fs8.readFileSync(`/proc/${pid}/stat`, "utf8");
+    return `${fs8.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim()}:${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
   } catch {
     return null;
   }
@@ -30366,31 +30527,31 @@ function clearLeftovers(data) {
   const root = backupsDir(data);
   const p = readPending(data);
   for (const dir of [root, data]) {
-    for (const n of fs7.existsSync(dir) ? fs7.readdirSync(dir) : []) {
+    for (const n of fs8.existsSync(dir) ? fs8.readdirSync(dir) : []) {
       const ours = dir === root ? /^nightly-\d{8}-\d{6}\.(part|check)$|^restoring-\d{8}-\d{6}$/ : /^restoring-\d{8}-\d{6}$/;
-      if (ours.test(n) && path6.join(dir, n) !== p?.staged) fs7.rmSync(path6.join(dir, n), { recursive: true, force: true });
+      if (ours.test(n) && path7.join(dir, n) !== p?.staged) fs8.rmSync(path7.join(dir, n), { recursive: true, force: true });
     }
   }
 }
 function copyStored(from, to, before, dk) {
   const put = (src, dst, had) => {
-    if (fs7.existsSync(dst)) return;
-    if (had && fs7.existsSync(had)) {
+    if (fs8.existsSync(dst)) return;
+    if (had && fs8.existsSync(had)) {
       try {
-        return fs7.linkSync(had, dst);
+        return fs8.linkSync(had, dst);
       } catch {
       }
     }
     if (dk) encryptFile(src, dst, dk);
-    else fs7.copyFileSync(src, dst);
+    else fs8.copyFileSync(src, dst);
     settle(dst);
   };
-  for (const e of fs7.readdirSync(from, { withFileTypes: true })) {
-    const src = path6.join(from, e.name);
-    const dst = path6.join(to, e.name);
-    const had = before && path6.join(before.dir, e.name);
+  for (const e of fs8.readdirSync(from, { withFileTypes: true })) {
+    const src = path7.join(from, e.name);
+    const dst = path7.join(to, e.name);
+    const had = before && path7.join(before.dir, e.name);
     if (e.isDirectory()) {
-      fs7.mkdirSync(dst, { recursive: true, mode: 448 });
+      fs8.mkdirSync(dst, { recursive: true, mode: 448 });
       copyStored(src, dst, before && { ...before, dir: had }, dk);
       settle(dst);
       continue;
@@ -30402,21 +30563,21 @@ function copyStored(from, to, before, dk) {
     }
     for (let i = 0; ; i++) {
       try {
-        const note = fs7.readFileSync(src);
+        const note = fs8.readFileSync(src);
         const ver = `${e.name.slice(0, -"json".length)}${JSON.parse(note.toString("utf8")).ver}`;
-        const hadVer = before && fs7.existsSync(path6.join(before.dir, ver)) ? path6.join(before.dir, ver) : null;
-        put(path6.join(from, ver), path6.join(to, ver), hadVer);
+        const hadVer = before && fs8.existsSync(path7.join(before.dir, ver)) ? path7.join(before.dir, ver) : null;
+        put(path7.join(from, ver), path7.join(to, ver), hadVer);
         if (hadVer && before.notes) put(src, dst, had);
         else {
           const plain3 = `${dst}.plain`;
-          fs7.writeFileSync(plain3, note, { mode: 384 });
+          fs8.writeFileSync(plain3, note, { mode: 384 });
           put(plain3, dst, null);
-          fs7.rmSync(plain3, { force: true });
+          fs8.rmSync(plain3, { force: true });
         }
         break;
       } catch (err) {
         if (!gone(err)) throw err;
-        if (!fs7.existsSync(src)) break;
+        if (!fs8.existsSync(src)) break;
         if (i >= 5) throw err;
       }
     }
@@ -30425,54 +30586,54 @@ function copyStored(from, to, before, dk) {
 function backUpNow(data, now3 = Date.now(), keep = 14) {
   const name = `nightly-${stamp2(now3)}`;
   const root = backupsDir(data);
-  const part2 = path6.join(root, `${name}.part`);
+  const part2 = path7.join(root, `${name}.part`);
   let result;
   let free = null;
   try {
     free = only(data);
     clearLeftovers(data);
-    fs7.mkdirSync(part2, { mode: 448 });
+    fs8.mkdirSync(part2, { mode: 448 });
     const keyFile = readKeyFile(data);
     const dk = keyFile ? Buffer.from(keyFile.dk, "base64") : null;
-    if (keyFile) fs7.writeFileSync(path6.join(part2, "key.json"), JSON.stringify(backupKeyFile(keyFile)) + "\n", { flush: true });
+    if (keyFile) fs8.writeFileSync(path7.join(part2, "key.json"), JSON.stringify(backupKeyFile(keyFile)) + "\n", { flush: true });
     for (const dir of ["org", "notebooks"]) {
-      for (const f of sqliteFiles(path6.join(data, dir))) {
+      for (const f of sqliteFiles(path7.join(data, dir))) {
         try {
-          copyDatabase(f, path6.join(part2, path6.relative(data, f)), dk);
+          copyDatabase(f, path7.join(part2, path7.relative(data, f)), dk);
         } catch (e) {
-          if (fs7.existsSync(f)) throw e;
+          if (fs8.existsSync(f)) throw e;
         }
       }
     }
-    if (fs7.existsSync(alarmsFile(data))) copyDatabase(alarmsFile(data), path6.join(part2, path6.basename(alarmsFile(data))), dk);
-    if (fs7.existsSync(secretsFile(data))) {
-      const to = path6.join(part2, path6.basename(secretsFile(data)));
+    if (fs8.existsSync(alarmsFile(data))) copyDatabase(alarmsFile(data), path7.join(part2, path7.basename(alarmsFile(data))), dk);
+    if (fs8.existsSync(secretsFile(data))) {
+      const to = path7.join(part2, path7.basename(secretsFile(data)));
       if (dk) encryptFile(secretsFile(data), to, dk);
-      else fs7.copyFileSync(secretsFile(data), to);
+      else fs8.copyFileSync(secretsFile(data), to);
       settle(to);
     }
-    const last = listBackups(data).find((n) => noteOf(path6.join(root, n))?.bad !== true);
-    const previous = last && isEncrypted(path6.join(root, last)) === !!dk ? path6.join(root, last) : null;
-    if (fs7.existsSync(filesDir(data))) {
-      fs7.mkdirSync(path6.join(part2, "files"), { mode: 448 });
-      copyStored(filesDir(data), path6.join(part2, "files"), previous ? { dir: path6.join(previous, "files"), notes: (noteOf(previous)?.format ?? 0) >= 3 } : null, dk);
+    const last = listBackups(data).find((n) => noteOf(path7.join(root, n))?.bad !== true);
+    const previous = last && isEncrypted(path7.join(root, last)) === !!dk ? path7.join(root, last) : null;
+    if (fs8.existsSync(filesDir(data))) {
+      fs8.mkdirSync(path7.join(part2, "files"), { mode: 448 });
+      copyStored(filesDir(data), path7.join(part2, "files"), previous ? { dir: path7.join(previous, "files"), notes: (noteOf(previous)?.format ?? 0) >= 3 } : null, dk);
     }
     const note = { format: 3, at: now3, encrypted: !!dk };
-    fs7.writeFileSync(path6.join(part2, "backup.json"), JSON.stringify(note) + "\n", { flush: true });
+    fs8.writeFileSync(path7.join(part2, "backup.json"), JSON.stringify(note) + "\n", { flush: true });
     settle(part2);
-    fs7.renameSync(part2, path6.join(root, name));
+    fs8.renameSync(part2, path7.join(root, name));
     settle(root);
-    result = { ok: true, at: now3, name, bytes: sizeOf(path6.join(root, name)) };
+    result = { ok: true, at: now3, name, bytes: sizeOf(path7.join(root, name)) };
     result.check = checkBackup(data, name);
     if (result.check.ok) {
-      for (const old of listBackups(data).slice(Math.max(1, keep))) fs7.rmSync(path6.join(root, old), { recursive: true, force: true });
+      for (const old of listBackups(data).slice(Math.max(1, keep))) fs8.rmSync(path7.join(root, old), { recursive: true, force: true });
     } else {
-      writeWhole(path6.join(root, name, "backup.json"), JSON.stringify({ ...note, bad: true }) + "\n");
+      writeWhole(path7.join(root, name, "backup.json"), JSON.stringify({ ...note, bad: true }) + "\n");
     }
   } catch (e) {
     if (free) {
       try {
-        fs7.rmSync(part2, { recursive: true, force: true });
+        fs8.rmSync(part2, { recursive: true, force: true });
       } catch {
       }
     }
@@ -30488,7 +30649,7 @@ function backUpNow(data, now3 = Date.now(), keep = 14) {
 }
 function lastBackup(data) {
   try {
-    return JSON.parse(fs7.readFileSync(lastFile(data), "utf8"));
+    return JSON.parse(fs8.readFileSync(lastFile(data), "utf8"));
   } catch {
     return null;
   }
@@ -30502,17 +30663,17 @@ function lastDue(time, now3 = /* @__PURE__ */ new Date()) {
 }
 var RETRY_MS3 = 36e5;
 function backupDue(data, time, now3 = Date.now()) {
-  if (!fs7.existsSync(path6.join(data, "org", "org.sqlite"))) return false;
+  if (!fs8.existsSync(path7.join(data, "org", "org.sqlite"))) return false;
   const last = lastBackup(data);
-  if (!last || last.at > now3) return listBackups(data).length === 0 || lastDue(time, new Date(now3)) > (noteOf(path6.join(backupsDir(data), listBackups(data)[0]))?.at ?? 0);
+  if (!last || last.at > now3) return listBackups(data).length === 0 || lastDue(time, new Date(now3)) > (noteOf(path7.join(backupsDir(data), listBackups(data)[0]))?.at ?? 0);
   if (!last.ok) return now3 - last.at >= RETRY_MS3;
   return last.at < lastDue(time, new Date(now3));
 }
 function backupSettings(data, env = {}) {
   let time = env.OPENOTE_BACKUP_TIME || "02:00";
   let keep = Number(env.OPENOTE_BACKUP_KEEP) || 14;
-  const file = path6.join(data, "org", "org.sqlite");
-  if (fs7.existsSync(file)) {
+  const file = path7.join(data, "org", "org.sqlite");
+  if (fs8.existsSync(file)) {
     let db = null;
     try {
       db = new DatabaseSync2(file, { readOnly: true });
@@ -30543,14 +30704,14 @@ function backupsFor(data, env = {}, restartToRestore = () => false, work = inlin
       return { ok: true, restarting: restartToRestore() };
     },
     keepAudit: async (json2) => {
-      if (json2) fs7.writeFileSync(path6.join(data, "audit-carry.json"), json2, { mode: 384 });
-      else fs7.rmSync(path6.join(data, "audit-carry.json"), { force: true });
+      if (json2) fs8.writeFileSync(path7.join(data, "audit-carry.json"), json2, { mode: 384 });
+      else fs8.rmSync(path7.join(data, "audit-carry.json"), { force: true });
     },
     takeAudit: () => {
-      const f = path6.join(data, "audit-carry.json");
-      if (!fs7.existsSync(f)) return null;
-      const text2 = fs7.readFileSync(f, "utf8");
-      fs7.rmSync(f, { force: true });
+      const f = path7.join(data, "audit-carry.json");
+      if (!fs8.existsSync(f)) return null;
+      const text2 = fs8.readFileSync(f, "utf8");
+      fs8.rmSync(f, { force: true });
       return text2;
     },
     last: async () => lastBackup(data),
@@ -30583,23 +30744,23 @@ function scheduleBackups(data, env, log, work = inline(data, env), every = 5 * 6
   return () => clearInterval(timer);
 }
 function copyTree(from, to, dk) {
-  fs7.mkdirSync(to, { recursive: true, mode: 448 });
-  for (const e of fs7.readdirSync(from, { withFileTypes: true })) {
-    const src = path6.join(from, e.name);
-    const dst = path6.join(to, e.name);
+  fs8.mkdirSync(to, { recursive: true, mode: 448 });
+  for (const e of fs8.readdirSync(from, { withFileTypes: true })) {
+    const src = path7.join(from, e.name);
+    const dst = path7.join(to, e.name);
     if (e.isDirectory()) copyTree(src, dst, dk);
     else {
       if (dk) decryptFile(src, dst, dk);
-      else fs7.copyFileSync(src, dst);
+      else fs8.copyFileSync(src, dst);
       settle(dst);
     }
   }
   settle(to);
 }
 function backupDir(data, name) {
-  if (NAME2.test(name)) return path6.join(backupsDir(data), name);
-  const dir = path6.resolve(name);
-  if (NAME2.test(path6.basename(dir))) return dir;
+  if (NAME2.test(name)) return path7.join(backupsDir(data), name);
+  const dir = path7.resolve(name);
+  if (NAME2.test(path7.basename(dir))) return dir;
   throw new Error(`"${name}" is not a backup (they look like nightly-20261222-020000).`);
 }
 function restore(data, name, key, now3 = Date.now(), allowUnlocked = false) {
@@ -30608,38 +30769,38 @@ function restore(data, name, key, now3 = Date.now(), allowUnlocked = false) {
 }
 function stageRestore(data, name, key, now3, allowUnlocked = false) {
   const from = backupDir(data, name);
-  if (!fs7.existsSync(path6.join(from, "backup.json"))) throw new Error(`There is no complete backup at ${from}.`);
+  if (!fs8.existsSync(path7.join(from, "backup.json"))) throw new Error(`There is no complete backup at ${from}.`);
   let dk = null;
   let lock = null;
   if (expectLocked(data, from, key, allowUnlocked)) {
     if (!key) throw new WrongKey("This backup is locked. Give its backup key.");
-    lock = JSON.parse(fs7.readFileSync(path6.join(from, "key.json"), "utf8"));
+    lock = JSON.parse(fs8.readFileSync(path7.join(from, "key.json"), "utf8"));
     dk = openDataKey(key, lock);
   }
   const root = sameDisk(data);
-  const staged = path6.join(root, `restoring-${stamp2(now3)}`);
-  fs7.rmSync(staged, { recursive: true, force: true });
-  const room = fs7.statfsSync(root);
+  const staged = path7.join(root, `restoring-${stamp2(now3)}`);
+  fs8.rmSync(staged, { recursive: true, force: true });
+  const room = fs8.statfsSync(root);
   if (room.bavail * room.bsize < sizeOf(from) * 1.05) throw new Error("There is not enough room on the server to open this backup.");
-  fs7.mkdirSync(staged, { recursive: true, mode: 448 });
+  fs8.mkdirSync(staged, { recursive: true, mode: 448 });
   try {
     for (const item of ["org", "notebooks", "files"]) {
-      if (fs7.existsSync(path6.join(from, item))) copyTree(path6.join(from, item), path6.join(staged, item), dk);
+      if (fs8.existsSync(path7.join(from, item))) copyTree(path7.join(from, item), path7.join(staged, item), dk);
     }
     for (const item of ["alarms.sqlite", "secrets.json"]) {
-      const p = path6.join(from, item);
-      if (!fs7.existsSync(p)) continue;
-      if (dk) decryptFile(p, path6.join(staged, item), dk);
-      else fs7.copyFileSync(p, path6.join(staged, item));
-      settle(path6.join(staged, item));
+      const p = path7.join(from, item);
+      if (!fs8.existsSync(p)) continue;
+      if (dk) decryptFile(p, path7.join(staged, item), dk);
+      else fs8.copyFileSync(p, path7.join(staged, item));
+      settle(path7.join(staged, item));
     }
-    if (!fs7.existsSync(path6.join(staged, "org", "org.sqlite"))) throw new Error("The backup has no server in it.");
-    for (const f of [...sqliteFiles(path6.join(staged, "org")), ...sqliteFiles(path6.join(staged, "notebooks"))]) {
+    if (!fs8.existsSync(path7.join(staged, "org", "org.sqlite"))) throw new Error("The backup has no server in it.");
+    for (const f of [...sqliteFiles(path7.join(staged, "org")), ...sqliteFiles(path7.join(staged, "notebooks"))]) {
       const db = new DatabaseSync2(f);
       try {
         const ok = db.prepare("PRAGMA quick_check").get();
-        if (ok.quick_check !== "ok") throw new Error(`${path6.relative(staged, f)} is damaged in the backup.`);
-        if (f.includes(`${path6.sep}notebooks${path6.sep}`)) db.prepare("UPDATE meta SET epoch = ?").run(crypto5.randomUUID());
+        if (ok.quick_check !== "ok") throw new Error(`${path7.relative(staged, f)} is damaged in the backup.`);
+        if (f.includes(`${path7.sep}notebooks${path7.sep}`)) db.prepare("UPDATE meta SET epoch = ?").run(crypto5.randomUUID());
       } finally {
         db.close();
       }
@@ -30647,21 +30808,21 @@ function stageRestore(data, name, key, now3, allowUnlocked = false) {
     evenAccess(staged, now3);
     settle(staged);
   } catch (e) {
-    fs7.rmSync(staged, { recursive: true, force: true });
+    fs8.rmSync(staged, { recursive: true, force: true });
     throw e;
   }
   return { dir: staged, lock: dk && lock ? { dk: dk.toString("base64"), pub: lock.pub, wrapped: lock.wrapped } : null };
 }
 function evenAccess(staged, now3) {
-  const org = new DatabaseSync2(path6.join(staged, "org", "org.sqlite"));
+  const org = new DatabaseSync2(path7.join(staged, "org", "org.sqlite"));
   try {
     if (!org.prepare("SELECT 1 FROM sqlite_master WHERE name = 'notebook'").get()) return;
     const set = org.prepare("UPDATE notebook SET access_version = MAX(access_version, ?) + 1 WHERE id = ?");
-    for (const f of sqliteFiles(path6.join(staged, "notebooks"))) {
+    for (const f of sqliteFiles(path7.join(staged, "notebooks"))) {
       const db2 = new DatabaseSync2(f, { readOnly: true });
       try {
         const m = db2.prepare("SELECT acl_version FROM meta").get();
-        if (m) set.run(m.acl_version, path6.basename(f, ".sqlite"));
+        if (m) set.run(m.acl_version, path7.basename(f, ".sqlite"));
       } finally {
         db2.close();
       }
@@ -30669,8 +30830,8 @@ function evenAccess(staged, now3) {
   } finally {
     org.close();
   }
-  const alarms = path6.join(staged, "alarms.sqlite");
-  if (!fs7.existsSync(alarms)) return;
+  const alarms = path7.join(staged, "alarms.sqlite");
+  if (!fs8.existsSync(alarms)) return;
   const db = new DatabaseSync2(alarms);
   try {
     db.prepare("INSERT INTO alarm (kind, id, at) VALUES ('org', 'org', ?) ON CONFLICT (kind, id) DO UPDATE SET at = excluded.at").run(now3);
@@ -30680,14 +30841,14 @@ function evenAccess(staged, now3) {
 }
 function sameDisk(data) {
   const root = backupsDir(data);
-  fs7.mkdirSync(root, { recursive: true, mode: 448 });
-  return fs7.statSync(root).dev === fs7.statSync(data).dev ? root : data;
+  fs8.mkdirSync(root, { recursive: true, mode: 448 });
+  return fs8.statSync(root).dev === fs8.statSync(data).dev ? root : data;
 }
-var pendingFile = (data) => path6.join(backupsDir(data), "restore-pending.json");
-var problemFile = (data) => path6.join(backupsDir(data), "restore-problem.json");
+var pendingFile = (data) => path7.join(backupsDir(data), "restore-pending.json");
+var problemFile = (data) => path7.join(backupsDir(data), "restore-problem.json");
 function readPending(data) {
   try {
-    const p = JSON.parse(fs7.readFileSync(pendingFile(data), "utf8"));
+    const p = JSON.parse(fs8.readFileSync(pendingFile(data), "utf8"));
     return p.format === 2 ? p : null;
   } catch (e) {
     if (gone(e)) return null;
@@ -30696,7 +30857,7 @@ function readPending(data) {
 }
 function lastRestoreProblem(data) {
   try {
-    return JSON.parse(fs7.readFileSync(problemFile(data), "utf8"));
+    return JSON.parse(fs8.readFileSync(problemFile(data), "utf8"));
   } catch {
     return null;
   }
@@ -30709,10 +30870,10 @@ var writePending = (data, p) => writeWhole(pendingFile(data), JSON.stringify(p))
 function openBackup(data, name, key, now3, allowUnlocked) {
   const free = only(data);
   try {
-    fs7.rmSync(pendingFile(data), { force: true });
+    fs8.rmSync(pendingFile(data), { force: true });
     clearLeftovers(data);
     const st = stageRestore(data, name, key, now3, allowUnlocked);
-    return { format: 2, name, staged: st.dir, aside: path6.join(sameDisk(data), `replaced-${stamp2(now3)}`), items: PARTS.filter((i) => fs7.existsSync(path6.join(st.dir, i))), lock: st.lock, at: now3 };
+    return { format: 2, name, staged: st.dir, aside: path7.join(sameDisk(data), `replaced-${stamp2(now3)}`), items: PARTS.filter((i) => fs8.existsSync(path7.join(st.dir, i))), lock: st.lock, at: now3 };
   } finally {
     free();
   }
@@ -30720,28 +30881,28 @@ function openBackup(data, name, key, now3, allowUnlocked) {
 function finishRestore(data) {
   const p = readPending(data);
   if (!p) return null;
-  const at = (dir, item) => path6.join(dir, item);
-  const swapped = (item) => p.items.includes(item) && !fs7.existsSync(at(p.staged, item));
+  const at = (dir, item) => path7.join(dir, item);
+  const swapped = (item) => p.items.includes(item) && !fs8.existsSync(at(p.staged, item));
   const mine = PARTS.filter((i) => i !== "secrets.json" || p.items.includes(i));
   const move = (from, to) => {
-    fs7.renameSync(from, to);
-    settle(path6.dirname(from));
-    settle(path6.dirname(to));
+    fs8.renameSync(from, to);
+    settle(path7.dirname(from));
+    settle(path7.dirname(to));
   };
-  const there = fs7.existsSync(p.staged);
+  const there = fs8.existsSync(p.staged);
   let failed = p.back ?? (there ? void 0 : "the opened backup is gone");
   if (!failed) {
     try {
-      fs7.mkdirSync(p.aside, { recursive: true, mode: 448 });
+      fs8.mkdirSync(p.aside, { recursive: true, mode: 448 });
       for (const item of mine) {
         if (swapped(item)) continue;
-        if (fs7.existsSync(at(data, item))) move(at(data, item), at(p.aside, item));
+        if (fs8.existsSync(at(data, item))) move(at(data, item), at(p.aside, item));
         if (p.items.includes(item)) move(at(p.staged, item), at(data, item));
       }
       if (p.lock) writeKeyFile(data, { format: 1, dk: p.lock.dk, pub: p.lock.pub, wrapped: p.lock.wrapped, createdAt: p.at });
-      fs7.rmSync(problemFile(data), { force: true });
-      fs7.rmSync(pendingFile(data), { force: true });
-      fs7.rmSync(p.staged, { recursive: true, force: true });
+      fs8.rmSync(problemFile(data), { force: true });
+      fs8.rmSync(pendingFile(data), { force: true });
+      fs8.rmSync(p.staged, { recursive: true, force: true });
       return { replaced: p.aside };
     } catch (e) {
       failed = e;
@@ -30749,14 +30910,14 @@ function finishRestore(data) {
     }
   }
   for (const item of [...mine].reverse()) {
-    if (there && swapped(item) && fs7.existsSync(at(data, item))) move(at(data, item), at(p.staged, item));
-    if (fs7.existsSync(at(p.aside, item)) && !fs7.existsSync(at(data, item))) move(at(p.aside, item), at(data, item));
+    if (there && swapped(item) && fs8.existsSync(at(data, item))) move(at(data, item), at(p.staged, item));
+    if (fs8.existsSync(at(p.aside, item)) && !fs8.existsSync(at(data, item))) move(at(p.aside, item), at(data, item));
   }
   writeWhole(problemFile(data), JSON.stringify({ at: p.at, name: p.name }));
-  fs7.rmSync(pendingFile(data), { force: true });
-  fs7.rmSync(p.staged, { recursive: true, force: true });
+  fs8.rmSync(pendingFile(data), { force: true });
+  fs8.rmSync(p.staged, { recursive: true, force: true });
   try {
-    fs7.rmdirSync(p.aside);
+    fs8.rmdirSync(p.aside);
   } catch {
   }
   throw new Error(`The restore could not be put in place, so the server is as it was. ${String(failed)}`);
@@ -30769,14 +30930,14 @@ function applyPendingRestore(data, log) {
     if (r) log.event("backup.restored", { name, replaced: r.replaced });
   } catch (e) {
     log.event("backup.restore-failed", { name, error: String(e) });
-    if (fs7.existsSync(pendingFile(data))) throw e;
+    if (fs8.existsSync(pendingFile(data))) throw e;
   }
 }
 
 // packages/host-node/src/supervisor.ts
 import { fork } from "node:child_process";
-import fs8 from "node:fs";
-import path7 from "node:path";
+import fs9 from "node:fs";
+import path8 from "node:path";
 var TRIES2 = 2;
 var KEEP_BACKUPS = 3;
 function choose(data, image) {
@@ -30795,15 +30956,15 @@ function choose(data, image) {
   return { file: image, version: SERVER_VERSION, trial: false };
 }
 function backUp(data, build, now3 = Date.now()) {
-  const to = path7.join(backupsDir(data), `before-${build.version}-${now3}`);
-  fs8.mkdirSync(to, { recursive: true, mode: 448 });
+  const to = path8.join(backupsDir(data), `before-${build.version}-${now3}`);
+  fs9.mkdirSync(to, { recursive: true, mode: 448 });
   for (const dir of ["org", "notebooks"]) {
-    const from = path7.join(data, dir);
-    if (fs8.existsSync(from)) fs8.cpSync(from, path7.join(to, dir), { recursive: true });
+    const from = path8.join(data, dir);
+    if (fs9.existsSync(from)) fs9.cpSync(from, path8.join(to, dir), { recursive: true });
   }
-  for (const f of [alarmsFile(data), secretsFile(data)]) if (fs8.existsSync(f)) fs8.copyFileSync(f, path7.join(to, path7.basename(f)));
-  const all = fs8.readdirSync(backupsDir(data)).map((n) => ({ n, at: Number(/^before-[0-9.]+-([0-9]+)$/.exec(n)?.[1] ?? NaN) })).filter((b) => Number.isFinite(b.at)).sort((a, b) => b.at - a.at);
-  for (const old of all.slice(KEEP_BACKUPS)) fs8.rmSync(path7.join(backupsDir(data), old.n), { recursive: true, force: true });
+  for (const f of [alarmsFile(data), secretsFile(data)]) if (fs9.existsSync(f)) fs9.copyFileSync(f, path8.join(to, path8.basename(f)));
+  const all = fs9.readdirSync(backupsDir(data)).map((n) => ({ n, at: Number(/^before-[0-9.]+-([0-9]+)$/.exec(n)?.[1] ?? NaN) })).filter((b) => Number.isFinite(b.at)).sort((a, b) => b.at - a.at);
+  for (const old of all.slice(KEEP_BACKUPS)) fs9.rmSync(path8.join(backupsDir(data), old.n), { recursive: true, force: true });
   return to;
 }
 async function supervise(data, image) {
@@ -30865,7 +31026,7 @@ function whole2(name, v, fallback, min, max2) {
 }
 function memoryLimit() {
   try {
-    const v = fs9.readFileSync("/sys/fs/cgroup/memory.max", "utf8").trim();
+    const v = fs10.readFileSync("/sys/fs/cgroup/memory.max", "utf8").trim();
     if (/^\d+$/.test(v)) return Math.min(Number(v), os2.totalmem());
   } catch {
   }
@@ -30903,6 +31064,7 @@ function settingsFrom(env) {
       listen: { port: whole2("OPENOTE_PORT", env.OPENOTE_PORT, 8080, 1, 65535) },
       trustProxy: ["true", "1", "yes"].includes(trust2),
       ...timeZone ? { timeZone } : {},
+      ...env.OPENOTE_WEB ? { web: env.OPENOTE_WEB } : {},
       // Shared between the notebook processes; the router holds only the organisation.
       maxOpenNotebooks: Math.max(1, Math.floor(open3 / Math.max(1, processes - 1))),
       env

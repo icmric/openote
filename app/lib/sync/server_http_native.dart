@@ -1,0 +1,126 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'dart:convert';
+
+import 'server_client.dart' show LiveChannel;
+import 'server_wire.dart';
+import 'server_http_types.dart';
+
+ServerHttp createServerHttp() => _NativeHttp(HttpClient());
+
+String _platform() {
+  if (Platform.isWindows) return 'windows';
+  if (Platform.isMacOS) return 'macos';
+  if (Platform.isAndroid) return 'android';
+  if (Platform.isIOS) return 'ios';
+  return 'linux';
+}
+
+class _NativeHttp implements ServerHttp {
+  _NativeHttp(this._http) {
+    _http.connectionTimeout = const Duration(seconds: 15);
+  }
+
+  final HttpClient _http;
+
+  @override
+  String get platform => _platform();
+
+  @override
+  bool get hasSockets => true;
+
+  @override
+  Future<HttpAnswer> send(String method, Uri url, Map<String, String> headers,
+      List<int> body, Duration timeout) async {
+    final req =
+        await _http.openUrl(method, url).timeout(const Duration(seconds: 20));
+    req.followRedirects = false;
+    for (final h in headers.entries) {
+      req.headers.set(h.key, h.value);
+    }
+    req.contentLength = body.length;
+    if (body.isNotEmpty) req.add(body);
+    final res = await req.close().timeout(timeout);
+    final b = BytesBuilder(copy: false);
+    await for (final chunk in res.timeout(timeout)) {
+      b.add(chunk);
+    }
+    final hs = <String, String>{};
+    res.headers.forEach((k, v) => hs[k.toLowerCase()] = v.join(','));
+    return (status: res.statusCode, headers: hs, body: b.takeBytes());
+  }
+
+  @override
+  Future<LiveChannel> openLive(
+      Uri url, List<String> protocols, Map<String, String> headers) async {
+    final s = await WebSocket.connect(url.toString(),
+            protocols: protocols, headers: headers)
+        .timeout(const Duration(seconds: 20));
+    s.pingInterval = const Duration(seconds: 25);
+    return LiveSocket.fromSocket(s);
+  }
+
+  @override
+  void close() => _http.close(force: true);
+}
+
+/// The live connection's raw messages: JSON text messages as maps, binary
+/// frames as [Frame]s. Closed with the server's close code.
+class LiveSocket implements LiveChannel {
+  LiveSocket.fromSocket(this._ws) {
+    _sub = _ws.listen((m) {
+      try {
+        if (m is String) {
+          final j = jsonDecode(m);
+          if (j is Map<String, dynamic>) _in.add(Frame(j));
+        } else if (m is List<int>) {
+          for (final f in decodeFrames(Uint8List.fromList(m))) {
+            _in.add(f);
+          }
+        }
+      } on Object catch (e) {
+        // A message the app cannot read: the connection is not trusted any
+        // more. Closing makes the bridge reconnect from what it has written.
+        _in.addError(e);
+        unawaited(close(4400));
+      }
+    }, onDone: () {
+      _closeCode = _ws.closeCode;
+      _in.close();
+    }, onError: (Object e) {
+      _in.addError(e);
+    });
+  }
+
+  final WebSocket _ws;
+  late final StreamSubscription<dynamic> _sub;
+  final StreamController<Frame> _in = StreamController<Frame>();
+  int? _closeCode;
+
+  @override
+  Stream<Frame> get messages => _in.stream;
+
+  @override
+  int? get closeCode => _closeCode;
+
+  @override
+  void send(Map<String, dynamic> message) => _ws.add(jsonEncode(message));
+
+  @override
+  void sendFrame(Map<String, dynamic> header, Uint8List body) =>
+      _ws.add(encodeFrame(header, body));
+
+  @override
+  Future<void> close([int code = 1000]) async {
+    try {
+      await _ws.close(code);
+    } catch (_) {}
+    await _sub.cancel();
+    if (!_in.isClosed) {
+      _closeCode ??= code;
+      await _in.close();
+    }
+  }
+}

@@ -491,8 +491,15 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
     final nb = app.notebookId!;
     final labels = app.deviceLabels(nb);
     final me = app.localDeviceId();
+    // Another of the person's own devices is them, not someone else: its
+    // name, when it has one, otherwise "Your other device".
     String deviceOf(String d) =>
-        labels[d] ?? (d == me ? app.thisComputerLabel(nb) : l.deviceOther);
+        labels[d] ??
+        (d == me
+            ? app.thisComputerLabel(nb)
+            : app.isMyOtherDevice(nb, d)
+                ? l.deviceMineOther
+                : l.deviceOther);
     final rows = <Widget>[
       _timeRow(icon: Icons.radio_button_checked, title: l.versionsNow,
           selected: _point == null, onTap: () => _choose(null)),

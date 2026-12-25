@@ -7392,23 +7392,6 @@ class LEn extends L {
       'Teams, and the people in them. A school, a business, a club';
 
   @override
-  String get serverTogetherTitle => 'How do members work together?';
-
-  @override
-  String get serverApart => 'Separately';
-
-  @override
-  String get serverApartHint =>
-      'Members see their own work. Leaders see everyone’s';
-
-  @override
-  String get serverTogether => 'Together';
-
-  @override
-  String get serverTogetherHint =>
-      'Members see each other’s work and can share links';
-
-  @override
   String get serverSetupAutoUpdate => 'Update the server automatically';
 
   @override
@@ -7479,7 +7462,7 @@ class LEn extends L {
 
   @override
   String get addDeviceBody =>
-      'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included.';
+      'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.';
 
   @override
   String get addDeviceExpiry => 'Works once, for 15 minutes.';
@@ -8751,23 +8734,6 @@ class LEn extends L {
   }
 
   @override
-  String get addrErrBad =>
-      'Use letters, numbers and hyphens, with a dot between parts. Up to four parts.';
-
-  @override
-  String get addrDeepTunnel =>
-      'Cloudflare’s free certificate covers one part before the domain, such as notes.example.com. More parts need a paid certificate from Cloudflare. Use one part, or set up that certificate first.';
-
-  @override
-  String get addrNoDomains =>
-      'To use your own domain, make the token again with Open Cloudflare, so it can see your domains.';
-
-  @override
-  String addrTakenTry(String address) {
-    return 'That address is already used by something in this account. Nothing was changed. Try $address.';
-  }
-
-  @override
   String get cfSameTokenNote =>
       'This token can change every server on this account, so people who run one could change the others. If other people will run the new server, use a different token.';
 
@@ -9807,6 +9773,115 @@ class LEn extends L {
 
   @override
   String get barPenThicker => 'Thicker';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Or, once your account is linked, choose $signIn there instead of typing the code.';
+  }
+
+  @override
+  String get deviceMineOther => 'Your other device';
+
+  @override
+  String viewerAskTitle(String what) {
+    return 'Ask to view “$what”';
+  }
+
+  @override
+  String get viewerYourName => 'Your name';
+
+  @override
+  String viewerAsk(String owner) {
+    return 'Ask $owner';
+  }
+
+  @override
+  String get viewerAskOwner => 'the owner';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return 'Waiting for $owner';
+  }
+
+  @override
+  String get viewerWaitingBody =>
+      'The owner has been told. This page opens the notebook by itself once you are let in.';
+
+  @override
+  String get viewerDeclined => 'You were not let in.';
+
+  @override
+  String get viewerClosed =>
+      'This link does not open on the web. Ask the owner, or open it in Openote.';
+
+  @override
+  String get viewerOffline =>
+      'Could not reach the server. Check your connection and try again.';
+
+  @override
+  String get viewerTryAgain => 'Try again';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return 'You are reading $what. To edit, open it in Openote.';
+  }
+
+  @override
+  String get shareWebTitle => 'Also open in a web browser';
+
+  @override
+  String get shareWebOn =>
+      'People you let in can read it in a browser. They cannot change it.';
+
+  @override
+  String get shareWebOff => 'Off. Only the Openote app opens it.';
+
+  @override
+  String get viewerRemember => 'Remember this browser';
+
+  @override
+  String get viewerRememberHint => 'Leave this off on a shared computer.';
+
+  @override
+  String get viewerNothing =>
+      'Nothing has been opened to the web for you yet. Ask the owner.';
+
+  @override
+  String get viewerSignInTitle => 'Sign in to read your notebooks';
+
+  @override
+  String get serverTogetherTitle => 'How do members work together?';
+
+  @override
+  String get serverApart => 'Separately';
+
+  @override
+  String get serverApartHint =>
+      'Members see their own work. Leaders see everyone’s';
+
+  @override
+  String get serverTogether => 'Together';
+
+  @override
+  String get serverTogetherHint =>
+      'Members see each other’s work and can share links';
+
+  @override
+  String get addrErrBad =>
+      'Use letters, numbers and hyphens, with a dot between parts. Up to four parts.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Cloudflare’s free certificate covers one part before the domain, such as notes.example.com. More parts need a paid certificate from Cloudflare. Use one part, or set up that certificate first.';
+
+  @override
+  String get addrNoDomains =>
+      'To use your own domain, make the token again with Open Cloudflare, so it can see your domains.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'That address is already used by something in this account. Nothing was changed. Try $address.';
+  }
 
   @override
   String addrExistingServer(String address) {

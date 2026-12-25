@@ -83,9 +83,52 @@ export async function handleFront(env: FrontEnv, req: Request, facts: FrontFacts
     url.protocol = 'https:';
     return Response.redirect(url.toString(), 308);
   }
+  if (url.pathname === '/web' || url.pathname.startsWith('/web/')) {
+    const served = await serveWeb(env, req, url);
+    if (served) return served;
+  }
   const clean = cleanRequest(req, { ...(facts.ip ? { ip: facts.ip } : {}), ...(facts.timeZone ? { tz: facts.timeZone } : {}) });
   if (router.match(req.method, url.pathname)) return router.handle(env, clean);
   const nb = notebookOf(url.pathname);
   if (nb) return env.actors.call('notebook', nb, clean);
   return env.actors.call('org', 'org', clean);
 }
+
+/**
+ * The web viewer's own files (docs/server/27). Nothing here can be reached except what the host put in its
+ * web folder: the path is checked to hold no dot-segments, backslashes or odd bytes, and the host's lookup
+ * stays inside its folder as well. The viewer is code, not data: it never sees anyone's notebook except
+ * through the API, with a session of its own.
+ */
+async function serveWeb(env: FrontEnv, req: Request, url: URL): Promise<Response | null> {
+  if (!env.web) return null;
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+  if (url.pathname === '/web') return new Response(null, { status: 308, headers: { Location: '/web/' + url.search } });
+  let rel: string;
+  try {
+    rel = decodeURIComponent(url.pathname.slice('/web/'.length));
+  } catch {
+    return notFoundWeb();
+  }
+  if (rel === '') rel = 'index.html';
+  if (rel.length > 300 || rel.startsWith('/') || /[\\\u0000-\u001f]/.test(rel) || rel.split('/').some((s) => s === '' || s === '.' || s === '..')) return notFoundWeb();
+  const file = await env.web.get(rel);
+  if (!file) return notFoundWeb();
+  const headers: Record<string, string> = {
+    'Content-Type': file.type,
+    'Content-Length': String(file.body.length),
+    'Cache-Control': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Strict-Transport-Security': 'max-age=31536000',
+    'Content-Security-Policy': WEB_CSP,
+  };
+  return new Response(req.method === 'HEAD' ? null : (file.body as BodyInit), { status: 200, headers });
+}
+
+const notFoundWeb = (): Response => new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+
+/** What the viewer may do: run its own script and its WebAssembly, draw, and talk to this server only. */
+const WEB_CSP =
+  "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; " +
+  "connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";

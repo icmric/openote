@@ -185,8 +185,7 @@ class GitSync {
         ];
 
   /// Whether [url] is one the token may be sent to.
-  static bool tokenAppliesTo(String url) =>
-      url.startsWith('$_tokenHost/');
+  static bool tokenAppliesTo(String url) => url.startsWith('$_tokenHost/');
 
   /// The arguments of a clone. `--` ends the options, so a URL that begins
   /// with `-` is a repository name, never an option such as `--upload-pack`.
@@ -408,8 +407,9 @@ media/
 
   Future<GitResult> setRemote(String url) async {
     final existing = await remoteUrl();
-    return _run(
-        existing == null ? ['remote', 'add', 'origin', url] : ['remote', 'set-url', 'origin', url]);
+    return _run(existing == null
+        ? ['remote', 'add', 'origin', url]
+        : ['remote', 'set-url', 'origin', url]);
   }
 
   /// Pull, commit, push — the whole automated cycle, in the order that makes
@@ -471,7 +471,12 @@ media/
         token: tokenAppliesTo(url) ? token : null, sshKey: sshKey);
     try {
       final r = await Process.run(
-              git, [...auth._authArgs, ...auth._sshArgs, ...debugCloneArgs(url, intoDir)],
+              git,
+              [
+                ...auth._authArgs,
+                ...auth._sshArgs,
+                ...debugCloneArgs(url, intoDir)
+              ],
               environment: auth._env)
           .timeout(const Duration(minutes: 10));
       return GitResult(r.exitCode, '${r.stdout}'.trim(), '${r.stderr}'.trim());
@@ -537,8 +542,7 @@ bool isGitSignInFailure(String raw) {
 /// because the GitHub token lives per-machine (deliberately: it is never
 /// written into the repository) and this machine has none. The raw stderr
 /// is accurate and useless; what the user needs is WHERE the fix is.
-String friendlyGitFailure(String raw,
-    {required bool connected, L? words}) {
+String friendlyGitFailure(String raw, {required bool connected, L? words}) {
   if (isGitSignInFailure(raw)) {
     final l = words ?? onoteStrings(null);
     return connected ? l.gitTokenExpired : l.gitNeedsToken;

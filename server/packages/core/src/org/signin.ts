@@ -175,12 +175,16 @@ async function begin(a: OrgActor, call: Call, purpose: 'in' | 'link', person: Pe
 
 /** A device that is not signed in on this server asks to sign in with the account the server offers. */
 export async function start(a: OrgActor, call: Call): Promise<Response> {
-  const b = body<{ device: string; publicKey: string; platform: string; label?: string; port: number }>(call, 'http', 'signinStartRequest');
+  const b = body<{ device: string; publicKey: string; platform: string; label?: string; port?: number }>(call, 'http', 'signinStartRequest');
   const key = fromB64url(b.publicKey)!;
   if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, key)) fail('bad_signature', 'signed with another key');
   const known = a.env.sql.one<DeviceRow>(Q.deviceGet, b.device);
   if (known && known.revoked_at === null) fail('forbidden', 'device already signed in; sign in first');
-  return begin(a, call, 'in', null, { platform: b.platform, label: b.label?.trim() || null }, b.port);
+  // An app is told where it listens; a browser page has no such address, and gets its answer back at its own
+  // address instead (see confirm). One or the other, never both and never neither.
+  const web = b.platform === 'web';
+  if (web === (b.port !== undefined)) fail('bad_request', web ? 'a browser sends no port' : 'port needed', { field: 'port' });
+  return begin(a, call, 'in', null, { platform: b.platform, label: b.label?.trim() || null }, web ? undefined : b.port);
 }
 
 /** A signed-in person links their own Google or Microsoft account, so a new device can sign in with it. */
@@ -247,7 +251,16 @@ export async function confirm(a: OrgActor, req: Request, call: Call): Promise<Re
   }
   const reason = await finish(a, call, c, attempt, JSON.parse(attempt.claims) as Claims);
   if (reason) a.env.sql.run(Q.attemptFail, reason, attempt.id);
-  if (reason !== null || attempt.purpose !== 'in' || !attempt.port) return pages.signinResult(a, req, reason === null);
+  if (reason !== null || attempt.purpose !== 'in') return pages.signinResult(a, req, reason === null);
+  // A browser page is sent back to the viewer carrying the secret, in the address's fragment (never sent
+  // anywhere). Only the tab that began the sign-in kept what it needs to use it, so a link sent to someone
+  // else ends on their page, where the secret opens nothing.
+  if (!attempt.port && attempt.platform === 'web') {
+    const secret = b64url(randomBytes(32));
+    a.env.sql.run(Q.attemptSecret, b64url(await sha256(secret)), attempt.id);
+    return pages.signinResult(a, req, true, `/web/#signin=${secret}`);
+  }
+  if (!attempt.port) return pages.signinResult(a, req, reason === null);
   // The device's answer is released only to a browser on that same device: this browser is sent to the
   // app's own loopback address, carrying a secret the app then shows when it asks. A link forwarded to
   // someone else ends up on their device, where nothing is listening, so the sender never gets it.

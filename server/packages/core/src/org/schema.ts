@@ -556,4 +556,7 @@ INSERT INTO org_v15 SELECT id, name, CASE WHEN kind = 'personal' THEN 'personal'
 DROP TABLE org;
 ALTER TABLE org_v15 RENAME TO org;
 `,
+  /* 16: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */ `
+ALTER TABLE notebook ADD COLUMN web_view INTEGER NOT NULL DEFAULT 0;
+`,
 ];

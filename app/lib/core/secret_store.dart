@@ -57,8 +57,23 @@ abstract final class SecretStore {
   /// this process-wide map rather than in the user's actual credentials.
   static final Map<String, String> _testStore = {};
 
+  /// The web viewer's: this page's keys, held in memory and gone with the
+  /// tab (docs/server/27). Never a file, never `localStorage`. Off unless the
+  /// viewer's own entry point turns it on, so the browser demo still has no
+  /// store for a GitHub key.
+  static Map<String, String>? _session;
+  ///
+  /// With [seed], what an earlier visit kept on purpose ("Remember this
+  /// browser", `viewer/remembered.dart`).
+  static void keepInMemory({Map<String, String>? seed}) =>
+      _session ??= <String, String>{...?seed};
+
+  /// A copy of this page's keys, for "Remember this browser" to keep.
+  static Map<String, String> sessionSnapshot() =>
+      Map.of(_session ?? const <String, String>{});
+
   static Map<String, String>? get _memory =>
-      debugBackend ?? (platformIsUnderTest() ? _testStore : null);
+      debugBackend ?? _session ?? (platformIsUnderTest() ? _testStore : null);
 
   /// Test override: when true, [write] reports failure — the "this machine
   /// has no password storage" machine, without needing one. Reset alongside

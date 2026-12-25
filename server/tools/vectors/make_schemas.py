@@ -66,7 +66,7 @@ http={
    "org":obj({"id":c("uuid"),"name":c("name"),"kind":{"enum":["school","business"]},"timeZone":c("text")}),
    "devices":obj({"max":{"type":"integer","minimum":1,"maximum":100},"mine":{"type":"array","maxItems":100,"items":obj({"id":c("deviceId"),"label":c("name"),"lastSeen":{"anyOf":[c("time"),{"type":"null"}]},"this":{"type":"boolean"}})}}),
    "spaces":{"type":"array","maxItems":10000,"items":obj({"id":c("uuid"),"name":c("name"),"color":c("color"),"role":c("spaceRole")})},
-   "notebooks":{"type":"array","maxItems":100000,"items":obj({"id":c("uuid"),"title":c("name"),"kind":c("notebookKind"),"space":{"anyOf":[c("uuid"),{"type":"null"}]},"level":c("level"),"state":c("notebookState")},["id","title","kind","level","state"])}}),
+   "notebooks":{"type":"array","maxItems":100000,"items":obj({"id":c("uuid"),"title":c("name"),"kind":c("notebookKind"),"space":{"anyOf":[c("uuid"),{"type":"null"}]},"level":c("level"),"state":c("notebookState"),"mine":{"type":"boolean"}},["id","title","kind","level","state"])}}),
  "tokenPayload":obj({"k":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$"},"d":c("deviceId"),"p":c("uuid"),"r":c("role"),"iat":c("time"),"exp":c("time"),"g":c("count")}),
  "lookupRequest":{"oneOf":[obj({"code":c("shortCode")}),obj({"token":c("linkToken")})]},
  "lookup":obj({"scope":{"enum":["staff","space","device"]},"org":c("name"),

@@ -117,8 +117,7 @@ class MatPage {
   /// patch an earlier op had already changed the text under). Set when an
   /// op that had not seen the edit (its `b` is older) changes the box after
   /// it; cleared by that device's next change to the box (its repair).
-  final Map<String, Map<String, ({BlockMark mine, BlockMark? by})>> hidden =
-      {};
+  final Map<String, Map<String, ({BlockMark mine, BlockMark? by})>> hidden = {};
 
   static const String _won = '';
 
@@ -176,8 +175,8 @@ class MatPage {
 /// an op written before `b` existed (every 1.0.x op), which means "saw
 /// everything before it".
 class BlockMark {
-  BlockMark(this.lamport, this.device, this.seq, this.kind, this.base,
-      this.hasBase);
+  BlockMark(
+      this.lamport, this.device, this.seq, this.kind, this.base, this.hasBase);
 
   factory BlockMark.of(Op op) {
     final d = op.map;
@@ -241,13 +240,8 @@ typedef KeyHistory = Iterable<Op> Function(String key);
 /// is [Op.compare]'s.
 typedef OpStamp = ({int lamport, String device, int seq, String line});
 
-OpStamp stampOf(Op op) => (
-      lamport: op.lamport,
-      device: op.device,
-      seq: op.seq,
-      line: op.line
-    );
-
+OpStamp stampOf(Op op) =>
+    (lamport: op.lamport, device: op.device, seq: op.seq, line: op.line);
 
 /// **Which ops a state has applied, exactly** (conflict copies, 3 December).
 ///
@@ -609,8 +603,7 @@ class Materializer {
       if (tail == null && _lazyTails) {
         // A capped tail starts at the key's first op after open, with a
         // checkpoint of the state that op is applied to.
-        tail = _tails[kind][id] =
-            _Tail(_capture(kind, id), last);
+        tail = _tails[kind][id] = _Tail(_capture(kind, id), last);
       }
       _applyTo(kind, op);
       lasts[id] = op;
@@ -683,7 +676,8 @@ class Materializer {
   /// applied (an op on disk that was never applied here stays out: the caller
   /// has not been told about it), plus the ops parked for it.
   void _rebuildFromHistory(String key, Iterable<Op> all) {
-    final kind = key == 'meta' ? _meta : (key.startsWith('page:') ? _page : _node);
+    final kind =
+        key == 'meta' ? _meta : (key.startsWith('page:') ? _page : _node);
     final id = kind == _meta ? '' : key.substring(5);
     final parked = _stale.remove(key) ?? const <Op>[];
     final seen = <OpStamp>{};
@@ -763,7 +757,9 @@ class Materializer {
     final target = boxOf(op);
     final pid = target?.pageId, bid = target?.blockId;
     final was = pid == null || bid == null ? null : pages[pid]?.blocks[bid];
-    final had = pid != null && bid != null && (pages[pid]?.blocks.containsKey(bid) ?? false);
+    final had = pid != null &&
+        bid != null &&
+        (pages[pid]?.blocks.containsKey(bid) ?? false);
     _applyOp(kind, op);
     if (pid == null || bid == null) return;
     final page = pages[pid];
@@ -791,7 +787,8 @@ class Materializer {
         // groups per notebook into pages (v0.17 plan, Step 3).
         final wireKind = d['kind'] as String?;
         n.kind = wireKind ?? n.kind;
-        n.parentId = d.containsKey('parentId') ? d['parentId'] as String? : n.parentId;
+        n.parentId =
+            d.containsKey('parentId') ? d['parentId'] as String? : n.parentId;
         n.title = d['title'] as String? ?? n.title;
         n.position = d['position'] as String? ?? n.position;
         n.color = d.containsKey('color') ? d['color'] as String? : n.color;
@@ -925,7 +922,8 @@ class Materializer {
         final pid = d['pageId'] as String?;
         final props = d['props'];
         if (pid == null || props is! Map) return;
-        pages.putIfAbsent(pid, MatPage.new).props = props.cast<String, dynamic>();
+        pages.putIfAbsent(pid, MatPage.new).props =
+            props.cast<String, dynamic>();
 
       case OpKind.notebookMeta:
         meta = {...meta, ...d};

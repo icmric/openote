@@ -7077,21 +7077,6 @@ class LZh extends L {
   String get serverKindOrganisationHint => '团队，以及其中的成员。学校、企业或社团';
 
   @override
-  String get serverTogetherTitle => '成员如何协作？';
-
-  @override
-  String get serverApart => '各自独立';
-
-  @override
-  String get serverApartHint => '成员只看到自己的作品，负责人可看到所有人的';
-
-  @override
-  String get serverTogether => '共同协作';
-
-  @override
-  String get serverTogetherHint => '成员可以看到彼此的作品，并可分享链接';
-
-  @override
   String get serverSetupAutoUpdate => '自动更新服务器';
 
   @override
@@ -7160,7 +7145,7 @@ class LZh extends L {
 
   @override
   String get addDeviceBody =>
-      '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。';
+      '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。你创建的笔记本也会一起过来。';
 
   @override
   String get addDeviceExpiry => '仅可使用一次，15 分钟内有效。';
@@ -8360,21 +8345,6 @@ class LZh extends L {
   }
 
   @override
-  String get addrErrBad => '请使用字母、数字和连字符，各部分之间用点分隔。最多四个部分。';
-
-  @override
-  String get addrDeepTunnel =>
-      'Cloudflare 的免费证书只覆盖域名前的一个部分，例如 notes.example.com。更多部分需要 Cloudflare 的付费证书。请只用一个部分，或先设置该证书。';
-
-  @override
-  String get addrNoDomains => '要使用你自己的域名，请用“打开 Cloudflare”重新创建令牌，让它能看到你的域名。';
-
-  @override
-  String addrTakenTry(String address) {
-    return '此账户中已有内容使用该地址。没有更改任何内容。请试试 $address。';
-  }
-
-  @override
   String get cfSameTokenNote =>
       '此令牌可以更改此账户上的每台服务器，因此管理其中一台的人也可能更改其他服务器。如果新服务器由其他人管理，请使用另一个令牌。';
 
@@ -9366,6 +9336,106 @@ class LZh extends L {
 
   @override
   String get barPenThicker => '更粗';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return '或者，在你的账户关联后，在那里选择“$signIn”，不必输入代码。';
+  }
+
+  @override
+  String get deviceMineOther => '你的另一台设备';
+
+  @override
+  String viewerAskTitle(String what) {
+    return '申请查看“$what”';
+  }
+
+  @override
+  String get viewerYourName => '你的名字';
+
+  @override
+  String viewerAsk(String owner) {
+    return '询问 $owner';
+  }
+
+  @override
+  String get viewerAskOwner => '所有者';
+
+  @override
+  String viewerWaitingTitle(String owner) {
+    return '正在等待 $owner';
+  }
+
+  @override
+  String get viewerWaitingBody => '已通知所有者。获准后，此页面会自动打开笔记本。';
+
+  @override
+  String get viewerDeclined => '你没有获准进入。';
+
+  @override
+  String get viewerClosed => '此链接无法在网页上打开。请询问所有者，或在 Openote 中打开。';
+
+  @override
+  String get viewerOffline => '无法连接到服务器。请检查网络后重试。';
+
+  @override
+  String get viewerTryAgain => '重试';
+
+  @override
+  String viewerReadingBanner(String what) {
+    return '你正在阅读 $what。要编辑，请在 Openote 中打开。';
+  }
+
+  @override
+  String get shareWebTitle => '也可在网页浏览器中打开';
+
+  @override
+  String get shareWebOn => '获准的人可以在浏览器中阅读，但不能修改。';
+
+  @override
+  String get shareWebOff => '已关闭。只有 Openote 应用能打开。';
+
+  @override
+  String get viewerRemember => '记住此浏览器';
+
+  @override
+  String get viewerRememberHint => '在共用的电脑上请不要勾选。';
+
+  @override
+  String get viewerNothing => '目前没有为你在网页上开放任何内容。请询问所有者。';
+
+  @override
+  String get viewerSignInTitle => '登录以阅读你的笔记本';
+
+  @override
+  String get serverTogetherTitle => '成员如何协作？';
+
+  @override
+  String get serverApart => '各自独立';
+
+  @override
+  String get serverApartHint => '成员只看到自己的作品，负责人可看到所有人的';
+
+  @override
+  String get serverTogether => '共同协作';
+
+  @override
+  String get serverTogetherHint => '成员可以看到彼此的作品，并可分享链接';
+
+  @override
+  String get addrErrBad => '请使用字母、数字和连字符，各部分之间用点分隔。最多四个部分。';
+
+  @override
+  String get addrDeepTunnel =>
+      'Cloudflare 的免费证书只覆盖域名前的一个部分，例如 notes.example.com。更多部分需要 Cloudflare 的付费证书。请只用一个部分，或先设置该证书。';
+
+  @override
+  String get addrNoDomains => '要使用你自己的域名，请用“打开 Cloudflare”重新创建令牌，让它能看到你的域名。';
+
+  @override
+  String addrTakenTry(String address) {
+    return '此账户中已有内容使用该地址。没有更改任何内容。请试试 $address。';
+  }
 
   @override
   String addrExistingServer(String address) {

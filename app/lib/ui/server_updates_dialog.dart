@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../store/fs.dart' as fsx;
 import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
 import '../core/platform_open.dart';
@@ -551,7 +552,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       _error = null;
     });
     try {
-      await saveArchive(call: widget.call, key: key, out: File(loc.path));
+      await saveArchive(call: widget.call, key: key, out: fsx.File(loc.path));
       if (mounted) {
         ScaffoldMessenger.of(context).showToast(
             SnackBar(content: Text(L.of(context).serverArchiveSaved)));

@@ -1776,6 +1776,7 @@ void main() {
         builder: (_) => AddDeviceDialog(
             origin: 'https://notes.example.workers.dev',
             ask: () async => throw UnimplementedError(),
+            signIn: 'google',
             debugCode: (code: '7HMV-Q2KD', expires: null, replaces: null)))),
     'server-window': (t, app, c) async {
       File('${app.workspacePath}/servers/org-a/account.json')

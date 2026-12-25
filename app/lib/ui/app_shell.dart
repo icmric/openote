@@ -1,4 +1,5 @@
 import 'join_server_dialog.dart' show showJoinServerDialog;
+import '../viewer/viewer_mode.dart';
 import 'opening_mark.dart';
 import '../l10n/l10n.dart';
 import '../l10n/labels.dart';
@@ -2550,7 +2551,10 @@ class _StatusBar extends StatelessWidget {
           // added to: resident, not dismissible (a banner you can close is a
           // banner somebody closes and then loses work to), no modal on
           // entry, and no second copy in the sidebar. See v1.0.2 §16.
-          if (!workspaceIsOnDisk)
+          if (inWebViewer)
+            // The banner above the page already says it is read-only.
+            const SizedBox.shrink()
+          else if (!workspaceIsOnDisk)
             const _DemoNotice()
           else
           // The words are already on the bar, so a bubble repeating them is

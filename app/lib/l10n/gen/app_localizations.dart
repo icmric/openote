@@ -11345,36 +11345,6 @@ abstract class L {
   /// **'Teams, and the people in them. A school, a business, a club'**
   String get serverKindOrganisationHint;
 
-  /// Setup, organisation: question above the two choices for how members work together.
-  ///
-  /// In en, this message translates to:
-  /// **'How do members work together?'**
-  String get serverTogetherTitle;
-
-  /// Setup choice: members work apart.
-  ///
-  /// In en, this message translates to:
-  /// **'Separately'**
-  String get serverApart;
-
-  /// Caption under Separately.
-  ///
-  /// In en, this message translates to:
-  /// **'Members see their own work. Leaders see everyone’s'**
-  String get serverApartHint;
-
-  /// Setup choice: members see each other and share links.
-  ///
-  /// In en, this message translates to:
-  /// **'Together'**
-  String get serverTogether;
-
-  /// Caption under Together.
-  ///
-  /// In en, this message translates to:
-  /// **'Members see each other’s work and can share links'**
-  String get serverTogetherHint;
-
   /// Server setup: tick box, on by default. Off means the admin updates the server from the app or the server instead.
   ///
   /// In en, this message translates to:
@@ -11492,7 +11462,7 @@ abstract class L {
   /// Add a device: how to use the code on the other device.
   ///
   /// In en, this message translates to:
-  /// **'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included.'**
+  /// **'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.'**
   String get addDeviceBody;
 
   /// Add a device: how long the code lasts.
@@ -13553,30 +13523,6 @@ abstract class L {
   /// **'Its address will be {address}'**
   String cfAddressIs(String address);
 
-  /// Under the address field: what a typed address may hold.
-  ///
-  /// In en, this message translates to:
-  /// **'Use letters, numbers and hyphens, with a dot between parts. Up to four parts.'**
-  String get addrErrBad;
-
-  /// Warning under the address on a Docker server: an address with more than one part before the domain needs a paid Cloudflare certificate.
-  ///
-  /// In en, this message translates to:
-  /// **'Cloudflare’s free certificate covers one part before the domain, such as notes.example.com. More parts need a paid certificate from Cloudflare. Use one part, or set up that certificate first.'**
-  String get addrDeepTunnel;
-
-  /// Note under the address on Cloudflare: the saved token cannot see the account's domains, so only workers.dev is offered.
-  ///
-  /// In en, this message translates to:
-  /// **'To use your own domain, make the token again with Open Cloudflare, so it can see your domains.'**
-  String get addrNoDomains;
-
-  /// Error: the address typed is already used by something in the Cloudflare account; address is a free one to try.
-  ///
-  /// In en, this message translates to:
-  /// **'That address is already used by something in this account. Nothing was changed. Try {address}.'**
-  String addrTakenTry(String address);
-
   /// Note when making a second server: the API token reaches every server on the account.
   ///
   /// In en, this message translates to:
@@ -15407,6 +15353,180 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Thicker'**
   String get barPenThicker;
+
+  /// Add a device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.
+  ///
+  /// In en, this message translates to:
+  /// **'Or, once your account is linked, choose {signIn} there instead of typing the code.'**
+  String addDeviceAccount(String signIn);
+
+  /// History: edits made on another device of the same person.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other device'**
+  String get deviceMineOther;
+
+  /// Web viewer: heading of the card that asks to read a shared notebook. {what} is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask to view “{what}”'**
+  String viewerAskTitle(String what);
+
+  /// Web viewer: label of the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get viewerYourName;
+
+  /// Web viewer: the button that sends the request. {owner} is who is asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {owner}'**
+  String viewerAsk(String owner);
+
+  /// Web viewer: who is asked when the owner is not known.
+  ///
+  /// In en, this message translates to:
+  /// **'the owner'**
+  String get viewerAskOwner;
+
+  /// Web viewer: heading while the request waits. {owner} is who decides.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {owner}'**
+  String viewerWaitingTitle(String owner);
+
+  /// Web viewer: what happens while waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner has been told. This page opens the notebook by itself once you are let in.'**
+  String get viewerWaitingBody;
+
+  /// Web viewer: the request was declined.
+  ///
+  /// In en, this message translates to:
+  /// **'You were not let in.'**
+  String get viewerDeclined;
+
+  /// Web viewer: this notebook is not open to browsers, or the link is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'This link does not open on the web. Ask the owner, or open it in Openote.'**
+  String get viewerClosed;
+
+  /// Web viewer: the server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server. Check your connection and try again.'**
+  String get viewerOffline;
+
+  /// Web viewer: button to try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get viewerTryAgain;
+
+  /// Web viewer: the line across the top. {what} is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'You are reading {what}. To edit, open it in Openote.'**
+  String viewerReadingBanner(String what);
+
+  /// Share dialog: the switch that also lets people read the notebook in a web browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Also open in a web browser'**
+  String get shareWebTitle;
+
+  /// Share dialog: what the web switch does when on.
+  ///
+  /// In en, this message translates to:
+  /// **'People you let in can read it in a browser. They cannot change it.'**
+  String get shareWebOn;
+
+  /// Share dialog: what the web switch does when off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Only the Openote app opens it.'**
+  String get shareWebOff;
+
+  /// Web viewer: the tick that keeps this browser signed in for next time.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember this browser'**
+  String get viewerRemember;
+
+  /// Web viewer: why to leave it off sometimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this off on a shared computer.'**
+  String get viewerRememberHint;
+
+  /// Web viewer: signed in, but no notebook is open to browsers for this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been opened to the web for you yet. Ask the owner.'**
+  String get viewerNothing;
+
+  /// Web viewer: heading when there is no link and the server offers account sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to read your notebooks'**
+  String get viewerSignInTitle;
+
+  /// Setup, organisation: question above the two choices for how members work together.
+  ///
+  /// In en, this message translates to:
+  /// **'How do members work together?'**
+  String get serverTogetherTitle;
+
+  /// Setup choice: members work apart.
+  ///
+  /// In en, this message translates to:
+  /// **'Separately'**
+  String get serverApart;
+
+  /// Caption under Separately.
+  ///
+  /// In en, this message translates to:
+  /// **'Members see their own work. Leaders see everyone’s'**
+  String get serverApartHint;
+
+  /// Setup choice: members see each other and share links.
+  ///
+  /// In en, this message translates to:
+  /// **'Together'**
+  String get serverTogether;
+
+  /// Caption under Together.
+  ///
+  /// In en, this message translates to:
+  /// **'Members see each other’s work and can share links'**
+  String get serverTogetherHint;
+
+  /// Under the address field: what a typed address may hold.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, numbers and hyphens, with a dot between parts. Up to four parts.'**
+  String get addrErrBad;
+
+  /// Warning under the address on a Docker server: an address with more than one part before the domain needs a paid Cloudflare certificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare’s free certificate covers one part before the domain, such as notes.example.com. More parts need a paid certificate from Cloudflare. Use one part, or set up that certificate first.'**
+  String get addrDeepTunnel;
+
+  /// Note under the address on Cloudflare: the saved token cannot see the account's domains, so only workers.dev is offered.
+  ///
+  /// In en, this message translates to:
+  /// **'To use your own domain, make the token again with Open Cloudflare, so it can see your domains.'**
+  String get addrNoDomains;
+
+  /// Error: the address typed is already used by something in the Cloudflare account; address is a free one to try.
+  ///
+  /// In en, this message translates to:
+  /// **'That address is already used by something in this account. Nothing was changed. Try {address}.'**
+  String addrTakenTry(String address);
 
   /// Setup: the own address typed is already an Openote server of the Cloudflare account; the choice below offers to update it.
   ///

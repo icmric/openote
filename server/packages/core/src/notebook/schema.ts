@@ -115,5 +115,7 @@ CREATE TABLE file_let_go (
   let_go_at INTEGER NOT NULL
 );
 CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
+`,  /* 6: a browser is a device that may only read (docs/server/27). The Org actor says which devices are browsers. */ `
+ALTER TABLE access_device ADD COLUMN web INTEGER NOT NULL DEFAULT 0;
 `,
 ];
