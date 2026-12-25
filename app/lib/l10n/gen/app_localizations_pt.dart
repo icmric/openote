@@ -7523,7 +7523,7 @@ class LPt extends L {
 
   @override
   String get addDeviceBody =>
-      'No novo dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Passa a ser você, com tudo o que pode fazer agora, incluindo administrador.';
+      'No novo dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Passa a ser você, com tudo o que pode fazer agora, incluindo administrador. Os cadernos que você criou vêm junto.';
 
   @override
   String get addDeviceExpiry => 'Funciona uma vez, durante 15 minutos.';
@@ -9855,4 +9855,9 @@ class LPt extends L {
 
   @override
   String get barPenThicker => 'Mais grosso';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Ou, depois de vincular a sua conta, escolha $signIn lá em vez de escrever o código.';
+  }
 }

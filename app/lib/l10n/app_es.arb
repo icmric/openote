@@ -1892,7 +1892,7 @@
   "serversForgetBody": "Este dispositivo cierra la sesión. Sus cuadernos se quedan en este dispositivo como cuadernos normales, y no se borra nada. Para volver a sincronizarlos, únete con un código nuevo.",
   "serversForgotten": "Se olvidó «{name}». Sus cuadernos siguen aquí.",
   "serversForgetOld": "Olvidar el servidor anterior",
-  "addDeviceBody": "En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto. Pasa a ser tú, con todo lo que puedes hacer ahora, incluido ser administrador.",
+  "addDeviceBody": "En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto. Pasa a ser tú, con todo lo que puedes hacer ahora, incluido ser administrador. Los cuadernos que creaste vienen con él.",
   "addDeviceExpiry": "Funciona una vez, durante 15 minutos.",
   "addDeviceReplaces": "Has llegado a tu límite de dispositivos, así que se cerrará la sesión de «{device}» cuando se una el nuevo.",
   "serverConnectedTo": "Conectado a «{org}»",
@@ -2540,5 +2540,6 @@
   "serverBackupKeyFile": "Clave de copia de seguridad de Openote",
   "deviceBrowser": "Un navegador",
   "barPenThinner": "Más fino",
-  "barPenThicker": "Más grueso"
+  "barPenThicker": "Más grueso",
+  "addDeviceAccount": "O, cuando tu cuenta esté vinculada, elige {signIn} allí en lugar de escribir el código."
 }

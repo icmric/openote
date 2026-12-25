@@ -330,6 +330,9 @@
               },
               "state": {
                 "$ref": "common.schema.json#/$defs/notebookState"
+              },
+              "mine": {
+                "type": "boolean"
               }
             },
             "required": [

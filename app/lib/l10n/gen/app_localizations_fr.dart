@@ -7560,7 +7560,7 @@ class LFr extends L {
 
   @override
   String get addDeviceBody =>
-      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, administrateur compris.';
+      'Sur le nouvel appareil, choisissez Ajouter un carnet, puis Rejoindre avec un code, et saisissez ceci. Il devient vous, avec tout ce que vous pouvez faire maintenant, y compris administrateur. Les carnets que vous avez créés viennent avec.';
 
   @override
   String get addDeviceExpiry => 'Fonctionne une fois, pendant 15 minutes.';
@@ -9907,4 +9907,9 @@ class LFr extends L {
 
   @override
   String get barPenThicker => 'Plus épais';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Ou, une fois votre compte lié, choisissez $signIn là-bas au lieu de saisir le code.';
+  }
 }

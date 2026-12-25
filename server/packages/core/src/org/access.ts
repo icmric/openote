@@ -194,12 +194,12 @@ export async function retryUnpushed(a: OrgActor): Promise<boolean> {
 
 /** Every notebook a person can use, with their level (for the session answer). */
 export function notebooksFor(a: OrgActor, personId: string) {
-  const out: { id: string; title: string; kind: string; space: string | null; level: Level; state: string }[] = [];
+  const out: { id: string; title: string; kind: string; space: string | null; level: Level; state: string; mine: boolean }[] = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
     if (!nb) continue;
     const level = resolve(a, nb).get(personId);
-    if (level) out.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state });
+    if (level) out.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state, mine: nb.owner_id === personId });
   }
   return out.sort((x, y) => x.title.localeCompare(y.title));
 }

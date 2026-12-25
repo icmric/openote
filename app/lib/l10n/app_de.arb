@@ -1892,7 +1892,7 @@
   "serversForgetBody": "Dieses Gerät meldet sich davon ab. Seine Notizbücher bleiben als normale Notizbücher auf diesem Gerät, und nichts wird gelöscht. Um sie wieder zu synchronisieren, tritt mit einem neuen Code bei.",
   "serversForgotten": "„{name}“ vergessen. Seine Notizbücher sind noch hier.",
   "serversForgetOld": "Alten Server vergessen",
-  "addDeviceBody": "Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Das Gerät wird zu dir, mit allem, was du jetzt darfst, auch als Admin.",
+  "addDeviceBody": "Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Das Gerät wird zu dir, mit allem, was du jetzt darfst, auch als Admin. Die Notizbücher, die du angelegt hast, kommen mit.",
   "addDeviceExpiry": "Gilt einmal, 15 Minuten lang.",
   "addDeviceReplaces": "Du hast deine Gerätegrenze erreicht, daher wird „{device}“ abgemeldet, wenn das neue beitritt.",
   "serverConnectedTo": "Verbunden mit „{org}“",
@@ -2540,5 +2540,6 @@
   "serverBackupKeyFile": "Openote-Sicherungsschlüssel",
   "deviceBrowser": "Ein Browser",
   "barPenThinner": "Dünner",
-  "barPenThicker": "Dicker"
+  "barPenThicker": "Dicker",
+  "addDeviceAccount": "Oder wähle dort, sobald dein Konto verknüpft ist, {signIn}, statt den Code einzugeben."
 }

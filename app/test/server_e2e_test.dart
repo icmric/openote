@@ -510,9 +510,9 @@ void main() {
     final accD =
         await d.joinServer(address: _server!, code: second.code, name: 'Eric');
     expect(accD.state, JoinState.approved);
-    // Nothing comes onto a new device by itself (owner, 19 Dec 2026): the
-    // notebook is added there from the server window.
-    expect(await d.addServerNotebooks(accD), 0);
+    // The notebooks Eric made come onto his new device by themselves (owner,
+    // 25 Dec 2026): his devices are one person.
+    expect(await d.addServerNotebooks(accD, newDevice: true), 1);
     expect(
         await d.addServerNotebook(
             accD, accD.session!.notebooks.single['id'] as String),
@@ -806,9 +806,9 @@ void main() {
     final accL =
         await l.joinServer(address: _server!, code: add.code, name: 'ignored');
     expect(accL.state, JoinState.approved);
-    // Nothing comes onto a new device by itself (owner, 19 Dec 2026): the
-    // notebook is added there from the server window.
-    expect(await l.addServerNotebooks(accL), 0);
+    // The notebook Eric made comes onto his next device by itself (owner,
+    // 25 Dec 2026).
+    expect(await l.addServerNotebooks(accL, newDevice: true), 1);
     expect(
         await l.addServerNotebook(
             accL, accL.session!.notebooks.single['id'] as String),

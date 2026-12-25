@@ -7556,7 +7556,7 @@ class LDe extends L {
 
   @override
   String get addDeviceBody =>
-      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Das Gerät wird zu dir, mit allem, was du jetzt darfst, auch als Admin.';
+      'Wähle auf dem neuen Gerät Notizbuch hinzufügen, dann Mit Code beitreten, und gib das hier ein. Das Gerät wird zu dir, mit allem, was du jetzt darfst, auch als Admin. Die Notizbücher, die du angelegt hast, kommen mit.';
 
   @override
   String get addDeviceExpiry => 'Gilt einmal, 15 Minuten lang.';
@@ -9897,4 +9897,9 @@ class LDe extends L {
 
   @override
   String get barPenThicker => 'Dicker';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Oder wähle dort, sobald dein Konto verknüpft ist, $signIn, statt den Code einzugeben.';
+  }
 }

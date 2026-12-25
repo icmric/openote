@@ -7462,7 +7462,7 @@ class LEn extends L {
 
   @override
   String get addDeviceBody =>
-      'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included.';
+      'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.';
 
   @override
   String get addDeviceExpiry => 'Works once, for 15 minutes.';
@@ -9773,4 +9773,9 @@ class LEn extends L {
 
   @override
   String get barPenThicker => 'Thicker';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Or, once your account is linked, choose $signIn there instead of typing the code.';
+  }
 }

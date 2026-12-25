@@ -1823,6 +1823,7 @@ class AppState extends ChangeNotifier
           found.addAll(_joinAsks.where((x) => x.account.org == a.org));
         }
       }
+      unawaited(bringOwnNotebooks());
       found.sort((x, y) => x.request.at.compareTo(y.request.at));
       if (_disposed) return;
       String shown() => [
@@ -2348,8 +2349,16 @@ class AppState extends ChangeNotifier
   /// how many were added. Throws [ServerProblem] when the server cannot be
   /// asked; a notebook that cannot be read in all the way is not added (it
   /// is tried again next time).
+  ///
+  /// **Their own devices are one person** (owner, 25 Dec 2026): the
+  /// notebooks this person made themselves come onto a device they have just
+  /// added ([newDevice], with a device code) and onto every device later, as
+  /// they are made. Hiding one here, with Remove from this device, is not
+  /// passed on. Notebooks shared with them still wait to be added.
   Future<int> addServerNotebooks(ServerAccount account,
-      {bool joined = false, void Function(String title)? onNotebook}) async {
+      {bool joined = false,
+      bool newDevice = false,
+      void Function(String title)? onNotebook}) async {
     final session = await account.ensureSession(again: true);
     final known = _serverNotebooksHere(account);
     _keepClasses(account, session);
@@ -2365,7 +2374,11 @@ class AppState extends ChangeNotifier
       // what was joined; otherwise (an account from before this was added)
       // what is there is already on the devices that had it.
       final fresh = seen == null ? joined : !seen.contains(id);
-      if (!inClass && !(joined && fresh)) continue;
+      // A notebook this person made on another of their devices comes too
+      // (owner, 25 Dec 2026): their devices are one person. One they hid here
+      // with Remove from this device was seen before, so it stays away.
+      final own = n['mine'] == true && (newDevice || fresh);
+      if (!inClass && !((joined && fresh) || own)) continue;
       if (await _addServerNotebook(account, n, onNotebook: onNotebook)) {
         added++;
       }
@@ -2377,6 +2390,30 @@ class AppState extends ChangeNotifier
     _invalidateSyncStatus();
     notifyListeners();
     return added;
+  }
+
+  final _ownSweep = <String, DateTime>{};
+
+  /// **One person on all their devices**: every so often, brings onto this
+  /// device the notebooks this person made on another of their devices
+  /// ([addServerNotebooks] picks them out). Each server is asked at most
+  /// every ten minutes, and a server that cannot be reached is left for next
+  /// time.
+  Future<void> bringOwnNotebooks() async {
+    for (final a in serverAccounts()) {
+      if (_disposed || a.state != JoinState.approved) continue;
+      final last = _ownSweep[a.org];
+      if (last != null &&
+          DateTime.now().difference(last) < const Duration(minutes: 10)) {
+        continue;
+      }
+      _ownSweep[a.org] = DateTime.now();
+      try {
+        await addServerNotebooks(a);
+      } on Object catch (e) {
+        debugPrint('[openote/server] own notebooks: $e');
+      }
+    }
   }
 
   /// The ids, on [account]'s server, of the server notebooks on this device

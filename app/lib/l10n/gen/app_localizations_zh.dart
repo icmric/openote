@@ -7145,7 +7145,7 @@ class LZh extends L {
 
   @override
   String get addDeviceBody =>
-      '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。';
+      '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。它会成为你，拥有你现在能做的一切，包括管理员权限。你创建的笔记本也会一起过来。';
 
   @override
   String get addDeviceExpiry => '仅可使用一次，15 分钟内有效。';
@@ -9336,4 +9336,9 @@ class LZh extends L {
 
   @override
   String get barPenThicker => '更粗';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return '或者，在你的账户关联后，在那里选择“$signIn”，不必输入代码。';
+  }
 }

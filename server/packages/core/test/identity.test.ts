@@ -746,6 +746,8 @@ describe('recovery (05 §7)', () => {
     const session = await j(await d.signIn());
     expect(session.body.person).toMatchObject({ id: admin.person!.id, name: 'Eric', role: 'admin' });
     expect(session.body.notebooks.map((n: { id: string }) => n.id)).toContain(nb);
+    // The session says which notebooks are this person's own, so another device of theirs can bring them in by itself.
+    expect(session.body.notebooks.find((n: { id: string }) => n.id === nb)).toMatchObject({ mine: true });
   });
 
   it('recovery tries are limited: 10 an hour per address', async () => {

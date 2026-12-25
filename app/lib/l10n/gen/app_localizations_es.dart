@@ -7528,7 +7528,7 @@ class LEs extends L {
 
   @override
   String get addDeviceBody =>
-      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto. Pasa a ser tú, con todo lo que puedes hacer ahora, incluido ser administrador.';
+      'En el dispositivo nuevo, elige Añadir cuaderno y luego Unirse con un código, y escribe esto. Pasa a ser tú, con todo lo que puedes hacer ahora, incluido ser administrador. Los cuadernos que creaste vienen con él.';
 
   @override
   String get addDeviceExpiry => 'Funciona una vez, durante 15 minutos.';
@@ -9866,4 +9866,9 @@ class LEs extends L {
 
   @override
   String get barPenThicker => 'Más grueso';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'O, cuando tu cuenta esté vinculada, elige $signIn allí en lugar de escribir el código.';
+  }
 }

@@ -11462,7 +11462,7 @@ abstract class L {
   /// Add a device: how to use the code on the other device.
   ///
   /// In en, this message translates to:
-  /// **'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included.'**
+  /// **'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.'**
   String get addDeviceBody;
 
   /// Add a device: how long the code lasts.
@@ -15353,6 +15353,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Thicker'**
   String get barPenThicker;
+
+  /// Add a device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.
+  ///
+  /// In en, this message translates to:
+  /// **'Or, once your account is linked, choose {signIn} there instead of typing the code.'**
+  String addDeviceAccount(String signIn);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

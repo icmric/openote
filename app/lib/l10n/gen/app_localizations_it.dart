@@ -7541,7 +7541,7 @@ class LIt extends L {
 
   @override
   String get addDeviceBody =>
-      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questo. Diventa te, con tutto ciò che puoi fare ora, amministratore compreso.';
+      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questo. Diventa te, con tutto ciò che puoi fare ora, amministratore compreso. I quaderni che hai creato arrivano con lui.';
 
   @override
   String get addDeviceExpiry => 'Funziona una volta, per 15 minuti.';
@@ -9876,4 +9876,9 @@ class LIt extends L {
 
   @override
   String get barPenThicker => 'Più spesso';
+
+  @override
+  String addDeviceAccount(String signIn) {
+    return 'Oppure, quando il tuo account è collegato, scegli $signIn lì invece di inserire il codice.';
+  }
 }

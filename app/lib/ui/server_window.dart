@@ -431,7 +431,10 @@ class _ServerWindowState extends State<ServerWindow> {
             onPressed: () => showOnoteDialog<void>(
                 context: context,
                 builder: (_) =>
-                    AddDeviceDialog(origin: _a.origin, ask: _a.addDeviceCode)),
+                    AddDeviceDialog(
+                    origin: _a.origin,
+                    ask: _a.addDeviceCode,
+                    signIn: _signIn)),
             child: Text(l.serversAddDevice)),
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),

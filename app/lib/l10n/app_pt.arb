@@ -1892,7 +1892,7 @@
   "serversForgetBody": "Este dispositivo termina a sessão. Os seus cadernos ficam neste dispositivo como cadernos normais, e nada é apagado. Para os sincronizar de novo, entre com um código novo.",
   "serversForgotten": "“{name}” esquecido. Os seus cadernos continuam aqui.",
   "serversForgetOld": "Esquecer o servidor antigo",
-  "addDeviceBody": "No novo dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Passa a ser você, com tudo o que pode fazer agora, incluindo administrador.",
+  "addDeviceBody": "No novo dispositivo, escolha Adicionar caderno e depois Entrar com um código, e escreva isto. Passa a ser você, com tudo o que pode fazer agora, incluindo administrador. Os cadernos que você criou vêm junto.",
   "addDeviceExpiry": "Funciona uma vez, durante 15 minutos.",
   "addDeviceReplaces": "Atingiu o limite de dispositivos, por isso “{device}” terminará a sessão quando o novo entrar.",
   "serverConnectedTo": "Ligado a “{org}”",
@@ -2540,5 +2540,6 @@
   "serverBackupKeyFile": "Chave de cópia de segurança do Openote",
   "deviceBrowser": "Um navegador",
   "barPenThinner": "Mais fino",
-  "barPenThicker": "Mais grosso"
+  "barPenThicker": "Mais grosso",
+  "addDeviceAccount": "Ou, depois de vincular a sua conta, escolha {signIn} lá em vez de escrever o código."
 }
