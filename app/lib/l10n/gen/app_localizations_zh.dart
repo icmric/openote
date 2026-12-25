@@ -9341,4 +9341,7 @@ class LZh extends L {
   String addDeviceAccount(String signIn) {
     return '或者，在你的账户关联后，在那里选择“$signIn”，不必输入代码。';
   }
+
+  @override
+  String get deviceMineOther => '你的另一台设备';
 }

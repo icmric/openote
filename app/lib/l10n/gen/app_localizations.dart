@@ -15359,6 +15359,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Or, once your account is linked, choose {signIn} there instead of typing the code.'**
   String addDeviceAccount(String signIn);
+
+  /// History: edits made on another device of the same person.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other device'**
+  String get deviceMineOther;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

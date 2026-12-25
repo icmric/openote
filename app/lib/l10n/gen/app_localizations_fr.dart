@@ -9912,4 +9912,7 @@ class LFr extends L {
   String addDeviceAccount(String signIn) {
     return 'Ou, une fois votre compte lié, choisissez $signIn là-bas au lieu de saisir le code.';
   }
+
+  @override
+  String get deviceMineOther => 'Votre autre appareil';
 }

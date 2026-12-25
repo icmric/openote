@@ -9778,4 +9778,7 @@ class LEn extends L {
   String addDeviceAccount(String signIn) {
     return 'Or, once your account is linked, choose $signIn there instead of typing the code.';
   }
+
+  @override
+  String get deviceMineOther => 'Your other device';
 }

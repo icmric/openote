@@ -9902,4 +9902,7 @@ class LDe extends L {
   String addDeviceAccount(String signIn) {
     return 'Oder wähle dort, sobald dein Konto verknüpft ist, $signIn, statt den Code einzugeben.';
   }
+
+  @override
+  String get deviceMineOther => 'Dein anderes Gerät';
 }

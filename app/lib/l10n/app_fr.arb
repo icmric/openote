@@ -2541,5 +2541,6 @@
   "deviceBrowser": "Un navigateur",
   "barPenThinner": "Plus fin",
   "barPenThicker": "Plus épais",
-  "addDeviceAccount": "Ou, une fois votre compte lié, choisissez {signIn} là-bas au lieu de saisir le code."
+  "addDeviceAccount": "Ou, une fois votre compte lié, choisissez {signIn} là-bas au lieu de saisir le code.",
+  "deviceMineOther": "Votre autre appareil"
 }

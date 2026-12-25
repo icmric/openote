@@ -2541,5 +2541,6 @@
   "deviceBrowser": "浏览器",
   "barPenThinner": "更细",
   "barPenThicker": "更粗",
-  "addDeviceAccount": "或者，在你的账户关联后，在那里选择“{signIn}”，不必输入代码。"
+  "addDeviceAccount": "或者，在你的账户关联后，在那里选择“{signIn}”，不必输入代码。",
+  "deviceMineOther": "你的另一台设备"
 }

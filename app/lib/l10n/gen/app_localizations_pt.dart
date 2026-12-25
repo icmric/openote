@@ -9860,4 +9860,7 @@ class LPt extends L {
   String addDeviceAccount(String signIn) {
     return 'Ou, depois de vincular a sua conta, escolha $signIn lá em vez de escrever o código.';
   }
+
+  @override
+  String get deviceMineOther => 'Seu outro dispositivo';
 }

@@ -9881,4 +9881,7 @@ class LIt extends L {
   String addDeviceAccount(String signIn) {
     return 'Oppure, quando il tuo account è collegato, scegli $signIn lì invece di inserire il codice.';
   }
+
+  @override
+  String get deviceMineOther => 'Il tuo altro dispositivo';
 }

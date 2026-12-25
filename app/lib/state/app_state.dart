@@ -13573,6 +13573,18 @@ class AppState extends ChangeNotifier
     return store == null ? const {} : DeviceLabels.read(store);
   }
 
+  /// True when [device] is another of this person's own devices on [nb]'s
+  /// server (the welcome names each device's person). Their edits are the
+  /// person's own, not somebody else's (owner, 25 Dec 2026).
+  bool isMyOtherDevice(String nb, String device) {
+    final b = _serverBridges[nb];
+    if (b == null || device == localDeviceId() || device == b.serverDevice) {
+      return false;
+    }
+    final mine = b.personNameOf(b.serverDevice);
+    return mine != null && b.personNameOf(device) == mine;
+  }
+
   /// What other people in this notebook see this computer called.
   String thisComputerLabel(String nb) {
     final store = _bareLog(nb);

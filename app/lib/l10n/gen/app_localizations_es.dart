@@ -9871,4 +9871,7 @@ class LEs extends L {
   String addDeviceAccount(String signIn) {
     return 'O, cuando tu cuenta esté vinculada, elige $signIn allí en lugar de escribir el código.';
   }
+
+  @override
+  String get deviceMineOther => 'Tu otro dispositivo';
 }
