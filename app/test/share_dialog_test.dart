@@ -139,6 +139,26 @@ void main() {
     expect(f.calls.last, 'level p1 write');
   });
 
+  testWidgets('someone who is in a web browser is tagged beside their name',
+      (t) async {
+    tall(t);
+    final f = _Fake()..next = _state(open: true);
+    f.next['people'] = [
+      {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+      {
+        'person': 'p1',
+        'name': 'Kim',
+        'level': 'read',
+        'owner': false,
+        'web': true
+      },
+    ];
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    expect(find.text('A browser'), findsOneWidget);
+  });
+
   testWidgets(
       'removing someone while the code lets anyone in offers to ask first',
       (t) async {

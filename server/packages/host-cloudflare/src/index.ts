@@ -69,10 +69,13 @@ function webOf(env: Env): WebFiles | undefined {
   const assets = env.ASSETS;
   if (!assets) return undefined;
   return {
-    async get(path) {
-      const res = await assets.fetch(new Request(`https://assets.invalid/${path.split('/').map(encodeURIComponent).join('/')}`));
+    async get(path, opts) {
+      // The assets service keeps each file's tag and answers 304 itself; Cloudflare compresses what leaves this Worker.
+      const res = await assets.fetch(new Request(`https://assets.invalid/${path.split('/').map(encodeURIComponent).join('/')}`, opts?.ifNoneMatch ? { headers: { 'If-None-Match': opts.ifNoneMatch } } : {}));
+      const etag = res.headers.get('ETag') ?? undefined;
+      if (res.status === 304 && etag) return { notModified: true as const, etag };
       if (res.status !== 200) return null;
-      return { body: new Uint8Array(await res.arrayBuffer()), type: res.headers.get('Content-Type') ?? 'application/octet-stream' };
+      return { body: new Uint8Array(await res.arrayBuffer()), type: res.headers.get('Content-Type') ?? 'application/octet-stream', ...(etag ? { etag } : {}) };
     },
   };
 }

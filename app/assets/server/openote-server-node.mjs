@@ -226,7 +226,7 @@ var require_limiter = __commonJS({
 var require_permessage_deflate = __commonJS({
   "packages/host-node/node_modules/ws/lib/permessage-deflate.js"(exports, module) {
     "use strict";
-    var zlib = __require("zlib");
+    var zlib2 = __require("zlib");
     var bufferUtil = require_buffer_util();
     var Limiter = require_limiter();
     var { kStatusCode, NOOP } = require_constants();
@@ -504,8 +504,8 @@ var require_permessage_deflate = __commonJS({
         const endpoint = this._isServer ? "client" : "server";
         if (!this._inflate) {
           const key = `${endpoint}_max_window_bits`;
-          const windowBits = typeof this.params[key] !== "number" ? zlib.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._inflate = zlib.createInflateRaw({
+          const windowBits = typeof this.params[key] !== "number" ? zlib2.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._inflate = zlib2.createInflateRaw({
             ...this._options.zlibInflateOptions,
             windowBits
           });
@@ -549,8 +549,8 @@ var require_permessage_deflate = __commonJS({
         const endpoint = this._isServer ? "server" : "client";
         if (!this._deflate) {
           const key = `${endpoint}_max_window_bits`;
-          const windowBits = typeof this.params[key] !== "number" ? zlib.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._deflate = zlib.createDeflateRaw({
+          const windowBits = typeof this.params[key] !== "number" ? zlib2.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._deflate = zlib2.createDeflateRaw({
             ...this._options.zlibDeflateOptions,
             windowBits
           });
@@ -560,7 +560,7 @@ var require_permessage_deflate = __commonJS({
         }
         this._deflate[kCallback] = callback2;
         this._deflate.write(data);
-        this._deflate.flush(zlib.Z_SYNC_FLUSH, () => {
+        this._deflate.flush(zlib2.Z_SYNC_FLUSH, () => {
           if (!this._deflate) {
             return;
           }
@@ -2368,7 +2368,7 @@ var require_websocket = __commonJS({
     var net4 = __require("net");
     var querystring = __require("querystring");
     var tls2 = __require("tls");
-    var { randomBytes: randomBytes2, createHash: createHash5 } = __require("crypto");
+    var { randomBytes: randomBytes2, createHash: createHash6 } = __require("crypto");
     var { Duplex, Readable: Readable4 } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -3075,7 +3075,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash5("sha1").update(key + GUID2).digest("base64");
+        const digest = createHash6("sha1").update(key + GUID2).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3460,7 +3460,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = __require("events");
     var http4 = __require("http");
     var { Duplex } = __require("stream");
-    var { createHash: createHash5 } = __require("crypto");
+    var { createHash: createHash6 } = __require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3774,7 +3774,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash5("sha1").update(key + GUID2).digest("base64");
+        const digest = createHash6("sha1").update(key + GUID2).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -4105,17 +4105,25 @@ async function serveWeb(env, req, url) {
   }
   if (rel === "") rel = "index.html";
   if (rel.length > 300 || rel.startsWith("/") || /[\\\u0000-\u001f]/.test(rel) || rel.split("/").some((s) => s === "" || s === "." || s === "..")) return notFoundWeb();
-  const file = await env.web.get(rel);
+  const accept = req.headers.get("Accept-Encoding") ?? void 0;
+  const ifNoneMatch = req.headers.get("If-None-Match") ?? void 0;
+  const file = await env.web.get(rel, { ...accept ? { accept } : {}, ...ifNoneMatch ? { ifNoneMatch } : {} });
   if (!file) return notFoundWeb();
   const headers = {
-    "Content-Type": file.type,
-    "Content-Length": String(file.body.length),
-    "Cache-Control": "no-cache",
+    // The fonts are named by what they hold, so a browser may keep them for good. Everything else is asked about
+    // each time and answered 304 (a few hundred bytes) while it has not changed.
+    "Cache-Control": rel.startsWith("fonts/") ? "public, max-age=31536000, immutable" : "no-cache",
+    "Vary": "Accept-Encoding",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Strict-Transport-Security": "max-age=31536000",
     "Content-Security-Policy": WEB_CSP
   };
+  if ("notModified" in file) return new Response(null, { status: 304, headers: { ...headers, ETag: file.etag } });
+  headers["Content-Type"] = file.type;
+  headers["Content-Length"] = String(file.body.length);
+  if (file.etag) headers["ETag"] = file.etag;
+  if (file.encoding) headers["Content-Encoding"] = file.encoding;
   return new Response(req.method === "HEAD" ? null : file.body, { status: 200, headers });
 }
 var notFoundWeb = () => new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -23289,7 +23297,7 @@ async function codeState(a, call, id, action) {
   a.audit(w.person, w.device.id, `code.${action}`, `code:${c.id}`);
   return json(codeOut(a, sql.one(Q.codeGet, id), null));
 }
-function personOut(p, full, at) {
+function personOut(a, p, full, at) {
   return {
     id: p.id,
     name: p.name,
@@ -23299,6 +23307,8 @@ function personOut(p, full, at) {
     email: full ? p.email : null,
     storageLimit: p.storage_limit,
     lastSeen: p.last_seen_at,
+    // Whether this person has a web browser signed in (docs/server/27), for a tag beside the name.
+    web: a.env.sql.all(Q.devicesOfPersonWeb, p.id).length > 0,
     // A new admin asks before the big actions until this time (docs/server/23); null for everyone else.
     ...at !== void 0 ? { askUntil: newUntil(p, at) } : {}
   };
@@ -23308,7 +23318,7 @@ function people(a, call) {
   const after2 = call.url.searchParams.get("after") ?? "";
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get("limit") ?? "100") || 100));
   const rows = a.env.sql.all(Q.personList, after2, "erased", limit + 1);
-  const items = rows.slice(0, limit).map((p) => personOut(p, true, now2(a)));
+  const items = rows.slice(0, limit).map((p) => personOut(a, p, true, now2(a)));
   return json({ items, next: rows.length > limit ? rows[limit - 1].id : null });
 }
 function person(a, call, id) {
@@ -23316,7 +23326,7 @@ function person(a, call, id) {
   const p = personOr404(a, id);
   if (!isAdmin2(w) && w.person.id !== id && !leadsMember(a, w, id)) fail("forbidden");
   const devices = a.env.sql.all(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
-  return json({ ...personOut(p, isAdmin2(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
+  return json({ ...personOut(a, p, isAdmin2(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
 }
 function lastAdminGuard(a, p) {
   if (p.role === "admin" && p.status === "active" && Number(a.env.sql.one(Q.countActiveAdmins).n) <= 1) fail("forbidden", "the last admin");
@@ -23348,11 +23358,11 @@ function patchPerson(a, call, id) {
         sql.run(Q.proposalInsert, proposal, p.id, b.role, w.person.id, now2(a));
       });
       a.audit(w.person, w.device.id, "admin.propose", `person:${id}`, { from: p.role, to: b.role, proposal });
-      return json({ proposal, state: "open", person: personOut(p, true) }, 202);
+      return json({ proposal, state: "open", person: personOut(a, p, true) }, 202);
     }
     applyRole(a, { person: w.person, deviceId: w.device.id }, p, b.role, null);
   }
-  return json(personOut(a.env.sql.one(Q.personGet, id), true));
+  return json(personOut(a, a.env.sql.one(Q.personGet, id), true));
 }
 function renameMe(a, call) {
   const w = call.who;
@@ -23366,7 +23376,7 @@ function renameMe(a, call) {
     });
     a.audit(w.person, w.device.id, "person.rename", `person:${w.person.id}`);
   }
-  return json(personOut(a.env.sql.one(Q.personGet, w.person.id), false));
+  return json(personOut(a, a.env.sql.one(Q.personGet, w.person.id), false));
 }
 var SUSPEND = "suspend";
 var SIGN_IN = "sign-in";
@@ -23378,7 +23388,7 @@ function proposeFor(a, w, p, what, action) {
     sql.run(Q.proposalInsert, proposal, p.id, what, w.person.id, now2(a));
   });
   a.audit(w.person, w.device.id, "admin.propose", `person:${p.id}`, { action, proposal });
-  return json({ proposal, state: "open", person: personOut(p, true) }, 202);
+  return json({ proposal, state: "open", person: personOut(a, p, true) }, 202);
 }
 var proposalOut = (a, r, me) => {
   const target = a.env.sql.one(Q.personGet, r.target);
@@ -23416,7 +23426,7 @@ function agreeProposal(a, call, id) {
     } else if (r.new_role !== SIGN_IN && p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role, r.id);
     sql.run(Q.proposalSetState, "agreed", w.person.id, now2(a), r.id);
   });
-  return json(personOut(sql.one(Q.personGet, p.id), true));
+  return json(personOut(a, sql.one(Q.personGet, p.id), true));
 }
 function declineProposal(a, call, id) {
   const w = call.who;
@@ -23439,7 +23449,7 @@ function setStatus(a, call, id, status2) {
     touch(a, notebooksOfPerson(a, id));
   });
   a.audit(w.person, w.device.id, status2 === "suspended" ? "person.suspend" : "person.resume", `person:${id}`);
-  return json(personOut(a.env.sql.one(Q.personGet, id), true));
+  return json(personOut(a, a.env.sql.one(Q.personGet, id), true));
 }
 function revoke(a, call, personId, deviceId) {
   const w = call.who;
@@ -25773,7 +25783,7 @@ function peopleOf(a, nb) {
     if (!g.subject.startsWith("person:")) continue;
     const p = sql.one(Q.personGet, g.subject.slice("person:".length));
     if (!p || p.status === "erased") continue;
-    out5.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at });
+    out5.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
   }
   return out5.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
 }
@@ -30101,6 +30111,8 @@ function roleOf(data, i, n) {
 // packages/host-node/src/web.ts
 import fs2 from "node:fs";
 import path3 from "node:path";
+import { createHash as createHash2 } from "node:crypto";
+import zlib from "node:zlib";
 var TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -30127,15 +30139,37 @@ function webFolder(dir) {
   } catch {
     return void 0;
   }
+  const known = /* @__PURE__ */ new Map();
+  const SQUEEZE = /* @__PURE__ */ new Set([".html", ".js", ".mjs", ".json", ".wasm", ".css", ".svg", ".txt", ".map"]);
+  const sameTag = (header, etag) => !!header && header.split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
   return {
-    async get(rel) {
+    async get(rel, opts) {
       try {
         const real = fs2.realpathSync(path3.join(root, rel));
         if (!real.startsWith(root + path3.sep)) return null;
         const st = fs2.statSync(real);
         if (!st.isFile()) return null;
-        const body4 = new Uint8Array(await fs2.promises.readFile(real));
-        return { body: body4, type: TYPES[path3.extname(real).toLowerCase()] ?? "application/octet-stream" };
+        const key = `${st.mtimeMs}:${st.size}`;
+        let k = known.get(real);
+        let body4;
+        if (!k || k.key !== key) {
+          body4 = new Uint8Array(await fs2.promises.readFile(real));
+          k = { key, etag: `"${createHash2("sha256").update(body4).digest("base64url").slice(0, 27)}"`, packed: /* @__PURE__ */ new Map() };
+          known.set(real, k);
+        }
+        if (sameTag(opts?.ifNoneMatch, k.etag)) return { notModified: true, etag: k.etag };
+        body4 ??= new Uint8Array(await fs2.promises.readFile(real));
+        const type = TYPES[path3.extname(real).toLowerCase()] ?? "application/octet-stream";
+        const ext = path3.extname(real).toLowerCase();
+        const want = (opts?.accept ?? "").split(",").map((t) => t.trim().split(";")[0]);
+        const encoding = SQUEEZE.has(ext) && body4.length > 1024 ? want.includes("br") ? "br" : want.includes("gzip") ? "gzip" : void 0 : void 0;
+        if (!encoding) return { body: body4, type, etag: k.etag };
+        let packed = k.packed.get(encoding);
+        if (!packed) {
+          packed = new Uint8Array(encoding === "br" ? zlib.brotliCompressSync(body4, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }) : zlib.gzipSync(body4, { level: 9 }));
+          k.packed.set(encoding, packed);
+        }
+        return { body: packed, type, etag: k.etag, encoding };
       } catch {
         return null;
       }
@@ -30657,7 +30691,7 @@ var LocalActors = class {
 };
 
 // packages/host-node/src/blobs.ts
-import { createHash as createHash2, randomUUID } from "node:crypto";
+import { createHash as createHash3, randomUUID } from "node:crypto";
 import fs4 from "node:fs/promises";
 import path5 from "node:path";
 import { Readable as Readable3 } from "node:stream";
@@ -30681,7 +30715,7 @@ var FolderBlobs = class {
     const file = blobFile(this.data, key);
     await fs4.mkdir(path5.dirname(file), { recursive: true });
     const tmp = `${file}.${randomUUID()}.tmp`;
-    const hash = createHash2("sha256");
+    const hash = createHash3("sha256");
     let total = 0;
     const out5 = await fs4.open(tmp, "wx", 384);
     try {
@@ -30970,7 +31004,7 @@ import crypto5 from "node:crypto";
 import fs8 from "node:fs";
 import path7 from "node:path";
 import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
-import { createHash as createHash4 } from "node:crypto";
+import { createHash as createHash5 } from "node:crypto";
 
 // packages/host-node/src/backup-crypto.ts
 import crypto4 from "node:crypto";
@@ -31108,7 +31142,7 @@ function verifyFile(src, dk) {
 }
 
 // packages/host-node/src/update.ts
-import { createHash as createHash3 } from "node:crypto";
+import { createHash as createHash4 } from "node:crypto";
 import fs7 from "node:fs";
 import path6 from "node:path";
 var RESTART = 75;
@@ -31131,7 +31165,7 @@ function writeState(data, s) {
   fs7.writeFileSync(tmp, JSON.stringify(s, null, 2), { mode: 384 });
   fs7.renameSync(tmp, stateFile(data));
 }
-var sha2562 = (b) => createHash3("sha256").update(b).digest("hex");
+var sha2562 = (b) => createHash4("sha256").update(b).digest("hex");
 function checkedBuild(data, b) {
   const file = path6.join(serverDir(data), b.file);
   try {
@@ -31344,7 +31378,7 @@ function checkBackup(data, name) {
     const whole3 = (p, etag) => {
       if (dk) return verifyFile(p, dk);
       if (etag === null) return;
-      const h = createHash4("sha256");
+      const h = createHash5("sha256");
       const fd = fs8.openSync(p, "r");
       try {
         const buf = Buffer.alloc(1024 * 1024);
@@ -31361,7 +31395,7 @@ function checkBackup(data, name) {
           walk(p);
           continue;
         }
-        const due = fs8.statSync(p).nlink === 1 || createHash4("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
+        const due = fs8.statSync(p).nlink === 1 || createHash5("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
         if (!e.name.endsWith(".json")) {
           if (due && !VERSION3.test(e.name)) whole3(p, null);
           if (!VERSION3.test(e.name)) out5.files++;

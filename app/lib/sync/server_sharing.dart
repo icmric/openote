@@ -27,9 +27,13 @@ class SharePerson {
       : id = j['person'] as String? ?? '',
         name = j['name'] as String? ?? '',
         level = j['level'] as String? ?? 'read',
-        owner = j['owner'] == true;
+        owner = j['owner'] == true,
+        web = j['web'] == true;
   final String id;
   final String name;
+
+  /// Has a web browser signed in (the viewer, docs/server/27).
+  final bool web;
 
   /// `read`, `write`, or `manage` (the owner).
   final String level;

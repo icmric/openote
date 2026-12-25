@@ -112,17 +112,25 @@ async function serveWeb(env: FrontEnv, req: Request, url: URL): Promise<Response
   }
   if (rel === '') rel = 'index.html';
   if (rel.length > 300 || rel.startsWith('/') || /[\\\u0000-\u001f]/.test(rel) || rel.split('/').some((s) => s === '' || s === '.' || s === '..')) return notFoundWeb();
-  const file = await env.web.get(rel);
+  const accept = req.headers.get('Accept-Encoding') ?? undefined;
+  const ifNoneMatch = req.headers.get('If-None-Match') ?? undefined;
+  const file = await env.web.get(rel, { ...(accept ? { accept } : {}), ...(ifNoneMatch ? { ifNoneMatch } : {}) });
   if (!file) return notFoundWeb();
   const headers: Record<string, string> = {
-    'Content-Type': file.type,
-    'Content-Length': String(file.body.length),
-    'Cache-Control': 'no-cache',
+    // The fonts are named by what they hold, so a browser may keep them for good. Everything else is asked about
+    // each time and answered 304 (a few hundred bytes) while it has not changed.
+    'Cache-Control': rel.startsWith('fonts/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'Vary': 'Accept-Encoding',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'Strict-Transport-Security': 'max-age=31536000',
     'Content-Security-Policy': WEB_CSP,
   };
+  if ('notModified' in file) return new Response(null, { status: 304, headers: { ...headers, ETag: file.etag } });
+  headers['Content-Type'] = file.type;
+  headers['Content-Length'] = String(file.body.length);
+  if (file.etag) headers['ETag'] = file.etag;
+  if (file.encoding) headers['Content-Encoding'] = file.encoding;
   return new Response(req.method === 'HEAD' ? null : (file.body as BodyInit), { status: 200, headers });
 }
 

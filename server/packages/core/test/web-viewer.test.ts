@@ -63,6 +63,12 @@ describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', (
     expect(w.body.t).not.toBe('ack');
     // Her person has write on the notebook, but only for devices that are not browsers.
     expect(s.accessCopy(nb).people[maya.person!.id]).toBe('write');
+    // The people lists tell the owner she is in a browser, and Eric himself is not.
+    const shown = (await j(await admin.req('GET', `/api/v1/notebooks/${nb}/sharing`))).body.people as { person: string; web: boolean; owner: boolean }[];
+    expect(shown.find((p) => p.person === maya.person!.id)!.web).toBe(true);
+    expect(shown.find((p) => p.owner)!.web).toBe(false);
+    const all = (await j(await admin.req('GET', '/api/v1/org/people'))).body.items as { id: string; web: boolean }[];
+    expect(all.find((p) => p.id === maya.person!.id)!.web).toBe(true);
   });
 
   it('a browser is told only of notebooks opened to it, and at read', async () => {
