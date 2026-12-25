@@ -12593,6 +12593,36 @@ abstract class L {
   /// **'People use it to ask to join'**
   String get serverTeamJoinCodeHint;
 
+  /// Menu item and window title that make a collection (a named group of notebooks and teams) on a server.
+  ///
+  /// In en, this message translates to:
+  /// **'New collection'**
+  String get serverNewCollection;
+
+  /// Hint in the box for a collection's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection name'**
+  String get serverCollectionNameHint;
+
+  /// Title of the window that chooses a collection for a notebook or team, and its menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to'**
+  String get serverMoveTo;
+
+  /// Choice in Move to: take it out of any collection.
+  ///
+  /// In en, this message translates to:
+  /// **'No collection'**
+  String get serverNoCollection;
+
+  /// Menu item that deletes a collection; what is inside moves up and nothing is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete collection'**
+  String get serverCollectionDelete;
+
   /// Label of the choice of who may find a notebook that is open to be found, in Share.
   ///
   /// In en, this message translates to:

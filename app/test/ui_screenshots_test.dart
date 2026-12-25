@@ -94,6 +94,7 @@ import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
 import 'package:openote/ui/server_notebooks.dart';
 import 'package:openote/ui/server_team_page.dart' show showNewTeamDialog;
+import 'package:openote/ui/server_collections.dart';
 import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
@@ -2595,7 +2596,11 @@ void _serverWindowShot(AppState app, BuildContext c, ServerWindowPage page,
           debugListing: ServerListing(mine: [
             const ServerNotebook(
                 id: 'n1', title: 'Recipes', level: 'manage', here: true),
-            const ServerNotebook(id: 'n2', title: 'Holidays', level: 'manage'),
+            ServerNotebook(
+                id: 'n2',
+                title: 'Holidays',
+                level: 'manage',
+                collection: school ? 'c1' : null),
             if (school) ...const [
               ServerNotebook(
                   id: 'n6',
@@ -2613,7 +2618,9 @@ void _serverWindowShot(AppState app, BuildContext c, ServerWindowPage page,
                   owner: 'Kim Nguyen',
                   level: 'write',
                   here: true),
-          ], toJoin: const [
+          ], collections: school
+              ? const [ServerCollection(id: 'c1', name: 'Year 10')]
+              : const [], toJoin: const [
             ServerNotebook(
                 id: 'n4',
                 title: 'Book club',

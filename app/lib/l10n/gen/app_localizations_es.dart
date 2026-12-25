@@ -8222,6 +8222,21 @@ class LEs extends L {
   String get serverTeamJoinCodeHint => 'Las personas lo usan para pedir unirse';
 
   @override
+  String get serverNewCollection => 'Colección nueva';
+
+  @override
+  String get serverCollectionNameHint => 'Nombre de la colección';
+
+  @override
+  String get serverMoveTo => 'Mover a';
+
+  @override
+  String get serverNoCollection => 'Sin colección';
+
+  @override
+  String get serverCollectionDelete => 'Eliminar colección';
+
+  @override
   String get shareFoundBy => 'Lo encuentran';
 
   @override

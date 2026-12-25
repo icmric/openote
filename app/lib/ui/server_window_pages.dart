@@ -20,6 +20,7 @@ import 'onote_dialog.dart';
 import 'server_activity_dialog.dart' show ServerActivityDialog;
 import 'server_backups_dialog.dart' show ArchiveCopies, ServerBackupsDialog;
 import 'server_mail_dialog.dart' show showServerMailDialog;
+import 'server_collections.dart';
 import 'server_notebooks.dart';
 import 'server_people_dialog.dart' show ServerPeopleDialog;
 import 'server_team_page.dart';
@@ -40,8 +41,12 @@ class ServerListing {
       this.devicesUsed = 0,
       this.maxDevices,
       this.maxEditable = false,
-      this.selfAddSetting});
+      this.selfAddSetting,
+      this.collections = const []});
   final List<ServerNotebook> mine;
+
+  /// The collections this person may see.
+  final List<ServerCollection> collections;
   final List<ServerNotebook> toJoin;
 
   /// How many devices this person uses here, and how many one person may (an
@@ -141,6 +146,13 @@ class _NotebooksPageState extends State<NotebooksPage> {
   /// The team open on this page, or null for the list.
   String? _team;
 
+  /// The collections folded shut.
+  final _folded = <String>{};
+
+  /// Whether this person arranges collections: admins of an organisation.
+  bool get _arranges =>
+      _h.account.isAdmin && _h.account.kind != 'personal';
+
   ServerPageHost get _h => widget.host;
 
   bool _matches(ServerNotebook n) =>
@@ -191,6 +203,11 @@ class _NotebooksPageState extends State<NotebooksPage> {
               leadingIcon: const Icon(Icons.note_add_outlined, size: OnoteIcon.sm),
               onPressed: _h.isBusy('new') ? null : _newNotebook,
               child: Text(l.nbmNewEmpty)),
+        if (_arranges)
+          MenuItemButton(
+              leadingIcon: const Icon(Icons.create_new_folder_outlined, size: OnoteIcon.sm),
+              onPressed: _newCollection,
+              child: Text(l.serverNewCollection)),
         if (_mayMakeTeams)
           MenuItemButton(
               leadingIcon: const Icon(Icons.groups_outlined, size: OnoteIcon.sm),
@@ -215,6 +232,147 @@ class _NotebooksPageState extends State<NotebooksPage> {
     );
   }
 
+  Future<void> _newCollection({String? inside}) async {
+    final l = L.of(context);
+    final name = await promptForText(context,
+        title: l.serverNewCollection,
+        okLabel: l.nbCreate,
+        hintText: l.serverCollectionNameHint);
+    if (name == null || !mounted) return;
+    await _h.act(
+        'collection',
+        () => _h.account.manage('POST', '/api/v1/collections',
+            body: {'name': name, if (inside != null) 'parent': inside}));
+  }
+
+  Future<void> _renameCollection(ServerCollection c) async {
+    final l = L.of(context);
+    final name = await promptForText(context,
+        title: l.navMenuRename, okLabel: l.navMenuRename, hintText: c.name);
+    if (name == null || !mounted) return;
+    await _h.act(
+        'collection',
+        // stays-english: the name of an HTTP method
+        () => _h.account.manage('PATCH', '/api/v1/collections/${c.id}',
+            body: {'name': name}));
+  }
+
+  Future<void> _deleteCollection(ServerCollection c) => _h.act('collection',
+      () => _h.account.manage('DELETE', '/api/v1/collections/${c.id}'));
+
+  /// Puts a notebook (`notebooks`) or a team (`spaces`) in a collection.
+  Future<void> _move(String kind, String id, String? current) async {
+    final to = await showMoveToCollection(
+        context, _h.listing?.collections ?? const [], current);
+    if (to == null || !mounted) return;
+    await _h.act(
+        'collection',
+        () => _h.account.manage('PUT', '/api/v1/$kind/$id/collection',
+            body: {'collection': to.isEmpty ? null : to}));
+  }
+
+  /// [row] with, for an admin, the button that moves it into a collection.
+  Widget _movable(Widget row, String kind, String id, String? current) {
+    if (!_arranges) return row;
+    return Row(children: [
+      Expanded(child: row),
+      IconButton(
+          tooltip: L.of(context).serverMoveTo,
+          onPressed: () => _move(kind, id, current),
+          icon: const Icon(Icons.drive_file_move_outlined, size: OnoteIcon.sm)),
+    ]);
+  }
+
+  Widget _collectionHeading(ServerCollection c) {
+    final l = L.of(context);
+    final shut = _folded.contains(c.id);
+    return Row(children: [
+      Expanded(
+        child: InkWell(
+          mouseCursor: SystemMouseCursors.click,
+          onTap: () => setState(() => shut ? _folded.remove(c.id) : _folded.add(c.id)),
+          child: Row(children: [
+            Icon(shut ? Icons.chevron_right : Icons.expand_more,
+                size: OnoteIcon.sm, color: context.surfaces.textSecondary),
+            const SizedBox(width: 4),
+            Expanded(child: DialogHeading(c.name)),
+          ]),
+        ),
+      ),
+      if (_arranges)
+        MenuAnchor(
+          builder: (context, controller, _) => IconButton(
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+              icon: const Icon(Icons.more_horiz, size: OnoteIcon.sm)),
+          menuChildren: [
+            if (c.parent == null)
+              MenuItemButton(
+                  onPressed: () => _newCollection(inside: c.id),
+                  child: Text(l.serverNewCollection)),
+            MenuItemButton(
+                onPressed: () => _renameCollection(c),
+                child: Text(l.navMenuRename)),
+            MenuItemButton(
+                onPressed: () => _deleteCollection(c),
+                child: Text(l.serverCollectionDelete)),
+          ],
+        ),
+    ]);
+  }
+
+  String? _teamCollection(String id) {
+    for (final t in _h.account.spaces) {
+      if (t['id'] == id) return t['collection'] as String?;
+    }
+    return null;
+  }
+
+  /// What sits at one place in the tree: with [col] null the top, otherwise
+  /// that collection's own teams and notebooks, then the collections inside it.
+  /// While searching, or on a server with none, it is one flat list.
+  List<Widget> _tree(ServerListing list, List<ServerNotebook> mine,
+      Map<String, String> teams) {
+    final flat = _search.isNotEmpty || list.collections.isEmpty;
+    List<Widget> items(String? col) {
+      final w = <Widget>[];
+      for (final n in mine) {
+        if (teams.containsKey(n.space)) continue;
+        if (!flat && n.collection != col) continue;
+        w.add(_movable(_row(n), 'notebooks', n.id, n.collection));
+      }
+      for (final t in teams.entries) {
+        if (!mine.any((n) => n.space == t.key)) continue;
+        if (!flat && _teamCollection(t.key) != col) continue;
+        w.add(_movable(_teamHeading(t.key, t.value), 'spaces', t.key,
+            _teamCollection(t.key)));
+        w.addAll(mine.where((n) => n.space == t.key).map(_row));
+      }
+      return w;
+    }
+
+    if (flat) return items(null);
+    final known = {for (final c in list.collections) c.id};
+    List<Widget> level(String? parent) {
+      final w = <Widget>[];
+      final inner = list.collections.where((c) =>
+          parent == null ? (c.parent == null || !known.contains(c.parent)) : c.parent == parent);
+      for (final c in inner) {
+        w.add(_collectionHeading(c));
+        if (!_folded.contains(c.id)) {
+          w.add(Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [...items(c.id), ...level(c.id)])));
+        }
+      }
+      return w;
+    }
+
+    return [...items(null), ...level(null)];
+  }
+
   /// A team's name over its notebooks; opens the team.
   Widget _teamHeading(String id, String name) => InkWell(
         mouseCursor: SystemMouseCursors.click,
@@ -236,7 +394,6 @@ class _NotebooksPageState extends State<NotebooksPage> {
         if (t['id'] is String) t['id'] as String: (t['name'] as String?) ?? ''
     };
     final mine = [...?list?.mine.where(_matches)];
-    final loose = mine.where((n) => !teams.containsKey(n.space)).toList();
     final join = [...?list?.toJoin.where(_matches)];
     final open = _team;
     if (open != null && teams.containsKey(open)) {
@@ -276,12 +433,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
             child: Text(l.serverSearchNone,
                 style: OnoteType.small.copyWith(color: s.textSecondary)),
           ),
-        ...loose.map(_row),
-        for (final t in teams.entries)
-          if (mine.any((n) => n.space == t.key)) ...[
-            _teamHeading(t.key, t.value),
-            ...mine.where((n) => n.space == t.key).map(_row),
-          ],
+        ..._tree(list, mine, teams),
         if (join.isNotEmpty) ...[
           DialogHeading(l.serverNotebooksToJoin),
           ...join.map(_row),

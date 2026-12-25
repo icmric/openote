@@ -8212,6 +8212,21 @@ class LPt extends L {
       'As pessoas usam-no para pedir para entrar';
 
   @override
+  String get serverNewCollection => 'Nova coleção';
+
+  @override
+  String get serverCollectionNameHint => 'Nome da coleção';
+
+  @override
+  String get serverMoveTo => 'Mover para';
+
+  @override
+  String get serverNoCollection => 'Sem coleção';
+
+  @override
+  String get serverCollectionDelete => 'Eliminar coleção';
+
+  @override
   String get shareFoundBy => 'Encontrado por';
 
   @override

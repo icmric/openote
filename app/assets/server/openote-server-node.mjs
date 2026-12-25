@@ -4899,7 +4899,7 @@ var Q = {
   spaceMemberCount: "SELECT COUNT(*) AS n FROM space_member WHERE space_id = ? AND space_role = 'member' AND ended_at IS NULL",
   spaceMembership: "SELECT * FROM space_member WHERE space_id = ? AND person_id = ? AND ended_at IS NULL",
   spaceMemberInsert: "INSERT INTO space_member (space_id, person_id, space_role, added_by, added_at) VALUES (?, ?, ?, ?, ?)",
-  spacesOfPerson: "SELECT s.id, s.name, s.color, m.space_role AS role FROM space_member m JOIN space s ON s.id = m.space_id WHERE m.person_id = ? AND m.ended_at IS NULL AND s.state = 'active' ORDER BY s.name",
+  spacesOfPerson: "SELECT s.id, s.name, s.color, m.space_role AS role, s.collection_id AS collection FROM space_member m JOIN space s ON s.id = m.space_id WHERE m.person_id = ? AND m.ended_at IS NULL AND s.state = 'active' ORDER BY s.name",
   isLeadOfMember: "SELECT 1 AS ok FROM space_member l JOIN space_member m ON m.space_id = l.space_id WHERE l.person_id = ? AND l.space_role = 'lead' AND l.ended_at IS NULL AND m.person_id = ? AND m.space_role = 'member' AND m.ended_at IS NULL LIMIT 1",
   // Notebook directory and grants
   notebookGet: "SELECT * FROM notebook WHERE id = ?",

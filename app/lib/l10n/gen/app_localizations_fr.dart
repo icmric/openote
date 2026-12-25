@@ -8259,6 +8259,21 @@ class LFr extends L {
       'Les personnes l’utilisent pour demander à rejoindre';
 
   @override
+  String get serverNewCollection => 'Nouvelle collection';
+
+  @override
+  String get serverCollectionNameHint => 'Nom de la collection';
+
+  @override
+  String get serverMoveTo => 'Déplacer vers';
+
+  @override
+  String get serverNoCollection => 'Aucune collection';
+
+  @override
+  String get serverCollectionDelete => 'Supprimer la collection';
+
+  @override
   String get shareFoundBy => 'Trouvé par';
 
   @override

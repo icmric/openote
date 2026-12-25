@@ -8149,6 +8149,21 @@ class LEn extends L {
   String get serverTeamJoinCodeHint => 'People use it to ask to join';
 
   @override
+  String get serverNewCollection => 'New collection';
+
+  @override
+  String get serverCollectionNameHint => 'Collection name';
+
+  @override
+  String get serverMoveTo => 'Move to';
+
+  @override
+  String get serverNoCollection => 'No collection';
+
+  @override
+  String get serverCollectionDelete => 'Delete collection';
+
+  @override
   String get shareFoundBy => 'Found by';
 
   @override

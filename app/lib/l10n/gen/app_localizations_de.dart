@@ -8250,6 +8250,21 @@ class LDe extends L {
   String get serverTeamJoinCodeHint => 'Damit bitten Personen um Aufnahme';
 
   @override
+  String get serverNewCollection => 'Neue Sammlung';
+
+  @override
+  String get serverCollectionNameHint => 'Name der Sammlung';
+
+  @override
+  String get serverMoveTo => 'Verschieben nach';
+
+  @override
+  String get serverNoCollection => 'Keine Sammlung';
+
+  @override
+  String get serverCollectionDelete => 'Sammlung löschen';
+
+  @override
   String get shareFoundBy => 'Gefunden von';
 
   @override

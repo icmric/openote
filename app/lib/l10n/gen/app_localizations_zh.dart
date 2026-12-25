@@ -7793,6 +7793,21 @@ class LZh extends L {
   String get serverTeamJoinCodeHint => '成员用它来申请加入';
 
   @override
+  String get serverNewCollection => '新建合集';
+
+  @override
+  String get serverCollectionNameHint => '合集名称';
+
+  @override
+  String get serverMoveTo => '移到';
+
+  @override
+  String get serverNoCollection => '不在合集中';
+
+  @override
+  String get serverCollectionDelete => '删除合集';
+
+  @override
   String get shareFoundBy => '可被发现于';
 
   @override

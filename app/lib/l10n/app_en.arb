@@ -10749,6 +10749,26 @@
     }
   },
   "serverTeamJoinCodeHint": "People use it to ask to join",
+  "serverNewCollection": "New collection",
+  "@serverNewCollection": {
+    "description": "Menu item and window title that make a collection (a named group of notebooks and teams) on a server."
+  },
+  "serverCollectionNameHint": "Collection name",
+  "@serverCollectionNameHint": {
+    "description": "Hint in the box for a collection's name."
+  },
+  "serverMoveTo": "Move to",
+  "@serverMoveTo": {
+    "description": "Title of the window that chooses a collection for a notebook or team, and its menu item."
+  },
+  "serverNoCollection": "No collection",
+  "@serverNoCollection": {
+    "description": "Choice in Move to: take it out of any collection."
+  },
+  "serverCollectionDelete": "Delete collection",
+  "@serverCollectionDelete": {
+    "description": "Menu item that deletes a collection; what is inside moves up and nothing is deleted."
+  },
   "@serverTeamJoinCodeHint": {
     "description": "Line under a team's join code."
   },

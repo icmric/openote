@@ -8237,6 +8237,21 @@ class LIt extends L {
       'Le persone lo usano per chiedere di entrare';
 
   @override
+  String get serverNewCollection => 'Nuova raccolta';
+
+  @override
+  String get serverCollectionNameHint => 'Nome della raccolta';
+
+  @override
+  String get serverMoveTo => 'Sposta in';
+
+  @override
+  String get serverNoCollection => 'Nessuna raccolta';
+
+  @override
+  String get serverCollectionDelete => 'Elimina raccolta';
+
+  @override
   String get shareFoundBy => 'Trovato da';
 
   @override

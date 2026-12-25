@@ -20,6 +20,7 @@ import '../sync/server_account.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'server_calls.dart';
+import 'server_collections.dart';
 import 'server_notebooks.dart';
 import 'server_window_pages.dart';
 import 'servers_dialog.dart' show serverRoleName, shownAddress;
@@ -113,7 +114,10 @@ class _ServerWindowState extends State<ServerWindow>
       if (v is bool) selfAddSetting = v;
     }
     final mineDevices = await _a.manage('GET', '/api/v1/me/devices');
+    final collections =
+        _a.kind == 'personal' ? const <ServerCollection>[] : await readServerCollections(_a);
     return ServerListing(
+        collections: collections,
         mine: notebooks.mine,
         toJoin: notebooks.toJoin,
         othersMayAdd: othersMayAdd,
