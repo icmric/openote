@@ -15473,6 +15473,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign in to read your notebooks'**
   String get viewerSignInTitle;
+
+  /// Server window, admin: switch for people adding their own devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Let people add their own devices'**
+  String get serverDevicesSelfAdd;
+
+  /// Hint under that switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Off, only an admin can sign a person in on a new device.'**
+  String get serverDevicesSelfAddHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

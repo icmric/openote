@@ -512,7 +512,7 @@ void main() {
     expect(accD.state, JoinState.approved);
     // The notebooks Eric made come onto his new device by themselves (owner,
     // 25 Dec 2026): his devices are one person.
-    expect(await d.addServerNotebooks(accD, newDevice: true), 1);
+    expect(await d.addServerNotebooks(accD, joined: true), 1);
     expect(
         await d.addServerNotebook(
             accD, accD.session!.notebooks.single['id'] as String),
@@ -808,7 +808,7 @@ void main() {
     expect(accL.state, JoinState.approved);
     // The notebook Eric made comes onto his next device by itself (owner,
     // 25 Dec 2026).
-    expect(await l.addServerNotebooks(accL, newDevice: true), 1);
+    expect(await l.addServerNotebooks(accL, joined: true), 1);
     expect(
         await l.addServerNotebook(
             accL, accL.session!.notebooks.single['id'] as String),

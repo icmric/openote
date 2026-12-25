@@ -311,7 +311,11 @@ So a restore loses nothing that any device still holds. What only the lost part 
 ## 6. New devices, and lost ones
 
 Each person can use 2 devices at once on a school or business server, 10 on a Just me server
-(`devices.max`, 02 §2; an admin can change it, 1 to 20, in the server window), with no new approval:
+(`devices.max`, 02 §2; an admin can change it, 1 to 20, in the server window), with no new approval.
+An admin can also turn off `devices.selfAdd` (owner, 25 Dec 2026): people then cannot make an Add a
+device code, and only an admin can make them a sign-in code (admins can always add their own). A new
+device brings every notebook its person is on in that server, and the notebooks they make later
+appear on all their devices; hiding one on a device stays on that device (`mine` in the session answer):
 
 | Situation | What they do |
 |---|---|

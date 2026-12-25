@@ -2560,5 +2560,7 @@
   "viewerRemember": "Recordar este navegador",
   "viewerRememberHint": "Déjalo desactivado en un ordenador compartido.",
   "viewerNothing": "Todavía no se ha abierto nada en la web para ti. Pregunta al propietario.",
-  "viewerSignInTitle": "Inicia sesión para leer tus cuadernos"
+  "viewerSignInTitle": "Inicia sesión para leer tus cuadernos",
+  "serverDevicesSelfAdd": "Permitir que añadan sus propios dispositivos",
+  "serverDevicesSelfAddHint": "Desactivado, solo un administrador puede iniciar la sesión de una persona en un dispositivo nuevo."
 }

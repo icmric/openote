@@ -9942,4 +9942,12 @@ class LEs extends L {
 
   @override
   String get viewerSignInTitle => 'Inicia sesión para leer tus cuadernos';
+
+  @override
+  String get serverDevicesSelfAdd =>
+      'Permitir que añadan sus propios dispositivos';
+
+  @override
+  String get serverDevicesSelfAddHint =>
+      'Desactivado, solo un administrador puede iniciar la sesión de una persona en un dispositivo nuevo.';
 }

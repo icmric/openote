@@ -2351,13 +2351,12 @@ class AppState extends ChangeNotifier
   /// is tried again next time).
   ///
   /// **Their own devices are one person** (owner, 25 Dec 2026): the
-  /// notebooks this person made themselves come onto a device they have just
-  /// added ([newDevice], with a device code) and onto every device later, as
-  /// they are made. Hiding one here, with Remove from this device, is not
-  /// passed on. Notebooks shared with them still wait to be added.
+  /// notebooks this person made themselves come onto every device, as they
+  /// are made, and a device just added with a device code gets everything it
+  /// is on here ([joined]). Hiding one here, with Remove from this device, is not
+  /// passed on. Notebooks shared with them later still wait to be added.
   Future<int> addServerNotebooks(ServerAccount account,
       {bool joined = false,
-      bool newDevice = false,
       void Function(String title)? onNotebook}) async {
     final session = await account.ensureSession(again: true);
     final known = _serverNotebooksHere(account);
@@ -2377,7 +2376,7 @@ class AppState extends ChangeNotifier
       // A notebook this person made on another of their devices comes too
       // (owner, 25 Dec 2026): their devices are one person. One they hid here
       // with Remove from this device was seen before, so it stays away.
-      final own = n['mine'] == true && (newDevice || fresh);
+      final own = n['mine'] == true && fresh;
       if (!inClass && !((joined && fresh) || own)) continue;
       if (await _addServerNotebook(account, n, onNotebook: onNotebook)) {
         added++;

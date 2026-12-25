@@ -9952,4 +9952,12 @@ class LIt extends L {
 
   @override
   String get viewerSignInTitle => 'Accedi per leggere i tuoi quaderni';
+
+  @override
+  String get serverDevicesSelfAdd =>
+      'Consenti di aggiungere i propri dispositivi';
+
+  @override
+  String get serverDevicesSelfAddHint =>
+      'Se disattivato, solo un amministratore può far accedere una persona su un nuovo dispositivo.';
 }

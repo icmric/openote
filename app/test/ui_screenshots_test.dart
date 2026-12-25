@@ -1833,6 +1833,7 @@ void main() {
                         lastSeen: DateTime(2026, 12, 18)),
                   ],
                   maxDevices: 10,
+                  selfAddSetting: true,
                   maxEditable: true))));
     },
     'server-people': (t, app, c) async => unawaited(showOnoteDialog<void>(

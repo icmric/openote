@@ -9983,4 +9983,12 @@ class LFr extends L {
 
   @override
   String get viewerSignInTitle => 'Connectez-vous pour lire vos carnets';
+
+  @override
+  String get serverDevicesSelfAdd =>
+      'Autoriser l\'ajout de ses propres appareils';
+
+  @override
+  String get serverDevicesSelfAddHint =>
+      'Désactivé, seul un administrateur peut connecter une personne sur un nouvel appareil.';
 }

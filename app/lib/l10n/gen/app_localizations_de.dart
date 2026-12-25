@@ -9973,4 +9973,11 @@ class LDe extends L {
 
   @override
   String get viewerSignInTitle => 'Anmelden, um deine Notizbücher zu lesen';
+
+  @override
+  String get serverDevicesSelfAdd => 'Erlaube, eigene Geräte hinzuzufügen';
+
+  @override
+  String get serverDevicesSelfAddHint =>
+      'Aus: Nur ein Admin kann eine Person auf einem neuen Gerät anmelden.';
 }

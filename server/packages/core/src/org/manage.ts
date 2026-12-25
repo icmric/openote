@@ -392,6 +392,7 @@ export function myDevices(a: OrgActor, call: Call): Response {
   const w = call.who!;
   return json({
     max: a.setting<number>('devices.max'),
+    selfAdd: isAdmin(w) || a.setting<boolean>('devices.selfAdd'),
     items: a.env.sql.all<DeviceRow>(Q.devicesOfPerson, w.person.id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at, this: d.id === w.device.id })),
   });
 }
@@ -399,6 +400,7 @@ export function myDevices(a: OrgActor, call: Call): Response {
 /** Add a device (05 §6): a 15-minute one-time code for the person's own next device, no approval. */
 export async function addDevice(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
+  if (!isAdmin(w) && !a.setting<boolean>('devices.selfAdd')) fail('forbidden', 'adding devices is off on this server', { reason: 'devices_off' });
   return json(await deviceCode(a, call, w.person, DEVICE_CODE_MS), 201);
 }
 

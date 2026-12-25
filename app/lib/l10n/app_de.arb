@@ -2560,5 +2560,7 @@
   "viewerRemember": "Diesen Browser merken",
   "viewerRememberHint": "Auf einem gemeinsam genutzten Computer ausgeschaltet lassen.",
   "viewerNothing": "Für dich ist noch nichts im Web freigegeben. Frag die Besitzerin oder den Besitzer.",
-  "viewerSignInTitle": "Anmelden, um deine Notizbücher zu lesen"
+  "viewerSignInTitle": "Anmelden, um deine Notizbücher zu lesen",
+  "serverDevicesSelfAdd": "Erlaube, eigene Geräte hinzuzufügen",
+  "serverDevicesSelfAddHint": "Aus: Nur ein Admin kann eine Person auf einem neuen Gerät anmelden."
 }

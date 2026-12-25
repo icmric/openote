@@ -22,6 +22,9 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   'join.requireEmail': { school: false, business: false, personal: false },
   // Just me: 10 (owner, 19 Dec 2026, plan item 4: all of one person's own devices). An admin can change it.
   'devices.max': { school: 2, business: 2, personal: 10 },
+  // Whether people may add their own devices with an Add a device code (owner, 25 Dec 2026). Off, only an
+  // admin can make a sign-in code for them. Admins can always add their own.
+  'devices.selfAdd': { school: true, business: true, personal: true },
   'personal.allowed': { school: true, business: true, personal: true },
   // On a Just me server, whether people the owner shared with may also add notebooks of their own
   // there. Off unless the owner turns it on (owner, 19 Dec 2026). School and business keep
@@ -85,6 +88,7 @@ export const EDITABLE: Record<string, (v: unknown) => boolean> = {
   'web.allowed': (v) => typeof v === 'boolean',
   // Lowering it signs nobody out: it applies from the next device that joins.
   'devices.max': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 20,
+  'devices.selfAdd': (v) => typeof v === 'boolean',
   // Docker's nightly backup (05 §5): when, and how many nights are kept.
   'backup.time': (v) => typeof v === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
   'backup.keep': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 365,
