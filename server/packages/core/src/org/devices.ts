@@ -138,8 +138,6 @@ export async function begin(a: OrgActor, call: Call): Promise<Response> {
   const key = fromB64url(b.publicKey)!;
   if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, key)) fail('bad_signature', 'signed with another key');
   const sql = a.env.sql;
-  const known = sql.one<DeviceRow>(Q.deviceGet, b.device);
-  if (known && known.revoked_at === null) fail('forbidden', 'already signed in here', { reason: 'signed_in' });
   // Counted as any wrong code is, so nobody can look for waiting devices.
   const g = await guesser(a, call);
   deviceCheck(a, g);
@@ -151,6 +149,10 @@ export async function begin(a: OrgActor, call: Call): Promise<Response> {
     deviceHit(a, g, call.ip);
     fail('not_found', 'no such code');
   }
+  // On the server already: fine for the same person's device with the same key (the two only get to know
+  // each other, and nothing here lets it in twice), and for nobody else.
+  const known = sql.one<DeviceRow>(Q.deviceGet, b.device);
+  if (known && known.revoked_at === null && (known.person_id !== p!.person_id || !sameBytes(known.public_key, key))) fail('forbidden', 'already signed in here', { reason: 'signed_in' });
   const busy = sql.one<PairingTryRow>(Q.tryOpen, p!.id);
   if (busy) {
     if (busy.device_id !== b.device && a.env.clock.now() - busy.created_at < TRY_MS) fail('busy', 'another device is using this code', { retryAfter: 30, reason: 'pairing' });

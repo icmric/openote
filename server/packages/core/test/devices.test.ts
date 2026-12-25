@@ -36,6 +36,15 @@ async function add(s: TestServer, admin: TestDevice): Promise<TestDevice> {
   return d;
 }
 
+async function someoneElse(s: TestServer, admin: TestDevice): Promise<TestDevice> {
+  const code = await j(admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
+  const t = await s.device();
+  const asked = await j(t.join(code.body.short, 'Sam'));
+  if (asked.body.state === 'pending') await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/approve`, {});
+  await t.signIn();
+  return t;
+}
+
 describe('putting two devices in touch', () => {
   it('passes messages both ways and ends for both', async () => {
     const { s, admin } = await setUp();
@@ -93,6 +102,21 @@ describe('putting two devices in touch', () => {
     const other = await add(s, admin);
     expect((await j(other.req('GET', `/api/v1/me/pairings/${open.body.id}`))).body.state).toBe('closed');
     expect((await other.req('POST', `/api/v1/me/pairings/${open.body.id}`, { try: t.body.id, body: 'eA' })).status).toBe(404);
+  });
+
+  it('a device already here can get to know another of the same person, and nobody else can', async () => {
+    const s = server();
+    const { admin } = await s.setUp();
+    const second = await add(s, admin);
+    await admin.req('POST', '/api/v1/me/pairings', { locator: 'K7Q' });
+    const t = await j(begin(second, 'K7Q'));
+    expect(t.status).toBe(201);
+    await second.req('DELETE', `/api/v1/pair/${t.body.id}`);
+    const kim = await someoneElse(s, admin);
+    expect((await j(begin(kim, 'K7Q'))).body.reason).toBe('signed_in');
+    // The same device id with another key is somebody else.
+    const fake = await s.device(second.id);
+    expect((await begin(fake, 'K7Q')).status).toBeGreaterThanOrEqual(401);
   });
 
   it('is gone after 15 minutes, and a wrong start of a code counts as a guess', async () => {
@@ -171,11 +195,7 @@ describe('letting a device in by its key', () => {
     const s = server();
     const { admin } = await s.setUp();
     await admin.req('PATCH', '/api/v1/org/settings', { 'devices.selfAdd': false });
-    const code = await j(admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
-    const t = await s.device();
-    const asked = await j(t.join(code.body.short, 'Sam'));
-    if (asked.body.state === 'pending') await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/approve`, {});
-    await t.signIn();
+    const t = await someoneElse(s, admin);
     expect((await j(letIn(t, await s.device()))).body.reason).toBe('devices_off');
     expect((await j(t.req('POST', '/api/v1/me/pairings', { locator: 'K7Q' }))).body.reason).toBe('devices_off');
     expect((await letIn(admin, await s.device())).status).toBe(201);
@@ -199,11 +219,7 @@ describe('messages between a person\'s own devices', () => {
   it('never reach another person, and stop at a limit', async () => {
     const s = server();
     const { admin } = await s.setUp();
-    const code = await j(admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }));
-    const t = await s.device();
-    const asked = await j(t.join(code.body.short, 'Sam'));
-    if (asked.body.state === 'pending') await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/approve`, {});
-    await t.signIn();
+    const t = await someoneElse(s, admin);
     expect((await t.req('POST', '/api/v1/me/mail', { to: admin.id, body: 'eA' })).status).toBe(404);
     const d = await add(s, admin);
     for (let i = 0; i < 50; i++) expect((await admin.req('POST', '/api/v1/me/mail', { to: d.id, body: 'eA' })).status).toBe(201);

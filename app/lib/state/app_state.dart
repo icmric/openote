@@ -90,6 +90,7 @@ import '../spell/spell_checker.dart';
 import '../spell/review_marks.dart' show reviewColor;
 import '../spell/writing_review.dart';
 import 'hint_ledger.dart';
+import 'own_devices_state.dart';
 import 'planner_state.dart';
 import 'study_state.dart';
 import '../sync/device_identity.dart';
@@ -428,7 +429,7 @@ typedef LookKeys = ({String on, int across, int down});
 /// App-wide state. Deliberately simple (ChangeNotifier) for the MVP; the
 /// domain layer beneath it is what carries forward.
 class AppState extends ChangeNotifier
-    implements StudyDocument, PlannerDocument {
+    implements StudyDocument, PlannerDocument, OwnDevicesHost {
   AppState(this._repo, {DocumentEngine? engine})
       : engine = engine ?? _selectEngine(_repo) {
     // Forwarded, not replaced. Every surface listens to `AppState`, so the
@@ -2054,10 +2055,12 @@ class AppState extends ChangeNotifier
   /// throws [ServerProblem], whose code the screen puts in its own words.
   Future<ServerAccount> joinServer(
       {required String address,
-      required String code,
+      required String? code,
       required String name,
       String? memberId,
       String? email,
+      String? org,
+      String? orgKey,
       Map<String, dynamic>? waitingFor}) async {
     final a = await ServerAccount.join(
         workspace: _repo.workspaceDir.path,
@@ -2067,11 +2070,36 @@ class AppState extends ChangeNotifier
         memberId: memberId,
         email: email,
         waitingFor: waitingFor,
+        onlyOrg: org,
+        orgKey: orgKey,
         label: thisComputerName,
         device: localDeviceId());
     _serverAccounts[a.org] = a;
     return a;
   }
+
+  /// The person's own devices: the list, adding one, and what they ask each
+  /// other (docs/server/28).
+  OwnDevicesState get ownDevices =>
+      _ownDevices ??= OwnDevicesState(this, _repo.workspaceDir.path)
+        ..addListener(notifyListeners);
+  OwnDevicesState? _ownDevices;
+
+  @override
+  String get thisDeviceName => thisComputerName;
+
+  /// Joins a server one of the person's own devices let this one into.
+  @override
+  Future<ServerAccount> joinLetIn(
+          {required String address,
+          required String org,
+          required String orgKey}) =>
+      joinServer(
+          address: address,
+          code: null,
+          name: thisComputerName,
+          org: org,
+          orgKey: orgKey);
 
   /// **What does [code] join** at the server at [address]? Only ever the
   /// server the code is for: see [ServerAccount.lookup].
@@ -2126,6 +2154,7 @@ class AppState extends ChangeNotifier
 
   /// Requests asked before the app last closed are waited on again.
   void _resumeServerJoins() {
+    ownDevices.poke();
     for (final a in serverAccounts()) {
       if (a.waiting) unawaited(watchServerJoin(a));
       // Classes and notebooks made since the app last ran, and classes that
@@ -2355,6 +2384,7 @@ class AppState extends ChangeNotifier
   /// are made, and a device just added with a device code gets everything it
   /// is on here ([joined]). Hiding one here, with Remove from this device, is not
   /// passed on. Notebooks shared with them later still wait to be added.
+  @override
   Future<int> addServerNotebooks(ServerAccount account,
       {bool joined = false,
       void Function(String title)? onNotebook}) async {
@@ -17802,6 +17832,7 @@ class AppState extends ChangeNotifier
     flowJoin.dispose();
     lookKeys.dispose();
     _joinAskTimer?.cancel();
+    _ownDevices?.dispose();
     _archiveTimer?.cancel();
     _archiveSoon?.cancel();
     _folderPushTimer?.cancel();

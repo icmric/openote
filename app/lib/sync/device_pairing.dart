@@ -105,7 +105,10 @@ Uint8List _finish(Spake2 s, Object? theirs) {
 }
 
 /// The new device, as the old one has just heard from it.
-typedef NewDevice = ({DeviceCard card, String key});
+///
+/// [key] is what it will join with; null when it is on this server already and
+/// only the two devices are getting to know each other.
+typedef NewDevice = ({DeviceCard card, String? key});
 
 /// The side that is already here.
 class DevicePairing {
@@ -223,13 +226,14 @@ class DevicePairing {
     final card = DeviceCard.read(j['card']);
     final key = j['key'];
     if (card == null ||
-        key is! String ||
-        !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(key)) {
+        key != null &&
+            (key is! String ||
+                !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(key))) {
       return null;
     }
     _try = t;
     _agreed = agreed;
-    return (card: card, key: key);
+    return (card: card, key: key as String?);
   }
 
   /// **It's mine**: the server lets that key in as this person, and the
@@ -237,7 +241,10 @@ class DevicePairing {
   Future<void> accept() async {
     final f = _found;
     if (f == null) throw StateError('no device to accept');
-    await account.letIn(f.card.device, f.key, replaces: replaces?.device);
+    final key = f.key;
+    if (key != null) {
+      await account.letIn(f.card.device, key, replaces: replaces?.device);
+    }
     await _send(
         {'try': _try, 'body': _pack({'s': _agreed!.seal('old', {'yes': true})})});
   }
@@ -298,7 +305,7 @@ typedef OldDevice = ({DeviceCard card, String person, String server});
 /// The side being added.
 class DeviceAnswer {
   DeviceAnswer._(this._client, this._id, this._as, this._agreed, this._after,
-      this.org, this.old);
+      this.org, this.orgKey, this.old);
 
   final ServerClient _client;
   final String _id;
@@ -306,6 +313,9 @@ class DeviceAnswer {
   final _Agreed _agreed;
   int _after;
   final String org;
+
+  /// The server's own key, as both devices know it.
+  final String orgKey;
   final OldDevice old;
 
   String get origin => _client.origin;
@@ -352,7 +362,7 @@ class DeviceAnswer {
       final card = DeviceCard.read(j['card']);
       if (card == null) throw ServerProblem('bad_answer');
       String name(Object? s) => s is String ? DeviceCard.cleanName(s) : '';
-      return DeviceAnswer._(client, id, as, agreed, proof.n, org,
+      return DeviceAnswer._(client, id, as, agreed, proof.n, org, orgKey,
           (card: card, person: name(j['person']), server: name(j['server'])));
     } catch (_) {
       await _giveUp(client, as, id);
@@ -362,11 +372,14 @@ class DeviceAnswer {
 
   /// **I'm Eric**: tells the other device what this one is, and waits for its
   /// person to say it is theirs. False when they said it is not, or the code
-  /// was closed.
-  Future<bool> ask(DeviceCard me) async {
+  /// was closed. [already] when this device is on the server, so there is
+  /// nothing to let in.
+  Future<bool> ask(DeviceCard me, {bool already = false}) async {
     await _say(_client, _as, _id, {
-      's': _agreed.seal(
-          'new', {'card': me.toJson(), 'key': b64url(_as.key.publicKey)})
+      's': _agreed.seal('new', {
+        'card': me.toJson(),
+        if (!already) 'key': b64url(_as.key.publicKey)
+      })
     });
     try {
       final m = await _next(_client, _as, _id, _after, closed: 'code_closed');

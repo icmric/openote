@@ -6,6 +6,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:io' show SocketException;
 import 'dart:typed_data';
 
 import 'package:openote/sync/server_client.dart';
@@ -53,6 +54,9 @@ class FakeServer {
   final grants = <String, String>{}; // device → key
   final mail = <({int id, String from, String to, String body})>[];
   bool selfAdd = true;
+
+  /// Cannot be reached.
+  bool away = false;
   int _n = 0;
 
   ({String id, String locator, String device, int tries})? _pairing;
@@ -200,6 +204,7 @@ class _FakeHttp implements ServerHttp {
   @override
   Future<({int status, Map<String, String> headers, Uint8List body})> send(
       String method, Uri uri, Map<String, String> headers, List<int> body, Duration timeout) async {
+    if (s.away) throw const SocketException('away');
     final j = body.isEmpty ? <String, dynamic>{} : jsonDecode(utf8.decode(body)) as Map<String, dynamic>;
     final (status, out) = await s.answer(method, uri, headers['Authorization']?.replaceFirst('Bearer ', ''), j,
         RegExp('d=([^,]+)').firstMatch(headers['Openote-Signature'] ?? '')?.group(1));

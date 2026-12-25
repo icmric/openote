@@ -480,12 +480,14 @@ class ServerAccount {
   ///
   /// With no [code], one of the person's own devices has let this device's key
   /// in there (docs/server/28). [orgKey] is then the server's own key as that
-  /// device knows it: a server that shows another is not the one it meant.
+  /// device knows it, and [onlyOrg] its organisation: a server that shows
+  /// another is not the one it meant.
   static Future<ServerAccount> join({
     required String workspace,
     required String address,
     required String? code,
     String? orgKey,
+    String? onlyOrg,
     required String name,
     required String device,
     String? memberId,
@@ -504,7 +506,8 @@ class ServerAccount {
     if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
       throw ServerProblem('bad_answer');
     }
-    if (orgKey != null && about['key'] != orgKey) {
+    if (orgKey != null && about['key'] != orgKey ||
+        onlyOrg != null && org != onlyOrg) {
       throw ServerProblem('wrong_server');
     }
     final proto = about['protocol'];
