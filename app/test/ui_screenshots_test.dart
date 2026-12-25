@@ -955,6 +955,17 @@ void main() {
     testWidgets('shell $id',
         (t) => run(t, 'shell_${id.replaceAll("-", "_")}', brightness: a.brightness, appearance: a));
   }
+  // Zoomed in, so the page is bigger than the window both ways.
+  testWidgets('page zoomed in', (t) => run(t, 'page_zoomed_in', arrange: (a) {
+        a.addBlock(Block(
+            type: BlockType.graph,
+            x: 560,
+            y: 330,
+            w: 360,
+            h: 240,
+            content: {'latex': r'y=\sin(x)'}));
+        a.canvas.setZoom(1.6);
+      }));
   testWidgets('study panel',
       (t) => run(t, 'shell_study', arrange: (a) => a.toggleStudyPanel()));
   testWidgets('planner panel',

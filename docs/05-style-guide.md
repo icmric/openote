@@ -1231,6 +1231,16 @@ usual answer is that nothing is wrong). *Not mine* opens **Remove device**.
 added as check boxes, says that notes on it stay, then **Remove** (danger). It
 ends in a report, one row per server, when any could not be done.
 
+## 7k-0. Corner cards *(added 25 December — normative)*
+
+Every card in the corner of the window is `CornerCard` (`ui/corner_card.dart`):
+a due reminder, somebody asking to join, a device, a block, an import. One
+thing each: an icon, a title, a line or two, then what can be done. The thing
+to do is first on the left, the rest are Quiet at the far end. The cross puts
+the card away, and there is none while somebody is waiting on an answer. The
+border is red only when something is wrong. A new kind of card uses this
+widget, never its own box.
+
 ## 7k. Sharing a notebook *(added 5 December — normative)*
 
 A notebook on a Personal server can be shared with other people, a whole
@@ -1670,6 +1680,8 @@ is not in it. A PNG and an SVG are drawn as on paper, whatever the theme.
 A saved draw.io or Excalidraw file looks the same there. An Obsidian one has the
 same words, colours and arrows on Obsidian's own cards. All three come back into
 Openote exactly as they went unless somebody changed them in between.
+
+A maths graph has *Save as* too, with the formats that suit it: *PNG* and *SVG*.
 
 ## 8. Canvas interaction guidelines
 

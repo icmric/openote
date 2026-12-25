@@ -1,5 +1,9 @@
 # 14. "Just me" servers and sharing a notebook: the plan
 
+> "Just me" is called **Personal** in the app since 25 December, and School and
+> Business are one kind, **Organisation**. The rest of this plan keeps the words
+> of its day.
+
 Status: **plan, 5 December 2026.** Written before any code, as the owner asked ("ensure you have a
 solid plan before you start working on anything"). Follows step 7 (docs/server/13). Comes before the
 school management screens (owner, 4 December).
