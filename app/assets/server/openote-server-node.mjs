@@ -4849,6 +4849,7 @@ var Q = {
   // A notebook anyone on the server can find (migration 6).
   codeDiscoverOf: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 1 AND notebook_id = ? AND state = 'active' ORDER BY created_at DESC LIMIT 1",
   codeMarkDiscover: "UPDATE code SET discover = 1 WHERE id = ?",
+  codeSetSpace: "UPDATE code SET space_id = ? WHERE id = ?",
   codesDiscoverEnd: "UPDATE code SET state = 'replaced' WHERE scope = 'notebook' AND discover = 1 AND notebook_id = ? AND state IN ('active','paused')",
   discoverList: "SELECT c.id AS code_id, c.level, c.mode, n.id, n.title, n.owner_id FROM code c JOIN notebook n ON n.id = c.notebook_id WHERE c.scope = 'notebook' AND c.discover = 1 AND c.state = 'active' AND n.state = 'active' ORDER BY n.title COLLATE NOCASE",
   codesOfNotebookEnd: "UPDATE code SET state = 'replaced' WHERE scope = 'notebook' AND notebook_id = ? AND state IN ('active','paused')",
@@ -25665,9 +25666,23 @@ async function poll(a, call, id) {
 }
 
 // packages/core/src/org/discover.ts
+var isAdmin3 = (w) => w.person.role === "admin";
 function discoverOf(a, id) {
   const c = a.env.sql.one(Q.codeDiscoverOf, id);
-  return c ? { level: c.level === "manage" ? "write" : c.level, mode: c.mode } : null;
+  return c ? { level: c.level === "manage" ? "write" : c.level, mode: c.mode, ...c.space_id ? { audience: c.space_id } : {} } : null;
+}
+function mayFind(a, w, nb, c) {
+  if (a.org().kind === "personal" || isAdmin3(w) || nb.owner_id === w.person.id) return true;
+  if (c.space_id) {
+    const space = a.env.sql.one(Q.spaceGet, c.space_id);
+    return Boolean(space && space.state === "active" && a.env.sql.one(Q.spaceMembership, c.space_id, w.person.id));
+  }
+  return w.person.role === "lead" || a.setting("spaces.membersSeeEachOther");
+}
+function mayAimAt(a, w, spaceId) {
+  const space = a.env.sql.one(Q.spaceGet, spaceId);
+  if (!space || space.state !== "active") return false;
+  return isAdmin3(w) || a.env.sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role === "lead";
 }
 function mayList(a, w) {
   return a.org().kind === "personal" || w.person.role !== "member" || a.setting("personal.membersMayShare");
@@ -25684,15 +25699,19 @@ async function discoverPut(a, call, id) {
   if (level !== "read" && level !== "write") fail("bad_request", "level is read or write", { field: "level" });
   if (mode !== "approve" && mode !== "open") fail("bad_request", "mode is approve or open", { field: "mode" });
   if (b.discoverable && !mayList(a, w)) fail("forbidden", "notebooks cannot be listed here by members");
+  if (b.audience != null && typeof b.audience !== "string") fail("bad_request", "audience is a team id", { field: "audience" });
+  const audience = typeof b.audience === "string" ? b.audience : null;
+  if (audience !== null && (a.org().kind === "personal" || !mayAimAt(a, w, audience))) fail("forbidden", "not a team you can choose");
   const sql = a.env.sql;
   const was = discoverOf(a, id);
-  if (b.discoverable && was && was.level === level && was.mode === mode) return json({ discover: was });
+  if (b.discoverable && was && was.level === level && was.mode === mode && (was.audience ?? null) === audience) return json({ discover: was });
   sql.run(Q.codesDiscoverEnd, id);
   if (b.discoverable) {
     const m = await makeCode(a, call.origin, { scope: "notebook", notebookId: id, level, mode, by: w.person.id });
     sql.run(Q.codeMarkDiscover, m.row.id);
+    if (audience) sql.run(Q.codeSetSpace, audience, m.row.id);
   }
-  a.audit(w.person, w.device.id, "notebook.discover", `notebook:${id}`, b.discoverable ? { level, mode } : { discoverable: false });
+  a.audit(w.person, w.device.id, "notebook.discover", `notebook:${id}`, b.discoverable ? { level, mode, ...audience ? { audience } : {} } : { discoverable: false });
   return json({ discover: discoverOf(a, id) });
 }
 var covers = (have, want) => have === "manage" || have === want || have === "write" && want === "read";
@@ -25700,19 +25719,22 @@ function discoverList(a, call) {
   const w = call.who;
   const sql = a.env.sql;
   const rows = sql.all(Q.discoverList);
-  const items = rows.map((r) => {
+  const sees = a.org().kind === "personal" || w.person.role !== "member" || a.setting("spaces.membersSeeEachOther");
+  const items = rows.flatMap((r) => {
     const nb = sql.one(Q.notebookGet, r.id);
+    if (!mayFind(a, w, nb, sql.one(Q.codeDiscoverOf, r.id))) return [];
     const have = resolve(a, nb).get(w.person.id) ?? null;
     const owner = r.owner_id ? sql.one(Q.personGet, r.owner_id) : null;
-    return {
+    return [{
       id: r.id,
       title: r.title,
-      owner: owner && owner.status !== "erased" ? owner.name : null,
+      // Members who are kept apart are not told who owns it, except their own.
+      owner: owner && owner.status !== "erased" && (sees || owner.id === w.person.id) ? owner.name : null,
       level: r.level,
       mode: r.mode,
       have,
       waiting: !covers(have ?? void 0, r.level) && Boolean(sql.one(Q.joinPendingForPersonAndCode, w.person.id, r.code_id))
-    };
+    }];
   });
   return json({ items });
 }
@@ -25723,7 +25745,7 @@ function discoverJoin(a, call, id) {
   const code = sql.one(Q.codeDiscoverOf, id);
   if (!code) fail("not_found");
   const nb = sql.one(Q.notebookGet, id);
-  if (!nb || nb.state !== "active") fail("not_found");
+  if (!nb || nb.state !== "active" || !mayFind(a, w, nb, code)) fail("not_found");
   if (covers(resolve(a, nb).get(w.person.id), code.level === "manage" ? "write" : code.level)) fail("already_member");
   const again = sql.one(Q.joinPendingForPersonAndCode, w.person.id, code.id);
   if (again) return json({ request: again.id, state: "pending" });

@@ -78,6 +78,7 @@ export const Q = {
   // A notebook anyone on the server can find (migration 6).
   codeDiscoverOf: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 1 AND notebook_id = ? AND state = 'active' ORDER BY created_at DESC LIMIT 1",
   codeMarkDiscover: 'UPDATE code SET discover = 1 WHERE id = ?',
+  codeSetSpace: 'UPDATE code SET space_id = ? WHERE id = ?',
   codesDiscoverEnd: "UPDATE code SET state = 'replaced' WHERE scope = 'notebook' AND discover = 1 AND notebook_id = ? AND state IN ('active','paused')",
   discoverList: "SELECT c.id AS code_id, c.level, c.mode, n.id, n.title, n.owner_id FROM code c JOIN notebook n ON n.id = c.notebook_id WHERE c.scope = 'notebook' AND c.discover = 1 AND c.state = 'active' AND n.state = 'active' ORDER BY n.title COLLATE NOCASE",
   codesOfNotebookEnd: "UPDATE code SET state = 'replaced' WHERE scope = 'notebook' AND notebook_id = ? AND state IN ('active','paused')",
