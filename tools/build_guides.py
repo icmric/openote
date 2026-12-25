@@ -202,7 +202,7 @@ def index():
         out.append('<ul class="toc">\n')
         for s in sec['pages']:
             p = PAGES[s]
-            out.append(f'<li><a href="/guides/{s}">{esc(p["title"])}</a><span>{esc(p.get("summary") or p["desc"])}</span></li>\n')
+            out.append(f'<li><a href="/guides/{s}"><b>{esc(p["title"])}</b><span>{esc(p.get("summary") or p["desc"])}</span></a></li>\n')
         out.append('</ul>\n')
     out.append('<p class="help">Can’t find what you need? Use the search above, or <a href="https://github.com/icmric/openote/issues">tell us</a> what’s missing.</p>\n</article>\n')
     desc = MANIFEST['index_desc']

@@ -142,12 +142,15 @@ dl.fixes dd { margin:2px 0 0; color:var(--text-2); max-width:none; }
 
 /* The index: a contents page, not a wall of cards. */
 .sec-blurb { color:var(--text-2); margin:-4px 0 8px; }
-ul.toc { list-style:none; padding:0; margin:0; }
-ul.toc li { padding:12px 0; border-top:1px solid var(--border); }
-ul.toc li:last-child { border-bottom:1px solid var(--border); }
-ul.toc a { font-weight:600; font-size:18px; text-decoration:none; }
-ul.toc a:hover { text-decoration:underline; }
-ul.toc span { display:block; color:var(--text-2); font-size:15.5px; }
+ul.toc { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ul.toc li { margin:0; }
+ul.toc a { display:block; height:100%; box-sizing:border-box; padding:14px 16px 15px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); text-decoration:none; transition:border-color .15s, background .15s; }
+ul.toc a:hover { border-color:var(--primary); }
+ul.toc a:hover b { color:var(--primary); }
+ul.toc b { display:block; font-weight:600; font-size:17px; line-height:1.35; }
+ul.toc span { display:block; margin-top:3px; color:var(--text-2); font-size:15px; line-height:1.45; }
+article h2 + ul.toc, .sec-blurb + ul.toc { margin-bottom:34px; }
+@media (max-width:720px) { ul.toc { grid-template-columns:1fr; } }
 
 footer { border-top:1px solid var(--border); padding:26px 0 56px; color:var(--text-2); font-size:14.5px; }
 footer .in { display:flex; flex-wrap:wrap; gap:6px 22px; }
