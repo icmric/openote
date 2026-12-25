@@ -11,9 +11,9 @@ import 'dart:ui';
 /// A colour by what it is for, so that each theme (and paper) has its own.
 ///
 /// One of the app's eight by name, a `RRGGBB` of somebody's own, or one of:
-/// [text], [soft], [faint], [page].
+/// [text], [soft], [faint], [page], [accent] (the app's own colour).
 abstract final class Tint {
-  static const text = 'text', soft = 'soft', faint = 'faint', page = 'page';
+  static const text = 'text', soft = 'soft', faint = 'faint', page = 'page', accent = 'accent';
 }
 
 sealed class Mark {

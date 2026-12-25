@@ -350,7 +350,9 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       // In the right-click menu because that is where every browser and every
       // document editor puts "Save image as…", so it is the first place
       // anybody looks — and it costs the picture no chrome drawn over it.
-      if (b.type.isFlow || b.type == BlockType.chart)
+      if (b.type.isFlow ||
+          b.type == BlockType.chart ||
+          b.type == BlockType.graph)
         _item('save-diagram', Icons.download_outlined, l.expSave),
       if (pictureIn(b) != null)
         _item('save-image', Icons.download_outlined, l.menuSavePicture),

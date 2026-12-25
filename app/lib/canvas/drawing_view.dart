@@ -7,19 +7,20 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../model/drawing.dart';
-import '../theme/onote_theme.dart' show onoteFontFallback;
+import '../theme/onote_theme.dart' show onoteDefaultPrimary, onoteFontFallback;
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import '../ui/color_picker.dart' show onoteColorFromHex;
 
 /// What a drawing's colours are here.
 Color Function(String) tintsIn(BuildContext context) {
-  final s = context.surfaces;
+  final s = context.surfaces, accent = Theme.of(context).colorScheme.primary;
   return (t) => switch (t) {
         Tint.text => s.textPrimary,
         Tint.soft => s.textSecondary,
         Tint.faint => s.border,
         Tint.page => s.canvas,
+        Tint.accent => accent,
         _ => onoteColorFromHex(t) ?? sectionColorIn(context, t),
       };
 }
@@ -30,6 +31,7 @@ Color paperTint(String t) => switch (t) {
       Tint.soft => OnoteSurfaces.light.textSecondary,
       Tint.faint => OnoteSurfaces.light.border,
       Tint.page => OnoteSurfaces.light.canvas,
+      Tint.accent => onoteDefaultPrimary(Brightness.light),
       _ => onoteColorFromHex(t) ?? sectionColorFor(t, false),
     };
 

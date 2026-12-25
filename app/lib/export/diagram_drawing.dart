@@ -19,6 +19,7 @@ import '../model/block_metrics.dart';
 import '../model/drawing.dart';
 import '../model/flow_look.dart';
 import '../model/flowchart.dart';
+import '../model/graph_drawing.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
 import '../state/app_state.dart';
@@ -28,7 +29,7 @@ import 'widget_raster.dart';
 
 const double _edge = 16;
 
-/// [of] (shapes, arrows and charts) with [_edge] of empty page round them.
+/// [of] (shapes, arrows, charts and graphs) with [_edge] of empty page round them.
 /// Colours are paper's, on a [page] of it or on nothing. [blob] is for a page of
 /// a notebook that is not open. Null when there is nothing among them to draw.
 Future<Drawing?> diagramDrawing(AppState app, List<Block> of, L l,
@@ -76,6 +77,12 @@ Future<Drawing?> diagramDrawing(AppState app, List<Block> of, L l,
         for (final m in chartDrawing(b, r.size, l).marks) {
           over.add(_moved(m, r.topLeft));
         }
+      case BlockType.graph:
+        final r = Rect.fromLTWH(b.x, b.y, b.w, b.h ?? 240);
+        final d = graphDrawing(b, r.size, measure: measureWords);
+        if (d == null) continue;
+        cover(r);
+        over.addAll([for (final m in d.marks) _moved(m, r.topLeft)]);
       case BlockType.ink:
         // Lines that came with it, or were drawn on it.
         for (final j in InkStorage.strokesOf(b.content)) {
