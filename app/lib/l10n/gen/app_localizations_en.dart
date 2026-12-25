@@ -10301,4 +10301,18 @@ class LEn extends L {
 
   @override
   String get handoutShowOnPage => 'Show on the page';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people are waiting to join',
+      one: '1 person is waiting to join',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'See who';
 }

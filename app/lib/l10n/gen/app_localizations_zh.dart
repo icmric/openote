@@ -9836,4 +9836,17 @@ class LZh extends L {
 
   @override
   String get handoutShowOnPage => '在页面上显示';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 人等待加入',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => '查看';
 }

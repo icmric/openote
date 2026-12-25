@@ -10382,4 +10382,18 @@ class LPt extends L {
 
   @override
   String get handoutShowOnPage => 'Mostrar na página';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pessoas esperam para entrar',
+      one: '1 pessoa espera para entrar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ver quem';
 }

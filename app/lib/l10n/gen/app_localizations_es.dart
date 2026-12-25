@@ -10398,4 +10398,18 @@ class LEs extends L {
 
   @override
   String get handoutShowOnPage => 'Mostrar en la página';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas esperan para unirse',
+      one: '1 persona espera para unirse',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ver quiénes';
 }

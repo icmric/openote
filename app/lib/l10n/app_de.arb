@@ -2681,5 +2681,7 @@
   "handoutNothingLater": "Seit der Abgabe wurde nichts hinzugefügt oder geändert.",
   "handoutAdded": "Neu",
   "handoutEdited": "Geändert",
-  "handoutShowOnPage": "Auf der Seite zeigen"
+  "handoutShowOnPage": "Auf der Seite zeigen",
+  "serverWaitingStrip": "{count, plural, =1{1 Person wartet auf Aufnahme} other{{count} Personen warten auf Aufnahme}}",
+  "serverWaitingOpen": "Ansehen"
 }

@@ -2681,5 +2681,7 @@
   "handoutNothingLater": "Nada foi adicionado ou alterado desde a entrega.",
   "handoutAdded": "Adicionado",
   "handoutEdited": "Alterado",
-  "handoutShowOnPage": "Mostrar na página"
+  "handoutShowOnPage": "Mostrar na página",
+  "serverWaitingStrip": "{count, plural, =1{1 pessoa espera para entrar} other{{count} pessoas esperam para entrar}}",
+  "serverWaitingOpen": "Ver quem"
 }

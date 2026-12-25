@@ -10411,4 +10411,18 @@ class LIt extends L {
 
   @override
   String get handoutShowOnPage => 'Mostra sulla pagina';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count persone attendono di unirsi',
+      one: '1 persona attende di unirsi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Vedi chi';
 }

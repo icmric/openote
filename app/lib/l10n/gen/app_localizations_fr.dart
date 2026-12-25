@@ -10444,4 +10444,18 @@ class LFr extends L {
 
   @override
   String get handoutShowOnPage => 'Afficher sur la page';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes attendent de rejoindre',
+      one: '1 personne attend de rejoindre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Voir qui';
 }

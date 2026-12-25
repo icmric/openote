@@ -13737,5 +13737,9 @@
   "handoutEdited": "Changed",
   "@handoutEdited": {"description": "Hand-out review: handoutEdited"},
   "handoutShowOnPage": "Show on the page",
-  "@handoutShowOnPage": {"description": "Hand-out review: handoutShowOnPage"}
+  "@handoutShowOnPage": {"description": "Hand-out review: handoutShowOnPage"},
+  "serverWaitingStrip": "{count, plural, =1{1 person is waiting to join} other{{count} people are waiting to join}}",
+  "@serverWaitingStrip": {"description": "People waiting to be let in","placeholders": {"count": {"type": "int"}}},
+  "serverWaitingOpen": "See who",
+  "@serverWaitingOpen": {"description": "Opens the People page"}
 }

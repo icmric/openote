@@ -10430,4 +10430,18 @@ class LDe extends L {
 
   @override
   String get handoutShowOnPage => 'Auf der Seite zeigen';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen warten auf Aufnahme',
+      one: '1 Person wartet auf Aufnahme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ansehen';
 }

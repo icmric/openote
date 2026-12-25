@@ -16199,6 +16199,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Show on the page'**
   String get handoutShowOnPage;
+
+  /// People waiting to be let in
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person is waiting to join} other{{count} people are waiting to join}}'**
+  String serverWaitingStrip(int count);
+
+  /// Opens the People page
+  ///
+  /// In en, this message translates to:
+  /// **'See who'**
+  String get serverWaitingOpen;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
