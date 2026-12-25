@@ -414,6 +414,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// After the token: an account with Openote servers already is asked which
   /// to update, or to make another (the address name chosen); one without, or
   /// Set up again on one server, goes straight on.
+  String? _existingNote;
+
   Future<void> _afterKey() async {
     final cf = _cf!;
     if (widget.updateName != null) return _runCloudflare();
@@ -435,6 +437,26 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     if (!mounted) return;
     setState(() => _busy = false);
     final a = _cfAddress!;
+    // An own address is looked at before anything is set up: one in use by
+    // something else stops here, and one that is already an Openote server of
+    // this account is offered as an update instead.
+    String? existing;
+    if (a.host != null) {
+      try {
+        final r = await cf.checkAddress(a.zoneId!, a.host!);
+        if (r.state == AddressState.taken) {
+          if (mounted) {
+            setState(() => _error = _cfText(L.of(context),
+                CloudflareProblem('address_taken')));
+          }
+          return;
+        }
+        existing = r.owner;
+      } on CloudflareProblem {
+        // The key may not see domains: the run itself still never overwrites.
+      }
+    }
+    if (!mounted) return;
     if (cf.servers.isEmpty) {
       cf
         ..name = a.name
@@ -443,7 +465,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       return _runCloudflare();
     }
     setState(() {
-      _serverChoice = '';
+      _serverChoice = existing ?? '';
+      _existingNote = existing != null && a.host != null
+          ? L.of(context).addrExistingServer(a.host!)
+          : null;
       _cfName.text = nextFreeWorkerName(cf.workerNames);
       _step = _Step.cfServer;
     });
@@ -1141,6 +1166,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         title = l.cfServerTitle;
         body = [
           Text(l.cfServerBody, style: prose),
+          if (_existingNote != null) ...[
+            const SizedBox(height: 8),
+            Text(_existingNote!, style: prose),
+          ],
           const SizedBox(height: 16),
           RadioGroup<String>(
             groupValue: _serverChoice,

@@ -629,6 +629,9 @@ String _b64url(List<int> b) => base64Url.encode(b).replaceAll('=', '');
 
 /// One setup on Cloudflare, step by step. Keep the object to try again: each
 /// run starts at the first step not done.
+/// What an own address is already used for (see [CloudflareSetup.checkAddress]).
+enum AddressState { free, existing, taken }
+
 class CloudflareSetup {
   CloudflareSetup(
       {required this.api,
@@ -735,6 +738,26 @@ class CloudflareSetup {
     workerNames = names;
     servers = found..sort();
     subdomain = await api.subdomain(a.id);
+  }
+
+  /// Looks at an own address before anything is set up: `free`, an Openote
+  /// server of this account already there (`existing`, with its Worker in
+  /// [owner]), or something else (`taken`: another Worker, or a record in
+  /// the domain). Reads only. Needs [findServers] first.
+  Future<({AddressState state, String? owner})> checkAddress(
+      String zone, String hostname) async {
+    final a = account;
+    if (a == null) throw CloudflareProblem('no_account');
+    final owner = await api.workerOfHost(a.id, hostname);
+    if (owner != null) {
+      return servers.contains(owner)
+          ? (state: AddressState.existing, owner: owner)
+          : (state: AddressState.taken, owner: owner);
+    }
+    if (await api.addressInUse(zone, hostname)) {
+      return (state: AddressState.taken, owner: null);
+    }
+    return (state: AddressState.free, owner: null);
   }
 
   /// Run every step not done yet, telling [onStep] as each starts.

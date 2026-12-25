@@ -813,7 +813,7 @@ non-zero stops being read, so badge "due now", never "total". Colour never
 carries the meaning alone (§9): the tooltip says which state it is.
 *(25 November, owner:)* **a badge never shows more than "9+"**, and every
 badge is the one `CountBadge` widget (`ui/count_badge.dart`), so the cap,
-size and place are the same everywhere. The **Study** badge counts only
+size and place are the same everywhere. The **Recap** badge counts only
 reviews the person has started that have come due, never cards not yet
 studied; any later study tool follows the same rule. **No other button
 carries a count** (sections in a group, items in the bin, hidden notebooks):
@@ -1732,7 +1732,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 |---|---|---|
 | **Toolbar** | The bar across the top, with tabs **Home, Insert, Draw, Page** | ribbon |
 | **Sidebar** | The left side: notebooks, sections and pages | navigator, section list |
-| **Panel** | The right side: **Study, Planner, Tags, Outline, Links** | side panel |
+| **Panel** | The right side: **Recap, Planner, Tags, Outline, Links** | side panel |
 | **Notebooks** | The screen that lists and manages notebooks | notebook manager |
 | **Settings** | App-wide choices | |
 | **Theme** | A set of app colours | look, appearance |
@@ -1796,16 +1796,16 @@ One name for each thing, in every string. "Not" lists the words the name replace
 
 | Name | Means | Not |
 |---|---|---|
-| **Study** | Going through flashcards that are due | review |
+| **Recap** | Going through flashcards that are due (the name was Study; owner 25 Dec 2026: Recall, Review, Quiz, Memorise rejected) | study |
 | **Practice** | Going through flashcards without changing the schedule | |
 | **Deck** | The flashcards being studied: this page, this section or the whole notebook | |
 | **Review** | Checking spelling, grammar and punctuation | |
-| **Due date** | The date a tagged line is due | deadline |
+| **Due date** | The date a tagged line is due | |
 | **Reminder** | A message at a time you chose | nudge |
 | **Alert** | The pop-up before a calendar event | |
 | **Calendar** | A calendar you subscribe to, shown read-only | timetable |
 | **Event** | One item in a calendar | |
-| **Exam date** | The date a section is being studied for | |
+| **Deadline** | The date a section is being worked towards (was Exam date; owner 25 Dec 2026) | exam date |
 
 **Actions**
 

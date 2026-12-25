@@ -191,7 +191,7 @@ class LFr extends L {
   String get barStrikethrough => 'Barré';
 
   @override
-  String get barStudy => 'Révisions';
+  String get barStudy => 'Récapituler';
 
   @override
   String barStudyDue(int due, int total, String countdown) {
@@ -210,7 +210,7 @@ class LFr extends L {
 
   @override
   String barStudyExamCountdown(String when) {
-    return ' · examen $when';
+    return ' · échéance $when';
   }
 
   @override
@@ -785,7 +785,7 @@ class LFr extends L {
   String get navMenuPrintSection => 'Imprimer la section';
 
   @override
-  String get navMenuRemoveExam => 'Enlever la date d\'examen';
+  String get navMenuRemoveExam => 'Enlever l’échéance';
 
   @override
   String get navMenuRemoveFavourite => 'Retirer des favoris';
@@ -797,7 +797,7 @@ class LFr extends L {
   String get navMenuRename => 'Renommer';
 
   @override
-  String get navMenuSetExam => 'Définir la date d’examen';
+  String get navMenuSetExam => 'Définir l’échéance';
 
   @override
   String get navMenuSortAZ => 'Trier par nom';
@@ -2347,13 +2347,13 @@ class LFr extends L {
   String get studyExportAnki => 'Exporter vers Anki';
 
   @override
-  String get studySetExam => 'Définir la date d’examen';
+  String get studySetExam => 'Définir l’échéance';
 
   @override
-  String get studyChangeExam => 'Changer la date d’examen';
+  String get studyChangeExam => 'Changer l’échéance';
 
   @override
-  String get studyRemoveExam => 'Supprimer la date d’examen';
+  String get studyRemoveExam => 'Supprimer l’échéance';
 
   @override
   String get studyForgetSchedule => 'Réinitialiser le planning';
@@ -2384,7 +2384,7 @@ class LFr extends L {
   }
 
   @override
-  String get studyReview => 'Réviser';
+  String get studyReview => 'Récapituler';
 
   @override
   String get studyAllCaughtUp => 'Tout est à jour.';
@@ -2402,11 +2402,11 @@ class LFr extends L {
       'L’entraînement ne change pas votre planning.';
 
   @override
-  String get studyThisSection => 'Étudier cette section';
+  String get studyThisSection => 'Récapituler cette section';
 
   @override
   String studyExamWhen(String when) {
-    return 'Examen $when';
+    return 'Échéance $when';
   }
 
   @override
@@ -2428,7 +2428,7 @@ class LFr extends L {
 
   @override
   String studyAllSeen(String count) {
-    return 'Les $count vues. Continuez à réviser.';
+    return 'Les $count vues. Continuez.';
   }
 
   @override
@@ -2437,7 +2437,7 @@ class LFr extends L {
   }
 
   @override
-  String get studyExamToday => 'Examen aujourd’hui';
+  String get studyExamToday => 'Échéance aujourd’hui';
 
   @override
   String get studySeen => 'Vues';
@@ -2448,7 +2448,7 @@ class LFr extends L {
   }
 
   @override
-  String get studyAddExam => 'Ajouter une date d’examen';
+  String get studyAddExam => 'Ajouter une échéance';
 
   @override
   String studyReviewedToday(int count) {
@@ -2466,7 +2466,7 @@ class LFr extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return 'Série de $days jours. Révisez aujourd’hui pour la garder.';
+    return 'Série de $days jours. Récapitulez aujourd’hui pour la garder.';
   }
 
   @override
@@ -2476,7 +2476,7 @@ class LFr extends L {
 
   @override
   String studyActivityTip(String days) {
-    return 'Fiches révisées ces $days derniers jours';
+    return 'Fiches récapitulées ces $days derniers jours';
   }
 
   @override
@@ -2505,8 +2505,8 @@ class LFr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count fiches révisées.',
-      one: '1 fiche révisée.',
+      other: '$count fiches récapitulées.',
+      one: '1 fiche récapitulée.',
     );
     return '$_temp0';
   }
@@ -2536,16 +2536,16 @@ class LFr extends L {
   }
 
   @override
-  String get studyExamTodayDot => 'Examen aujourd’hui.';
+  String get studyExamTodayDot => 'Échéance aujourd’hui.';
 
   @override
   String studyUntilExam(String countdown) {
-    return '$countdown avant l’examen.';
+    return '$countdown avant l’échéance.';
   }
 
   @override
   String studyUntilExamUnseen(String countdown, String count) {
-    return '$countdown avant l’examen · $count encore jamais vues.';
+    return '$countdown avant l’échéance · $count encore jamais vues.';
   }
 
   @override
@@ -2553,8 +2553,8 @@ class LFr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Réviser celles-ci à nouveau',
-      one: 'Réviser celle-ci à nouveau',
+      other: 'Récapituler celles-ci à nouveau',
+      one: 'Récapituler celle-ci à nouveau',
     );
     return '$_temp0';
   }
@@ -2603,20 +2603,20 @@ class LFr extends L {
 
   @override
   String studyExamMenu(String when, String countdown) {
-    return 'Examen $when · $countdown';
+    return 'Échéance $when · $countdown';
   }
 
   @override
-  String get examDateTitle => 'Date d’examen';
+  String get examDateTitle => 'Échéance';
 
   @override
   String examTitleFor(String section) {
-    return 'Examen : $section';
+    return 'Échéance : $section';
   }
 
   @override
   String examRemoved(String date) {
-    return 'Date d’examen retirée ($date).';
+    return 'Échéance retirée ($date).';
   }
 
   @override
@@ -2752,7 +2752,7 @@ class LFr extends L {
 
   @override
   String get planEmptyBody =>
-      'Les dates d’examen, échéances, rappels et événements du calendrier s’affichent ici.';
+      'Les échéances, rappels et événements du calendrier s’affichent ici.';
 
   @override
   String get planAddReminder => 'Ajouter un rappel';
@@ -2767,7 +2767,7 @@ class LFr extends L {
   String get planMenuReminder => 'Rappel';
 
   @override
-  String get planMenuExam => 'Date d’examen';
+  String get planMenuExam => 'Échéance';
 
   @override
   String get planMenuTask => 'Échéance sur cette page';
@@ -9942,4 +9942,9 @@ class LFr extends L {
 
   @override
   String get barPenThicker => 'Plus épais';
+
+  @override
+  String addrExistingServer(String address) {
+    return '$address est déjà un serveur Openote de ce compte. Mettez-le à jour, ou revenez en arrière et choisissez une autre adresse.';
+  }
 }

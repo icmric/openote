@@ -410,7 +410,7 @@ abstract class L {
   /// Opens the flashcard revision panel.
   ///
   /// In en, this message translates to:
-  /// **'Study'**
+  /// **'Recap'**
   String get barStudy;
 
   /// Tooltip on the study badge. {countdown} is either empty or barStudyExamCountdown.
@@ -428,7 +428,7 @@ abstract class L {
   /// Appended to barStudyDue when the section has an exam date. Keep the leading space and the separator.
   ///
   /// In en, this message translates to:
-  /// **' · exam {when}'**
+  /// **' · deadline {when}'**
   String barStudyExamCountdown(String when);
 
   /// Toolbar tab: pens, highlighters and erasers.
@@ -1292,7 +1292,7 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Remove exam date'**
+  /// **'Remove deadline'**
   String get navMenuRemoveExam;
 
   /// Context-menu item.
@@ -1316,7 +1316,7 @@ abstract class L {
   /// Context-menu item.
   ///
   /// In en, this message translates to:
-  /// **'Set exam date'**
+  /// **'Set deadline'**
   String get navMenuSetExam;
 
   /// Context-menu item: order the pages by title. Use this language's own alphabet in the arrow, e.g. А→Я.
@@ -3770,19 +3770,19 @@ abstract class L {
   /// Menu item: set the exam date.
   ///
   /// In en, this message translates to:
-  /// **'Set exam date'**
+  /// **'Set deadline'**
   String get studySetExam;
 
   /// Menu item: change the exam date.
   ///
   /// In en, this message translates to:
-  /// **'Change exam date'**
+  /// **'Change deadline'**
   String get studyChangeExam;
 
   /// Menu item and tooltip: remove the exam date.
   ///
   /// In en, this message translates to:
-  /// **'Remove exam date'**
+  /// **'Remove deadline'**
   String get studyRemoveExam;
 
   /// Menu item: reset the review schedule.
@@ -3812,7 +3812,7 @@ abstract class L {
   /// Study panel button: study the flashcards that are due (the count is shown above it).
   ///
   /// In en, this message translates to:
-  /// **'Study'**
+  /// **'Recap'**
   String get studyReview;
 
   /// Nothing is due.
@@ -3842,13 +3842,13 @@ abstract class L {
   /// Banner action: study the section with the next exam.
   ///
   /// In en, this message translates to:
-  /// **'Study this section'**
+  /// **'Recap this section'**
   String get studyThisSection;
 
   /// Banner title: the exam, then when it is (a date or a countdown).
   ///
   /// In en, this message translates to:
-  /// **'Exam {when}'**
+  /// **'Deadline {when}'**
   String studyExamWhen(String when);
 
   /// After the exam has passed.
@@ -3872,7 +3872,7 @@ abstract class L {
   /// Every card has been seen before the exam.
   ///
   /// In en, this message translates to:
-  /// **'All {count} seen. Keep studying.'**
+  /// **'All {count} seen. Keep going.'**
   String studyAllSeen(String count);
 
   /// How many new cards to learn per day to finish before the exam.
@@ -3884,7 +3884,7 @@ abstract class L {
   /// Banner title: the exam is today.
   ///
   /// In en, this message translates to:
-  /// **'Exam today'**
+  /// **'Deadline today'**
   String get studyExamToday;
 
   /// Study panel heading, shown in capitals.
@@ -3902,7 +3902,7 @@ abstract class L {
   /// Button: add an exam date.
   ///
   /// In en, this message translates to:
-  /// **'Add exam date'**
+  /// **'Add deadline'**
   String get studyAddExam;
 
   /// How many cards were reviewed today.
@@ -3920,7 +3920,7 @@ abstract class L {
   /// A run of days with reviews that ends unless the person reviews today.
   ///
   /// In en, this message translates to:
-  /// **'{days}-day streak. Study today to keep it.'**
+  /// **'{days}-day streak. Recap today to keep it.'**
   String studyStreakAtRisk(String days);
 
   /// A run of days with reviews, and how many today.
@@ -3932,7 +3932,7 @@ abstract class L {
   /// Tooltip of the activity bars.
   ///
   /// In en, this message translates to:
-  /// **'Flashcards studied in the last {days} days'**
+  /// **'Flashcards recapped in the last {days} days'**
   String studyActivityTip(String days);
 
   /// Label of the deck picker.
@@ -3974,7 +3974,7 @@ abstract class L {
   /// Session summary title.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Studied 1 flashcard.} other{Studied {count} flashcards.}}'**
+  /// **'{count, plural, =1{Recapped 1 flashcard.} other{Recapped {count} flashcards.}}'**
   String studyReviewedCards(int count);
 
   /// Session summary: cards still due.
@@ -4004,25 +4004,25 @@ abstract class L {
   /// Session summary: the exam is today.
   ///
   /// In en, this message translates to:
-  /// **'Exam today.'**
+  /// **'Deadline today.'**
   String get studyExamTodayDot;
 
   /// Session summary: time left before the exam.
   ///
   /// In en, this message translates to:
-  /// **'{countdown} until the exam.'**
+  /// **'{countdown} until the deadline.'**
   String studyUntilExam(String countdown);
 
   /// Session summary: time left and cards never seen.
   ///
   /// In en, this message translates to:
-  /// **'{countdown} until the exam · {count} still unseen.'**
+  /// **'{countdown} until the deadline · {count} still unseen.'**
   String studyUntilExamUnseen(String countdown, String count);
 
   /// Button: review the cards graded Again.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Study that one again} other{Study those again}}'**
+  /// **'{count, plural, =1{Recap that one again} other{Recap those again}}'**
   String studyReviewAgain(int count);
 
   /// End of a round: carry on with the flashcards still due.
@@ -4112,25 +4112,25 @@ abstract class L {
   /// Section menu row: the exam date and countdown.
   ///
   /// In en, this message translates to:
-  /// **'Exam {when} · {countdown}'**
+  /// **'Deadline {when} · {countdown}'**
   String studyExamMenu(String when, String countdown);
 
   /// Title of the exam date dialog and the date picker.
   ///
   /// In en, this message translates to:
-  /// **'Exam date'**
+  /// **'Deadline'**
   String get examDateTitle;
 
   /// Title of the exam date dialog for a named section.
   ///
   /// In en, this message translates to:
-  /// **'Exam: {section}'**
+  /// **'Deadline: {section}'**
   String examTitleFor(String section);
 
   /// Toast after removing an exam date.
   ///
   /// In en, this message translates to:
-  /// **'Removed the exam date ({date}).'**
+  /// **'Removed the deadline ({date}).'**
   String examRemoved(String date);
 
   /// Date picker confirm button.
@@ -4322,7 +4322,7 @@ abstract class L {
   /// What shows up in the planner.
   ///
   /// In en, this message translates to:
-  /// **'Exam dates, due dates, reminders and calendar events show here.'**
+  /// **'Deadlines, reminders and calendar events show here.'**
   String get planEmptyBody;
 
   /// Action: add a reminder.
@@ -4352,7 +4352,7 @@ abstract class L {
   /// Add menu item.
   ///
   /// In en, this message translates to:
-  /// **'Exam date'**
+  /// **'Deadline'**
   String get planMenuExam;
 
   /// Add menu item: give a tagged line on this page a due date.
@@ -15407,6 +15407,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Thicker'**
   String get barPenThicker;
+
+  /// Setup: the own address typed is already an Openote server of the Cloudflare account; the choice below offers to update it.
+  ///
+  /// In en, this message translates to:
+  /// **'{address} is already an Openote server on this account. Update it, or go back and choose another address.'**
+  String addrExistingServer(String address);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

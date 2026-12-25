@@ -1872,6 +1872,17 @@ class AppState extends ChangeNotifier
   /// server is not copied to the next: a person may want a different one
   /// there, and a name from an old device must not follow them around.
   String get serverPersonName {
+    // The name in Settings first (it is what other people see this device as),
+    // which itself starts as the system's own name.
+    final typed = _repo.getSetting(_typedComputerNameKey) as String?;
+    if (typed != null && typed.trim().isNotEmpty) return typed.trim();
+    if (notebookId != null) {
+      final own = thisComputerName;
+      // A generic fallback such as "Windows device" is not a name for a person.
+      final generic = DeviceLabels.hostLabel(Platform.localHostname) == null &&
+          own == DeviceLabels.defaultLabel(strings);
+      if (own.isNotEmpty && !generic) return own;
+    }
     try {
       return DeviceLabels.hostLabel(Platform.localHostname) ?? '';
     } catch (_) {
@@ -13498,6 +13509,17 @@ class AppState extends ChangeNotifier
       // Free, and only here: the label is what turns a device id into a name,
       // and doing it on the save path means a student never meets a question
       // about it at first run.
+      // **A name the person typed follows them to a new device id.** An id is
+      // replaced when another installation has been writing as this one (two
+      // builds on one notebook, as a developer does), and the name lived in
+      // the old id's file, so it came back as the machine's default. It is
+      // remembered here, on this installation, and put back.
+      final typed = _repo.getSetting(_typedComputerNameKey) as String?;
+      if (typed != null &&
+          typed.isNotEmpty &&
+          DeviceLabels.labelOf(store, localDeviceId()) == null) {
+        DeviceLabels.set(store, localDeviceId(), typed);
+      }
       DeviceLabels.ensureNamed(store, localDeviceId(), words: strings);
       // And which formats this build reads, so the notebook knows when every
       // device can read a newer one (ADR-0009 §5).
@@ -13529,6 +13551,8 @@ class AppState extends ChangeNotifier
   List<NotableDeletion> recentDeletions() =>
       notebookId == null ? const [] : (_histories[notebookId]?.deletions ?? const []);
 
+  static const _typedComputerNameKey = 'typedComputerName';
+
   /// The name each device goes by in [nb]'s manifest. Absent means unnamed,
   /// which the interface renders as *"another computer"* and never as an id.
   Map<String, String> deviceLabels(String nb) {
@@ -13553,6 +13577,7 @@ class AppState extends ChangeNotifier
   /// Name this computer in every notebook here. False when any notebook's
   /// manifest could not be written; the others keep the new name.
   bool setThisComputerName(String label) {
+    _repo.setSetting(_typedComputerNameKey, label.trim());
     var ok = true;
     for (final n in _repo.notebooks) {
       if (_bareLog(n.id) == null) continue;

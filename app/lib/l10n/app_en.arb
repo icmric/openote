@@ -270,7 +270,7 @@
   "@barStrikethrough": {
     "description": "Tooltip: a line drawn through the words."
   },
-  "barStudy": "Study",
+  "barStudy": "Recap",
   "@barStudy": {
     "description": "Opens the flashcard revision panel."
   },
@@ -294,7 +294,7 @@
   "@barStudyEmpty": {
     "description": "Tooltip on the study badge when the section has no cards. 'Question' and 'Definition' are the names of two tags and should match barQuestionCard/barDefinitionCard."
   },
-  "barStudyExamCountdown": " · exam {when}",
+  "barStudyExamCountdown": " · deadline {when}",
   "@barStudyExamCountdown": {
     "description": "Appended to barStudyDue when the section has an exam date. Keep the leading space and the separator.",
     "placeholders": {
@@ -1053,7 +1053,7 @@
   "@navMenuPrintSection": {
     "description": "Context-menu item."
   },
-  "navMenuRemoveExam": "Remove exam date",
+  "navMenuRemoveExam": "Remove deadline",
   "@navMenuRemoveExam": {
     "description": "Context-menu item."
   },
@@ -1069,7 +1069,7 @@
   "@navMenuRename": {
     "description": "Context-menu item. Renames a page, section or section group; the row turns into a field in place."
   },
-  "navMenuSetExam": "Set exam date",
+  "navMenuSetExam": "Set deadline",
   "@navMenuSetExam": {
     "description": "Context-menu item."
   },
@@ -3107,15 +3107,15 @@
   "@studyExportAnki": {
     "description": "Menu item: export cards for Anki."
   },
-  "studySetExam": "Set exam date",
+  "studySetExam": "Set deadline",
   "@studySetExam": {
     "description": "Menu item: set the exam date."
   },
-  "studyChangeExam": "Change exam date",
+  "studyChangeExam": "Change deadline",
   "@studyChangeExam": {
     "description": "Menu item: change the exam date."
   },
-  "studyRemoveExam": "Remove exam date",
+  "studyRemoveExam": "Remove deadline",
   "@studyRemoveExam": {
     "description": "Menu item and tooltip: remove the exam date."
   },
@@ -3145,7 +3145,7 @@
       }
     }
   },
-  "studyReview": "Study",
+  "studyReview": "Recap",
   "@studyReview": {
     "description": "Study panel button: study the flashcards that are due (the count is shown above it)."
   },
@@ -3170,11 +3170,11 @@
   "@studyPracticeNote": {
     "description": "Under the practice button."
   },
-  "studyThisSection": "Study this section",
+  "studyThisSection": "Recap this section",
   "@studyThisSection": {
     "description": "Banner action: study the section with the next exam."
   },
-  "studyExamWhen": "Exam {when}",
+  "studyExamWhen": "Deadline {when}",
   "@studyExamWhen": {
     "description": "Banner title: the exam, then when it is (a date or a countdown).",
     "placeholders": {
@@ -3200,7 +3200,7 @@
       }
     }
   },
-  "studyAllSeen": "All {count} seen. Keep studying.",
+  "studyAllSeen": "All {count} seen. Keep going.",
   "@studyAllSeen": {
     "description": "Every card has been seen before the exam.",
     "placeholders": {
@@ -3221,7 +3221,7 @@
       }
     }
   },
-  "studyExamToday": "Exam today",
+  "studyExamToday": "Deadline today",
   "@studyExamToday": {
     "description": "Banner title: the exam is today."
   },
@@ -3241,7 +3241,7 @@
       }
     }
   },
-  "studyAddExam": "Add exam date",
+  "studyAddExam": "Add deadline",
   "@studyAddExam": {
     "description": "Button: add an exam date."
   },
@@ -3258,7 +3258,7 @@
   "@studyNothingToday": {
     "description": "No cards reviewed today."
   },
-  "studyStreakAtRisk": "{days}-day streak. Study today to keep it.",
+  "studyStreakAtRisk": "{days}-day streak. Recap today to keep it.",
   "@studyStreakAtRisk": {
     "description": "A run of days with reviews that ends unless the person reviews today.",
     "placeholders": {
@@ -3279,7 +3279,7 @@
       }
     }
   },
-  "studyActivityTip": "Flashcards studied in the last {days} days",
+  "studyActivityTip": "Flashcards recapped in the last {days} days",
   "@studyActivityTip": {
     "description": "Tooltip of the activity bars.",
     "placeholders": {
@@ -3312,7 +3312,7 @@
   "@studyCardsAreNotes": {
     "description": "Explains that cards come from the notes."
   },
-  "studyReviewedCards": "{count, plural, =1{Studied 1 flashcard.} other{Studied {count} flashcards.}}",
+  "studyReviewedCards": "{count, plural, =1{Recapped 1 flashcard.} other{Recapped {count} flashcards.}}",
   "@studyReviewedCards": {
     "description": "Session summary title.",
     "placeholders": {
@@ -3352,11 +3352,11 @@
       }
     }
   },
-  "studyExamTodayDot": "Exam today.",
+  "studyExamTodayDot": "Deadline today.",
   "@studyExamTodayDot": {
     "description": "Session summary: the exam is today."
   },
-  "studyUntilExam": "{countdown} until the exam.",
+  "studyUntilExam": "{countdown} until the deadline.",
   "@studyUntilExam": {
     "description": "Session summary: time left before the exam.",
     "placeholders": {
@@ -3365,7 +3365,7 @@
       }
     }
   },
-  "studyUntilExamUnseen": "{countdown} until the exam · {count} still unseen.",
+  "studyUntilExamUnseen": "{countdown} until the deadline · {count} still unseen.",
   "@studyUntilExamUnseen": {
     "description": "Session summary: time left and cards never seen.",
     "placeholders": {
@@ -3377,7 +3377,7 @@
       }
     }
   },
-  "studyReviewAgain": "{count, plural, =1{Study that one again} other{Study those again}}",
+  "studyReviewAgain": "{count, plural, =1{Recap that one again} other{Recap those again}}",
   "@studyReviewAgain": {
     "description": "Button: review the cards graded Again.",
     "placeholders": {
@@ -3442,7 +3442,7 @@
   "@studyFillBlank": {
     "description": "Heading over a fill-in-the-blank flashcard, shown in capitals."
   },
-  "studyExamMenu": "Exam {when} · {countdown}",
+  "studyExamMenu": "Deadline {when} · {countdown}",
   "@studyExamMenu": {
     "description": "Section menu row: the exam date and countdown.",
     "placeholders": {
@@ -3454,11 +3454,11 @@
       }
     }
   },
-  "examDateTitle": "Exam date",
+  "examDateTitle": "Deadline",
   "@examDateTitle": {
     "description": "Title of the exam date dialog and the date picker."
   },
-  "examTitleFor": "Exam: {section}",
+  "examTitleFor": "Deadline: {section}",
   "@examTitleFor": {
     "description": "Title of the exam date dialog for a named section.",
     "placeholders": {
@@ -3467,7 +3467,7 @@
       }
     }
   },
-  "examRemoved": "Removed the exam date ({date}).",
+  "examRemoved": "Removed the deadline ({date}).",
   "@examRemoved": {
     "description": "Toast after removing an exam date.",
     "placeholders": {
@@ -3644,7 +3644,7 @@
   "@planEmptyHeadline": {
     "description": "The planner has nothing in it."
   },
-  "planEmptyBody": "Exam dates, due dates, reminders and calendar events show here.",
+  "planEmptyBody": "Deadlines, reminders and calendar events show here.",
   "@planEmptyBody": {
     "description": "What shows up in the planner."
   },
@@ -3664,7 +3664,7 @@
   "@planMenuReminder": {
     "description": "A reminder: the menu item, and a reminder row’s name when it has no words."
   },
-  "planMenuExam": "Exam date",
+  "planMenuExam": "Deadline",
   "@planMenuExam": {
     "description": "Add menu item."
   },
@@ -11990,5 +11990,7 @@
   "barPenThinner": "Thinner",
   "@barPenThinner": {"description": "Tooltip on the minus beside the pen size."},
   "barPenThicker": "Thicker",
-  "@barPenThicker": {"description": "Tooltip on the plus beside the pen size."}
+  "@barPenThicker": {"description": "Tooltip on the plus beside the pen size."},
+  "addrExistingServer": "{address} is already an Openote server on this account. Update it, or go back and choose another address.",
+  "@addrExistingServer": {"description": "Setup: the own address typed is already an Openote server of the Cloudflare account; the choice below offers to update it.", "placeholders": {"address": {"type": "String"}}}
 }

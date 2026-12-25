@@ -407,6 +407,22 @@ void main() {
     expect(cf.domains, {'notes.example.com': 'someone-else'});
   });
 
+  test('an address is looked at before setup: free, an Openote server, or taken',
+      () async {
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    await s.findServers();
+    var r = await s.checkAddress('z1', 'free.example.com');
+    expect(r.state, AddressState.free);
+    cf.dnsNames.add('busy.example.com');
+    r = await s.checkAddress('z1', 'busy.example.com');
+    expect(r.state, AddressState.taken);
+    cf.domains['other.example.com'] = 'someone-else';
+    r = await s.checkAddress('z1', 'other.example.com');
+    expect(r.state, AddressState.taken);
+    expect(cf.calls.where((c) => !c.startsWith('GET')), isEmpty);
+  });
+
   test('the account\'s own domains are listed, and addresses checked',
       () async {
     final api = _Api('good-key', base: cf.base);
