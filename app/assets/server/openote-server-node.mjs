@@ -4914,6 +4914,8 @@ var Q = {
   rateClear: "DELETE FROM rate_limit WHERE key = ?",
   ratePrune: "DELETE FROM rate_limit WHERE window_start < ?",
   secretHashGet: "SELECT hash FROM secret_hash WHERE name = ?",
+  secretHashGetAt: "SELECT hash, updated_at FROM secret_hash WHERE name = ?",
+  secretHashDelete: "DELETE FROM secret_hash WHERE name = ?",
   secretHashPut: "INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at",
   personFirstAdmin: "SELECT * FROM person WHERE role = 'admin' AND status = 'active' ORDER BY created_at LIMIT 1",
   // Codes
@@ -26408,21 +26410,41 @@ function recoverForm(a, req, _call) {
     `<h1>${esc(personal ? w.recoverOwnerTitle : w.recoverTitle)}</h1><p class="lead">${esc(personal ? w.recoverOwnerHint : w.recoverHint)}</p><form method="post" action="/recover"><label for="rc">${esc(w.recovery)}</label><input id="rc" name="recoveryCode" required autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><button type="submit" style="margin-top:16px">${esc(w.continue)}</button></form>`
   );
 }
+var RECOVER_RETRY_MS = 24 * 36e5;
+var RECOVER_RETRY_ROW = "recovery.retry";
 async function recoverFinish(a, req, call) {
   if (a.org().state !== "active") fail("not_found");
   a.rate("recover", call.ip, "check", RECOVER_PER_NETWORK_HOUR);
   const f = await formOrJson(req, call);
   const given = normaliseRecoveryCode(f.recoveryCode ?? "");
-  const stored = a.env.sql.one(Q.secretHashGet, "recovery");
-  if (!given || !stored || !sameBytes(await sha256(given), stored.hash)) {
+  const proposed = f.newRecoveryCode ? normaliseRecoveryCode(f.newRecoveryCode) : null;
+  if (f.newRecoveryCode && (!proposed || proposed === given)) fail("bad_request", "newRecoveryCode", { field: "newRecoveryCode" });
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const stored = sql.one(Q.secretHashGet, "recovery");
+  const matches = !!given && !!stored && sameBytes(await sha256(given), stored.hash);
+  let repeat = false;
+  if (!matches && given && proposed && stored) {
+    const before = sql.one(Q.secretHashGetAt, RECOVER_RETRY_ROW);
+    repeat = !!before && now4 - before.updated_at <= RECOVER_RETRY_MS && sameBytes(await sha256(proposed), stored.hash) && sameBytes(await sha256(`${given}:${proposed}`), before.hash);
+  }
+  if (!matches && !repeat) {
     a.rate("recover", call.ip, "hit", RECOVER_PER_NETWORK_HOUR);
     fail("forbidden", "recovery code");
   }
-  const fresh = newRecoveryCode();
-  a.env.sql.run(Q.secretHashPut, "recovery", await sha256(fresh), a.env.clock.now());
-  const owner = a.org().kind === "personal" ? a.env.sql.one(Q.personFirstAdmin) : void 0;
+  const fresh = proposed ?? newRecoveryCode();
+  if (matches) {
+    const freshHash = await sha256(fresh);
+    const pair = proposed ? await sha256(`${given}:${proposed}`) : null;
+    sql.tx(() => {
+      sql.run(Q.secretHashPut, "recovery", freshHash, now4);
+      if (pair) sql.run(Q.secretHashPut, RECOVER_RETRY_ROW, pair, now4);
+      else sql.run(Q.secretHashDelete, RECOVER_RETRY_ROW);
+    });
+  }
+  const owner = a.org().kind === "personal" ? sql.one(Q.personFirstAdmin) : void 0;
   const made = owner ? await makeCode(a, call.origin, { scope: "device", personId: owner.id, ttl: RECOVERY_CODE_MS, by: "recovery" }) : await makeCode(a, call.origin, { scope: "admin", ttl: RECOVERY_CODE_MS, by: "recovery" });
-  a.audit(null, null, "org.recovery", `code:${made.row.id}`, { ip: call.ip, owner: owner ? owner.id : null });
+  a.audit(null, null, "org.recovery", `code:${made.row.id}`, { ip: call.ip, owner: owner ? owner.id : null, ...repeat ? { repeat: true } : {} });
   const { w, lang } = wordsOf(a, req);
   return done(req, lang, brandOf(a), call.origin, made.shown, made.link, made.row, owner ? w.ownerTitle : w.adminTitle, w.step3Hour, w, showRecoveryCode(fresh));
 }

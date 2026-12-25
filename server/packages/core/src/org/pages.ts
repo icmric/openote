@@ -244,27 +244,65 @@ export function recoverForm(a: OrgActor, req: Request, _call: Call): Response {
   );
 }
 
-/** `POST /recover`: uses the recovery code. */
+/** How long a repeat of a recovery whose answer was lost is still answered (see `recoverFinish`). */
+const RECOVER_RETRY_MS = 24 * 3_600_000;
+const RECOVER_RETRY_ROW = 'recovery.retry';
+
+/**
+ * `POST /recover`: uses the recovery code.
+ *
+ * The caller may bring the NEW recovery code itself (`newRecoveryCode`, made on its device and kept
+ * there before asking). That makes the call safe to repeat: the answer can be lost on the way back,
+ * and without this the old code is gone and nobody ever saw the new one. A repeat with the same old
+ * code AND the same new code, while that new code is still the one in force, is answered again
+ * without changing the recovery code. Someone holding only the old code cannot do that: they would
+ * have to know the new one. Without `newRecoveryCode` (the server's own page, older apps) the
+ * server makes the new code, as it always did.
+ */
 export async function recoverFinish(a: OrgActor, req: Request, call: Call): Promise<Response> {
   if (a.org().state !== 'active') fail('not_found');
   a.rate('recover', call.ip, 'check', RECOVER_PER_NETWORK_HOUR);
   const f = await formOrJson(req, call);
   const given = normaliseRecoveryCode(f.recoveryCode ?? '');
-  const stored = a.env.sql.one<{ hash: Uint8Array }>(Q.secretHashGet, 'recovery');
-  if (!given || !stored || !sameBytes(await sha256(given), stored.hash)) {
+  const proposed = f.newRecoveryCode ? normaliseRecoveryCode(f.newRecoveryCode) : null;
+  if (f.newRecoveryCode && (!proposed || proposed === given)) fail('bad_request', 'newRecoveryCode', { field: 'newRecoveryCode' });
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const stored = sql.one<{ hash: Uint8Array }>(Q.secretHashGet, 'recovery');
+  const matches = !!given && !!stored && sameBytes(await sha256(given), stored.hash);
+  // A repeat of a recovery that already happened: same old code, same new code, new code still in force.
+  let repeat = false;
+  if (!matches && given && proposed && stored) {
+    const before = sql.one<{ hash: Uint8Array; updated_at: number }>(Q.secretHashGetAt, RECOVER_RETRY_ROW);
+    repeat =
+      !!before &&
+      now - before.updated_at <= RECOVER_RETRY_MS &&
+      sameBytes(await sha256(proposed), stored.hash) &&
+      sameBytes(await sha256(`${given}:${proposed}`), before.hash);
+  }
+  if (!matches && !repeat) {
     a.rate('recover', call.ip, 'hit', RECOVER_PER_NETWORK_HOUR);
     fail('forbidden', 'recovery code');
   }
   // A one-time code that makes a new admin (05 §7), and a new recovery code, shown once.
-  const fresh = newRecoveryCode();
-  a.env.sql.run(Q.secretHashPut, 'recovery', await sha256(fresh), a.env.clock.now());
+  const fresh = proposed ?? newRecoveryCode();
+  if (matches) {
+    const freshHash = await sha256(fresh);
+    const pair = proposed ? await sha256(`${given}:${proposed}`) : null;
+    sql.tx(() => {
+      sql.run(Q.secretHashPut, 'recovery', freshHash, now);
+      // Remembered so the same call can be answered again; a recovery that chose its own code forgets it.
+      if (pair) sql.run(Q.secretHashPut, RECOVER_RETRY_ROW, pair, now);
+      else sql.run(Q.secretHashDelete, RECOVER_RETRY_ROW);
+    });
+  }
   // On a personal server it is a device code for its owner, so the device that uses it is the owner
   // again, with every notebook; anywhere else, a new admin (05 §7). Owner, 19 Dec 2026.
-  const owner = a.org().kind === 'personal' ? a.env.sql.one<PersonRow>(Q.personFirstAdmin) : undefined;
+  const owner = a.org().kind === 'personal' ? sql.one<PersonRow>(Q.personFirstAdmin) : undefined;
   const made = owner
     ? await makeCode(a, call.origin, { scope: 'device', personId: owner.id, ttl: RECOVERY_CODE_MS, by: 'recovery' })
     : await makeCode(a, call.origin, { scope: 'admin', ttl: RECOVERY_CODE_MS, by: 'recovery' });
-  a.audit(null, null, 'org.recovery', `code:${made.row.id}`, { ip: call.ip, owner: owner ? owner.id : null });
+  a.audit(null, null, 'org.recovery', `code:${made.row.id}`, { ip: call.ip, owner: owner ? owner.id : null, ...(repeat ? { repeat: true } : {}) });
   const { w, lang } = wordsOf(a, req);
   return done(req, lang, brandOf(a), call.origin, made.shown, made.link, made.row, owner ? w.ownerTitle : w.adminTitle, w.step3Hour, w, showRecoveryCode(fresh));
 }

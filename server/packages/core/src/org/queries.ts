@@ -67,6 +67,8 @@ export const Q = {
   rateClear: 'DELETE FROM rate_limit WHERE key = ?',
   ratePrune: 'DELETE FROM rate_limit WHERE window_start < ?',
   secretHashGet: 'SELECT hash FROM secret_hash WHERE name = ?',
+  secretHashGetAt: 'SELECT hash, updated_at FROM secret_hash WHERE name = ?',
+  secretHashDelete: 'DELETE FROM secret_hash WHERE name = ?',
   secretHashPut: 'INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at',
 
   personFirstAdmin: "SELECT * FROM person WHERE role = 'admin' AND status = 'active' ORDER BY created_at LIMIT 1",

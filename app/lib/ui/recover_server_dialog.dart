@@ -106,6 +106,9 @@ class _RecoverServerDialogState extends State<RecoverServerDialog> {
 
   Future<void> _join() => _run(() async {
         final g = _got!;
+        // The new code is kept (ticked as saved): no repeat of the recovery
+        // is needed any more.
+        RecoveryRetry.done(_code.text);
         final a = await widget.app.joinServer(
             address: g.address, code: g.code, name: _you.text.trim());
         await widget.app.addServerNotebooks(a, joined: true);

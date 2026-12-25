@@ -48,23 +48,31 @@ class _Fake extends ServerClient {
     if (setUp) throw ServerProblem('not_found');
     setUp = true;
     setups++;
-    recovery = form['recoveryCode'] as String;
+    recovery = normaliseRecoveryCode(form['recoveryCode'] as String);
     final c = 'IN${++signIns}';
     codes.add(c);
     _lose('setup');
     return {'address': origin, 'code': c};
   }
 
+  /// Like the real server: the caller's own new code, and the same call
+  /// answered again until the new code is used.
+  String? _pair;
   @override
-  Future<Map<String, dynamic>> recover(String code) async {
+  Future<Map<String, dynamic>> recover(String code, String next) async {
     _maybe('recover');
-    if (!setUp || code != recovery) throw ServerProblem('forbidden');
-    final fresh = newRecoveryCode();
-    recovery = fresh;
-    final c = 'IN${++signIns}';
-    codes.add(c);
+    final n = normaliseRecoveryCode(next)!;
+    final c = normaliseRecoveryCode(code)!;
+    final repeat = _pair == '$c:$n' && recovery == n;
+    if (!setUp || (recovery != c && !repeat)) throw ServerProblem('forbidden');
+    if (!repeat) {
+      recovery = n;
+      _pair = '$c:$n';
+    }
+    final sign = 'IN${++signIns}';
+    codes.add(sign);
     _lose('recover');
-    return {'address': origin, 'code': c, 'recoveryCode': fresh};
+    return {'address': origin, 'code': sign, 'recoveryCode': next};
   }
 }
 
@@ -121,7 +129,7 @@ void main() {
     expect(r.joined, 'joined');
     expect(r.newRecoveryCode, isNull);
     expect(f.setups, 1);
-    expect(f.recovery, first);
+    expect(f.recovery, normaliseRecoveryCode(first));
   });
 
   for (final step in ['discover', 'check', 'setup']) {
@@ -152,7 +160,7 @@ void main() {
     expect(r.newRecoveryCode, isNotNull);
     expect(r.newRecoveryCode, isNot(first));
     expect(kept, [r.newRecoveryCode]);
-    expect(f.recovery, r.newRecoveryCode);
+    expect(f.recovery, normaliseRecoveryCode(r.newRecoveryCode!));
   });
 
   test('the join failed after the server was made: the same code is tried '
@@ -161,7 +169,7 @@ void main() {
     final r = await again(make(f), joiner(f, lose: 2));
     expect(r.joined, 'joined');
     expect(r.newRecoveryCode, isNull);
-    expect(f.recovery, first);
+    expect(f.recovery, normaliseRecoveryCode(first));
     expect(f.setups, 1);
   });
 
@@ -176,33 +184,46 @@ void main() {
     expect(r.joined, 'joined');
     expect(r.newRecoveryCode, isNotNull);
     expect(kept.length, 1);
-    expect(f.recovery, kept.single);
+    expect(f.recovery, normaliseRecoveryCode(kept.single));
     expect(f.setups, 1);
   });
 
-  test('the recovery answer is lost: the next try uses the code it holds, '
-      'not a third recovery code', () async {
+  test('the recovery answer is lost: the same pair is sent again and the '
+      'server answers it again, nobody is locked out', () async {
     final f = _Fake('https://x.example', lost: {'setup', 'recover'});
     final c = make(f);
     final kept = <String>[];
     c.kept = (code) async => kept.add(code);
-    // The recovery code in force is the one the server last made, so a lost
-    // recover answer makes the next try fail until it is told; the person is
-    // sent to the server's own recover page, never to a made-up success.
-    Object? last;
-    for (var i = 0; i < 4; i++) {
-      try {
-        await c.run(joiner(f));
-        last = null;
-        break;
-      } on ServerProblem catch (e) {
-        last = e;
-      }
-    }
-    // The first recover's answer was lost, so the server's recovery code is
-    // one this device never saw: it must say so, not pretend.
-    expect(last, isA<ServerProblem>());
-    expect((last as ServerProblem).code, 'bad_recovery_code');
+    final r = await again(c, joiner(f));
+    expect(r.joined, 'joined');
+    expect(kept.length, 1);
+    expect(r.newRecoveryCode, kept.single);
+    expect(f.recovery, normaliseRecoveryCode(kept.single));
+  });
+
+  test('the app is closed after the lost answer: a new run sends the same '
+      'new code, because it was kept before it was sent', () async {
+    final f = _Fake('https://x.example', lost: {'setup', 'recover'});
+    // First run: set-up answer lost.
+    await expectLater(make(f).run(joiner(f)), throwsA(isA<ServerProblem>()));
+    // Second run (an app that was closed and opened again): recover, answer lost.
+    await expectLater(make(f).run(joiner(f)), throwsA(isA<ServerProblem>()));
+    // Third run, again from nothing but the codes kept: gets the answer.
+    final c = make(f);
+    final r = await c.run(joiner(f));
+    expect(r.joined, 'joined');
+    expect(f.recovery, normaliseRecoveryCode(r.newRecoveryCode!));
+  });
+
+  test('someone with only the old recovery code cannot use it after the new '
+      'one is in force', () async {
+    final f = _Fake('https://x.example', lost: {'setup'});
+    final r = await again(make(f), joiner(f));
+    expect(r.newRecoveryCode, isNotNull);
+    await expectLater(
+        ServerSetup.recover('https://x.example', first, clientFor: (_) => f),
+        throwsA(isA<ServerProblem>()
+            .having((e) => e.code, 'code', 'bad_recovery_code')));
   });
 
   test('a recovery code that is not one, or not this server’s, is refused',

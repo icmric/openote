@@ -110,11 +110,14 @@ class CarryOn {
         _signIn = null;
       }
     }
+    final old = recoveryCode;
     final r = await ServerSetup.recover(address, recoveryCode,
         clientFor: clientFor);
     recoveryCode = r.recoveryCode;
     _fresh = r.recoveryCode;
     await kept?.call(r.recoveryCode);
+    // Kept: a repeat of the call is not needed any more.
+    RecoveryRetry.done(old);
     address = r.address;
     // Kept until it is used: joining may fail again, and this code is not
     // asked for twice.
