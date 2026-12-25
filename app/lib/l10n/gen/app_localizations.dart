@@ -15995,6 +15995,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your device'**
   String get yourDevice;
+
+  /// The section of My work that handed-out pages are copied into
+  ///
+  /// In en, this message translates to:
+  /// **'Handouts'**
+  String get handoutSectionName;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

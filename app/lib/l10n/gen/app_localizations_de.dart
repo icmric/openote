@@ -10320,4 +10320,7 @@ class LDe extends L {
 
   @override
   String get yourDevice => 'Dein Gerät';
+
+  @override
+  String get handoutSectionName => 'Unterlagen';
 }

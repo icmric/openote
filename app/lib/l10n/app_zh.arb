@@ -2647,5 +2647,6 @@
   "ownJoinedTitle": "此设备已加入“{server}”",
   "deviceLineYours": "“{a}”和“{b}”都是你的",
   "deviceLineAsking": "“{a}”和“{b}”，尚未都属于你",
-  "yourDevice": "你的设备"
+  "yourDevice": "你的设备",
+  "handoutSectionName": "收到的资料"
 }

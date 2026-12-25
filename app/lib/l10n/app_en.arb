@@ -13659,5 +13659,7 @@
   "yourDevice": "Your device",
   "@yourDevice": {
     "description": "Under a device's picture: it belongs to this person."
-  }
+  },
+  "handoutSectionName": "Handouts",
+  "@handoutSectionName": {"description": "The section of My work that handed-out pages are copied into"}
 }

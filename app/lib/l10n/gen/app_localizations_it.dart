@@ -10301,4 +10301,7 @@ class LIt extends L {
 
   @override
   String get yourDevice => 'Il tuo dispositivo';
+
+  @override
+  String get handoutSectionName => 'Materiale ricevuto';
 }

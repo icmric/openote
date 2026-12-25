@@ -10288,4 +10288,7 @@ class LEs extends L {
 
   @override
   String get yourDevice => 'Tu dispositivo';
+
+  @override
+  String get handoutSectionName => 'Material recibido';
 }

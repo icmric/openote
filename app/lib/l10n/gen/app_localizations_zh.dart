@@ -9731,4 +9731,7 @@ class LZh extends L {
 
   @override
   String get yourDevice => '你的设备';
+
+  @override
+  String get handoutSectionName => '收到的资料';
 }

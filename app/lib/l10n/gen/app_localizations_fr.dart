@@ -10333,4 +10333,7 @@ class LFr extends L {
 
   @override
   String get yourDevice => 'Votre appareil';
+
+  @override
+  String get handoutSectionName => 'Documents reçus';
 }

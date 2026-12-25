@@ -2647,5 +2647,6 @@
   "ownJoinedTitle": "Questo dispositivo si è unito a “{server}”",
   "deviceLineYours": "“{a}” e “{b}” sono tuoi",
   "deviceLineAsking": "“{a}” e “{b}”, non ancora entrambi tuoi",
-  "yourDevice": "Il tuo dispositivo"
+  "yourDevice": "Il tuo dispositivo",
+  "handoutSectionName": "Materiale ricevuto"
 }

@@ -10193,4 +10193,7 @@ class LEn extends L {
 
   @override
   String get yourDevice => 'Your device';
+
+  @override
+  String get handoutSectionName => 'Handouts';
 }

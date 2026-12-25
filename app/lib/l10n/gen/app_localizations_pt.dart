@@ -10272,4 +10272,7 @@ class LPt extends L {
 
   @override
   String get yourDevice => 'Seu dispositivo';
+
+  @override
+  String get handoutSectionName => 'Material recebido';
 }
