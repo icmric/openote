@@ -9870,4 +9870,13 @@ class LZh extends L {
 
   @override
   String get layoutSecDecisions => '决定';
+
+  @override
+  String get layoutClassTeamLine => '每位成员都有自己的“我的作业”';
+
+  @override
+  String get layoutProjectTeamLine => '大家一起协作';
+
+  @override
+  String get layoutBlankTeamLine => '按此服务器的默认方式';
 }

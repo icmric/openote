@@ -16265,6 +16265,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Decisions'**
   String get layoutSecDecisions;
+
+  /// Line under Class when making a team.
+  ///
+  /// In en, this message translates to:
+  /// **'Each member gets their own My work'**
+  String get layoutClassTeamLine;
+
+  /// Line under Project when making a team.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone works together'**
+  String get layoutProjectTeamLine;
+
+  /// Line under Blank when making a team.
+  ///
+  /// In en, this message translates to:
+  /// **'As this server usually does'**
+  String get layoutBlankTeamLine;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

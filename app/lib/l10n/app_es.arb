@@ -2692,5 +2692,8 @@
   "layoutSecRevision": "Repaso",
   "layoutSecNotes": "Notas",
   "layoutSecTasks": "Tareas",
-  "layoutSecDecisions": "Decisiones"
+  "layoutSecDecisions": "Decisiones",
+  "layoutClassTeamLine": "Cada miembro tiene su propio «Mi trabajo»",
+  "layoutProjectTeamLine": "Todos trabajan juntos",
+  "layoutBlankTeamLine": "Como suele hacer este servidor"
 }

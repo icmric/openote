@@ -10479,4 +10479,14 @@ class LFr extends L {
 
   @override
   String get layoutSecDecisions => 'Décisions';
+
+  @override
+  String get layoutClassTeamLine =>
+      'Chaque membre a son propre « Mon travail »';
+
+  @override
+  String get layoutProjectTeamLine => 'Tout le monde travaille ensemble';
+
+  @override
+  String get layoutBlankTeamLine => 'Comme d’habitude sur ce serveur';
 }

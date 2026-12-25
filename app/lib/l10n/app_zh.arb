@@ -2692,5 +2692,8 @@
   "layoutSecRevision": "复习",
   "layoutSecNotes": "笔记",
   "layoutSecTasks": "任务",
-  "layoutSecDecisions": "决定"
+  "layoutSecDecisions": "决定",
+  "layoutClassTeamLine": "每位成员都有自己的“我的作业”",
+  "layoutProjectTeamLine": "大家一起协作",
+  "layoutBlankTeamLine": "按此服务器的默认方式"
 }

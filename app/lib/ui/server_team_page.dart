@@ -14,7 +14,10 @@ import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/section_palette.dart' show sectionPalette;
 import '../theme/tokens.dart';
+import 'choice_card.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import 'new_notebook_dialog.dart' show builtInLayouts;
+import 'notebook_details.dart' show detailsHeading;
 import 'onote_dialog.dart';
 import 'server_handouts.dart';
 import 'server_notebooks.dart';
@@ -41,6 +44,9 @@ class _NewTeamDialog extends StatefulWidget {
 class _NewTeamDialogState extends State<_NewTeamDialog> {
   final _name = TextEditingController();
   bool _open = false;
+  // Class: every member gets their own My work. Project: everyone shares.
+  // Blank follows the server's kind, as a team always did.
+  String _layoutId = 'blank';
   bool _busy = false;
   String? _error;
 
@@ -64,8 +70,13 @@ class _NewTeamDialogState extends State<_NewTeamDialog> {
       await widget.account.manage('POST', '/api/v1/spaces', body: {
         'name': name,
         'color': hues[widget.teams % hues.length].token,
-        // A school's teams are classes; anyone else's are plain teams.
-        'layout': widget.account.kind == 'school' ? 'class' : 'team',
+        // A school's teams are classes; anyone else's are plain teams, unless
+        // the person chose a layout.
+        'layout': _layoutId == 'class'
+            ? 'class'
+            : _layoutId == 'project'
+                ? 'team'
+                : (widget.account.kind == 'school' ? 'class' : 'team'),
         'joinMode': _open ? 'open' : 'approve',
       });
       m?.showToast(SnackBar(content: Text(l.serverTeamMade(name))));
@@ -92,6 +103,29 @@ class _NewTeamDialogState extends State<_NewTeamDialog> {
           decoration: InputDecoration(hintText: l.serverTeamNameHint),
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _busy ? null : _make(),
+        ),
+        const SizedBox(height: 10),
+        detailsHeading(context, l.layoutStartWith),
+        const SizedBox(height: 6),
+        RadioGroup<String>(
+          groupValue: _layoutId,
+          onChanged: (v) {
+            if (v != null && !_busy) setState(() => _layoutId = v);
+          },
+          child: Column(children: [
+            for (final x in builtInLayouts(l))
+              ChoiceCard<String>(
+                tileKey: ValueKey('team-layout-${x.id}'),
+                value: x.id,
+                selected: _layoutId == x.id,
+                title: x.name,
+                line: x.id == 'class'
+                    ? l.layoutClassTeamLine
+                    : x.id == 'project'
+                        ? l.layoutProjectTeamLine
+                        : l.layoutBlankTeamLine,
+              ),
+          ]),
         ),
         DialogSwitch(
           title: l.shareLetInWithoutAsking,

@@ -10334,4 +10334,13 @@ class LEn extends L {
 
   @override
   String get layoutSecDecisions => 'Decisions';
+
+  @override
+  String get layoutClassTeamLine => 'Each member gets their own My work';
+
+  @override
+  String get layoutProjectTeamLine => 'Everyone works together';
+
+  @override
+  String get layoutBlankTeamLine => 'As this server usually does';
 }

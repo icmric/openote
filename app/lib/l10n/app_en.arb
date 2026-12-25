@@ -13795,5 +13795,17 @@
   "layoutSecDecisions": "Decisions",
   "@layoutSecDecisions": {
     "description": "Section name in the Project layout."
+  },
+  "layoutClassTeamLine": "Each member gets their own My work",
+  "@layoutClassTeamLine": {
+    "description": "Line under Class when making a team."
+  },
+  "layoutProjectTeamLine": "Everyone works together",
+  "@layoutProjectTeamLine": {
+    "description": "Line under Project when making a team."
+  },
+  "layoutBlankTeamLine": "As this server usually does",
+  "@layoutBlankTeamLine": {
+    "description": "Line under Blank when making a team."
   }
 }

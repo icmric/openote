@@ -10443,4 +10443,13 @@ class LIt extends L {
 
   @override
   String get layoutSecDecisions => 'Decisioni';
+
+  @override
+  String get layoutClassTeamLine => 'Ogni membro ha il proprio «Il mio lavoro»';
+
+  @override
+  String get layoutProjectTeamLine => 'Tutti lavorano insieme';
+
+  @override
+  String get layoutBlankTeamLine => 'Come di solito su questo server';
 }

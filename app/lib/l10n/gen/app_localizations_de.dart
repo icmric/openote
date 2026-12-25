@@ -10463,4 +10463,14 @@ class LDe extends L {
 
   @override
   String get layoutSecDecisions => 'Entscheidungen';
+
+  @override
+  String get layoutClassTeamLine =>
+      'Jedes Mitglied hat seine eigene Meine Arbeit';
+
+  @override
+  String get layoutProjectTeamLine => 'Alle arbeiten gemeinsam';
+
+  @override
+  String get layoutBlankTeamLine => 'Wie auf diesem Server üblich';
 }

@@ -10416,4 +10416,14 @@ class LPt extends L {
 
   @override
   String get layoutSecDecisions => 'Decisões';
+
+  @override
+  String get layoutClassTeamLine =>
+      'Cada membro tem o seu próprio «O meu trabalho»';
+
+  @override
+  String get layoutProjectTeamLine => 'Todos trabalham juntos';
+
+  @override
+  String get layoutBlankTeamLine => 'Como este servidor costuma fazer';
 }
