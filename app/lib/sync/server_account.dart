@@ -423,20 +423,74 @@ class ServerAccount {
     return t;
   }
 
-  /// Whether the server at [address] can sign people in with Microsoft
-  /// without its owner setting anything up. Never throws.
-  static Future<bool> appSignInOffered(String address,
+  /// The person signs in at their organisation's own provider ([issuer],
+  /// registered for Openote as [clientId]) in their own browser, carrying the
+  /// server's [nonce]. The provider's addresses come from its published
+  /// configuration, which must name itself as [issuer]. Keeps nothing.
+  static Future<String> organisationIdToken(
+      String issuer, String clientId, String nonce,
+      {void Function(String url)? onPrompt,
+      Future<Map<String, dynamic>> Function(Uri url)? getJson}) async {
+    final base = Uri.tryParse(issuer);
+    if (base == null || base.scheme != 'https' || base.host.isEmpty) {
+      throw ServerProblem('bad_answer');
+    }
+    final found = await (getJson ?? _getJson)(Uri.parse(
+        '${issuer.replaceFirst(RegExp(r'/+$'), '')}/.well-known/openid-configuration'));
+    Uri? at(String k) {
+      final v = found[k];
+      final u = v is String ? Uri.tryParse(v) : null;
+      return u != null && u.scheme == 'https' && u.host.isNotEmpty ? u : null;
+    }
+
+    final authorize = at('authorization_endpoint');
+    final token = at('token_endpoint');
+    if (found['issuer'] != issuer || authorize == null || token == null) {
+      throw ServerProblem('bad_answer');
+    }
+    final s = await GraphAuth(clientId: clientId).signIn(
+        onPrompt: onPrompt,
+        scopes: const ['openid', 'email', 'profile'],
+        nonce: nonce,
+        remember: false,
+        authorizeEndpoint: authorize,
+        tokenEndpoint: token);
+    final t = s.idToken;
+    if (t == null || t.isEmpty) throw ServerProblem('bad_answer');
+    return t;
+  }
+
+  static Future<Map<String, dynamic>> _getJson(Uri url) async {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final r = await (await c.getUrl(url)).close();
+      if (r.statusCode != 200) throw ServerProblem('bad_answer');
+      final v = jsonDecode(await utf8.decodeStream(r));
+      if (v is! Map<String, dynamic>) throw ServerProblem('bad_answer');
+      return v;
+    } on SocketException {
+      throw ServerProblem('bad_answer');
+    } finally {
+      c.close(force: true);
+    }
+  }
+
+  /// The ways the server at [address] can sign people in with no setup by its
+  /// owner: `microsoft`, and its organisation's own sign-in (`oidc`, with its
+  /// `issuer`, `clientId` and maybe a `label`). Never throws.
+  static Future<List<Map<String, dynamic>>> appSignInProviders(String address,
       {ServerClient Function(String origin)? clientFor}) async {
     final origin = serverOrigin(address);
-    if (origin == null) return false;
+    if (origin == null) return const [];
     try {
       final o =
           await (clientFor ?? ServerClient.new)(origin).signinAppOptions();
       final p = o['providers'];
-      return p is List &&
-          p.any((x) => x is Map && x['provider'] == 'microsoft');
+      return p is List
+          ? [for (final x in p) if (x is Map) x.cast<String, dynamic>()]
+          : const [];
     } on ServerProblem {
-      return false;
+      return const [];
     }
   }
 
@@ -506,8 +560,8 @@ class ServerAccount {
     void Function(String url)? onPrompt,
     Future<String> Function(String nonce)? signIn,
     ServerClient Function(String origin)? clientFor,
+    String provider = 'microsoft',
   }) async {
-    const provider = 'microsoft';
     final origin = serverOrigin(address);
     if (origin == null) throw ServerProblem('bad_address');
     final client = (clientFor ?? ServerClient.new)(origin);
@@ -517,10 +571,12 @@ class ServerAccount {
       throw ServerProblem('bad_answer');
     }
     final offered = (await client.signinAppOptions())['providers'];
-    if (offered is! List ||
-        !offered.any((x) => x is Map && x['provider'] == provider)) {
-      throw ServerProblem('not_offered');
-    }
+    final entry = offered is List
+        ? offered.whereType<Map>().cast<Map?>().firstWhere(
+            (x) => x?['provider'] == provider,
+            orElse: () => null)
+        : null;
+    if (entry == null) throw ServerProblem('not_offered');
     await _ensureKey(org);
     final seed = SecretStore.read(keyName(org))!;
     final id = ServerIdentity(device, DeviceKey.fromSeed(unb64url(seed)));
@@ -532,7 +588,11 @@ class ServerAccount {
     }
     final token = signIn != null
         ? await signIn(nonce)
-        : await microsoftIdToken(nonce, onPrompt: onPrompt);
+        : provider == 'oidc'
+            ? await organisationIdToken(
+                '${entry['issuer']}', '${entry['clientId']}', nonce,
+                onPrompt: onPrompt)
+            : await microsoftIdToken(nonce, onPrompt: onPrompt);
     final a = await client.signinAppFinish(id, attempt, provider, token);
     final state = a['state'];
     return (

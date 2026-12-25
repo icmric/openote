@@ -35,8 +35,10 @@
           "items": {
             "type": "object",
             "properties": {
-              "provider": { "enum": ["microsoft"] },
-              "clientId": { "type": "string", "minLength": 1, "maxLength": 300 }
+              "provider": { "enum": ["microsoft", "oidc"] },
+              "clientId": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "issuer": { "description": "An organisation's own sign-in (`oidc`): its address", "type": "string", "maxLength": 2048 },
+              "label": { "type": "string", "maxLength": 120 }
             },
             "required": ["provider", "clientId"]
           }
@@ -59,7 +61,7 @@
       "type": "object",
       "properties": {
         "id": { "$ref": "common.schema.json#/$defs/uuid" },
-        "provider": { "enum": ["microsoft"] },
+        "provider": { "enum": ["microsoft", "oidc"] },
         "idToken": { "type": "string", "minLength": 20, "maxLength": 8192 }
       },
       "required": ["id", "provider", "idToken"]

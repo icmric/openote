@@ -2679,5 +2679,12 @@
   "viewerGetApp": "Transferir o Openote",
   "serverNoViewer": "Este servidor ainda não consegue mostrar cadernos no navegador.",
   "serverAddViewer": "Adicionar visualizador web",
-  "serverAddViewerTip": "Coloca o visualizador web neste servidor com a mesma conta Cloudflare. Os cadernos e as pessoas ficam."
+  "serverAddViewerTip": "Coloca o visualizador web neste servidor com a mesma conta Cloudflare. Os cadernos e as pessoas ficam.",
+  "serverSignInOrganisation": "Iniciar sessão com a sua organização",
+  "serverSignInCustomTitle": "O início de sessão da sua organização",
+  "serverSignInCustomHelp": "Para Okta, Keycloak, uma universidade ou qualquer outro início de sessão OpenID Connect. Quem o gere regista lá o Openote como cliente público com PKCE e o endereço de redirecionamento http://localhost (qualquer porta). As pessoas dos domínios abaixo entram como membros assim que iniciam sessão.",
+  "serverSignInIssuer": "Endereço de início de sessão",
+  "serverSignInCustomSave": "Guardar o início de sessão da organização",
+  "serverSignInCustomClient": "ID de cliente registado para o Openote",
+  "serverSignInCustomDomains": "Domínios de email que podem entrar"
 }

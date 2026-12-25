@@ -657,4 +657,17 @@ CREATE TABLE signin_org (
   PRIMARY KEY (provider, tenant)
 );
 `,
+  /* 21: an organisation's own sign-in (Okta, Keycloak, a university's), named by its address (Eric, 25 Dec 2026). One
+     row. Its people join as members when the signed token's email is in `domains`. */ `
+-- additive
+CREATE TABLE signin_custom (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  issuer TEXT NOT NULL,
+  client_id TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  domains TEXT NOT NULL DEFAULT '[]',
+  updated_by TEXT,
+  updated_at INTEGER NOT NULL
+);
+`,
 ];

@@ -2679,5 +2679,12 @@
   "viewerGetApp": "Openote herunterladen",
   "serverNoViewer": "Dieser Server kann Notizbücher noch nicht im Browser anzeigen.",
   "serverAddViewer": "Browser-Ansicht hinzufügen",
-  "serverAddViewerTip": "Fügt dem Server mit demselben Cloudflare-Konto die Browser-Ansicht hinzu. Notizbücher und Personen bleiben."
+  "serverAddViewerTip": "Fügt dem Server mit demselben Cloudflare-Konto die Browser-Ansicht hinzu. Notizbücher und Personen bleiben.",
+  "serverSignInOrganisation": "Mit deiner Organisation anmelden",
+  "serverSignInCustomTitle": "Die Anmeldung deiner Organisation",
+  "serverSignInCustomHelp": "Für Okta, Keycloak, eine Hochschule oder jede andere OpenID-Connect-Anmeldung. Wer sie betreut, trägt Openote dort als öffentlichen Client mit PKCE und der Weiterleitungsadresse http://localhost (beliebiger Port) ein. Personen mit den unten genannten Domains treten als Mitglieder bei, sobald sie sich anmelden.",
+  "serverSignInIssuer": "Anmeldeadresse",
+  "serverSignInCustomSave": "Anmeldung der Organisation speichern",
+  "serverSignInCustomClient": "Für Openote registrierte Client-ID",
+  "serverSignInCustomDomains": "E-Mail-Domains, die beitreten dürfen"
 }

@@ -212,7 +212,9 @@ class GraphAuth {
   /// trip, asking only to know who the person is: [scopes] `openid email
   /// profile`, [authority] the work and school address, the server's [nonce]
   /// (which the signed token carries back), and [remember] false so no refresh
-  /// token is kept.
+  /// token is kept. An organisation's own provider is signed in to the same
+  /// way with its own [authorizeEndpoint] and [tokenEndpoint] (from its
+  /// published configuration) and its own client id (the constructor's).
   Future<GraphSession> signIn({
     void Function(String url)? onPrompt,
     Duration timeout = const Duration(minutes: 5),
@@ -220,6 +222,8 @@ class GraphAuth {
     String? authority,
     String? nonce,
     bool remember = true,
+    Uri? authorizeEndpoint,
+    Uri? tokenEndpoint,
   }) async {
     final asked = scopes ?? kGraphScopes;
     final at = authority ?? kGraphAuthority;
@@ -250,7 +254,7 @@ class GraphAuth {
     // loopback, and a browser that tries `::1` first falls back.
     final redirect = 'http://localhost:${server.port}';
     try {
-      final url = Uri.parse('$at/oauth2/v2.0/authorize').replace(
+      final url = (authorizeEndpoint ?? Uri.parse('$at/oauth2/v2.0/authorize')).replace(
         queryParameters: {
           'client_id': clientId,
           'response_type': 'code',
@@ -297,6 +301,7 @@ class GraphAuth {
       await server.close(force: true);
       final session = await _exchange(
         authority: at,
+        tokenEndpoint: tokenEndpoint,
         body: {
           'client_id': clientId,
           'grant_type': 'authorization_code',
@@ -409,13 +414,15 @@ class GraphAuth {
   }
 
   Future<GraphSession> _exchange(
-      {required Map<String, String> body, String? authority}) async {
+      {required Map<String, String> body,
+      String? authority,
+      Uri? tokenEndpoint}) async {
     final fake = debugTokenEndpoint;
     if (fake != null) {
       final (status, json) = await fake(body);
       return _sessionFrom(status, json);
     }
-    final uri =
+    final uri = tokenEndpoint ??
         Uri.parse('${authority ?? kGraphAuthority}/oauth2/v2.0/token');
     late HttpClientResponse response;
     late String text;
