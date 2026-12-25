@@ -155,7 +155,10 @@ describe('sign in with an account Openote is registered with', () => {
       expect(st.status).toBe(200);
       const token = await idp.idTokenFor(who, { nonce: over.nonce ?? st.body.nonce, clientId: over.clientId ?? CLIENT });
       s.clock.advance(1000);
-      return { st, r: await j(await admin.req('POST', '/api/v1/org/sign-in/orgs/add', { id: st.body.id, idToken: token })) };
+      const v = await j(await admin.req('POST', '/api/v1/org/sign-in/orgs/verify', { id: st.body.id, idToken: token }));
+      if (v.status !== 200) return { st, r: v };
+      s.clock.advance(1000);
+      return { st, r: await j(await admin.req('POST', '/api/v1/org/sign-in/orgs/add', { id: st.body.id })) };
     };
     const ok = await add(amy({ email: 'alex@riverside.test' }));
     expect(ok.r.status).toBe(200);
@@ -178,5 +181,42 @@ describe('sign in with an account Openote is registered with', () => {
     // Only an admin can ask.
     const m = await s.device();
     expect((await m.req('POST', '/api/v1/org/sign-in/orgs/start', {})).status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('asks the other admins before a new admin adds an organisation, and writes it in the audit log', async () => {
+    const { s, idp, admin } = await world();
+    const code = (await j(await admin.req('POST', '/api/v1/org/codes', { scope: 'staff' }))).body.short;
+    const b = await s.device();
+    const asked = await j(await b.join(code, 'Newcomer'));
+    expect((await admin.req('POST', `/api/v1/org/requests/${asked.body.request}/approve`, {})).status).toBe(200);
+    expect((await b.signIn()).status).toBe(200);
+    expect((await admin.req('PATCH', `/api/v1/org/people/${b.person!.id}`, { role: 'admin', confirm: 'Newcomer' })).status).toBe(200);
+
+    // Their own sign-in is checked at once, but nothing is added: it goes to the other admin.
+    s.clock.advance(1000);
+    const st = await j(await b.req('POST', '/api/v1/org/sign-in/orgs/start', {}));
+    const token = await idp.idTokenFor(amy({ tid: OTHER, email: 'new@elsewhere.test' }), { nonce: st.body.nonce, clientId: CLIENT });
+    s.clock.advance(1000);
+    expect((await j(await b.req('POST', '/api/v1/org/sign-in/orgs/verify', { id: st.body.id, idToken: token }))).status).toBe(200);
+    s.clock.advance(1000);
+    const req = await j(await b.req('POST', '/api/v1/org/sign-in/orgs/add', { id: st.body.id }));
+    expect(req.status).toBe(202);
+    const orgs = async () => ((await j(await admin.req('GET', '/api/v1/org/sign-in/orgs'))).body.orgs as { tenant: string }[]).map((o) => o.tenant);
+    s.clock.advance(1000);
+    expect(await orgs()).toEqual([]);
+    // Nobody from that directory gets in while it waits.
+    expect((await signIn(idp, await s.device(), amy({ tid: OTHER, sub: 'ms-x' }))).answer.body.reason).toBe('wrong_domain');
+
+    // Days later the established admin approves, and it is added as asked and logged.
+    s.clock.advance(2 * 86_400_000);
+    expect((await admin.signIn()).status).toBe(200);
+    const done = await j(await admin.req('POST', `/api/v1/org/approvals/${req.body.request}/approve`, {}));
+    expect(done.body).toMatchObject({ state: 'done', status: 200 });
+    s.clock.advance(1000);
+    expect(await orgs()).toEqual([OTHER]);
+    const log = (await j(await admin.req('GET', '/api/v1/org/audit'))).body;
+    const text = JSON.stringify(log);
+    expect(text).toContain('admin.request');
+    expect(text).toContain('signin.orgs');
   });
 });

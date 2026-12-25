@@ -95,6 +95,7 @@ export declare const live_fromClient: import('./types.js').CompiledValidator;
 export declare const live_fromServer: import('./types.js').CompiledValidator;
 export declare const management_signinConfigPut: import('./types.js').CompiledValidator;
 export declare const management_signinOrgsPut: import('./types.js').CompiledValidator;
+export declare const management_signinOrgVerifyRequest: import('./types.js').CompiledValidator;
 export declare const management_signinOrgAddRequest: import('./types.js').CompiledValidator;
 export declare const management_signinOrgs: import('./types.js').CompiledValidator;
 export declare const management_signinConfig: import('./types.js').CompiledValidator;

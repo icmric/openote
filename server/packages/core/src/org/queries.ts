@@ -203,6 +203,7 @@ export const Q = {
   attemptDone: "UPDATE signin_attempt SET status = 'done', code = ?, as_name = ? WHERE id = ?",
   attemptVerified: "UPDATE signin_attempt SET status = 'verified', claims = ? WHERE id = ? AND status = 'waiting'",
   attemptFail: "UPDATE signin_attempt SET status = 'failed', reason = ? WHERE id = ? AND status IN ('waiting', 'verified')",
+  attemptExtend: 'UPDATE signin_attempt SET expires_at = ? WHERE id = ?',
   attemptUsed: "UPDATE signin_attempt SET status = 'used', code = NULL WHERE id = ?",
   // A person's own devices (docs/server/28)
   pairingInsert: 'INSERT OR IGNORE INTO pairing (id, locator, person_id, device_id, expires_at) VALUES (?, ?, ?, ?, ?)',

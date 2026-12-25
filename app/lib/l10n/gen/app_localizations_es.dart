@@ -10301,4 +10301,8 @@ class LEs extends L {
 
   @override
   String get serverSignInOrgsAdd => 'Añadir mi organización';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'Enviado a los demás administradores para que lo aprueben.';
 }

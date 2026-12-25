@@ -10347,4 +10347,8 @@ class LFr extends L {
 
   @override
   String get serverSignInOrgsAdd => 'Ajouter mon organisation';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'Envoyé aux autres administrateurs pour approbation.';
 }

@@ -283,9 +283,31 @@ void main() {
       await t.tap(find.text(l.serverSignInOrgsAdd));
       await t.pumpAndSettle();
       expect(nonce, 'server-nonce');
+      final verify = calls.lastWhere((c) => c.$2.endsWith('/orgs/verify'));
+      expect(verify.$3, {'id': 'attempt-1', 'idToken': 'signed.token.here'});
       final add = calls.lastWhere((c) => c.$2.endsWith('/orgs/add'));
-      expect(add.$3, {'id': 'attempt-1', 'idToken': 'signed.token.here'});
+      expect(add.$3, {'id': 'attempt-1'});
       expect(find.textContaining('11111111-2222-4333-8444-555555555555 riverside.test'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a new admin\'s organisation goes to the other admins, and the page says so',
+        (t) async {
+      answer = {...cfg(), 'id': 'attempt-1', 'nonce': 'n', 'request': 'req-1', 'state': 'open'};
+      t.view.physicalSize = const Size(1200, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(testApp(Scaffold(
+          body: ServerSignInDialog(
+              origin: 'https://notes.example',
+              isAdmin: true,
+              call: call,
+              debugSignIn: (_) async => 'signed.token.here'))));
+      await t.pumpAndSettle();
+      final l = L.of(t.element(find.byType(ServerSignInDialog)));
+      await t.tap(find.text(l.serverSignInOrgsAdd));
+      await t.pumpAndSettle();
+      expect(find.text(l.serverSignInOrgsAsked), findsOneWidget);
     });
 
     testWidgets(

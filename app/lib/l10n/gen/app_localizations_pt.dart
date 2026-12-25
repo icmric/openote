@@ -10285,4 +10285,8 @@ class LPt extends L {
 
   @override
   String get serverSignInOrgsAdd => 'Adicionar a minha organização';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'Enviado aos outros administradores para aprovação.';
 }

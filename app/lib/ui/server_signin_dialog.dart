@@ -70,6 +70,9 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   final _domains = TextEditingController();
   final _orgs = TextEditingController();
 
+  /// What the last organisation change did, when it is not in the list yet.
+  String? _orgNote;
+
   @override
   void initState() {
     super.initState();
@@ -141,9 +144,20 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
           }
           return;
         }
-        final o = await widget.call('POST', '$_path/orgs/add',
+        // Checked now; adding it is a big action, so a new admin's goes to
+        // the others to approve (the answer then names the request).
+        await widget.call('POST', '$_path/orgs/verify',
             body: {'id': id, 'idToken': token});
-        if (mounted) setState(() => _fillOrgs(o));
+        final o = await widget.call('POST', '$_path/orgs/add', body: {'id': id});
+        if (!mounted) return;
+        setState(() {
+          if (o['request'] != null) {
+            _orgNote = L.of(context).serverSignInOrgsAsked;
+          } else {
+            _orgNote = null;
+            _fillOrgs(o);
+          }
+        });
       });
 
   Future<void> _saveOrgs() => run(() async {
@@ -336,6 +350,10 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                       child: Text(l.serverSignInOrgsSave)),
                 ],
               ),
+              if (_orgNote != null) ...[
+                const SizedBox(height: 6),
+                Text(_orgNote!, style: small),
+              ],
               const SizedBox(height: 20),
               SegmentedButton<String>(
                 showSelectedIcon: false,

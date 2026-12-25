@@ -10206,4 +10206,7 @@ class LEn extends L {
 
   @override
   String get serverSignInOrgsAdd => 'Add my organisation';
+
+  @override
+  String get serverSignInOrgsAsked => 'Sent to the other admins to approve.';
 }

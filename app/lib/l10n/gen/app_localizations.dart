@@ -16019,6 +16019,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Add my organisation'**
   String get serverSignInOrgsAdd;
+
+  /// Server sign-in page, admin: a new admin's added organisation waits for another admin to approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the other admins to approve.'**
+  String get serverSignInOrgsAsked;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

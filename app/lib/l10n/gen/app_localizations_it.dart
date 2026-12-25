@@ -10314,4 +10314,8 @@ class LIt extends L {
 
   @override
   String get serverSignInOrgsAdd => 'Aggiungi la mia organizzazione';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'Inviato agli altri amministratori per l\'approvazione.';
 }

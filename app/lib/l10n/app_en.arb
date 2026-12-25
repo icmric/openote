@@ -13675,5 +13675,9 @@
   "serverSignInOrgsAdd": "Add my organisation",
   "@serverSignInOrgsAdd": {
     "description": "Server sign-in page, admin: signs in at Microsoft and adds that organisation to the list."
+  },
+  "serverSignInOrgsAsked": "Sent to the other admins to approve.",
+  "@serverSignInOrgsAsked": {
+    "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
   }
 }

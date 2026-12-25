@@ -9744,4 +9744,7 @@ class LZh extends L {
 
   @override
   String get serverSignInOrgsAdd => '添加我的组织';
+
+  @override
+  String get serverSignInOrgsAsked => '已发送给其他管理员批准。';
 }

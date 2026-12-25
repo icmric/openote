@@ -10333,4 +10333,8 @@ class LDe extends L {
 
   @override
   String get serverSignInOrgsAdd => 'Meine Organisation hinzufügen';
+
+  @override
+  String get serverSignInOrgsAsked =>
+      'An die anderen Admins zur Freigabe gesendet.';
 }

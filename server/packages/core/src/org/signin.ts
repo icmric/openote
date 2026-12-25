@@ -463,16 +463,20 @@ export async function orgStart(a: OrgActor, call: Call): Promise<Response> {
   return json({ id, nonce, expires: now + ATTEMPT_MS });
 }
 
-export async function orgAdd(a: OrgActor, call: Call): Promise<Response> {
+/**
+ * Step two, not asked about: the admin's signed token is checked now (it only lasts minutes) and the
+ * directory it names is kept on the attempt. Nothing is added yet; `orgAdd` does that, and is one of the
+ * big actions a new admin asks about.
+ */
+export async function orgVerify(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
   requireAdmin(w);
   a.rate('signin', call.ip, 'hit', 300);
-  const b = bodyOf<{ id: string; idToken: string }>(call, 'management', 'signinOrgAddRequest');
+  const b = bodyOf<{ id: string; idToken: string }>(call, 'management', 'signinOrgVerifyRequest');
   const found = a.env.sql.one<AttemptRow>(Q.attemptGet, b.id);
   if (!found || found.person_id !== w.person.id || found.device_id !== w.device.id || found.purpose !== 'link' || found.verifier !== '') fail('not_found');
   const at = found!;
   if (at.status !== 'waiting' || at.expires_at <= a.env.clock.now()) fail('bad_request', 'expired', { field: 'id' });
-  a.env.sql.run(Q.attemptUsed, at.id);
   const clientId = builtInId(a, 'microsoft');
   if (!clientId) fail('bad_request', 'sign-in not available', { field: 'id' });
   const net = http(a);
@@ -481,14 +485,31 @@ export async function orgAdd(a: OrgActor, call: Call): Promise<Response> {
     const d = await discover(net.fetch, net.issuers.microsoft(MICROSOFT_ANY), net.allowHttp);
     claims = await verifyIdToken(net.fetch, d, b.idToken, { provider: 'microsoft', tenant: MICROSOFT_ANY, clientId, nonce: at.nonce, now: a.env.clock.now(), anyTenant: true }, net.allowHttp);
   } catch (e) {
+    // One go: a token that did not hold uses the attempt up.
+    a.env.sql.run(Q.attemptFail, 'provider', at.id);
     fail('bad_request', e instanceof OidcError && e.reason === 'wrong_domain' ? 'personal' : 'provider', { field: 'idToken' });
   }
   const tenant = claims!.tid!.toLowerCase();
+  // Named after the address the admin signed in with, as a first guess they can see in the list.
+  const label = oneLine(claims!.email.slice(claims!.email.lastIndexOf('@') + 1)) ?? '';
+  a.env.sql.run(Q.attemptVerified, JSON.stringify({ tenant, label }), at.id);
+  // Kept as long as a request waits for another admin (approvals.ts), so approving later still works.
+  a.env.sql.run(Q.attemptExtend, a.env.clock.now() + 3 * 86_400_000 + ATTEMPT_MS, at.id);
+  return json({ id: at.id, tenant, label });
+}
+
+/** Step three, a big action: adds the directory the admin proved they belong to. A new admin's goes to the others to approve. */
+export function orgAdd(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  requireAdmin(w);
+  const b = bodyOf<{ id: string }>(call, 'management', 'signinOrgAddRequest');
+  const found = a.env.sql.one<AttemptRow>(Q.attemptGet, b.id);
+  if (!found || found.person_id !== w.person.id || found.purpose !== 'link' || found.verifier !== '' || found.status !== 'verified' || !found.claims || found.expires_at <= a.env.clock.now()) fail('not_found');
+  const { tenant, label } = JSON.parse(found!.claims!) as { tenant: string; label: string };
+  a.env.sql.run(Q.attemptUsed, found!.id);
   if (!a.env.sql.one<OrgRow>(Q.signinOrgGet, 'microsoft', tenant)) {
-    // Named after the address the admin signed in with, as a first guess they can see in the list.
-    const label = oneLine(claims!.email.slice(claims!.email.lastIndexOf('@') + 1)) ?? '';
     a.env.sql.run(Q.signinOrgInsert, 'microsoft', tenant, label, w.person.id, a.env.clock.now());
-    a.audit(w.person, w.device.id, 'signin.orgs', 'org', { provider: 'microsoft', added: 1 });
+    a.audit(w.person, w.device.id, 'signin.orgs', 'org', { provider: 'microsoft', added: tenant });
   }
   return orgsGet(a);
 }

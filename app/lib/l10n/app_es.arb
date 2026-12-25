@@ -2651,5 +2651,6 @@
   "serverSignInOrgs": "Organizaciones que se unen al iniciar sesión",
   "serverSignInOrgsHelp": "Inicia sesión con Microsoft para añadir tu propia organización, o escribe ID de directorio, uno por línea y, si quieres, un nombre. Las personas de estas organizaciones se unen como miembros en cuanto inician sesión con Microsoft.",
   "serverSignInOrgsSave": "Guardar organizaciones",
-  "serverSignInOrgsAdd": "Añadir mi organización"
+  "serverSignInOrgsAdd": "Añadir mi organización",
+  "serverSignInOrgsAsked": "Enviado a los demás administradores para que lo aprueben."
 }
