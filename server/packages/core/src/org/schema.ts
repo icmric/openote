@@ -615,4 +615,17 @@ CREATE TABLE collection (
 ALTER TABLE notebook ADD COLUMN collection_id TEXT;
 ALTER TABLE space ADD COLUMN collection_id TEXT;
 `,
+  /* 19: sign in with an account Openote is already registered with (docs/server/ sign-in with existing accounts, 25 Dec
+     2026). The organisations whose people may join by signing in, with no approval step. A Microsoft organisation is
+     its directory (tenant) id. */ `
+-- additive
+CREATE TABLE signin_org (
+  provider TEXT NOT NULL CHECK (provider IN ('microsoft')),
+  tenant TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  added_by TEXT,
+  added_at INTEGER NOT NULL,
+  PRIMARY KEY (provider, tenant)
+);
+`,
 ];

@@ -16,6 +16,41 @@
       },
       "required": ["provider", "clientId", "domains", "required"]
     },
+    "signinOrgsPut": {
+      "description": "The organisations whose people join this server by signing in, with no approval step and as ordinary members. Replaces the list. A Microsoft organisation is its directory (tenant) id",
+      "type": "object",
+      "properties": {
+        "provider": { "enum": ["microsoft"] },
+        "orgs": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "properties": {
+              "tenant": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+              "label": { "type": "string", "maxLength": 120 }
+            },
+            "required": ["tenant"]
+          }
+        }
+      },
+      "required": ["provider", "orgs"]
+    },
+    "signinOrgs": {
+      "type": "object",
+      "properties": {
+        "provider": { "enum": ["microsoft"] },
+        "orgs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "tenant": { "type": "string" }, "label": { "type": "string" } },
+            "required": ["tenant", "label"]
+          }
+        }
+      },
+      "required": ["provider", "orgs"]
+    },
     "signinConfig": {
       "type": "object",
       "properties": {
