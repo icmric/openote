@@ -3926,15 +3926,15 @@ var fail = (code, message3, extra) => {
 var SERVER_HEADER = `${SERVER_VERSION}; protocol=${PROTOCOL_MIN}-${PROTOCOL_MAX}; min-app=${MIN_APP}`;
 function finish(res) {
   if (res.status === 101) return res;
-  const out6 = new Response(res.body, res);
-  const h = out6.headers;
+  const out7 = new Response(res.body, res);
+  const h = out7.headers;
   h.set("Openote-Server", SERVER_HEADER);
   h.set("Strict-Transport-Security", "max-age=31536000");
   h.set("X-Content-Type-Options", "nosniff");
   h.set("Referrer-Policy", "no-referrer");
   if (!h.has("Cache-Control")) h.set("Cache-Control", "no-store");
   if (!h.has("Content-Security-Policy")) h.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
-  return out6;
+  return out7;
 }
 function json(body, status2 = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -3965,13 +3965,13 @@ async function readBytes(req, limit) {
     }
     parts2.push(value);
   }
-  const out6 = new Uint8Array(size);
+  const out7 = new Uint8Array(size);
   let at = 0;
   for (const p of parts2) {
-    out6.set(p, at);
+    out7.set(p, at);
     at += p.byteLength;
   }
-  return out6;
+  return out7;
 }
 var JSON_LIMIT = 256 * 1024;
 async function readJson(req, limit = JSON_LIMIT) {
@@ -4788,6 +4788,36 @@ CREATE TABLE collection (
 );
 ALTER TABLE notebook ADD COLUMN collection_id TEXT;
 ALTER TABLE space ADD COLUMN collection_id TEXT;
+`,
+  /* 20: hand-outs (Eric, 25 Dec 2026): a team lead hands out a page of the team's material; each member's own
+   device makes its own copy in My work and reports how it is going. The server only keeps this record. */
+  `
+-- additive
+CREATE TABLE handout (
+  id TEXT PRIMARY KEY,
+  space_id TEXT NOT NULL,
+  notebook_id TEXT NOT NULL,
+  page_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  audience TEXT,
+  hand_in INTEGER NOT NULL DEFAULT 1,
+  lock_on_hand_in INTEGER NOT NULL DEFAULT 0,
+  version INTEGER NOT NULL DEFAULT 1,
+  state TEXT NOT NULL DEFAULT 'active',
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX handout_space ON handout(space_id);
+CREATE TABLE handout_copy (
+  handout_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('collected','working','handed_in','returned')),
+  version INTEGER NOT NULL,
+  page_id TEXT,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (handout_id, person_id)
+);
 `
 ];
 
@@ -4916,6 +4946,14 @@ var Q = {
   collectionInsert: "INSERT INTO collection (id, name, parent_id, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
   collectionUpdate: "UPDATE collection SET name = ?, parent_id = ?, updated_at = ? WHERE id = ?",
   collectionDelete: "DELETE FROM collection WHERE id = ?",
+  handoutInsert: "INSERT INTO handout (id, space_id, notebook_id, page_id, title, audience, hand_in, lock_on_hand_in, version, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'active', ?, ?, ?)",
+  handoutGet: "SELECT * FROM handout WHERE id = ?",
+  handoutsOfSpace: "SELECT * FROM handout WHERE space_id = ? AND state = 'active' ORDER BY created_at",
+  handoutBump: "UPDATE handout SET version = version + 1, updated_at = ? WHERE id = ?",
+  handoutWithdraw: "UPDATE handout SET state = 'withdrawn', updated_at = ? WHERE id = ?",
+  handoutCopiesOf: "SELECT * FROM handout_copy WHERE handout_id = ?",
+  handoutCopyGet: "SELECT * FROM handout_copy WHERE handout_id = ? AND person_id = ?",
+  handoutCopyPut: "INSERT INTO handout_copy (handout_id, person_id, state, version, page_id, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(handout_id, person_id) DO UPDATE SET state = excluded.state, version = excluded.version, page_id = COALESCE(excluded.page_id, handout_copy.page_id), updated_at = excluded.updated_at",
   collectionChildrenMove: "UPDATE collection SET parent_id = ? WHERE parent_id = ?",
   collectionNotebooksMove: "UPDATE notebook SET collection_id = ? WHERE collection_id = ?",
   collectionSpacesMove: "UPDATE space SET collection_id = ? WHERE collection_id = ?",
@@ -22011,9 +22049,9 @@ function fromB64url(s) {
   const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - s.length % 4);
   try {
     const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
-    const out6 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out6[i] = bin.charCodeAt(i);
-    return b64url(out6) === s ? out6 : null;
+    const out7 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out7[i] = bin.charCodeAt(i);
+    return b64url(out7) === s ? out7 : null;
   } catch {
     return null;
   }
@@ -22038,13 +22076,13 @@ function randomBytes(n) {
   return crypto.getRandomValues(new Uint8Array(n));
 }
 var concat = (...parts2) => {
-  const out6 = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
+  const out7 = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts2) {
-    out6.set(p, at);
+    out7.set(p, at);
     at += p.length;
   }
-  return out6;
+  return out7;
 };
 
 // packages/core/src/auth/sign.ts
@@ -22507,13 +22545,13 @@ async function signText(a, text2) {
 var CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function randomFrom(alphabet, n) {
   const limit = 256 - 256 % alphabet.length;
-  let out6 = "";
-  while (out6.length < n) {
+  let out7 = "";
+  while (out7.length < n) {
     for (const b of randomBytes(n * 2)) {
-      if (b < limit && out6.length < n) out6 += alphabet[b % alphabet.length];
+      if (b < limit && out7.length < n) out7 += alphabet[b % alphabet.length];
     }
   }
-  return out6;
+  return out7;
 }
 var DAMM = ["0317598642", "7092154863", "4206871359", "1750983426", "6123045978", "3674209581", "5869720134", "8945362017", "9438617205", "2581436790"];
 var damm = (digits) => [...digits].reduce((row3, d) => Number(DAMM[row3][Number(d)]), 0);
@@ -22596,10 +22634,10 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
 }
 function resolve(a, nb) {
   const sql = a.env.sql;
-  const out6 = /* @__PURE__ */ new Map();
-  if (nb.state === "deleted") return out6;
+  const out7 = /* @__PURE__ */ new Map();
+  if (nb.state === "deleted") return out7;
   const space = nb.space_id ? sql.one(Q.spaceGet, nb.space_id) : void 0;
-  if (nb.space_id && (!space || space.state === "deleted")) return out6;
+  if (nb.space_id && (!space || space.state === "deleted")) return out7;
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     const parts2 = g.subject.split(":");
     let people2 = [];
@@ -22613,15 +22651,15 @@ function resolve(a, nb) {
     if (nb.kind === "part" && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id, nb.owner_id)) level = cap(level, "read");
     for (const p of people2) {
       if (!sql.one(Q.personActive, p)) continue;
-      out6.set(p, max(out6.get(p), level));
+      out7.set(p, max(out7.get(p), level));
     }
   }
   const readOnly = nb.state === "archived" || space?.state === "archived";
-  for (const [p, l] of out6) {
-    if (readOnly) out6.set(p, "read");
-    else if (nb.state === "paused" && l !== "manage") out6.set(p, "read");
+  for (const [p, l] of out7) {
+    if (readOnly) out7.set(p, "read");
+    else if (nb.state === "paused" && l !== "manage") out7.set(p, "read");
   }
-  return out6;
+  return out7;
 }
 function touch(a, notebookIds) {
   for (const id of notebookIds) {
@@ -22698,7 +22736,7 @@ async function retryUnpushed(a) {
   return flush(a, a.env.sql.all(Q.notebookUnpushed).map((r) => r.id));
 }
 function notebooksFor(a, personId, browser = false) {
-  const out6 = [];
+  const out7 = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one(Q.notebookGet, id);
     if (!nb) continue;
@@ -22707,9 +22745,9 @@ function notebooksFor(a, personId, browser = false) {
       if (nb.web_view !== 1 || !a.setting("web.allowed")) continue;
       level = level ? "read" : void 0;
     }
-    if (level) out6.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
+    if (level) out7.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
   }
-  return out6.sort((x, y) => x.title.localeCompare(y.title));
+  return out7.sort((x, y) => x.title.localeCompare(y.title));
 }
 
 // packages/core/src/org/spaces.ts
@@ -23191,9 +23229,9 @@ function paramsOf(route, path9) {
   const names = [];
   const re = new RegExp("^" + template.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:([a-zA-Z]+)/g, (_m, n) => (names.push(n), "([^/]+)")) + "$");
   const m = re.exec(path9);
-  const out6 = {};
-  names.forEach((n, i) => out6[n] = decodeURIComponent(m?.[i + 1] ?? ""));
-  return out6;
+  const out7 = {};
+  names.forEach((n, i) => out7[n] = decodeURIComponent(m?.[i + 1] ?? ""));
+  return out7;
 }
 
 // packages/core/src/org/manage.ts
@@ -23565,12 +23603,12 @@ function audit(a, call) {
 function settingsGet(a, call) {
   requireAdmin(call.who);
   const kind = a.org().kind;
-  const out6 = {};
+  const out7 = {};
   for (const key of Object.keys(SETTINGS)) {
     const value = setting(a.env.sql, kind, key);
-    out6[key] = { value, default: defaultFor(key, kind), changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
+    out7[key] = { value, default: defaultFor(key, kind), changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
   }
-  return json(out6);
+  return json(out7);
 }
 function settingsPatch(a, call) {
   const w = call.who;
@@ -23926,32 +23964,32 @@ async function lookup(a, call) {
   const code = await findCode(a, call, req);
   const org = a.org();
   const reason = closedReason(a, code);
-  const out6 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
-  if (reason) out6.reason = reason;
+  const out7 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
+  if (reason) out7.reason = reason;
   if (code.scope === "space") {
     const space = a.env.sql.one(Q.spaceGet, code.space_id);
-    out6.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
-    out6.mode = space.join_mode;
+    out7.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
+    out7.mode = space.join_mode;
   } else if (code.scope === "notebook") {
     const nb = a.env.sql.one(Q.notebookGet, code.notebook_id);
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
-    out6.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
-    out6.level = code.level;
-    out6.mode = code.mode ?? "approve";
+    out7.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
+    out7.level = code.level;
+    out7.mode = code.mode ?? "approve";
   } else if (code.scope === "staff") {
-    out6.mode = a.setting("join.staffApproval") ? "approve" : "open";
+    out7.mode = a.setting("join.staffApproval") ? "approve" : "open";
   } else {
-    out6.mode = "open";
+    out7.mode = "open";
     const p = code.person_id ? a.env.sql.one(Q.personGet, code.person_id) : void 0;
-    if (p) out6.as = p.name;
+    if (p) out7.as = p.name;
   }
   const needsId = code.scope === "space" && a.setting("join.requireMemberId");
   const pattern = a.setting("join.memberIdPattern");
-  out6.needs = {
+  out7.needs = {
     memberId: needsId ? { pattern: pattern || "^.{1,64}$", example: "" } : null,
     email: code.scope === "space" && a.setting("join.requireEmail")
   };
-  return json(out6);
+  return json(out7);
 }
 async function join(a, req, call) {
   a.requireActive();
@@ -24054,13 +24092,13 @@ function safeTest(pattern, value) {
   }
 }
 function joinAnswer(a, r) {
-  const out6 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
-  if (r.as_person) out6.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
+  const out7 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
+  if (r.as_person) out7.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
   if (r.replaces_device && r.state === "pending") {
     const d = a.env.sql.one(Q.deviceGet, r.replaces_device);
-    if (d) out6.replaces = { device: d.id, label: d.label };
+    if (d) out7.replaces = { device: d.id, label: d.label };
   }
-  return out6;
+  return out7;
 }
 function approve2(a, requestId, by) {
   const sql = a.env.sql;
@@ -24900,17 +24938,17 @@ function dumpRows(sql, tables, cur, budget, only2 = {}) {
       r = 0;
       continue;
     }
-    const out6 = [];
+    const out7 = [];
     for (const row3 of rows) {
       const { _r, ...rest } = row3;
       const enc4 = {};
       for (const [k, v] of Object.entries(rest)) enc4[k] = encodeValue(v);
-      out6.push(enc4);
+      out7.push(enc4);
       r = Number(_r);
       used += JSON.stringify(enc4).length;
       if (used >= budget) break;
     }
-    records.push({ t: "rows", table: table2, rows: out6 });
+    records.push({ t: "rows", table: table2, rows: out7 });
     if (used >= budget) return { records, next: { t, r } };
   }
   return { records, next: null };
@@ -24948,13 +24986,13 @@ async function readAll(body) {
     parts2.push(value);
     n += value.length;
   }
-  const out6 = new Uint8Array(new ArrayBuffer(n));
+  const out7 = new Uint8Array(new ArrayBuffer(n));
   let at = 0;
   for (const p of parts2) {
-    out6.set(p, at);
+    out7.set(p, at);
     at += p.length;
   }
-  return out6;
+  return out7;
 }
 async function exportNotebook(env, cursor) {
   if (cursor !== null) checkNbCursor(env.id, cursor);
@@ -25685,12 +25723,12 @@ async function poll(a, call, id) {
     const shown = call.url.searchParams.get("secret") ?? "";
     if (shown.length > 100 || b64url(await sha256(shown)) !== at.secret_hash) return json({ state: "waiting" });
   }
-  const out6 = { state: "done", as: at.as_name };
+  const out7 = { state: "done", as: at.as_name };
   if (at.code) {
-    out6.code = at.code;
+    out7.code = at.code;
     a.env.sql.run(Q.attemptUsed, at.id);
   }
-  return json(out6);
+  return json(out7);
 }
 
 // packages/core/src/org/collections.ts
@@ -25796,14 +25834,128 @@ function spaceCollectionPut(a, call, id) {
   return json({ collection: to });
 }
 
-// packages/core/src/org/discover.ts
+// packages/core/src/org/handouts.ts
 var isAdmin3 = (w) => w.person.role === "admin";
+var roleIn2 = (a, spaceId, personId) => a.env.sql.one(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
+function leadOf(a, w, spaceId) {
+  if (!a.env.sql.one(Q.spaceGet, spaceId)) fail("not_found");
+  if (!isAdmin3(w) && roleIn2(a, spaceId, w.person.id) !== "lead") fail("forbidden");
+}
+function handoutOr404(a, id) {
+  const h = a.env.sql.one(Q.handoutGet, id);
+  if (!h || h.state !== "active") fail("not_found");
+  return h;
+}
+var aimedAt = (h, personId) => h.audience === null || JSON.parse(h.audience).includes(personId);
+var out3 = (h) => ({
+  id: h.id,
+  space: h.space_id,
+  notebook: h.notebook_id,
+  page: h.page_id,
+  title: h.title,
+  audience: h.audience === null ? null : JSON.parse(h.audience),
+  handIn: h.hand_in === 1,
+  lock: h.lock_on_hand_in === 1,
+  version: h.version
+});
+function handoutsList(a, call, spaceId) {
+  const w = call.who;
+  if (!a.env.sql.one(Q.spaceGet, spaceId)) fail("not_found");
+  const role = roleIn2(a, spaceId, w.person.id);
+  const sql = a.env.sql;
+  const all = sql.all(Q.handoutsOfSpace, spaceId);
+  if (isAdmin3(w) || role === "lead") {
+    const members2 = sql.all(Q.spaceMembers, spaceId).filter((m) => m.space_role === "member");
+    return json({
+      items: all.map((h) => {
+        const copies = new Map(sql.all(Q.handoutCopiesOf, h.id).map((c) => [c.person_id, c]));
+        return {
+          ...out3(h),
+          people: members2.filter((m) => aimedAt(h, m.person_id)).map((m) => {
+            const c = copies.get(m.person_id);
+            return { person: m.person_id, name: m.name, state: c ? c.state : "waiting", version: c?.version ?? null, page: c?.page_id ?? null };
+          })
+        };
+      })
+    });
+  }
+  if (role !== "member") fail("not_found");
+  return json({
+    items: all.filter((h) => aimedAt(h, w.person.id)).map((h) => {
+      const c = sql.one(Q.handoutCopyGet, h.id, w.person.id);
+      return { ...out3(h), mine: c ? { state: c.state, version: c.version, page: c.page_id } : null };
+    })
+  });
+}
+function handoutCreate(a, call, spaceId) {
+  const w = call.who;
+  leadOf(a, w, spaceId);
+  const b = call.json();
+  if (typeof b.notebook !== "string" || typeof b.page !== "string" || !b.page) fail("bad_request", "notebook and page are required");
+  const nb = a.env.sql.one(Q.notebookGet, b.notebook);
+  if (!nb || nb.space_id !== spaceId || nb.kind !== "material") fail("bad_request", "a hand-out comes from the team's material", { field: "notebook" });
+  const title = typeof b.title === "string" ? b.title.trim() : "";
+  if (!title || title.length > 200) fail("bad_request", "title is 1 to 200 characters", { field: "title" });
+  let audience = null;
+  if (b.audience !== null && b.audience !== void 0) {
+    if (!Array.isArray(b.audience) || b.audience.length === 0 || b.audience.length > 5e3 || !b.audience.every((x) => typeof x === "string")) fail("bad_request", "audience is a list of people, or null for everyone", { field: "audience" });
+    for (const p of b.audience) if (roleIn2(a, spaceId, p) !== "member") fail("bad_request", "audience names a person who is not a member", { field: "audience" });
+    audience = JSON.stringify([...new Set(b.audience)]);
+  }
+  const handIn = b.handIn === void 0 ? true : b.handIn === true;
+  const lock = b.lock === true;
+  if (lock && !handIn) fail("bad_request", "locking needs hand-in", { field: "lock" });
+  const id = crypto.randomUUID();
+  const t = a.env.clock.now();
+  a.env.sql.run(Q.handoutInsert, id, spaceId, nb.id, b.page, title, audience, handIn ? 1 : 0, lock ? 1 : 0, w.person.id, t, t);
+  a.audit(w.person, w.device.id, "handout.create", `handout:${id}`, { space: spaceId });
+  return json(out3(handoutOr404(a, id)), 201);
+}
+function handoutUpdate(a, call, id) {
+  const h = handoutOr404(a, id);
+  leadOf(a, call.who, h.space_id);
+  a.env.sql.run(Q.handoutBump, a.env.clock.now(), id);
+  return json(out3(handoutOr404(a, id)));
+}
+function handoutWithdraw(a, call, id) {
+  const h = handoutOr404(a, id);
+  leadOf(a, call.who, h.space_id);
+  a.env.sql.run(Q.handoutWithdraw, a.env.clock.now(), id);
+  a.audit(call.who.person, call.who.device.id, "handout.withdraw", `handout:${id}`, {});
+  return json({ ok: true });
+}
+var MEMBER_STATES = ["collected", "working", "handed_in"];
+function copyReport(a, call, id) {
+  const w = call.who;
+  const h = handoutOr404(a, id);
+  if (roleIn2(a, h.space_id, w.person.id) !== "member" || !aimedAt(h, w.person.id)) fail("forbidden");
+  const b = call.json();
+  if (!MEMBER_STATES.includes(b.state)) fail("bad_request", "state is collected, working or handed_in", { field: "state" });
+  if (b.state === "handed_in" && h.hand_in !== 1) fail("bad_request", "this hand-out is not handed in", { field: "state" });
+  const version = typeof b.version === "number" && Number.isInteger(b.version) && b.version >= 1 && b.version <= h.version ? b.version : fail("bad_request", "version", { field: "version" });
+  const page2 = typeof b.page === "string" && b.page.length <= 100 ? b.page : null;
+  const had = a.env.sql.one(Q.handoutCopyGet, id, w.person.id);
+  if (had?.state === "handed_in" && b.state !== "handed_in") fail("bad_request", "already handed in");
+  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page2, a.env.clock.now());
+  return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === "handed_in" });
+}
+function copyReturn(a, call, id, personId) {
+  const h = handoutOr404(a, id);
+  leadOf(a, call.who, h.space_id);
+  const had = a.env.sql.one(Q.handoutCopyGet, id, personId);
+  if (!had || had.state !== "handed_in") fail("bad_request", "only a handed-in copy is returned");
+  a.env.sql.run(Q.handoutCopyPut, id, personId, "returned", had.version, null, a.env.clock.now());
+  return json({ state: "returned" });
+}
+
+// packages/core/src/org/discover.ts
+var isAdmin4 = (w) => w.person.role === "admin";
 function discoverOf(a, id) {
   const c = a.env.sql.one(Q.codeDiscoverOf, id);
   return c ? { level: c.level === "manage" ? "write" : c.level, mode: c.mode, ...c.space_id ? { audience: c.space_id } : {} } : null;
 }
 function mayFind(a, w, nb, c) {
-  if (a.org().kind === "personal" || isAdmin3(w) || nb.owner_id === w.person.id) return true;
+  if (a.org().kind === "personal" || isAdmin4(w) || nb.owner_id === w.person.id) return true;
   if (c.space_id) {
     const space = a.env.sql.one(Q.spaceGet, c.space_id);
     return Boolean(space && space.state === "active" && a.env.sql.one(Q.spaceMembership, c.space_id, w.person.id));
@@ -25813,7 +25965,7 @@ function mayFind(a, w, nb, c) {
 function mayAimAt(a, w, spaceId) {
   const space = a.env.sql.one(Q.spaceGet, spaceId);
   if (!space || space.state !== "active") return false;
-  return isAdmin3(w) || a.env.sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role === "lead";
+  return isAdmin4(w) || a.env.sql.one(Q.spaceMembership, spaceId, w.person.id)?.space_role === "lead";
 }
 function mayList(a, w) {
   return a.org().kind === "personal" || w.person.role !== "member" || a.setting("personal.membersMayShare");
@@ -25901,14 +26053,14 @@ function shareable(a, nb) {
 }
 function peopleOf(a, nb) {
   const sql = a.env.sql;
-  const out6 = [];
+  const out7 = [];
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     if (!g.subject.startsWith("person:")) continue;
     const p = sql.one(Q.personGet, g.subject.slice("person:".length));
     if (!p || p.status === "erased") continue;
-    out6.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
+    out7.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
   }
-  return out6.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
+  return out7.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
 }
 function sharing(a, call, id) {
   const nb = managed(a, call, id);
@@ -26135,10 +26287,10 @@ var Sha256 = class {
     view.setUint32(pad.length - 8, Math.floor(bits / 4294967296));
     view.setUint32(pad.length - 4, bits >>> 0);
     this.update(pad);
-    const out6 = new Uint8Array(32);
-    const ov = new DataView(out6.buffer);
+    const out7 = new Uint8Array(32);
+    const ov = new DataView(out7.buffer);
     for (let i = 0; i < 8; i++) ov.setUint32(i * 4, this.h[i]);
-    return out6;
+    return out7;
   }
   compress(b, at) {
     const w = this.w;
@@ -26754,15 +26906,15 @@ var S3 = class {
   }
   async sets(mine2) {
     const root = this.c.path ? `${this.c.path}/` : "";
-    const out6 = [];
+    const out7 = [];
     let token = null;
     for (let i = 0; i < 10; i++) {
       const p = await this.page(`${root}openote-`, true, token);
-      out6.push(...p.names.map((n) => n.slice(root.length).replace(/\/$/, "")));
+      out7.push(...p.names.map((n) => n.slice(root.length).replace(/\/$/, "")));
       token = p.next;
       if (!token) break;
     }
-    return out6.filter((n) => mine2.test(n));
+    return out7.filter((n) => mine2.test(n));
   }
   async has(set, name) {
     const key = pathOf(this.c.path, set, name);
@@ -26825,13 +26977,13 @@ var WebDav = class {
     if (res.status === 404) return [];
     if (res.status !== 207) throw new TargetError("bad_answer", `list ${res.status}`, waitOf(res, this.now()));
     const root = plain(new URL(this.url(dir)).pathname);
-    const out6 = [];
+    const out7 = [];
     for (const m of (await res.text()).matchAll(/<(?:[A-Za-z0-9_-]+:)?href[^>]*>([^<]*)<\//g)) {
       const p = plain(unxml(m[1]).trim().replace(/^https?:\/\/[^/]+/i, ""));
       const rel = p.startsWith(`${root}/`) ? p.slice(root.length + 1) : "";
-      if (rel && !rel.includes("/")) out6.push(rel);
+      if (rel && !rel.includes("/")) out7.push(rel);
     }
-    return out6;
+    return out7;
   }
   async sets(mine2) {
     return (await this.inside("")).filter((n) => mine2.test(n));
@@ -26894,17 +27046,17 @@ var FOLDER = "application/vnd.google-apps.folder";
 var ROOT_NAME = "Openote backups";
 var GoogleDrive = class extends Drive {
   async find(q2) {
-    const out6 = [];
+    const out7 = [];
     let token = "";
     for (let i = 0; i < 10; i++) {
       const res = await this.call("GET", `${G}?${new URLSearchParams({ q: `${q2} and trashed = false`, fields: "nextPageToken,files(id,name)", pageSize: "200", spaces: "drive", ...token ? { pageToken: token } : {} })}`);
       if (!res.ok) throw new TargetError("bad_answer", `find ${res.status}`);
       const b = await res.json();
-      out6.push(...b.files ?? []);
+      out7.push(...b.files ?? []);
       token = b.nextPageToken ?? "";
       if (!token) break;
     }
-    return out6;
+    return out7;
   }
   async folder(meta) {
     const res = await this.call("POST", `${G}?fields=id`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...meta, mimeType: FOLDER }) });
@@ -26972,16 +27124,16 @@ var OneDrive = class extends Drive {
     if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`);
   }
   async sets(mine2) {
-    const out6 = [];
+    const out7 = [];
     let url = `${MS}/children?$select=name&$top=200`;
     for (let i = 0; i < 10 && url?.startsWith("https://graph.microsoft.com/"); i++) {
       const res = await this.call("GET", url);
       if (!res.ok) return [];
       const b = await res.json();
-      out6.push(...(b.value ?? []).map((f) => f.name));
+      out7.push(...(b.value ?? []).map((f) => f.name));
       url = b["@odata.nextLink"];
     }
-    return out6.filter((n) => mine2.test(n));
+    return out7.filter((n) => mine2.test(n));
   }
   async has(set, name) {
     return (await this.call("GET", `${MS}:/${set}/${name}?$select=id`)).ok;
@@ -27087,7 +27239,7 @@ function targetOf(a, r, memory2) {
 var setName = (r, ms) => `openote-archive-${stamp(ms)}-${r.tag}`;
 var mineOf = (r) => new RegExp(`^openote-archive-[0-9]{8}-[0-9]{6}-${r.tag}$`);
 var stamp = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z/, "").replace("T", "-");
-function out3(a) {
+function out4(a) {
   const r = row(a);
   const kinds = ["s3", "webdav", ...["google", "microsoft"].filter((k) => appFor(k, a.env.driveApps))];
   if (!r) return { configured: false, kinds };
@@ -27105,7 +27257,7 @@ function out3(a) {
 }
 function offsiteGet(a, call) {
   requireAdmin(call.who);
-  return json(out3(a));
+  return json(out4(a));
 }
 function configFrom(a, b) {
   const text2 = (k, max2 = 300) => {
@@ -27185,7 +27337,7 @@ async function offsitePut(a, call) {
     fail("bad_request", "the place could not be used", { field: "url", why: FAILED });
   }
   await keepPlace(a, { c, key, keep: keepFrom(b), memory: memory2, account: "", person: w.person, device: w.device.id });
-  return json({ ...out3(a), key }, 201);
+  return json({ ...out4(a), key }, 201);
 }
 var signInRow = (a) => a.env.sql.one("SELECT * FROM copy_signin WHERE id = 1");
 async function offsiteSignIn(a, call) {
@@ -27277,7 +27429,7 @@ async function offsiteNow(a, call) {
   a.env.sql.run("UPDATE copy_place SET next_at = 0 WHERE id = 1");
   await arm2(a);
   a.audit(w.person, w.device.id, "offsite.now", `org:${a.org().id}`);
-  return json(out3(a), 202);
+  return json(out4(a), 202);
 }
 function begin4(a) {
   const r = row(a);
@@ -27707,7 +27859,7 @@ var TO_MAX = 5;
 var TESTS_PER_HOUR = 20;
 var row2 = (a) => a.env.sql.one("SELECT * FROM mail WHERE id = 1");
 var boxOf = (r) => ({ host: r.host, port: r.port, user: r.user, secret: r.secret, from: r.from_addr });
-function out4(a) {
+function out5(a) {
   const r = row2(a);
   if (!r) return { configured: false };
   return {
@@ -27722,7 +27874,7 @@ function out4(a) {
 }
 function mailGet(a, call) {
   requireAdmin(call.who);
-  return json(out4(a));
+  return json(out5(a));
 }
 async function test(a, call, box, to, lang) {
   if (!a.env.dial) fail("bad_request", "this server cannot send email", { field: "host" });
@@ -27778,7 +27930,7 @@ async function mailPut(a, call) {
     now4
   );
   a.audit(w.person, w.device.id, "mail.set", `org:${a.org().id}`, { host });
-  return json(out4(a), 201);
+  return json(out5(a), 201);
 }
 function mailDelete(a, call) {
   const w = call.who;
@@ -27961,13 +28113,13 @@ async function download(fetch2, url, max2) {
     }
     parts2.push(value);
   }
-  const out6 = new Uint8Array(size);
+  const out7 = new Uint8Array(size);
   let at = 0;
   for (const p of parts2) {
-    out6.set(p, at);
+    out7.set(p, at);
     at += p.byteLength;
   }
-  return out6;
+  return out7;
 }
 var UpdateProblem = class extends Error {
   constructor(code, detail = "") {
@@ -28125,7 +28277,7 @@ async function onUpdateAlarm(a) {
     a.env.log.event("update.failed", { why: code, error: String(e) });
   }
 }
-function out5(a) {
+function out6(a) {
   const r = updateRow(a);
   const rows = a.env.sql.all(Q.updateHistory);
   const kinds = { installed: "installed", failed: "failed", "rolled-back": "rolled-back", skipped: "skipped" };
@@ -28147,7 +28299,7 @@ function out5(a) {
 async function updatesGet(a, call) {
   requireAdmin(call.who);
   const u = a.env.updater;
-  const body = out5(a);
+  const body = out6(a);
   if (u) body.canInstall = await u.blocked();
   return json(body);
 }
@@ -28363,6 +28515,12 @@ var routes2 = [
   { method: "PATCH", path: "/api/v1/collections/:id", auth: "session+signed", handle: (a, _r, p, c) => collectionPatch(a, c, p.id) },
   { method: "DELETE", path: "/api/v1/collections/:id", auth: "session+signed", handle: (a, _r, p, c) => collectionDelete(a, c, p.id) },
   { method: "PUT", path: "/api/v1/notebooks/:id/collection", auth: "session+signed", handle: (a, _r, p, c) => notebookCollectionPut(a, c, p.id) },
+  { method: "GET", path: "/api/v1/spaces/:id/handouts", auth: "session+signed", handle: (a, _r, p, c) => handoutsList(a, c, p.id) },
+  { method: "POST", path: "/api/v1/spaces/:id/handouts", auth: "session+signed", handle: (a, _r, p, c) => handoutCreate(a, c, p.id) },
+  { method: "POST", path: "/api/v1/handouts/:id/update", auth: "session+signed", handle: (a, _r, p, c) => handoutUpdate(a, c, p.id) },
+  { method: "DELETE", path: "/api/v1/handouts/:id", auth: "session+signed", handle: (a, _r, p, c) => handoutWithdraw(a, c, p.id) },
+  { method: "PUT", path: "/api/v1/handouts/:id/copy", auth: "session+signed", handle: (a, _r, p, c) => copyReport(a, c, p.id) },
+  { method: "PUT", path: "/api/v1/handouts/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => copyReturn(a, c, p.id, p.person) },
   { method: "PUT", path: "/api/v1/spaces/:id/collection", auth: "session+signed", handle: (a, _r, p, c) => spaceCollectionPut(a, c, p.id) },
   { method: "GET", path: "/api/v1/spaces", auth: "session+signed", handle: (a, _r, _p, c) => spacesList(a, c) },
   { method: "POST", path: "/api/v1/spaces", auth: "session+signed", handle: (a, _r, _p, c) => spaceCreate(a, c) },
@@ -28677,18 +28835,18 @@ var FRAME_HEADER_LIMIT = 16 * 1024;
 var FRAME_BODY_LIMIT = 1024 * 1024;
 function encodeFrame(header, body = new Uint8Array(0)) {
   const h = utf8(JSON.stringify(header));
-  const out6 = new Uint8Array(4 + h.length + body.length);
-  new DataView(out6.buffer).setUint32(0, h.length);
-  out6.set(h, 4);
-  out6.set(body, 4 + h.length);
-  return out6;
+  const out7 = new Uint8Array(4 + h.length + body.length);
+  new DataView(out7.buffer).setUint32(0, h.length);
+  out7.set(h, 4);
+  out7.set(body, 4 + h.length);
+  return out7;
 }
 function decodeFrames(buf, max2 = Infinity) {
-  const out6 = [];
+  const out7 = [];
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   let at = 0;
   while (at < buf.length) {
-    if (out6.length >= max2) throw new ApiError("bad_request", "too many frames");
+    if (out7.length >= max2) throw new ApiError("bad_request", "too many frames");
     if (buf.length - at < 4) throw new ApiError("bad_request", "short frame");
     const h = view.getUint32(at);
     if (h > FRAME_HEADER_LIMIT) throw new ApiError("too_large", "frame header", { limit: FRAME_HEADER_LIMIT });
@@ -28707,10 +28865,10 @@ function decodeFrames(buf, max2 = Infinity) {
     if (at + size > buf.length) throw new ApiError("bad_request", "body past the end");
     const isBatch = header.t === "push" || header.t === "batch";
     if (isBatch !== size > 0) throw new ApiError("bad_request", "body on a non-batch frame, or none on a batch");
-    out6.push({ header, body: buf.slice(at, at + size) });
+    out7.push({ header, body: buf.slice(at, at + size) });
     at += size;
   }
-  return out6;
+  return out7;
 }
 var SEGMENT_MAGIC = new Uint8Array([79, 83, 69, 71, 0, 0, 0, 1]);
 
@@ -29854,7 +30012,7 @@ var NotebookActor = class {
     const sql = this.env.sql;
     const now4 = this.env.clock.now();
     let stored = 0;
-    const out6 = sql.tx(() => {
+    const out7 = sql.tx(() => {
       const same = sql.one(Q2.batchSame, h.log, h.firstSeq, h.lastSeq, digest);
       if (same) return { t: "ack", ref, pos: same.pos };
       let log = sql.one(Q2.logGet, h.log);
@@ -29879,7 +30037,7 @@ var NotebookActor = class {
       const b = sql.all(Q2.batchesAfter, stored - 1, 1)[0];
       relay(this, { pos: stored, header: batchHeader(b), body: b.bytes }, c.device);
     }
-    return out6;
+    return out7;
   }
   /**
    * Whether the caller's device may carry on the imported log `logId` with live pushes from its next
@@ -30130,7 +30288,7 @@ function callActor(socketPath, kind, id, request) {
     headers[KIND] = kind;
     headers[ID] = id;
     headers[TARGET] = request.url;
-    const out6 = http2.request({ socketPath, method: request.method, path: "/", headers }, (res) => {
+    const out7 = http2.request({ socketPath, method: request.method, path: "/", headers }, (res) => {
       const h = new Headers();
       for (let i = 0; i < res.rawHeaders.length; i += 2) {
         const k = res.rawHeaders[i];
@@ -30141,12 +30299,12 @@ function callActor(socketPath, kind, id, request) {
       if (none) res.resume();
       resolve2(new Response(none ? null : Readable2.toWeb(res), { status: status2, headers: h }));
     });
-    out6.on("error", reject);
+    out7.on("error", reject);
     if (request.body) {
       const body = Readable2.fromWeb(request.body);
-      body.on("error", (e) => out6.destroy(e));
-      body.pipe(out6);
-    } else out6.end();
+      body.on("error", (e) => out7.destroy(e));
+      body.pipe(out7);
+    } else out7.end();
   });
 }
 async function listenLocal(server, socketPath) {
@@ -30363,8 +30521,8 @@ function guardedFetch(lookup2 = guardedLookup()) {
     const headers = {};
     new Headers(init.headers).forEach((v, k) => headers[k] = v);
     const req = https.request(u, { method: init.method ?? "GET", headers, lookup: lookup2, timeout: 6e4, ...init.signal ? { signal: init.signal } : {} }, (res) => {
-      const out6 = new Headers();
-      for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === void 0 ? [] : [v]) out6.append(k, x);
+      const out7 = new Headers();
+      for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === void 0 ? [] : [v]) out7.append(k, x);
       const status2 = res.statusCode ?? 502;
       const bodyless = status2 === 204 || status2 === 304 || status2 >= 100 && status2 < 200;
       if (status2 >= 300 && status2 < 400 && init.redirect === "error") {
@@ -30380,7 +30538,7 @@ function guardedFetch(lookup2 = guardedLookup()) {
         cancel() {
           res.destroy();
         }
-      }), { status: status2, headers: out6 }));
+      }), { status: status2, headers: out7 }));
     });
     req.on("timeout", () => req.destroy(new Error("timed out")));
     req.on("error", reject);
@@ -30494,9 +30652,9 @@ var NodeSql = class {
     this.db.exec("BEGIN IMMEDIATE");
     this.depth++;
     try {
-      const out6 = fn();
+      const out7 = fn();
       this.db.exec("COMMIT");
-      return out6;
+      return out7;
     } catch (e) {
       this.db.exec("ROLLBACK");
       throw e;
@@ -30837,23 +30995,23 @@ var FolderBlobs = class {
     const tmp = `${file}.${randomUUID()}.tmp`;
     const hash = createHash3("sha256");
     let total = 0;
-    const out6 = await fs4.open(tmp, "wx", 384);
+    const out7 = await fs4.open(tmp, "wx", 384);
     try {
       const chunks = body instanceof Uint8Array ? [body] : Readable3.fromWeb(body);
       for await (const c of chunks) {
         total += c.byteLength;
         if (total > size) throw new Error("file store: more bytes than the size given");
         hash.update(c);
-        await out6.write(c);
+        await out7.write(c);
       }
       if (total !== size) throw new Error("file store: size does not match");
-      await out6.sync();
+      await out7.sync();
     } catch (e) {
-      await out6.close();
+      await out7.close();
       await fs4.rm(tmp, { force: true });
       throw e;
     }
-    await out6.close();
+    await out7.close();
     const ver = randomUUID();
     const old = await this.meta(file);
     await fs4.rename(tmp, `${file}.${ver}`);
@@ -31235,11 +31393,11 @@ function* opened(src, dk) {
   }
 }
 function decryptFile(src, dst, dk) {
-  const out6 = fs6.openSync(dst, "w", 384);
+  const out7 = fs6.openSync(dst, "w", 384);
   try {
-    for (const chunk of opened(src, dk)) fs6.writeSync(out6, chunk);
+    for (const chunk of opened(src, dk)) fs6.writeSync(out7, chunk);
   } finally {
-    fs6.closeSync(out6);
+    fs6.closeSync(out7);
   }
 }
 function verifyFile(src, dk) {
@@ -31380,16 +31538,16 @@ function expectLocked(data, dir, key, allowUnlocked) {
   return false;
 }
 function sqliteFiles(dir) {
-  const out6 = [];
+  const out7 = [];
   const walk = (d) => {
     for (const e of fs8.readdirSync(d, { withFileTypes: true })) {
       const p = path7.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".sqlite")) out6.push(p);
+      else if (e.name.endsWith(".sqlite")) out7.push(p);
     }
   };
   if (fs8.existsSync(dir)) walk(dir);
-  return out6;
+  return out7;
 }
 function settle(p) {
   let fd = null;
@@ -31446,7 +31604,7 @@ function sizeOf(dir) {
 }
 function checkBackup(data, name) {
   const dir = path7.join(backupsDir(data), name);
-  const out6 = { ok: true, databases: 0, files: 0 };
+  const out7 = { ok: true, databases: 0, files: 0 };
   const tmp = path7.join(backupsDir(data), `${name}.check`);
   try {
     let dk = null;
@@ -31472,7 +31630,7 @@ function checkBackup(data, name) {
       } finally {
         db.close();
       }
-      out6.databases++;
+      out7.databases++;
     }
     const secrets = path7.join(dir, "secrets.json");
     if (fs8.existsSync(secrets)) {
@@ -31503,7 +31661,7 @@ function checkBackup(data, name) {
         const due = fs8.statSync(p).nlink === 1 || createHash5("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
         if (!e.name.endsWith(".json")) {
           if (due && !VERSION3.test(e.name)) whole3(p, null);
-          if (!VERSION3.test(e.name)) out6.files++;
+          if (!VERSION3.test(e.name)) out7.files++;
           continue;
         }
         let note = p;
@@ -31516,17 +31674,17 @@ function checkBackup(data, name) {
         if (!fs8.existsSync(bytes)) throw new Error(`${path7.relative(dir, bytes)} is missing.`);
         if (!dk && fs8.statSync(bytes).size !== m.size) throw new Error(`${path7.relative(dir, bytes)} is damaged.`);
         if (due || fs8.statSync(bytes).nlink === 1) whole3(bytes, m.etag);
-        out6.files++;
+        out7.files++;
       }
     };
     if (fs8.existsSync(path7.join(dir, "files"))) walk(path7.join(dir, "files"));
   } catch (e) {
-    out6.ok = false;
-    out6.error = e instanceof Error ? e.message : String(e);
+    out7.ok = false;
+    out7.error = e instanceof Error ? e.message : String(e);
   } finally {
     fs8.rmSync(tmp, { recursive: true, force: true });
   }
-  return out6;
+  return out7;
 }
 var Busy = class extends Error {
 };

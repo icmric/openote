@@ -1,0 +1,146 @@
+// Hand-outs (Eric, 25 Dec 2026): a team lead hands out a page of the team's material. Each member's own device
+// makes its own copy in My work and reports how it is going; the server only keeps this record, so it never
+// writes into anyone's notebook. A copy that has not been reported is "not collected", which is not the same
+// as "not started". Hand-in is a status, not a lock; locking is a choice made for one hand-out.
+import { fail } from '../http/errors.js';
+import { json } from '../http/respond.js';
+import type { OrgActor } from './actor.js';
+import type { Call, Who } from './gate.js';
+import { Q } from './queries.js';
+import type { NotebookRow } from './access.js';
+import type { SpaceRow } from './rows.js';
+
+type HandoutRow = {
+  id: string; space_id: string; notebook_id: string; page_id: string; title: string; audience: string | null;
+  hand_in: number; lock_on_hand_in: number; version: number; state: string; created_by: string; created_at: number; updated_at: number;
+};
+type CopyRow = { handout_id: string; person_id: string; state: 'collected' | 'working' | 'handed_in' | 'returned'; version: number; page_id: string | null; updated_at: number };
+
+const isAdmin = (w: Who) => w.person.role === 'admin';
+const roleIn = (a: OrgActor, spaceId: string, personId: string) =>
+  a.env.sql.one<{ space_role: 'lead' | 'member' }>(Q.spaceMembership, spaceId, personId)?.space_role ?? null;
+
+function leadOf(a: OrgActor, w: Who, spaceId: string): void {
+  if (!a.env.sql.one<SpaceRow>(Q.spaceGet, spaceId)) fail('not_found');
+  if (!isAdmin(w) && roleIn(a, spaceId, w.person.id) !== 'lead') fail('forbidden');
+}
+
+function handoutOr404(a: OrgActor, id: string): HandoutRow {
+  const h = a.env.sql.one<HandoutRow>(Q.handoutGet, id);
+  if (!h || h.state !== 'active') fail('not_found');
+  return h!;
+}
+
+/** Whether this hand-out is for [personId]: everyone in the team, or the people it names. */
+const aimedAt = (h: HandoutRow, personId: string): boolean => h.audience === null || (JSON.parse(h.audience) as string[]).includes(personId);
+
+const out = (h: HandoutRow) => ({
+  id: h.id, space: h.space_id, notebook: h.notebook_id, page: h.page_id, title: h.title,
+  audience: h.audience === null ? null : (JSON.parse(h.audience) as string[]),
+  handIn: h.hand_in === 1, lock: h.lock_on_hand_in === 1, version: h.version,
+});
+
+/** `GET /spaces/:id/handouts`: a lead sees each hand-out with every member's state; a member sees theirs. */
+export function handoutsList(a: OrgActor, call: Call, spaceId: string): Response {
+  const w = call.who!;
+  if (!a.env.sql.one<SpaceRow>(Q.spaceGet, spaceId)) fail('not_found');
+  const role = roleIn(a, spaceId, w.person.id);
+  const sql = a.env.sql;
+  const all = sql.all<HandoutRow>(Q.handoutsOfSpace, spaceId);
+  if (isAdmin(w) || role === 'lead') {
+    const members = sql.all<{ person_id: string; name: string; space_role: string }>(Q.spaceMembers, spaceId).filter((m) => m.space_role === 'member');
+    return json({
+      items: all.map((h) => {
+        const copies = new Map(sql.all<CopyRow>(Q.handoutCopiesOf, h.id).map((c) => [c.person_id, c]));
+        return {
+          ...out(h),
+          people: members.filter((m) => aimedAt(h, m.person_id)).map((m) => {
+            const c = copies.get(m.person_id);
+            // No report yet: the person's device has not collected it. Never shown as "not started".
+            return { person: m.person_id, name: m.name, state: c ? c.state : 'waiting', version: c?.version ?? null, page: c?.page_id ?? null };
+          }),
+        };
+      }),
+    });
+  }
+  if (role !== 'member') fail('not_found');
+  return json({
+    items: all.filter((h) => aimedAt(h, w.person.id)).map((h) => {
+      const c = sql.one<CopyRow>(Q.handoutCopyGet, h.id, w.person.id);
+      return { ...out(h), mine: c ? { state: c.state, version: c.version, page: c.page_id } : null };
+    }),
+  });
+}
+
+/** `POST /spaces/:id/handouts`: hand a page of one of the team's notebooks out. */
+export function handoutCreate(a: OrgActor, call: Call, spaceId: string): Response {
+  const w = call.who!;
+  leadOf(a, w, spaceId);
+  const b = call.json<{ notebook?: unknown; page?: unknown; title?: unknown; audience?: unknown; handIn?: unknown; lock?: unknown }>();
+  if (typeof b.notebook !== 'string' || typeof b.page !== 'string' || !b.page) fail('bad_request', 'notebook and page are required');
+  const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, b.notebook as string);
+  if (!nb || nb.space_id !== spaceId || nb.kind !== 'material') fail('bad_request', "a hand-out comes from the team's material", { field: 'notebook' });
+  const title = typeof b.title === 'string' ? b.title.trim() : '';
+  if (!title || title.length > 200) fail('bad_request', 'title is 1 to 200 characters', { field: 'title' });
+  let audience: string | null = null;
+  if (b.audience !== null && b.audience !== undefined) {
+    if (!Array.isArray(b.audience) || b.audience.length === 0 || b.audience.length > 5000 || !b.audience.every((x) => typeof x === 'string')) fail('bad_request', 'audience is a list of people, or null for everyone', { field: 'audience' });
+    for (const p of b.audience as string[]) if (roleIn(a, spaceId, p) !== 'member') fail('bad_request', 'audience names a person who is not a member', { field: 'audience' });
+    audience = JSON.stringify([...new Set(b.audience as string[])]);
+  }
+  const handIn = b.handIn === undefined ? true : b.handIn === true;
+  const lock = b.lock === true;
+  if (lock && !handIn) fail('bad_request', 'locking needs hand-in', { field: 'lock' });
+  const id = crypto.randomUUID();
+  const t = a.env.clock.now();
+  a.env.sql.run(Q.handoutInsert, id, spaceId, nb!.id, b.page as string, title, audience, handIn ? 1 : 0, lock ? 1 : 0, w.person.id, t, t);
+  a.audit(w.person, w.device.id, 'handout.create', `handout:${id}`, { space: spaceId });
+  return json(out(handoutOr404(a, id)), 201);
+}
+
+/** `POST /handouts/:id/update`: the original changed; members who have not started take the new version. */
+export function handoutUpdate(a: OrgActor, call: Call, id: string): Response {
+  const h = handoutOr404(a, id);
+  leadOf(a, call.who!, h.space_id);
+  a.env.sql.run(Q.handoutBump, a.env.clock.now(), id);
+  return json(out(handoutOr404(a, id)));
+}
+
+/** `DELETE /handouts/:id`: stop handing it out. Copies already made stay with their people. */
+export function handoutWithdraw(a: OrgActor, call: Call, id: string): Response {
+  const h = handoutOr404(a, id);
+  leadOf(a, call.who!, h.space_id);
+  a.env.sql.run(Q.handoutWithdraw, a.env.clock.now(), id);
+  a.audit(call.who!.person, call.who!.device.id, 'handout.withdraw', `handout:${id}`, {});
+  return json({ ok: true });
+}
+
+const MEMBER_STATES = ['collected', 'working', 'handed_in'] as const;
+
+/** `PUT /handouts/:id/copy`: a member's device says how its copy is going. */
+export function copyReport(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const h = handoutOr404(a, id);
+  if (roleIn(a, h.space_id, w.person.id) !== 'member' || !aimedAt(h, w.person.id)) fail('forbidden');
+  const b = call.json<{ state?: unknown; version?: unknown; page?: unknown }>();
+  if (!MEMBER_STATES.includes(b.state as never)) fail('bad_request', 'state is collected, working or handed_in', { field: 'state' });
+  if (b.state === 'handed_in' && h.hand_in !== 1) fail('bad_request', 'this hand-out is not handed in', { field: 'state' });
+  const version = typeof b.version === 'number' && Number.isInteger(b.version) && b.version >= 1 && b.version <= h.version ? b.version : fail('bad_request', 'version', { field: 'version' });
+  const page = typeof b.page === 'string' && b.page.length <= 100 ? b.page : null;
+  const had = a.env.sql.one<CopyRow>(Q.handoutCopyGet, id, w.person.id);
+  // A returned copy goes back to working when its person edits again; other steps never go backwards from handed in
+  // except by the lead's return, so a stale "working" report cannot undo a hand-in.
+  if (had?.state === 'handed_in' && b.state !== 'handed_in') fail('bad_request', 'already handed in');
+  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page, a.env.clock.now());
+  return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === 'handed_in' });
+}
+
+/** `PUT /handouts/:id/people/:person`: the lead hands a copy back. */
+export function copyReturn(a: OrgActor, call: Call, id: string, personId: string): Response {
+  const h = handoutOr404(a, id);
+  leadOf(a, call.who!, h.space_id);
+  const had = a.env.sql.one<CopyRow>(Q.handoutCopyGet, id, personId);
+  if (!had || had.state !== 'handed_in') fail('bad_request', 'only a handed-in copy is returned');
+  a.env.sql.run(Q.handoutCopyPut, id, personId, 'returned', had!.version, null, a.env.clock.now());
+  return json({ state: 'returned' });
+}

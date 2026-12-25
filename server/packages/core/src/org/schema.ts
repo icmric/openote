@@ -614,5 +614,34 @@ CREATE TABLE collection (
 );
 ALTER TABLE notebook ADD COLUMN collection_id TEXT;
 ALTER TABLE space ADD COLUMN collection_id TEXT;
+`,  /* 20: hand-outs (Eric, 25 Dec 2026): a team lead hands out a page of the team's material; each member's own
+     device makes its own copy in My work and reports how it is going. The server only keeps this record. */
+`
+-- additive
+CREATE TABLE handout (
+  id TEXT PRIMARY KEY,
+  space_id TEXT NOT NULL,
+  notebook_id TEXT NOT NULL,
+  page_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  audience TEXT,
+  hand_in INTEGER NOT NULL DEFAULT 1,
+  lock_on_hand_in INTEGER NOT NULL DEFAULT 0,
+  version INTEGER NOT NULL DEFAULT 1,
+  state TEXT NOT NULL DEFAULT 'active',
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX handout_space ON handout(space_id);
+CREATE TABLE handout_copy (
+  handout_id TEXT NOT NULL,
+  person_id TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('collected','working','handed_in','returned')),
+  version INTEGER NOT NULL,
+  page_id TEXT,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (handout_id, person_id)
+);
 `,
 ];
