@@ -3867,7 +3867,7 @@ import fs10 from "node:fs";
 import os2 from "node:os";
 
 // packages/core/src/version.ts
-var SERVER_VERSION = "1.1.1";
+var SERVER_VERSION = "1.1.2";
 var PROTOCOL_MIN = 1;
 var PROTOCOL_MAX = 1;
 var MIN_APP = "1.1.0";
