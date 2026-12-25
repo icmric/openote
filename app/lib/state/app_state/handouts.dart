@@ -142,6 +142,55 @@ extension AppHandouts on AppState {
     }
   }
 
+  String _blockPrint(Block b) =>
+      sha1.convert(utf8.encode(jsonEncode(b.toJson()))).toString().substring(0, 12);
+
+  /// Every block of a page with a short fingerprint, as sent at hand-in.
+  Map<String, String>? _handoutSnapshot(String nb, String page) {
+    try {
+      if (!_repo.loadNodes(nb).any((n) => n.id == page)) return null;
+      return {
+        for (final b in _repo.readPage(nb, page).blocks) b.id: _blockPrint(b)
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// What was added to, or changed on, page [page] of notebook [nb] since [snapshot] (a hand-in). Empty when
+  /// nothing; null when the page is not on this device.
+  List<({bool added, String preview})>? lateWork(
+      String nb, String page, Map<String, dynamic> snapshot) {
+    final List<Block> blocks;
+    try {
+      // A page that is not here reads as empty: say "not here", never "nothing changed".
+      if (!_repo.loadNodes(nb).any((n) => n.id == page)) return null;
+      blocks = _repo.readPage(nb, page).blocks;
+    } catch (_) {
+      return null;
+    }
+    return [
+      for (final b in blocks)
+        if (snapshot[b.id] == null || snapshot[b.id] != _blockPrint(b))
+          (
+            added: snapshot[b.id] == null,
+            preview: (b.content['text'] ?? b.content['latex'] ?? b.type.name)
+                .toString()
+                .split('\n')
+                .first
+          )
+    ];
+  }
+
+  /// The notebook of a member of the class [spaceKey] that this device holds, found by the member's name.
+  String? memberNotebookOf(String spaceKey, String name) {
+    for (final block in sidebarLayout.classes) {
+      if (block.space.key != spaceKey) continue;
+      return block.students.where((n) => n.title == name).firstOrNull?.id;
+    }
+    return null;
+  }
+
   String _handoutBaseKey(String handout) => 'handoutBase:$handout';
 
   /// The hand-out whose copy is page [page], when this person may hand it in (not locked, hand-in is on).
@@ -161,7 +210,8 @@ extension AppHandouts on AppState {
           body: {
             'state': 'handed_in',
             'version': mine.handout.mineVersion ?? mine.handout.version,
-            'page': page
+            'page': page,
+            if (_handoutSnapshot(nb, page) case final snap?) 'snapshot': snap,
           });
     } catch (_) {
       return false;

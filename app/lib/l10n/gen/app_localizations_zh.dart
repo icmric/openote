@@ -9817,6 +9817,43 @@ class LZh extends L {
   String get serverSignInOrgsAsked => '已发送给其他管理员批准。';
 
   @override
+  String get handoutReview => '查看';
+
+  @override
+  String get handoutAfterHandIn => '提交后所做';
+
+  @override
+  String get handoutNotOnDevice => '此副本尚未在本设备上。';
+
+  @override
+  String get handoutNothingLater => '提交后没有新增或修改任何内容。';
+
+  @override
+  String get handoutAdded => '新增';
+
+  @override
+  String get handoutEdited => '已改';
+
+  @override
+  String get handoutShowOnPage => '在页面上显示';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 人等待加入',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => '查看';
+
+  @override
+  String get handoutLateMark => '提交后';
+
+  @override
   String get serverSignInOrganisation => '使用你的组织登录';
 
   @override

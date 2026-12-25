@@ -20,7 +20,7 @@ library;
 // at a time with --plain-name "set up, join", --plain-name "moves to",
 // --plain-name "same box", --plain-name "a cloud folder",
 // --plain-name "my other device", --plain-name "your devices:",
-// --plain-name "discoverable:" and
+// --plain-name "discoverable:", --plain-name "hand-outs:" and
 // --plain-name "built into the app". Run the
 // last against the bundle in app/assets/server (wrangler dev with that file
 // as main, no bundling), so what Set up on Cloudflare uploads is what is
@@ -1187,4 +1187,117 @@ void main() {
         t1('A', nb).contains('A') &&
         t1('A', nb).contains('B'));
   }, skip: skip, timeout: _long);
+  test(
+      'hand-outs: a lead hands a page out, the member\'s own device copies it, '
+      'reports on it, hands it in, and the lead sees what came after', () async {
+    final setup = await _post('/setup', {
+      'code': _setup,
+      'kind': 'school',
+      'name': 'Riverside',
+      'timeZone': 'Australia/Sydney',
+      'updatesTime': '00:00',
+      'adminName': 'Alex',
+      'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+      'saved': true,
+    });
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: _server!, code: setup['code'] as String, name: 'Alex');
+    final space = await accA.manage('POST', '/api/v1/spaces',
+        body: {'name': 'Physics', 'color': 'teal', 'layout': 'class'});
+    final spaceId = space['id'] as String;
+    final code = (space['code'] as Map)['short'] as String;
+    final b = await device('B');
+    final accB = await b.joinServer(address: _server!, code: code, name: 'Sam');
+    final req = ((await accA.manage('GET', '/api/v1/org/requests'))['items'] as List).single as Map;
+    await accA.manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
+    expect(await accB.waitForAnswer(), JoinState.approved);
+    await a.addServerNotebooks(accA);
+    await b.addServerNotebooks(accB);
+    String nbOf(String who, AppState app, String kind) => repos[who]!
+        .notebooks
+        .firstWhere((n) =>
+            app.isServerNotebook(n.id) &&
+            ServerNotebookState.load(n.logDir!).kind == kind)
+        .id;
+    final material = nbOf('A', a, 'material');
+
+    // The lead writes a page in the team's material.
+    await a.selectNotebook(material);
+    await a.addSection(nameIt: false);
+    final pageId = a.pageId!;
+    a.renameNode(pageId, 'Lab 1');
+    a.blocks = [
+      Block(id: 't1', type: BlockType.text, x: 0, y: 0, content: {'text': 'Measure the swing.'}),
+    ];
+    a.markDirty();
+    await a.flushSave();
+    await _until(() => a.serverLinkState(material) == ServerLinkState.connected);
+    await a.pushFolderNow(material);
+    final bMaterial = nbOf('B', b, 'material');
+    await b.selectNotebook(bMaterial);
+    await _until(() {
+      b.reloadNodes();
+      return repos['B']!.loadNodes(bMaterial).any((n) => n.id == pageId);
+    });
+
+    // Hand it out to everyone.
+    final h = await accA.manage('POST', '/api/v1/spaces/$spaceId/handouts', body: {
+      'notebook': a.serverNotebookIdOf(material),
+      'page': pageId,
+      'title': 'Lab 1',
+    });
+
+    // Before B's device collects it, the lead sees "waiting", never "not started".
+    var board = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+    expect(((board['people'] as List).single as Map)['state'], 'waiting');
+
+    // B's own device makes the copy in its own My work, and says so.
+    await _until(() => b.sidebarLayout.classes.isNotEmpty);
+    expect(await b.collectHandouts(), 1);
+    final mine = nbOf('B', b, 'part');
+    final copy = repos['B']!
+        .loadNodes(mine)
+        .firstWhere((n) => n.kind == NodeKind.page && n.title == 'Lab 1');
+    expect(repos['B']!.readPage(mine, copy.id).blocks.single.content['text'],
+        'Measure the swing.');
+    board = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+    expect(((board['people'] as List).single as Map)['state'], 'collected');
+    // A second pass makes nothing more.
+    expect(await b.collectHandouts(), 0);
+
+    // The member works on it, then hands it in.
+    await b.selectNotebook(mine);
+    await b.selectPage(copy.id);
+    b.blocks = [
+      ...b.blocks,
+      Block(id: 'w1', type: BlockType.text, x: 0, y: 100, content: {'text': 'My answer.'}),
+    ];
+    b.markDirty();
+    await b.flushSave();
+    await b.collectHandouts();
+    Future<String> stateOf() async {
+      final r = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+      return ((r['people'] as List).single as Map)['state'] as String;
+    }
+    expect(await stateOf(), 'working');
+    expect(b.handoutOfPage(copy.id)?.id, h['id']);
+    expect(await b.handInPage(mine, copy.id), isTrue);
+    expect(await stateOf(), 'handed_in');
+
+    // Pages stay editable: what is done after hand-in shows as changed, and the lead can tell what.
+    b.blocks = [
+      ...b.blocks,
+      Block(id: 'w2', type: BlockType.text, x: 0, y: 200, content: {'text': 'A late thought.'}),
+    ];
+    b.markDirty();
+    await b.flushSave();
+    await b.collectHandouts();
+    expect(await stateOf(), 'changed');
+    board = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+    final snap = ((board['people'] as List).single as Map)['snapshot'] as Map<String, dynamic>;
+    final late = b.lateWork(mine, copy.id, snap)!;
+    expect(late.map((w) => (w.added, w.preview)).toList(), [(true, 'A late thought.')]);
+  }, skip: skip, timeout: _long);
+
 }
