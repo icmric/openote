@@ -52,7 +52,7 @@ class LDe extends L {
   String get barDueDatePickerConfirm => 'Setzen';
 
   @override
-  String get barDueDatePickerTitle => 'Fällig am';
+  String get barDueDatePickerTitle => 'Fälligkeitsdatum';
 
   @override
   String get barDueDateSet => 'Fälligkeitsdatum';
@@ -749,7 +749,7 @@ class LDe extends L {
 
   @override
   String navLockedCannotDelete(String title) {
-    return '„$title“ ist gesperrt. Entferne zuerst den Code.';
+    return '„$title“ ist gesperrt. Entferne zuerst das Passwort.';
   }
 
   @override
@@ -792,7 +792,7 @@ class LDe extends L {
   String get navMenuRemoveFavourite => 'Aus den Favoriten entfernen';
 
   @override
-  String get navMenuRemovePasscode => 'Code entfernen';
+  String get navMenuRemovePasscode => 'Passwort entfernen';
 
   @override
   String get navMenuRename => 'Umbenennen';
@@ -839,7 +839,7 @@ class LDe extends L {
 
   @override
   String navPasscodeRemoved(String title) {
-    return 'Code von „$title“ entfernt.';
+    return 'Passwort von „$title“ entfernt.';
   }
 
   @override
@@ -1803,7 +1803,7 @@ class LDe extends L {
   }
 
   @override
-  String get protectReadHint => 'Gib den Code ein, um sie zu lesen.';
+  String get protectReadHint => 'Gib das Passwort ein, um sie zu lesen.';
 
   @override
   String get protectBetaHeadline =>
@@ -1811,13 +1811,13 @@ class LDe extends L {
 
   @override
   String get protectBetaBody =>
-      'Wer die Dateien deines Notizbuchs öffnen kann, kann sie trotzdem lesen. Ein vergessener Code lässt sich nicht wiederherstellen.';
+      'Wer die Dateien deines Notizbuchs öffnen kann, kann sie trotzdem lesen. Ein vergessenes Passwort lässt sich nicht wiederherstellen.';
 
   @override
-  String get protectPasscode => 'Code';
+  String get protectPasscode => 'Passwort';
 
   @override
-  String get protectPasscodeAgain => 'Code wiederholen';
+  String get protectPasscodeAgain => 'Passwort wiederholen';
 
   @override
   String get protectAskAgain => 'Erneut abfragen';
@@ -1826,13 +1826,13 @@ class LDe extends L {
   String get protectLock => 'Sperren';
 
   @override
-  String get protectEnterPasscode => 'Gib einen Code ein.';
+  String get protectEnterPasscode => 'Gib ein Passwort ein.';
 
   @override
-  String get protectMismatch => 'Die Codes stimmen nicht überein.';
+  String get protectMismatch => 'Die Passwörter stimmen nicht überein.';
 
   @override
-  String get protectWrong => 'Falscher Code.';
+  String get protectWrong => 'Falsches Passwort.';
 
   @override
   String get protectPolicyAlways => 'Jedes Mal';
@@ -2064,7 +2064,7 @@ class LDe extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'KI-Helfer können nichts sehen oder ändern, was einen Code hat, auch wenn es entsperrt ist. Ein Programm, das Dateien auf deinem Gerät öffnen kann, könnte es trotzdem lesen.';
+      'KI-Helfer können nichts sehen oder ändern, was ein Passwort hat, auch wenn es entsperrt ist. Ein Programm, das Dateien auf deinem Gerät öffnen kann, könnte es trotzdem lesen.';
 
   @override
   String get mcpCouldNotStart => 'KI-Zugriff konnte nicht starten.';
@@ -4916,7 +4916,7 @@ class LDe extends L {
   String get windowNothingYet => 'Noch nichts zu zeigen.';
 
   @override
-  String get windowHasPasscode => 'Diese Seite hat einen Code.';
+  String get windowHasPasscode => 'Diese Seite hat ein Passwort.';
 
   @override
   String windowOpen(String title) {
@@ -5131,7 +5131,7 @@ class LDe extends L {
   String get importHide => 'Ausblenden';
 
   @override
-  String get importStop => 'Import stoppen';
+  String get importStop => 'Import beenden';
 
   @override
   String importPagesOf(int done, int total) {
@@ -7793,7 +7793,7 @@ class LDe extends L {
   String get serverBackupsHeading => 'Sicherungen';
 
   @override
-  String get serverBackupsTitle => 'Server-Backups';
+  String get serverBackupsTitle => 'Sicherungen des Servers';
 
   @override
   String get serverBackupsTip =>
@@ -8093,7 +8093,7 @@ class LDe extends L {
 
   @override
   String get serverArchiveAutoKeyBody =>
-      'Jede im Ordner gespeicherte Kopie ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieses Gerät ist: Ohne ihn lässt sich keine Kopie öffnen. Dieses Gerät behält ihn ebenfalls, nur damit jede neue Kopie erstellt werden kann.';
+      'Jede im Ordner gespeicherte Kopie ist mit diesem Schlüssel gesperrt. Bewahre ihn an einem sicheren Ort auf, der nicht dieses Gerät ist: Ohne ihn lässt sich keine Kopie öffnen. Dieses Gerät behält ihn ebenfalls, nur damit jede neue Kopie erstellt werden kann.';
 
   @override
   String get serverOffsiteBody =>
@@ -8160,7 +8160,7 @@ class LDe extends L {
 
   @override
   String get serverOffsiteKeyBody =>
-      'Jede Kopie, die der Server ablegt, ist mit diesem Schlüssel verschlüsselt. Bewahre ihn an einem sicheren Ort auf, der nicht dieser Server ist: Ohne ihn lässt sich keine Kopie öffnen. Der Server behält ihn ebenfalls, nur um jede Kopie zu verschlüsseln.';
+      'Jede Kopie, die der Server ablegt, ist mit diesem Schlüssel gesperrt. Bewahre ihn an einem sicheren Ort auf, der nicht dieser Server ist: Ohne ihn lässt sich keine Kopie öffnen. Der Server behält ihn ebenfalls, nur um jede Kopie zu sperren.';
 
   @override
   String get serverOffsiteErrUrl =>
@@ -8389,22 +8389,22 @@ class LDe extends L {
   String get serverChangeRole => 'Ändern';
 
   @override
-  String get serverSuspend => 'Sperren';
+  String get serverSuspend => 'Aussetzen';
 
   @override
-  String get serverResume => 'Entsperren';
+  String get serverResume => 'Fortsetzen';
 
   @override
-  String get serverSuspended => 'Gesperrt';
+  String get serverSuspended => 'Ausgesetzt';
 
   @override
   String serverSuspendTitle(String name) {
-    return '$name sperren?';
+    return '$name aussetzen?';
   }
 
   @override
   String get serverSuspendBody =>
-      'Die Person kann sich nicht anmelden oder synchronisieren, bis du sie entsperrst. Nichts von ihr wird gelöscht.';
+      'Die Person kann sich nicht anmelden oder synchronisieren, bis du das aufhebst. Nichts von ihr wird gelöscht.';
 
   @override
   String get serverYouOwn => 'Gehört dir';
@@ -8699,7 +8699,7 @@ class LDe extends L {
 
   @override
   String serverActSuspend(String who) {
-    return '$who hat jemanden gesperrt';
+    return '$who hat jemanden ausgesetzt';
   }
 
   @override

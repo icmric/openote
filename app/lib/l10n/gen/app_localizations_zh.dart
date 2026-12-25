@@ -42,19 +42,19 @@ class LZh extends L {
   String get barClickIntoTextBox => '请先点进文本框';
 
   @override
-  String get barDueDateChange => '修改截止日期';
+  String get barDueDateChange => '修改到期日';
 
   @override
-  String get barDueDateClear => '清除截止日期';
+  String get barDueDateClear => '清除到期日';
 
   @override
   String get barDueDatePickerConfirm => '设定';
 
   @override
-  String get barDueDatePickerTitle => '截止日期';
+  String get barDueDatePickerTitle => '到期日';
 
   @override
-  String get barDueDateSet => '截止日期';
+  String get barDueDateSet => '到期日';
 
   @override
   String get barEquationBadge => '公式';
@@ -665,7 +665,7 @@ class LZh extends L {
   String get reviewNotInDictionary => '不在词典中';
 
   @override
-  String get reviewRemove => '删除';
+  String get reviewRemove => '移除';
 
   @override
   String get reviewAllClear => '没有需要检查的内容。';
@@ -715,7 +715,7 @@ class LZh extends L {
   String get navMenuCopyLink => '复制链接';
 
   @override
-  String get navMenuDuplicate => '复制';
+  String get navMenuDuplicate => '制作副本';
 
   @override
   String get navMenuMakeSubpage => '设为子页面';
@@ -858,7 +858,7 @@ class LZh extends L {
 
   @override
   String nbDeleteEverywhereTitle(String title) {
-    return '到处删除“$title”？';
+    return '在所有位置删除“$title”？';
   }
 
   @override
@@ -873,7 +873,7 @@ class LZh extends L {
   String get nbCreate => '创建';
 
   @override
-  String get nbDuplicate => '复制';
+  String get nbDuplicate => '制作副本';
 
   @override
   String nbDuplicateGroup(int copies, String title, String size) {
@@ -1443,7 +1443,7 @@ class LZh extends L {
   }
 
   @override
-  String get shellTagsHint => '标记一行，方便再次找到、复习或设置截止日期。';
+  String get shellTagsHint => '标记一行，方便再次找到、复习或设置到期日。';
 
   @override
   String get shellUnlock => '解锁';
@@ -2632,7 +2632,7 @@ class LZh extends L {
   String get planMenuExam => '截止日期';
 
   @override
-  String get planMenuTask => '本页的截止日期';
+  String get planMenuTask => '本页的到期日';
 
   @override
   String get planSettings => '计划设置';
@@ -2686,13 +2686,13 @@ class LZh extends L {
   String get planTagFirst => '请先标记本页的一行。';
 
   @override
-  String get planWhichLine => '哪一行设置截止日期？';
+  String get planWhichLine => '哪一行设置到期日？';
 
   @override
   String get planEmptyLine => '空行';
 
   @override
-  String get planDueDate => '截止日期';
+  String get planDueDate => '到期日';
 
   @override
   String planReminderSet(String time, String when) {
@@ -3547,7 +3547,7 @@ class LZh extends L {
 
   @override
   String nbdDuplicateFailed(String reason) {
-    return '无法复制笔记本。$reason';
+    return '无法制作笔记本的副本。$reason';
   }
 
   @override
@@ -4726,7 +4726,7 @@ class LZh extends L {
 
   @override
   String canvasDuplicate(String keys) {
-    return '复制 ($keys)';
+    return '制作副本 ($keys)';
   }
 
   @override
@@ -5346,7 +5346,7 @@ class LZh extends L {
   String get kmCopyBoxes => '复制 / 剪切 / 粘贴框';
 
   @override
-  String get kmDuplicateBox => '复制此框';
+  String get kmDuplicateBox => '制作此框的副本';
 
   @override
   String get kmGroup => '组合 / 取消组合';
@@ -8825,13 +8825,13 @@ class LZh extends L {
   String get serverMailErrOld => '请先更新服务器。此版本无法发送邮件。';
 
   @override
-  String get insertDiagram => '图表';
+  String get insertDiagram => '图示';
 
   @override
-  String get diagramSearch => '搜索图表';
+  String get diagramSearch => '搜索图示';
 
   @override
-  String get diagramNoMatch => '没有匹配的图表。';
+  String get diagramNoMatch => '没有匹配的图示。';
 
   @override
   String get diagramGroupShapes => '形状和箭头';

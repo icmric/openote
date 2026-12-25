@@ -210,7 +210,7 @@ class LIt extends L {
 
   @override
   String barStudyExamCountdown(String when) {
-    return ' · scadenza $when';
+    return ' · termine $when';
   }
 
   @override
@@ -408,7 +408,7 @@ class LIt extends L {
   }
 
   @override
-  String get importReading => 'Lettura del blocco appunti…';
+  String get importReading => 'Lettura del quaderno…';
 
   @override
   String get importSigningIn => 'Accesso a OneNote…';
@@ -747,7 +747,7 @@ class LIt extends L {
 
   @override
   String navLockedCannotDelete(String title) {
-    return '«$title» è bloccata. Togli prima il codice.';
+    return '«$title» è bloccata. Togli prima la password.';
   }
 
   @override
@@ -784,19 +784,19 @@ class LIt extends L {
   String get navMenuPrintSection => 'Stampa la sezione';
 
   @override
-  String get navMenuRemoveExam => 'Togli la scadenza';
+  String get navMenuRemoveExam => 'Togli il termine';
 
   @override
   String get navMenuRemoveFavourite => 'Togli dai preferiti';
 
   @override
-  String get navMenuRemovePasscode => 'Togli il codice';
+  String get navMenuRemovePasscode => 'Togli la password';
 
   @override
   String get navMenuRename => 'Rinomina';
 
   @override
-  String get navMenuSetExam => 'Imposta la scadenza';
+  String get navMenuSetExam => 'Imposta il termine';
 
   @override
   String get navMenuSortAZ => 'Ordina per nome';
@@ -837,7 +837,7 @@ class LIt extends L {
 
   @override
   String navPasscodeRemoved(String title) {
-    return 'Codice rimosso da «$title».';
+    return 'Password rimossa da «$title».';
   }
 
   @override
@@ -1206,7 +1206,7 @@ class LIt extends L {
   String get oneNoteCloudEmpty => 'Nessun quaderno in questo account.';
 
   @override
-  String get oneNoteCloudLoading => 'Ricerca dei tuoi blocchi appunti…';
+  String get oneNoteCloudLoading => 'Ricerca dei tuoi quaderni…';
 
   @override
   String get oneNoteCloudOther => 'Usa un altro account';
@@ -1222,13 +1222,13 @@ class LIt extends L {
 
   @override
   String get oneNoteFileBody =>
-      'Senza accesso. Esporta prima un blocco appunti o una sezione da OneNote su Windows.';
+      'Senza accesso. Esporta prima un quaderno o una sezione da OneNote su Windows.';
 
   @override
   String get oneNoteFileTitle => 'Usa un file esportato';
 
   @override
-  String get oneNotePickTitle => 'Quali blocchi appunti?';
+  String get oneNotePickTitle => 'Quali quaderni?';
 
   @override
   String get oneNoteSignInBody =>
@@ -1798,7 +1798,7 @@ class LIt extends L {
   }
 
   @override
-  String get protectReadHint => 'Inserisci il codice per leggerla.';
+  String get protectReadHint => 'Inserisci la password per leggerla.';
 
   @override
   String get protectBetaHeadline =>
@@ -1806,28 +1806,28 @@ class LIt extends L {
 
   @override
   String get protectBetaBody =>
-      'Chiunque possa aprire i file del tuo quaderno può comunque leggerla. Un codice dimenticato non si può recuperare.';
+      'Chiunque possa aprire i file del tuo quaderno può comunque leggerla. Una password dimenticata non si può recuperare.';
 
   @override
-  String get protectPasscode => 'Codice';
+  String get protectPasscode => 'Password';
 
   @override
-  String get protectPasscodeAgain => 'Ripeti il codice';
+  String get protectPasscodeAgain => 'Ripeti la password';
 
   @override
-  String get protectAskAgain => 'Richiedilo di nuovo';
+  String get protectAskAgain => 'Richiedila di nuovo';
 
   @override
   String get protectLock => 'Blocca';
 
   @override
-  String get protectEnterPasscode => 'Inserisci un codice.';
+  String get protectEnterPasscode => 'Inserisci una password.';
 
   @override
-  String get protectMismatch => 'I codici non coincidono.';
+  String get protectMismatch => 'Le password non coincidono.';
 
   @override
-  String get protectWrong => 'Codice errato.';
+  String get protectWrong => 'Password errata.';
 
   @override
   String get protectPolicyAlways => 'Ogni volta';
@@ -2056,7 +2056,7 @@ class LIt extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'Gli assistenti IA non possono vedere né modificare nulla che abbia un codice, anche se è sbloccato. Uno strumento che può aprire i file sul tuo dispositivo potrebbe comunque leggerlo.';
+      'Gli assistenti IA non possono vedere né modificare nulla che abbia una password, anche se è sbloccato. Uno strumento che può aprire i file sul tuo dispositivo potrebbe comunque leggerlo.';
 
   @override
   String get mcpCouldNotStart => 'Impossibile avviare l’accesso IA.';
@@ -2337,13 +2337,13 @@ class LIt extends L {
   String get studyExportAnki => 'Esporta in Anki';
 
   @override
-  String get studySetExam => 'Imposta la scadenza';
+  String get studySetExam => 'Imposta il termine';
 
   @override
-  String get studyChangeExam => 'Cambia la scadenza';
+  String get studyChangeExam => 'Cambia il termine';
 
   @override
-  String get studyRemoveExam => 'Rimuovi la scadenza';
+  String get studyRemoveExam => 'Rimuovi il termine';
 
   @override
   String get studyForgetSchedule => 'Reimposta la pianificazione';
@@ -2396,7 +2396,7 @@ class LIt extends L {
 
   @override
   String studyExamWhen(String when) {
-    return 'Scadenza $when';
+    return 'Termine $when';
   }
 
   @override
@@ -2427,7 +2427,7 @@ class LIt extends L {
   }
 
   @override
-  String get studyExamToday => 'Scadenza oggi';
+  String get studyExamToday => 'Il termine è oggi';
 
   @override
   String get studySeen => 'Viste';
@@ -2438,7 +2438,7 @@ class LIt extends L {
   }
 
   @override
-  String get studyAddExam => 'Aggiungi scadenza';
+  String get studyAddExam => 'Aggiungi un termine';
 
   @override
   String studyReviewedToday(int count) {
@@ -2527,16 +2527,16 @@ class LIt extends L {
   }
 
   @override
-  String get studyExamTodayDot => 'Scadenza oggi.';
+  String get studyExamTodayDot => 'Il termine è oggi.';
 
   @override
   String studyUntilExam(String countdown) {
-    return '$countdown alla scadenza.';
+    return '$countdown al termine.';
   }
 
   @override
   String studyUntilExamUnseen(String countdown, String count) {
-    return '$countdown alla scadenza · $count ancora da vedere.';
+    return '$countdown al termine · $count ancora da vedere.';
   }
 
   @override
@@ -2594,20 +2594,20 @@ class LIt extends L {
 
   @override
   String studyExamMenu(String when, String countdown) {
-    return 'Scadenza $when · $countdown';
+    return 'Termine $when · $countdown';
   }
 
   @override
-  String get examDateTitle => 'Scadenza';
+  String get examDateTitle => 'Termine';
 
   @override
   String examTitleFor(String section) {
-    return 'Scadenza: $section';
+    return 'Termine: $section';
   }
 
   @override
   String examRemoved(String date) {
-    return 'Scadenza rimossa ($date).';
+    return 'Termine rimosso ($date).';
   }
 
   @override
@@ -2743,7 +2743,7 @@ class LIt extends L {
 
   @override
   String get planEmptyBody =>
-      'Qui compaiono scadenze, promemoria ed eventi del calendario.';
+      'Qui compaiono termini, promemoria ed eventi del calendario.';
 
   @override
   String get planAddReminder => 'Aggiungi promemoria';
@@ -2758,7 +2758,7 @@ class LIt extends L {
   String get planMenuReminder => 'Promemoria';
 
   @override
-  String get planMenuExam => 'Scadenza';
+  String get planMenuExam => 'Termine';
 
   @override
   String get planMenuTask => 'Scadenza in questa pagina';
@@ -4908,7 +4908,7 @@ class LIt extends L {
   String get windowNothingYet => 'Ancora niente da mostrare.';
 
   @override
-  String get windowHasPasscode => 'Questa pagina ha un codice.';
+  String get windowHasPasscode => 'Questa pagina ha una password.';
 
   @override
   String windowOpen(String title) {
@@ -6960,13 +6960,13 @@ class LIt extends L {
   String get nbmOneNote => 'OneNote';
 
   @override
-  String get nbOneNoteFileType => 'Blocco appunti o sezione di OneNote';
+  String get nbOneNoteFileType => 'Quaderno o sezione di OneNote';
 
   @override
   String get nbmRestoreBackup => 'Ripristina un backup';
 
   @override
-  String get backupPickNotebook => 'Quale blocco appunti?';
+  String get backupPickNotebook => 'Quale quaderno?';
 
   @override
   String get backupNone => 'Ancora nessun backup su questo dispositivo.';
@@ -6978,7 +6978,7 @@ class LIt extends L {
 
   @override
   String get backupRestoreNote =>
-      'Torna come un nuovo blocco appunti. Nient’altro cambia.';
+      'Torna come un nuovo quaderno. Nient’altro cambia.';
 
   @override
   String get oneNoteSignInNote =>
@@ -7136,7 +7136,7 @@ class LIt extends L {
 
   @override
   String get serverWaitingBody =>
-      'Puoi chiudere e continuare a lavorare. Openote ti avviserà quando sarai dentro e i blocchi appunti compariranno nella barra laterale.';
+      'Puoi chiudere e continuare a lavorare. Openote ti avviserà quando sarai dentro e i quaderni compariranno nella barra laterale.';
 
   @override
   String get serverWithdraw => 'Ritira richiesta';
@@ -7185,7 +7185,7 @@ class LIt extends L {
 
   @override
   String get serverErrAlready =>
-      'Questo dispositivo si è già unito. I suoi blocchi appunti sono nella barra laterale.';
+      'Questo dispositivo si è già unito. I suoi quaderni sono nella barra laterale.';
 
   @override
   String get serverErrNoKeyStore =>
@@ -7244,7 +7244,7 @@ class LIt extends L {
 
   @override
   String get serverWhyMovedHere =>
-      'Questo blocco note è stato spostato qui da una cartella cloud. Questo dispositivo può leggerlo qui, e le sue modifiche precedenti restano in quella cartella.';
+      'Questo quaderno è stato spostato qui da una cartella cloud. Questo dispositivo può leggerlo qui, e le sue modifiche precedenti restano in quella cartella.';
 
   @override
   String get serverWhyOtherId =>
@@ -7261,7 +7261,7 @@ class LIt extends L {
 
   @override
   String get serverWhyNoAccess =>
-      'Non hai più accesso a questo blocco appunti. Quello che è su questo dispositivo resta qui.';
+      'Non hai più accesso a questo quaderno. Quello che è su questo dispositivo resta qui.';
 
   @override
   String get serverWhyMoved =>
@@ -7273,11 +7273,10 @@ class LIt extends L {
 
   @override
   String get readOnlyViewOnly =>
-      'Puoi vedere questo blocco appunti, ma non modificarlo.';
+      'Puoi vedere questo quaderno, ma non modificarlo.';
 
   @override
-  String get readOnlyOther =>
-      'Questo blocco appunti non può essere modificato ora.';
+  String get readOnlyOther => 'Questo quaderno non può essere modificato ora.';
 
   @override
   String get serverMoveButton => 'Sposta sul mio server';
@@ -7307,7 +7306,7 @@ class LIt extends L {
 
   @override
   String get serverMoveFailed =>
-      'Il blocco note non è stato spostato e su questo dispositivo non è cambiato nulla.';
+      'Il quaderno non è stato spostato e su questo dispositivo non è cambiato nulla.';
 
   @override
   String get shareButton => 'Condividi';
@@ -7423,12 +7422,12 @@ class LIt extends L {
 
   @override
   String serverShareAskNote(String who) {
-    return 'A $who verrà chiesto di farti entrare. Il blocco note è conservato sul suo server.';
+    return 'A $who verrà chiesto di farti entrare. Il quaderno è conservato sul suo server.';
   }
 
   @override
   String get serverShareKeptOn =>
-      'Il blocco note è conservato sul server del proprietario.';
+      'Il quaderno è conservato sul server del proprietario.';
 
   @override
   String get serverSetupTitle => 'Configura un server';
@@ -8162,7 +8161,7 @@ class LIt extends L {
 
   @override
   String serverUpdatesInstalling(String version) {
-    return 'Installazione della versione $version. I blocchi appunti si riconnettono da soli al termine.';
+    return 'Installazione della versione $version. I quaderni si riconnettono da soli al termine.';
   }
 
   @override
@@ -8172,7 +8171,7 @@ class LIt extends L {
 
   @override
   String get serverUpdatesSetUpAgain =>
-      'Questo server è stato configurato prima che i server potessero aggiornarsi da soli. Usa Configura un server ancora una volta con lo stesso account Cloudflare. I suoi blocchi appunti e le persone restano.';
+      'Questo server è stato configurato prima che i server potessero aggiornarsi da soli. Usa Configura un server ancora una volta con lo stesso account Cloudflare. I suoi quaderni e le persone restano.';
 
   @override
   String get serverUpdatesCannot =>
@@ -8185,7 +8184,7 @@ class LIt extends L {
 
   @override
   String get serverUpdatesInstallBody =>
-      'Il server fa un backup, poi si riavvia con la nuova versione. I blocchi appunti di tutti si fermano e poi si riconnettono. Se la nuova versione non si avvia, il server torna da solo a questa.';
+      'Il server fa un backup, poi si riavvia con la nuova versione. I quaderni di tutti si fermano e poi si riconnettono. Se la nuova versione non si avvia, il server torna da solo a questa.';
 
   @override
   String get serverUpdatesAutoOffTitle =>
@@ -8205,13 +8204,13 @@ class LIt extends L {
   String get serverPageTip => 'Apri la pagina web del server nel browser';
 
   @override
-  String get serverOpenTip => 'Vedi i suoi blocchi appunti e le impostazioni';
+  String get serverOpenTip => 'Vedi i suoi quaderni e le impostazioni';
 
   @override
-  String get serverNotebooksHere => 'I tuoi blocchi appunti su questo server';
+  String get serverNotebooksHere => 'I tuoi quaderni su questo server';
 
   @override
-  String get serverNotebooksToJoin => 'Blocchi appunti a cui puoi unirti';
+  String get serverNotebooksToJoin => 'Quaderni a cui puoi unirti';
 
   @override
   String get serverNoNotebooks => 'Ancora nessuno.';
@@ -8227,11 +8226,11 @@ class LIt extends L {
 
   @override
   String get serverOthersMayAdd =>
-      'Consenti ad altri di aggiungere i propri blocchi appunti';
+      'Consenti ad altri di aggiungere i propri quaderni';
 
   @override
   String get serverOthersMayAddHint =>
-      'Le persone con cui condividi un blocco appunti possono tenere qui anche i propri.';
+      'Le persone con cui condividi un quaderno possono tenere qui anche i propri.';
 
   @override
   String serverAddedToDevice(String title) {
@@ -8265,7 +8264,7 @@ class LIt extends L {
 
   @override
   String serverSetupUpdatedBody(String version) {
-    return 'Ora usa la versione $version. I suoi blocchi appunti, le persone e gli accessi restano come prima.';
+    return 'Ora usa la versione $version. I suoi quaderni, le persone e gli accessi restano come prima.';
   }
 
   @override
@@ -8279,7 +8278,7 @@ class LIt extends L {
 
   @override
   String nbdRefuseUnsentServer(String server) {
-    return 'Le tue ultime modifiche non sono ancora su “$server”, quindi il blocco appunti non è stato rimosso. Riprova quando sei online.';
+    return 'Le tue ultime modifiche non sono ancora su “$server”, quindi il quaderno non è stato rimosso. Riprova quando sei online.';
   }
 
   @override
@@ -8350,7 +8349,7 @@ class LIt extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Unisciti al mio server Openote come personale: apri Openote, scegli Aggiungi blocco appunti, poi Unisciti con un codice, e digita $address e $code.';
+    return 'Unisciti al mio server Openote come personale: apri Openote, scegli Aggiungi quaderno, poi Unisciti con un codice, e digita $address e $code.';
   }
 
   @override
@@ -8369,7 +8368,7 @@ class LIt extends L {
 
   @override
   String get serverUnmakeAdminBody =>
-      'Non potrà più far entrare persone né modificare il server. I suoi blocchi appunti restano suoi.';
+      'Non potrà più far entrare persone né modificare il server. I suoi quaderni restano suoi.';
 
   @override
   String get serverChangeRole => 'Cambia';
@@ -8412,7 +8411,7 @@ class LIt extends L {
 
   @override
   String get serverSetUpAgainTip =>
-      'Installa il server di questa app con lo stesso account Cloudflare. Blocchi appunti e persone restano.';
+      'Installa il server di questa app con lo stesso account Cloudflare. Quaderni e persone restano.';
 
   @override
   String get cfErrNewer =>

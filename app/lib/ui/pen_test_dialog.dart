@@ -229,8 +229,7 @@ class _PenTestDialogState extends State<_PenTestDialog> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final mono = OnoteType.mono.copyWith(
-        fontSize: 11).quiet(context);
+    final mono = OnoteType.mono.copyWith(fontSize: 11).quiet(context);
     return AlertDialog(
       title: Text(l.settingsPenTest),
       content: DialogBody(
@@ -272,14 +271,12 @@ class _PenTestDialogState extends State<_PenTestDialog> {
             ),
           ),
           const SizedBox(height: 6),
-          // **Flexible, not a fixed height.** A dialog gets whatever the
-          // window leaves it, and three fixed heights plus two paragraphs
-          // overflowed a 600x800 window by sixteen pixels — which the test
-          // below caught before anybody with a small screen did.
-          Flexible(
-              child: Container(
+          // A fixed height, because the whole window scrolls when the screen is
+          // too short for it: a list inside a scrolling column has to be told
+          // how tall it is.
+          Container(
             width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 60),
+            height: 160,
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
               borderRadius: OnoteRadius.lgAll,
@@ -292,7 +289,7 @@ class _PenTestDialogState extends State<_PenTestDialog> {
                 itemBuilder: (_, i) => Text(lines[i], style: mono),
               );
             }),
-          )),
+          ),
         ],
       ),
       actions: [

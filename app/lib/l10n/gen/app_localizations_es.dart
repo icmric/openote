@@ -43,19 +43,19 @@ class LEs extends L {
   String get barClickIntoTextBox => 'Haz clic primero en un cuadro de texto';
 
   @override
-  String get barDueDateChange => 'Cambiar la fecha límite';
+  String get barDueDateChange => 'Cambiar la fecha de vencimiento';
 
   @override
-  String get barDueDateClear => 'Quitar la fecha límite';
+  String get barDueDateClear => 'Quitar la fecha de vencimiento';
 
   @override
   String get barDueDatePickerConfirm => 'Poner';
 
   @override
-  String get barDueDatePickerTitle => 'Fecha límite';
+  String get barDueDatePickerTitle => 'Fecha de vencimiento';
 
   @override
-  String get barDueDateSet => 'Fecha límite';
+  String get barDueDateSet => 'Fecha de vencimiento';
 
   @override
   String get barEquationBadge => 'Ecuación';
@@ -746,7 +746,7 @@ class LEs extends L {
 
   @override
   String navLockedCannotDelete(String title) {
-    return '«$title» está bloqueada. Quita primero su código.';
+    return '«$title» está bloqueada. Quita primero su contraseña.';
   }
 
   @override
@@ -789,7 +789,7 @@ class LEs extends L {
   String get navMenuRemoveFavourite => 'Quitar de favoritos';
 
   @override
-  String get navMenuRemovePasscode => 'Quitar el código';
+  String get navMenuRemovePasscode => 'Quitar la contraseña';
 
   @override
   String get navMenuRename => 'Renombrar';
@@ -836,7 +836,7 @@ class LEs extends L {
 
   @override
   String navPasscodeRemoved(String title) {
-    return 'Código quitado de «$title».';
+    return 'Contraseña quitada de «$title».';
   }
 
   @override
@@ -1219,7 +1219,7 @@ class LEs extends L {
 
   @override
   String get oneNoteFileBody =>
-      'Sin iniciar sesión. Exporta antes un bloc de notas o una sección desde OneNote en Windows.';
+      'Sin iniciar sesión. Exporta antes un cuaderno o una sección desde OneNote en Windows.';
 
   @override
   String get oneNoteFileTitle => 'Usar un archivo exportado';
@@ -1515,7 +1515,7 @@ class LEs extends L {
 
   @override
   String get shellTagsHint =>
-      'Etiqueta una línea para encontrarla de nuevo, estudiarla o darle una fecha límite.';
+      'Etiqueta una línea para encontrarla de nuevo, estudiarla o darle una fecha de vencimiento.';
 
   @override
   String get shellUnlock => 'Desbloquear';
@@ -1795,7 +1795,7 @@ class LEs extends L {
   }
 
   @override
-  String get protectReadHint => 'Escribe el código para leerla.';
+  String get protectReadHint => 'Escribe la contraseña para leerla.';
 
   @override
   String get protectBetaHeadline =>
@@ -1803,28 +1803,28 @@ class LEs extends L {
 
   @override
   String get protectBetaBody =>
-      'Cualquiera que pueda abrir los archivos de tu cuaderno puede leerla. Un código olvidado no se puede recuperar.';
+      'Cualquiera que pueda abrir los archivos de tu cuaderno puede leerla. Una contraseña olvidada no se puede recuperar.';
 
   @override
-  String get protectPasscode => 'Código';
+  String get protectPasscode => 'Contraseña';
 
   @override
-  String get protectPasscodeAgain => 'Repite el código';
+  String get protectPasscodeAgain => 'Repite la contraseña';
 
   @override
-  String get protectAskAgain => 'Volver a pedirlo';
+  String get protectAskAgain => 'Volver a pedirla';
 
   @override
   String get protectLock => 'Bloquear';
 
   @override
-  String get protectEnterPasscode => 'Escribe un código.';
+  String get protectEnterPasscode => 'Escribe una contraseña.';
 
   @override
-  String get protectMismatch => 'Los códigos no coinciden.';
+  String get protectMismatch => 'Las contraseñas no coinciden.';
 
   @override
-  String get protectWrong => 'Código incorrecto.';
+  String get protectWrong => 'Contraseña incorrecta.';
 
   @override
   String get protectPolicyAlways => 'Cada vez';
@@ -2054,7 +2054,7 @@ class LEs extends L {
 
   @override
   String get mcpPasscodeNote =>
-      'Los asistentes de IA no pueden ver ni cambiar nada que tenga código, aunque esté desbloqueado. Una herramienta que pueda abrir archivos en tu dispositivo aún podría leerlo.';
+      'Los asistentes de IA no pueden ver ni cambiar nada que tenga contraseña, aunque esté desbloqueado. Una herramienta que pueda abrir archivos en tu dispositivo aún podría leerlo.';
 
   @override
   String get mcpCouldNotStart => 'No se pudo iniciar el acceso de IA.';
@@ -2756,7 +2756,7 @@ class LEs extends L {
   String get planMenuExam => 'Fecha límite';
 
   @override
-  String get planMenuTask => 'Fecha límite en esta página';
+  String get planMenuTask => 'Fecha de vencimiento en esta página';
 
   @override
   String get planSettings => 'Ajustes del planificador';
@@ -2810,13 +2810,13 @@ class LEs extends L {
   String get planTagFirst => 'Etiqueta primero una línea de esta página.';
 
   @override
-  String get planWhichLine => '¿Qué línea recibe el plazo?';
+  String get planWhichLine => '¿Qué línea recibe la fecha de vencimiento?';
 
   @override
   String get planEmptyLine => 'Línea vacía';
 
   @override
-  String get planDueDate => 'Plazo';
+  String get planDueDate => 'Fecha de vencimiento';
 
   @override
   String planReminderSet(String time, String when) {
@@ -4898,7 +4898,7 @@ class LEs extends L {
   String get windowNothingYet => 'Aún no hay nada que mostrar.';
 
   @override
-  String get windowHasPasscode => 'Esta página tiene un código.';
+  String get windowHasPasscode => 'Esta página tiene contraseña.';
 
   @override
   String windowOpen(String title) {
@@ -6947,13 +6947,13 @@ class LEs extends L {
   String get nbmOneNote => 'OneNote';
 
   @override
-  String get nbOneNoteFileType => 'Bloc de notas o sección de OneNote';
+  String get nbOneNoteFileType => 'Cuaderno o sección de OneNote';
 
   @override
   String get nbmRestoreBackup => 'Restaurar una copia de seguridad';
 
   @override
-  String get backupPickNotebook => '¿Qué bloc de notas?';
+  String get backupPickNotebook => '¿Qué cuaderno?';
 
   @override
   String get backupNone =>
@@ -6966,7 +6966,7 @@ class LEs extends L {
 
   @override
   String get backupRestoreNote =>
-      'Vuelve como un bloc de notas nuevo. Nada más cambia.';
+      'Vuelve como un cuaderno nuevo. Nada más cambia.';
 
   @override
   String get oneNoteSignInNote =>
@@ -7838,35 +7838,35 @@ class LEs extends L {
   String get serverBackupKeyNew => 'Crear una clave nueva';
 
   @override
-  String get serverArchiveHeading => 'Archivo';
+  String get serverArchiveHeading => 'Copia completa';
 
   @override
   String get serverArchiveBody =>
       'Un archivo bloqueado con todo lo de este servidor, para configurar uno nuevo. Guarda uno de vez en cuando, antes de necesitarlo.';
 
   @override
-  String get serverArchiveSave => 'Guardar un archivo';
+  String get serverArchiveSave => 'Guardar una copia completa';
 
   @override
   String get serverArchiveSaving =>
-      'Guardando el archivo. Mantén esta ventana abierta.';
+      'Guardando la copia completa. Mantén esta ventana abierta.';
 
   @override
-  String get serverArchiveSaved => 'Archivo guardado';
+  String get serverArchiveSaved => 'Copia completa guardada';
 
   @override
-  String get serverArchiveKeyTitle => 'Guarda tu clave del archivo';
+  String get serverArchiveKeyTitle => 'Guarda la clave de la copia completa';
 
   @override
   String get serverArchiveKeyBody =>
-      'El archivo está bloqueado con esta clave. Quien tenga el archivo y esta clave puede leerlo todo, y sin la clave nadie puede. Openote no puede mostrarla otra vez.';
+      'La copia completa está bloqueada con esta clave. Quien tenga el archivo y esta clave puede leerlo todo, y sin la clave nadie puede. Openote no puede mostrarla otra vez.';
 
   @override
   String get serverArchiveKeyWarn =>
-      'Guárdala aparte del archivo. Sin ella el archivo no se puede abrir.';
+      'Guárdala aparte del archivo. Sin ella, la copia completa no se puede abrir.';
 
   @override
-  String get serverRestoreRow => '¿Tienes un archivo de otro servidor?';
+  String get serverRestoreRow => '¿Tienes una copia completa de otro servidor?';
 
   @override
   String get serverRestoreRowBody =>
@@ -7876,17 +7876,17 @@ class LEs extends L {
   String get serverRestoreButton => 'Restaurar';
 
   @override
-  String get serverRestoreTitle => 'Restaurar desde un archivo';
+  String get serverRestoreTitle => 'Restaurar desde una copia completa';
 
   @override
   String get serverRestoreBody =>
-      'Este servidor es nuevo y está vacío, así que no se reemplaza nada. Elige el archivo y escribe la clave que se mostró al guardarlo.';
+      'Este servidor es nuevo y está vacío, así que no se reemplaza nada. Elige el archivo de la copia completa y escribe la clave que se mostró al guardarla.';
 
   @override
-  String get serverRestoreChoose => 'Elegir archivo';
+  String get serverRestoreChoose => 'Elegir copia';
 
   @override
-  String get serverRestoreKey => 'Clave del archivo';
+  String get serverRestoreKey => 'Clave de la copia completa';
 
   @override
   String get serverRestoreWorking =>
@@ -7898,15 +7898,15 @@ class LEs extends L {
   }
 
   @override
-  String get serverArchiveErrKey => 'Esa clave no abre este archivo.';
+  String get serverArchiveErrKey => 'Esa clave no abre esta copia.';
 
   @override
   String get serverArchiveErrDamaged =>
-      'Este archivo está dañado o es de un Openote más nuevo. Actualiza este servidor e inténtalo de nuevo.';
+      'Esta copia está dañada o es de un Openote más nuevo. Actualiza este servidor e inténtalo de nuevo.';
 
   @override
   String get serverArchiveErrShort =>
-      'Este archivo termina demasiado pronto. Elige el archivo completo.';
+      'Esta copia termina demasiado pronto. Elige el archivo completo.';
 
   @override
   String get serverBackupRestoreTitle => 'Restaurar una copia';
@@ -8148,7 +8148,7 @@ class LEs extends L {
 
   @override
   String serverUpdatesInstalling(String version) {
-    return 'Instalando la versión $version. Los blocs se vuelven a conectar solos cuando termina.';
+    return 'Instalando la versión $version. Los cuadernos se vuelven a conectar solos cuando termina.';
   }
 
   @override
@@ -8158,7 +8158,7 @@ class LEs extends L {
 
   @override
   String get serverUpdatesSetUpAgain =>
-      'Este servidor se configuró antes de que los servidores pudieran actualizarse solos. Usa Configurar un servidor una vez más con la misma cuenta de Cloudflare. Sus blocs y personas se mantienen.';
+      'Este servidor se configuró antes de que los servidores pudieran actualizarse solos. Usa Configurar un servidor una vez más con la misma cuenta de Cloudflare. Sus cuadernos y personas se mantienen.';
 
   @override
   String get serverUpdatesCannot =>
@@ -8171,7 +8171,7 @@ class LEs extends L {
 
   @override
   String get serverUpdatesInstallBody =>
-      'El servidor hace una copia de seguridad y luego se reinicia con la nueva versión. Los blocs de todos se pausan y luego se vuelven a conectar. Si la nueva versión no arranca, el servidor vuelve solo a esta.';
+      'El servidor hace una copia de seguridad y luego se reinicia con la nueva versión. Los cuadernos de todos se pausan y luego se vuelven a conectar. Si la nueva versión no arranca, el servidor vuelve solo a esta.';
 
   @override
   String get serverUpdatesAutoOffTitle =>
@@ -8192,13 +8192,13 @@ class LEs extends L {
       'Abrir la página web del servidor en el navegador';
 
   @override
-  String get serverOpenTip => 'Ver sus blocs y ajustes';
+  String get serverOpenTip => 'Ver sus cuadernos y ajustes';
 
   @override
-  String get serverNotebooksHere => 'Tus blocs en este servidor';
+  String get serverNotebooksHere => 'Tus cuadernos en este servidor';
 
   @override
-  String get serverNotebooksToJoin => 'Blocs a los que puedes unirte';
+  String get serverNotebooksToJoin => 'Cuadernos a los que puedes unirte';
 
   @override
   String get serverNoNotebooks => 'Ninguno todavía.';
@@ -8214,11 +8214,11 @@ class LEs extends L {
 
   @override
   String get serverOthersMayAdd =>
-      'Permitir que otros añadan sus propios blocs';
+      'Permitir que otros añadan sus propios cuadernos';
 
   @override
   String get serverOthersMayAddHint =>
-      'Las personas con las que compartes un bloc también pueden guardar aquí sus propios blocs.';
+      'Las personas con las que compartes un cuaderno también pueden guardar aquí sus propios cuadernos.';
 
   @override
   String serverAddedToDevice(String title) {
@@ -8252,7 +8252,7 @@ class LEs extends L {
 
   @override
   String serverSetupUpdatedBody(String version) {
-    return 'Ahora tiene la versión $version. Sus blocs, personas e inicios de sesión siguen igual.';
+    return 'Ahora tiene la versión $version. Sus cuadernos, personas e inicios de sesión siguen igual.';
   }
 
   @override
@@ -8266,7 +8266,7 @@ class LEs extends L {
 
   @override
   String nbdRefuseUnsentServer(String server) {
-    return 'Tus últimos cambios aún no están en “$server”, así que el bloc no se quitó. Vuelve a intentarlo cuando tengas conexión.';
+    return 'Tus últimos cambios aún no están en “$server”, así que el cuaderno no se quitó. Vuelve a intentarlo cuando tengas conexión.';
   }
 
   @override
@@ -8337,7 +8337,7 @@ class LEs extends L {
 
   @override
   String serverStaffCopyText(String address, String code) {
-    return 'Únete a mi servidor de Openote como personal: abre Openote, elige Añadir bloc, luego Unirse con un código, y escribe $address y $code.';
+    return 'Únete a mi servidor de Openote como personal: abre Openote, elige Añadir cuaderno, luego Unirse con un código, y escribe $address y $code.';
   }
 
   @override
@@ -8356,7 +8356,7 @@ class LEs extends L {
 
   @override
   String get serverUnmakeAdminBody =>
-      'Ya no podrá dejar entrar a personas ni cambiar el servidor. Sus blocs siguen siendo suyos.';
+      'Ya no podrá dejar entrar a personas ni cambiar el servidor. Sus cuadernos siguen siendo suyos.';
 
   @override
   String get serverChangeRole => 'Cambiar';
@@ -8400,7 +8400,7 @@ class LEs extends L {
 
   @override
   String get serverSetUpAgainTip =>
-      'Instala el servidor de esta app con la misma cuenta de Cloudflare. Los blocs y las personas se quedan.';
+      'Instala el servidor de esta app con la misma cuenta de Cloudflare. Los cuadernos y las personas se quedan.';
 
   @override
   String get cfErrNewer =>
