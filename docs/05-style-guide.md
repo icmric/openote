@@ -1036,7 +1036,7 @@ closes and a toast says *Joined “Year 10 Physics”*.
    leader* in `caption`. Then *Your name* and, only when the server asks,
    *Member ID* with the server's example as helper text. For a notebook's
    share code, *Your name* has the helper *Your own notebook? On a device that
-   already has it, choose Add one of my devices instead.*, because a share code makes a
+   already has it, choose Add device instead.*, because a share code makes a
    new person who can only view or edit. Then one tinted note
    (`surfaceMuted`, `radius-md`, a shield icon) saying who will be asked and
    where the notes are kept. Actions: *Back* (Quiet), **Ask to join**
@@ -1064,7 +1064,7 @@ fourth step, *“Eric's notebooks” is ready*, opens with a `success` tick and
 `mono` 12 px under it, then one card per next step, each with an icon, a
 `ui-strong` title, a `caption` line and its own button (Standard): *Move a
 notebook to it* with *Open notebooks* (Personal only), and *Use it on another
-device* with *Add one of my devices*, which opens Add one of my devices for the new server.
+device* with *Add device*, which opens Add device for the new server (§7j-4).
 **Done** (Primary) is the only action at the foot. *(Polish pass 2, 5
 December: the steps were one paragraph naming menus.)* An address this device already knows answers *This address
 now belongs to another organisation* before setup starts, with **Forget the old
@@ -1102,17 +1102,14 @@ the server's name in `ui-strong` and *address · Personal · Joined as Eric* in
 `caption`, a third line with the sync dot of §7e and its words (*Connected*,
 *Connecting*, *Not connected…*, *Waiting for an answer*, or *Syncs when one of
 its notebooks is open* with the hollow dot, since only the open notebook keeps
-a connection), then **Add one of my devices** (Standard) and **Forget** (Quiet). With no
+a connection), then **Add device** (Standard, §7j-4) and **Forget** (Quiet). With no
 server yet the list is one card, centred: the server icon at 28 px, *No servers
 yet* in `ui-strong`, one line, then *Join with a code* and *Set up a server*
 (Standard, with the icons the Add notebook menu uses), which close the list
 and open those dialogs. Forget asks
 first (danger confirm): *This device signs out of it. Its notebooks stay on
-this device as ordinary notebooks, and nothing is deleted.* **Add one of my devices**
-(mockup A8) is a 420 px dialog: one line of prose, then the address in `mono`
-16 px and the code in `mono` 34 px, centred, *Works once, for 15 minutes.*
-in `caption`, and the device that will be signed out when the person is at
-their limit; **Done**.
+this device as ordinary notebooks, and nothing is deleted.* The server window's
+**Add device** (Quiet) opens the same window as this one.
 
 **Errors** sit under the field they are about, in `danger`, in the words of
 §11.3 rule 10; the server's own English never reaches the screen. While a step
@@ -1144,6 +1141,58 @@ in-progress look), *Not connected* (after 15 seconds; warning; *Changes are
 kept here and sent later*), *Update Openote to keep syncing* (warning), *Not
 sending* with the reason in its tooltip (warning). A server notebook that is
 not open reads as Connected: it catches up when opened.
+
+### 7j-4. Your devices *(added 25 December, docs/server/28)*
+
+**Your devices** is the one home for a person's own devices: a row under
+*Servers* in Settings ▸ Connections, with a chevron. It opens a 520 px dialog.
+Each device is a row: its own icon (laptop, desktop or phone outline), the name
+in `ui-strong`, then in `caption` *This device* or the servers it is on and, when
+another device added it, *added by “…”*. A three-dot menu holds *Add to “…”* and
+**Remove device** (the only danger item). Under them, *Also on your other
+devices* lists servers this device is not on, each with **Join** (Standard); once
+asked, words take the button's place (*Open Openote on Ideapad and choose
+Allow*). A server someone turned down with *Not now* stays here. **Add device**
+(Secondary, plus icon) sits under the lists, **Done** (Primary) at the foot.
+
+**The device line** says that two devices are being, or have been, made one
+person's. Two rounded squares (`surfaceMuted`, `border`) with device icons in
+the ink hue, a name and a `caption` under each, and a line between them:
+**dashed while someone is deciding, solid with a tick once both are yours**. A
+device is always a square and a person always a round. The line never stands
+alone: the title above it asks or says the same in words, and a screen reader
+hears a sentence. Use it for nothing else.
+
+**Add device**, one window from Settings, Servers, a server's window and the
+last step of setup:
+
+1. The code: one line on what to do on the other device, the server (a menu only
+   when there is more than one), the address in `mono` 16 px, the code in `mono`
+   34 px, *Works once, for 15 minutes.*, the shield note (*Only for a device of
+   yours. Never read it out or send it to anyone.*), and a small spinner with
+   *Waiting for the device*. Only **Cancel** (Quiet).
+2. *Is this your device?*: the device line, dashed. What saying yes does, admin
+   included when that is so, and the shield note. *Not mine* (Quiet), **It's
+   mine** (Primary).
+3. *“…” is yours*: the line solid. The person's other servers, each with **Add**
+   (Standard). **Done**.
+
+On the new device, **Join with a code** (§7j) shows the matching pair: *Are you
+Eric?* with the dashed line, then *Waiting for “Ideapad”*. Both sides always say
+whose device joins as whom.
+
+**The code box** groups as it is typed: device codes in threes, notebook codes as
+three and four. Eight letters in threes is one short, so **Next** stays off and
+the helper says so. A whole device code goes on by itself.
+
+**Cards** use the corner stack (the alert popup), one thing each: *Let “…” join
+“…”?* (**Allow**, *Not now*), *“…” is also on “…”* (**Join**, *Not now*), and
+*“…” was added to your devices* (*OK* as Standard, *Not mine* as Quiet, since the
+usual answer is that nothing is wrong). *Not mine* opens **Remove device**.
+
+**Remove “…”?** names the servers it is signed out of, offers the devices it
+added as check boxes, says that notes on it stay, then **Remove** (danger). It
+ends in a report, one row per server, when any could not be done.
 
 ## 7k. Sharing a notebook *(added 5 December — normative)*
 
@@ -1306,7 +1355,7 @@ and brand colours are never used). Pressing it opens the browser and the dialog
 becomes a small waiting step (*Signing in*, a spinner, *Finish signing in in
 your browser. Then come back to Openote.*) with *Open the browser again*
 (Quiet, left) and *Cancel* (Quiet, right). When the server has the answer the
-dialog carries on as for an *Add one of my devices* code. Every way it can
+dialog carries on by itself. Every way it can
 fail has its own sentence in the dialog's red error line.
 
 The server window has **Account sign-in** (Quiet, with a tooltip) for admins,
@@ -1770,14 +1819,19 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Set up a server** | Making a new server ready, from the app, with its **Setup code** (given once by the server) | install, configure |
 | **API token** | Cloudflare's own name for what Openote needs to set a server up there, so the steps match Cloudflare's page (owner, 17 Dec 2026). Never kept on the device | access key, API key, key |
 | **Servers** | The servers this device has joined, in Settings ▸ Connections | accounts, organisations |
-| **Add one of my devices** | A one-time code that lets your next device join the same server as you, with no approval | pair, link device |
+| **Add device** | Making another device of yours one of **Your devices**, with a code typed on the new one. There is one way to do it and one window for it, wherever it is opened from | Add one of my devices, pair, link device |
+| **It's mine** / **Not mine** | Answering *Is this your device?*. Only for a person's own devices | approve, trust, confirm |
+| **I'm Eric** | The same question from the new device's side (*Are you Eric?*), with the person's name in the button | continue as |
+| **Allow** | Letting your own device onto a server you are on. **Let in** stays for other people | approve, grant |
+| **Remove device** | Signing one of your devices out of every server you share with it | revoke, unlink, unpair |
+| **Hide from my other devices** | A server your other devices are not told about | private server |
 | **Address name** | Set up a server on a Cloudflare account that already has Openote servers: the first part of the new server's web address (its Worker's name), suggested as the next free `openote-2`. The choice there is **Make a new server** or **Update “name”**; a second server's note says the API token reaches every server on the account, with **Use a different token** | Worker name, script name |
 | **Server updates** | Where an admin sees the server's version, installs a newer one (**Check for updates**, **Update now**) and turns **Update the server automatically** on or off. The button on a server in Servers is **Updates**, for admins only. A server on Cloudflare also has **Set up again** (Quiet), which runs Set up a server with the same account: it puts the server this app carries in place and keeps everything, and never replaces a newer server with an older one | upgrade, patch |
 | **You own it** / **You manage it** | What the server card in Notebook details says for the notebook's owner, or for someone who manages a notebook they do not own, in place of *Can edit* | owner access, admin |
 | **Private** / **Discoverable** | Who can find a server notebook (*Who can find it* in Share): only people with its code, or everyone already on the server, who can **Join** it (or **Ask to join** when its owner lets each person in) | hidden, public, listed |
 | **Add to this device** | Bring a server notebook this person can open onto this device, from the server window. Nothing comes onto a device by itself | download, sync, sync down |
 | **Server page** | The server's own web page (its `/status`), opened in the browser | dashboard, portal |
-| **Your devices** | The devices you are signed in with on a server, in the server window. Each can be signed out (**Sign out**) | sessions, logins |
+| **Your devices** | The devices that are yours, in Settings ▸ Connections (§7j-4); in a server's own window, the ones signed in there, each with **Sign out** | sessions, logins, linked devices |
 | **People** (a server) | Everyone on a server, for its admins: who is waiting to be let in, the staff code, each person's role, **Suspend** and **Resume** | users, members, directory |
 | **Suspend** / **Resume** | Stop someone using the server for now, keeping everything of theirs; and let them back | ban, disable, block |
 | **Remove from this device** (a server notebook) | Takes it off this device only, once everything written here has reached the server. It stays on the server, where **Add to this device** brings it back | delete, leave |

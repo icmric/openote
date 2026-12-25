@@ -407,6 +407,9 @@ path, body and a timestamp, and the serious ones need an on-screen confirmation 
 | `/api/v1/org/sessions` | POST `/end-all` | Sign everyone out (raises `generation`) |
 | `/api/v1/org/move` | POST `/export`, `/import`, `/finish` | Moving the organisation (05 §8) |
 | `/api/v1/me/devices` | GET, POST (*Add a device* code), DELETE | A person's own devices |
+| `/api/v1/me/pairings`, `/api/v1/pair` | POST, GET, DELETE | Putting a person's old and new device in touch ([28](28-your-devices.md)) |
+| `/api/v1/me/grants` | POST | One key of the person's own device may join as them, once |
+| `/api/v1/me/mail` | GET, POST, DELETE | Sealed messages between one person's devices |
 | `/api/v1/me/export` | POST | A person's own copy of their data |
 
 ## 14. Security notes

@@ -21,7 +21,7 @@ seven languages, new words in the word list (§11.2).
    it only jumps to that server's page in Settings. The separate "Connected to" line is removed.
 6. **Roles are two layers.** Server role: *Admin* (several allowed) or *Member*. Notebook level: *Can
    view*, *Can edit*, *Can manage* (edit, let people in, make notebooks; no server rights).
-7. **Add one of my devices** is its own screen (Settings, Servers) and signs in as the same person with
+7. **Add one of my devices** (since 25 December **Add device**, see [28](28-your-devices.md)) is its own screen (Settings, Servers) and signs in as the same person with
    the same rights. *Share* is only for other people.
 8. **Update** is one button using the sign-in the app already has; no Cloudflare token typed, so
    nothing to keep on the device.

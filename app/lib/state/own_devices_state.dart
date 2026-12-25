@@ -173,7 +173,7 @@ class OwnDevicesState extends ChangeNotifier {
         'servers': _named({a.org: nameOf(a)}),
       });
       _post(d.card.link, 'added',
-          {'card': o.card.toJson(), 'servers': _named(o.servers)});
+          {'card': o.card.toJson(), 'servers': _named(o.servers), 'was': true});
     }
     _changed();
     poke();
@@ -852,7 +852,9 @@ class OwnDevicesState extends ChangeNotifier {
         // What those servers last said is out of date now.
         OwnDevices.readServers(data['servers']).keys.forEach(_on.remove);
         // This device was just added, and is told of the ones there already.
-        final news = _broughtBy != d.id || DateTime.now().isAfter(_newUntil);
+        final news = data['was'] != true ||
+            _broughtBy != d.id ||
+            DateTime.now().isAfter(_newUntil);
         if (kept && news) _note('added', card.name, card.link);
       case 'removed':
         final link = data['link'];

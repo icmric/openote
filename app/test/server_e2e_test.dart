@@ -19,7 +19,8 @@ library;
 // A server is set up once, so each test needs its own fresh server: run one
 // at a time with --plain-name "set up, join", --plain-name "moves to",
 // --plain-name "same box", --plain-name "a cloud folder",
-// --plain-name "my other device", --plain-name "discoverable:" and
+// --plain-name "my other device", --plain-name "your devices:",
+// --plain-name "discoverable:" and
 // --plain-name "built into the app". Run the
 // last against the bundle in app/assets/server (wrangler dev with that file
 // as main, no bundling), so what Set up on Cloudflare uploads is what is
@@ -38,8 +39,10 @@ import 'package:path/path.dart' as p;
 import 'package:openote/core/secret_store.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
+import 'package:openote/state/own_devices_state.dart' show SignedOut;
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/cloudflare_setup.dart';
+import 'package:openote/sync/device_code.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_bridge.dart';
@@ -47,6 +50,7 @@ import 'package:openote/sync/server_client.dart' show ServerProblem;
 import 'package:openote/sync/server_inbox.dart';
 import 'package:openote/sync/server_setup.dart';
 
+import 'support/fake_server.dart' show DeviceSecrets, onDevice;
 import 'support/sqlite.dart';
 
 // From the environment, or --dart-define on an Android device (which has no
@@ -740,6 +744,136 @@ void main() {
     await write(a, 'four');
     await a.pushFolderNow(again);
     await _until(() => has('B', nbB, 'four'));
+  }, skip: skip, timeout: _long);
+
+  test(
+      'your devices: added with a code the server never sees, known to each '
+      'other, and removed', () async {
+    final before = SecretStore.debugBackend;
+    SecretStore.debugBackend = DeviceSecrets();
+    addTearDown(() => SecretStore.debugBackend = before);
+    final setup = await ServerSetup.at(_server!);
+    await setup.checkCode(_setup!);
+    final made = await setup.finish(
+        code: _setup!,
+        kind: ServerKind.personal,
+        name: 'Home',
+        adminName: 'Eric',
+        recoveryCode: 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+        locale: 'en',
+        autoUpdate: false);
+    final a = await onDevice('A', () => device('A'));
+    final accA = await onDevice('A', () async {
+      final acc = await a.joinServer(
+          address: made.address, code: made.code, name: 'Eric');
+      await a.createNotebook('Comp sci');
+      await a.addSection(nameIt: false);
+      expect(await a.moveNotebookToServer(a.notebookId!, acc), isNull);
+      return acc;
+    });
+
+    Future<AppState> add(String name) async {
+      final p = await onDevice('A', () => a.ownDevices.open(accA));
+      final found = onDevice('A', p.wait);
+      final d = await onDevice(name, () => device(name));
+      // Wrong letters first, then the right ones.
+      final wrong = DeviceCode9.parse([
+        for (final c in 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'.split(''))
+          '${p.code.locator}${p.code.secret == 'AAAAA' ? 'BBBBB' : 'AAAAA'}$c'
+      ].firstWhere((c) => DeviceCode9.parse(c) != null))!;
+      await expectLater(
+          onDevice(name, () => d.ownDevices.meet(_server!, wrong)),
+          throwsA(isA<ServerProblem>()
+              .having((e) => e.code, 'code', 'wrong_code')));
+      final met = await onDevice(name,
+          () => d.ownDevices.meet(_server!, DeviceCode9.parse(p.code.shown)!));
+      expect((met.old.person, met.old.server), ('Eric', 'Home'));
+      final asked = onDevice(name, () => d.ownDevices.askToBeAdded(met));
+      final f = (await found)!;
+      expect(f.card.device, d.localDeviceId());
+      await onDevice('A', () => a.ownDevices.accept(p, f));
+      expect(await asked, isTrue);
+      final acc = await onDevice(name, () => d.ownDevices.finish(met));
+      expect(acc.state, JoinState.approved);
+      expect(await onDevice(name, () => d.addServerNotebooks(acc, joined: true)),
+          1);
+      expect(acc.person, accA.person);
+      return d;
+    }
+
+    final b = await add('B');
+    final c = await add('C');
+    // Each is told of the other by the one that added them.
+    for (var i = 0; i < 40 && b.ownDevices.list.all.length < 2; i++) {
+      for (final (n, d) in [('A', a), ('B', b), ('C', c)]) {
+        await onDevice(n, d.ownDevices.tick);
+      }
+    }
+    expect(b.ownDevices.list.all.map((d) => d.card.device).toSet(),
+        {a.localDeviceId(), c.localDeviceId()});
+    expect(b.ownDevices.notes().single.kind, 'added');
+
+    // A second server, which only A is on: B asks, A allows, and B is on it
+    // as the same person with the notebook there. C, which nobody answered
+    // for, stays off it.
+    final other = Platform.environment['ONOTE_TEST_SERVER_2'] ?? '';
+    if (other.isNotEmpty) {
+      final setup2 = await ServerSetup.at(other);
+      await setup2.checkCode(_setup!);
+      final made2 = await setup2.finish(
+          code: _setup!,
+          kind: ServerKind.personal,
+          name: 'Work',
+          adminName: 'Eric',
+          recoveryCode: 'ABCDEFGHJKMNPQRSTUVWXYZ3',
+          locale: 'en',
+          autoUpdate: false);
+      final work = await onDevice('A', () async {
+        final acc = await a.joinServer(
+            address: made2.address, code: made2.code, name: 'Eric');
+        await a.createNotebook('Payroll');
+        await a.addSection(nameIt: false);
+        expect(await a.moveNotebookToServer(a.notebookId!, acc), isNull);
+        return acc;
+      });
+      Future<void> rounds(bool Function() done) async {
+        for (var i = 0; i < 40 && !done(); i++) {
+          await onDevice('A', a.ownDevices.tick);
+          await onDevice('B', b.ownDevices.tick);
+        }
+        expect(done(), isTrue);
+      }
+
+      await rounds(() => b.ownDevices.otherServers().isNotEmpty);
+      expect(b.ownDevices.otherServers().single.name, 'Work');
+      expect(b.serverAccounts(), hasLength(1), reason: 'never by itself');
+      await onDevice('B', () => b.ownDevices.want(work.org));
+      await rounds(() => a.ownDevices.asks().isNotEmpty);
+      final ask = a.ownDevices.asks().single;
+      expect(await onDevice('A', () => a.ownDevices.answer(ask.id, true)),
+          isNull);
+      await rounds(() => b.serverAccounts().length == 2);
+      final onWork =
+          b.serverAccounts().firstWhere((s) => s.org == work.org);
+      expect((onWork.state, onWork.person), (JoinState.approved, work.person));
+      expect(c.serverAccounts(), hasLength(1));
+    }
+
+    // Removed on A: signed out there, and B forgets it.
+    final row = a.ownDevices
+        .entries()
+        .firstWhere((e) => e.device == c.localDeviceId());
+    expect(await onDevice('A', () => a.ownDevices.remove(row)),
+        {accA.org: SignedOut.yes});
+    for (var i = 0; i < 40 && b.ownDevices.list.all.length > 1; i++) {
+      await onDevice('A', a.ownDevices.tick);
+      await onDevice('B', b.ownDevices.tick);
+    }
+    expect(b.ownDevices.list.all.single.card.device, a.localDeviceId());
+    final accC = c.serverAccounts().single;
+    await expectLater(
+        onDevice('C', () => accC.ensureSession(again: true)),
+        throwsA(isA<ServerProblem>()));
   }, skip: skip, timeout: _long);
 
   test(

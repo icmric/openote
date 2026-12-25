@@ -36,7 +36,7 @@ A browser is treated as one more **device** with `platform = web` (already a leg
 4. Owner can turn web viewing off per notebook (*Also open on the web*), **off by default everywhere** (Eric, §0).
    The owner turns it on per notebook; A server shared by several people also needs an admin to allow it for the whole server.
 5. Removing someone, or suspending a person, closes their web session within a second (04 §5).
-6. A web viewer who later installs Openote uses **Add one of my devices** (6-digit code shown in the viewer) so
+6. A web viewer who later installs Openote uses **Add device** (6-digit code shown in the viewer) so
    they are one person, not two.
 
 **Shared computers.** The name step has *Remember me on this browser* (on by default). Off means the key is
@@ -72,7 +72,7 @@ browser is that device. Offered only where the server owner has set it up (22).
 | 0 | **Spike**: does the web build run the sync client and replay a notebook from a server? Measure size of a viewer-only build. | A browser opens a copy of a real notebook from a local server; size and load time written down |
 | 1 | Server: `web` devices capped at read, per-notebook web switch, org setting | permission table tests; a web device write is refused |
 | 2 | Server: viewer files served at the server's address (Cloudflare assets, Docker static) | works on both hosts; CSP tests |
-| 3 | Viewer: join (W3, W4), reading (W5), Export, Add one of my devices | goldens; two-browser end-to-end on a local server |
+| 3 | Viewer: join (W3, W4), reading (W5), Export, Add device | goldens; two-browser end-to-end on a local server |
 | 4 | App: Share toggle and *web browser* tag (W1, W6); style guide section first, seven languages, word list | guard tests, goldens |
 | 5 | Landing page (W2) gains *View on the web*; security pass and pen test on the viewer | findings in code-review/ (private) |
 
