@@ -7755,6 +7755,36 @@ class LZh extends L {
   String get serverNoNotebooks => '还没有。';
 
   @override
+  String get serverRailAdmins => '管理员专用';
+
+  @override
+  String get serverPageSignIn => '登录';
+
+  @override
+  String get serverPageAccount => '账户';
+
+  @override
+  String get serverSearchNotebooks => '搜索笔记本';
+
+  @override
+  String get serverSearchNone => '没有匹配的笔记本。';
+
+  @override
+  String get serverAddMenu => '添加';
+
+  @override
+  String get serverAdvancedLead => '大多数服务器从不更改的设置。';
+
+  @override
+  String get serverDevicesMaxTitle => '每人可用的设备数';
+
+  @override
+  String get shareFoundBy => '可被发现于';
+
+  @override
+  String get shareFoundByAll => '所有人';
+
+  @override
   String get serverOnThisDevice => '在此设备上';
 
   @override

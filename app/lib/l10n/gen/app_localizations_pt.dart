@@ -8172,6 +8172,37 @@ class LPt extends L {
   String get serverNoNotebooks => 'Ainda nenhum.';
 
   @override
+  String get serverRailAdmins => 'Para administradores';
+
+  @override
+  String get serverPageSignIn => 'Início de sessão';
+
+  @override
+  String get serverPageAccount => 'Conta';
+
+  @override
+  String get serverSearchNotebooks => 'Pesquisar cadernos';
+
+  @override
+  String get serverSearchNone => 'Nenhum caderno corresponde.';
+
+  @override
+  String get serverAddMenu => 'Adicionar';
+
+  @override
+  String get serverAdvancedLead =>
+      'Definições que a maioria dos servidores nunca altera.';
+
+  @override
+  String get serverDevicesMaxTitle => 'Dispositivos por pessoa';
+
+  @override
+  String get shareFoundBy => 'Encontrado por';
+
+  @override
+  String get shareFoundByAll => 'Todos';
+
+  @override
   String get serverOnThisDevice => 'Neste dispositivo';
 
   @override

@@ -8197,6 +8197,37 @@ class LIt extends L {
   String get serverNoNotebooks => 'Ancora nessuno.';
 
   @override
+  String get serverRailAdmins => 'Per gli admin';
+
+  @override
+  String get serverPageSignIn => 'Accesso';
+
+  @override
+  String get serverPageAccount => 'Account';
+
+  @override
+  String get serverSearchNotebooks => 'Cerca quaderni';
+
+  @override
+  String get serverSearchNone => 'Nessun quaderno corrisponde.';
+
+  @override
+  String get serverAddMenu => 'Aggiungi';
+
+  @override
+  String get serverAdvancedLead =>
+      'Impostazioni che la maggior parte dei server non cambia mai.';
+
+  @override
+  String get serverDevicesMaxTitle => 'Dispositivi per persona';
+
+  @override
+  String get shareFoundBy => 'Trovato da';
+
+  @override
+  String get shareFoundByAll => 'Tutti';
+
+  @override
   String get serverOnThisDevice => 'Su questo dispositivo';
 
   @override

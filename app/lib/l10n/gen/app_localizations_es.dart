@@ -8183,6 +8183,37 @@ class LEs extends L {
   String get serverNoNotebooks => 'Ninguno todavía.';
 
   @override
+  String get serverRailAdmins => 'Para administradores';
+
+  @override
+  String get serverPageSignIn => 'Inicio de sesión';
+
+  @override
+  String get serverPageAccount => 'Cuenta';
+
+  @override
+  String get serverSearchNotebooks => 'Buscar cuadernos';
+
+  @override
+  String get serverSearchNone => 'Ningún cuaderno coincide.';
+
+  @override
+  String get serverAddMenu => 'Añadir';
+
+  @override
+  String get serverAdvancedLead =>
+      'Ajustes que la mayoría de los servidores nunca cambia.';
+
+  @override
+  String get serverDevicesMaxTitle => 'Dispositivos por persona';
+
+  @override
+  String get shareFoundBy => 'Lo encuentran';
+
+  @override
+  String get shareFoundByAll => 'Todos';
+
+  @override
   String get serverOnThisDevice => 'En este dispositivo';
 
   @override

@@ -8219,6 +8219,37 @@ class LFr extends L {
   String get serverNoNotebooks => 'Aucun pour l’instant.';
 
   @override
+  String get serverRailAdmins => 'Pour les admins';
+
+  @override
+  String get serverPageSignIn => 'Connexion';
+
+  @override
+  String get serverPageAccount => 'Compte';
+
+  @override
+  String get serverSearchNotebooks => 'Rechercher des carnets';
+
+  @override
+  String get serverSearchNone => 'Aucun carnet ne correspond.';
+
+  @override
+  String get serverAddMenu => 'Ajouter';
+
+  @override
+  String get serverAdvancedLead =>
+      'Réglages que la plupart des serveurs ne changent jamais.';
+
+  @override
+  String get serverDevicesMaxTitle => 'Appareils par personne';
+
+  @override
+  String get shareFoundBy => 'Trouvé par';
+
+  @override
+  String get shareFoundByAll => 'Tout le monde';
+
+  @override
   String get serverOnThisDevice => 'Sur cet appareil';
 
   @override

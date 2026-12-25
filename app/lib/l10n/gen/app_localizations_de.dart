@@ -8211,6 +8211,37 @@ class LDe extends L {
   String get serverNoNotebooks => 'Noch keine.';
 
   @override
+  String get serverRailAdmins => 'Für Admins';
+
+  @override
+  String get serverPageSignIn => 'Anmeldung';
+
+  @override
+  String get serverPageAccount => 'Konto';
+
+  @override
+  String get serverSearchNotebooks => 'Notizbücher suchen';
+
+  @override
+  String get serverSearchNone => 'Kein Notizbuch passt.';
+
+  @override
+  String get serverAddMenu => 'Hinzufügen';
+
+  @override
+  String get serverAdvancedLead =>
+      'Einstellungen, die die meisten Server nie ändern.';
+
+  @override
+  String get serverDevicesMaxTitle => 'Geräte pro Person';
+
+  @override
+  String get shareFoundBy => 'Gefunden von';
+
+  @override
+  String get shareFoundByAll => 'Alle';
+
+  @override
   String get serverOnThisDevice => 'Auf diesem Gerät';
 
   @override

@@ -76,7 +76,8 @@ class ShareState {
                 level: (j['discover'] as Map)['level'] == 'write'
                     ? 'write'
                     : 'read',
-                open: (j['discover'] as Map)['mode'] == 'open'
+                open: (j['discover'] as Map)['mode'] == 'open',
+                audience: (j['discover'] as Map)['audience'] as String?
               )
             : null,
         web = j['web'] is Map
@@ -93,7 +94,7 @@ class ShareState {
 
   /// Null when the notebook is private (only its codes let people in);
   /// otherwise how anyone already on the server joins it (14 §3.6).
-  final ({String level, bool open})? discover;
+  final ({String level, bool open, String? audience})? discover;
 
   final List<ShareCode> codes;
   final List<SharePerson> people;
@@ -120,9 +121,14 @@ abstract interface class ShareActions {
   Future<ShareState> stop();
 
   /// Private ([on] false) or findable by everyone on the server, joining at
-  /// [level], let in at once when [open].
+  /// [level], let in at once when [open]. With [audience] (a team's id) only
+  /// that team's people are told about it.
   Future<ShareState> setDiscover(bool on,
-      {String level = 'read', bool open = false});
+      {String level = 'read', bool open = false, String? audience});
+
+  /// The teams this person may name as who finds a notebook; none on a server
+  /// without teams.
+  Future<List<({String id, String name})>> teams();
 
   /// Let people read the notebook in a web browser ([on]), or not.
   Future<ShareState> setWeb(bool on);
@@ -185,13 +191,25 @@ class NotebookSharing implements ShareActions {
 
   @override
   Future<ShareState> setDiscover(bool on,
-      {String level = 'read', bool open = false}) async {
+      {String level = 'read', bool open = false, String? audience}) async {
     await account.manage('PUT', '$_n/discover', body: {
       'discoverable': on,
       if (on) 'level': level,
       if (on) 'mode': open ? 'open' : 'approve',
+      if (on && audience != null) 'audience': audience,
     });
     return load();
+  }
+
+  @override
+  Future<List<({String id, String name})>> teams() async {
+    if (account.kind == 'personal') return const [];
+    final r = await account.manage('GET', '/api/v1/spaces');
+    return [
+      for (final x in (r['items'] as List? ?? const []))
+        if (x is Map && x['id'] is String && x['state'] != 'deleted')
+          (id: x['id'] as String, name: (x['name'] as String?) ?? '')
+    ];
   }
 
   @override

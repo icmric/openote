@@ -10705,6 +10705,46 @@
     "description": "Server window: heading over notebooks anyone on the server can find and join."
   },
   "serverNoNotebooks": "None yet.",
+  "serverRailAdmins": "For admins",
+  "@serverRailAdmins": {
+    "description": "Small heading over the pages only a server's admins see, in the server window."
+  },
+  "serverPageSignIn": "Sign-in",
+  "@serverPageSignIn": {
+    "description": "Name of the server window page where admins choose the ways people sign in."
+  },
+  "serverPageAccount": "Account",
+  "@serverPageAccount": {
+    "description": "Name of the server window page with the person's own name, devices and sign-in."
+  },
+  "serverSearchNotebooks": "Search notebooks",
+  "@serverSearchNotebooks": {
+    "description": "Hint in the search box above a server's notebooks."
+  },
+  "serverSearchNone": "No notebooks match.",
+  "@serverSearchNone": {
+    "description": "Said under the search box when no notebook on the server matches."
+  },
+  "serverAddMenu": "Add",
+  "@serverAddMenu": {
+    "description": "Button in the server window opening the menu to start or join a notebook."
+  },
+  "serverAdvancedLead": "Settings most servers never change.",
+  "serverDevicesMaxTitle": "Devices each person may use",
+  "@serverDevicesMaxTitle": {
+    "description": "Name of the setting for how many devices one person may sign in on a server."
+  },
+  "@serverAdvancedLead": {
+    "description": "One line under the Advanced page title in the server window."
+  },
+  "shareFoundBy": "Found by",
+  "@shareFoundBy": {
+    "description": "Label of the choice of who may find a notebook that is open to be found, in Share."
+  },
+  "shareFoundByAll": "Everyone",
+  "@shareFoundByAll": {
+    "description": "Choice meaning everyone the server allows to see it, in Share."
+  },
   "@serverNoNotebooks": {
     "description": "Server window: the person has no notebooks on this server yet."
   },

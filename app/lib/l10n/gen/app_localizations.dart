@@ -12521,6 +12521,66 @@ abstract class L {
   /// **'None yet.'**
   String get serverNoNotebooks;
 
+  /// Small heading over the pages only a server's admins see, in the server window.
+  ///
+  /// In en, this message translates to:
+  /// **'For admins'**
+  String get serverRailAdmins;
+
+  /// Name of the server window page where admins choose the ways people sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in'**
+  String get serverPageSignIn;
+
+  /// Name of the server window page with the person's own name, devices and sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get serverPageAccount;
+
+  /// Hint in the search box above a server's notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Search notebooks'**
+  String get serverSearchNotebooks;
+
+  /// Said under the search box when no notebook on the server matches.
+  ///
+  /// In en, this message translates to:
+  /// **'No notebooks match.'**
+  String get serverSearchNone;
+
+  /// Button in the server window opening the menu to start or join a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get serverAddMenu;
+
+  /// One line under the Advanced page title in the server window.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings most servers never change.'**
+  String get serverAdvancedLead;
+
+  /// Name of the setting for how many devices one person may sign in on a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices each person may use'**
+  String get serverDevicesMaxTitle;
+
+  /// Label of the choice of who may find a notebook that is open to be found, in Share.
+  ///
+  /// In en, this message translates to:
+  /// **'Found by'**
+  String get shareFoundBy;
+
+  /// Choice meaning everyone the server allows to see it, in Share.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get shareFoundByAll;
+
   /// Server window: this notebook is already on this device.
   ///
   /// In en, this message translates to:

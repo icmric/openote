@@ -25,11 +25,15 @@ class ServerNotebook {
       this.here = false,
       this.joinLevel,
       this.open = false,
-      this.waiting = false});
+      this.waiting = false,
+      this.space});
 
   final String id;
   final String title;
   final String? owner;
+
+  /// The team it belongs to, when it is a team's notebook.
+  final String? space;
 
   /// What this person has of it (`read`, `write`, `manage`), null when they
   /// can only find it.
@@ -64,6 +68,7 @@ Future<ServerNotebooks> readServerNotebooks(
         title: n['title'] as String? ?? '',
         owner: f?['owner'] as String?,
         level: n['level'] as String? ?? 'read',
+        space: n['space'] as String?,
         here: app.hasServerNotebook(a, id)));
   }
   final toJoin = [

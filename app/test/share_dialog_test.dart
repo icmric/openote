@@ -65,8 +65,12 @@ class _Fake implements ShareActions {
   Future<ShareState> stop() => _say('stop');
   @override
   Future<ShareState> setDiscover(bool on,
-          {String level = 'read', bool open = false}) =>
-      _say(on ? 'find $level${open ? ' open' : ''}' : 'private');
+          {String level = 'read', bool open = false, String? audience}) =>
+      _say(on
+          ? 'find $level${open ? ' open' : ''}${audience == null ? '' : ' for $audience'}'
+          : 'private');
+  @override
+  Future<List<({String id, String name})>> teams() async => const [];
   @override
   Future<ShareState> setWeb(bool on) => _say(on ? 'web on' : 'web off');
 }

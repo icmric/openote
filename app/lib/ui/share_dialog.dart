@@ -14,6 +14,7 @@ import '../l10n/planner_words.dart';
 import '../sync/device_label.dart';
 import '../sync/server_sharing.dart';
 import '../theme/tokens.dart';
+import 'compact_choice.dart';
 import 'onote_dialog.dart';
 import 'toast.dart';
 import 'server_calls.dart';
@@ -44,11 +45,20 @@ class _ShareDialogState extends State<ShareDialog>
     with ServerCalls {
   ShareState? _state;
 
+  /// The teams that may be named as who finds a notebook (none on a server
+  /// without teams, or when the server would not say).
+  List<({String id, String name})> _teams = const [];
+
   @override
   void initState() {
     super.initState();
     _state = widget.debugState;
-    if (_state == null) _run(widget.sharing.load);
+    if (_state == null) {
+      _run(widget.sharing.load);
+      widget.sharing.teams().then((t) {
+        if (mounted) setState(() => _teams = t);
+      }, onError: (_) {});
+    }
   }
 
   Future<bool> _run(Future<ShareState> Function() f) => run(() async {
@@ -137,7 +147,8 @@ class _ShareDialogState extends State<ShareDialog>
     }
     if (d != null && d.open != on) {
       await _run(
-          () => widget.sharing.setDiscover(true, level: d.level, open: on));
+          () => widget.sharing.setDiscover(true,
+              level: d.level, open: on, audience: d.audience));
     }
   }
 
@@ -214,10 +225,32 @@ class _ShareDialogState extends State<ShareDialog>
                   ? null
                   : (v) {
                       if (v.first == d.level) return;
-                      _run(() => widget.sharing
-                          .setDiscover(true, level: v.first, open: d.open));
+                      _run(() => widget.sharing.setDiscover(true,
+                          level: v.first,
+                          open: d.open,
+                          audience: d.audience));
                     },
             ),
+          ],
+        ),
+      if (d != null && _teams.isNotEmpty)
+        DialogSplit(
+          words: Text(l.shareFoundBy, style: OnoteType.uiStrong),
+          actions: [
+            compactChoice<String>(
+                context,
+                ['', for (final t in _teams) t.id],
+                d.audience ?? '',
+                (v) {
+                  if (isBusy()) return;
+                  _run(() => widget.sharing.setDiscover(true,
+                      level: d.level,
+                      open: d.open,
+                      audience: v.isEmpty ? null : v));
+                },
+                (v) => v.isEmpty
+                    ? l.shareFoundByAll
+                    : _teams.where((t) => t.id == v).firstOrNull?.name ?? v),
           ],
         ),
     ]);

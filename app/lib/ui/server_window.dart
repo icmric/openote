@@ -1,37 +1,33 @@
 /// **A server**: opened from Settings ▸ Connections ▸ Servers (docs/server/14
 /// §3.6, 07 §3).
 ///
-/// The server's notebooks for this person, wherever they are: the ones they
-/// can open, each **On this device** or with **Add to this device**, and the
-/// ones anyone on the server can find, with **Join** or **Ask to join**. A
-/// notebook is brought onto a device only when asked for here, or when this
-/// device joins it (owner, 19 Dec 2026). On a personal server its owner
-/// also sees **Let others add their own notebooks**. Admins also
-/// get **People**, **Backups**, **Activity**, sign-in and **Updates**.
+/// One window with a list of pages down its left (style guide §7h-3):
+/// **Notebooks** and **Account** for everyone, then, under *For admins*,
+/// **People**, **Sign-in**, **Server** and **Advanced**. The bottom bar is
+/// only **Done**. Notebooks are brought onto a device only when asked for
+/// here, or when this device joins them (owner, 19 December 2026).
 ///
 /// Everything shown is what the server answered just now; nothing is guessed.
 library;
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
-import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
 import '../theme/tokens.dart';
-import '../state/own_devices_state.dart' show OwnDevicesState;
-import 'compact_choice.dart';
 import 'onote_dialog.dart';
-import 'server_activity_dialog.dart';
 import 'server_calls.dart';
 import 'server_notebooks.dart';
-import 'server_people_dialog.dart' show showServerPeopleDialog;
-import 'server_signin_dialog.dart' show showServerSignInDialog;
-import 'server_backups_dialog.dart' show ArchiveCopies, showServerBackupsDialog;
-import 'server_updates_dialog.dart' show showServerUpdatesDialog;
-import 'setup_server_dialog.dart' show showSetupServerDialog;
+import 'server_window_pages.dart';
 import 'servers_dialog.dart' show serverRoleName, shownAddress;
-import 'your_devices_dialog.dart' show showYourDevicesDialog;
+
+export 'server_window_pages.dart' show ServerListing;
+
+/// The pages, in the order they are listed.
+enum ServerWindowPage { notebooks, account, people, signIn, server, advanced }
 
 Future<void> showServerWindow(
         BuildContext context, AppState app, ServerAccount account) =>
@@ -40,58 +36,42 @@ Future<void> showServerWindow(
       builder: (_) => ServerWindow(app: app, account: account),
     );
 
-/// What the window shows, read from the server.
-@visibleForTesting
-class ServerListing {
-  const ServerListing(
-      {required this.mine,
-      required this.toJoin,
-      this.othersMayAdd,
-      this.shareGb,
-      this.devicesUsed = 0,
-      this.maxDevices,
-      this.maxEditable = false,
-      this.selfAddSetting});
-  final List<ServerNotebook> mine;
-  final List<ServerNotebook> toJoin;
-
-  /// How many devices this person uses here, and how many one person may (an
-  /// admin can change that when [maxEditable]). A web browser is not counted.
-  final int devicesUsed;
-  final int? maxDevices;
-  final bool maxEditable;
-
-  /// Whether people may add their own devices, for an admin; null for others.
-  final bool? selfAddSetting;
-
-  /// The owner's setting on a personal server; null when this person does
-  /// not manage it.
-  final bool? othersMayAdd;
-
-  /// The space each person shared with may use, in gigabytes (admin of a personal server), or null.
-  final int? shareGb;
-}
-
 class ServerWindow extends StatefulWidget {
   const ServerWindow(
-      {super.key, required this.app, required this.account, this.debugListing});
+      {super.key,
+      required this.app,
+      required this.account,
+      this.debugListing,
+      this.page = ServerWindowPage.notebooks});
   final AppState app;
   final ServerAccount account;
 
   /// For the screenshots: show this instead of asking the server.
   final ServerListing? debugListing;
 
+  /// The page it opens on.
+  final ServerWindowPage page;
+
   @override
   State<ServerWindow> createState() => _ServerWindowState();
 }
 
 class _ServerWindowState extends State<ServerWindow>
-    with ServerCalls {
+    with ServerCalls
+    implements ServerPageHost {
   ServerListing? _list;
+  late ServerWindowPage _page = widget.page;
 
-  /// The sign-in the server offers (`google` or `microsoft`), when it does:
-  /// anyone then gets the Account sign-in button to link their own account.
   String? _signIn;
+
+  @override
+  ServerAccount get account => widget.account;
+  @override
+  AppState get app => widget.app;
+  @override
+  ServerListing? get listing => _list;
+  @override
+  String? get signInProvider => _signIn;
 
   ServerAccount get _a => widget.account;
 
@@ -112,21 +92,23 @@ class _ServerWindowState extends State<ServerWindow>
     if (mounted) setState(() => _list = l);
   }
 
+  @override
+  Future<void> reload() => run(_load);
+
   Future<ServerListing> _read() async {
     final notebooks = await readServerNotebooks(widget.app, _a);
     bool? othersMayAdd;
     int? shareGb;
-    if (_a.kind == 'personal' && _a.isAdmin) {
-      final s = await _a.manage('GET', '/api/v1/org/settings');
-      final v = (s['personal.othersMayAdd'] as Map?)?['value'];
-      if (v is bool) othersMayAdd = v;
-      final m = (s['storage.limit.member'] as Map?)?['value'];
-      // Whole gigabytes, as the server counts them; a server that has no limit shows no choice.
-      if (m is int && m >= 1000000000) shareGb = (m / 1000000000).round();
-    }
     bool? selfAddSetting;
     if (_a.isAdmin) {
       final s = await _a.manage('GET', '/api/v1/org/settings');
+      if (_a.kind == 'personal') {
+        final v = (s['personal.othersMayAdd'] as Map?)?['value'];
+        if (v is bool) othersMayAdd = v;
+        final m = (s['storage.limit.member'] as Map?)?['value'];
+        // Whole gigabytes, as the server counts them; a server that has no limit shows no choice.
+        if (m is int && m >= 1000000000) shareGb = (m / 1000000000).round();
+      }
       final v = (s['devices.selfAdd'] as Map?)?['value'];
       if (v is bool) selfAddSetting = v;
     }
@@ -144,40 +126,144 @@ class _ServerWindowState extends State<ServerWindow>
         selfAddSetting: selfAddSetting);
   }
 
-  /// Does something here, then shows how things stand after it.
-  Future<void> _act(String key, Future<void> Function() work) =>
+  @override
+  Future<void> act(String key, Future<void> Function() work) =>
       run(key: key, () async {
         await work();
         await _load();
       });
 
-  /// One server setting, changed by an admin.
-  Future<void> _setting(String key, Object value) => _act('settings', () {
+  @override
+  Future<void> setting(String key, Object value) => act('settings', () {
         // stays-english: an HTTP method, never shown
         return _a.manage('PATCH', '/api/v1/org/settings', body: {key: value});
       });
 
-  /// The person's own name on this server, changed from here.
-  Future<void> _renameMe() async {
+  @override
+  Future<void> renameMe() async {
     final l = L.of(context);
     final v = await promptForText(context,
         title: l.serverYourName, okLabel: l.navMenuRename, hintText: _a.name);
     if (v == null || !mounted) return;
-    await _act('name', () => _a.renameMe(v));
+    await act('name', () => _a.renameMe(v));
   }
 
-  Widget _row(ServerNotebook n) => ServerNotebookRow(n,
-      onGet: isBusy(n.id)
-          ? null
-          : () =>
-              _act(n.id, () => getServerNotebook(context, widget.app, _a, n)));
+  List<ServerWindowPage> get _pages => [
+        ServerWindowPage.notebooks,
+        ServerWindowPage.account,
+        if (_a.isAdmin) ...[
+          ServerWindowPage.people,
+          ServerWindowPage.signIn,
+          ServerWindowPage.server,
+          ServerWindowPage.advanced,
+        ],
+      ];
+
+  String _name(L l, ServerWindowPage p) => switch (p) {
+        ServerWindowPage.notebooks => l.nbTitle,
+        ServerWindowPage.account => l.serverPageAccount,
+        ServerWindowPage.people => l.sharePeople,
+        ServerWindowPage.signIn => l.serverPageSignIn,
+        ServerWindowPage.server => l.serverHeading,
+        ServerWindowPage.advanced => l.nbdAdvanced,
+      };
+
+  IconData _icon(ServerWindowPage p) => switch (p) {
+        ServerWindowPage.notebooks => Icons.book_outlined,
+        ServerWindowPage.account => Icons.person_outline,
+        ServerWindowPage.people => Icons.group_outlined,
+        ServerWindowPage.signIn => Icons.vpn_key_outlined,
+        ServerWindowPage.server => Icons.dns_outlined,
+        ServerWindowPage.advanced => Icons.tune,
+      };
+
+  Widget _body() => switch (_page) {
+        ServerWindowPage.notebooks => NotebooksPage(host: this, error: error),
+        ServerWindowPage.account => AccountPage(host: this, error: error),
+        ServerWindowPage.people => PeoplePage(host: this),
+        ServerWindowPage.signIn => SignInPage(host: this),
+        ServerWindowPage.server => ServerPage(host: this),
+        ServerWindowPage.advanced => AdvancedPage(host: this),
+      };
+
+  Widget _tile(L l, ServerWindowPage p) {
+    final scheme = Theme.of(context).colorScheme;
+    final on = p == _page;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: on ? scheme.primary.withValues(alpha: .12) : Colors.transparent,
+        borderRadius: OnoteRadius.mdAll,
+        child: InkWell(
+          borderRadius: OnoteRadius.mdAll,
+          mouseCursor: SystemMouseCursors.click,
+          onTap: () => setState(() {
+            _page = p;
+            error = null;
+          }),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(children: [
+              Icon(_icon(p),
+                  size: OnoteIcon.sm,
+                  color: on ? scheme.primary : context.surfaces.textSecondary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(_name(l, p),
+                    overflow: TextOverflow.ellipsis,
+                    style: OnoteType.ui.copyWith(
+                        color: on ? scheme.primary : null,
+                        fontWeight: on ? FontWeight.w600 : null)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _rail(L l) {
+    final everyone = _pages.take(2);
+    final admins = _pages.skip(2);
+    return SizedBox(
+      width: 168,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final p in everyone) _tile(l, p),
+        if (admins.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
+            child: Text(l.serverRailAdmins,
+                style: OnoteType.caption.quiet(context)),
+          ),
+          for (final p in admins) _tile(l, p),
+        ],
+      ]),
+    );
+  }
+
+  /// Under about 600 px the list of pages is one row of choices above the page.
+  Widget _strip(L l) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Wrap(spacing: 6, runSpacing: 4, children: [
+          for (final p in _pages)
+            ChoiceChip(
+              label: Text(_name(l, p)),
+              selected: p == _page,
+              onSelected: (_) => setState(() {
+                _page = p;
+                error = null;
+              }),
+            ),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final list = _list;
     final name = _a.orgName.isEmpty ? shownAddress(_a.origin) : _a.orgName;
+    final width = math.min(760.0, MediaQuery.sizeOf(context).width - 96);
+    final height = math.min(480.0, MediaQuery.sizeOf(context).height * .6);
     return AlertDialog(
       title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(name),
@@ -187,155 +273,32 @@ class _ServerWindowState extends State<ServerWindow>
               if (serverRoleName(l, _a) != null) serverRoleName(l, _a)!,
             ].join(' · '),
             style: OnoteType.small.copyWith(
-                    fontWeight: FontWeight.normal, color: s.textSecondary)),
+                fontWeight: FontWeight.normal, color: s.textSecondary)),
       ]),
-      content: DialogBody(
-        width: 560,
-        loading: list == null && error == null,
-        error: error,
-        children: [
-          if (list != null) ...[
-            DialogHeading(l.serverNotebooksHere),
-            if (list.mine.isEmpty)
-              Text(l.serverNoNotebooks,
-                  style: OnoteType.small.copyWith(color: s.textSecondary)),
-            ...list.mine.map(_row),
-            if (list.toJoin.isNotEmpty) ...[
-              DialogHeading(l.serverNotebooksToJoin),
-              ...list.toJoin.map(_row),
-            ],
-            DialogHeading(l.serverYourName),
-            Row(children: [
-              Expanded(
-                  child: Text(_a.name.isEmpty ? '–' : _a.name,
-                      style: OnoteType.ui)),
-              TextButton(
-                  onPressed: isBusy('name') ? null : _renameMe,
-                  child: Text(l.navMenuRename)),
-            ]),
-            DialogHeading(l.serverYourDevices),
-            Row(children: [
-              Expanded(
-                child: list.maxDevices == null
-                    ? const SizedBox.shrink()
-                    : Text(
-                        l.serverDevicesUsed(
-                            list.devicesUsed, list.maxDevices!),
-                        style: OnoteType.ui),
-              ),
-              if (list.maxDevices != null && list.maxEditable)
-                Tooltip(
-                  message: l.serverDevicesMaxTip,
-                  child: compactChoice<int>(
-                      context,
-                      const [2, 3, 5, 10, 15, 20],
-                      list.maxDevices!,
-                      (v) => _setting('devices.max', v),
-                      (v) => l.serverDevicesEach(v)),
-                ),
-              TextButton(
-                  onPressed: () async {
-                    await showYourDevicesDialog(context, widget.app);
-                    if (mounted) await run(_load);
-                  },
-                  child: Text(l.commonOpen)),
-            ]),
-            if (OwnDevicesState.crossServer)
-              DialogSwitch(
-                title: l.yourDevicesHide,
-                hint: l.yourDevicesHideHint,
-                value: widget.app.ownDevices.isHidden(_a.org),
-                onChanged: (v) => setState(
-                    () => widget.app.ownDevices.setHidden(_a.org, v)),
-              ),
-            if (list.selfAddSetting != null)
-              DialogSwitch(
-                title: l.serverDevicesSelfAdd,
-                hint: l.serverDevicesSelfAddHint,
-                value: list.selfAddSetting!,
-                onChanged: isBusy('settings')
-                    ? null
-                    : (v) => _setting('devices.selfAdd', v),
-              ),
-            if (list.othersMayAdd != null) ...[
-              const SizedBox(height: 12),
-              DialogSwitch(
-                title: l.serverOthersMayAdd,
-                hint: l.serverOthersMayAddHint,
-                value: list.othersMayAdd!,
-                onChanged: isBusy('settings')
-                    ? null
-                    : (v) => _setting('personal.othersMayAdd', v),
-              ),
-            ],
-            if (list.shareGb != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(l.serverShareSpace,
-                        style: OnoteType.ui),
-                  ),
-                  Tooltip(
-                    message: l.serverShareSpaceTip,
-                    child: compactChoice<int>(
-                        context,
-                        ({1, 2, 5, 10, 20, 50, 100, list.shareGb!}.toList()
-                          ..sort()),
-                        list.shareGb!,
-                        (v) => _setting(
-                            'storage.limit.member', v * 1000000000),
-                        (v) => l.serverSpaceEach(v)),
-                  ),
-                ]),
-              ),
-          ],
-        ],
+      content: SizedBox(
+        width: width,
+        height: height,
+        child: LayoutBuilder(builder: (context, box) {
+          final body = Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: _list == null && error == null
+                ? const DialogLoading()
+                : _body(),
+          );
+          if (box.maxWidth < 600) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _strip(l),
+              Expanded(child: body),
+            ]);
+          }
+          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _rail(l),
+            VerticalDivider(width: 24, color: s.border),
+            Expanded(child: body),
+          ]);
+        }),
       ),
       actions: [
-        if (_a.isAdmin)
-          Tooltip(
-            message: l.serverPeopleTip,
-            child: TextButton(
-                onPressed: () => showServerPeopleDialog(context, _a),
-                child: Text(l.sharePeople)),
-          ),
-        if (_a.isAdmin)
-          Tooltip(
-            message: l.serverActivityTip,
-            child: TextButton(
-                onPressed: () => showServerActivityDialog(context, _a),
-                child: Text(l.serverActivityButton)),
-          ),
-        if (_a.isAdmin)
-          Tooltip(
-            message: l.serverUpdatesTip,
-            child: TextButton(
-                onPressed: () => showServerUpdatesDialog(context, _a,
-                    onSetUpAgain: () => showSetupServerDialog(
-                        context, widget.app,
-                        updateName: workerNameOfAddress(_a.origin))),
-                child: Text(l.serverUpdatesButton)),
-          ),
-        if (_a.isAdmin)
-          Tooltip(
-            message: l.serverBackupsTip,
-            child: TextButton(
-                onPressed: () => showServerBackupsDialog(context, _a,
-                    copies: ArchiveCopies(
-                        current: () => widget.app.archiveAuto(_a.org),
-                        start: (folder) =>
-                            widget.app.startArchiveCopies(_a, folder),
-                        stop: () => widget.app.stopArchiveCopies(_a.org))),
-                child: Text(l.serverBackupsHeading)),
-          ),
-        if (_a.isAdmin || _signIn != null)
-          Tooltip(
-            message: l.serverSignInButtonTip,
-            child: TextButton(
-                onPressed: () => showServerSignInDialog(context, _a),
-                child: Text(l.serverSignInButton)),
-          ),
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
       ],

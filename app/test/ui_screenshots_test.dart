@@ -1913,57 +1913,16 @@ void main() {
                   'b': SignedOut.away,
                   'c': SignedOut.notHere,
                 }))),
-    'server-window': (t, app, c) async {
-      File('${app.workspacePath}/servers/org-a/account.json')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(jsonEncode({
-          'origin': 'https://notes.example.workers.dev',
-          'org': 'org-a',
-          'orgName': "Eric's notebooks",
-          'kind': 'personal',
-          'device': 'dev-a',
-          'name': 'Eric',
-          'state': 'approved',
-          'role': 'admin',
-        }));
-      final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
-      unawaited(showOnoteDialog<void>(
-          context: c,
-          builder: (_) => ServerWindow(
-              app: app,
-              account: a,
-              debugListing: ServerListing(mine: const [
-                ServerNotebook(
-                    id: 'n1', title: 'Recipes', level: 'manage', here: true),
-                ServerNotebook(
-                    id: 'n2', title: 'Holidays', level: 'manage'),
-                ServerNotebook(
-                    id: 'n3',
-                    title: 'Garden plans',
-                    owner: 'Kim Nguyen',
-                    level: 'write',
-                    here: true),
-              ], toJoin: const [
-                ServerNotebook(
-                    id: 'n4',
-                    title: 'Book club',
-                    owner: 'Sam',
-                    joinLevel: 'read',
-                    open: true),
-                ServerNotebook(
-                    id: 'n5',
-                    title: 'Family history',
-                    owner: 'Lou',
-                    joinLevel: 'write',
-                    waiting: true),
-              ],
-                  othersMayAdd: false,
-                  shareGb: 5,
-                  devicesUsed: 2,
-                  maxDevices: 10,
-                  selfAddSetting: true,
-                  maxEditable: true))));
-    },
+    'server-window': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.notebooks),
+    'server-window-teams': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.notebooks, school: true),
+    'server-window-account': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.account),
+    'server-window-server': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.server),
+    'server-window-advanced': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.advanced, school: true),
     'server-people': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerPeopleDialog(
@@ -2595,6 +2554,77 @@ ServerLookup _recipesLookup() =>
     });
 
 /// The Share dialog's screenshot is drawn from a fixed answer; nothing is sent.
+/// The server window on [page], for a personal server or, with [school], an
+/// organisation's with two teams.
+void _serverWindowShot(AppState app, BuildContext c, ServerWindowPage page,
+    {bool school = false}) {
+  File('${app.workspacePath}/servers/org-a/account.json')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(jsonEncode({
+      'origin': 'https://notes.example.workers.dev',
+      'org': 'org-a',
+      'orgName': school ? 'Riverside High School' : "Eric's notebooks",
+      'kind': school ? 'school' : 'personal',
+      'device': 'dev-a',
+      'name': 'Eric',
+      'state': 'approved',
+      'role': 'admin',
+      if (school)
+        'spaces': [
+          {'id': 's1', 'name': 'Year 10 Physics'},
+          {'id': 's2', 'name': 'Year 10 Maths'},
+        ],
+    }));
+  final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
+  unawaited(showOnoteDialog<void>(
+      context: c,
+      builder: (_) => ServerWindow(
+          app: app,
+          account: a,
+          page: page,
+          debugListing: ServerListing(mine: [
+            const ServerNotebook(
+                id: 'n1', title: 'Recipes', level: 'manage', here: true),
+            const ServerNotebook(id: 'n2', title: 'Holidays', level: 'manage'),
+            if (school) ...const [
+              ServerNotebook(
+                  id: 'n6',
+                  title: 'Team material',
+                  level: 'read',
+                  space: 's1'),
+              ServerNotebook(
+                  id: 'n7', title: 'Shared', level: 'write', space: 's1'),
+              ServerNotebook(
+                  id: 'n8', title: 'My work', level: 'write', space: 's1'),
+            ] else
+              const ServerNotebook(
+                  id: 'n3',
+                  title: 'Garden plans',
+                  owner: 'Kim Nguyen',
+                  level: 'write',
+                  here: true),
+          ], toJoin: const [
+            ServerNotebook(
+                id: 'n4',
+                title: 'Book club',
+                owner: 'Sam',
+                joinLevel: 'read',
+                open: true),
+            ServerNotebook(
+                id: 'n5',
+                title: 'Family history',
+                owner: 'Lou',
+                joinLevel: 'write',
+                waiting: true),
+          ],
+              othersMayAdd: school ? null : false,
+              shareGb: school ? null : 5,
+              devicesUsed: 1,
+              maxDevices: school ? 1 : 10,
+              selfAddSetting: school ? false : true,
+              maxEditable: true))));
+}
+
 class _NoServer implements ShareActions {
   @override
   String get address => 'https://notes.example';

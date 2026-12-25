@@ -8111,6 +8111,36 @@ class LEn extends L {
   String get serverNoNotebooks => 'None yet.';
 
   @override
+  String get serverRailAdmins => 'For admins';
+
+  @override
+  String get serverPageSignIn => 'Sign-in';
+
+  @override
+  String get serverPageAccount => 'Account';
+
+  @override
+  String get serverSearchNotebooks => 'Search notebooks';
+
+  @override
+  String get serverSearchNone => 'No notebooks match.';
+
+  @override
+  String get serverAddMenu => 'Add';
+
+  @override
+  String get serverAdvancedLead => 'Settings most servers never change.';
+
+  @override
+  String get serverDevicesMaxTitle => 'Devices each person may use';
+
+  @override
+  String get shareFoundBy => 'Found by';
+
+  @override
+  String get shareFoundByAll => 'Everyone';
+
+  @override
   String get serverOnThisDevice => 'On this device';
 
   @override
