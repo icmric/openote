@@ -1,8 +1,15 @@
+# Re-run: edit the version note below.
+# version: 1
 # A web viewer zip to try on a server before any release carries one (docs/server/27). Run it by hand from the
 # Actions tab; the zip is on the run page for 14 days. It is NOT signed and NOT a release: the app only uses it
 # when its owner points OPENOTE_VIEWER_ZIP at the downloaded file, on their own device, for their own server.
 name: viewer test build
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  # GitHub lists a hand-run workflow only once its file is on the default branch, so it also runs when this file
+  # itself is pushed (and so once on whichever branch brings it in). Touch the file to make a new one.
+  push:
+    paths: ['.github/workflows/viewer-test.yml']
 permissions:
   contents: read
 jobs:
