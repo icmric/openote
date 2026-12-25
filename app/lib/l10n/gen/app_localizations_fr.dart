@@ -10458,4 +10458,7 @@ class LFr extends L {
 
   @override
   String get serverWaitingOpen => 'Voir qui';
+
+  @override
+  String get handoutLateMark => 'Après le rendu';
 }

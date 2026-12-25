@@ -10412,4 +10412,7 @@ class LEs extends L {
 
   @override
   String get serverWaitingOpen => 'Ver quiénes';
+
+  @override
+  String get handoutLateMark => 'Tras entregar';
 }

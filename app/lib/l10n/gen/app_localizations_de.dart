@@ -10444,4 +10444,7 @@ class LDe extends L {
 
   @override
   String get serverWaitingOpen => 'Ansehen';
+
+  @override
+  String get handoutLateMark => 'Nach der Abgabe';
 }

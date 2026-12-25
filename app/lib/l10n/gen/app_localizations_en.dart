@@ -10315,4 +10315,7 @@ class LEn extends L {
 
   @override
   String get serverWaitingOpen => 'See who';
+
+  @override
+  String get handoutLateMark => 'After hand-in';
 }

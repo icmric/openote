@@ -1018,11 +1018,10 @@ class _BlockViewState extends State<BlockView> {
 
     // The frame, shared by the box and its bar so the two are one outline.
     final frameWidth = primary && !editing ? 2.0 : 1.0;
-    // A lead looking at a handed-in copy sees what came after the hand-in marked (added in fern, changed in
-    // brass); it is read from the hand-out's own record, never stored on the page.
+    // A lead looking at a handed-in copy sees what came after the hand-in in one colour, added or changed alike
+    // (Eric, 25 Dec); it is read from the hand-out's own record, never stored on the page.
     final late = lateMarkOf(app.pageId, b.id);
-    final lateColor =
-        late == null ? null : sectionColorIn(context, late ? 'fern' : 'brass');
+    final lateColor = late == null ? null : sectionColorIn(context, 'brass');
     final frameColor = editing
         ? primaryColor.withValues(alpha: .55)
         : selected
@@ -1163,9 +1162,7 @@ class _BlockViewState extends State<BlockView> {
                           border: Border.all(color: lateColor!),
                         ),
                         child: Text(
-                            late
-                                ? L.of(context).handoutAdded
-                                : L.of(context).handoutEdited,
+                            L.of(context).handoutLateMark,
                             style: OnoteType.caption.copyWith(
                                 color: context.surfaces.textPrimary)),
                       ),

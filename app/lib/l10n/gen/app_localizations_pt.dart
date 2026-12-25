@@ -10396,4 +10396,7 @@ class LPt extends L {
 
   @override
   String get serverWaitingOpen => 'Ver quem';
+
+  @override
+  String get handoutLateMark => 'Depois de entregar';
 }

@@ -10425,4 +10425,7 @@ class LIt extends L {
 
   @override
   String get serverWaitingOpen => 'Vedi chi';
+
+  @override
+  String get handoutLateMark => 'Dopo la consegna';
 }

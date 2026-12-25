@@ -2683,5 +2683,6 @@
   "handoutEdited": "Modificato",
   "handoutShowOnPage": "Mostra sulla pagina",
   "serverWaitingStrip": "{count, plural, =1{1 persona attende di unirsi} other{{count} persone attendono di unirsi}}",
-  "serverWaitingOpen": "Vedi chi"
+  "serverWaitingOpen": "Vedi chi",
+  "handoutLateMark": "Dopo la consegna"
 }

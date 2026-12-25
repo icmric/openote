@@ -9849,4 +9849,7 @@ class LZh extends L {
 
   @override
   String get serverWaitingOpen => '查看';
+
+  @override
+  String get handoutLateMark => '提交后';
 }

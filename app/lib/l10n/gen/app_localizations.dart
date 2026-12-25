@@ -16211,6 +16211,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'See who'**
   String get serverWaitingOpen;
+
+  /// The label on a block done after a hand-in
+  ///
+  /// In en, this message translates to:
+  /// **'After hand-in'**
+  String get handoutLateMark;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
