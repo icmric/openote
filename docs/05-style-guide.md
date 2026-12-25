@@ -1156,9 +1156,9 @@ Allow*). A server someone turned down with *Not now* stays here. **Add device**
 (Secondary, plus icon) sits under the lists, **Done** (Primary) at the foot.
 
 **The device line** says that two devices are being, or have been, made one
-person's. Two rounded squares (`surfaceMuted`, `border`) with device icons in
+person's. Two rounded squares (`chrome2`, `border`) with device icons in
 the ink hue, a name and a `caption` under each, and a line between them:
-**dashed while someone is deciding, solid with a tick once both are yours**. A
+**dashed while someone is deciding, solid once both are yours**. A
 device is always a square and a person always a round. The line never stands
 alone: the title above it asks or says the same in words, and a screen reader
 hears a sentence. Use it for nothing else.

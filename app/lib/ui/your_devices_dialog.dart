@@ -1,4 +1,4 @@
-/// **Your devices**, from Settings ▸ Connections (style guide §7j-2;
+/// **Your devices**, from Settings ▸ Connections (style guide §7j-4;
 /// docs/server/28): every device that is the person's own and the servers each
 /// is on, **Add device**, **Remove device**, and the servers their other
 /// devices are on that this one could join.

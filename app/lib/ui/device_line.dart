@@ -1,4 +1,4 @@
-/// **Two devices and the line between them** (style guide §7j-2): dashed while
+/// **Two devices and the line between them** (style guide §7j-4): dashed while
 /// somebody still has to say yes, solid once both are the person's own. Always
 /// under a title that says so in words, never the line alone.
 library;

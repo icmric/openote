@@ -1,4 +1,4 @@
-/// **The person's own devices, in the corner** (style guide §7j-2, §7f-2):
+/// **The person's own devices, in the corner** (style guide §7j-4, §7f-2):
 /// one asks to join a server, one is on a server this one is not, one was
 /// added, or this one joined a server. The same card as a reminder's.
 library;

@@ -1,4 +1,4 @@
-/// **Add device** (style guide §7j-2; docs/server/28): the one window for
+/// **Add device** (style guide §7j-4; docs/server/28): the one window for
 /// adding a device of the person's own, wherever it is opened from.
 ///
 /// The code, then **Is this your device?** once a device has typed it, then
