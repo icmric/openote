@@ -936,11 +936,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   Widget _progressLine(bool done, bool failed, bool running, String text) {
     final s = context.surfaces;
     final Widget mark = done
-        ? const Icon(Icons.check_circle,
-            size: OnoteIcon.sm, color: OnoteColors.success)
+        ? Icon(Icons.check_circle,
+            size: OnoteIcon.sm, color: context.surfaces.success)
         : failed
-            ? const Icon(Icons.error_outline,
-                size: OnoteIcon.sm, color: OnoteColors.danger)
+            ? Icon(Icons.error_outline,
+                size: OnoteIcon.sm, color: context.surfaces.danger)
             : running
                 ? SizedBox(
                     width: 14,
@@ -983,8 +983,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+                  style: TextStyle(
+                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
               if (old != null)
                 TextButton(
                     onPressed: _busy
@@ -1129,13 +1129,13 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(children: [
-                  const Icon(Icons.check_circle,
-                      size: OnoteIcon.sm, color: OnoteColors.success),
+                  Icon(Icons.check_circle,
+                      size: OnoteIcon.sm, color: context.surfaces.success),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(l.cfKeyWorks(cf!.account!.name),
-                        style: const TextStyle(
-                            fontSize: 12, color: OnoteColors.success)),
+                        style: TextStyle(
+                            fontSize: 12, color: context.surfaces.success)),
                   ),
                 ]),
               ),
@@ -1635,8 +1635,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         final joined = _joined;
         body = [
           Row(children: [
-            const Icon(Icons.check_circle,
-                size: OnoteIcon.md, color: OnoteColors.success),
+            Icon(Icons.check_circle,
+                size: OnoteIcon.md, color: context.surfaces.success),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -1700,8 +1700,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         title = l.serverSetupUpdatedTitle;
         body = [
           Row(children: [
-            const Icon(Icons.check_circle,
-                size: OnoteIcon.md, color: OnoteColors.success),
+            Icon(Icons.check_circle,
+                size: OnoteIcon.md, color: context.surfaces.success),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

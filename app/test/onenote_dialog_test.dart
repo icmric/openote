@@ -247,7 +247,7 @@ void main() {
     await tester.tap(find.text('Physics'));
     await tester.pump();
     expect(importButton(tester).onPressed, isNotNull);
-    expect(find.text('Bring them in as'.toUpperCase()), findsNothing,
+    expect(find.text('Import as'.toUpperCase()), findsNothing,
         reason: 'one ticked behaves as it always has');
   });
 

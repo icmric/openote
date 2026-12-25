@@ -23,7 +23,6 @@ import '../sync/device_pairing.dart' show DeviceAnswer, OldDevice;
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_wire.dart' show codeDigitsPass, normaliseCode, serverOrigin;
-import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'device_line.dart';
@@ -736,8 +735,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+                  style: TextStyle(
+                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
               if (old != null)
                 TextButton(
                     onPressed: _busy

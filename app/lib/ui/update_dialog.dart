@@ -6,7 +6,6 @@ import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../markdown/md_render.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import '../update/app_update.dart';
 import 'onote_dialog.dart';
@@ -332,8 +331,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(_error!,
-                      style: const TextStyle(
-                          fontSize: 12, color: OnoteColors.danger)),
+                      style: TextStyle(
+                          fontSize: 12, color: context.surfaces.danger)),
                 ),
               if (_errorDetail != null) AdvancedDetails(_errorDetail!),
             ],

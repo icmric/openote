@@ -155,9 +155,9 @@ class _SaveMark extends StatelessWidget {
             ? Icons.check_circle_outline
             : Icons.sync;
     final colour = problem != null
-        ? OnoteColors.danger
+        ? context.surfaces.danger
         : saved
-            ? OnoteColors.success
+            ? context.surfaces.success
             : s.textSecondary;
     return SizedBox(
       width: 32,

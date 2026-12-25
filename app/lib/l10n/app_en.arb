@@ -639,7 +639,7 @@
   "@insertFlashcardItem": {
     "description": "Insert item: a revision card with a question on one side."
   },
-  "insertGroupBringIn": "Bring in",
+  "insertGroupBringIn": "Import",
   "@insertGroupBringIn": {
     "description": "Heading over the Insert items that bring something in from elsewhere — a picture, a video, a file."
   },
@@ -675,7 +675,7 @@
   "@insertPdfFailed": {
     "description": "A PDF could not be imported. The reason is under Details."
   },
-  "insertPdfImported": "{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where}. Write on them with the pen, and search their text.",
+  "insertPdfImported": "{count, plural, =1{Imported 1 page} other{Imported {count} pages}}{where}. Write on them with the pen, and search their text.",
   "@insertPdfImported": {
     "description": "Confirmation after importing a PDF. {where} is either empty or insertPdfOntoThisPage.",
     "placeholders": {
@@ -691,9 +691,9 @@
   "@insertPdfOntoThisPage": {
     "description": "Appended when the slides landed on the page already open rather than on new pages. Keep the leading space."
   },
-  "insertPdfPerSlide": "One page per slide",
+  "insertPdfPerSlide": "Each on its own page",
   "@insertPdfPerSlide": {
-    "description": "Insert choice: give each slide a page of its own."
+    "description": "PDF insert choice: each page of the PDF becomes a page of its own. Beside \"Printout on this page\"."
   },
   "insertPdfPrintout": "Printout on this page",
   "@insertPdfPrintout": {
@@ -739,7 +739,7 @@
   "@insertVideo": {
     "description": "Insert item: a video or audio recording."
   },
-  "insertVideoTip": "A lecture recording, or any web link",
+  "insertVideoTip": "A recording, or any web link",
   "@insertVideoTip": {
     "description": "Tooltip: it takes a file from this computer or a link to one online."
   },
@@ -1254,10 +1254,6 @@
       }
     }
   },
-  "nbCoreMissing": "OneNote import needs the Rust core — build onote_core.dll (see rust/onote_core/INTEGRATION.md).",
-  "@nbCoreMissing": {
-    "description": "Error for a build without the native library. The file name and the path are literal and must not be translated."
-  },
   "nbCreate": "Create",
   "@nbCreate": {
     "description": "Confirm button in that dialog."
@@ -1676,7 +1672,7 @@
   "@oneNoteCloudSigningIn": {
     "description": "Shown while the browser sign-in is open."
   },
-  "oneNoteCloudTitle": "Bring a notebook over from OneNote",
+  "oneNoteCloudTitle": "Import from OneNote",
   "@oneNoteCloudTitle": {
     "description": "Dialog title for importing from OneNote over the internet."
   },
@@ -2656,7 +2652,7 @@
   "@alertsIntro": {
     "description": "Explains that event types are guessed from event names."
   },
-  "alertsPreset": "Alert me 10 minutes before classes",
+  "alertsPreset": "Alert me 10 minutes before events",
   "@alertsPreset": {
     "description": "Button that turns on a reminder 10 minutes before classes."
   },
@@ -3887,7 +3883,7 @@
   "@planNudgeNote": {
     "description": "Reminders only interrupt while the app is open."
   },
-  "planSubscribeBody": "Paste your calendar’s private address, from your timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics. No sign-in needed.",
+  "planSubscribeBody": "Paste your calendar’s private address, from Google Calendar, Outlook, Apple Calendar or anywhere else. It usually ends in .ics. No sign-in needed.",
   "@planSubscribeBody": {
     "description": "Where to find a calendar address."
   },
@@ -5309,10 +5305,6 @@
   "nbdTidyUp": "Tidy up",
   "@nbdTidyUp": {
     "description": "Small heading over the tools that make a notebook smaller."
-  },
-  "nbdBackupsIntro": "Openote never reads these back.",
-  "@nbdBackupsIntro": {
-    "description": "Short explanation under the Backup copies heading in a notebook's details."
   },
   "nbdServerHeading": "Your own server",
   "@nbdServerHeading": {
@@ -7927,7 +7919,7 @@
   "@mediaLinkTitle": {
     "description": "The window for adding a video or web link."
   },
-  "mediaLinkBody": "A link opens in your browser. Use it for a lecture on Panopto or YouTube.",
+  "mediaLinkBody": "A link opens in your browser. Use it for a video on YouTube or anywhere else online.",
   "@mediaLinkBody": {
     "description": "The window for adding a video or web link."
   },
@@ -8707,7 +8699,7 @@
   "@mergeTitle": {
     "description": "Title of the merge dialog."
   },
-  "mergeBringIn": "Bring in",
+  "mergeBringIn": "Merge",
   "@mergeBringIn": {
     "description": "Merge dialog: heading over the notebooks to tick."
   },
@@ -8747,7 +8739,7 @@
   "@mergeIntoThis": {
     "description": "Merge dialog: under the notebook chosen in Into, which cannot also be ticked."
   },
-  "mergeWhyImporting": "Finish bringing it in from OneNote first",
+  "mergeWhyImporting": "Finish importing it from OneNote first",
   "@mergeWhyImporting": {
     "description": "Merge dialog: why a notebook cannot be ticked."
   },
@@ -8913,7 +8905,7 @@
   "@oneNoteClearAll": {
     "description": "OneNote list: replaces Select all once everything is ticked."
   },
-  "oneNoteBringAs": "Bring them in as",
+  "oneNoteBringAs": "Import as",
   "@oneNoteBringAs": {
     "description": "OneNote list, with two or more ticked: heading over the two choices."
   },
@@ -10044,9 +10036,9 @@
   "@classViewOnly": {
     "description": "Tooltip on the lock: this class notebook can be read but not changed."
   },
-  "classMenu": "Class menu",
+  "classMenu": "Team menu",
   "@classMenu": {
-    "description": "Tooltip on the ⋮ of a class heading."
+    "description": "Tooltip on the menu button of a team’s heading in the sidebar."
   },
   "classFoldAll": "Fold all",
   "@classFoldAll": {

@@ -38,7 +38,6 @@ import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import 'notebook_details.dart' show detailsHeading;
@@ -444,7 +443,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(_error!,
-                style: OnoteType.small.copyWith(color: OnoteColors.danger)),
+                style: OnoteType.small.copyWith(color: context.surfaces.danger)),
             if (_errorDetail != null) ...[
               const SizedBox(height: OnoteSpace.x2),
               // The technical half stays behind the plain sentence, the way

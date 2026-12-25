@@ -258,7 +258,7 @@ class _OnboardingState extends State<_Onboarding>
                   const SizedBox(height: OnoteSpace.x5),
                   Text(_error!(l),
                       style:
-                          OnoteType.small.copyWith(color: OnoteColors.danger)),
+                          OnoteType.small.copyWith(color: context.surfaces.danger)),
                   if (_errorDetail != null) _details(s, l),
                 ],
               ],
@@ -527,8 +527,8 @@ class _OnboardingState extends State<_Onboarding>
                         : Icons.error_outline,
                     size: OnoteIcon.sm,
                     color: job.state == ImportJobState.done
-                        ? OnoteColors.success
-                        : OnoteColors.danger),
+                        ? context.surfaces.success
+                        : context.surfaces.danger),
               const SizedBox(width: OnoteSpace.x5),
               Expanded(
                 child: Column(

@@ -10,7 +10,6 @@ import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
@@ -249,7 +248,7 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
                   Text(l.serverMailLast(when(last['at'])), style: prose)
                 else
                   Text(l.serverMailFailed(when(last['at'])),
-                      style: prose.copyWith(color: OnoteColors.danger)),
+                      style: prose.copyWith(color: context.surfaces.danger)),
               ],
               _field(_address, l.serverMailAddress, onTyped: _addressTyped),
               if (_askServer) ...[
@@ -270,10 +269,10 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
               if (_error != null) ...[
                 const SizedBox(height: OnoteSpace.x4),
                 Text(_error!,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         height: 1.4,
-                        color: OnoteColors.danger)),
+                        color: context.surfaces.danger)),
               ],
             ],
           ),

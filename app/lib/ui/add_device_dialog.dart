@@ -17,7 +17,6 @@ import '../sync/device_pairing.dart';
 import '../sync/own_devices.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'compact_choice.dart';
 import 'device_line.dart';
@@ -183,8 +182,8 @@ class _AddDeviceDialogState extends State<AddDeviceDialog> {
   Widget _danger(String text) => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Text(text,
-            style: const TextStyle(
-                fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+            style: TextStyle(
+                fontSize: 12, height: 1.4, color: context.surfaces.danger)),
       );
 
   @override

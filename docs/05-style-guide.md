@@ -156,11 +156,11 @@ Dark-mode interactive uses `ink-400`; dark-mode accent uses `brass-400`. Both ar
 | Info | `#2F6FB3` | `#6FB0EA` | neutral information, tips |
 | Sync-live | `ink-500` | `ink-400` | active sync / collaboration presence |
 
-> Implementation note (2026-08-05): `danger` and `success` exist in
-> `OnoteColors`; `warning` is in code since 1 Dec (`OnoteColors.warning` / `warningDark`,
-> read through `context.surfaces.warning`); `info` is specified here but not yet defined in
-> code — add them to `tokens.dart` when first needed rather than inventing
-> near-misses inline.
+> In code, read `context.surfaces.danger`, `.success` and `.warning`, which pick
+> the light or dark value. A **filled** red button is the light danger in both
+> themes, because its words are white. `theme_hardcoding_ratchet_test` fails when
+> `lib/ui` reads the raw colours for anything else. `info` is specified here but
+> not in code yet: add it to `tokens.dart` when it is first needed.
 
 > Never rely on color alone (§9). Pair every semantic color with an icon and/or text.
 
@@ -550,7 +550,7 @@ sure", as its confirm. Red is for loss and failure; it is never decoration.
 - **One of several, explained: a choice card** (`ui/choice_card.dart`). A bordered card with a radio, a name and one line saying what it means; the chosen one is outlined in the ink hue on a faint tint. Used by Export's formats, a merge's *Each as a group* / *As loose sections*, and the OneNote import's *Separate notebooks* / *One notebook*. Not for two words that need no line under them (use a segmented control).
 - **Which server: server tiles** (`ui/server_tile.dart`, owner's pick, 24 Dec), in Join with a code and Move to my server. Tiles at least 84 px high, three to a row and two when narrow: icon, then the name on up to two lines. The chosen one has a 2 px ink outline on a faint tint. The address is the tooltip, and shows under the name only when two servers share a name. A long list scrolls on its own, so the buttons stay on screen. For choosing by name alone; a choice that needs explaining is a choice card.
 - **Choose what to keep** (built 3 Dec; `ui/two_versions_dialog.dart`, golden `dialog_two-versions_*`): opened from the status bar's *Choose a version*, which shows in the warning colour, in the save chip's shape (icon and words, click cursor), only while a box has two versions. One sentence on what happened, then per box a heading *On “page”* and three choice cards: **Keep both** first and chosen, so the primary button never loses anything; **This version** and **The other version**, whose line is a preview of the box (its words, or what kind of box it is, or *Deleted in this version.*). **Keep** (primary) and **Later** (quiet), which closes and leaves the link. No technical words: not *log*, *copy* or *conflict*.
-- **Merge notebooks** (built 1 Dec; `ui/merge_dialog.dart`, board *Merging notebooks*): **Bring in** (tick boxes; a notebook that cannot take part is greyed with the reason, never hidden), **Into** (*A new notebook* with a name field, or a notebook not ticked), **Arrange** (choice cards, *Each as a group* first), then two sentences only when they apply: a cloud folder's sections leave it on the other devices (warning colour), and the old notebooks go to the recycle bin (always, before Merge). Then a bar. **Done is not a screen** (owner, 1 Dec: "no reason they should have to click through so many screens"): the dialog closes, the merged notebook opens, and a notice says *Merged into …* with **Undo**. Only when nothing moved does the dialog stay, as *Nothing was merged* with the reason and *Back*, because then there is something to do.
+- **Merge notebooks** (built 1 Dec; `ui/merge_dialog.dart`, board *Merging notebooks*): **Merge** (tick boxes; a notebook that cannot take part is greyed with the reason, never hidden), **Into** (*A new notebook* with a name field, or a notebook not ticked), **Arrange** (choice cards, *Each as a group* first), then two sentences only when they apply: a cloud folder's sections leave it on the other devices (warning colour), and the old notebooks go to the recycle bin (always, before Merge). Then a bar. **Done is not a screen** (owner, 1 Dec: "no reason they should have to click through so many screens"): the dialog closes, the merged notebook opens, and a notice says *Merged into …* with **Undo**. Only when nothing moved does the dialog stay, as *Nothing was merged* with the reason and *Back*, because then there is something to do.
 
 ### 7a.4 Shortcuts
 - Shortcuts are **accelerators only** — never the sole route to a function (the colour-flick Ctrl+Shift+C accelerates the picker's last-used value; the picker is the primary path).

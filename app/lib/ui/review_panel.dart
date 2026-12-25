@@ -73,7 +73,7 @@ class ReviewChip extends StatelessWidget {
         final fg = open
             ? scheme.onPrimary
             : clear
-                ? OnoteColors.success
+                ? context.surfaces.success
                 : checked
                     ? warn
                     : context.surfaces.textSecondary;
@@ -115,7 +115,7 @@ class ReviewChip extends StatelessWidget {
                     color: open
                         ? scheme.primary
                         : clear
-                            ? OnoteColors.success.withValues(alpha: .6)
+                            ? context.surfaces.success.withValues(alpha: .6)
                             : checked
                                 ? warn.withValues(alpha: .6)
                                 : scheme.primary.withValues(alpha: .5)),
@@ -339,8 +339,8 @@ class _ReviewBodyState extends State<ReviewBody> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Row(children: [
-                  const Icon(Icons.check_circle_outline,
-                      size: 16, color: OnoteColors.success),
+                  Icon(Icons.check_circle_outline,
+                      size: 16, color: context.surfaces.success),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(l.reviewAllClear,
@@ -541,7 +541,7 @@ class _ItemRow extends StatelessWidget {
                 key: const ValueKey('review-accept'),
                 icon: Icons.check,
                 tooltip: l.reviewAccept,
-                color: OnoteColors.success,
+                color: context.surfaces.success,
                 size: box,
                 onTap: () => review.accept(item)),
           _IconAction(

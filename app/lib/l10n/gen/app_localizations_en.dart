@@ -469,7 +469,7 @@ class LEn extends L {
   String get insertFlashcardItem => 'Flashcard';
 
   @override
-  String get insertGroupBringIn => 'Bring in';
+  String get insertGroupBringIn => 'Import';
 
   @override
   String get insertGroupLinkUp => 'Links';
@@ -501,8 +501,8 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Imported $count slides',
-      one: 'Imported 1 slide',
+      other: 'Imported $count pages',
+      one: 'Imported 1 page',
     );
     return '$_temp0$where. Write on them with the pen, and search their text.';
   }
@@ -511,7 +511,7 @@ class LEn extends L {
   String get insertPdfOntoThisPage => ' onto this page';
 
   @override
-  String get insertPdfPerSlide => 'One page per slide';
+  String get insertPdfPerSlide => 'Each on its own page';
 
   @override
   String get insertPdfPrintout => 'Printout on this page';
@@ -547,7 +547,7 @@ class LEn extends L {
   String get insertVideo => 'Video';
 
   @override
-  String get insertVideoTip => 'A lecture recording, or any web link';
+  String get insertVideoTip => 'A recording, or any web link';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -910,10 +910,6 @@ class LEn extends L {
   }
 
   @override
-  String get nbCoreMissing =>
-      'OneNote import needs the Rust core — build onote_core.dll (see rust/onote_core/INTEGRATION.md).';
-
-  @override
   String get nbCreate => 'Create';
 
   @override
@@ -1217,7 +1213,7 @@ class LEn extends L {
   String get oneNoteCloudSigningIn => 'Waiting for your browser…';
 
   @override
-  String get oneNoteCloudTitle => 'Bring a notebook over from OneNote';
+  String get oneNoteCloudTitle => 'Import from OneNote';
 
   @override
   String get oneNoteFileBody =>
@@ -1935,7 +1931,7 @@ class LEn extends L {
       'Openote can alert you before an event. Choose which kinds. It guesses the kind from the event’s name.';
 
   @override
-  String get alertsPreset => 'Alert me 10 minutes before classes';
+  String get alertsPreset => 'Alert me 10 minutes before events';
 
   @override
   String get alertsAllOff => 'Turn all off';
@@ -2867,7 +2863,7 @@ class LEn extends L {
 
   @override
   String get planSubscribeBody =>
-      'Paste your calendar’s private address, from your timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics. No sign-in needed.';
+      'Paste your calendar’s private address, from Google Calendar, Outlook, Apple Calendar or anywhere else. It usually ends in .ics. No sign-in needed.';
 
   @override
   String get planReadOnlyNote =>
@@ -3899,9 +3895,6 @@ class LEn extends L {
 
   @override
   String get nbdTidyUp => 'Tidy up';
-
-  @override
-  String get nbdBackupsIntro => 'Openote never reads these back.';
 
   @override
   String get nbdServerHeading => 'Your own server';
@@ -5935,7 +5928,7 @@ class LEn extends L {
 
   @override
   String get mediaLinkBody =>
-      'A link opens in your browser. Use it for a lecture on Panopto or YouTube.';
+      'A link opens in your browser. Use it for a video on YouTube or anywhere else online.';
 
   @override
   String get mediaLinkNeedsHttp =>
@@ -6671,7 +6664,7 @@ class LEn extends L {
   String get mergeTitle => 'Merge notebooks';
 
   @override
-  String get mergeBringIn => 'Bring in';
+  String get mergeBringIn => 'Merge';
 
   @override
   String get mergeInto => 'Into';
@@ -6703,7 +6696,7 @@ class LEn extends L {
   String get mergeIntoThis => 'Merging into this one';
 
   @override
-  String get mergeWhyImporting => 'Finish bringing it in from OneNote first';
+  String get mergeWhyImporting => 'Finish importing it from OneNote first';
 
   @override
   String get mergeWhyReadOnly =>
@@ -6822,7 +6815,7 @@ class LEn extends L {
   String get oneNoteClearAll => 'Clear';
 
   @override
-  String get oneNoteBringAs => 'Bring them in as';
+  String get oneNoteBringAs => 'Import as';
 
   @override
   String get oneNoteSeparate => 'Separate notebooks';
@@ -7624,7 +7617,7 @@ class LEn extends L {
       'You can view this. Only a team lead can change it.';
 
   @override
-  String get classMenu => 'Class menu';
+  String get classMenu => 'Team menu';
 
   @override
   String get classFoldAll => 'Fold all';

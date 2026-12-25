@@ -432,7 +432,7 @@ class _MarkdownViewState extends State<MarkdownView> {
               height: 1.2,
               fontWeight: days < 0 ? FontWeight.w700 : FontWeight.w500,
               color:
-                  days < 0 ? OnoteColors.danger : context.surfaces.textDisabled)),
+                  days < 0 ? context.surfaces.danger : context.surfaces.textDisabled)),
     );
   }
 

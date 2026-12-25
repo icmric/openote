@@ -14,7 +14,6 @@ import '../l10n/planner_words.dart';
 import '../sync/device_label.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_sharing.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
@@ -456,10 +455,10 @@ class _ShareDialogState extends State<ShareDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(_error!,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           height: 1.4,
-                          color: OnoteColors.danger)),
+                          color: context.surfaces.danger)),
                 ),
             ],
           ),
@@ -468,7 +467,7 @@ class _ShareDialogState extends State<ShareDialog> {
       actions: [
         Row(children: [
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: OnoteColors.danger),
+              style: TextButton.styleFrom(foregroundColor: context.surfaces.danger),
               onPressed: _busy || !shared ? null : _stop,
               child: Text(l.shareStop)),
           const Spacer(),

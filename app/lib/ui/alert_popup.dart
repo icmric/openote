@@ -35,7 +35,6 @@ import '../planner/event_kinds.dart';
 import '../state/app_state.dart';
 import '../sync/server_blocks.dart';
 import '../sync/server_sharing.dart' show JoinAsk;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'event_alert_dialog.dart' show eventKindLabel;
 import 'own_device_cards.dart';
@@ -560,15 +559,15 @@ class _BlockCardState extends State<_BlockCard> {
         padding: const EdgeInsets.all(OnoteSpace.x5),
         decoration: BoxDecoration(
           borderRadius: OnoteRadius.lgAll,
-          border: Border.all(color: OnoteColors.danger),
+          border: Border.all(color: context.surfaces.danger),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.gpp_maybe_outlined,
-                  size: OnoteIcon.md, color: OnoteColors.danger),
+              Icon(Icons.gpp_maybe_outlined,
+                  size: OnoteIcon.md, color: context.surfaces.danger),
               const SizedBox(width: OnoteSpace.x4),
               Expanded(
                 child: Column(

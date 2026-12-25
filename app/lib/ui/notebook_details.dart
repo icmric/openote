@@ -33,7 +33,6 @@ import '../sync/github_api.dart';
 import '../sync/mirrors.dart';
 import '../sync/saf_folder.dart' show SafFolder, safAvailable;
 import '../model/models.dart' show NotebookRef;
-import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import 'compact_choice.dart';
 import 'device_class.dart' show isTouchPlatform;
@@ -526,7 +525,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: (failed ? OnoteColors.danger : OnoteColors.success)
+        color: (failed ? context.surfaces.danger : context.surfaces.success)
             .withValues(alpha: .10),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -536,7 +535,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           Row(children: [
             Icon(failed ? Icons.cloud_off_outlined : Icons.cloud_done_outlined,
                 size: 18,
-                color: failed ? OnoteColors.danger : OnoteColors.success),
+                color: failed ? context.surfaces.danger : context.surfaces.success),
             const SizedBox(width: 8),
             Expanded(
                 child: Text(failed ? l.syncNotOnDriveYet : l.syncInGoogleDrive,
@@ -670,7 +669,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               const SizedBox(height: 10),
               Text(_error!,
                   style:
-                      const TextStyle(fontSize: 12, color: OnoteColors.danger)),
+                      TextStyle(fontSize: 12, color: context.surfaces.danger)),
             ],
             const SizedBox(height: 10),
             Divider(height: 1, color: context.surfaces.border),
@@ -697,6 +696,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
                     actions: [
                       if (!drive && !server)
                         detailsAction(
+              context,
                           icon: Icons.drive_file_move_outline,
                           label: l.nbdMoveFolder,
                           onPressed: _busy
@@ -801,7 +801,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
               ];
               final bin = OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                    foregroundColor: OnoteColors.danger),
+                    foregroundColor: context.surfaces.danger),
                 onPressed: _busy ? null : _askBin,
                 icon: const Icon(Icons.delete_outline, size: 16),
                 label: Text(l.nbMoveToBin),
@@ -1069,15 +1069,15 @@ class _NotebookDetailsState extends State<NotebookDetails> {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       decoration: BoxDecoration(
-        color: OnoteColors.danger.withValues(alpha: .10),
+        color: context.surfaces.danger.withValues(alpha: .10),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.warning_amber_rounded,
-                size: 16, color: OnoteColors.danger),
+            Icon(Icons.warning_amber_rounded,
+                size: 16, color: context.surfaces.danger),
             const SizedBox(width: 8),
             Expanded(
               child: Text(l.syncWorkingFileTitle(folder.name),
@@ -1158,14 +1158,14 @@ class _NotebookDetailsState extends State<NotebookDetails> {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: OnoteColors.success.withValues(alpha: .10),
+        color: context.surfaces.success.withValues(alpha: .10),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(_iconFor(folder.kind), size: 16, color: OnoteColors.success),
+            Icon(_iconFor(folder.kind), size: 16, color: context.surfaces.success),
             const SizedBox(width: 8),
             Expanded(
               child: Text(l.syncInYourFolder(folder.name),
@@ -1248,12 +1248,6 @@ class _NotebookDetailsState extends State<NotebookDetails> {
         // directly above and already says "Extra copies", in the same size and
         // the same weight.
         const SizedBox(height: 4),
-        Text(
-          l.nbdBackupsIntro,
-          style: TextStyle(
-              fontSize: 12, height: 1.4, color: context.surfaces.textSecondary),
-        ),
-        const SizedBox(height: 6),
         // **The backup on this device: one switch.** Off until turned on
         // (owner, 1 Dec 2026: "most people wont want them, although they
         // should be super easy to turn on and off"). Off keeps the copies
@@ -1357,12 +1351,14 @@ class _NotebookDetailsState extends State<NotebookDetails> {
         const SizedBox(height: 4),
         Wrap(spacing: 6, runSpacing: 6, children: [
           detailsAction(
+              context,
             icon: Icons.copy_all_outlined,
             label: l.syncAddMirror,
             tooltip: l.syncAddMirrorTip,
             onPressed: _busy ? null : () => _addMirror(backup: false),
           ),
           detailsAction(
+              context,
             icon: Icons.history,
             label: l.syncAddBackup,
             tooltip: l.syncAddBackupTip,
@@ -1370,6 +1366,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           ),
           if (targets.isNotEmpty)
             detailsAction(
+              context,
               icon: Icons.sync,
               label: l.syncRunNow,
               onPressed: _busy
@@ -1559,8 +1556,8 @@ class _StorageSectionState extends State<_StorageSection> {
                     child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.warning_amber_rounded,
-                              size: 16, color: OnoteColors.danger),
+                          Icon(Icons.warning_amber_rounded,
+                              size: 16, color: context.surfaces.danger),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -1629,6 +1626,7 @@ class _StorageSectionState extends State<_StorageSection> {
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   detailsAction(
+              context,
                     icon: Icons.folder_open_outlined,
                     label: l.syncOpenFolder,
                     onPressed: () => _openFolder(st.logPath),
@@ -1650,6 +1648,7 @@ class _StorageSectionState extends State<_StorageSection> {
         // for afterwards and listed below, each with its own delete.
         Wrap(spacing: 6, runSpacing: 6, children: [
           detailsAction(
+              context,
             key: const ValueKey('nbd-free-up'),
             icon: Icons.compress,
             label: _freeing ? l.nbdFreeingUp : l.nbdFreeUp,
@@ -1717,7 +1716,7 @@ class _StorageSectionState extends State<_StorageSection> {
             style: TextStyle(
                 fontSize: 11,
                 height: 1.35,
-                color: bad ? OnoteColors.danger : context.surfaces.textSecondary)),
+                color: bad ? context.surfaces.danger : context.surfaces.textSecondary)),
       );
 
   Widget _details(String details) => AdvancedDetails(details);
@@ -1747,6 +1746,7 @@ class _StorageSectionState extends State<_StorageSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           detailsAction(
+              context,
             icon: done ? Icons.undo : Icons.upgrade,
             busy: _upgrading,
             onPressed: done ? _confirmUndoUpgrade : _confirmUpgrade,
@@ -1953,7 +1953,7 @@ class _StorageSectionState extends State<_StorageSection> {
                           : Icons.computer_outlined,
                   size: 16,
                   color: cloud != null
-                      ? OnoteColors.success
+                      ? context.surfaces.success
                       : context.surfaces.textSecondary),
               const SizedBox(width: 4),
               Text(
@@ -2048,6 +2048,7 @@ class _StorageSectionState extends State<_StorageSection> {
               ),
               const SizedBox(height: 6),
               detailsAction(
+              context,
                 danger: true,
                 icon: Icons.delete_outline,
                 busy: _busy,
@@ -2124,6 +2125,7 @@ class _StorageSectionState extends State<_StorageSection> {
               if (safe.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 detailsAction(
+              context,
                   danger: true,
                   icon: Icons.delete_outline,
                   busy: _busy,
@@ -2153,7 +2155,8 @@ class _StorageSectionState extends State<_StorageSection> {
 /// styling there was mixed). Outlined, an icon and words; a spinner in place
 /// of the icon while [busy], and pressing does nothing then. [danger] for the
 /// ones that delete.
-Widget detailsAction({
+Widget detailsAction(
+  BuildContext context, {
   Key? key,
   required IconData icon,
   required String label,
@@ -2165,7 +2168,7 @@ Widget detailsAction({
   final button = OutlinedButton.icon(
       key: key,
       style: danger
-          ? OutlinedButton.styleFrom(foregroundColor: OnoteColors.danger)
+          ? OutlinedButton.styleFrom(foregroundColor: context.surfaces.danger)
           : null,
       onPressed: busy ? null : onPressed,
       icon: busy
@@ -2385,7 +2388,7 @@ class _GitSectionState extends State<_GitSection> {
                   style: TextStyle(
                       fontSize: 11,
                       color: app.gitFailed
-                          ? OnoteColors.danger
+                          ? context.surfaces.danger
                           : context.surfaces.textSecondary)),
           value: app.gitEnabled,
           onChanged: available == false || app.gitBusy
@@ -2459,6 +2462,7 @@ class _GitSectionState extends State<_GitSection> {
                 ),
               ),
               detailsAction(
+              context,
                 icon: Icons.file_open_outlined,
                 onPressed: _pickSshKey,
                 label: app.gitSshKey == null
@@ -2486,6 +2490,7 @@ class _GitSectionState extends State<_GitSection> {
           ],
           const SizedBox(height: 8),
           detailsAction(
+              context,
             icon: Icons.sync,
             busy: app.gitBusy,
             label: app.gitBusy ? l.syncGitSyncing : l.syncGitSyncNow,
@@ -2689,6 +2694,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
             // the old one.
             if (!connected || app.githubRejected)
               detailsAction(
+              context,
                 icon: Icons.open_in_new,
                 label: l.syncGhConnect,
                 onPressed: _openTokenPage,
@@ -2758,7 +2764,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
                   fontSize: 11,
                   color: _private
                       ? context.surfaces.textSecondary
-                      : OnoteColors.danger),
+                      : context.surfaces.danger),
             ),
           ),
           Row(children: [
@@ -2783,8 +2789,8 @@ class _GitHubPublishState extends State<_GitHubPublish> {
         if (_error != null) ...[
           const SizedBox(height: 6),
           Text(_error!,
-              style: const TextStyle(
-                  fontSize: 11, height: 1.4, color: OnoteColors.danger)),
+              style: TextStyle(
+                  fontSize: 11, height: 1.4, color: context.surfaces.danger)),
         ],
       ],
     );
@@ -2873,7 +2879,7 @@ class _ComputerNameFieldState extends State<ComputerNameField> {
             const SizedBox(height: 4),
             Text(_problem!,
                 style:
-                    const TextStyle(fontSize: 11, color: OnoteColors.danger)),
+                    TextStyle(fontSize: 11, color: context.surfaces.danger)),
           ],
         ],
       );
@@ -3046,8 +3052,8 @@ class PullChangesSetting extends StatelessWidget {
                         : Icons.visibility_off_outlined,
                     size: 14,
                     color: app.watchingForChanges
-                        ? OnoteColors.success
-                        : OnoteColors.danger),
+                        ? context.surfaces.success
+                        : context.surfaces.danger),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(

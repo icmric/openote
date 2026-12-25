@@ -471,7 +471,7 @@ class LPt extends L {
   String get insertFlashcardItem => 'Cartão';
 
   @override
-  String get insertGroupBringIn => 'Trazer';
+  String get insertGroupBringIn => 'Importar';
 
   @override
   String get insertGroupLinkUp => 'Links';
@@ -503,17 +503,17 @@ class LPt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count slides importados',
-      one: '1 slide importado',
+      other: '$count páginas importadas',
+      one: '1 página importada',
     );
-    return '$_temp0$where. Escreva neles com a caneta e pesquise o texto.';
+    return '$_temp0$where. Escreva nelas com a caneta e pesquise o texto.';
   }
 
   @override
   String get insertPdfOntoThisPage => ' nesta página';
 
   @override
-  String get insertPdfPerSlide => 'Uma página por slide';
+  String get insertPdfPerSlide => 'Cada uma em sua própria página';
 
   @override
   String get insertPdfPrintout => 'Impresso nesta página';
@@ -549,7 +549,7 @@ class LPt extends L {
   String get insertVideo => 'Vídeo';
 
   @override
-  String get insertVideoTip => 'Uma gravação de aula, ou qualquer link da web';
+  String get insertVideoTip => 'Uma gravação, ou qualquer link da web';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -912,10 +912,6 @@ class LPt extends L {
   }
 
   @override
-  String get nbCoreMissing =>
-      'A importação do OneNote precisa do núcleo Rust — compile onote_core.dll (veja rust/onote_core/INTEGRATION.md).';
-
-  @override
   String get nbCreate => 'Criar';
 
   @override
@@ -1219,7 +1215,7 @@ class LPt extends L {
   String get oneNoteCloudSigningIn => 'A aguardar o seu navegador…';
 
   @override
-  String get oneNoteCloudTitle => 'Trazer um bloco de notas do OneNote';
+  String get oneNoteCloudTitle => 'Importar do OneNote';
 
   @override
   String get oneNoteFileBody =>
@@ -1944,7 +1940,7 @@ class LPt extends L {
       'O Openote pode avisar você antes de um evento. Escolha quais tipos. Ele deduz o tipo pelo nome do evento.';
 
   @override
-  String get alertsPreset => 'Avisar-me 10 minutos antes das aulas';
+  String get alertsPreset => 'Avisar-me 10 minutos antes dos eventos';
 
   @override
   String get alertsAllOff => 'Desativar todos';
@@ -2881,7 +2877,7 @@ class LPt extends L {
 
   @override
   String get planSubscribeBody =>
-      'Cole o endereço privado do seu calendário, do seu horário, Google Agenda, Outlook ou Calendário da Apple. Geralmente termina em .ics. Não precisa entrar.';
+      'Cole o endereço privado do seu calendário, do Google Agenda, Outlook, Calendário da Apple ou outro. Geralmente termina em .ics. Não precisa entrar.';
 
   @override
   String get planReadOnlyNote =>
@@ -3922,9 +3918,6 @@ class LPt extends L {
 
   @override
   String get nbdTidyUp => 'Arrumar';
-
-  @override
-  String get nbdBackupsIntro => 'O Openote nunca lê essas cópias.';
 
   @override
   String get nbdServerHeading => 'Seu próprio servidor';
@@ -5981,7 +5974,7 @@ class LPt extends L {
 
   @override
   String get mediaLinkBody =>
-      'Um link abre no navegador. Use para uma aula no Panopto ou no YouTube.';
+      'Um link abre no navegador. Use para um vídeo no YouTube ou em outro site.';
 
   @override
   String get mediaLinkNeedsHttp =>
@@ -6723,7 +6716,7 @@ class LPt extends L {
   String get mergeTitle => 'Juntar cadernos';
 
   @override
-  String get mergeBringIn => 'Trazer';
+  String get mergeBringIn => 'Juntar';
 
   @override
   String get mergeInto => 'Em';
@@ -6755,7 +6748,7 @@ class LPt extends L {
   String get mergeIntoThis => 'Vão ser juntados neste';
 
   @override
-  String get mergeWhyImporting => 'Primeiro termine de trazê-lo do OneNote';
+  String get mergeWhyImporting => 'Primeiro termine de importá-lo do OneNote';
 
   @override
   String get mergeWhyReadOnly =>
@@ -6874,7 +6867,7 @@ class LPt extends L {
   String get oneNoteClearAll => 'Limpar seleção';
 
   @override
-  String get oneNoteBringAs => 'Trazer como';
+  String get oneNoteBringAs => 'Importar como';
 
   @override
   String get oneNoteSeparate => 'Cadernos separados';
@@ -7686,7 +7679,7 @@ class LPt extends L {
   String get classViewOnly => 'Pode vê-lo. Só um responsável o pode alterar.';
 
   @override
-  String get classMenu => 'Menu da turma';
+  String get classMenu => 'Menu da equipe';
 
   @override
   String get classFoldAll => 'Recolher tudo';

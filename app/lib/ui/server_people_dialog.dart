@@ -18,7 +18,6 @@ import '../sync/device_label.dart';
 import '../sync/server_blocks.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'alert_popup.dart'
     show UnblockButton, blockText, blockWhen, unblockedText;
@@ -562,10 +561,10 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(_error!,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           height: 1.4,
-                          color: OnoteColors.danger)),
+                          color: context.surfaces.danger)),
                 ),
             ],
           ),

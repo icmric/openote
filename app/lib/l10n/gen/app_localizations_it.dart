@@ -472,7 +472,7 @@ class LIt extends L {
   String get insertFlashcardItem => 'Scheda';
 
   @override
-  String get insertGroupBringIn => 'Porta dentro';
+  String get insertGroupBringIn => 'Importa';
 
   @override
   String get insertGroupLinkUp => 'Link';
@@ -504,8 +504,8 @@ class LIt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count diapositive importate',
-      one: '1 diapositiva importata',
+      other: '$count pagine importate',
+      one: '1 pagina importata',
     );
     return '$_temp0$where. Scrivici sopra con la penna e cerca nel loro testo.';
   }
@@ -514,7 +514,7 @@ class LIt extends L {
   String get insertPdfOntoThisPage => ' in questa pagina';
 
   @override
-  String get insertPdfPerSlide => 'Una pagina per diapositiva';
+  String get insertPdfPerSlide => 'Ciascuna sulla propria pagina';
 
   @override
   String get insertPdfPrintout => 'Stampa su questa pagina';
@@ -550,8 +550,7 @@ class LIt extends L {
   String get insertVideo => 'Video';
 
   @override
-  String get insertVideoTip =>
-      'La registrazione di una lezione, o un qualsiasi link';
+  String get insertVideoTip => 'Una registrazione, o un qualsiasi link';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -914,10 +913,6 @@ class LIt extends L {
   }
 
   @override
-  String get nbCoreMissing =>
-      'L\'importazione da OneNote richiede il nucleo Rust — compila onote_core.dll (vedi rust/onote_core/INTEGRATION.md).';
-
-  @override
   String get nbCreate => 'Crea';
 
   @override
@@ -1223,7 +1218,7 @@ class LIt extends L {
   String get oneNoteCloudSigningIn => 'In attesa del browser…';
 
   @override
-  String get oneNoteCloudTitle => 'Importa un blocco appunti da OneNote';
+  String get oneNoteCloudTitle => 'Importa da OneNote';
 
   @override
   String get oneNoteFileBody =>
@@ -1950,7 +1945,7 @@ class LIt extends L {
       'Openote può avvisarti prima di un evento. Scegli quali tipi. Deduce il tipo dal nome dell’evento.';
 
   @override
-  String get alertsPreset => 'Avvisami 10 minuti prima delle lezioni';
+  String get alertsPreset => 'Avvisami 10 minuti prima degli eventi';
 
   @override
   String get alertsAllOff => 'Disattiva tutti';
@@ -2890,7 +2885,7 @@ class LIt extends L {
 
   @override
   String get planSubscribeBody =>
-      'Incolla l’indirizzo privato del tuo calendario, dal tuo orario, Google Calendar, Outlook o Calendario di Apple. Di solito finisce con .ics. Non serve accedere.';
+      'Incolla l’indirizzo privato del tuo calendario, da Google Calendar, Outlook, Calendario di Apple o un altro. Di solito finisce con .ics. Non serve accedere.';
 
   @override
   String get planReadOnlyNote =>
@@ -3932,9 +3927,6 @@ class LIt extends L {
 
   @override
   String get nbdTidyUp => 'Riordina';
-
-  @override
-  String get nbdBackupsIntro => 'Openote non rilegge mai queste copie.';
 
   @override
   String get nbdServerHeading => 'Il tuo server';
@@ -5999,7 +5991,7 @@ class LIt extends L {
 
   @override
   String get mediaLinkBody =>
-      'Un link si apre nel browser. Usalo per una lezione su Panopto o YouTube.';
+      'Un link si apre nel browser. Usalo per un video su YouTube o altrove in rete.';
 
   @override
   String get mediaLinkNeedsHttp =>
@@ -6741,7 +6733,7 @@ class LIt extends L {
   String get mergeTitle => 'Unisci quaderni';
 
   @override
-  String get mergeBringIn => 'Da unire';
+  String get mergeBringIn => 'Unisci';
 
   @override
   String get mergeInto => 'In';
@@ -6892,7 +6884,7 @@ class LIt extends L {
   String get oneNoteClearAll => 'Deseleziona';
 
   @override
-  String get oneNoteBringAs => 'Importali come';
+  String get oneNoteBringAs => 'Importa come';
 
   @override
   String get oneNoteSeparate => 'Quaderni separati';
@@ -7706,7 +7698,7 @@ class LIt extends L {
       'Puoi vederlo. Solo un responsabile può modificarlo.';
 
   @override
-  String get classMenu => 'Menu della classe';
+  String get classMenu => 'Menu del team';
 
   @override
   String get classFoldAll => 'Comprimi tutto';

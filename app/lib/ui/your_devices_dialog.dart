@@ -126,9 +126,11 @@ class _YourDevicesDialogState extends State<YourDevicesDialog> {
                           Text(l.yourDevicesAddTo(OwnDevicesState.nameOf(a))),
                     ),
                 MenuItemButton(
-                  leadingIcon: const Icon(Icons.logout, size: OnoteIcon.sm),
+                  leadingIcon: Icon(Icons.logout,
+                      size: OnoteIcon.sm, color: context.surfaces.danger),
                   onPressed: () => removeOwnDevice(context, widget.app, d),
-                  child: Text(l.yourDevicesRemove),
+                  child: Text(l.yourDevicesRemove,
+                      style: TextStyle(color: context.surfaces.danger)),
                 ),
               ],
               builder: (context, menu, _) => IconButton(
@@ -212,10 +214,10 @@ class _YourDevicesDialogState extends State<YourDevicesDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(_error!,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           height: 1.4,
-                          color: OnoteColors.danger)),
+                          color: context.surfaces.danger)),
                 ),
               const SizedBox(height: 12),
               Align(
@@ -400,8 +402,8 @@ class _RemovedDeviceDialogState extends State<RemovedDeviceDialog> {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(children: [
                     r.value == SignedOut.yes
-                        ? const Icon(Icons.check_circle,
-                            size: OnoteIcon.md, color: OnoteColors.success)
+                        ? Icon(Icons.check_circle,
+                            size: OnoteIcon.md, color: context.surfaces.success)
                         : const Icon(Icons.error_outline,
                             size: OnoteIcon.md, color: OnoteColors.warning),
                     const SizedBox(width: 10),

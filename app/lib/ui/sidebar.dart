@@ -1822,7 +1822,7 @@ class _ComingUp extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 11,
                         color: bucketFor(it, now) == AgendaBucket.overdue
-                            ? OnoteColors.danger
+                            ? context.surfaces.danger
                             : context.surfaces.textSecondary)),
               ]),
             ),
@@ -2519,7 +2519,7 @@ class _BinRowState extends State<_BinRow> {
                     borderRadius: BorderRadius.circular(6)),
                 child: Icon(Icons.close,
                     size: 16,
-                    color: _overCross ? OnoteColors.danger : s.textSecondary),
+                    color: _overCross ? context.surfaces.danger : s.textSecondary),
               ),
             ),
           ),
@@ -2955,26 +2955,28 @@ class _EmptyHint extends StatelessWidget {
 /// One entry in the pop-out node menu (mirrors the canvas context menus).
 PopupMenuItem<String> _nodeItem(String v, IconData icon, String label,
     {bool danger = false}) {
-  final color = danger ? OnoteColors.danger : null;
   return PopupMenuItem<String>(
     value: v,
     height: 36,
-    child: Row(children: [
-      Icon(icon, size: 16, color: color),
-      const SizedBox(width: 10),
-      // **Expanded, like the canvas menu this claims to mirror.** A bare
-      // `Text` here sizes to its content, and a popup menu is narrower than
-      // the longest label in this menu ("Sort pages by last edited", and the
-      // exam row carries a date) — so the row overflowed by up to 98px, which
-      // is a layout error Flutter paints a striped banner over. It went
-      // unnoticed because nothing opened this menu in a test until
-      // `node_menu_rename_test.dart` did.
-      Expanded(
-        child: Text(label,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: color)),
-      ),
-    ]),
+    child: Builder(builder: (context) {
+      final color = danger ? context.surfaces.danger : null;
+      return Row(children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 10),
+        // **Expanded, like the canvas menu this claims to mirror.** A bare
+        // `Text` here sizes to its content, and a popup menu is narrower than
+        // the longest label in this menu ("Sort pages by last edited", and the
+        // exam row carries a date) — so the row overflowed by up to 98px, which
+        // is a layout error Flutter paints a striped banner over. It went
+        // unnoticed because nothing opened this menu in a test until
+        // `node_menu_rename_test.dart` did.
+        Expanded(
+          child: Text(label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, color: color)),
+        ),
+      ]);
+    }),
   );
 }
 
@@ -4126,7 +4128,7 @@ class _NotebookRowState extends State<_NotebookRow> {
             if (synced) ...[
               const SizedBox(width: 4),
               Icon(Icons.cloud_outlined,
-                  size: 13, color: OnoteColors.success,
+                  size: 13, color: context.surfaces.success,
                   semanticLabel: l.navNotebookSynced),
             ],
             if (info != null && info.readOnly && !trouble) ...[

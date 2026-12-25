@@ -28,7 +28,6 @@ import '../l10n/l10n.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../core/capabilities.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import 'onote_dialog.dart';
@@ -462,8 +461,8 @@ class _ExportDialogState extends State<_ExportDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(l.expNothing,
-                      style: const TextStyle(
-                          fontSize: 12, color: OnoteColors.danger)),
+                      style: TextStyle(
+                          fontSize: 12, color: context.surfaces.danger)),
                 ),
               if (_scope == ExportScope.page && page != null) ...[
                 const SizedBox(height: 4),

@@ -393,12 +393,12 @@ class _StudyPanelState extends State<StudyPanel> {
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                   decoration: BoxDecoration(
-                    color: OnoteColors.success.withValues(alpha: .10),
+                    color: context.surfaces.success.withValues(alpha: .10),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(children: [
-                    const Icon(Icons.check_circle_outline,
-                        size: 16, color: OnoteColors.success),
+                    Icon(Icons.check_circle_outline,
+                        size: 16, color: context.surfaces.success),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -819,8 +819,8 @@ class _StudyPanelState extends State<StudyPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.task_alt,
-                size: OnoteIcon.xl, color: OnoteColors.success),
+            Icon(Icons.task_alt,
+                size: OnoteIcon.xl, color: context.surfaces.success),
             const SizedBox(height: 10),
             Text(l.studyReviewedCards(done),
                 textAlign: TextAlign.center,
@@ -1198,8 +1198,8 @@ class _StudyPanelState extends State<StudyPanel> {
 
   Widget _gradeButton(Grade g, CardState state, int now) {
     final tint = switch (g) {
-      Grade.again => OnoteColors.danger,
-      Grade.easy => OnoteColors.success,
+      Grade.again => context.surfaces.danger,
+      Grade.easy => context.surfaces.success,
       _ => null,
     };
     final child = Column(

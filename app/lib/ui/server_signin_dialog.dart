@@ -17,7 +17,6 @@ import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText, signInFailedText;
 import 'onote_dialog.dart';
@@ -364,10 +363,10 @@ class _ServerSignInDialogState extends State<ServerSignInDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(_error!,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           height: 1.4,
-                          color: OnoteColors.danger)),
+                          color: context.surfaces.danger)),
                 ),
             ],
           ),

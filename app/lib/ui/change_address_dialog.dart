@@ -9,7 +9,6 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
@@ -92,8 +91,8 @@ class _ChangeAddressDialogState extends State<ChangeAddressDialog> {
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+                  style: TextStyle(
+                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
             ],
           ],
         ),

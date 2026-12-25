@@ -472,7 +472,7 @@ class LFr extends L {
   String get insertFlashcardItem => 'Fiche';
 
   @override
-  String get insertGroupBringIn => 'Apporter';
+  String get insertGroupBringIn => 'Importer';
 
   @override
   String get insertGroupLinkUp => 'Liens';
@@ -504,8 +504,8 @@ class LFr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count diapositives importées',
-      one: '1 diapositive importée',
+      other: '$count pages importées',
+      one: '1 page importée',
     );
     return '$_temp0$where. Écrivez dessus au stylet et cherchez dans leur texte.';
   }
@@ -514,7 +514,7 @@ class LFr extends L {
   String get insertPdfOntoThisPage => ' sur cette page';
 
   @override
-  String get insertPdfPerSlide => 'Une page par diapositive';
+  String get insertPdfPerSlide => 'Chacune sur sa propre page';
 
   @override
   String get insertPdfPrintout => 'Imprimé sur cette page';
@@ -550,8 +550,7 @@ class LFr extends L {
   String get insertVideo => 'Vidéo';
 
   @override
-  String get insertVideoTip =>
-      'Un enregistrement de cours, ou n\'importe quel lien web';
+  String get insertVideoTip => 'Un enregistrement, ou n’importe quel lien web';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -914,10 +913,6 @@ class LFr extends L {
   }
 
   @override
-  String get nbCoreMissing =>
-      'L\'import OneNote a besoin du cœur Rust — compilez onote_core.dll (voir rust/onote_core/INTEGRATION.md).';
-
-  @override
   String get nbCreate => 'Créer';
 
   @override
@@ -1222,7 +1217,7 @@ class LFr extends L {
   String get oneNoteCloudSigningIn => 'En attente de votre navigateur…';
 
   @override
-  String get oneNoteCloudTitle => 'Importer un carnet depuis OneNote';
+  String get oneNoteCloudTitle => 'Importer depuis OneNote';
 
   @override
   String get oneNoteFileBody =>
@@ -1954,7 +1949,7 @@ class LFr extends L {
       'Openote peut vous alerter avant un événement. Choisissez quels types. Il devine le type d’après le nom de l’événement.';
 
   @override
-  String get alertsPreset => 'M’alerter 10 minutes avant les cours';
+  String get alertsPreset => 'M’alerter 10 minutes avant les événements';
 
   @override
   String get alertsAllOff => 'Tout désactiver';
@@ -2894,7 +2889,7 @@ class LFr extends L {
 
   @override
   String get planSubscribeBody =>
-      'Collez l’adresse privée de votre calendrier, depuis votre emploi du temps, Google Agenda, Outlook ou Calendrier d’Apple. Elle finit souvent par .ics. Aucune connexion requise.';
+      'Collez l’adresse privée de votre calendrier, depuis Google Agenda, Outlook, Calendrier d’Apple ou un autre. Elle finit souvent par .ics. Aucune connexion requise.';
 
   @override
   String get planReadOnlyNote =>
@@ -3935,9 +3930,6 @@ class LFr extends L {
 
   @override
   String get nbdTidyUp => 'Faire le ménage';
-
-  @override
-  String get nbdBackupsIntro => 'Openote ne relit jamais ces copies.';
 
   @override
   String get nbdServerHeading => 'Votre propre serveur';
@@ -6011,7 +6003,7 @@ class LFr extends L {
 
   @override
   String get mediaLinkBody =>
-      'Un lien s’ouvre dans votre navigateur. Utilisez-le pour un cours sur Panopto ou YouTube.';
+      'Un lien s’ouvre dans votre navigateur. Utilisez-le pour une vidéo sur YouTube ou ailleurs en ligne.';
 
   @override
   String get mediaLinkNeedsHttp =>
@@ -6755,7 +6747,7 @@ class LFr extends L {
   String get mergeTitle => 'Fusionner des carnets';
 
   @override
-  String get mergeBringIn => 'À intégrer';
+  String get mergeBringIn => 'Fusionner';
 
   @override
   String get mergeInto => 'Dans';
@@ -6908,7 +6900,7 @@ class LFr extends L {
   String get oneNoteClearAll => 'Tout désélectionner';
 
   @override
-  String get oneNoteBringAs => 'Les importer en';
+  String get oneNoteBringAs => 'Importer comme';
 
   @override
   String get oneNoteSeparate => 'Carnets séparés';
@@ -7724,7 +7716,7 @@ class LFr extends L {
       'Vous pouvez le consulter. Seul un responsable peut le modifier.';
 
   @override
-  String get classMenu => 'Menu de la classe';
+  String get classMenu => 'Menu de l’équipe';
 
   @override
   String get classFoldAll => 'Tout replier';

@@ -11,7 +11,6 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../state/own_devices_state.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'device_line.dart';
 import 'join_server_dialog.dart' show serverProblemText;
@@ -87,7 +86,7 @@ class _Card extends StatelessWidget {
                       const SizedBox(height: OnoteSpace.x1),
                       Text(error!,
                           style: OnoteType.small
-                              .copyWith(color: OnoteColors.danger)),
+                              .copyWith(color: context.surfaces.danger)),
                     ],
                   ],
                 ),

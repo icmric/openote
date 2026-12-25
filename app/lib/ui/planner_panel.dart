@@ -298,7 +298,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
                 fontWeight: FontWeight.w700,
                 letterSpacing: .6,
                 color: bucket == AgendaBucket.overdue
-                    ? OnoteColors.danger
+                    ? context.surfaces.danger
                     : context.surfaces.textSecondary)),
         // The date, once, beside TODAY — the one heading where knowing the
         // actual date is worth the pixels.
@@ -355,7 +355,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
                 style: TextStyle(
                     fontSize: 11,
                     fontWeight: overdue ? FontWeight.w700 : FontWeight.w400,
-                    color: overdue ? OnoteColors.danger : scheme.primary)),
+                    color: overdue ? context.surfaces.danger : scheme.primary)),
           ),
           // A visible way to be finished with a reminder.
           //

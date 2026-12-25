@@ -466,7 +466,7 @@ class _CodeCellState extends State<CodeCell> {
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       color: out.kind == 'error'
-                          ? OnoteColors.danger
+                          ? context.surfaces.danger
                           : context.surfaces.textDisabled)),
               const Spacer(),
               IconButton(
@@ -501,7 +501,7 @@ class _CodeCellState extends State<CodeCell> {
             else
               SelectableText(out.text ?? '',
                   style: out.kind == 'error'
-                      ? cellStyle.copyWith(color: OnoteColors.danger)
+                      ? cellStyle.copyWith(color: context.surfaces.danger)
                       : cellStyle),
             if (out.truncated)
               Padding(

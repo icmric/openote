@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import '../export/save_where.dart';
 import '../l10n/l10n.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 
 /// The ways to keep a code that is shown once: **Copy**, or **Save** it as a
@@ -83,8 +82,8 @@ class _KeepCodeButtonsState extends State<KeepCodeButtons> {
       if (_error != null) ...[
         const SizedBox(height: 8),
         Text(_error!,
-            style: const TextStyle(
-                fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+            style: TextStyle(
+                fontSize: 12, height: 1.4, color: context.surfaces.danger)),
       ],
     ]);
   }

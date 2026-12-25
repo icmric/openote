@@ -20,7 +20,6 @@ import '../store/atomic_write.dart' show atomicWriteBytes;
 import '../sync/server_account.dart';
 import '../sync/server_audit.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
@@ -213,8 +212,8 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
       _ => l.serverActivityCut,
     };
     return Text(text,
-        style: const TextStyle(
-            fontSize: 12, height: 1.4, color: OnoteColors.danger));
+        style: TextStyle(
+            fontSize: 12, height: 1.4, color: context.surfaces.danger));
   }
 
   @override
@@ -267,8 +266,8 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+                  style: TextStyle(
+                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
             ),
         ]),
       ),

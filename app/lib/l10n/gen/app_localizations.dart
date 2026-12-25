@@ -776,7 +776,7 @@ abstract class L {
   /// Heading over the Insert items that bring something in from elsewhere — a picture, a video, a file.
   ///
   /// In en, this message translates to:
-  /// **'Bring in'**
+  /// **'Import'**
   String get insertGroupBringIn;
 
   /// Heading over the Insert items that point at something that already exists — a page link, a window onto a page.
@@ -830,7 +830,7 @@ abstract class L {
   /// Confirmation after importing a PDF. {where} is either empty or insertPdfOntoThisPage.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where}. Write on them with the pen, and search their text.'**
+  /// **'{count, plural, =1{Imported 1 page} other{Imported {count} pages}}{where}. Write on them with the pen, and search their text.'**
   String insertPdfImported(int count, String where);
 
   /// Appended when the slides landed on the page already open rather than on new pages. Keep the leading space.
@@ -839,10 +839,10 @@ abstract class L {
   /// **' onto this page'**
   String get insertPdfOntoThisPage;
 
-  /// Insert choice: give each slide a page of its own.
+  /// PDF insert choice: each page of the PDF becomes a page of its own. Beside "Printout on this page".
   ///
   /// In en, this message translates to:
-  /// **'One page per slide'**
+  /// **'Each on its own page'**
   String get insertPdfPerSlide;
 
   /// Insert choice: lay the PDF's pages onto this page to write over, the way a paper printout would be.
@@ -914,7 +914,7 @@ abstract class L {
   /// Tooltip: it takes a file from this computer or a link to one online.
   ///
   /// In en, this message translates to:
-  /// **'A lecture recording, or any web link'**
+  /// **'A recording, or any web link'**
   String get insertVideoTip;
 
   /// What a screen reader says for a rendered equation. {latex} is the equation's own LaTeX source — not translated, because it is what the student typed. Only the word before it is yours.
@@ -1505,12 +1505,6 @@ abstract class L {
   /// **'Remove “{title}” from this device?'**
   String nbRemoveSharedTitle(String title);
 
-  /// Error for a build without the native library. The file name and the path are literal and must not be translated.
-  ///
-  /// In en, this message translates to:
-  /// **'OneNote import needs the Rust core — build onote_core.dll (see rust/onote_core/INTEGRATION.md).'**
-  String get nbCoreMissing;
-
   /// Confirm button in that dialog.
   ///
   /// In en, this message translates to:
@@ -1964,7 +1958,7 @@ abstract class L {
   /// Dialog title for importing from OneNote over the internet.
   ///
   /// In en, this message translates to:
-  /// **'Bring a notebook over from OneNote'**
+  /// **'Import from OneNote'**
   String get oneNoteCloudTitle;
 
   /// Body for the exported-file import route: no sign-in, and where the file comes from.
@@ -3224,7 +3218,7 @@ abstract class L {
   /// Button that turns on a reminder 10 minutes before classes.
   ///
   /// In en, this message translates to:
-  /// **'Alert me 10 minutes before classes'**
+  /// **'Alert me 10 minutes before events'**
   String get alertsPreset;
 
   /// Button that turns every reminder off.
@@ -4580,7 +4574,7 @@ abstract class L {
   /// Where to find a calendar address.
   ///
   /// In en, this message translates to:
-  /// **'Paste your calendar’s private address, from your timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics. No sign-in needed.'**
+  /// **'Paste your calendar’s private address, from Google Calendar, Outlook, Apple Calendar or anywhere else. It usually ends in .ics. No sign-in needed.'**
   String get planSubscribeBody;
 
   /// The timetable is never written to.
@@ -6214,12 +6208,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Tidy up'**
   String get nbdTidyUp;
-
-  /// Short explanation under the Backup copies heading in a notebook's details.
-  ///
-  /// In en, this message translates to:
-  /// **'Openote never reads these back.'**
-  String get nbdBackupsIntro;
 
   /// Small heading under Advanced in a notebook's details.
   ///
@@ -9272,7 +9260,7 @@ abstract class L {
   /// The window for adding a video or web link.
   ///
   /// In en, this message translates to:
-  /// **'A link opens in your browser. Use it for a lecture on Panopto or YouTube.'**
+  /// **'A link opens in your browser. Use it for a video on YouTube or anywhere else online.'**
   String get mediaLinkBody;
 
   /// The window for adding a video or web link.
@@ -10250,7 +10238,7 @@ abstract class L {
   /// Merge dialog: heading over the notebooks to tick.
   ///
   /// In en, this message translates to:
-  /// **'Bring in'**
+  /// **'Merge'**
   String get mergeBringIn;
 
   /// Merge dialog: heading over the notebook they all go into.
@@ -10310,7 +10298,7 @@ abstract class L {
   /// Merge dialog: why a notebook cannot be ticked.
   ///
   /// In en, this message translates to:
-  /// **'Finish bringing it in from OneNote first'**
+  /// **'Finish importing it from OneNote first'**
   String get mergeWhyImporting;
 
   /// Merge dialog: why a notebook cannot be ticked.
@@ -10442,7 +10430,7 @@ abstract class L {
   /// OneNote list, with two or more ticked: heading over the two choices.
   ///
   /// In en, this message translates to:
-  /// **'Bring them in as'**
+  /// **'Import as'**
   String get oneNoteBringAs;
 
   /// OneNote list choice (the default): one notebook each.
@@ -11735,10 +11723,10 @@ abstract class L {
   /// **'You can view this. Only a team lead can change it.'**
   String get classViewOnly;
 
-  /// Tooltip on the ⋮ of a class heading.
+  /// Tooltip on the menu button of a team’s heading in the sidebar.
   ///
   /// In en, this message translates to:
-  /// **'Class menu'**
+  /// **'Team menu'**
   String get classMenu;
 
   /// Class heading menu: fold every notebook in the class.

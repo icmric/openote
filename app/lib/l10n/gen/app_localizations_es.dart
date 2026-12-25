@@ -471,7 +471,7 @@ class LEs extends L {
   String get insertFlashcardItem => 'Ficha';
 
   @override
-  String get insertGroupBringIn => 'Traer';
+  String get insertGroupBringIn => 'Importar';
 
   @override
   String get insertGroupLinkUp => 'Enlaces';
@@ -503,8 +503,8 @@ class LEs extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count diapositivas importadas',
-      one: '1 diapositiva importada',
+      other: '$count páginas importadas',
+      one: '1 página importada',
     );
     return '$_temp0$where. Escribe en ellas con el lápiz y busca en su texto.';
   }
@@ -513,7 +513,7 @@ class LEs extends L {
   String get insertPdfOntoThisPage => ' en esta página';
 
   @override
-  String get insertPdfPerSlide => 'Una página por diapositiva';
+  String get insertPdfPerSlide => 'Cada una en su propia página';
 
   @override
   String get insertPdfPrintout => 'Impreso en esta página';
@@ -549,7 +549,7 @@ class LEs extends L {
   String get insertVideo => 'Vídeo';
 
   @override
-  String get insertVideoTip => 'Una grabación de clase, o cualquier enlace web';
+  String get insertVideoTip => 'Una grabación, o cualquier enlace web';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -912,10 +912,6 @@ class LEs extends L {
   }
 
   @override
-  String get nbCoreMissing =>
-      'Importar de OneNote necesita el núcleo Rust — compila onote_core.dll (mira rust/onote_core/INTEGRATION.md).';
-
-  @override
   String get nbCreate => 'Crear';
 
   @override
@@ -1219,7 +1215,7 @@ class LEs extends L {
   String get oneNoteCloudSigningIn => 'Esperando a tu navegador…';
 
   @override
-  String get oneNoteCloudTitle => 'Traer un cuaderno desde OneNote';
+  String get oneNoteCloudTitle => 'Importar desde OneNote';
 
   @override
   String get oneNoteFileBody =>
@@ -1947,7 +1943,7 @@ class LEs extends L {
       'Openote puede avisarte antes de un evento. Elige de qué tipos. Adivina el tipo por el nombre del evento.';
 
   @override
-  String get alertsPreset => 'Avisarme 10 minutos antes de clase';
+  String get alertsPreset => 'Avisarme 10 minutos antes de los eventos';
 
   @override
   String get alertsAllOff => 'Desactivar todos';
@@ -2884,7 +2880,7 @@ class LEs extends L {
 
   @override
   String get planSubscribeBody =>
-      'Pega la dirección privada de tu calendario, de tu horario, Google Calendar, Outlook o Calendario de Apple. Suele acabar en .ics. No hace falta iniciar sesión.';
+      'Pega la dirección privada de tu calendario, de Google Calendar, Outlook, Calendario de Apple o cualquier otro. Suele acabar en .ics. No hace falta iniciar sesión.';
 
   @override
   String get planReadOnlyNote =>
@@ -3924,9 +3920,6 @@ class LEs extends L {
 
   @override
   String get nbdTidyUp => 'Ordenar';
-
-  @override
-  String get nbdBackupsIntro => 'Openote nunca lee estas copias.';
 
   @override
   String get nbdServerHeading => 'Tu propio servidor';
@@ -5986,7 +5979,7 @@ class LEs extends L {
 
   @override
   String get mediaLinkBody =>
-      'Un enlace se abre en el navegador. Úsalo para una clase en Panopto o YouTube.';
+      'Un enlace se abre en el navegador. Úsalo para un vídeo de YouTube o de cualquier otro sitio.';
 
   @override
   String get mediaLinkNeedsHttp =>
@@ -6727,7 +6720,7 @@ class LEs extends L {
   String get mergeTitle => 'Combinar cuadernos';
 
   @override
-  String get mergeBringIn => 'Traer';
+  String get mergeBringIn => 'Combinar';
 
   @override
   String get mergeInto => 'En';
@@ -6759,7 +6752,7 @@ class LEs extends L {
   String get mergeIntoThis => 'Se combinan en este';
 
   @override
-  String get mergeWhyImporting => 'Termina primero de traerlo desde OneNote';
+  String get mergeWhyImporting => 'Termina primero de importarlo desde OneNote';
 
   @override
   String get mergeWhyReadOnly =>
@@ -6878,7 +6871,7 @@ class LEs extends L {
   String get oneNoteClearAll => 'Quitar selección';
 
   @override
-  String get oneNoteBringAs => 'Traerlos como';
+  String get oneNoteBringAs => 'Importar como';
 
   @override
   String get oneNoteSeparate => 'Cuadernos separados';
@@ -7693,7 +7686,7 @@ class LEs extends L {
       'Puedes verlo. Solo quien lidera puede cambiarlo.';
 
   @override
-  String get classMenu => 'Menú de la clase';
+  String get classMenu => 'Menú del equipo';
 
   @override
   String get classFoldAll => 'Contraer todo';

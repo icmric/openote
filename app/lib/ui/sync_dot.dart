@@ -196,7 +196,7 @@ class _Dot extends StatelessWidget {
           // colour, which is the §3.5 rule and also what makes it readable at
           // 8px on a bad monitor.
           color: switch (state) {
-            SyncState.synced => OnoteColors.success,
+            SyncState.synced => context.surfaces.success,
             SyncState.mirrored => OnoteColors.brass500,
             SyncState.serverTrouble => surfaces.warning,
             SyncState.local || SyncState.connecting => Colors.transparent,
@@ -205,7 +205,7 @@ class _Dot extends StatelessWidget {
             SyncState.local =>
               Border.all(color: surfaces.textDisabled, width: 1.4),
             SyncState.connecting =>
-              Border.all(color: OnoteColors.success, width: 1.4),
+              Border.all(color: context.surfaces.success, width: 1.4),
             _ => null,
           },
         ),

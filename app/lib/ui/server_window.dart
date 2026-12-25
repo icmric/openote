@@ -20,7 +20,6 @@ import '../state/app_state.dart';
 import '../sync/cloudflare_setup.dart' show workerNameOfAddress;
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import '../state/own_devices_state.dart' show OwnDevicesState;
@@ -423,10 +422,10 @@ class _ServerWindowState extends State<ServerWindow> {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(_error!,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           height: 1.4,
-                          color: OnoteColors.danger)),
+                          color: context.surfaces.danger)),
                 ),
             ],
           ),

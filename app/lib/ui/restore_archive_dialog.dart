@@ -17,7 +17,6 @@ import '../l10n/l10n.dart';
 import '../sync/server_archive.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart' show ServerSetup;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'code_from_file.dart';
 import 'join_server_dialog.dart' show serverProblemText;
@@ -184,10 +183,10 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
                   if (_error != null) ...[
                     const SizedBox(height: 12),
                     Text(_error!,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12,
                             height: 1.4,
-                            color: OnoteColors.danger)),
+                            color: context.surfaces.danger)),
                   ],
                 ],
         ),

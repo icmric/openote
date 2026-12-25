@@ -231,7 +231,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                                 : l.serverOffsiteFailed(
                                     _when(last['at'] as int)),
             style: last != null && last['ok'] != true && !running
-                ? body.copyWith(color: OnoteColors.danger)
+                ? body.copyWith(color: context.surfaces.danger)
                 : body),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -319,7 +319,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                     formatBytes(l, (last['bytes'] as num?)?.toInt() ?? 0))
                 : l.serverBackupFailed(_when(last['at'] as int)),
         style: last != null && !worked
-            ? body.copyWith(color: OnoteColors.danger)
+            ? body.copyWith(color: context.surfaces.danger)
             : body,
       ),
       if (worked && last?['check'] is Map) ...[
@@ -330,7 +330,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
               : l.serverBackupCheckFailed,
           style: (last['check'] as Map)['ok'] == true
               ? body
-              : body.copyWith(color: OnoteColors.danger),
+              : body.copyWith(color: context.surfaces.danger),
         ),
       ],
       if (running != null) ...[
@@ -343,7 +343,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
       ] else if (b['restoreFailed'] == true) ...[
         const SizedBox(height: 2),
         Text(l.serverBackupRestoreFailed,
-            style: body.copyWith(color: OnoteColors.danger)),
+            style: body.copyWith(color: context.surfaces.danger)),
       ],
       const SizedBox(height: 10),
       Text(l.serverBackupKeyRow,
@@ -488,7 +488,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
                     ? l.serverArchiveAutoNone
                     : l.serverArchiveAutoLast(_when(on.lastAt!)),
             style: on.problem != null
-                ? body.copyWith(color: OnoteColors.danger)
+                ? body.copyWith(color: context.surfaces.danger)
                 : body),
         const SizedBox(height: 8),
         Align(
@@ -790,8 +790,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog> {
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+                  style: TextStyle(
+                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
             ],
           ],
         )),
@@ -1054,10 +1054,10 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Text(_error!,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12,
                               height: 1.4,
-                              color: OnoteColors.danger)),
+                              color: context.surfaces.danger)),
                     ],
                   ],
           ),
@@ -1210,10 +1210,10 @@ class _GoBackDialogState extends State<_GoBackDialog> {
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Text(_error!,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12,
                               height: 1.4,
-                              color: OnoteColors.danger)),
+                              color: context.surfaces.danger)),
                     ],
                   ],
           ),
@@ -1479,8 +1479,8 @@ class _OffsiteDialogState extends State<_OffsiteDialog> {
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(_error!,
-                    style: const TextStyle(
-                        fontSize: 12, height: 1.4, color: OnoteColors.danger)),
+                    style: TextStyle(
+                        fontSize: 12, height: 1.4, color: context.surfaces.danger)),
               ],
             ],
           ),

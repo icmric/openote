@@ -24,7 +24,6 @@ import '../state/app_state.dart';
 import '../state/chart_ops.dart';
 import '../state/flowchart_ops.dart';
 import '../store/workspace_fs.dart';
-import '../theme/onote_theme.dart';
 import 'alert_popup.dart';
 import 'import_progress.dart';
 import 'student_strip.dart';
@@ -2578,9 +2577,9 @@ class _StatusBar extends StatelessWidget {
                               : Icons.sync,
                       size: OnoteIcon.sm,
                       color: failed
-                          ? OnoteColors.danger
+                          ? context.surfaces.danger
                           : saved
-                              ? OnoteColors.success
+                              ? context.surfaces.success
                               : context.surfaces.textSecondary),
                   SizedBox(width: 5),
                   Text(
@@ -2592,7 +2591,7 @@ class _StatusBar extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 11,
                           color: failed
-                              ? OnoteColors.danger
+                              ? context.surfaces.danger
                               : context.surfaces.textSecondary)),
                 ]),
               ),
@@ -2685,7 +2684,7 @@ class _StatusBar extends StatelessWidget {
                       Icon(Icons.memory,
                           size: 16,
                           color: rust
-                              ? OnoteColors.success
+                              ? context.surfaces.success
                               : context.surfaces.textSecondary),
                       const SizedBox(width: 4),
                       Flexible(
@@ -2698,7 +2697,7 @@ class _StatusBar extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 11,
                               color: rust
-                                  ? OnoteColors.success
+                                  ? context.surfaces.success
                                   : context.surfaces.textSecondary),
                         ),
                       ),
@@ -2780,7 +2779,7 @@ class _SyncChip extends StatelessWidget {
     final l = L.of(context);
     final color = switch (syncStateOf(app, nb)) {
       SyncState.serverTrouble => context.surfaces.warning,
-      SyncState.synced => OnoteColors.success,
+      SyncState.synced => context.surfaces.success,
       _ => context.surfaces.textSecondary,
     };
     return Tooltip(
@@ -2818,7 +2817,7 @@ class _SyncChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // Green once it is actually somewhere that syncs; grey when it is only on
     // this machine. The colour is the whole at-a-glance answer.
-    final color = s.isSynced ? OnoteColors.success : context.surfaces.textSecondary;
+    final color = s.isSynced ? context.surfaces.success : context.surfaces.textSecondary;
 
     final l = L.of(context);
     // The chip names the place; the bubble says the rest.

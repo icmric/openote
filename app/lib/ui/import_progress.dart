@@ -20,7 +20,6 @@ import '../export/import_job.dart';
 import '../l10n/l10n.dart';
 import '../l10n/labels.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'advanced_details.dart';
 
@@ -242,7 +241,7 @@ class _Card extends StatelessWidget {
                             ? Icons.block
                             : Icons.check_circle_outline,
                     size: OnoteIcon.md,
-                    color: failed ? OnoteColors.danger : OnoteColors.success),
+                    color: failed ? context.surfaces.danger : context.surfaces.success),
               const SizedBox(width: OnoteSpace.x4),
               Expanded(
                 child: Text(

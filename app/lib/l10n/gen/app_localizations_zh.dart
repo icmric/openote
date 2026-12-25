@@ -454,7 +454,7 @@ class LZh extends L {
   String get insertFlashcardItem => '记忆卡';
 
   @override
-  String get insertGroupBringIn => '引入';
+  String get insertGroupBringIn => '导入';
 
   @override
   String get insertGroupLinkUp => '链接';
@@ -486,7 +486,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '已导入 $count 张幻灯片',
+      other: '已导入 $count 页',
     );
     return '$_temp0$where。可以用笔在上面书写，也可以搜索其中的文字。';
   }
@@ -495,7 +495,7 @@ class LZh extends L {
   String get insertPdfOntoThisPage => '到本页';
 
   @override
-  String get insertPdfPerSlide => '每张幻灯片一页';
+  String get insertPdfPerSlide => '每页单独一页';
 
   @override
   String get insertPdfPrintout => '作为讲义放在本页';
@@ -531,7 +531,7 @@ class LZh extends L {
   String get insertVideo => '视频';
 
   @override
-  String get insertVideoTip => '课堂录像，或任意网页链接';
+  String get insertVideoTip => '录像，或任意网页链接';
 
   @override
   String mathSemanticLabel(String latex) {
@@ -870,10 +870,6 @@ class LZh extends L {
   }
 
   @override
-  String get nbCoreMissing =>
-      'OneNote 导入需要 Rust 内核 — 请编译 onote_core.dll（见 rust/onote_core/INTEGRATION.md）。';
-
-  @override
   String get nbCreate => '创建';
 
   @override
@@ -1163,7 +1159,7 @@ class LZh extends L {
   String get oneNoteCloudSigningIn => '正在等待浏览器…';
 
   @override
-  String get oneNoteCloudTitle => '从 OneNote 导入笔记本';
+  String get oneNoteCloudTitle => '从 OneNote 导入';
 
   @override
   String get oneNoteFileBody => '无需登录。请先在 Windows 版 OneNote 中导出笔记本或分区。';
@@ -1858,7 +1854,7 @@ class LZh extends L {
   String get alertsIntro => 'Openote 可以在事件开始前提醒你。选择要提醒的类型。它会根据事件名称判断类型。';
 
   @override
-  String get alertsPreset => '上课前 10 分钟提醒我';
+  String get alertsPreset => '日程开始前 10 分钟提醒我';
 
   @override
   String get alertsAllOff => '全部关闭';
@@ -2758,7 +2754,7 @@ class LZh extends L {
 
   @override
   String get planSubscribeBody =>
-      '粘贴你日历的私密地址，可来自课表、Google 日历、Outlook 或 Apple 日历。通常以 .ics 结尾。无需登录。';
+      '粘贴你日历的私密地址，可来自 Google 日历、Outlook、Apple 日历或其他日历。通常以 .ics 结尾。无需登录。';
 
   @override
   String get planReadOnlyNote => 'Openote 只读取你的日历，从不更改它。';
@@ -3744,9 +3740,6 @@ class LZh extends L {
 
   @override
   String get nbdTidyUp => '整理';
-
-  @override
-  String get nbdBackupsIntro => 'Openote 从不读取这些副本。';
 
   @override
   String get nbdServerHeading => '你自己的服务器';
@@ -5682,7 +5675,7 @@ class LZh extends L {
   String get mediaLinkTitle => '添加视频或链接';
 
   @override
-  String get mediaLinkBody => '链接会在浏览器中打开。适用于 Panopto 或 YouTube 上的课程。';
+  String get mediaLinkBody => '链接会在浏览器中打开。适用于 YouTube 或其他网站上的视频。';
 
   @override
   String get mediaLinkNeedsHttp => '请使用以 http 或 https 开头的网址。';
@@ -6402,7 +6395,7 @@ class LZh extends L {
   String get mergeTitle => '合并笔记本';
 
   @override
-  String get mergeBringIn => '要并入的';
+  String get mergeBringIn => '合并';
 
   @override
   String get mergeInto => '并入';
@@ -7297,7 +7290,7 @@ class LZh extends L {
   String get classViewOnly => '你可以查看，只有负责人可以修改。';
 
   @override
-  String get classMenu => '班级菜单';
+  String get classMenu => '团队菜单';
 
   @override
   String get classFoldAll => '全部折叠';

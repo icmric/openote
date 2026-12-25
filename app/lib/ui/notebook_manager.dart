@@ -574,7 +574,7 @@ class _NotebookRow extends StatelessWidget {
                           size: 12,
                           color: where == null
                               ? s.textSecondary
-                              : OnoteColors.success),
+                              : context.surfaces.success),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(where ?? l.nbmThisComputerOnly,
@@ -910,7 +910,7 @@ Future<SharedRemoval> askSharedRemoval(BuildContext context, NotebookRef nb,
               onPressed: () => Navigator.pop(ctx, SharedRemoval.cancel),
               child: Text(l.commonCancel)),
           TextButton(
-              style: TextButton.styleFrom(foregroundColor: OnoteColors.danger),
+              style: TextButton.styleFrom(foregroundColor: context.surfaces.danger),
               onPressed: () => Navigator.pop(ctx, SharedRemoval.everywhere),
               child: Text(l.nbDeleteEverywhere)),
           FilledButton(
@@ -1001,7 +1001,7 @@ Future<void> importOneNotePackageWithFeedback(
         messenger,
         job == null ? l.nbImportBusy : l.nbImportStarted);
   } on OneNoteUnavailable {
-    _say(messenger, l.nbCoreMissing, seconds: 8);
+    _say(messenger, l.onboardingNoNativeCore, seconds: 8);
   } catch (e) {
     _say(messenger, l.nbReadFileFailed('$e'));
   }
@@ -1062,7 +1062,7 @@ Future<void> importOneNoteSectionWithFeedback(BuildContext context, AppState app
                 )),
                 _strokeNote(l)));
   } on OneNoteUnavailable {
-    _say(m, l.nbCoreMissing, seconds: 8);
+    _say(m, l.onboardingNoNativeCore, seconds: 8);
   }
 }
 

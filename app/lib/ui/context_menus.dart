@@ -768,7 +768,7 @@ class _Tile extends StatelessWidget {
             Icon(item.icon, size: 16, color: off ? surfaces.textDisabled : null),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(item.menuLabel(l),
+              child: Text(item.label(l),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

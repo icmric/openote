@@ -263,8 +263,8 @@ class _McpDialogState extends State<_McpDialog> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(l.mcpCouldNotStart,
-                      style: const TextStyle(
-                          fontSize: 11, color: OnoteColors.danger)),
+                      style: TextStyle(
+                          fontSize: 11, color: context.surfaces.danger)),
                 ),
                 AdvancedDetails('${app.mcpError}'),
               ],
@@ -296,7 +296,7 @@ class _McpDialogState extends State<_McpDialog> {
                           fontSize: 12,
                           height: 1.4,
                           color: _result!.status == ClaudeConnect.failed
-                              ? OnoteColors.danger
+                              ? context.surfaces.danger
                               : scheme.primary),
                     ),
                   ),
