@@ -194,7 +194,7 @@ class _LogicPlayViewState extends State<LogicPlayView> {
         if (n == null || n < 1 || n > run.inputs.length) {
           return KeyEventResult.ignored;
         }
-        _turn(play, run, run.inputs[n - 1]);
+        _turn(app.logicPlay.value ?? play, run, run.inputs[n - 1]);
         return KeyEventResult.handled;
       },
       child: Listener(
