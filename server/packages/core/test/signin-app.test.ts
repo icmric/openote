@@ -219,4 +219,58 @@ describe('sign in with an account Openote is registered with', () => {
     expect(text).toContain('admin.request');
     expect(text).toContain('signin.orgs');
   });
+
+  describe('an organisation\'s own sign-in', () => {
+    const ISSUER = 'https://idp.test.example/org';
+    const MINE = 'openote-in-our-idp';
+    const put = (admin: TestDevice, over: Record<string, unknown> = {}) =>
+      admin.req('PUT', '/api/v1/org/sign-in/custom', { issuer: ISSUER, clientId: MINE, label: 'Riverside sign-in', domains: ['Riverside.test', '@riverside.test'], ...over });
+    const asks = async (idp: StandInProvider, d: TestDevice, who: Consent, over: { clientId?: string } = {}) => {
+      const st = await start(d);
+      const token = await idp.idTokenFor(who, { nonce: st.body.nonce, clientId: over.clientId ?? MINE, issuer: ISSUER });
+      return (await d.req('POST', '/api/v1/signin/app/finish', { id: st.body.id, provider: 'oidc', idToken: token }, { session: false }).then(j)).body;
+    };
+    const kid = (extra: Partial<Consent> = {}): Consent => ({ sub: 'okta-1', email: 'kid@riverside.test', name: 'Kid One', ...extra });
+
+    it('is set by an admin, offered with its address, and lets in the listed domains as members', async () => {
+      const { s, idp, admin } = await world();
+      const set = await j(await put(admin));
+      expect(set.status).toBe(200);
+      expect(set.body).toEqual({ issuer: ISSUER, clientId: MINE, label: 'Riverside sign-in', domains: ['riverside.test'] });
+      const opts = await j(await s.fetch('/api/v1/signin/app/options'));
+      expect(opts.body.providers).toContainEqual({ provider: 'oidc', clientId: MINE, issuer: ISSUER, label: 'Riverside sign-in' });
+      expect(validate('http', 'signinAppOptions', opts.body)).toEqual([]);
+
+      const d = await s.device();
+      const r = await asks(idp, d, kid());
+      expect(r).toMatchObject({ state: 'done', as: 'Kid One' });
+      expect((await j(await d.join(r.code, 'Kid One'))).body.state).toBe('approved');
+      await d.signIn();
+      expect(d.person?.role).toBe('member');
+    });
+
+    it('turns away another domain, another app\'s token, and an address the provider says is not verified', async () => {
+      const { s, idp, admin } = await world();
+      await put(admin);
+      expect((await asks(idp, await s.device(), kid({ email: 'x@gmail.test' }))).reason).toBe('wrong_domain');
+      expect((await asks(idp, await s.device(), kid(), { clientId: 'another-app' })).reason).toBe('provider');
+      expect((await asks(idp, await s.device(), kid({ emailVerified: false }))).reason).toBe('not_verified');
+      expect((await asks(idp, await s.device(), kid({ badSignature: true }))).reason).toBe('provider');
+    });
+
+    it('needs a real https sign-in address, a client id and a list of domains, and is an admin\'s to change', async () => {
+      const { s, admin } = await world();
+      expect((await put(admin, { issuer: 'http://idp.test.example/org' })).status).toBe(400);
+      expect((await put(admin, { issuer: 'https://idp.test.example/org?x=1' })).status).toBe(400);
+      expect((await put(admin, { issuer: 'https://nowhere.test.example/org' })).status).toBe(400);
+      expect((await put(admin, { domains: [] })).status).toBe(400);
+      expect((await put(await s.device())).status).toBeGreaterThanOrEqual(400);
+      s.clock.advance(1000);
+      expect((await put(admin)).status).toBe(200);
+      s.clock.advance(1000);
+      expect((await j(await admin.req('DELETE', '/api/v1/org/sign-in/custom'))).body.issuer).toBe('');
+      s.clock.advance(1000);
+      expect((await j(await s.fetch('/api/v1/signin/app/options'))).body.providers.some((p: { provider: string }) => p.provider === 'oidc')).toBe(false);
+    });
+  });
 });

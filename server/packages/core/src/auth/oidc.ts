@@ -8,7 +8,7 @@
 // and nonce. Nothing is trusted until all of them hold, and anything unexpected is a refusal.
 import { b64url, fromB64url, randomBytes, utf8 } from './bytes.js';
 
-export type Provider = 'google' | 'microsoft';
+export type Provider = 'google' | 'microsoft' | 'oidc';
 
 /** Where each provider's sign-in lives. A host can point these elsewhere in tests only. */
 export interface Issuers {
@@ -205,6 +205,8 @@ export async function verifyIdToken(
   const email = (typeof claims.email === 'string' ? claims.email : expect.provider === 'microsoft' && typeof claims.preferred_username === 'string' ? claims.preferred_username : '').trim().toLowerCase();
   if (!email || !email.includes('@') || email.length > 254) throw new OidcError('not_verified', 'no email');
   if (expect.provider === 'google' && claims.email_verified !== true) throw new OidcError('not_verified', 'email not verified');
+  // An organisation's own provider is trusted for its people, but one that says the address is not verified is not.
+  if (expect.provider === 'oidc' && claims.email_verified === false) throw new OidcError('not_verified', 'email not verified');
   if (expect.provider === 'microsoft' && !tid) throw new OidcError('not_verified', 'no tenant');
   const name = (typeof claims.name === 'string' && claims.name.trim() ? claims.name.trim() : email.split('@')[0]!).slice(0, 120);
   return { sub: expect.provider === 'microsoft' ? `${tid}:${claims.sub}` : claims.sub, email, name, tid };

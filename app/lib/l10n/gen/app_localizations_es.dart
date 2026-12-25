@@ -10305,4 +10305,30 @@ class LEs extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Enviado a los demás administradores para que lo aprueben.';
+
+  @override
+  String get serverSignInOrganisation => 'Iniciar sesión con tu organización';
+
+  @override
+  String get serverSignInCustomTitle =>
+      'El inicio de sesión de tu organización';
+
+  @override
+  String get serverSignInCustomHelp =>
+      'Para Okta, Keycloak, una universidad o cualquier otro inicio de sesión OpenID Connect. Quien lo gestione registra Openote allí como cliente público con PKCE y la dirección de redirección http://localhost (cualquier puerto). Las personas de los dominios de abajo se unen como miembros en cuanto inician sesión.';
+
+  @override
+  String get serverSignInIssuer => 'Dirección de inicio de sesión';
+
+  @override
+  String get serverSignInCustomSave =>
+      'Guardar el inicio de sesión de la organización';
+
+  @override
+  String get serverSignInCustomClient =>
+      'ID de cliente registrado para Openote';
+
+  @override
+  String get serverSignInCustomDomains =>
+      'Dominios de correo que pueden unirse';
 }

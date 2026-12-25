@@ -2652,5 +2652,12 @@
   "serverSignInOrgsHelp": "Connectez-vous avec Microsoft pour ajouter votre propre organisation, ou saisissez des identifiants d'annuaire, un par ligne, avec un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu'elles se connectent avec Microsoft.",
   "serverSignInOrgsSave": "Enregistrer les organisations",
   "serverSignInOrgsAdd": "Ajouter mon organisation",
-  "serverSignInOrgsAsked": "Envoyé aux autres administrateurs pour approbation."
+  "serverSignInOrgsAsked": "Envoyé aux autres administrateurs pour approbation.",
+  "serverSignInOrganisation": "Se connecter avec votre organisation",
+  "serverSignInCustomTitle": "La connexion de votre organisation",
+  "serverSignInCustomHelp": "Pour Okta, Keycloak, une université ou toute autre connexion OpenID Connect. La personne qui la gère y enregistre Openote comme client public avec PKCE et l'adresse de redirection http://localhost (n'importe quel port). Les personnes des domaines ci-dessous rejoignent en tant que membres dès qu'elles se connectent.",
+  "serverSignInIssuer": "Adresse de connexion",
+  "serverSignInCustomSave": "Enregistrer la connexion de l'organisation",
+  "serverSignInCustomClient": "Identifiant client enregistré pour Openote",
+  "serverSignInCustomDomains": "Domaines de courriel autorisés à rejoindre"
 }

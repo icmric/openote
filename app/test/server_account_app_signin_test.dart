@@ -11,8 +11,10 @@ import 'package:openote/sync/server_client.dart';
 const _org = '11111111-2222-3333-4444-555555555555';
 
 class _Server extends ServerClient {
-  _Server(super.origin, {this.offers = true, this.answer = const {}});
+  _Server(super.origin,
+      {this.offers = true, this.answer = const {}, this.oidc = false});
   final bool offers;
+  final bool oidc;
   final Map<String, dynamic> answer;
   final finished = <List<String>>[];
   @override
@@ -20,11 +22,15 @@ class _Server extends ServerClient {
       {'org': _org, 'name': 'Riverside'};
   @override
   Future<Map<String, dynamic>> signinAppOptions() async => {
-        'providers': offers
-            ? [
-                {'provider': 'microsoft', 'clientId': 'x'}
-              ]
-            : []
+        'providers': [
+          if (offers) {'provider': 'microsoft', 'clientId': 'x'},
+          if (oidc)
+            {
+              'provider': 'oidc',
+              'clientId': 'ours',
+              'issuer': 'https://idp.example/org'
+            },
+        ]
       };
   @override
   Future<Map<String, dynamic>> signinAppStart(ServerIdentity as,
@@ -93,5 +99,44 @@ void main() {
       throwsA(isA<ServerProblem>()),
     );
     expect(asked, isFalse);
+  });
+
+  test('an organisation\'s own sign-in is offered and finished the same way',
+      () async {
+    final s = _Server('https://notes.example',
+        offers: false,
+        oidc: true,
+        answer: {'state': 'done', 'code': 'ABC123', 'as': 'Kid'});
+    final r = await ServerAccount.signInWithAccount(
+      address: 'notes.example',
+      device: 'dev-1',
+      provider: 'oidc',
+      clientFor: (_) => s,
+      signIn: (_) async => 'signed.token.here',
+    );
+    expect(s.finished.single, ['attempt-1', 'oidc', 'signed.token.here']);
+    expect(r.code, 'ABC123');
+    final listed = await ServerAccount.appSignInProviders('notes.example',
+        clientFor: (_) => s);
+    expect(listed.single['issuer'], 'https://idp.example/org');
+  });
+
+  test('a provider that does not name itself as its address is not signed in to',
+      () async {
+    await expectLater(
+      ServerAccount.organisationIdToken(
+          'https://idp.example/org', 'ours', 'n',
+          getJson: (_) async => {
+                'issuer': 'https://evil.example',
+                'authorization_endpoint': 'https://evil.example/a',
+                'token_endpoint': 'https://evil.example/t'
+              }),
+      throwsA(isA<ServerProblem>()),
+    );
+    await expectLater(
+      ServerAccount.organisationIdToken('http://idp.example/org', 'ours', 'n',
+          getJson: (_) async => {}),
+      throwsA(isA<ServerProblem>()),
+    );
   });
 }

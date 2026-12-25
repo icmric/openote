@@ -10318,4 +10318,26 @@ class LIt extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Inviato agli altri amministratori per l\'approvazione.';
+
+  @override
+  String get serverSignInOrganisation => 'Accedi con la tua organizzazione';
+
+  @override
+  String get serverSignInCustomTitle => 'L\'accesso della tua organizzazione';
+
+  @override
+  String get serverSignInCustomHelp =>
+      'Per Okta, Keycloak, un\'università o qualsiasi altro accesso OpenID Connect. Chi lo gestisce registra lì Openote come client pubblico con PKCE e l\'indirizzo di reindirizzamento http://localhost (qualsiasi porta). Le persone dei domini qui sotto entrano come membri non appena accedono.';
+
+  @override
+  String get serverSignInIssuer => 'Indirizzo di accesso';
+
+  @override
+  String get serverSignInCustomSave => 'Salva l\'accesso dell\'organizzazione';
+
+  @override
+  String get serverSignInCustomClient => 'ID client registrato per Openote';
+
+  @override
+  String get serverSignInCustomDomains => 'Domini email che possono entrare';
 }

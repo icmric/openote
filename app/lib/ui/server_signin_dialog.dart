@@ -69,6 +69,9 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   final _secret = TextEditingController();
   final _domains = TextEditingController();
   final _orgs = TextEditingController();
+  final _issuer = TextEditingController();
+  final _custClient = TextEditingController();
+  final _custDomains = TextEditingController();
 
   /// What the last organisation change did, when it is not in the list yet.
   String? _orgNote;
@@ -86,7 +89,16 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   @override
   void dispose() {
     _closed = true;
-    for (final c in [_tenant, _clientId, _secret, _domains, _orgs]) {
+    for (final c in [
+      _tenant,
+      _clientId,
+      _secret,
+      _domains,
+      _orgs,
+      _issuer,
+      _custClient,
+      _custDomains
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -110,6 +122,8 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
         if (widget.isAdmin) {
           final o = await widget.call('GET', '$_path/orgs');
           if (mounted) setState(() => _fillOrgs(o));
+          final c2 = await widget.call('GET', '$_path/custom');
+          if (mounted) setState(() => _fillCustom(c2));
         }
       });
 
@@ -158,6 +172,33 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
             _fillOrgs(o);
           }
         });
+      });
+
+  void _fillCustom(Map<String, dynamic> c) {
+    _issuer.text = c['issuer'] as String? ?? '';
+    _custClient.text = c['clientId'] as String? ?? '';
+    _custDomains.text = [
+      for (final d in (c['domains'] as List? ?? const [])) d as String
+    ].join(', ');
+  }
+
+  bool get _canSaveCustom =>
+      _issuer.text.trim().isNotEmpty &&
+      _custClient.text.trim().isNotEmpty &&
+      _custDomains.text.trim().isNotEmpty;
+
+  Future<void> _saveCustom() => run(() async {
+        final domains = [
+          for (final d in _custDomains.text.split(RegExp(r'[,\s;]+')))
+            if (d.trim().isNotEmpty) d.trim()
+        ];
+        // stays-english: an HTTP method, never shown
+        final c = await widget.call('PUT', '$_path/custom', body: {
+          'issuer': _issuer.text.trim(),
+          'clientId': _custClient.text.trim(),
+          'domains': domains,
+        });
+        if (mounted) setState(() => _fillCustom(c));
       });
 
   Future<void> _saveOrgs() => run(() async {
@@ -354,6 +395,46 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
                 const SizedBox(height: 6),
                 Text(_orgNote!, style: small),
               ],
+              const SizedBox(height: 20),
+              Text(l.serverSignInCustomTitle, style: OnoteType.uiStrong),
+              const SizedBox(height: 4),
+              Text(l.serverSignInCustomHelp, style: small),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _issuer,
+                enabled: !isBusy(),
+                autocorrect: false,
+                onChanged: (_) => setState(() {}),
+                style: OnoteType.mono.copyWith(fontSize: 12),
+                decoration: InputDecoration(
+                    isDense: true, labelText: l.serverSignInIssuer),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _custClient,
+                enabled: !isBusy(),
+                autocorrect: false,
+                onChanged: (_) => setState(() {}),
+                style: OnoteType.mono.copyWith(fontSize: 12),
+                decoration: InputDecoration(
+                    isDense: true, labelText: l.serverSignInCustomClient),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _custDomains,
+                enabled: !isBusy(),
+                autocorrect: false,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                    isDense: true, labelText: l.serverSignInCustomDomains),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: OutlinedButton(
+                    onPressed:
+                        isBusy() || !_canSaveCustom ? null : _saveCustom,
+                    child: Text(l.serverSignInCustomSave)),
+              ),
               const SizedBox(height: 20),
               SegmentedButton<String>(
                 showSelectedIcon: false,

@@ -10337,4 +10337,27 @@ class LDe extends L {
   @override
   String get serverSignInOrgsAsked =>
       'An die anderen Admins zur Freigabe gesendet.';
+
+  @override
+  String get serverSignInOrganisation => 'Mit deiner Organisation anmelden';
+
+  @override
+  String get serverSignInCustomTitle => 'Die Anmeldung deiner Organisation';
+
+  @override
+  String get serverSignInCustomHelp =>
+      'Für Okta, Keycloak, eine Hochschule oder jede andere OpenID-Connect-Anmeldung. Wer sie betreut, trägt Openote dort als öffentlichen Client mit PKCE und der Weiterleitungsadresse http://localhost (beliebiger Port) ein. Personen mit den unten genannten Domains treten als Mitglieder bei, sobald sie sich anmelden.';
+
+  @override
+  String get serverSignInIssuer => 'Anmeldeadresse';
+
+  @override
+  String get serverSignInCustomSave => 'Anmeldung der Organisation speichern';
+
+  @override
+  String get serverSignInCustomClient => 'Für Openote registrierte Client-ID';
+
+  @override
+  String get serverSignInCustomDomains =>
+      'E-Mail-Domains, die beitreten dürfen';
 }

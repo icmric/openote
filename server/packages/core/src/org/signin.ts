@@ -349,10 +349,67 @@ interface OrgRow {
   label: string;
 }
 
+interface CustomRow {
+  [k: string]: string | number | null;
+  issuer: string;
+  client_id: string;
+  label: string;
+  domains: string;
+}
+const customOf = (a: OrgActor): CustomRow | undefined => a.env.sql.one<CustomRow>(Q.signinCustomGet);
+/** Calls an admin-named address, so through the host's guarded fetch where there is one (no private places). */
+const customFetch = (a: OrgActor): OidcFetch => a.env.oidc?.fetch ?? a.env.fetch ?? ((u, i) => fetch(u, i));
+
 /** What anyone may ask before they have an account: which providers can sign them in. */
 export function appOptions(a: OrgActor): Response {
-  const providers = (Object.keys(BUILT_IN) as BuiltInProvider[]).map((provider) => ({ provider, clientId: builtInId(a, provider) })).filter((p) => p.clientId);
+  const providers: Record<string, string>[] = (Object.keys(BUILT_IN) as BuiltInProvider[]).map((provider) => ({ provider, clientId: builtInId(a, provider) })).filter((p) => p.clientId);
+  const c = customOf(a);
+  if (c) providers.push({ provider: 'oidc', clientId: c.client_id, issuer: c.issuer, ...(c.label ? { label: c.label } : {}) });
   return json({ providers });
+}
+
+const customOut = (c: CustomRow | undefined) => ({ issuer: c?.issuer ?? '', clientId: c?.client_id ?? '', label: c?.label ?? '', domains: c ? (JSON.parse(c.domains) as string[]) : [] });
+
+export function customGet(a: OrgActor): Response {
+  return json(customOut(customOf(a)));
+}
+
+/** An admin names their organisation's own sign-in: its address, the id it registered for Openote, and who may join. */
+export async function customPut(a: OrgActor, call: Call): Promise<Response> {
+  const w = call.who!;
+  requireAdmin(w);
+  const b = bodyOf<{ issuer: string; clientId: string; label?: string; domains: string[] }>(call, 'management', 'signinCustomPut');
+  const net = http(a);
+  const issuer = b.issuer.trim().replace(/\/+$/, '');
+  let u: URL;
+  try {
+    u = new URL(issuer);
+  } catch {
+    fail('bad_request', 'not an address', { field: 'issuer' });
+  }
+  if ((u!.protocol !== 'https:' && !(net.allowHttp && u!.protocol === 'http:')) || u!.search || u!.hash || u!.username) fail('bad_request', 'an https address', { field: 'issuer' });
+  const domains = [...new Set(b.domains.map((d) => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean))];
+  // Only people at these addresses join, so there is always a list: a provider that signs in everyone (a public one)
+  // must never let in everyone.
+  if (domains.length === 0 || domains.some((d) => !/^[a-z0-9.-]{1,253}$/.test(d))) fail('bad_request', 'the email domains that may join', { field: 'domains' });
+  // The address must really be a sign-in provider that names itself as that address.
+  try {
+    const d = await discover(customFetch(a), issuer, net.allowHttp);
+    if (d.issuer !== issuer) throw new OidcError('provider', 'issuer differs');
+  } catch {
+    fail('bad_request', 'that address is not a sign-in provider', { field: 'issuer' });
+  }
+  a.env.sql.run(Q.signinCustomPut, issuer, b.clientId.trim(), oneLine(b.label ?? '') ?? '', JSON.stringify(domains), w.person.id, a.env.clock.now());
+  a.audit(w.person, w.device.id, 'signin.custom', 'org', { issuer });
+  return json(customOut(customOf(a)));
+}
+
+export function customDelete(a: OrgActor, call: Call): Response {
+  const w = call.who!;
+  requireAdmin(w);
+  a.env.sql.run(Q.signinCustomDelete);
+  a.audit(w.person, w.device.id, 'signin.custom.off', 'org');
+  return json(customOut(undefined));
 }
 
 /** The organisations an admin has let in. */
@@ -403,24 +460,31 @@ export async function appFinish(a: OrgActor, call: Call): Promise<Response> {
   a.requireActive();
   a.rate('signin', call.ip, 'hit', 300);
   const b = bodyOf<{ id: string; provider: string; idToken: string }>(call, 'http', 'signinAppFinishRequest');
-  if (!isBuiltIn(b.provider)) fail('bad_request', 'unknown provider', { field: 'provider' });
+  if (!isBuiltIn(b.provider) && b.provider !== 'oidc') fail('bad_request', 'unknown provider', { field: 'provider' });
   const found = a.env.sql.one<AttemptRow>(Q.attemptGet, b.id);
   // The same answer for another device's attempt as for none, so nothing is revealed.
   if (!found || found.device_id !== call.signer!.device || found.purpose !== 'in' || found.port !== null || found.verifier !== '') fail('not_found');
   const at = found!;
-  const provider = b.provider as BuiltInProvider;
+  const provider = b.provider as BuiltInProvider | 'oidc';
   if (at.status !== 'waiting') return refused('expired');
   // One go: the attempt is spent before anything is checked, so a stolen or replayed token cannot try again.
   a.env.sql.run(Q.attemptUsed, at.id);
   if (at.expires_at <= a.env.clock.now()) return refused('expired');
-  const clientId = builtInId(a, provider);
+  const custom = provider === 'oidc' ? customOf(a) : undefined;
+  const clientId = provider === 'oidc' ? custom?.client_id : builtInId(a, provider);
   if (!clientId) return refused('provider');
 
   const net = http(a);
   let claims: Claims;
   try {
-    const d = await discover(net.fetch, net.issuers.microsoft(MICROSOFT_ANY), net.allowHttp);
-    claims = await verifyIdToken(net.fetch, d, b.idToken, { provider: 'microsoft', tenant: MICROSOFT_ANY, clientId, nonce: at.nonce, now: a.env.clock.now(), anyTenant: true }, net.allowHttp);
+    if (provider === 'oidc') {
+      const d = await discover(customFetch(a), custom!.issuer, net.allowHttp);
+      if (d.issuer !== custom!.issuer) throw new OidcError('provider', 'issuer differs');
+      claims = await verifyIdToken(customFetch(a), d, b.idToken, { provider: 'oidc', tenant: '', clientId, nonce: at.nonce, now: a.env.clock.now() }, net.allowHttp);
+    } else {
+      const d = await discover(net.fetch, net.issuers.microsoft(MICROSOFT_ANY), net.allowHttp);
+      claims = await verifyIdToken(net.fetch, d, b.idToken, { provider: 'microsoft', tenant: MICROSOFT_ANY, clientId, nonce: at.nonce, now: a.env.clock.now(), anyTenant: true }, net.allowHttp);
+    }
   } catch (e) {
     return refused(e instanceof OidcError ? e.reason : 'provider');
   }
@@ -431,8 +495,10 @@ export async function appFinish(a: OrgActor, call: Call): Promise<Response> {
   let person: PersonRow | undefined = held ? a.env.sql.one<PersonRow>(Q.personGet, held.person_id) : undefined;
   if (held && (!person || person.status !== 'active')) return refused('no_account');
   if (!person) {
-    const org = a.env.sql.one<OrgRow>(Q.signinOrgGet, provider, (claims.tid ?? '').toLowerCase());
-    if (!org) return refused('wrong_domain');
+    // Microsoft: the directory the signed token names is one an admin allowed. An organisation's own provider:
+    // the address in the signed token is at one of the domains the admin listed.
+    const allowed = provider === 'oidc' ? emailInDomains(claims.email, JSON.parse(custom!.domains) as string[]) : !!a.env.sql.one<OrgRow>(Q.signinOrgGet, provider, (claims.tid ?? '').toLowerCase());
+    if (!allowed) return refused('wrong_domain');
     const now = a.env.clock.now();
     const id = crypto.randomUUID();
     a.env.sql.run(Q.personInsert, id, claims.name, 'member', 'active', null, claims.email, now, null, now, now);

@@ -328,7 +328,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   /// Whether the server lets people sign in with Microsoft with no setup by
   /// its owner, and the sign-in that is under way (a number, so a cancelled
   /// one is not mistaken for the next).
-  bool _appProvider = false;
+  List<Map<String, dynamic>> _appProviders = const [];
   int _appSignIn = 0;
   Timer? _optionsTimer;
   ServerSignIn? _signIn;
@@ -480,11 +480,11 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
 
   Future<void> _askOptions(String address) async {
     final p = await ServerAccount.signInProvider(address);
-    final app = await ServerAccount.appSignInOffered(address);
+    final app = await ServerAccount.appSignInProviders(address);
     if (mounted && address == _address.text) {
       setState(() {
         _provider = p;
-        _appProvider = app;
+        _appProviders = app;
       });
     }
   }
@@ -492,7 +492,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   /// **Continue with Microsoft** with no setup by the server's owner: this
   /// device signs in itself and the server answers at once with a one-use
   /// code, joined with as any other.
-  Future<void> _appSignInStart() async {
+  Future<void> _appSignInStart(String provider) async {
     final mine = ++_appSignIn;
     setState(() {
       _error = null;
@@ -500,7 +500,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       _step = _Step.signin;
     });
     try {
-      final r = await widget.app.signInToServerWithAccount(_address.text);
+      final r = await widget.app
+          .signInToServerWithAccount(_address.text, provider: provider);
       if (!mounted || mine != _appSignIn) return;
       if (r.state != 'done' || r.code == null) {
         setState(() {
@@ -914,17 +915,28 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             debugNotebooks: widget.debugNotebooks),
       ],
       // Not where this device is signed in already.
-      if ((_provider != null || _appProvider) &&
+      if ((_provider != null || _appProviders.isNotEmpty) &&
           _signedIn == null &&
           (_known.isEmpty || _server != null)) ...[
         const SizedBox(height: 20),
         Text(l.serverSignInOffered, style: help),
         const SizedBox(height: 8),
-        if (_appProvider)
-          OutlinedButton(
-              onPressed: _busy ? null : _appSignInStart,
-              child: Text(signInButtonText(l, 'microsoft'))),
-        if (_provider != null && !(_appProvider && _provider == 'microsoft'))
+        for (final p in _appProviders)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () => _appSignInStart('${p['provider']}'),
+                child: Text(p['provider'] == 'oidc'
+                    ? ((p['label'] as String?)?.isNotEmpty == true
+                        ? p['label'] as String
+                        : l.serverSignInOrganisation)
+                    : signInButtonText(l, 'microsoft'))),
+          ),
+        if (_provider != null &&
+            !(_provider == 'microsoft' &&
+                _appProviders.any((p) => p['provider'] == 'microsoft')))
           OutlinedButton(
               onPressed: _busy ? null : _signInStart,
               child: Text(signInButtonText(l, _provider!))),

@@ -10289,4 +10289,28 @@ class LPt extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Enviado aos outros administradores para aprovação.';
+
+  @override
+  String get serverSignInOrganisation => 'Iniciar sessão com a sua organização';
+
+  @override
+  String get serverSignInCustomTitle => 'O início de sessão da sua organização';
+
+  @override
+  String get serverSignInCustomHelp =>
+      'Para Okta, Keycloak, uma universidade ou qualquer outro início de sessão OpenID Connect. Quem o gere regista lá o Openote como cliente público com PKCE e o endereço de redirecionamento http://localhost (qualquer porta). As pessoas dos domínios abaixo entram como membros assim que iniciam sessão.';
+
+  @override
+  String get serverSignInIssuer => 'Endereço de início de sessão';
+
+  @override
+  String get serverSignInCustomSave =>
+      'Guardar o início de sessão da organização';
+
+  @override
+  String get serverSignInCustomClient =>
+      'ID de cliente registado para o Openote';
+
+  @override
+  String get serverSignInCustomDomains => 'Domínios de email que podem entrar';
 }

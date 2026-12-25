@@ -10351,4 +10351,29 @@ class LFr extends L {
   @override
   String get serverSignInOrgsAsked =>
       'Envoyé aux autres administrateurs pour approbation.';
+
+  @override
+  String get serverSignInOrganisation => 'Se connecter avec votre organisation';
+
+  @override
+  String get serverSignInCustomTitle => 'La connexion de votre organisation';
+
+  @override
+  String get serverSignInCustomHelp =>
+      'Pour Okta, Keycloak, une université ou toute autre connexion OpenID Connect. La personne qui la gère y enregistre Openote comme client public avec PKCE et l\'adresse de redirection http://localhost (n\'importe quel port). Les personnes des domaines ci-dessous rejoignent en tant que membres dès qu\'elles se connectent.';
+
+  @override
+  String get serverSignInIssuer => 'Adresse de connexion';
+
+  @override
+  String get serverSignInCustomSave =>
+      'Enregistrer la connexion de l\'organisation';
+
+  @override
+  String get serverSignInCustomClient =>
+      'Identifiant client enregistré pour Openote';
+
+  @override
+  String get serverSignInCustomDomains =>
+      'Domaines de courriel autorisés à rejoindre';
 }
