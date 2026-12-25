@@ -7030,7 +7030,7 @@ class LEn extends L {
 
   @override
   String get serverOwnNotebookHint =>
-      'Your own notebook? On a device that already has it, choose Add one of my devices instead.';
+      'Your own notebook? On a device that already has it, choose Add device instead.';
 
   @override
   String get serverStudentId => 'Member ID';
@@ -7438,7 +7438,7 @@ class LEn extends L {
   }
 
   @override
-  String get serversAddDevice => 'Add one of my devices';
+  String get serversAddDevice => 'Add device';
 
   @override
   String get serversForget => 'Forget';
@@ -9855,4 +9855,268 @@ class LEn extends L {
   @override
   String get serverDevicesSelfAddHint =>
       'Off, only an admin can sign a person in on a new device.';
+
+  @override
+  String get addDeviceHow =>
+      'On the new device, choose Add notebook, then Join with a code, and type this.';
+
+  @override
+  String get addDeviceOnlyYours =>
+      'Only for a device of yours. Never read it out or send it to anyone.';
+
+  @override
+  String get addDeviceWaiting => 'Waiting for the device';
+
+  @override
+  String get addDeviceGone =>
+      'That code has stopped working. It ran out, or was typed wrong three times.';
+
+  @override
+  String get addDeviceIsYours => 'Is this your device?';
+
+  @override
+  String addDeviceActs(String server) {
+    return 'It will act as you on “$server”.';
+  }
+
+  @override
+  String addDeviceActsAdmin(String server) {
+    return 'It will act as you on “$server”, admin included.';
+  }
+
+  @override
+  String get addDeviceAsked =>
+      'Did someone ask you for the code? Choose Not mine.';
+
+  @override
+  String get addDeviceMine => 'It’s mine';
+
+  @override
+  String get addDeviceNotMine => 'Not mine';
+
+  @override
+  String addDeviceDone(String device) {
+    return '“$device” is yours';
+  }
+
+  @override
+  String addDeviceDoneBody(String server) {
+    return 'Your notebooks on “$server” are on their way to it.';
+  }
+
+  @override
+  String get addDeviceOthers => 'Add it to your other servers';
+
+  @override
+  String get addDeviceOffered => 'Joins when Openote is open there';
+
+  @override
+  String joinAreYou(String name) {
+    return 'Are you $name?';
+  }
+
+  @override
+  String joinPersonsDevice(String name) {
+    return '$name’s device';
+  }
+
+  @override
+  String joinActsAs(String name, String server) {
+    return 'This device will act as $name on “$server”, with all of $name’s notebooks there.';
+  }
+
+  @override
+  String get joinSomeoneElses =>
+      'Want someone else’s notebook? Ask them to share it instead.';
+
+  @override
+  String joinIAm(String name) {
+    return 'I’m $name';
+  }
+
+  @override
+  String joinWaitTitle(String device) {
+    return 'Waiting for “$device”';
+  }
+
+  @override
+  String joinWaitBody(String device) {
+    return 'Choose It’s mine on “$device”.';
+  }
+
+  @override
+  String joinNotYours(String device) {
+    return '“$device” didn’t say yes. Get a new code there and try again.';
+  }
+
+  @override
+  String get serverErrWrongCode =>
+      'That code didn’t work. Check it on your other device and try again.';
+
+  @override
+  String get serverErrSignedIn =>
+      'This device is already on that server as someone else.';
+
+  @override
+  String get serverErrDevicesOff =>
+      'Adding devices is off on this server. Ask an admin.';
+
+  @override
+  String get serverCodeShort =>
+      'One more to go. If your code looks like ABCD-EFGH, type the dash too.';
+
+  @override
+  String get yourDevicesHint => 'Add one, or remove one you no longer use';
+
+  @override
+  String yourDevicesAddedBy(String device) {
+    return 'added by $device';
+  }
+
+  @override
+  String get yourDevicesEmpty =>
+      'Your devices share notebooks through a server. Set one up or join one, then add your other devices here.';
+
+  @override
+  String get yourDevicesAlso => 'Also on your other devices';
+
+  @override
+  String yourDevicesOn(String devices) {
+    return 'On $devices';
+  }
+
+  @override
+  String yourDevicesAllow(String devices) {
+    return 'Open Openote on $devices and choose Allow';
+  }
+
+  @override
+  String get yourDevicesJoining => 'Joining';
+
+  @override
+  String get yourDevicesRefused => 'Your other device chose Not now';
+
+  @override
+  String get yourDevicesNotThere => 'Your other device isn’t on it any more';
+
+  @override
+  String get yourDevicesOff => 'Adding devices is off there. Ask an admin';
+
+  @override
+  String get yourDevicesSignedOut =>
+      'This device was signed out. Add it again with a code first';
+
+  @override
+  String get yourDevicesFailed => 'Couldn’t join it';
+
+  @override
+  String yourDevicesElse(String name) {
+    return 'This device is on it as $name, not as you on your other device';
+  }
+
+  @override
+  String get yourDevicesRemove => 'Remove device';
+
+  @override
+  String yourDevicesAddTo(String server) {
+    return 'Add to “$server”';
+  }
+
+  @override
+  String yourDevicesMenu(String device) {
+    return 'More for “$device”';
+  }
+
+  @override
+  String yourDevicesRemoveTitle(String device) {
+    return 'Remove “$device”?';
+  }
+
+  @override
+  String yourDevicesRemoveBody(String servers) {
+    return 'It’s signed out of $servers, and can’t join anything else as you.';
+  }
+
+  @override
+  String get yourDevicesRemoveNotes =>
+      'Notes already on it stay on it. If it was stolen, change the passwords you used on it.';
+
+  @override
+  String yourDevicesRemoveAlso(String device) {
+    return 'Also remove “$device”, which it added';
+  }
+
+  @override
+  String yourDevicesRemoved(String device) {
+    return '“$device” is removed';
+  }
+
+  @override
+  String get yourDevicesOut => 'Signed out';
+
+  @override
+  String get yourDevicesAway => 'Couldn’t be reached. Openote keeps trying';
+
+  @override
+  String get yourDevicesNotHere =>
+      'This device isn’t on it. Ask its admin to sign the other one out';
+
+  @override
+  String get yourDevicesHide => 'Hide from my other devices';
+
+  @override
+  String get yourDevicesHideHint =>
+      'On, they aren’t told that you’re on this server.';
+
+  @override
+  String ownAskTitle(String device, String server) {
+    return 'Let “$device” join “$server”?';
+  }
+
+  @override
+  String ownAskBody(String name) {
+    return 'Your device. It joins as you, $name.';
+  }
+
+  @override
+  String ownAskReplaces(String device) {
+    return 'You’re at your device limit there, so “$device” will be signed out. Choose Allow again if that’s fine.';
+  }
+
+  @override
+  String get ownAllow => 'Allow';
+
+  @override
+  String ownOfferTitle(String devices, String server) {
+    return '$devices is also on “$server”';
+  }
+
+  @override
+  String get ownOfferBody => 'Join it on this device too?';
+
+  @override
+  String ownAddedTitle(String device) {
+    return '“$device” was added to your devices';
+  }
+
+  @override
+  String get ownAddedBody => 'If that wasn’t you, choose Not mine.';
+
+  @override
+  String ownJoinedTitle(String server) {
+    return 'This device joined “$server”';
+  }
+
+  @override
+  String deviceLineYours(String a, String b) {
+    return '“$a” and “$b” are both yours';
+  }
+
+  @override
+  String deviceLineAsking(String a, String b) {
+    return '“$a” and “$b”, not yet both yours';
+  }
+
+  @override
+  String get yourDevice => 'Your device';
 }

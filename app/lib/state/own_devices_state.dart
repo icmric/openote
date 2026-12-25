@@ -21,7 +21,8 @@ import '../sync/device_code.dart';
 import '../sync/device_pairing.dart';
 import '../sync/own_devices.dart';
 import '../sync/server_account.dart';
-import '../sync/server_client.dart' show ServerClient, ServerProblem;
+import '../sync/server_client.dart' 
+    show ServerClient, ServerProblem, devicePlatform;
 import '../sync/server_wire.dart';
 
 /// What this class needs of the app.
@@ -117,6 +118,9 @@ class OwnDevicesState extends ChangeNotifier {
           if (a.state == JoinState.approved) a
       ];
 
+  /// What this device runs, as a card and a server name it.
+  String get platform => devicePlatform;
+
   static String nameOf(ServerAccount a) =>
       a.orgName.isEmpty ? Uri.parse(a.origin).host : a.orgName;
 
@@ -124,8 +128,8 @@ class OwnDevicesState extends ChangeNotifier {
     final k = await LinkKeys.ensure();
     final name = DeviceCard.cleanName(_host.thisDeviceName);
     return DeviceCard(
-        name: name.isEmpty ? defaultTargetPlatform.name : name,
-        platform: defaultTargetPlatform.name.toLowerCase(),
+        name: name.isEmpty ? platform : name,
+        platform: platform,
         device: _host.localDeviceId(),
         link: k.link,
         box: k.boxPublic);
@@ -293,7 +297,7 @@ class OwnDevicesState extends ChangeNotifier {
       (
         device: here,
         name: _host.thisDeviceName,
-        platform: defaultTargetPlatform.name.toLowerCase(),
+        platform: platform,
         here: true,
         servers: {for (final a in mine) a.org: nameOf(a)},
         addedBy: null,

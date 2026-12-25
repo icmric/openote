@@ -24,7 +24,7 @@ import '../state/app_state.dart';
 import '../sync/viewer_bundle.dart';
 import '../sync/cloudflare_setup.dart';
 import '../sync/docker_setup.dart';
-import '../sync/server_account.dart' show JoinState;
+import '../sync/server_account.dart' show JoinState, ServerAccount;
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart';
 import '../theme/onote_theme.dart';
@@ -33,11 +33,11 @@ import 'choice_card.dart';
 import 'icon_tap.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'keep_code.dart';
+import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
 import 'restore_archive_dialog.dart';
-import 'servers_dialog.dart'
-    show AddDeviceDialog, DeviceCode, forgetServer, shownAddress;
+import 'servers_dialog.dart' show forgetServer, shownAddress;
 
 /// [updateName]: Set up again from a server's own window: the Worker of that
 /// server (its name, from its address) is updated, and nothing else.
@@ -109,9 +109,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   late final String _recovery = widget.debugRecovery ?? newRecoveryCode();
   ServerSetup? _setup;
 
-  /// The new server's address, and how to ask it for an Add a device code,
-  /// once this device has joined it.
-  ({String origin, Future<DeviceCode> Function() ask})? _joined;
+  /// The new server, once this device has joined it (no account only in the
+  /// screenshots).
+  ({String origin, ServerAccount? account})? _joined;
   bool _saved = false;
 
   /// The server updates itself unless the admin turns this off (Eric, 18 Dec).
@@ -173,7 +173,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _joined = (
         // stays-english: a made-up address for the screenshots
         origin: 'https://notes.example.workers.dev',
-        ask: () async => (code: '7HMV-Q2KD', expires: null, replaces: null),
+        account: null,
       );
     }
     if (widget.debugStep != null && widget.debugStep! >= 5) {
@@ -335,7 +335,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         await widget.app.addServerNotebooks(a, joined: true);
         if (mounted) {
           setState(() {
-            _joined = (origin: a.origin, ask: a.addDeviceCode);
+            _joined = (origin: a.origin, account: a);
             _step = _Step.ready;
           });
         }
@@ -1495,10 +1495,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           if (joined != null)
             _next(Icons.devices_outlined, l.serverReadyDeviceTitle,
                 l.serverReadyDeviceBody, l.serversAddDevice, () {
-              showOnoteDialog<void>(
-                  context: context,
-                  builder: (_) =>
-                      AddDeviceDialog(origin: joined.origin, ask: joined.ask));
+              showAddDeviceDialog(context, widget.app,
+                  account: joined.account);
             }),
         ];
         actions = [

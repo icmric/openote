@@ -22,6 +22,8 @@ import '../sync/server_client.dart' show ServerProblem;
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import '../state/own_devices_state.dart' show OwnDevicesState;
+import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'compact_choice.dart';
 import 'onote_dialog.dart';
 import 'server_activity_dialog.dart';
@@ -30,7 +32,7 @@ import 'server_people_dialog.dart' show showServerPeopleDialog;
 import 'server_signin_dialog.dart' show showServerSignInDialog;
 import 'server_updates_dialog.dart' show ArchiveCopies, showServerUpdatesDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
-import 'servers_dialog.dart' show AddDeviceDialog, serverRoleName, shownAddress;
+import 'servers_dialog.dart' show serverRoleName, shownAddress;
 
 Future<void> showServerWindow(
         BuildContext context, AppState app, ServerAccount account) =>
@@ -355,6 +357,18 @@ class _ServerWindowState extends State<ServerWindow> {
                       ]),
                     ),
                 ],
+                if (OwnDevicesState.crossServer)
+                  SwitchListTile(
+                    value: widget.app.ownDevices.isHidden(_a.org),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.yourDevicesHide,
+                        style: const TextStyle(fontSize: 13)),
+                    subtitle: Text(l.yourDevicesHideHint,
+                        style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                    onChanged: (v) => setState(
+                        () => widget.app.ownDevices.setHidden(_a.org, v)),
+                  ),
                 if (list.selfAddSetting != null)
                   SwitchListTile(
                     value: list.selfAddSetting!,
@@ -457,12 +471,10 @@ class _ServerWindowState extends State<ServerWindow> {
           ),
         if (_list?.selfAdd != false)
           TextButton(
-              onPressed: () => showOnoteDialog<void>(
-                  context: context,
-                  builder: (_) => AddDeviceDialog(
-                      origin: _a.origin,
-                      ask: _a.addDeviceCode,
-                      signIn: _signIn)),
+              onPressed: () async {
+                await showAddDeviceDialog(context, widget.app, account: _a);
+                if (mounted) await _load();
+              },
               child: Text(l.serversAddDevice)),
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),

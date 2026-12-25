@@ -9215,7 +9215,7 @@
   "@serverYourName": {
     "description": "Field label: the person’s name as others will see it."
   },
-  "serverOwnNotebookHint": "Your own notebook? On a device that already has it, choose Add one of my devices instead.",
+  "serverOwnNotebookHint": "Your own notebook? On a device that already has it, choose Add device instead.",
   "@serverOwnNotebookHint": {
     "description": "Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code."
   },
@@ -9796,7 +9796,7 @@
       }
     }
   },
-  "serversAddDevice": "Add one of my devices",
+  "serversAddDevice": "Add device",
   "@serversAddDevice": {
     "description": "Button and dialog title: make a code so another of this person's devices can join the server."
   },
@@ -13136,5 +13136,421 @@
   "serverDevicesSelfAdd": "Let people add their own devices",
   "@serverDevicesSelfAdd": {"description": "Server window, admin: switch for people adding their own devices."},
   "serverDevicesSelfAddHint": "Off, only an admin can sign a person in on a new device.",
-  "@serverDevicesSelfAddHint": {"description": "Hint under that switch."}
+  "@serverDevicesSelfAddHint": {"description": "Hint under that switch."},
+  "addDeviceHow": "On the new device, choose Add notebook, then Join with a code, and type this.",
+  "@addDeviceHow": {
+    "description": "Add a device: what to do on the other device with the code below it."
+  },
+  "addDeviceOnlyYours": "Only for a device of yours. Never read it out or send it to anyone.",
+  "@addDeviceOnlyYours": {
+    "description": "Add a device: warning under the code."
+  },
+  "addDeviceWaiting": "Waiting for the device",
+  "@addDeviceWaiting": {
+    "description": "Add a device: beside a small spinner, under the code."
+  },
+  "addDeviceGone": "That code has stopped working. It ran out, or was typed wrong three times.",
+  "@addDeviceGone": {
+    "description": "Add a device: the code no longer works."
+  },
+  "addDeviceIsYours": "Is this your device?",
+  "@addDeviceIsYours": {
+    "description": "Add a device: title once a device has typed the code."
+  },
+  "addDeviceActs": "It will act as you on “{server}”.",
+  "@addDeviceActs": {
+    "description": "Add a device: what saying yes does. {server} is a server's name.",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "addDeviceActsAdmin": "It will act as you on “{server}”, admin included.",
+  "@addDeviceActsAdmin": {
+    "description": "The same, when this person is an admin of the server.",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "addDeviceAsked": "Did someone ask you for the code? Choose Not mine.",
+  "@addDeviceAsked": {
+    "description": "Add a device: a warning about being talked into it. Not mine is the button addDeviceNotMine."
+  },
+  "addDeviceMine": "It’s mine",
+  "@addDeviceMine": {
+    "description": "Button: yes, that device is mine."
+  },
+  "addDeviceNotMine": "Not mine",
+  "@addDeviceNotMine": {
+    "description": "Button: that device is not mine."
+  },
+  "addDeviceDone": "“{device}” is yours",
+  "@addDeviceDone": {
+    "description": "Add a device: title once it is added.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "addDeviceDoneBody": "Your notebooks on “{server}” are on their way to it.",
+  "@addDeviceDoneBody": {
+    "description": "Add a device: under the title once it is added.",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "addDeviceOthers": "Add it to your other servers",
+  "@addDeviceOthers": {
+    "description": "Heading over this person's other servers, each with an Add button."
+  },
+  "addDeviceOffered": "Joins when Openote is open there",
+  "@addDeviceOffered": {
+    "description": "In place of the Add button once pressed: the device joins when Openote next runs there."
+  },
+  "joinAreYou": "Are you {name}?",
+  "@joinAreYou": {
+    "description": "Join with a code, on the new device: the person the code belongs to.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinPersonsDevice": "{name}’s device",
+  "@joinPersonsDevice": {
+    "description": "Under the other device's name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinActsAs": "This device will act as {name} on “{server}”, with all of {name}’s notebooks there.",
+  "@joinActsAs": {
+    "description": "Join with a code: what joining as this person means.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "joinSomeoneElses": "Want someone else’s notebook? Ask them to share it instead.",
+  "@joinSomeoneElses": {
+    "description": "Join with a code: for someone who typed another person's device code."
+  },
+  "joinIAm": "I’m {name}",
+  "@joinIAm": {
+    "description": "Button: yes, I am this person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinWaitTitle": "Waiting for “{device}”",
+  "@joinWaitTitle": {
+    "description": "Title while the other device is asked.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "joinWaitBody": "Choose It’s mine on “{device}”.",
+  "@joinWaitBody": {
+    "description": "What to do on the other device. It’s mine is the button addDeviceMine.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "joinNotYours": "“{device}” didn’t say yes. Get a new code there and try again.",
+  "@joinNotYours": {
+    "description": "The other device said no, or its code closed.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "serverErrWrongCode": "That code didn’t work. Check it on your other device and try again.",
+  "@serverErrWrongCode": {
+    "description": "A device code's letters were wrong."
+  },
+  "serverErrSignedIn": "This device is already on that server as someone else.",
+  "@serverErrSignedIn": {
+    "description": "This device is already on the server as another person."
+  },
+  "serverErrDevicesOff": "Adding devices is off on this server. Ask an admin.",
+  "@serverErrDevicesOff": {
+    "description": "The server's admin does not let people add their own devices."
+  },
+  "serverCodeShort": "One more to go. If your code looks like ABCD-EFGH, type the dash too.",
+  "@serverCodeShort": {
+    "description": "Under the code box at eight letters: a device code has nine, and an older code has a dash after the fourth."
+  },
+  "yourDevicesHint": "Add one, or remove one you no longer use",
+  "@yourDevicesHint": {
+    "description": "Under the Your devices row in Settings."
+  },
+  "yourDevicesAddedBy": "added by {device}",
+  "@yourDevicesAddedBy": {
+    "description": "After a device's servers: which other device added it.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesEmpty": "Your devices share notebooks through a server. Set one up or join one, then add your other devices here.",
+  "@yourDevicesEmpty": {
+    "description": "Your devices, when this device is on no server."
+  },
+  "yourDevicesAlso": "Also on your other devices",
+  "@yourDevicesAlso": {
+    "description": "Heading over servers the person's other devices are on."
+  },
+  "yourDevicesOn": "On {devices}",
+  "@yourDevicesOn": {
+    "description": "Under a server: the devices that are on it, by name.",
+    "placeholders": {
+      "devices": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesAllow": "Open Openote on {devices} and choose Allow",
+  "@yourDevicesAllow": {
+    "description": "Under a server that was asked for. Allow is the button ownAllow.",
+    "placeholders": {
+      "devices": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesJoining": "Joining",
+  "@yourDevicesJoining": {
+    "description": "Under a server while this device joins it."
+  },
+  "yourDevicesRefused": "Your other device chose Not now",
+  "@yourDevicesRefused": {
+    "description": "Under a server: the other device chose Not now."
+  },
+  "yourDevicesNotThere": "Your other device isn’t on it any more",
+  "@yourDevicesNotThere": {
+    "description": "Under a server the other device has left."
+  },
+  "yourDevicesOff": "Adding devices is off there. Ask an admin",
+  "@yourDevicesOff": {
+    "description": "Under a server whose admin turned adding devices off."
+  },
+  "yourDevicesSignedOut": "This device was signed out. Add it again with a code first",
+  "@yourDevicesSignedOut": {
+    "description": "Under a server: this device was signed out of another server, so it must be added again first."
+  },
+  "yourDevicesFailed": "Couldn’t join it",
+  "@yourDevicesFailed": {
+    "description": "Under a server: joining it did not work."
+  },
+  "yourDevicesElse": "This device is on it as {name}, not as you on your other device",
+  "@yourDevicesElse": {
+    "description": "Under a server that this device and the person's other device are on as two different people.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesRemove": "Remove device",
+  "@yourDevicesRemove": {
+    "description": "Menu item on one of the person's devices."
+  },
+  "yourDevicesAddTo": "Add to “{server}”",
+  "@yourDevicesAddTo": {
+    "description": "Menu item on a device: let it onto this server.",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesMenu": "More for “{device}”",
+  "@yourDevicesMenu": {
+    "description": "Screen reader label of the menu button on a device.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesRemoveTitle": "Remove “{device}”?",
+  "@yourDevicesRemoveTitle": {
+    "description": "Question before removing a device.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesRemoveBody": "It’s signed out of {servers}, and can’t join anything else as you.",
+  "@yourDevicesRemoveBody": {
+    "description": "What removing a device does. {servers} is a list of server names.",
+    "placeholders": {
+      "servers": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesRemoveNotes": "Notes already on it stay on it. If it was stolen, change the passwords you used on it.",
+  "@yourDevicesRemoveNotes": {
+    "description": "Removing a device does not clear it."
+  },
+  "yourDevicesRemoveAlso": "Also remove “{device}”, which it added",
+  "@yourDevicesRemoveAlso": {
+    "description": "Check box: also remove a device that the removed one added.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesRemoved": "“{device}” is removed",
+  "@yourDevicesRemoved": {
+    "description": "Title of the report after removing.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevicesOut": "Signed out",
+  "@yourDevicesOut": {
+    "description": "Report: signed out of this server."
+  },
+  "yourDevicesAway": "Couldn’t be reached. Openote keeps trying",
+  "@yourDevicesAway": {
+    "description": "Report: this server could not be reached."
+  },
+  "yourDevicesNotHere": "This device isn’t on it. Ask its admin to sign the other one out",
+  "@yourDevicesNotHere": {
+    "description": "Report: this device is not on that server, so it cannot sign the other one out."
+  },
+  "yourDevicesHide": "Hide from my other devices",
+  "@yourDevicesHide": {
+    "description": "Switch in a server's window."
+  },
+  "yourDevicesHideHint": "On, they aren’t told that you’re on this server.",
+  "@yourDevicesHideHint": {
+    "description": "Under the switch."
+  },
+  "ownAskTitle": "Let “{device}” join “{server}”?",
+  "@ownAskTitle": {
+    "description": "Card: another of the person's devices asks to join a server.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "ownAskBody": "Your device. It joins as you, {name}.",
+  "@ownAskBody": {
+    "description": "Under it: who it joins as.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownAskReplaces": "You’re at your device limit there, so “{device}” will be signed out. Choose Allow again if that’s fine.",
+  "@ownAskReplaces": {
+    "description": "Under it, when the person is at their device limit on that server.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "ownAllow": "Allow",
+  "@ownAllow": {
+    "description": "Button: let the person's own device join."
+  },
+  "ownOfferTitle": "{devices} is also on “{server}”",
+  "@ownOfferTitle": {
+    "description": "Card: another device of the person's is on a server this one is not on.",
+    "placeholders": {
+      "devices": {
+        "type": "String"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "ownOfferBody": "Join it on this device too?",
+  "@ownOfferBody": {
+    "description": "Under it."
+  },
+  "ownAddedTitle": "“{device}” was added to your devices",
+  "@ownAddedTitle": {
+    "description": "Card: one of the person's devices added another.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "ownAddedBody": "If that wasn’t you, choose Not mine.",
+  "@ownAddedBody": {
+    "description": "Under it. Not mine is the button addDeviceNotMine."
+  },
+  "ownJoinedTitle": "This device joined “{server}”",
+  "@ownJoinedTitle": {
+    "description": "Card: this device was added to another server.",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceLineYours": "“{a}” and “{b}” are both yours",
+  "@deviceLineYours": {
+    "description": "Screen reader text for two devices joined by a solid line.",
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceLineAsking": "“{a}” and “{b}”, not yet both yours",
+  "@deviceLineAsking": {
+    "description": "Screen reader text for two devices joined by a dashed line.",
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDevice": "Your device",
+  "@yourDevice": {
+    "description": "Under a device's picture: it belongs to this person."
+  }
 }

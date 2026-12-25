@@ -6740,7 +6740,7 @@ class LZh extends L {
   String get serverYourName => '你的名字';
 
   @override
-  String get serverOwnNotebookHint => '是你自己的笔记本？请在已有它的设备上选择“添加我的设备”。';
+  String get serverOwnNotebookHint => '是你自己的笔记本？请在已有它的设备上选择“添加设备”。';
 
   @override
   String get serverStudentId => '成员编号';
@@ -7121,7 +7121,7 @@ class LZh extends L {
   }
 
   @override
-  String get serversAddDevice => '添加我的设备';
+  String get serversAddDevice => '添加设备';
 
   @override
   String get serversForget => '忘记';
@@ -9412,4 +9412,254 @@ class LZh extends L {
 
   @override
   String get serverDevicesSelfAddHint => '关闭后，只有管理员能让某人在新设备上登录。';
+
+  @override
+  String get addDeviceHow => '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。';
+
+  @override
+  String get addDeviceOnlyYours => '仅用于你自己的设备。切勿念给或发给任何人。';
+
+  @override
+  String get addDeviceWaiting => '正在等待设备';
+
+  @override
+  String get addDeviceGone => '该代码已失效。它已过期，或被输错三次。';
+
+  @override
+  String get addDeviceIsYours => '这是你的设备吗？';
+
+  @override
+  String addDeviceActs(String server) {
+    return '它将在“$server”上以你的身份操作。';
+  }
+
+  @override
+  String addDeviceActsAdmin(String server) {
+    return '它将在“$server”上以你的身份操作，包括管理员权限。';
+  }
+
+  @override
+  String get addDeviceAsked => '有人向你要过代码吗？请选择“不是我的”。';
+
+  @override
+  String get addDeviceMine => '是我的';
+
+  @override
+  String get addDeviceNotMine => '不是我的';
+
+  @override
+  String addDeviceDone(String device) {
+    return '“$device”已是你的设备';
+  }
+
+  @override
+  String addDeviceDoneBody(String server) {
+    return '你在“$server”上的笔记本正在传到该设备。';
+  }
+
+  @override
+  String get addDeviceOthers => '将它添加到你的其他服务器';
+
+  @override
+  String get addDeviceOffered => '在该设备上打开 Openote 后即会加入';
+
+  @override
+  String joinAreYou(String name) {
+    return '你是 $name 吗？';
+  }
+
+  @override
+  String joinPersonsDevice(String name) {
+    return '$name 的设备';
+  }
+
+  @override
+  String joinActsAs(String name, String server) {
+    return '此设备将在“$server”上以 $name 的身份操作，并拥有 $name 在那里的所有笔记本。';
+  }
+
+  @override
+  String get joinSomeoneElses => '想要别人的笔记本？请对方共享给你。';
+
+  @override
+  String joinIAm(String name) {
+    return '我是 $name';
+  }
+
+  @override
+  String joinWaitTitle(String device) {
+    return '等待“$device”';
+  }
+
+  @override
+  String joinWaitBody(String device) {
+    return '请在“$device”上选择“是我的”。';
+  }
+
+  @override
+  String joinNotYours(String device) {
+    return '“$device”没有同意。请在那里获取新代码后重试。';
+  }
+
+  @override
+  String get serverErrWrongCode => '该代码无效。请在你的另一台设备上核对后重试。';
+
+  @override
+  String get serverErrSignedIn => '此设备已以其他人的身份加入该服务器。';
+
+  @override
+  String get serverErrDevicesOff => '此服务器已关闭添加设备。请联系管理员。';
+
+  @override
+  String get serverCodeShort => '还差一个字符。如果代码形如 ABCD-EFGH，请连同短横一起输入。';
+
+  @override
+  String get yourDevicesHint => '添加设备，或移除不再使用的设备';
+
+  @override
+  String yourDevicesAddedBy(String device) {
+    return '由 $device 添加';
+  }
+
+  @override
+  String get yourDevicesEmpty => '你的设备通过服务器共享笔记本。先设置或加入一个服务器，然后在这里添加其他设备。';
+
+  @override
+  String get yourDevicesAlso => '你的其他设备还在';
+
+  @override
+  String yourDevicesOn(String devices) {
+    return '在 $devices 上';
+  }
+
+  @override
+  String yourDevicesAllow(String devices) {
+    return '在 $devices 上打开 Openote 并选择“允许”';
+  }
+
+  @override
+  String get yourDevicesJoining => '正在加入';
+
+  @override
+  String get yourDevicesRefused => '你的另一台设备选择了“暂不”';
+
+  @override
+  String get yourDevicesNotThere => '你的另一台设备已不在该服务器上';
+
+  @override
+  String get yourDevicesOff => '那里已关闭添加设备。请联系管理员';
+
+  @override
+  String get yourDevicesSignedOut => '此设备已被退出。请先用代码重新添加';
+
+  @override
+  String get yourDevicesFailed => '无法加入';
+
+  @override
+  String yourDevicesElse(String name) {
+    return '此设备在该服务器上的身份是 $name，与你的另一台设备不同';
+  }
+
+  @override
+  String get yourDevicesRemove => '移除设备';
+
+  @override
+  String yourDevicesAddTo(String server) {
+    return '添加到“$server”';
+  }
+
+  @override
+  String yourDevicesMenu(String device) {
+    return '“$device”的更多选项';
+  }
+
+  @override
+  String yourDevicesRemoveTitle(String device) {
+    return '移除“$device”？';
+  }
+
+  @override
+  String yourDevicesRemoveBody(String servers) {
+    return '它将从 $servers 退出，并且不能再以你的身份加入其他服务器。';
+  }
+
+  @override
+  String get yourDevicesRemoveNotes => '已在该设备上的笔记会留在上面。如果设备被盗，请更改你在上面用过的密码。';
+
+  @override
+  String yourDevicesRemoveAlso(String device) {
+    return '同时移除由它添加的“$device”';
+  }
+
+  @override
+  String yourDevicesRemoved(String device) {
+    return '已移除“$device”';
+  }
+
+  @override
+  String get yourDevicesOut => '已退出';
+
+  @override
+  String get yourDevicesAway => '无法连接。Openote 会继续尝试';
+
+  @override
+  String get yourDevicesNotHere => '此设备不在该服务器上。请让其管理员退出另一台设备';
+
+  @override
+  String get yourDevicesHide => '对我的其他设备隐藏';
+
+  @override
+  String get yourDevicesHideHint => '打开后，它们不会得知你在此服务器上。';
+
+  @override
+  String ownAskTitle(String device, String server) {
+    return '允许“$device”加入“$server”？';
+  }
+
+  @override
+  String ownAskBody(String name) {
+    return '你的设备。它将以你的身份（$name）加入。';
+  }
+
+  @override
+  String ownAskReplaces(String device) {
+    return '你在那里的设备数量已达上限，“$device”将被退出。如果可以，请再次选择“允许”。';
+  }
+
+  @override
+  String get ownAllow => '允许';
+
+  @override
+  String ownOfferTitle(String devices, String server) {
+    return '$devices 也在“$server”上';
+  }
+
+  @override
+  String get ownOfferBody => '也在此设备上加入吗？';
+
+  @override
+  String ownAddedTitle(String device) {
+    return '“$device”已添加到你的设备';
+  }
+
+  @override
+  String get ownAddedBody => '如果不是你操作的，请选择“不是我的”。';
+
+  @override
+  String ownJoinedTitle(String server) {
+    return '此设备已加入“$server”';
+  }
+
+  @override
+  String deviceLineYours(String a, String b) {
+    return '“$a”和“$b”都是你的';
+  }
+
+  @override
+  String deviceLineAsking(String a, String b) {
+    return '“$a”和“$b”，尚未都属于你';
+  }
+
+  @override
+  String get yourDevice => '你的设备';
 }

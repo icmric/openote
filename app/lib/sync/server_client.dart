@@ -16,6 +16,15 @@ import 'dart:typed_data';
 import 'server_http.dart';
 import 'server_wire.dart';
 
+/// What this device runs, as servers and the person's other devices are told
+/// (`windows`, `macos`, `linux`, `android`, `ios`, `web`).
+final String devicePlatform = () {
+  final h = createServerHttp();
+  final p = h.platform;
+  h.close();
+  return p;
+}();
+
 /// A refusal or a failure to reach the server.
 class ServerProblem implements Exception {
   ServerProblem(this.code, {this.status = 0, this.extra = const {}});

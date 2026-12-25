@@ -7103,7 +7103,7 @@ class LIt extends L {
 
   @override
   String get serverOwnNotebookHint =>
-      'È il tuo quaderno? Su un dispositivo che lo ha già, scegli invece Aggiungi un mio dispositivo.';
+      'È il tuo quaderno? Su un dispositivo che lo ha già, scegli invece Aggiungi dispositivo.';
 
   @override
   String get serverStudentId => 'Numero di membro';
@@ -7517,7 +7517,7 @@ class LIt extends L {
   }
 
   @override
-  String get serversAddDevice => 'Aggiungi un mio dispositivo';
+  String get serversAddDevice => 'Aggiungi dispositivo';
 
   @override
   String get serversForget => 'Dimentica';
@@ -9960,4 +9960,270 @@ class LIt extends L {
   @override
   String get serverDevicesSelfAddHint =>
       'Se disattivato, solo un amministratore può far accedere una persona su un nuovo dispositivo.';
+
+  @override
+  String get addDeviceHow =>
+      'Sul nuovo dispositivo, scegli Aggiungi quaderno, poi Unisciti con un codice, e inserisci questo.';
+
+  @override
+  String get addDeviceOnlyYours =>
+      'Solo per un tuo dispositivo. Non leggerlo e non inviarlo a nessuno.';
+
+  @override
+  String get addDeviceWaiting => 'In attesa del dispositivo';
+
+  @override
+  String get addDeviceGone =>
+      'Quel codice non funziona più. È scaduto o è stato inserito male tre volte.';
+
+  @override
+  String get addDeviceIsYours => 'È il tuo dispositivo?';
+
+  @override
+  String addDeviceActs(String server) {
+    return 'Agirà come te su “$server”.';
+  }
+
+  @override
+  String addDeviceActsAdmin(String server) {
+    return 'Agirà come te su “$server”, anche come amministratore.';
+  }
+
+  @override
+  String get addDeviceAsked =>
+      'Qualcuno ti ha chiesto il codice? Scegli Non è mio.';
+
+  @override
+  String get addDeviceMine => 'È mio';
+
+  @override
+  String get addDeviceNotMine => 'Non è mio';
+
+  @override
+  String addDeviceDone(String device) {
+    return '“$device” è tuo';
+  }
+
+  @override
+  String addDeviceDoneBody(String server) {
+    return 'I tuoi quaderni su “$server” stanno arrivando lì.';
+  }
+
+  @override
+  String get addDeviceOthers => 'Aggiungilo agli altri tuoi server';
+
+  @override
+  String get addDeviceOffered => 'Si unirà quando Openote sarà aperto lì';
+
+  @override
+  String joinAreYou(String name) {
+    return 'Sei $name?';
+  }
+
+  @override
+  String joinPersonsDevice(String name) {
+    return 'Dispositivo di $name';
+  }
+
+  @override
+  String joinActsAs(String name, String server) {
+    return 'Questo dispositivo agirà come $name su “$server”, con tutti i quaderni di $name che sono lì.';
+  }
+
+  @override
+  String get joinSomeoneElses =>
+      'Vuoi il quaderno di un’altra persona? Chiedile di condividerlo.';
+
+  @override
+  String joinIAm(String name) {
+    return 'Sono $name';
+  }
+
+  @override
+  String joinWaitTitle(String device) {
+    return 'In attesa di “$device”';
+  }
+
+  @override
+  String joinWaitBody(String device) {
+    return 'Scegli È mio su “$device”.';
+  }
+
+  @override
+  String joinNotYours(String device) {
+    return '“$device” non ha accettato. Ottieni lì un nuovo codice e riprova.';
+  }
+
+  @override
+  String get serverErrWrongCode =>
+      'Quel codice non ha funzionato. Controllalo sull’altro dispositivo e riprova.';
+
+  @override
+  String get serverErrSignedIn =>
+      'Questo dispositivo è già su quel server come un’altra persona.';
+
+  @override
+  String get serverErrDevicesOff =>
+      'Aggiungere dispositivi è disattivato su questo server. Chiedi a un amministratore.';
+
+  @override
+  String get serverCodeShort =>
+      'Ne manca uno. Se il codice è come ABCD-EFGH, scrivi anche il trattino.';
+
+  @override
+  String get yourDevicesHint =>
+      'Aggiungine uno o rimuovine uno che non usi più';
+
+  @override
+  String yourDevicesAddedBy(String device) {
+    return 'aggiunto da $device';
+  }
+
+  @override
+  String get yourDevicesEmpty =>
+      'I tuoi dispositivi condividono i quaderni tramite un server. Configurane uno o unisciti a uno, poi aggiungi qui gli altri dispositivi.';
+
+  @override
+  String get yourDevicesAlso => 'Anche sugli altri tuoi dispositivi';
+
+  @override
+  String yourDevicesOn(String devices) {
+    return 'Su $devices';
+  }
+
+  @override
+  String yourDevicesAllow(String devices) {
+    return 'Apri Openote su $devices e scegli Consenti';
+  }
+
+  @override
+  String get yourDevicesJoining => 'Accesso in corso';
+
+  @override
+  String get yourDevicesRefused => 'L’altro dispositivo ha scelto Non ora';
+
+  @override
+  String get yourDevicesNotThere => 'L’altro dispositivo non c’è più';
+
+  @override
+  String get yourDevicesOff =>
+      'Aggiungere dispositivi lì è disattivato. Chiedi a un amministratore';
+
+  @override
+  String get yourDevicesSignedOut =>
+      'Questo dispositivo è stato disconnesso. Aggiungilo prima di nuovo con un codice';
+
+  @override
+  String get yourDevicesFailed => 'Impossibile unirsi';
+
+  @override
+  String yourDevicesElse(String name) {
+    return 'Questo dispositivo è lì come $name, non come sull’altro dispositivo';
+  }
+
+  @override
+  String get yourDevicesRemove => 'Rimuovi dispositivo';
+
+  @override
+  String yourDevicesAddTo(String server) {
+    return 'Aggiungi a “$server”';
+  }
+
+  @override
+  String yourDevicesMenu(String device) {
+    return 'Altro per “$device”';
+  }
+
+  @override
+  String yourDevicesRemoveTitle(String device) {
+    return 'Rimuovere “$device”?';
+  }
+
+  @override
+  String yourDevicesRemoveBody(String servers) {
+    return 'Viene disconnesso da $servers e non può più unirsi a nulla come te.';
+  }
+
+  @override
+  String get yourDevicesRemoveNotes =>
+      'Le note già presenti restano lì. Se è stato rubato, cambia le password che usavi su di esso.';
+
+  @override
+  String yourDevicesRemoveAlso(String device) {
+    return 'Rimuovi anche “$device”, aggiunto da esso';
+  }
+
+  @override
+  String yourDevicesRemoved(String device) {
+    return '“$device” è stato rimosso';
+  }
+
+  @override
+  String get yourDevicesOut => 'Disconnesso';
+
+  @override
+  String get yourDevicesAway => 'Non raggiungibile. Openote continua a provare';
+
+  @override
+  String get yourDevicesNotHere =>
+      'Questo dispositivo non c’è. Chiedi al suo amministratore di disconnettere l’altro';
+
+  @override
+  String get yourDevicesHide => 'Nascondi agli altri miei dispositivi';
+
+  @override
+  String get yourDevicesHideHint =>
+      'Attivo, non sapranno che sei su questo server.';
+
+  @override
+  String ownAskTitle(String device, String server) {
+    return 'Lasciare che “$device” si unisca a “$server”?';
+  }
+
+  @override
+  String ownAskBody(String name) {
+    return 'Il tuo dispositivo. Si unisce come te, $name.';
+  }
+
+  @override
+  String ownAskReplaces(String device) {
+    return 'Lì hai raggiunto il limite di dispositivi, quindi “$device” verrà disconnesso. Scegli di nuovo Consenti se va bene.';
+  }
+
+  @override
+  String get ownAllow => 'Consenti';
+
+  @override
+  String ownOfferTitle(String devices, String server) {
+    return '$devices è anche su “$server”';
+  }
+
+  @override
+  String get ownOfferBody => 'Unirti anche su questo dispositivo?';
+
+  @override
+  String ownAddedTitle(String device) {
+    return '“$device” è stato aggiunto ai tuoi dispositivi';
+  }
+
+  @override
+  String get ownAddedBody => 'Se non sei stato tu, scegli Non è mio.';
+
+  @override
+  String ownJoinedTitle(String server) {
+    return 'Questo dispositivo si è unito a “$server”';
+  }
+
+  @override
+  String deviceLineYours(String a, String b) {
+    return '“$a” e “$b” sono tuoi';
+  }
+
+  @override
+  String deviceLineAsking(String a, String b) {
+    return '“$a” e “$b”, non ancora entrambi tuoi';
+  }
+
+  @override
+  String get yourDevice => 'Il tuo dispositivo';
 }

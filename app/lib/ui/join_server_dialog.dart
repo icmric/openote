@@ -16,12 +16,16 @@ import 'package:flutter/services.dart';
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import '../state/own_devices_state.dart' show OwnDevicesState;
+import '../sync/device_code.dart';
+import '../sync/device_pairing.dart' show DeviceAnswer, OldDevice;
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_wire.dart' show codeDigitsPass, normaliseCode, serverOrigin;
 import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
+import 'device_line.dart';
 import 'onote_dialog.dart';
 import 'server_window.dart' show showServerWindow;
 import 'server_notebooks.dart';
@@ -71,14 +75,20 @@ typedef JoinServerResult = ({
   ServerAccount? opened
 });
 
-/// The join code box as it is typed: capitals always, the hyphen after the
-/// fourth character added by itself, and nothing but letters and numbers let
-/// in (spaces, hyphens and other marks are dropped). A whole copied invite is
-/// left alone, so the paste handler can split it into the address and code.
+/// The join code box as it is typed: capitals always, nothing but letters and
+/// numbers let in, and the code's own spacing added by itself. A whole copied
+/// invite is left alone, so the paste handler can split it into the address
+/// and code.
 ///
-/// More than eight characters, or a letter or number no code uses (I, L, O,
-/// 0, 1), are kept as typed so the person can see them; [joinCodeProblem]
-/// names them and the Next button stays off.
+/// Three shapes: digits `482 9167`; a device's code `K7Q-4XH-9TP`; and an
+/// older code `7HMV-Q2KD`. **An older code is only that when its dash was
+/// typed or pasted.** Eight letters of a device's code look just like one, and
+/// sent to a server as one they would give away the part no server may see,
+/// so letters are always spaced in threes until the person says otherwise.
+///
+/// Too many characters, or a letter or number no code uses (I, L, O, 0, 1),
+/// are kept as typed so the person can see them; [joinCodeProblem] names them
+/// and the Next button stays off.
 class JoinCodeFormatter extends TextInputFormatter {
   const JoinCodeFormatter();
 
@@ -94,46 +104,74 @@ class JoinCodeFormatter extends TextInputFormatter {
         sel.isValid ? sel.extentOffset.clamp(0, text.length) : text.length;
     final raw = StringBuffer();
     var before = 0;
+    var marks = 0;
+    var afterFourth = false;
     for (var i = 0; i < text.length; i++) {
       final ch = text[i];
-      if (!_letterOrNumber.hasMatch(ch)) continue;
+      if (!_letterOrNumber.hasMatch(ch)) {
+        // A space copied along at the end says nothing.
+        if (raw.isEmpty || text.substring(i).trim().isEmpty) continue;
+        marks++;
+        if (raw.length == 4) afterFourth = true;
+        continue;
+      }
       raw.write(ch.toUpperCase());
       if (i < cursor) before++;
     }
     final r = raw.toString();
-    // Digits are shown `482 9167`. A letter, or an eighth character, turns
-    // it into the older eight-character form below.
-    if (RegExp(r'^\d{0,7}$').hasMatch(r)) {
-      final shown = r.length > 3 ? '${r.substring(0, 3)} ${r.substring(3)}' : r;
-      final at = (before + (shown.length > 3 && before >= 3 ? 1 : 0))
-          .clamp(0, shown.length);
+    TextEditingValue show(String shown, List<int> breaks) {
+      var at = before;
+      for (final b in breaks) {
+        // Past the mark once the characters before it are all behind.
+        if (shown.length > b && before >= b - breaks.indexOf(b)) at++;
+      }
       return TextEditingValue(
-          text: shown, selection: TextSelection.collapsed(offset: at));
+          text: shown,
+          selection:
+              TextSelection.collapsed(offset: at.clamp(0, shown.length)));
     }
-    // Backspace over the added hyphen takes the hyphen away, so the fourth
-    // character can be deleted next; typing the fourth adds it.
-    final deleting = text.length < oldValue.text.length;
-    final String shown;
-    if (r.length > 4) {
-      shown = '${r.substring(0, 4)}-${r.substring(4)}';
-    } else if (r.length == 4 && !deleting) {
-      shown = '$r-';
-    } else {
-      shown = r;
+
+    // The dash of an older code: there already, or added just now by the
+    // person. One that only ended up after the fourth character because
+    // something before it was deleted does not count.
+    final was = oldValue.text;
+    final older = r.length >= 4 &&
+        r.length <= 8 &&
+        marks > 0 &&
+        (RegExp(r'^\w{4}-').hasMatch(was) ||
+            afterFourth &&
+                _marksIn(was) < marks &&
+                (marks == 1 || text.length == was.length + 1)) &&
+        !(RegExp(r'^\d+$').hasMatch(r) && _marksIn(was) == 0 && r.length > 4);
+    if (older) {
+      return show('${r.substring(0, 4)}-${r.substring(4)}', const [4]);
     }
-    final at = (before + (shown.length > 4 && before >= 4 ? 1 : 0))
-        .clamp(0, shown.length);
-    return TextEditingValue(
-        text: shown, selection: TextSelection.collapsed(offset: at));
+    // Digits are shown `482 9167`. A letter, or an eighth character, makes it
+    // one of the others.
+    if (RegExp(r'^\d{0,7}$').hasMatch(r)) {
+      return show(r.length > 3 ? '${r.substring(0, 3)} ${r.substring(3)}' : r,
+          const [3]);
+    }
+    final shown = [
+      r.substring(0, r.length.clamp(0, 3)),
+      if (r.length > 3) r.substring(3, r.length.clamp(0, 6)),
+      if (r.length > 6) r.substring(6),
+    ].join('-');
+    return show(shown, const [3, 7]);
   }
+
+  /// The marks between and after the characters of what the box showed.
+  static int _marksIn(String s) => s.replaceAll(_letterOrNumber, '').length;
 }
 
 /// What is wrong with a join code as typed, or null when there is nothing
-/// to say yet (empty, still being typed, or a whole valid code).
-enum JoinCodeProblem { badLetters, tooLong, mistyped }
+/// to say yet (empty, still being typed, or a whole valid code). [short] is
+/// not a mistake: eight letters, and the rest of a device's code or an older
+/// code's dash is still to come.
+enum JoinCodeProblem { badLetters, tooLong, mistyped, short }
 
 JoinCodeProblem? joinCodeProblem(String typed) {
-  final raw = typed.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  final raw = DeviceCode9.strip(typed);
   if (RegExp(r'^\d+$').hasMatch(raw)) {
     if (raw.length < 7) return null;
     if (raw.length == 7) {
@@ -143,16 +181,29 @@ JoinCodeProblem? joinCodeProblem(String typed) {
     if (raw.contains(RegExp('[01]'))) return JoinCodeProblem.tooLong;
   }
   if (RegExp(r'[ILO01]').hasMatch(raw)) return JoinCodeProblem.badLetters;
-  if (raw.length > 8) return JoinCodeProblem.tooLong;
+  if (raw.length > 9) return JoinCodeProblem.tooLong;
+  if (raw.length == 9 && DeviceCode9.parse(typed) == null) {
+    return JoinCodeProblem.mistyped;
+  }
+  if (raw.length == 8 && !_older.hasMatch(typed.trim())) {
+    return JoinCodeProblem.short;
+  }
   return null;
 }
 
-/// True only for a whole code: digits as `482 9167`, or the 4-4 form
-/// with letters and numbers that codes use. The Next button is off until then.
-bool joinCodeReady(String typed) =>
-    (RegExp(r'^\d{3} \d{3,4}$').hasMatch(typed.trim()) ||
-        RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$').hasMatch(typed.trim())) &&
-    normaliseCode(typed) != null;
+final _older = RegExp(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$');
+
+/// True only for a whole code in its own shape: digits as `482 9167`, a
+/// device's `K7Q-4XH-9TP` with its check character right, or the older 4-4
+/// form. The Next button is off until then, so part of a code is never sent.
+bool joinCodeReady(String typed) {
+  final t = typed.trim();
+  if (RegExp(r'^[A-Z0-9]{3}-[A-Z0-9]{3}-[A-Z0-9]{3}$').hasMatch(t)) {
+    return DeviceCode9.parse(t) != null;
+  }
+  return (RegExp(r'^\d{3} \d{3,4}$').hasMatch(t) || _older.hasMatch(t)) &&
+      normaliseCode(t) != null;
+}
 
 /// The words for a refusal or failure, by the spec's code (spec 15 §13).
 String serverProblemText(L l, ServerProblem e) => switch (e.code) {
@@ -178,6 +229,11 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
       'needs_approval' => l.serverErrNeedsApproval,
+      'wrong_code' => l.serverErrWrongCode,
+      'forbidden' when e.extra['reason'] == 'signed_in' =>
+        l.serverErrSignedIn,
+      'forbidden' when e.extra['reason'] == 'devices_off' =>
+        l.serverErrDevicesOff,
       'forbidden' when e.extra['reason'] == 'sign_in_required' =>
         l.serverErrSignInRequired,
       _ => l.serverErrGeneric,
@@ -199,7 +255,7 @@ String signInFailedText(L l, String? reason) => switch (reason) {
 String signInButtonText(L l, String provider) =>
     provider == 'microsoft' ? l.serverSignInMicrosoft : l.serverSignInGoogle;
 
-enum _Step { code, details, waiting, signin }
+enum _Step { code, details, waiting, signin, person, device }
 
 @visibleForTesting
 class JoinServerDialog extends StatefulWidget {
@@ -212,8 +268,13 @@ class JoinServerDialog extends StatefulWidget {
       this.debugSigningIn = false,
       this.debugNotebooks,
       this.startAddress,
-      this.startCode});
+      this.startCode,
+      this.debugPerson});
   final AppState app;
+
+  /// For the screenshots and tests: the other device, on **Are you Eric?**,
+  /// or on the wait after it when [debugWaiting].
+  final OldDevice? debugPerson;
 
   /// From a link that opened Openote: the server and code to start with.
   final String? startAddress;
@@ -288,6 +349,10 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
 
   final _codeFocus = FocusNode();
 
+  /// The person's other device, once its code was typed and proved to it.
+  DeviceAnswer? _device;
+  OldDevice? get _old => _device?.old ?? widget.debugPerson;
+
   bool get _showAddress => _known.isEmpty || _server == _another;
 
   /// A whole code, and the server it is for.
@@ -355,6 +420,9 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       _step = widget.debugWaiting ? _Step.waiting : _Step.details;
       _askedAt = DateTime(2026, 12, 5, 9, 2);
     }
+    if (widget.debugPerson != null) {
+      _step = widget.debugWaiting ? _Step.device : _Step.person;
+    }
   }
 
   /// The whole copied invite pasted into either box fills in both.
@@ -379,7 +447,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     if (!_busy &&
         _step == _Step.code &&
         _ready &&
-        RegExp(r'^\d{3} \d{4}$').hasMatch(_code.text.trim())) {
+        (RegExp(r'^\d{3} \d{4}$').hasMatch(_code.text.trim()) ||
+            DeviceCode9.parse(_code.text) != null)) {
       unawaited(_next());
     }
   }
@@ -389,6 +458,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     _closed = true;
     _optionsTimer?.cancel();
     unawaited(_signIn?.close());
+    unawaited(_device?.cancel());
     _addressFocus.dispose();
     _codeFocus.dispose();
     for (final c in [_address, _code, _name, _member, _email]) {
@@ -494,7 +564,78 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     }
   }
 
+  /// A device's code: proved to the device that shows it, and never sent to
+  /// the server (docs/server/28).
+  Future<void> _meet(DeviceCode9 code) => _run(() async {
+        final d = await widget.app.ownDevices.meet(_address.text, code);
+        if (!mounted) return unawaited(d.cancel());
+        setState(() {
+          _device = d;
+          _step = _Step.person;
+        });
+      });
+
+  /// **I’m Eric**: the other device asks its person, then this one joins.
+  Future<void> _iAm() async {
+    final d = _device;
+    if (d == null) return;
+    setState(() => _step = _Step.device);
+    await _run(() async {
+      final own = widget.app.ownDevices;
+      final yes = await own.askToBeAdded(d);
+      if (!mounted || _device != d) return;
+      if (!yes) {
+        setState(() {
+          _device = null;
+          _code.clear();
+          _step = _Step.code;
+          _error = L.of(context).joinNotYours(d.old.card.name);
+        });
+        return;
+      }
+      _joining = true;
+      final a = await own.finish(d);
+      _device = null;
+      try {
+        await widget.app.addServerNotebooks(a, joined: true);
+      } on ServerProblem catch (e) {
+        // On the server already: they come the next time Openote opens.
+        debugPrint('[openote/server] bringing notebooks in: ${e.code}');
+      }
+      if (mounted) {
+        Navigator.pop(
+            context, (title: OwnDevicesState.nameOf(a), waiting: null, opened: a));
+      }
+    });
+    _joining = false;
+    if (mounted && _error != null && _step == _Step.device) {
+      setState(() {
+        unawaited(_device?.cancel());
+        _device = null;
+        _code.clear();
+        _step = _Step.code;
+      });
+    }
+  }
+
+  /// Said yes to on the other device, and joining: too late to stop.
+  bool _joining = false;
+
+  /// Leaves the other device's code before this one is added.
+  void _leaveDevice() {
+    unawaited(_device?.cancel());
+    setState(() {
+      _device = null;
+      _code.clear();
+      _error = null;
+      _busy = false;
+      _step = _Step.code;
+    });
+  }
+
   Future<void> _next() async {
+    final own = DeviceCode9.parse(_code.text);
+    if (own != null) return _meet(own);
     var joinAtOnce = false;
     await _run(() async {
       final found =
@@ -558,6 +699,16 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
           }
         }));
       });
+
+  Widget _line(OldDevice old, String whose) => DeviceLine(
+        (name: old.card.name, platform: old.card.platform, detail: whose),
+        (
+          name: widget.app.thisDeviceName,
+          platform: widget.app.ownDevices.platform,
+          detail: L.of(context).serverThisDevice
+        ),
+        solid: false,
+      );
 
   Future<void> _withdraw() => _run(() async {
         await _account?.withdraw();
@@ -684,8 +835,13 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                       JoinCodeProblem.badLetters => l.serverCodeBadLetters,
                       JoinCodeProblem.tooLong => l.serverCodeTooLong,
                       JoinCodeProblem.mistyped => l.serverCodeMistyped,
-                      null => null,
-                    }),
+                      JoinCodeProblem.short || null => null,
+                    },
+                    helperMaxLines: 3,
+                    helperText:
+                        joinCodeProblem(_code.text) == JoinCodeProblem.short
+                            ? l.serverCodeShort
+                            : null),
                 onChanged: _pasted,
                 onSubmitted: (_) => _busy || !_ready ? null : _next(),
               ),
@@ -799,29 +955,15 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
             ),
           ],
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-                color: s.chrome2, borderRadius: OnoteRadius.mdAll),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.shield_outlined,
-                  size: OnoteIcon.sm, color: s.textSecondary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                    found.isNotebook
-                        ? (found.needsApproval && who != null
-                            ? l.serverShareAskNote(who)
-                            : l.serverShareKeptOn)
-                        : !found.needsApproval
-                            ? l.serverKeptOn(found.orgName)
-                            : who != null
-                                ? l.serverAskNote(who, found.orgName)
-                                : l.serverAskNoteAdmin(found.orgName),
-                    style: prose),
-              ),
-            ]),
-          ),
+          ShieldNote(found.isNotebook
+              ? (found.needsApproval && who != null
+                  ? l.serverShareAskNote(who)
+                  : l.serverShareKeptOn)
+              : !found.needsApproval
+                  ? l.serverKeptOn(found.orgName)
+                  : who != null
+                      ? l.serverAskNote(who, found.orgName)
+                      : l.serverAskNoteAdmin(found.orgName)),
           error(),
         ];
         actions = [
@@ -839,6 +981,50 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
                   : _ask,
               child:
                   Text(found.needsApproval ? l.serverAsk : l.serverJoinButton)),
+        ];
+      case _Step.person:
+        final old = _old!;
+        title = l.joinAreYou(old.person);
+        body = [
+          _line(old, l.joinPersonsDevice(old.person)),
+          const SizedBox(height: 16),
+          Text(l.joinActsAs(old.person, old.server),
+              style: const TextStyle(fontSize: 13, height: 1.45)),
+          const SizedBox(height: 12),
+          ShieldNote(l.joinSomeoneElses),
+          error(),
+        ];
+        actions = [
+          TextButton(
+              onPressed: _busy ? null : _leaveDevice,
+              child: Text(l.commonCancel)),
+          FilledButton(
+              onPressed: _busy ? null : _iAm,
+              child: Text(l.joinIAm(old.person))),
+        ];
+      case _Step.device:
+        final old = _old!;
+        title = l.joinWaitTitle(old.card.name);
+        body = [
+          _line(old, l.joinPersonsDevice(old.person)),
+          const SizedBox(height: 16),
+          Row(children: [
+            SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, value: widget.debugWaiting ? 0.7 : null)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(l.joinWaitBody(old.card.name),
+                    style: const TextStyle(fontSize: 13))),
+          ]),
+          error(),
+        ];
+        actions = [
+          TextButton(
+              onPressed: _joining ? null : _leaveDevice,
+              child: Text(l.commonCancel)),
         ];
       case _Step.signin:
         title = l.serverSignInTitle;

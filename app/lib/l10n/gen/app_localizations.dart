@@ -10772,7 +10772,7 @@ abstract class L {
   /// Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code.
   ///
   /// In en, this message translates to:
-  /// **'Your own notebook? On a device that already has it, choose Add one of my devices instead.'**
+  /// **'Your own notebook? On a device that already has it, choose Add device instead.'**
   String get serverOwnNotebookHint;
 
   /// Field label: the student ID the school asks for.
@@ -11426,7 +11426,7 @@ abstract class L {
   /// Button and dialog title: make a code so another of this person's devices can join the server.
   ///
   /// In en, this message translates to:
-  /// **'Add one of my devices'**
+  /// **'Add device'**
   String get serversAddDevice;
 
   /// Button: forget a server on this device. Its notebooks stay on this device.
@@ -15485,6 +15485,390 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Off, only an admin can sign a person in on a new device.'**
   String get serverDevicesSelfAddHint;
+
+  /// Add a device: what to do on the other device with the code below it.
+  ///
+  /// In en, this message translates to:
+  /// **'On the new device, choose Add notebook, then Join with a code, and type this.'**
+  String get addDeviceHow;
+
+  /// Add a device: warning under the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for a device of yours. Never read it out or send it to anyone.'**
+  String get addDeviceOnlyYours;
+
+  /// Add a device: beside a small spinner, under the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the device'**
+  String get addDeviceWaiting;
+
+  /// Add a device: the code no longer works.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has stopped working. It ran out, or was typed wrong three times.'**
+  String get addDeviceGone;
+
+  /// Add a device: title once a device has typed the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this your device?'**
+  String get addDeviceIsYours;
+
+  /// Add a device: what saying yes does. {server} is a server's name.
+  ///
+  /// In en, this message translates to:
+  /// **'It will act as you on “{server}”.'**
+  String addDeviceActs(String server);
+
+  /// The same, when this person is an admin of the server.
+  ///
+  /// In en, this message translates to:
+  /// **'It will act as you on “{server}”, admin included.'**
+  String addDeviceActsAdmin(String server);
+
+  /// Add a device: a warning about being talked into it. Not mine is the button addDeviceNotMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Did someone ask you for the code? Choose Not mine.'**
+  String get addDeviceAsked;
+
+  /// Button: yes, that device is mine.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s mine'**
+  String get addDeviceMine;
+
+  /// Button: that device is not mine.
+  ///
+  /// In en, this message translates to:
+  /// **'Not mine'**
+  String get addDeviceNotMine;
+
+  /// Add a device: title once it is added.
+  ///
+  /// In en, this message translates to:
+  /// **'“{device}” is yours'**
+  String addDeviceDone(String device);
+
+  /// Add a device: under the title once it is added.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebooks on “{server}” are on their way to it.'**
+  String addDeviceDoneBody(String server);
+
+  /// Heading over this person's other servers, each with an Add button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it to your other servers'**
+  String get addDeviceOthers;
+
+  /// In place of the Add button once pressed: the device joins when Openote next runs there.
+  ///
+  /// In en, this message translates to:
+  /// **'Joins when Openote is open there'**
+  String get addDeviceOffered;
+
+  /// Join with a code, on the new device: the person the code belongs to.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you {name}?'**
+  String joinAreYou(String name);
+
+  /// Under the other device's name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s device'**
+  String joinPersonsDevice(String name);
+
+  /// Join with a code: what joining as this person means.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will act as {name} on “{server}”, with all of {name}’s notebooks there.'**
+  String joinActsAs(String name, String server);
+
+  /// Join with a code: for someone who typed another person's device code.
+  ///
+  /// In en, this message translates to:
+  /// **'Want someone else’s notebook? Ask them to share it instead.'**
+  String get joinSomeoneElses;
+
+  /// Button: yes, I am this person.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m {name}'**
+  String joinIAm(String name);
+
+  /// Title while the other device is asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for “{device}”'**
+  String joinWaitTitle(String device);
+
+  /// What to do on the other device. It’s mine is the button addDeviceMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose It’s mine on “{device}”.'**
+  String joinWaitBody(String device);
+
+  /// The other device said no, or its code closed.
+  ///
+  /// In en, this message translates to:
+  /// **'“{device}” didn’t say yes. Get a new code there and try again.'**
+  String joinNotYours(String device);
+
+  /// A device code's letters were wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That code didn’t work. Check it on your other device and try again.'**
+  String get serverErrWrongCode;
+
+  /// This device is already on the server as another person.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is already on that server as someone else.'**
+  String get serverErrSignedIn;
+
+  /// The server's admin does not let people add their own devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding devices is off on this server. Ask an admin.'**
+  String get serverErrDevicesOff;
+
+  /// Under the code box at eight letters: a device code has nine, and an older code has a dash after the fourth.
+  ///
+  /// In en, this message translates to:
+  /// **'One more to go. If your code looks like ABCD-EFGH, type the dash too.'**
+  String get serverCodeShort;
+
+  /// Under the Your devices row in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one, or remove one you no longer use'**
+  String get yourDevicesHint;
+
+  /// After a device's servers: which other device added it.
+  ///
+  /// In en, this message translates to:
+  /// **'added by {device}'**
+  String yourDevicesAddedBy(String device);
+
+  /// Your devices, when this device is on no server.
+  ///
+  /// In en, this message translates to:
+  /// **'Your devices share notebooks through a server. Set one up or join one, then add your other devices here.'**
+  String get yourDevicesEmpty;
+
+  /// Heading over servers the person's other devices are on.
+  ///
+  /// In en, this message translates to:
+  /// **'Also on your other devices'**
+  String get yourDevicesAlso;
+
+  /// Under a server: the devices that are on it, by name.
+  ///
+  /// In en, this message translates to:
+  /// **'On {devices}'**
+  String yourDevicesOn(String devices);
+
+  /// Under a server that was asked for. Allow is the button ownAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Openote on {devices} and choose Allow'**
+  String yourDevicesAllow(String devices);
+
+  /// Under a server while this device joins it.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining'**
+  String get yourDevicesJoining;
+
+  /// Under a server: the other device chose Not now.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other device chose Not now'**
+  String get yourDevicesRefused;
+
+  /// Under a server the other device has left.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other device isn’t on it any more'**
+  String get yourDevicesNotThere;
+
+  /// Under a server whose admin turned adding devices off.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding devices is off there. Ask an admin'**
+  String get yourDevicesOff;
+
+  /// Under a server: this device was signed out of another server, so it must be added again first.
+  ///
+  /// In en, this message translates to:
+  /// **'This device was signed out. Add it again with a code first'**
+  String get yourDevicesSignedOut;
+
+  /// Under a server: joining it did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t join it'**
+  String get yourDevicesFailed;
+
+  /// Under a server that this device and the person's other device are on as two different people.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is on it as {name}, not as you on your other device'**
+  String yourDevicesElse(String name);
+
+  /// Menu item on one of the person's devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove device'**
+  String get yourDevicesRemove;
+
+  /// Menu item on a device: let it onto this server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to “{server}”'**
+  String yourDevicesAddTo(String server);
+
+  /// Screen reader label of the menu button on a device.
+  ///
+  /// In en, this message translates to:
+  /// **'More for “{device}”'**
+  String yourDevicesMenu(String device);
+
+  /// Question before removing a device.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove “{device}”?'**
+  String yourDevicesRemoveTitle(String device);
+
+  /// What removing a device does. {servers} is a list of server names.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s signed out of {servers}, and can’t join anything else as you.'**
+  String yourDevicesRemoveBody(String servers);
+
+  /// Removing a device does not clear it.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes already on it stay on it. If it was stolen, change the passwords you used on it.'**
+  String get yourDevicesRemoveNotes;
+
+  /// Check box: also remove a device that the removed one added.
+  ///
+  /// In en, this message translates to:
+  /// **'Also remove “{device}”, which it added'**
+  String yourDevicesRemoveAlso(String device);
+
+  /// Title of the report after removing.
+  ///
+  /// In en, this message translates to:
+  /// **'“{device}” is removed'**
+  String yourDevicesRemoved(String device);
+
+  /// Report: signed out of this server.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out'**
+  String get yourDevicesOut;
+
+  /// Report: this server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t be reached. Openote keeps trying'**
+  String get yourDevicesAway;
+
+  /// Report: this device is not on that server, so it cannot sign the other one out.
+  ///
+  /// In en, this message translates to:
+  /// **'This device isn’t on it. Ask its admin to sign the other one out'**
+  String get yourDevicesNotHere;
+
+  /// Switch in a server's window.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from my other devices'**
+  String get yourDevicesHide;
+
+  /// Under the switch.
+  ///
+  /// In en, this message translates to:
+  /// **'On, they aren’t told that you’re on this server.'**
+  String get yourDevicesHideHint;
+
+  /// Card: another of the person's devices asks to join a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Let “{device}” join “{server}”?'**
+  String ownAskTitle(String device, String server);
+
+  /// Under it: who it joins as.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device. It joins as you, {name}.'**
+  String ownAskBody(String name);
+
+  /// Under it, when the person is at their device limit on that server.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re at your device limit there, so “{device}” will be signed out. Choose Allow again if that’s fine.'**
+  String ownAskReplaces(String device);
+
+  /// Button: let the person's own device join.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get ownAllow;
+
+  /// Card: another device of the person's is on a server this one is not on.
+  ///
+  /// In en, this message translates to:
+  /// **'{devices} is also on “{server}”'**
+  String ownOfferTitle(String devices, String server);
+
+  /// Under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Join it on this device too?'**
+  String get ownOfferBody;
+
+  /// Card: one of the person's devices added another.
+  ///
+  /// In en, this message translates to:
+  /// **'“{device}” was added to your devices'**
+  String ownAddedTitle(String device);
+
+  /// Under it. Not mine is the button addDeviceNotMine.
+  ///
+  /// In en, this message translates to:
+  /// **'If that wasn’t you, choose Not mine.'**
+  String get ownAddedBody;
+
+  /// Card: this device was added to another server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device joined “{server}”'**
+  String ownJoinedTitle(String server);
+
+  /// Screen reader text for two devices joined by a solid line.
+  ///
+  /// In en, this message translates to:
+  /// **'“{a}” and “{b}” are both yours'**
+  String deviceLineYours(String a, String b);
+
+  /// Screen reader text for two devices joined by a dashed line.
+  ///
+  /// In en, this message translates to:
+  /// **'“{a}” and “{b}”, not yet both yours'**
+  String deviceLineAsking(String a, String b);
+
+  /// Under a device's picture: it belongs to this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device'**
+  String get yourDevice;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

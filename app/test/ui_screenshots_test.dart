@@ -109,7 +109,11 @@ import 'package:openote/ui/ui_scale_host.dart';
 import 'support/sqlite.dart';
 import 'support/wait.dart';
 import 'package:openote/sync/server_presence.dart';
+import 'package:openote/state/own_devices_state.dart' show SignedOut;
+import 'package:openote/sync/own_devices.dart';
 import 'package:openote/sync/server_account.dart';
+import 'package:openote/ui/add_device_dialog.dart';
+import 'package:openote/ui/your_devices_dialog.dart';
 
 final bool _enabled = Platform.environment['ONOTE_SCREENSHOTS'] == '1';
 
@@ -397,6 +401,32 @@ void main() {
               })),
         ];
       });
+    });
+  }
+
+  // **The person's own devices in the corner** (style guide §7j-2).
+  for (final b in Brightness.values) {
+    testWidgets('own device cards ${b.name}', (t) async {
+      AppState? shown;
+      await run(t, 'own_device_cards_${b.name}', brightness: b, arrange: (app) {
+        shown = app;
+        _myDevices(app);
+        final own = app.ownDevices.list;
+        own.asks['a'] = {
+          'from': own.all.first.id,
+          'org': _homeOrg,
+          'key': '',
+          'at': 0
+        };
+        own.notes.add({
+          'id': 'n',
+          'kind': 'added',
+          'name': 'Old laptop',
+          'link': own.all.last.id
+        });
+      });
+      // Signed in to a server, the app keeps asking it who is waiting.
+      shown?.dispose();
     });
   }
 
@@ -1771,13 +1801,85 @@ void main() {
       _twoServers(app);
       unawaited(showServersDialog(c, app));
     },
-    'add-device': (t, app, c) async => unawaited(showOnoteDialog<void>(
+    // Adding a device, step by step on both devices, and Your devices (§7j-2).
+    'add-device': (t, app, c) async {
+      _myDevices(app);
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => AddDeviceDialog(app: app, debug: (
+                code: 'K7Q-4XH-9TP',
+                waits: true,
+                found: null,
+                done: false,
+                signIn: null
+              ))));
+    },
+    'add-device-older': (t, app, c) async {
+      _twoServers(app);
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => AddDeviceDialog(app: app, debug: (
+                code: '7HMV-Q2KD',
+                waits: false,
+                found: null,
+                done: false,
+                signIn: 'google'
+              ))));
+    },
+    for (final done in [false, true])
+      'add-device-${done ? 'done' : 'yours'}': (t, app, c) async {
+        _myDevices(app);
+        unawaited(showOnoteDialog<void>(
+            context: c,
+            builder: (_) => AddDeviceDialog(app: app, debug: (
+                  code: 'K7Q-4XH-9TP',
+                  waits: true,
+                  found: _card('Study desktop', 2),
+                  done: done,
+                  signIn: null
+                ))));
+      },
+    for (final waiting in [false, true])
+      'add-device-join-${waiting ? 'wait' : 'who'}': (t, app, c) async {
+        app.setThisComputerName('Study desktop');
+        unawaited(showOnoteDialog<void>(
+            context: c,
+            builder: (_) => JoinServerDialog(
+                app: app,
+                debugWaiting: waiting,
+                debugPerson: (
+                  card: _card('Ideapad', 1, 'macos'),
+                  person: 'Eric',
+                  server: 'Home'
+                ))));
+      },
+    'add-device-list': (t, app, c) async {
+      _myDevices(app);
+      unawaited(showYourDevicesDialog(c, app));
+    },
+    'add-device-none': (t, app, c) async {
+      app.setThisComputerName('Ideapad');
+      unawaited(showYourDevicesDialog(c, app));
+    },
+    'add-device-remove': (t, app, c) async {
+      _myDevices(app);
+      final all = app.ownDevices.entries();
+      final d = all.firstWhere((e) => e.name == 'Study desktop');
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) =>
+              RemoveDeviceDialog(d, added: app.ownDevices.addedByIt(d))));
+    },
+    'add-device-removed': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
-        builder: (_) => AddDeviceDialog(
-            origin: 'https://notes.example.workers.dev',
-            ask: () async => throw UnimplementedError(),
-            signIn: 'google',
-            debugCode: (code: '7HMV-Q2KD', expires: null, replaces: null)))),
+        builder: (_) => RemovedDeviceDialog(
+            name: 'Study desktop',
+            servers: const {'a': 'Home', 'b': 'Riverside', 'c': 'Work'},
+            remove: () async => const {
+                  'a': SignedOut.yes,
+                  'b': SignedOut.away,
+                  'c': SignedOut.notHere,
+                }))),
     'server-window': (t, app, c) async {
       File('${app.workspacePath}/servers/org-a/account.json')
         ..createSync(recursive: true)
@@ -2519,3 +2621,45 @@ ServerLookup _physicsLookup() =>
       },
       'open': true,
     });
+
+const _homeOrg = '0198f3c2-0000-7000-8000-00000000e001',
+    _riverOrg = '0198f3c2-0000-7000-8000-00000000e002',
+    _workOrg = '0198f3c2-0000-7000-8000-00000000e003';
+
+DeviceCard _card(String name, int n, [String platform = 'windows']) =>
+    DeviceCard(
+        name: name,
+        platform: platform,
+        device: '0198f3c2-0000-7000-8000-00000000d00$n',
+        link: '$n' * 43,
+        box: '$n' * 43);
+
+/// This device, “Ideapad”, on two servers, and two others of the person's.
+void _myDevices(AppState app) {
+  app.setThisComputerName('Ideapad');
+  for (final (org, name, kind) in [
+    (_homeOrg, 'Home', 'personal'),
+    (_riverOrg, 'Riverside', 'organisation')
+  ]) {
+    File('${app.workspacePath}/servers/$org/account.json')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode({
+        'origin': 'https://${name.toLowerCase()}.example.com',
+        'org': org,
+        'orgName': name,
+        'kind': kind,
+        'device': app.localDeviceId(),
+        'name': 'Eric',
+        'state': 'approved',
+        'role': name == 'Home' ? 'admin' : 'member',
+      }));
+  }
+  final list = app.ownDevices.list;
+  final desktop = _card('Study desktop', 2);
+  list.put(OwnDevice(desktop, servers: {_homeOrg: 'Home'}), at: 1);
+  list.put(
+      OwnDevice(_card('Old laptop', 3, 'linux'),
+          addedBy: desktop.link,
+          servers: {_homeOrg: 'Home', _workOrg: 'Work'}),
+      at: 1);
+}
