@@ -10410,4 +10410,187 @@ class LIt extends L {
 
   @override
   String get serverSignInCustomDomains => 'Domini email che possono entrare';
+
+  @override
+  String get partBox => 'Casella';
+
+  @override
+  String get partRounded => 'Casella arrotondata';
+
+  @override
+  String get partCircle => 'Cerchio';
+
+  @override
+  String get partDiamond => 'Rombo';
+
+  @override
+  String get partCell => 'Pila';
+
+  @override
+  String get partBattery => 'Batteria';
+
+  @override
+  String get partAc => 'Generatore in alternata';
+
+  @override
+  String get partSwitchOpen => 'Interruttore aperto';
+
+  @override
+  String get partSwitchClosed => 'Interruttore chiuso';
+
+  @override
+  String get partResistor => 'Resistore';
+
+  @override
+  String get partResistorZigzag => 'Resistore (zigzag)';
+
+  @override
+  String get partVariableResistor => 'Resistore variabile';
+
+  @override
+  String get partThermistor => 'Termistore';
+
+  @override
+  String get partLdr => 'Fotoresistore';
+
+  @override
+  String get partLamp => 'Lampada';
+
+  @override
+  String get partDiode => 'Diodo';
+
+  @override
+  String get partLed => 'LED';
+
+  @override
+  String get partCapacitor => 'Condensatore';
+
+  @override
+  String get partInductor => 'Induttore';
+
+  @override
+  String get partFuse => 'Fusibile';
+
+  @override
+  String get partMotor => 'Motore';
+
+  @override
+  String get partAmmeter => 'Amperometro';
+
+  @override
+  String get partVoltmeter => 'Voltmetro';
+
+  @override
+  String get partGround => 'Terra';
+
+  @override
+  String get partJunction => 'Nodo';
+
+  @override
+  String get partAnd => 'AND';
+
+  @override
+  String get partOr => 'OR';
+
+  @override
+  String get partNot => 'NOT';
+
+  @override
+  String get partNand => 'NAND';
+
+  @override
+  String get partNor => 'NOR';
+
+  @override
+  String get partXor => 'XOR';
+
+  @override
+  String get partXnor => 'XNOR';
+
+  @override
+  String get partConvexLens => 'Lente convessa';
+
+  @override
+  String get partConcaveLens => 'Lente concava';
+
+  @override
+  String get partConcaveMirror => 'Specchio concavo';
+
+  @override
+  String get partConvexMirror => 'Specchio convesso';
+
+  @override
+  String get partPlaneMirror => 'Specchio piano';
+
+  @override
+  String get partMale => 'Maschio';
+
+  @override
+  String get partMaleCarrier => 'Maschio, portatore';
+
+  @override
+  String get partMaleHas => 'Maschio, affetto';
+
+  @override
+  String get partFemale => 'Femmina';
+
+  @override
+  String get partFemaleCarrier => 'Femmina, portatrice';
+
+  @override
+  String get partFemaleHas => 'Femmina, affetta';
+
+  @override
+  String get partPointIn => 'Incluso';
+
+  @override
+  String get partPointOut => 'Escluso';
+
+  @override
+  String get partCommit => 'Commit';
+
+  @override
+  String get partMerge => 'Merge';
+
+  @override
+  String get partStateStart => 'Inizio';
+
+  @override
+  String get partStateEnd => 'Fine';
+
+  @override
+  String get partPerson => 'Persona';
+
+  @override
+  String get partComputer => 'PC fisso';
+
+  @override
+  String get partLaptop => 'Portatile';
+
+  @override
+  String get partPhone => 'Telefono';
+
+  @override
+  String get partPrinter => 'Stampante';
+
+  @override
+  String get partServer => 'Server';
+
+  @override
+  String get partRouter => 'Router';
+
+  @override
+  String get partSwitch => 'Switch';
+
+  @override
+  String get partFirewall => 'Firewall';
+
+  @override
+  String get partCloud => 'Cloud';
+
+  @override
+  String get flowTurn => 'Ruota';
+
+  @override
+  String get flowMoveAll => 'Sposta tutto il diagramma';
 }

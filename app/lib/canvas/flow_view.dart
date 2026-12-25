@@ -17,12 +17,15 @@ import '../l10n/l10n.dart';
 import '../markdown/md_render.dart' show MarkdownView;
 import '../model/block_metrics.dart' show kFlowLabelWidth;
 import '../model/drawing.dart' show Dash;
+import '../model/diagram_kinds.dart' show DiagramKind;
 import '../model/flow_look.dart';
+import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'drawing_view.dart' show dashed, tintsIn;
+import 'flow_morph.dart';
 
 /// The colour a shape or an arrow has been given: one of the app's eight, by
 /// name, or one of somebody's own. Null for none.
@@ -73,7 +76,7 @@ Color flowFill(Color hue, Color page) =>
 
 /// A shape and what is written in it. [child] is the words; without it they
 /// are drawn to be read only.
-class FlowShapeView extends StatelessWidget {
+class FlowShapeView extends StatefulWidget {
   const FlowShapeView(
       {super.key, required this.block, required this.child, this.onHeight});
 
@@ -85,27 +88,83 @@ class FlowShapeView extends StatelessWidget {
   final ValueChanged<double>? onHeight;
 
   @override
+  State<FlowShapeView> createState() => _FlowShapeViewState();
+}
+
+/// How a shape was drawn, for it to change from.
+typedef _Drawn = ({FlowLook look, Rect at, Color line, Color? fill, Color? band});
+
+class _FlowShapeViewState extends State<FlowShapeView>
+    with TickerProviderStateMixin {
+  AnimationController? _change;
+  _Drawn? _now, _from;
+  Object? _key;
+
+  @override
+  void dispose() {
+    _change?.dispose();
+    super.dispose();
+  }
+
+  /// What it is drawn as. When that changes, it goes from the one to the other
+  /// rather than jumping: somebody going through the shapes or the colours can
+  /// see what became what.
+  void _drawn(_Drawn now) {
+    final c = widget.block.content;
+    final key = (c['shape'], c['symbol'], c['quarter'], now.line, now.fill, widget.block.id);
+    final was = _now;
+    _now = now;
+    if (_key == key) return;
+    final first = _key == null;
+    _key = key;
+    final d = OnoteMotion.of(context, OnoteMotion.standard);
+    if (first || was == null || d == Duration.zero) return;
+    _from = was;
+    (_change ??= AnimationController(vsync: this))
+      ..duration = d
+      ..value = 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _change?.forward(from: 0);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final block = widget.block, child = widget.child, onHeight = widget.onHeight;
     final s = context.surfaces;
     final look = FlowLook.of(block);
     Color tint(String t) => flowTint(context, t, exact: look.exact);
     final fill = look.fill;
     final band = look.bandFill;
+    final high = block.h ?? look.kind.size.height;
+    final line = tint(look.line);
+    final filled = fill == null
+        ? null
+        : fill.alpha == 1 || fill.clear
+            // A filling is what it is, whatever it is on.
+            ? tintsIn(context)(fill.tint).withValues(alpha: fill.alpha)
+            : flowFill(tint(fill.tint), s.canvas);
+    final banded = band == null ? null : tintsIn(context)(band);
+    _drawn((
+      look: look,
+      at: Rect.fromLTWH(block.x, block.y, block.w, high),
+      line: line,
+      fill: filled,
+      band: banded,
+    ));
     return _FlowShapeBox(
       look: look,
       said: block.content,
       width: block.w,
-      minHeight: block.h ?? look.kind.size.height,
+      minHeight: high,
       stored: block.h,
-      line: tint(look.line),
-      fill: fill == null
-          ? null
-          : fill.alpha == 1 || fill.clear
-              // A filling is what it is, whatever it is on.
-              ? tintsIn(context)(fill.tint).withValues(alpha: fill.alpha)
-              : flowFill(tint(fill.tint), s.canvas),
-      band: band == null ? null : tintsIn(context)(band),
+      line: line,
+      fill: filled,
+      band: banded,
       onHeight: onHeight,
+      from: _from,
+      place: Offset(block.x, block.y),
+      change: _change,
       child: look.turned ? RotatedBox(quarterTurns: 3, child: child) : child,
     );
   }
@@ -122,6 +181,9 @@ class _FlowShapeBox extends SingleChildRenderObjectWidget {
     required this.fill,
     required this.band,
     required this.onHeight,
+    required this.from,
+    required this.place,
+    required this.change,
     required super.child,
   });
   final FlowLook look;
@@ -134,6 +196,11 @@ class _FlowShapeBox extends SingleChildRenderObjectWidget {
   final Color line;
   final Color? fill, band;
   final ValueChanged<double>? onHeight;
+
+  /// What it was, while [change] is still under way.
+  final _Drawn? from;
+  final Offset place;
+  final Animation<double>? change;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
@@ -148,9 +215,28 @@ class _RenderFlowShape extends RenderShiftedBox {
   _RenderFlowShape(this._w) : super(null);
   _FlowShapeBox _w;
 
+  /// From [_FlowShapeBox.from] to how it is, once there has been a change.
+  (_Drawn, Size, FlowMorph?)? _morph;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _w.change?.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _w.change?.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
   void take(_FlowShapeBox w) {
     final was = _w;
     _w = w;
+    if (was.change != w.change && attached) {
+      was.change?.removeListener(markNeedsPaint);
+      w.change?.addListener(markNeedsPaint);
+    }
     if (!identical(was.said, w.said) ||
         was.width != w.width ||
         was.minHeight != w.minHeight ||
@@ -191,29 +277,83 @@ class _RenderFlowShape extends RenderShiftedBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final look = _w.look, wide = look.width;
-    final r = (offset & size).deflate(look.hasOwnPath ? 0 : wide / 2);
-    final outline = look.outline(r);
-    if (_w.fill case final f?) {
-      context.canvas.drawPath(outline, Paint()..color = f);
+    final from = _w.from, t = _w.change?.value ?? 1;
+    if (from != null && t < 1) {
+      _paintBetween(context.canvas, offset, from, OnoteMotion.curve.transform(t));
+    } else {
+      _morph = null;
+      _paintLook(context.canvas, offset & size, _w.look, _w.line, _w.fill, _w.band);
     }
-    if (_w.band case final f?) {
+    super.paint(context, offset);
+  }
+
+  void _paintBetween(Canvas canvas, Offset offset, _Drawn from, double t) {
+    final look = _w.look, now = Offset.zero & size;
+    final was = from.at.shift(-_w.place);
+    Rect inside(Rect r, FlowLook l) => r.deflate(l.hasOwnPath ? 0 : l.width / 2);
+    if (_morph?.$1 != from || _morph!.$2 != size) {
+      _morph = (
+        from,
+        size,
+        FlowMorph.between(from.look.outline(inside(was, from.look)),
+            look.outline(inside(now, look)))
+      );
+    }
+    canvas
+      ..save()
+      ..translate(offset.dx, offset.dy);
+    void faded(double alpha, VoidCallback paint) {
+      canvas.saveLayer(
+          was.expandToInclude(now).inflate(40),
+          Paint()..color = _w.line.withValues(alpha: alpha));
+      paint();
+      canvas.restore();
+    }
+
+    final shape = _morph!.$3?.at(t);
+    if (shape == null) {
+      faded(1 - t, () => _paintLook(canvas, was, from.look, from.line, from.fill, from.band));
+      faded(t, () => _paintLook(canvas, now, look, _w.line, _w.fill, _w.band));
+    } else {
+      final fill = Color.lerp(from.fill, _w.fill, t);
+      final wide = from.look.width + (look.width - from.look.width) * t;
+      if (fill != null) canvas.drawPath(shape, Paint()..color = fill);
+      final pen = _pen(wide, Color.lerp(from.line, _w.line, t)!);
+      if (wide > 0) canvas.drawPath(dashed(shape, look.dash), pen);
+      for (final (l, r, alpha) in [(from.look, was, 1 - 2 * t), (look, now, 2 * t - 1)]) {
+        final inner = alpha <= 0 ? null : l.inner(inside(r, l));
+        if (inner != null) {
+          canvas.drawPath(inner, _pen(wide, pen.color.withValues(alpha: alpha)));
+        }
+      }
+    }
+    canvas.restore();
+  }
+
+  Paint _pen(double wide, Color color) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = wide
+    ..strokeJoin = StrokeJoin.round
+    ..strokeCap = StrokeCap.round
+    ..color = color;
+
+  void _paintLook(Canvas canvas, Rect box, FlowLook look, Color line,
+      Color? fill, Color? band) {
+    final wide = look.width;
+    final r = box.deflate(look.hasOwnPath ? 0 : wide / 2);
+    final outline = look.outline(r);
+    if (fill != null) canvas.drawPath(outline, Paint()..color = fill);
+    if (band != null) {
       if (look.bandOf(r) case final p?) {
-        context.canvas.drawPath(p, Paint()..color = f);
+        canvas.drawPath(p, Paint()..color = band);
       }
     }
     if (wide > 0) {
-      final pen = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = wide
-        ..strokeJoin = StrokeJoin.round
-        ..strokeCap = StrokeCap.round
-        ..color = _w.line;
-      context.canvas.drawPath(dashed(outline, look.dash), pen);
+      final pen = _pen(wide, line);
+      canvas.drawPath(dashed(outline, look.dash), pen);
       final inner = look.inner(r);
-      if (inner != null) context.canvas.drawPath(inner, pen);
+      if (inner != null) canvas.drawPath(inner, pen);
     }
-    super.paint(context, offset);
   }
 
   /// A frame is pressed by its edge or its name: what is in it is on top of
@@ -238,6 +378,73 @@ class FlowShapeIcon extends StatelessWidget {
       size: Size.square(size),
       painter: _ShapeIconPainter(
           kind, IconTheme.of(context).color ?? context.surfaces.textPrimary));
+}
+
+/// A part of a diagram, small, for the menus.
+class FlowPartIcon extends StatelessWidget {
+  const FlowPartIcon(this.part, {super.key, this.size = 24});
+  final FlowPart part;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final outline = part.icon;
+    if (outline == null && !part.isSymbol) {
+      return FlowShapeIcon(part.kind, size: size);
+    }
+    return CustomPaint(
+        size: Size(size * 1.25, size),
+        painter: _PartIconPainter(part, outline,
+            IconTheme.of(context).color ?? context.surfaces.textPrimary));
+  }
+}
+
+class _PartIconPainter extends CustomPainter {
+  _PartIconPainter(this.part, this.outline, this.color);
+  final FlowPart part;
+  final Path? outline;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = outline ?? flowOutline(part.kind, Offset.zero & part.sizeAt());
+    // Somebody's own things are as big as each other. A wire's are drawn at the
+    // size they have on one, so that a cell is not as big as a lamp.
+    final of = part.wired
+        ? p.getBounds().expandToInclude(Rect.fromCenter(
+            center: p.getBounds().center, width: 40, height: 34))
+        : p.getBounds();
+    final small = const {
+      FlowPart.junction, FlowPart.pointIn, FlowPart.pointOut, //
+    }.contains(part);
+    final room = (Offset.zero & size).deflate(small ? size.height * .28 : 2);
+    final by = math.min(room.width / of.width, room.height / of.height);
+    canvas
+      ..translate(room.center.dx, room.center.dy)
+      ..scale(by)
+      ..translate(-of.center.dx, -of.center.dy);
+    final fill = part.filling('text');
+    if (fill['fill'] == 'text' && fill['fillAlpha'] == null) {
+      canvas.drawPath(p, Paint()..color = color);
+    }
+    final pen = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6 / by
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(p, pen);
+    if (part == FlowPart.stateEnd) {
+      canvas.drawCircle(of.center, of.width * .28, Paint()..color = color);
+    }
+    if (part == FlowPart.merge) {
+      canvas.drawCircle(of.center, of.width * .28, pen);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PartIconPainter old) =>
+      old.part != part || old.color != color;
 }
 
 class _ShapeIconPainter extends CustomPainter {
@@ -307,7 +514,7 @@ double _labelWidth(Block c, TextStyle style, {required bool editing}) {
     w = math.max(w, OnoteEditors.active.measureIntrinsicWidth(line, style));
   }
   // Room for the caret, and for the letter being typed.
-  return (w + kCentredInset.horizontal + (editing ? 14 : 2)).clamp(24.0, kFlowLabelWidth);
+  return (w + kCentredInset.horizontal + (editing ? 14 : 2)).clamp(editing ? 24.0 : 10.0, kFlowLabelWidth);
 }
 
 /// Where the words on [c] are, for a press on them. Null without any.
@@ -370,6 +577,16 @@ class FlowArrowPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
       final line = a.path.line(a.tips, radius: a.radius);
+      if (a.halo case final h?) {
+        canvas.drawPath(
+            a.path.line(const FlowTips(FlowTip.none, FlowTip.none), radius: a.radius),
+            Paint()
+              ..color = h
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = a.width + 9
+              ..strokeCap = StrokeCap.round
+              ..strokeJoin = StrokeJoin.round);
+      }
       canvas.drawPath(dashed(line, a.dash), pen);
       final (:strokes, :fills, :holes) = a.tips.marks(a.path);
       canvas
@@ -399,6 +616,10 @@ typedef FlowArrow = ({
   Color under,
   double width,
   double? radius,
+
+  /// Round it, where it is the one chosen. It keeps its own colour and style,
+  /// which are what somebody is choosing.
+  Color? halo,
 });
 
 FlowArrow flowArrow(BuildContext context, Block c, FlowPath path,
@@ -408,12 +629,13 @@ FlowArrow flowArrow(BuildContext context, Block c, FlowPath path,
     path: path,
     tips: look.tips,
     dash: look.dash,
-    color: selected
-        ? Theme.of(context).colorScheme.primary
-        : flowTint(context, look.line, exact: look.exact),
+    color: flowTint(context, look.line, exact: look.exact),
     under: tintsIn(context)(look.under),
-    width: selected ? math.max(2.2, look.width) : look.width,
+    width: look.width,
     radius: look.radius,
+    halo: selected
+        ? Theme.of(context).colorScheme.primary.withValues(alpha: .26)
+        : null,
   );
 }
 
@@ -546,7 +768,7 @@ Widget flowWords(BuildContext context, Block b,
 
 /// What a screen reader says for a shape: what it is, then what is in it.
 String flowShapeLabel(L l, Block b) {
-  final name = flowShapeName(l, FlowShape.ofBlock(b));
+  final name = flowNameOf(l, b);
   final text = '${b.content['text'] ?? ''}'.trim();
   return text.isEmpty ? name : l.a11yFlowShape(name, text);
 }
@@ -561,6 +783,94 @@ String flowArrowLabel(L l, Block c, Iterable<Block> page) {
   }
 
   return l.a11yFlowArrow(end(flowFrom(c)), end(flowTo(c)));
+}
+
+/// What [b] is, in the words of the kind of diagram it is in.
+String flowNameOf(L l, Block b) {
+  final part = FlowPart.of(b);
+  return part == null
+      ? flowShapeName(l, FlowShape.ofBlock(b))
+      : flowPartName(l, part, diagramKindOf(b));
+}
+
+/// What [part] is called in a diagram of a [kind]. A flowchart's shapes each
+/// mean something. Anywhere else a box is a box.
+String flowPartName(L l, FlowPart part, [DiagramKind? kind]) {
+  final box = kind != null && kind != DiagramKind.flowchart && kind != DiagramKind.process;
+  return switch (part) {
+    FlowPart.step when box => l.partBox,
+    FlowPart.start when box => l.partRounded,
+    FlowPart.jump when box => l.partCircle,
+    FlowPart.decision when box && kind != DiagramKind.decisionTree => l.partDiamond,
+    FlowPart.cell => l.partCell,
+    FlowPart.battery => l.partBattery,
+    FlowPart.acSource => l.partAc,
+    FlowPart.switchOpen => l.partSwitchOpen,
+    FlowPart.switchClosed => l.partSwitchClosed,
+    FlowPart.resistor => l.partResistor,
+    FlowPart.resistorZigzag => l.partResistorZigzag,
+    FlowPart.variableResistor => l.partVariableResistor,
+    FlowPart.thermistor => l.partThermistor,
+    FlowPart.ldr => l.partLdr,
+    FlowPart.lamp => l.partLamp,
+    FlowPart.diode => l.partDiode,
+    FlowPart.led => l.partLed,
+    FlowPart.capacitor => l.partCapacitor,
+    FlowPart.inductor => l.partInductor,
+    FlowPart.fuse => l.partFuse,
+    FlowPart.motor => l.partMotor,
+    FlowPart.ammeter => l.partAmmeter,
+    FlowPart.voltmeter => l.partVoltmeter,
+    FlowPart.ground => l.partGround,
+    FlowPart.junction => l.partJunction,
+    FlowPart.and => l.partAnd,
+    FlowPart.or => l.partOr,
+    FlowPart.not => l.partNot,
+    FlowPart.nand => l.partNand,
+    FlowPart.nor => l.partNor,
+    FlowPart.xor => l.partXor,
+    FlowPart.xnor => l.partXnor,
+    FlowPart.convexLens => l.partConvexLens,
+    FlowPart.concaveLens => l.partConcaveLens,
+    FlowPart.concaveMirror => l.partConcaveMirror,
+    FlowPart.convexMirror => l.partConvexMirror,
+    FlowPart.planeMirror => l.partPlaneMirror,
+    FlowPart.male => l.partMale,
+    FlowPart.maleCarrier => l.partMaleCarrier,
+    FlowPart.maleHas => l.partMaleHas,
+    FlowPart.female => l.partFemale,
+    FlowPart.femaleCarrier => l.partFemaleCarrier,
+    FlowPart.femaleHas => l.partFemaleHas,
+    FlowPart.pointIn => l.partPointIn,
+    FlowPart.pointOut => l.partPointOut,
+    FlowPart.commit => l.partCommit,
+    FlowPart.merge => l.partMerge,
+    FlowPart.stateStart => l.partStateStart,
+    FlowPart.stateEnd => l.partStateEnd,
+    FlowPart.person => l.partPerson,
+    FlowPart.computer => l.partComputer,
+    FlowPart.laptop => l.partLaptop,
+    FlowPart.phone => l.partPhone,
+    FlowPart.printer => l.partPrinter,
+    FlowPart.server => l.partServer,
+    FlowPart.router => l.partRouter,
+    FlowPart.networkSwitch => l.partSwitch,
+    FlowPart.firewall => l.partFirewall,
+    FlowPart.cloud => l.partCloud,
+    FlowPart.start ||
+    FlowPart.step ||
+    FlowPart.decision ||
+    FlowPart.io ||
+    FlowPart.document ||
+    FlowPart.data ||
+    FlowPart.sub ||
+    FlowPart.jump ||
+    FlowPart.ellipse ||
+    FlowPart.entity ||
+    FlowPart.words ||
+    FlowPart.frame =>
+      flowShapeName(l, part.kind),
+  };
 }
 
 String flowShapeName(L l, FlowShape s) => switch (s) {

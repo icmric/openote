@@ -834,8 +834,8 @@ class FlowElse extends FlowWhen {
 }
 
 /// A shape of a chart: what it does, and how one goes on from it.
-class FlowPart {
-  FlowPart(this.id, this.words, this.does, this.asks, this.ways, this.when);
+class CodePart {
+  CodePart(this.id, this.words, this.does, this.asks, this.ways, this.when);
   final String id, words;
   final List<FlowDo> does;
 
@@ -886,7 +886,7 @@ class FlowProgram {
   final String start;
 
   /// Every shape that can be got to from the start.
-  final Map<String, FlowPart> parts;
+  final Map<String, CodePart> parts;
 
   /// The chart in [blocks] that begins at [start]. Null when nothing in it can
   /// be worked out, so it can only be gone through.
@@ -900,7 +900,7 @@ class FlowProgram {
     }
     final all = allWaysOn(blocks);
     String said(Block b) => plainTextOf('${b.content['text'] ?? ''}').trim();
-    final parts = <String, FlowPart>{};
+    final parts = <String, CodePart>{};
     final next = [start];
     while (next.isNotEmpty) {
       final id = next.removeLast();
@@ -912,7 +912,7 @@ class FlowProgram {
       final question = ways.length > 1 || FlowShape.ofBlock(b) == FlowShape.decision;
       final quiet = const {FlowShape.start, FlowShape.jump}.contains(FlowShape.ofBlock(b));
       final asks = question ? _asked(words.replaceAll('\n', ' ')) : null;
-      parts[id] = FlowPart(
+      parts[id] = CodePart(
           id,
           said(b),
           question || quiet ? const [] : _done(words),
@@ -965,7 +965,7 @@ class FlowProgram {
         };
     return FlowProgram._(start, {
       for (final p in parts.values)
-        p.id: FlowPart(
+        p.id: CodePart(
             p.id,
             p.words,
             [for (final d in p.does) plain(d)],

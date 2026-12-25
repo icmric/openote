@@ -24,7 +24,6 @@ import '../model/diagram_walk.dart';
 import '../model/flow_code.dart';
 import '../model/flow_look.dart';
 import '../model/flow_python.dart';
-import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
 import '../state/app_state.dart';
@@ -250,7 +249,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
     final on = first(way.arrow);
     if (on.isNotEmpty) return on;
     final to = first(way.to);
-    return to.isNotEmpty ? to : flowShapeName(l, FlowShape.ofBlock(way.to));
+    return to.isNotEmpty ? to : flowNameOf(l, way.to);
   }
 
   Widget _cardFor(BuildContext context, DiagramWalk walk) {
@@ -311,7 +310,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 4, vertical: 8),
                               child: words.isEmpty
-                                  ? Text(flowShapeName(l, FlowShape.ofBlock(b)),
+                                  ? Text(flowNameOf(l, b),
                                       style: TextStyle(color: s.textSecondary))
                                   : MarkdownView(
                                       text: words,

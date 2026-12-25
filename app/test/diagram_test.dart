@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/l10n/l10n.dart';
+import 'package:openote/model/diagram_layout.dart';
 import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
@@ -91,13 +92,24 @@ void main() {
         expect(shapes().every((b) => b.content['text'] == ''), isTrue,
             reason: 'nothing to delete before typing');
         expectApart();
-        final was = {for (final b in shapes()) b.id: app.blockRect(b)};
         if (kind.shapes.length > 1) {
+          // Where each is from the first, as there is no saying where that is.
+          Map<String, Offset> places() => {
+                for (final b in shapes())
+                  b.id: app.blockRect(b).center - app.blockRect(shapes().first).center
+              };
+          bool same(Map<String, Offset> a, Map<String, Offset> z) =>
+              a.keys.every((k) => (a[k]! - z[k]!).distance < 1);
+          final was = places();
           app.tidyDiagram([first]);
-          for (final b in shapes()) {
-            expect((app.blockRect(b).center - was[b.id]!.center).distance,
-                lessThan(1),
-                reason: 'it arrived tidy');
+          final ring = kind.layout == DiagramLayout.ring;
+          expect(same(was, places()), ring,
+              reason: 'it arrived tidy, so it is turned the other way');
+          expectApart();
+          if (!ring) {
+            app.tidyDiagram([shapes().first]);
+            expect(same(was, places()), isTrue, reason: 'and back again');
+            app.undo();
           }
           app.undo();
         }

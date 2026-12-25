@@ -10301,4 +10301,187 @@ class LEn extends L {
 
   @override
   String get serverSignInCustomDomains => 'Email domains that may join';
+
+  @override
+  String get partBox => 'Box';
+
+  @override
+  String get partRounded => 'Rounded box';
+
+  @override
+  String get partCircle => 'Circle';
+
+  @override
+  String get partDiamond => 'Diamond';
+
+  @override
+  String get partCell => 'Cell';
+
+  @override
+  String get partBattery => 'Battery';
+
+  @override
+  String get partAc => 'AC supply';
+
+  @override
+  String get partSwitchOpen => 'Open switch';
+
+  @override
+  String get partSwitchClosed => 'Closed switch';
+
+  @override
+  String get partResistor => 'Resistor';
+
+  @override
+  String get partResistorZigzag => 'Resistor (zigzag)';
+
+  @override
+  String get partVariableResistor => 'Variable resistor';
+
+  @override
+  String get partThermistor => 'Thermistor';
+
+  @override
+  String get partLdr => 'Light-dependent resistor';
+
+  @override
+  String get partLamp => 'Lamp';
+
+  @override
+  String get partDiode => 'Diode';
+
+  @override
+  String get partLed => 'LED';
+
+  @override
+  String get partCapacitor => 'Capacitor';
+
+  @override
+  String get partInductor => 'Inductor';
+
+  @override
+  String get partFuse => 'Fuse';
+
+  @override
+  String get partMotor => 'Motor';
+
+  @override
+  String get partAmmeter => 'Ammeter';
+
+  @override
+  String get partVoltmeter => 'Voltmeter';
+
+  @override
+  String get partGround => 'Earth';
+
+  @override
+  String get partJunction => 'Junction';
+
+  @override
+  String get partAnd => 'AND';
+
+  @override
+  String get partOr => 'OR';
+
+  @override
+  String get partNot => 'NOT';
+
+  @override
+  String get partNand => 'NAND';
+
+  @override
+  String get partNor => 'NOR';
+
+  @override
+  String get partXor => 'XOR';
+
+  @override
+  String get partXnor => 'XNOR';
+
+  @override
+  String get partConvexLens => 'Convex lens';
+
+  @override
+  String get partConcaveLens => 'Concave lens';
+
+  @override
+  String get partConcaveMirror => 'Concave mirror';
+
+  @override
+  String get partConvexMirror => 'Convex mirror';
+
+  @override
+  String get partPlaneMirror => 'Flat mirror';
+
+  @override
+  String get partMale => 'Male';
+
+  @override
+  String get partMaleCarrier => 'Male, carrier';
+
+  @override
+  String get partMaleHas => 'Male, affected';
+
+  @override
+  String get partFemale => 'Female';
+
+  @override
+  String get partFemaleCarrier => 'Female, carrier';
+
+  @override
+  String get partFemaleHas => 'Female, affected';
+
+  @override
+  String get partPointIn => 'Included';
+
+  @override
+  String get partPointOut => 'Not included';
+
+  @override
+  String get partCommit => 'Commit';
+
+  @override
+  String get partMerge => 'Merge';
+
+  @override
+  String get partStateStart => 'Start';
+
+  @override
+  String get partStateEnd => 'End';
+
+  @override
+  String get partPerson => 'Person';
+
+  @override
+  String get partComputer => 'Desktop';
+
+  @override
+  String get partLaptop => 'Laptop';
+
+  @override
+  String get partPhone => 'Phone';
+
+  @override
+  String get partPrinter => 'Printer';
+
+  @override
+  String get partServer => 'Server';
+
+  @override
+  String get partRouter => 'Router';
+
+  @override
+  String get partSwitch => 'Switch';
+
+  @override
+  String get partFirewall => 'Firewall';
+
+  @override
+  String get partCloud => 'Cloud';
+
+  @override
+  String get flowTurn => 'Turn';
+
+  @override
+  String get flowMoveAll => 'Move the whole diagram';
 }

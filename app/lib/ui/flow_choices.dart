@@ -14,6 +14,7 @@ import '../canvas/flow_view.dart';
 import '../l10n/l10n.dart';
 import '../model/chart.dart';
 import '../model/flow_look.dart';
+import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/inline_atom.dart' show TableData;
 import '../model/models.dart';
@@ -27,7 +28,10 @@ import 'diagram_picker.dart' show DiagramPicture, diagramNames;
 import 'line_icons.dart';
 import 'notebook_details.dart' show colourName;
 
-const double kFlowChoiceWidth = 36, kFlowChoiceHeight = 32;
+const double kFlowChoiceWidth = 42, kFlowChoiceHeight = 38;
+
+/// One of the bar's lists, with the arrow that says there is one.
+const double _kListWidth = 58;
 
 /// One icon and what it does.
 class FlowChoice {
@@ -48,6 +52,18 @@ class FlowChoices {
 
   /// What the bar's button shows: the choice in force.
   FlowChoice get now => items.where((i) => i.on).firstOrNull ?? items.first;
+}
+
+/// What every one of [shapes] could be instead. Empty where one of them is not
+/// one of several things, or they are in different kinds of diagram.
+List<FlowPart> partsForAll(Iterable<Block> shapes) {
+  List<FlowPart>? all;
+  for (final b in shapes) {
+    final one = partsFor(b);
+    if (one.isEmpty || all != null && !identical(all, one)) return const [];
+    all = one;
+  }
+  return all ?? const [];
 }
 
 /// What can be chosen for [blocks], all shapes and arrows. [context] outlives
@@ -81,14 +97,15 @@ List<FlowChoices> flowChoices(
   final colour = shared(blocks, (b) => b.content['color']);
   final own = colour is String && onoteColorFromHex(colour) != null;
   return [
-    if (shapes.isNotEmpty)
-      FlowChoices('shape', l.flowShape, columns: 6, [
-        for (final k in FlowShape.values)
-          FlowChoice(flowShapeName(l, k), FlowShapeIcon(k),
-              () => app.setFlowShape(live(shapes), k, undo: undo),
-              on: shared(shapes, FlowShape.ofBlock) == k),
-      ])
-    else ...[
+    if (shapes.isNotEmpty) ...[
+      if (partsForAll(shapes) case final parts when parts.isNotEmpty)
+        FlowChoices('shape', l.flowShape, columns: flowColumns(parts.length), [
+          for (final p in parts)
+            FlowChoice(flowPartName(l, p, diagramKindOf(shapes.first)), FlowPartIcon(p),
+                () => app.setFlowPart(live(shapes), p, undo: undo),
+                on: shared(shapes, FlowPart.of) == p),
+        ]),
+    ] else ...[
       arrow('route', l.flowRoute, (b) => FlowRoute.of(b.content['route']), [
         (FlowRoute.elbow, null, l.flowRouteElbow, LineGlyph.routeElbow),
         (FlowRoute.straight, 'straight', l.flowRouteStraight,
@@ -134,9 +151,12 @@ List<FlowChoices> flowChoices(
   ];
 }
 
+/// How many icons go in a row, for a list with nothing left over where it can.
+int flowColumns(int n) => n <= 4 ? n : n <= 10 ? (n / 2).ceil() : n % 7 == 0 ? 7 : 6;
+
 /// What Shift with the arrow keys goes through for [blocks]: left and right,
 /// then up and down. Null when there is nothing of the kind to change.
-({FlowChoices across, FlowChoices down})? lookChoices(
+({FlowChoices? across, FlowChoices down})? lookChoices(
     BuildContext context, AppState app, List<Block> blocks,
     {bool undo = true}) {
   if (blocks.isEmpty) return null;
@@ -152,6 +172,9 @@ List<FlowChoices> flowChoices(
   final down = FlowChoices(colours.id, colours.label,
       colours.items.sublist(0, colours.items.length - 1));
   if (all.first.id == 'shape') return (across: all.first, down: down);
+  if (blocks.any((b) => b.type == BlockType.shape)) {
+    return (across: null, down: down);
+  }
   final styles = {for (final b in blocks) ArrowStyle.of(ArrowLook.of(b))};
   bool table(String? id) {
     final b = app.blockById(id ?? '');
@@ -231,7 +254,7 @@ class FlowLineIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = ArrowLook.of(
         Block(type: BlockType.connector, x: 0, y: 0, content: {...line.content}));
-    final size = Size(ends == null ? 22 : 30, 20), y = size.height / 2;
+    final size = Size(ends == null ? 28 : 34, 22), y = size.height / 2;
     return CustomPaint(
       size: size,
       painter: FlowArrowPainter([
@@ -244,12 +267,13 @@ class FlowLineIcon extends StatelessWidget {
           dash: look.dash == null
               ? null
               : line == FlowLine.dotted
-                  ? (.6, 4)
-                  : (4, 4),
+                  ? (.6, 5)
+                  : (5, 4.5),
           color: IconTheme.of(context).color ?? context.surfaces.textPrimary,
           under: context.surfaces.raised,
-          width: line == FlowLine.thick ? 3.4 : 1.8,
+          width: line == FlowLine.thick ? 4.2 : 2.2,
           radius: null,
+          halo: null,
         )
       ]),
     );
@@ -264,8 +288,8 @@ class _Swatch extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.surfaces;
     return Container(
-      width: 18,
-      height: 18,
+      width: 22,
+      height: 22,
       decoration: BoxDecoration(
         color: hue == null ? s.canvas : flowFill(hue!, s.canvas),
         border: Border.all(color: hue ?? s.textSecondary, width: 1.8),
@@ -292,7 +316,7 @@ class FlowPanel extends StatelessWidget {
       );
 }
 
-/// One icon, 36 by 32. [caret] says a list opens under it.
+/// One icon, 42 by 38. [caret] says a list opens under it.
 class FlowChoiceButton extends StatelessWidget {
   const FlowChoiceButton(
       {super.key,
@@ -336,7 +360,7 @@ class FlowChoiceButton extends StatelessWidget {
               borderRadius: OnoteRadius.mdAll,
             ),
             child: IconTheme(
-              data: IconThemeData(size: OnoteIcon.lg, color: color),
+              data: IconThemeData(size: 24, color: color),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -396,17 +420,30 @@ class FlowBar extends StatefulWidget {
       {super.key,
       required this.app,
       required this.blocks,
-      required this.actions});
+      required this.actions,
+      this.up = false});
   final AppState app;
   final List<Block> blocks;
   final List<(IconData, String, VoidCallback)> actions;
 
+  /// Whether its lists open over it rather than under, and the room they need
+  /// there.
+  final bool up;
+  static const double kListRoom = 3 * kFlowChoiceHeight + 14;
+
   /// How wide the bar for [blocks] is, so the canvas can keep it in view.
-  static double widthFor(List<Block> blocks, int actions) =>
-      8 +
-      (blocks.any((b) => b.type == BlockType.shape) ? 2 : 4) * 50.0 +
+  static double widthFor(List<Block> blocks, int actions) {
+    final shapes = blocks.where((b) => b.type == BlockType.shape);
+    final lists = shapes.isEmpty
+        ? 4
+        : partsForAll(shapes).isEmpty
+            ? 1
+            : 2;
+    return 8 +
+      lists * _kListWidth +
       9 +
       actions * kFlowChoiceWidth;
+  }
 
   @override
   State<FlowBar> createState() => _FlowBarState();
@@ -429,17 +466,30 @@ class _FlowBarState extends State<FlowBar> {
   @override
   Widget build(BuildContext context) {
     final choices = flowChoices(context, widget.app, widget.blocks);
+    final up = widget.up;
+    final list = [
+      for (final (i, c) in choices.indexed)
+        if (c.id == _open)
+          Padding(
+            padding: EdgeInsets.only(
+                top: up ? 0 : 6, bottom: up ? 6 : 0, left: i * _kListWidth),
+            child: FlowPanel(
+                child: FlowChoiceGrid(c,
+                    onPicked: () => setState(() => _open = null))),
+          ),
+    ];
     return TapRegion(
       onTapOutside: _open == null ? null : (_) => setState(() => _open = null),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (up) ...list,
           FlowPanel(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               for (final c in choices)
                 SizedBox(
-                  width: 50,
+                  width: _kListWidth,
                   child: FlowChoiceButton(
                     label: c.label,
                     icon: c.now.icon,
@@ -451,22 +501,15 @@ class _FlowBarState extends State<FlowBar> {
                 ),
               Container(
                   width: 1,
-                  height: 20,
+                  height: 24,
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   color: context.surfaces.border),
               for (final (icon, tip, act) in widget.actions)
                 FlowChoiceButton(
-                    label: tip, icon: Icon(icon, size: OnoteIcon.md), onPressed: act),
+                    label: tip, icon: Icon(icon, size: 22), onPressed: act),
             ]),
           ),
-          for (final (i, c) in choices.indexed)
-            if (c.id == _open)
-              Padding(
-                padding: EdgeInsets.only(top: 6, left: i * 50.0),
-                child: FlowPanel(
-                    child: FlowChoiceGrid(c,
-                        onPicked: () => setState(() => _open = null))),
-              ),
+          if (!up) ...list,
         ],
       ),
     );

@@ -11,6 +11,7 @@ import 'package:openote/canvas/flow_view.dart';
 import 'package:openote/canvas/page_canvas.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/model/flow_parts.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -263,10 +264,11 @@ void main() {
     expect(find.byType(FlowBar), findsOneWidget);
     expect(find.descendant(of: find.byType(FlowBar), matching: find.byType(Text)),
         findsNothing);
-    app.setFlowShape([a], FlowShape.decision);
+    app.setFlowPart([a], FlowPart.decision);
     final now = app.blockById(a.id)!;
     expect(now.w, FlowShape.decision.size.width);
-    expect(app.blockRect(now).center, const Offset(475, 327));
+    expect(app.blockRect(now).topLeft, const Offset(400, 300),
+        reason: 'it changes where it is');
     app.setFlowStyle([now], 'color', 'fern');
     expect(app.blockById(a.id)!.content['color'], 'fern');
     app.setFlowStyle([app.blockById(a.id)!], 'color', null);
@@ -347,13 +349,13 @@ void main() {
     ];
     expect(own.toSet(), hasLength(own.length),
         reason: 'each shape has its own');
-    app.setFlowShape([b], FlowShape.decision);
+    app.setFlowPart([b], FlowPart.decision);
     expect(b.content['color'], 'brass', reason: 'the colour of its new kind');
     app.setFlowStyle([b], 'color', 'rose');
-    app.setFlowShape([b], FlowShape.step);
+    app.setFlowPart([b], FlowPart.step);
     expect(b.content['color'], 'rose', reason: 'one somebody picked stays');
     app.setFlowStyle([b], 'color', null);
-    app.setFlowShape([b], FlowShape.data);
+    app.setFlowPart([b], FlowPart.data);
     expect(b.content.containsKey('color'), isFalse, reason: 'so does none');
     expect(arrows().single.content.containsKey('route'), isFalse);
     app.setFlowStyle(arrows(), 'route', 'curve');

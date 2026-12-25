@@ -9,6 +9,8 @@
 library;
 
 import 'dart:async';
+import 'diagram_follow.dart';
+import 'flow_magnet.dart';
 import 'chart_ops.dart';
 import 'package:crypto/crypto.dart' show sha1;
 import 'dart:convert';
@@ -6219,6 +6221,10 @@ class AppState extends ChangeNotifier
   /// yet been written into the blocks. Zero outside a drag.
   final ValueNotifier<Offset> dragOffset = ValueNotifier(Offset.zero);
 
+  /// While a diagram is being put on the page a box at a time: it is worked out
+  /// ([followDiagrams]) once all of it is there.
+  bool diagramsHeld = false;
+
   /// A diagram being gone through one shape at a time. Null when none is.
   final ValueNotifier<DiagramWalk?> diagramWalk = ValueNotifier(null);
 
@@ -6273,12 +6279,106 @@ class AppState extends ChangeNotifier
     return true;
   }
 
+  /// Where the pointer has the selection, which is not always where it is:
+  /// [_pullShapes].
+  Offset _dragRaw = Offset.zero;
+
+  /// Which way the shapes being dragged are held in line with something, so
+  /// that the grid leaves that alone when they are let go.
+  ({bool x, bool y}) _heldInLine = (x: false, y: false);
+
+  /// Shapes come into line while they are dragged, not after: an arrow that is
+  /// nearly straight is made straight. True when it is shapes being dragged.
+  bool _pullShapes(double scale) {
+    if (!draggingBlock || selectedIds.isEmpty) return false;
+    final mine = [for (final b in blocks) if (movesWithDrag(b)) b];
+    if (!mine.any((b) => b.type == BlockType.shape) ||
+        mine.any((b) => !b.type.isFlow)) {
+      return false;
+    }
+    _heldInLine = (x: false, y: false);
+    if (snapOverride) {
+      dragOffset.value = _dragRaw;
+      alignGuideList.value = const [];
+      return true;
+    }
+    final ids = {for (final b in mine) b.id};
+    final all = {for (final b in blocks) if (b.type == BlockType.shape) b.id: b};
+    Rect? round;
+    for (final b in mine) {
+      if (b.type != BlockType.shape) continue;
+      final r = blockRect(b).shift(_dragRaw);
+      round = round?.expandToInclude(r) ?? r;
+    }
+    final pull = flowPull(
+        round!,
+        flowStraightens(blocks, ids.contains, (id) {
+          final b = all[id];
+          return b == null
+              ? null
+              : blockRect(b).shift(ids.contains(id) ? _dragRaw : Offset.zero);
+        }),
+        [
+          for (final b in blocks)
+            if (!ids.contains(b.id) &&
+                b.type != BlockType.connector &&
+                // What it is inside is not what it is beside.
+                !(b.type == BlockType.shape &&
+                    FlowShape.ofBlock(b) == FlowShape.frame))
+              blockRect(b)
+        ],
+        scale);
+    _heldInLine = (x: pull.x, y: pull.y);
+    dragOffset.value = _dragRaw + pull.by;
+    alignGuideList.value = pull.guides;
+    return true;
+  }
+
+  /// Put the shapes just dragged on the grid, all by the same amount: they stay
+  /// as they were to each other.
+  void _settleShapes() {
+    final ids = _carriedNow();
+    final mine = [
+      for (final b in blocks)
+        if (b.type.isFlow && !b.locked && ids.contains(b.id)) b
+    ];
+    final shapes = [for (final b in mine) if (b.type == BlockType.shape) b];
+    if (shapes.isEmpty) return;
+    var dx = 0.0, dy = 0.0;
+    if (effectiveSnap) {
+      // By its middle, so shapes of different widths line up in a column.
+      final c = blockRect(shapes.first).center;
+      if (!_heldInLine.x) dx = snap(c.dx) - c.dx;
+      if (!_heldInLine.y) dy = snap(c.dy) - c.dy;
+    }
+    // As far as the one furthest off the page has to come back.
+    for (final b in shapes) {
+      final x = b.x, y = b.y, w = b.w;
+      b
+        ..x += dx
+        ..y += dy;
+      clampBlockToPage(b);
+      final bx = b.x - x - dx, by = b.y - y - dy;
+      b
+        ..x = x
+        ..y = y
+        ..w = w;
+      dx += bx;
+      dy += by;
+    }
+    for (final b in mine) {
+      moveBy(b, dx, dy);
+      b.placement = effectiveSnap ? 'snapped' : 'free';
+    }
+  }
+
   /// Recompute guides for the current selection against its neighbours.
   ///
   /// [scale] converts the fixed screen-pixel tolerance into page units, so the
   /// guide feels equally sticky at every zoom — a fixed page-unit threshold is
   /// unreachable zoomed out and glue-like zoomed in.
   void updateAlignGuides(double scale) {
+    if (_pullShapes(scale)) return;
     if (selectedIds.isEmpty || snapToGrid) {
       // Snap-to-grid already decides placement; two competing snaps fight.
       if (alignGuides.isNotEmpty) {
@@ -6377,6 +6477,8 @@ class AppState extends ChangeNotifier
     if (!v && _commitDrag()) markDirty();
     draggingBlock = v;
     _carried = v ? _carriedNow() : const {};
+    _dragRaw = Offset.zero;
+    if (v) _heldInLine = (x: false, y: false);
     if (!v) _releaseHeldRemote();
     notifyListeners();
   }
@@ -12693,7 +12795,25 @@ class AppState extends ChangeNotifier
 
   /// A shape's words came out taller than the shape, which has grown round
   /// them. Not an edit of its own: it is saved with whatever caused it.
+  ///
+  /// What is round stays as round as it was, and grows every way from its
+  /// middle, as does one with an arrow into its side: those stay straight.
   void fitShape(Block b, double height) {
+    final had = b.h, more = had == null || b.locked ? 0.0 : height - had;
+    if (more > 0) {
+      if (const {FlowShape.jump, FlowShape.ellipse, FlowShape.decision}
+              .contains(FlowShape.ofBlock(b)) &&
+          b.content['path'] == null) {
+        final wide = b.w * more / had!;
+        b
+          ..x = math.max(0, b.x - wide / 2)
+          ..w += wide;
+      }
+      final sides = flow.usedSides(b.id, blocks);
+      if (sides.any((s) => s.out.dx != 0) && !sides.contains(FlowSide.top)) {
+        b.y = math.max(contentTop, b.y - more / 2);
+      }
+    }
     b.h = height;
     notifyListeners(); // its arrows meet its line, wherever that is now
   }
@@ -13011,7 +13131,8 @@ class AppState extends ChangeNotifier
     // During a drag, only remembered: see [dragOffset]. A keyboard nudge, with
     // no drag in progress, writes straight away as it always has.
     if (draggingBlock) {
-      dragOffset.value += Offset(dx, dy);
+      _dragRaw += Offset(dx, dy);
+      dragOffset.value = _dragRaw;
       return;
     }
     final carried = _carriedNow();
@@ -13026,15 +13147,14 @@ class AppState extends ChangeNotifier
   /// margin so everything stays neat (matches the smart initial placement).
   void settleSelected() {
     _commitDrag();
+    _dragRaw = Offset.zero;
+    // Never tucked to the margin, which would pull one out of its column.
+    _settleShapes();
+    _heldInLine = (x: false, y: false);
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
       if (b.locked) continue; // never moved, so nothing to settle
-      if (b.type == BlockType.connector) continue;
-      if (b.type == BlockType.shape) {
-        // By its middle, so shapes of different widths line up in a column,
-        // and never tucked to the margin, which would pull one out of it.
-        _snapShape(b);
-        b.placement = effectiveSnap ? 'snapped' : 'free';
-      } else if (b.type != BlockType.ink) {
+      if (b.type.isFlow) continue;
+      if (b.type != BlockType.ink) {
         if ((b.x - pageLeftMargin).abs() < 26) {
           b.x = pageLeftMargin;
         } else if (effectiveSnap) {
@@ -13490,6 +13610,7 @@ class AppState extends ChangeNotifier
   /// SAMPLE on the one path that calls this in a loop, [moveSelectedBy].
   void markDirty() {
     followTables();
+    followDiagrams();
     _dirty = true;
     _saveRevision++;
     // Cheap counter, not a rebuild: it lets the open page's flashcards be

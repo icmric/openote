@@ -10430,4 +10430,187 @@ class LDe extends L {
   @override
   String get serverSignInCustomDomains =>
       'E-Mail-Domains, die beitreten dürfen';
+
+  @override
+  String get partBox => 'Kasten';
+
+  @override
+  String get partRounded => 'Abgerundeter Kasten';
+
+  @override
+  String get partCircle => 'Kreis';
+
+  @override
+  String get partDiamond => 'Raute';
+
+  @override
+  String get partCell => 'Zelle';
+
+  @override
+  String get partBattery => 'Batterie';
+
+  @override
+  String get partAc => 'Wechselstromquelle';
+
+  @override
+  String get partSwitchOpen => 'Offener Schalter';
+
+  @override
+  String get partSwitchClosed => 'Geschlossener Schalter';
+
+  @override
+  String get partResistor => 'Widerstand';
+
+  @override
+  String get partResistorZigzag => 'Widerstand (Zickzack)';
+
+  @override
+  String get partVariableResistor => 'Regelbarer Widerstand';
+
+  @override
+  String get partThermistor => 'Thermistor';
+
+  @override
+  String get partLdr => 'Fotowiderstand';
+
+  @override
+  String get partLamp => 'Lampe';
+
+  @override
+  String get partDiode => 'Diode';
+
+  @override
+  String get partLed => 'LED';
+
+  @override
+  String get partCapacitor => 'Kondensator';
+
+  @override
+  String get partInductor => 'Spule';
+
+  @override
+  String get partFuse => 'Sicherung';
+
+  @override
+  String get partMotor => 'Motor';
+
+  @override
+  String get partAmmeter => 'Amperemeter';
+
+  @override
+  String get partVoltmeter => 'Voltmeter';
+
+  @override
+  String get partGround => 'Erdung';
+
+  @override
+  String get partJunction => 'Knotenpunkt';
+
+  @override
+  String get partAnd => 'UND';
+
+  @override
+  String get partOr => 'ODER';
+
+  @override
+  String get partNot => 'NICHT';
+
+  @override
+  String get partNand => 'NAND';
+
+  @override
+  String get partNor => 'NOR';
+
+  @override
+  String get partXor => 'XOR';
+
+  @override
+  String get partXnor => 'XNOR';
+
+  @override
+  String get partConvexLens => 'Sammellinse';
+
+  @override
+  String get partConcaveLens => 'Zerstreuungslinse';
+
+  @override
+  String get partConcaveMirror => 'Hohlspiegel';
+
+  @override
+  String get partConvexMirror => 'Wölbspiegel';
+
+  @override
+  String get partPlaneMirror => 'Ebener Spiegel';
+
+  @override
+  String get partMale => 'Männlich';
+
+  @override
+  String get partMaleCarrier => 'Männlich, Überträger';
+
+  @override
+  String get partMaleHas => 'Männlich, betroffen';
+
+  @override
+  String get partFemale => 'Weiblich';
+
+  @override
+  String get partFemaleCarrier => 'Weiblich, Überträgerin';
+
+  @override
+  String get partFemaleHas => 'Weiblich, betroffen';
+
+  @override
+  String get partPointIn => 'Eingeschlossen';
+
+  @override
+  String get partPointOut => 'Nicht eingeschlossen';
+
+  @override
+  String get partCommit => 'Commit';
+
+  @override
+  String get partMerge => 'Merge';
+
+  @override
+  String get partStateStart => 'Start';
+
+  @override
+  String get partStateEnd => 'Ende';
+
+  @override
+  String get partPerson => 'Person';
+
+  @override
+  String get partComputer => 'Desktop-PC';
+
+  @override
+  String get partLaptop => 'Laptop';
+
+  @override
+  String get partPhone => 'Telefon';
+
+  @override
+  String get partPrinter => 'Drucker';
+
+  @override
+  String get partServer => 'Server';
+
+  @override
+  String get partRouter => 'Router';
+
+  @override
+  String get partSwitch => 'Switch';
+
+  @override
+  String get partFirewall => 'Firewall';
+
+  @override
+  String get partCloud => 'Cloud';
+
+  @override
+  String get flowTurn => 'Drehen';
+
+  @override
+  String get flowMoveAll => 'Ganzes Diagramm verschieben';
 }

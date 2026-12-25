@@ -29,6 +29,7 @@ import '../ui/color_picker.dart';
 import '../ui/context_menus.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'canvas_controller.dart';
+import 'flow_handles.dart' show flowFreeHeld;
 import 'flow_view.dart';
 import 'portal_view.dart';
 import 'resize_handle.dart';
@@ -482,9 +483,7 @@ class _BlockViewState extends State<BlockView> {
   ///
   /// Meta is accepted alongside it because Ctrl-drag is not idiomatic on
   /// macOS, where Ctrl-click is the secondary click.
-  static bool get _modeOverrideHeld =>
-      HardwareKeyboard.instance.isControlPressed ||
-      HardwareKeyboard.instance.isMetaPressed;
+  static bool get _modeOverrideHeld => flowFreeHeld;
 
   /// **[d.delta] is in PAGE units, and every caller owes it that.**
   ///
