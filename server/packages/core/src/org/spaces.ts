@@ -167,6 +167,7 @@ function spaceOut(a: OrgActor, s: SpaceRow) {
     joinLimit: s.join_limit,
     options: JSON.parse(String(s.options)),
     state: s.state,
+    collection: s.collection_id ?? null,
     leads: a.env.sql.all<{ person_id: string }>(Q.spaceMembersByRole, s.id, 'lead').map((r) => r.person_id),
     members: Number(a.env.sql.one<{ n: number }>(Q.spaceMemberCount, s.id)!.n),
   };

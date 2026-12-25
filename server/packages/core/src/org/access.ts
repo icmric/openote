@@ -22,6 +22,7 @@ export interface NotebookRow {
   access_version: number;
   access_pushed: number;
   web_view: number;
+  collection_id: string | null;
 }
 
 /** The grants a kind starts with (01 §4). */
@@ -205,7 +206,7 @@ export async function retryUnpushed(a: OrgActor): Promise<boolean> {
 
 /** Every notebook a person can use, with their level (for the session answer). */
 export function notebooksFor(a: OrgActor, personId: string, browser = false) {
-  const out: { id: string; title: string; kind: string; space: string | null; level: Level; state: string; mine: boolean }[] = [];
+  const out: { id: string; title: string; kind: string; space: string | null; collection: string | null; level: Level; state: string; mine: boolean }[] = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
     if (!nb) continue;
@@ -215,7 +216,7 @@ export function notebooksFor(a: OrgActor, personId: string, browser = false) {
       if (nb.web_view !== 1 || !a.setting<boolean>('web.allowed')) continue;
       level = level ? 'read' : undefined;
     }
-    if (level) out.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state, mine: nb.owner_id === personId });
+    if (level) out.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
   }
   return out.sort((x, y) => x.title.localeCompare(y.title));
 }

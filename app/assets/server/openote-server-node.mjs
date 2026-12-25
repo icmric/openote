@@ -18,9 +18,9 @@ var __commonJS = (cb, mod) => function __require2() {
     throw mod = 0, e;
   }
 };
-var __export = (target, all) => {
+var __export = (target2, all) => {
   for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+    __defProp(target2, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -30,12 +30,12 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
-var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+var __toESM = (mod, isNodeMode, target2) => (target2 = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
   // If the importer is in node compatibility mode or this is not an ESM
   // file that has been converted to a CommonJS file using a Babel-
   // compatible transform (i.e. "__esModule" has not been set), then set
   // "default" to the CommonJS "module.exports" for node compatibility.
-  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target2, "default", { value: mod, enumerable: true }) : target2,
   mod
 ));
 
@@ -75,38 +75,38 @@ var require_buffer_util = __commonJS({
     function concat2(list2, totalLength) {
       if (list2.length === 0) return EMPTY_BUFFER;
       if (list2.length === 1) return list2[0];
-      const target = Buffer.allocUnsafe(totalLength);
+      const target2 = Buffer.allocUnsafe(totalLength);
       let offset = 0;
       for (let i = 0; i < list2.length; i++) {
         const buf = list2[i];
-        target.set(buf, offset);
+        target2.set(buf, offset);
         offset += buf.length;
       }
       if (offset < totalLength) {
-        return new FastBuffer(target.buffer, target.byteOffset, offset);
+        return new FastBuffer(target2.buffer, target2.byteOffset, offset);
       }
-      return target;
+      return target2;
     }
     function concatSlow(list2, totalLength) {
       if (list2.length === 0) return EMPTY_BUFFER;
       if (list2.length === 1) {
         const buf = list2[0];
         if (buf.length === buf.buffer.byteLength) return buf;
-        const target2 = Buffer.allocUnsafeSlow(buf.length);
-        target2.set(buf);
-        return target2;
+        const target3 = Buffer.allocUnsafeSlow(buf.length);
+        target3.set(buf);
+        return target3;
       }
-      const target = Buffer.allocUnsafeSlow(totalLength);
+      const target2 = Buffer.allocUnsafeSlow(totalLength);
       let offset = 0;
       for (let i = 0; i < list2.length; i++) {
         const buf = list2[i];
-        target.set(buf, offset);
+        target2.set(buf, offset);
         offset += buf.length;
       }
       if (offset < totalLength) {
-        return new FastBuffer(target.buffer, target.byteOffset, offset);
+        return new FastBuffer(target2.buffer, target2.byteOffset, offset);
       }
-      return target;
+      return target2;
     }
     function _mask(source, mask, output, offset, length) {
       for (let i = 0; i < length; i++) {
@@ -1591,32 +1591,32 @@ var require_sender = __commonJS({
           offset += 2;
           payloadLength = 126;
         }
-        const target = Buffer.allocUnsafe(merge ? dataLength + offset : offset);
-        target[0] = options2.fin ? options2.opcode | 128 : options2.opcode;
-        if (options2.rsv1) target[0] |= 64;
-        target[1] = payloadLength;
+        const target2 = Buffer.allocUnsafe(merge ? dataLength + offset : offset);
+        target2[0] = options2.fin ? options2.opcode | 128 : options2.opcode;
+        if (options2.rsv1) target2[0] |= 64;
+        target2[1] = payloadLength;
         if (payloadLength === 126) {
-          target.writeUInt16BE(dataLength, 2);
+          target2.writeUInt16BE(dataLength, 2);
         } else if (payloadLength === 127) {
-          target[2] = target[3] = 0;
-          target.writeUIntBE(dataLength, 4, 6);
+          target2[2] = target2[3] = 0;
+          target2.writeUIntBE(dataLength, 4, 6);
         }
         if (!options2.mask) {
-          return dataLength ? [target, data] : [target];
+          return dataLength ? [target2, data] : [target2];
         }
-        target[1] |= 128;
-        target[offset - 4] = mask[0];
-        target[offset - 3] = mask[1];
-        target[offset - 2] = mask[2];
-        target[offset - 1] = mask[3];
-        if (!dataLength) return [target];
-        if (skipMasking) return [target, data];
+        target2[1] |= 128;
+        target2[offset - 4] = mask[0];
+        target2[offset - 3] = mask[1];
+        target2[offset - 2] = mask[2];
+        target2[offset - 1] = mask[3];
+        if (!dataLength) return [target2];
+        if (skipMasking) return [target2, data];
         if (merge) {
-          applyMask(data, mask, target, offset, dataLength);
-          return [target];
+          applyMask(data, mask, target2, offset, dataLength);
+          return [target2];
         }
         applyMask(data, mask, data, 0, dataLength);
-        return [target, data];
+        return [target2, data];
       }
       /**
        * Sends a close message to the other peer.
@@ -3926,15 +3926,15 @@ var fail = (code, message3, extra) => {
 var SERVER_HEADER = `${SERVER_VERSION}; protocol=${PROTOCOL_MIN}-${PROTOCOL_MAX}; min-app=${MIN_APP}`;
 function finish(res) {
   if (res.status === 101) return res;
-  const out5 = new Response(res.body, res);
-  const h = out5.headers;
+  const out6 = new Response(res.body, res);
+  const h = out6.headers;
   h.set("Openote-Server", SERVER_HEADER);
   h.set("Strict-Transport-Security", "max-age=31536000");
   h.set("X-Content-Type-Options", "nosniff");
   h.set("Referrer-Policy", "no-referrer");
   if (!h.has("Cache-Control")) h.set("Cache-Control", "no-store");
   if (!h.has("Content-Security-Policy")) h.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
-  return out5;
+  return out6;
 }
 function json(body, status2 = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -3965,13 +3965,13 @@ async function readBytes(req, limit) {
     }
     parts2.push(value);
   }
-  const out5 = new Uint8Array(size);
+  const out6 = new Uint8Array(size);
   let at = 0;
   for (const p of parts2) {
-    out5.set(p, at);
+    out6.set(p, at);
     at += p.byteLength;
   }
-  return out5;
+  return out6;
 }
 var JSON_LIMIT = 256 * 1024;
 async function readJson(req, limit = JSON_LIMIT) {
@@ -4772,6 +4772,22 @@ CREATE TABLE device_mail (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX device_mail_to ON device_mail(to_device);
+`,
+  /* 18: collections (Eric, 25 Dec 2026): a named group of notebooks and teams on an organisation's server, up to
+     two levels deep. It only organises; it never decides who can see a notebook. A notebook or a team is in one
+     collection or none. */
+  `
+-- additive
+CREATE TABLE collection (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  parent_id TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+ALTER TABLE notebook ADD COLUMN collection_id TEXT;
+ALTER TABLE space ADD COLUMN collection_id TEXT;
 `
 ];
 
@@ -4894,6 +4910,17 @@ var Q = {
   notebookPushed: "UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?",
   notebookUnpushed: "SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100",
   notebooksOfSpace: "SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at",
+  collectionsAll: "SELECT * FROM collection ORDER BY name COLLATE NOCASE",
+  collectionHasChildren: "SELECT 1 AS n FROM collection WHERE parent_id = ? LIMIT 1",
+  collectionGet: "SELECT * FROM collection WHERE id = ?",
+  collectionInsert: "INSERT INTO collection (id, name, parent_id, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+  collectionUpdate: "UPDATE collection SET name = ?, parent_id = ?, updated_at = ? WHERE id = ?",
+  collectionDelete: "DELETE FROM collection WHERE id = ?",
+  collectionChildrenMove: "UPDATE collection SET parent_id = ? WHERE parent_id = ?",
+  collectionNotebooksMove: "UPDATE notebook SET collection_id = ? WHERE collection_id = ?",
+  collectionSpacesMove: "UPDATE space SET collection_id = ? WHERE collection_id = ?",
+  notebookSetCollection: "UPDATE notebook SET collection_id = ? WHERE id = ?",
+  spaceSetCollection: "UPDATE space SET collection_id = ? WHERE id = ?",
   notebookSetWeb: "UPDATE notebook SET web_view = ? WHERE id = ?",
   notebooksAll: "SELECT id FROM notebook WHERE state != 'deleted'",
   partOf: "SELECT * FROM notebook WHERE space_id = ? AND kind = 'part' AND owner_id = ?",
@@ -21984,9 +22011,9 @@ function fromB64url(s) {
   const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - s.length % 4);
   try {
     const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
-    const out5 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out5[i] = bin.charCodeAt(i);
-    return b64url(out5) === s ? out5 : null;
+    const out6 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out6[i] = bin.charCodeAt(i);
+    return b64url(out6) === s ? out6 : null;
   } catch {
     return null;
   }
@@ -22011,13 +22038,13 @@ function randomBytes(n) {
   return crypto.getRandomValues(new Uint8Array(n));
 }
 var concat = (...parts2) => {
-  const out5 = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
+  const out6 = new Uint8Array(parts2.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts2) {
-    out5.set(p, at);
+    out6.set(p, at);
     at += p.length;
   }
-  return out5;
+  return out6;
 };
 
 // packages/core/src/auth/sign.ts
@@ -22057,7 +22084,7 @@ function parseSignatureHeader(value) {
   if (!Number.isSafeInteger(time)) return null;
   return { time, device: d, signature: s };
 }
-var clockExtra = (now3) => ({ reason: "clock", serverTime: now3 });
+var clockExtra = (now4) => ({ reason: "clock", serverTime: now4 });
 async function checkSignedRequest(args) {
   if (Math.abs(args.now - args.header.time) > SIGNATURE_WINDOW_MS) return "clock";
   const sig = fromB64url(args.header.signature);
@@ -22090,7 +22117,7 @@ async function makeToken(keys, payload) {
   const p = b64url(utf8(JSON.stringify({ k: keys.current.id, ...payload })));
   return `v1.${p}.${b64url(await hmac(keys.current.key, `v1.${p}`))}`;
 }
-async function readToken(keys, token, now3) {
+async function readToken(keys, token, now4) {
   if (token.length > 2048) return null;
   const parts2 = token.split(".");
   if (parts2.length !== 3 || parts2[0] !== "v1") return null;
@@ -22110,7 +22137,7 @@ async function readToken(keys, token, now3) {
   const { iat, exp, g } = payload;
   if (![iat, exp, g].every(Number.isSafeInteger)) return null;
   if (exp - iat > TOKEN_LIFETIME_MS || exp <= iat) return null;
-  if (now3 >= exp || now3 < iat - 6e4) return null;
+  if (now4 >= exp || now4 < iat - 6e4) return null;
   if (typeof payload.d !== "string" || typeof payload.p !== "string" || !["admin", "lead", "member"].includes(payload.r)) return null;
   return payload;
 }
@@ -22177,8 +22204,8 @@ async function session(actor, req) {
   if (!h || !h.startsWith("Bearer ")) fail("unauthorised", "no token");
   const keys = parseSessionKeys(await actor.env.secrets.get("SESSION_KEY"));
   if (!keys) throw new Error("SESSION_KEY is not set");
-  const now3 = actor.env.clock.now();
-  const token = await readToken(keys, h.slice(7).trim(), now3);
+  const now4 = actor.env.clock.now();
+  const token = await readToken(keys, h.slice(7).trim(), now4);
   if (!token) fail("unauthorised", "bad token");
   const org = actor.org();
   if (token.g < org.generation) fail("unauthorised", "signed out");
@@ -22215,7 +22242,7 @@ async function signed(actor, req, call, mustBe) {
     publicKey = bodyKey ?? pairing?.public_key ?? pending?.public_key ?? attempt?.public_key ?? null;
   }
   if (!publicKey) fail("bad_signature", "no key");
-  const now3 = actor.env.clock.now();
+  const now4 = actor.env.clock.now();
   const bad = await checkSignedRequest({
     origin: call.origin,
     method: req.method,
@@ -22223,11 +22250,11 @@ async function signed(actor, req, call, mustBe) {
     body: call.body,
     header,
     publicKey,
-    now: now3
+    now: now4
   });
-  if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now3) : {});
-  if (sql.run(Q.signatureSeen, header.signature, now3).changes === 0) fail("replayed");
-  sql.run(Q.signaturePrune, now3 - REPLAY_MEMORY_MS);
+  if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now4) : {});
+  if (sql.run(Q.signatureSeen, header.signature, now4).changes === 0) fail("replayed");
+  sql.run(Q.signaturePrune, now4 - REPLAY_MEMORY_MS);
   return { device: header.device, publicKey };
 }
 
@@ -22288,9 +22315,9 @@ var TOGETHER = {
   "personal.membersMayShare": true,
   "links.allowed": true
 };
-function putSetting(sql, key, value, by, now3) {
+function putSetting(sql, key, value, by, now4) {
   if (!SETTINGS[key]) throw new Error(`unknown setting ${key}`);
-  sql.run(Q.settingPut, key, JSON.stringify(value), by, now3);
+  sql.run(Q.settingPut, key, JSON.stringify(value), by, now4);
 }
 var EDITABLE = {
   // Bytes, at least 1 MB. A person already over a lower limit loses nothing: only new writing is refused.
@@ -22480,13 +22507,13 @@ async function signText(a, text2) {
 var CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function randomFrom(alphabet, n) {
   const limit = 256 - 256 % alphabet.length;
-  let out5 = "";
-  while (out5.length < n) {
+  let out6 = "";
+  while (out6.length < n) {
     for (const b of randomBytes(n * 2)) {
-      if (b < limit && out5.length < n) out5 += alphabet[b % alphabet.length];
+      if (b < limit && out6.length < n) out6 += alphabet[b % alphabet.length];
     }
   }
-  return out5;
+  return out6;
 }
 var DAMM = ["0317598642", "7092154863", "4206871359", "1750983426", "6123045978", "3674209581", "5869720134", "8945362017", "9438617205", "2581436790"];
 var damm = (digits) => [...digits].reduce((row3, d) => Number(DAMM[row3][Number(d)]), 0);
@@ -22569,10 +22596,10 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
 }
 function resolve(a, nb) {
   const sql = a.env.sql;
-  const out5 = /* @__PURE__ */ new Map();
-  if (nb.state === "deleted") return out5;
+  const out6 = /* @__PURE__ */ new Map();
+  if (nb.state === "deleted") return out6;
   const space = nb.space_id ? sql.one(Q.spaceGet, nb.space_id) : void 0;
-  if (nb.space_id && (!space || space.state === "deleted")) return out5;
+  if (nb.space_id && (!space || space.state === "deleted")) return out6;
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     const parts2 = g.subject.split(":");
     let people2 = [];
@@ -22586,15 +22613,15 @@ function resolve(a, nb) {
     if (nb.kind === "part" && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id, nb.owner_id)) level = cap(level, "read");
     for (const p of people2) {
       if (!sql.one(Q.personActive, p)) continue;
-      out5.set(p, max(out5.get(p), level));
+      out6.set(p, max(out6.get(p), level));
     }
   }
   const readOnly = nb.state === "archived" || space?.state === "archived";
-  for (const [p, l] of out5) {
-    if (readOnly) out5.set(p, "read");
-    else if (nb.state === "paused" && l !== "manage") out5.set(p, "read");
+  for (const [p, l] of out6) {
+    if (readOnly) out6.set(p, "read");
+    else if (nb.state === "paused" && l !== "manage") out6.set(p, "read");
   }
-  return out5;
+  return out6;
 }
 function touch(a, notebookIds) {
   for (const id of notebookIds) {
@@ -22671,7 +22698,7 @@ async function retryUnpushed(a) {
   return flush(a, a.env.sql.all(Q.notebookUnpushed).map((r) => r.id));
 }
 function notebooksFor(a, personId, browser = false) {
-  const out5 = [];
+  const out6 = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one(Q.notebookGet, id);
     if (!nb) continue;
@@ -22680,9 +22707,9 @@ function notebooksFor(a, personId, browser = false) {
       if (nb.web_view !== 1 || !a.setting("web.allowed")) continue;
       level = level ? "read" : void 0;
     }
-    if (level) out5.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state, mine: nb.owner_id === personId });
+    if (level) out6.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
   }
-  return out5.sort((x, y) => x.title.localeCompare(y.title));
+  return out6.sort((x, y) => x.title.localeCompare(y.title));
 }
 
 // packages/core/src/org/spaces.ts
@@ -22813,6 +22840,7 @@ function spaceOut(a, s) {
     joinLimit: s.join_limit,
     options: JSON.parse(String(s.options)),
     state: s.state,
+    collection: s.collection_id ?? null,
     leads: a.env.sql.all(Q.spaceMembersByRole, s.id, "lead").map((r) => r.person_id),
     members: Number(a.env.sql.one(Q.spaceMemberCount, s.id).n)
   };
@@ -22989,18 +23017,18 @@ var guesserKey = (key) => `code-device:${key}`;
 var rowOf = (a, key) => a.env.sql.one(Q.rateGet, guesserKey(key));
 function deviceCheck(a, g) {
   const row3 = rowOf(a, g.key);
-  const now3 = a.env.clock.now();
-  if (!row3 || row3.count < DEVICE_TRIES || now3 - row3.window_start >= DEVICE_BLOCK_MS) return;
-  fail("rate_limited", "too many wrong codes from this device", { retryAfter: Math.ceil((row3.window_start + DEVICE_BLOCK_MS - now3) / 1e3), reason: "device" });
+  const now4 = a.env.clock.now();
+  if (!row3 || row3.count < DEVICE_TRIES || now4 - row3.window_start >= DEVICE_BLOCK_MS) return;
+  fail("rate_limited", "too many wrong codes from this device", { retryAfter: Math.ceil((row3.window_start + DEVICE_BLOCK_MS - now4) / 1e3), reason: "device" });
 }
 function deviceHit(a, g, ip) {
   const row3 = rowOf(a, g.key);
-  const now3 = a.env.clock.now();
-  const fresh = !row3 || now3 - row3.window_start >= DEVICE_BLOCK_MS;
+  const now4 = a.env.clock.now();
+  const fresh = !row3 || now4 - row3.window_start >= DEVICE_BLOCK_MS;
   const count = (fresh ? 0 : row3.count) + 1;
   const blocked = count >= DEVICE_TRIES;
-  a.env.sql.run(Q.ratePut, guesserKey(g.key), fresh || blocked ? now3 : row3.window_start, count);
-  if (blocked) a.audit(null, null, "join.blocked", `org:${a.org().id}`, { what: "device", network: networkOf(ip), tries: count, until: now3 + DEVICE_BLOCK_MS, ...g });
+  a.env.sql.run(Q.ratePut, guesserKey(g.key), fresh || blocked ? now4 : row3.window_start, count);
+  if (blocked) a.audit(null, null, "join.blocked", `org:${a.org().id}`, { what: "device", network: networkOf(ip), tries: count, until: now4 + DEVICE_BLOCK_MS, ...g });
 }
 
 // packages/core/src/org/approvals.ts
@@ -23030,17 +23058,17 @@ function gated(route, label, opts = {}) {
     }
   };
 }
-function ask(a, call, route, label, target) {
+function ask(a, call, route, label, target2) {
   const w = call.who;
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
-  const same = sql.all(Q.requestOpen, now3 - REQUEST_MS).filter((r) => r.by_person === w.person.id);
+  const now4 = a.env.clock.now();
+  const same = sql.all(Q.requestOpen, now4 - REQUEST_MS).filter((r) => r.by_person === w.person.id);
   const dup = same.find((r) => r.route === keyOf(route) && r.path === call.url.pathname && r.query === call.url.search);
   if (dup) return json({ request: dup.id, state: "open" }, 202);
   if (same.length >= MAX_OPEN) fail("rate_limited", "too many requests waiting", { retryAfter: 3600 });
   const id = crypto.randomUUID();
-  sql.run(Q.requestInsert, id, w.person.id, w.device.id, keyOf(route), route.method, call.url.pathname, call.url.search, call.body.length ? call.body : null, label, target, now3);
-  a.audit(w.person, w.device.id, "admin.request", `request:${id}`, { what: label, target });
+  sql.run(Q.requestInsert, id, w.person.id, w.device.id, keyOf(route), route.method, call.url.pathname, call.url.search, call.body.length ? call.body : null, label, target2, now4);
+  a.audit(w.person, w.device.id, "admin.request", `request:${id}`, { what: label, target: target2 });
   return json({ request: id, state: "open" }, 202);
 }
 var out = (a, r, me) => ({
@@ -23094,10 +23122,10 @@ async function decide(a, call, r, req) {
   const asker = a.env.sql.one(Q.personGet, r.by_person);
   const device = a.env.sql.one(Q.deviceGet, r.by_device);
   const handle = registry.get(r.route);
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const trust2 = (call.body.length ? call.json().trust : void 0) === true;
   if (!asker || asker.status !== "active" || asker.role !== "admin" || !device || device.revoked_at !== null || !handle) {
-    a.env.sql.run(Q.requestSet, "failed", w.person.id, now3, 0, r.id);
+    a.env.sql.run(Q.requestSet, "failed", w.person.id, now4, 0, r.id);
     a.audit(w.person, w.device.id, "admin.request.void", `request:${r.id}`, { what: r.label });
     fail("not_found", "the person who asked can no longer do this");
   }
@@ -23130,10 +23158,10 @@ async function decide(a, call, r, req) {
   }
   void req;
   const ok = status2 >= 200 && status2 < 300;
-  a.env.sql.run(Q.requestSet, ok ? "done" : "failed", w.person.id, now3, status2, r.id);
+  a.env.sql.run(Q.requestSet, ok ? "done" : "failed", w.person.id, now4, status2, r.id);
   a.audit(w.person, w.device.id, ok ? "admin.request.approved" : "admin.request.failed", `request:${r.id}`, { what: r.label, by: r.by_person, status: status2 });
   if (trust2 && asker) {
-    a.env.sql.run(Q.personTrust, now3, asker.id);
+    a.env.sql.run(Q.personTrust, now4, asker.id);
     a.audit(w.person, w.device.id, "admin.trust", `person:${asker.id}`, { via: r.id });
   }
   return json({ id: r.id, state: ok ? "done" : "failed", status: status2 });
@@ -23163,9 +23191,9 @@ function paramsOf(route, path9) {
   const names = [];
   const re = new RegExp("^" + template.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:([a-zA-Z]+)/g, (_m, n) => (names.push(n), "([^/]+)")) + "$");
   const m = re.exec(path9);
-  const out5 = {};
-  names.forEach((n, i) => out5[n] = decodeURIComponent(m?.[i + 1] ?? ""));
-  return out5;
+  const out6 = {};
+  names.forEach((n, i) => out6[n] = decodeURIComponent(m?.[i + 1] ?? ""));
+  return out6;
 }
 
 // packages/core/src/org/manage.ts
@@ -23386,9 +23414,9 @@ function proposeFor(a, w, p, what, action) {
   return json({ proposal, state: "open", person: personOut(a, p, true) }, 202);
 }
 var proposalOut = (a, r, me) => {
-  const target = a.env.sql.one(Q.personGet, r.target);
+  const target2 = a.env.sql.one(Q.personGet, r.target);
   const by = a.env.sql.one(Q.personGet, r.proposed_by);
-  return { id: r.id, person: r.target, name: target?.name ?? "", from: target?.role ?? "member", role: r.new_role, by: by?.name ?? "", mine: r.proposed_by === me, created: r.created_at };
+  return { id: r.id, person: r.target, name: target2?.name ?? "", from: target2?.role ?? "member", role: r.new_role, by: by?.name ?? "", mine: r.proposed_by === me, created: r.created_at };
 };
 function proposals(a, call) {
   const w = call.who;
@@ -23537,12 +23565,12 @@ function audit(a, call) {
 function settingsGet(a, call) {
   requireAdmin(call.who);
   const kind = a.org().kind;
-  const out5 = {};
+  const out6 = {};
   for (const key of Object.keys(SETTINGS)) {
     const value = setting(a.env.sql, kind, key);
-    out5[key] = { value, default: defaultFor(key, kind), changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
+    out6[key] = { value, default: defaultFor(key, kind), changed: Boolean(a.env.sql.one(Q.settingGet, key)), editable: key in EDITABLE };
   }
-  return json(out5);
+  return json(out6);
 }
 function settingsPatch(a, call) {
   const w = call.who;
@@ -23582,10 +23610,10 @@ function drop(a, pairing) {
   a.wake(pairKey(pairing));
 }
 function prune(a, device = "") {
-  const now3 = a.env.clock.now();
-  for (const p of a.env.sql.all(Q.pairingsGone, now3, device)) drop(a, p.id);
-  a.env.sql.run(Q.triesPrune, now3 - 4 * DEVICE_CODE_MS);
-  a.env.sql.run(Q.ownMailPrune, now3 - MAIL_MS);
+  const now4 = a.env.clock.now();
+  for (const p of a.env.sql.all(Q.pairingsGone, now4, device)) drop(a, p.id);
+  a.env.sql.run(Q.triesPrune, now4 - 4 * DEVICE_CODE_MS);
+  a.env.sql.run(Q.ownMailPrune, now4 - MAIL_MS);
 }
 function endDevice(a, person2, device) {
   for (const p of a.env.sql.all(Q.pairingsOfPerson, person2)) drop(a, p.id);
@@ -23686,8 +23714,8 @@ var live = (a, t) => t.state === "open" && (a.env.sql.one(Q.pairingGet, t.pairin
 async function newRead(a, call, id) {
   const t = ownTry(a, call, id);
   const read = () => {
-    const now3 = a.env.sql.one(Q.tryGet, id);
-    return { state: now3 && live(a, now3) ? "open" : "closed", messages: messages(a, id, after(call), "old") };
+    const now4 = a.env.sql.one(Q.tryGet, id);
+    return { state: now4 && live(a, now4) ? "open" : "closed", messages: messages(a, id, after(call), "old") };
   };
   let r = read();
   if (r.state === "open" && r.messages.length === 0 && await a.waitFor(pairKey(t.pairing_id), call)) r = read();
@@ -23763,7 +23791,7 @@ var PENDING_MS = 14 * DAY;
 var roundHour = (t) => t - t % HOUR;
 async function makeCode(a, origin, opts) {
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const token = newLinkToken();
   const tokenHash = await sha256(token);
   for (let tries = 0; ; tries++) {
@@ -23773,21 +23801,21 @@ async function makeCode(a, origin, opts) {
       continue;
     }
     const id = crypto.randomUUID();
-    sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now3 + opts.ttl : null, opts.by, now3);
+    sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now4 + opts.ttl : null, opts.by, now4);
     return { row: sql.one(Q.codeGet, id), link: `${origin}/j/${token}`, shown: showShortCode(short) };
   }
 }
 function closedReason(a, code) {
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   if (code.state === "paused") return "paused";
   if (code.state === "replaced") return "replaced";
   if (code.state === "used") return "closed";
-  if (code.expires_at !== null && code.expires_at <= now3) return "expired";
+  if (code.expires_at !== null && code.expires_at <= now4) return "expired";
   if (code.scope === "space") {
     const space = a.env.sql.one(Q.spaceGet, code.space_id);
     if (!space || space.state !== "active") return "closed";
     if (space.join_mode === "open") {
-      if (space.join_closes_at !== null && space.join_closes_at <= now3) return "closed";
+      if (space.join_closes_at !== null && space.join_closes_at <= now4) return "closed";
       if (space.join_limit !== null && Number(a.env.sql.one(Q.spaceMemberCount, space.id).n) >= space.join_limit) return "full";
     }
   }
@@ -23831,20 +23859,20 @@ var CHALLENGES_OPEN_MAX = 2e4;
 function challenge(a, call) {
   a.requireActive();
   const { device } = bodyOf(call, "http", "challengeRequest");
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   a.rate("challenge", call.ip, "hit", CHALLENGES_PER_NETWORK_HOUR);
-  a.env.sql.run(Q.challengePrune, now3);
+  a.env.sql.run(Q.challengePrune, now4);
   if (a.env.sql.one(Q.challengeCount).n >= CHALLENGES_OPEN_MAX) fail("rate_limited", "busy", { retryAfter: 60 });
   const nonce = b64url(randomBytes(32));
-  a.env.sql.run(Q.challengeInsert, nonce, device, now3 + 6e4);
-  return json({ nonce, expires: now3 + 6e4 });
+  a.env.sql.run(Q.challengeInsert, nonce, device, now4 + 6e4);
+  return json({ nonce, expires: now4 + 6e4 });
 }
 async function session2(a, call) {
   a.requireActive();
   const req = bodyOf(call, "http", "sessionRequest");
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
-  const taken = sql.one(Q.challengeTake, req.nonce, req.device, now3);
+  const now4 = a.env.clock.now();
+  const taken = sql.one(Q.challengeTake, req.nonce, req.device, now4);
   if (!taken) fail("bad_signature", "no such challenge");
   const device = sql.one(Q.deviceGet, req.device);
   if (!device) fail("unknown_device");
@@ -23854,17 +23882,17 @@ async function session2(a, call) {
   if (person2.status === "suspended") fail("person_suspended");
   if (person2.status === "pending") fail("person_pending");
   if (person2.status !== "active") fail("unknown_device");
-  sql.run(Q.deviceSeen, roundHour(now3), device.id, roundHour(now3));
-  sql.run(Q.personSeen, roundHour(now3), person2.id, roundHour(now3));
+  sql.run(Q.deviceSeen, roundHour(now4), device.id, roundHour(now4));
+  sql.run(Q.personSeen, roundHour(now4), person2.id, roundHour(now4));
   return json(await sessionAnswer(a, person2, device));
 }
 async function sessionAnswer(a, person2, device) {
   const keys = parseSessionKeys(await a.env.secrets.get("SESSION_KEY"));
   if (!keys) throw new Error("SESSION_KEY is not set");
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const org = a.org();
-  const exp = now3 + TOKEN_LIFETIME_MS;
-  const token = await makeToken(keys, { d: device.id, p: person2.id, r: person2.role, iat: now3, exp, g: org.generation });
+  const exp = now4 + TOKEN_LIFETIME_MS;
+  const token = await makeToken(keys, { d: device.id, p: person2.id, r: person2.role, iat: now4, exp, g: org.generation });
   const mine2 = a.env.sql.all(Q.devicesOfPerson, person2.id);
   return {
     token,
@@ -23898,32 +23926,32 @@ async function lookup(a, call) {
   const code = await findCode(a, call, req);
   const org = a.org();
   const reason = closedReason(a, code);
-  const out5 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
-  if (reason) out5.reason = reason;
+  const out6 = { scope: code.scope === "admin" ? "device" : code.scope, org: org.name, open: reason === null };
+  if (reason) out6.reason = reason;
   if (code.scope === "space") {
     const space = a.env.sql.one(Q.spaceGet, code.space_id);
-    out5.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
-    out5.mode = space.join_mode;
+    out6.space = { name: space.name, color: space.color, leads: a.env.sql.all(Q.spaceLeadNames, space.id).map((r) => r.name) };
+    out6.mode = space.join_mode;
   } else if (code.scope === "notebook") {
     const nb = a.env.sql.one(Q.notebookGet, code.notebook_id);
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
-    out5.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
-    out5.level = code.level;
-    out5.mode = code.mode ?? "approve";
+    out6.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
+    out6.level = code.level;
+    out6.mode = code.mode ?? "approve";
   } else if (code.scope === "staff") {
-    out5.mode = a.setting("join.staffApproval") ? "approve" : "open";
+    out6.mode = a.setting("join.staffApproval") ? "approve" : "open";
   } else {
-    out5.mode = "open";
+    out6.mode = "open";
     const p = code.person_id ? a.env.sql.one(Q.personGet, code.person_id) : void 0;
-    if (p) out5.as = p.name;
+    if (p) out6.as = p.name;
   }
   const needsId = code.scope === "space" && a.setting("join.requireMemberId");
   const pattern = a.setting("join.memberIdPattern");
-  out5.needs = {
+  out6.needs = {
     memberId: needsId ? { pattern: pattern || "^.{1,64}$", example: "" } : null,
     email: code.scope === "space" && a.setting("join.requireEmail")
   };
-  return json(out5);
+  return json(out6);
 }
 async function join(a, req, call) {
   a.requireActive();
@@ -23942,7 +23970,7 @@ async function join(a, req, call) {
   }
   if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const known = sql.one(Q.deviceGet, b.device);
   const existingDevice = known && known.revoked_at === null ? known : null;
   if (existingDevice && !who && !(code.scope === "device" && existingDevice.person_id === code.person_id && existingDevice.revoked_at === null)) {
@@ -23955,15 +23983,15 @@ async function join(a, req, call) {
   let memberId = b.memberId ?? null;
   if (code.scope === "device" || code.scope === "admin") {
     if (code.scope === "device") {
-      const target = sql.one(Q.personGet, code.person_id);
-      if (asPerson && asPerson.id !== target.id) fail("forbidden", "code is for someone else");
-      asPerson = target;
-      if (existingDevice && existingDevice.person_id === target.id && existingDevice.revoked_at === null) {
+      const target2 = sql.one(Q.personGet, code.person_id);
+      if (asPerson && asPerson.id !== target2.id) fail("forbidden", "code is for someone else");
+      asPerson = target2;
+      if (existingDevice && existingDevice.person_id === target2.id && existingDevice.revoked_at === null) {
         sql.run(Q.codeSetState, "used", code.id);
-        return json({ request: crypto.randomUUID(), state: "approved", as: target.name });
+        return json({ request: crypto.randomUUID(), state: "approved", as: target2.name });
       }
       const web = b.platform === "web";
-      const active = web ? sql.all(Q.devicesOfPersonWeb, target.id) : sql.all(Q.devicesOfPersonNative, target.id);
+      const active = web ? sql.all(Q.devicesOfPersonWeb, target2.id) : sql.all(Q.devicesOfPersonNative, target2.id);
       if (active.length >= (web ? WEB_DEVICES_MAX : a.setting("devices.max"))) {
         replaces = (code.replaces_device ? active.find((d) => d.id === code.replaces_device) : void 0) ?? active[0];
       }
@@ -24006,7 +24034,7 @@ async function join(a, req, call) {
     b.platform,
     b.appVersion,
     "pending",
-    now3,
+    now4,
     b.label?.trim() || null
   );
   a.audit(asPerson, b.device, "join.request", `request:${id}`, { scope: code.scope, code: code.id });
@@ -24026,17 +24054,17 @@ function safeTest(pattern, value) {
   }
 }
 function joinAnswer(a, r) {
-  const out5 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
-  if (r.as_person) out5.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
+  const out6 = { request: r.id, state: r.state === "approved" ? "approved" : "pending" };
+  if (r.as_person) out6.as = a.env.sql.one(Q.personGet, r.as_person)?.name;
   if (r.replaces_device && r.state === "pending") {
     const d = a.env.sql.one(Q.deviceGet, r.replaces_device);
-    if (d) out5.replaces = { device: d.id, label: d.label };
+    if (d) out6.replaces = { device: d.id, label: d.label };
   }
-  return out5;
+  return out6;
 }
 function approve2(a, requestId, by) {
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const person2 = sql.tx(() => {
     const r = sql.one(Q.joinGet, requestId);
     if (!r || r.state !== "pending") fail("not_found", "no pending request");
@@ -24048,40 +24076,40 @@ function approve2(a, requestId, by) {
     let person3;
     if (r.as_person) {
       person3 = sql.one(Q.personGet, r.as_person);
-      if (code.scope === "staff" && person3.role === "member") sql.run(Q.personSetRole, "lead", now3, person3.id);
+      if (code.scope === "staff" && person3.role === "member") sql.run(Q.personSetRole, "lead", now4, person3.id);
     } else {
       const id = crypto.randomUUID();
       const role = code.scope === "admin" ? "admin" : code.scope === "staff" ? "lead" : "member";
-      sql.run(Q.personInsert, id, r.name, role, "active", r.member_id, r.email, now3, by?.person.id ?? null, now3, now3);
+      sql.run(Q.personInsert, id, r.name, role, "active", r.member_id, r.email, now4, by?.person.id ?? null, now4, now4);
       if (role === "admin") {
         const viaRecovery = code.created_by === "recovery";
-        sql.run(Q.personNewAdmin, viaRecovery ? now3 - 6 * 864e5 : now3, viaRecovery ? 2 : 0, id);
+        sql.run(Q.personNewAdmin, viaRecovery ? now4 - 6 * 864e5 : now4, viaRecovery ? 2 : 0, id);
       }
       person3 = sql.one(Q.personGet, id);
     }
-    if (r.replaces_device) sql.run(Q.deviceRevoke, now3, person3.id, now3, r.replaces_device);
+    if (r.replaces_device) sql.run(Q.deviceRevoke, now4, person3.id, now4, r.replaces_device);
     const found = sql.one(Q.deviceGet, r.device_id);
     if (found && found.revoked_at !== null) {
-      sql.run(Q.deviceReinstate, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, roundHour(now3), now3, r.device_id);
+      sql.run(Q.deviceReinstate, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, roundHour(now4), now4, r.device_id);
     }
     const existing = found && found.revoked_at === null ? found : null;
     if (!found) {
-      sql.run(Q.deviceInsert, r.device_id, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, now3, roundHour(now3), now3);
+      sql.run(Q.deviceInsert, r.device_id, person3.id, r.public_key, r.box_key, r.label ?? labelFor(r.platform), r.platform, r.app_version, PROTOCOL_MAX, now4, roundHour(now4), now4);
     }
     if (code.scope === "space" && !sql.one(Q.spaceMembership, code.space_id, person3.id)) {
-      sql.run(Q.spaceMemberInsert, code.space_id, person3.id, "member", by ? by.person.id : `code:${code.id}`, now3);
+      sql.run(Q.spaceMemberInsert, code.space_id, person3.id, "member", by ? by.person.id : `code:${code.id}`, now4);
       memberAdded(a, sql.one(Q.spaceGet, code.space_id), person3, "member", by ? by.person.id : `code:${code.id}`);
     }
     if (code.scope === "notebook") {
       const subject = `person:${person3.id}`;
       const had = sql.one(Q.grantGet, code.notebook_id, subject)?.level;
       const rank = (l) => l === "manage" ? 3 : l === "write" ? 2 : l === "read" ? 1 : 0;
-      if (rank(had) < rank(code.level)) sql.run(Q.grantPut, code.notebook_id, subject, code.level, by?.person.id ?? `code:${code.id}`, now3);
+      if (rank(had) < rank(code.level)) sql.run(Q.grantPut, code.notebook_id, subject, code.level, by?.person.id ?? `code:${code.id}`, now4);
       touch(a, [code.notebook_id]);
     }
     if (r.replaces_device || !existing) touch(a, notebooksOfPerson(a, person3.id));
     if (code.scope === "device" || code.scope === "admin") sql.run(Q.codeSetState, "used", code.id);
-    sql.run(Q.joinDecide, "approved", by?.person.id ?? null, now3, r.id);
+    sql.run(Q.joinDecide, "approved", by?.person.id ?? null, now4, r.id);
     a.audit(by?.person ?? null, by?.device.id ?? null, "join.approve", `person:${person3.id}`, { request: r.id, scope: code.scope, device: r.device_id });
     return person3;
   });
@@ -24872,17 +24900,17 @@ function dumpRows(sql, tables, cur, budget, only2 = {}) {
       r = 0;
       continue;
     }
-    const out5 = [];
+    const out6 = [];
     for (const row3 of rows) {
       const { _r, ...rest } = row3;
       const enc4 = {};
       for (const [k, v] of Object.entries(rest)) enc4[k] = encodeValue(v);
-      out5.push(enc4);
+      out6.push(enc4);
       r = Number(_r);
       used += JSON.stringify(enc4).length;
       if (used >= budget) break;
     }
-    records.push({ t: "rows", table: table2, rows: out5 });
+    records.push({ t: "rows", table: table2, rows: out6 });
     if (used >= budget) return { records, next: { t, r } };
   }
   return { records, next: null };
@@ -24920,13 +24948,13 @@ async function readAll(body) {
     parts2.push(value);
     n += value.length;
   }
-  const out5 = new Uint8Array(new ArrayBuffer(n));
+  const out6 = new Uint8Array(new ArrayBuffer(n));
   let at = 0;
   for (const p of parts2) {
-    out5.set(p, at);
+    out6.set(p, at);
     at += p.length;
   }
-  return out5;
+  return out6;
 }
 async function exportNotebook(env, cursor) {
   if (cursor !== null) checkNbCursor(env.id, cursor);
@@ -25129,7 +25157,7 @@ async function archiveImport(a, call) {
   if (typeof body.key !== "string") fail("bad_request", "key", { field: "key" });
   const page2 = await openPage(body.key, body.line);
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const seen = sql.one(Q.secretHashGet, IMPORT)?.hash;
   const [seenId, seenN] = seen ? seen.split(":") : ["", ""];
   if (page2.n === 0) {
@@ -25180,12 +25208,12 @@ async function archiveImport(a, call) {
     if (sql.one(Q.countActiveAdmins).n < 1) fail("bad_request", "This archive has no admin who can sign in.");
     for (const r of sql.all("SELECT id FROM notebook WHERE state != 'deleted' AND access_pushed != -1")) await finish4(r.id);
     sql.run("UPDATE code SET state = 'replaced' WHERE bound_key IS NOT NULL AND state = 'active'");
-    sql.run("UPDATE org SET state = 'active', updated_at = ?", now3);
+    sql.run("UPDATE org SET state = 'active', updated_at = ?", now4);
     sql.run("DELETE FROM secret_hash WHERE name = ?", IMPORT);
     a.audit(null, null, "org.restored", `org:${a.org().id}`);
-    await a.env.scheduler.setAlarm(now3);
+    await a.env.scheduler.setAlarm(now4);
   } else {
-    sql.run(Q.secretHashPut, IMPORT, `${page2.id}:${page2.n}`, now3);
+    sql.run(Q.secretHashPut, IMPORT, `${page2.id}:${page2.n}`, now4);
   }
   return json({ ok: true, last: page2.last, ...page2.last ? { name: a.org().name } : {} });
 }
@@ -25332,17 +25360,17 @@ async function setupFinish(a, req, call) {
   if (f.saved !== "true") fail("bad_request", "saved", { field: "saved" });
   const updatesTime = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(f.updatesTime ?? "") ? f.updatesTime : "00:00";
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const recoveryHash = await sha256(recovery);
   dropHalfImport(a);
   const adminId = crypto.randomUUID();
   sql.tx(() => {
-    if (sql.run(Q.orgFinishSetup, name, kind, timeZone, locale, now3).changes !== 1) fail("not_found");
-    sql.run(Q.personInsert, adminId, adminName, "admin", "active", null, null, now3, null, now3, now3);
-    sql.run(Q.secretHashPut, "recovery", recoveryHash, now3);
-    putSetting(sql, "updates.auto", f.updatesAuto === "true", adminId, now3);
-    putSetting(sql, "updates.time", updatesTime, adminId, now3);
-    if (kind === "organisation" && f.together === "true") for (const [k, v] of Object.entries(TOGETHER)) putSetting(sql, k, v, adminId, now3);
+    if (sql.run(Q.orgFinishSetup, name, kind, timeZone, locale, now4).changes !== 1) fail("not_found");
+    sql.run(Q.personInsert, adminId, adminName, "admin", "active", null, null, now4, null, now4, now4);
+    sql.run(Q.secretHashPut, "recovery", recoveryHash, now4);
+    putSetting(sql, "updates.auto", f.updatesAuto === "true", adminId, now4);
+    putSetting(sql, "updates.time", updatesTime, adminId, now4);
+    if (kind === "organisation" && f.together === "true") for (const [k, v] of Object.entries(TOGETHER)) putSetting(sql, k, v, adminId, now4);
   });
   const admin = sql.one(Q.personGet, adminId);
   const made = await makeCode(a, call.origin, { scope: "device", personId: adminId, ttl: SIGN_IN_CODE_MS, by: adminId });
@@ -25521,8 +25549,8 @@ async function begin2(a, call, purpose, person2, device, port = null) {
   const c = config(a);
   if (!c) fail("not_found", "sign-in is not set up");
   a.rate("signin", call.ip, "hit", 300);
-  const now3 = a.env.clock.now();
-  a.env.sql.run(Q.attemptPrune, now3 - 60 * 6e4);
+  const now4 = a.env.clock.now();
+  a.env.sql.run(Q.attemptPrune, now4 - 60 * 6e4);
   let d;
   try {
     d = await discover(http(a).fetch, issuerOf(a, c), http(a).allowHttp);
@@ -25533,9 +25561,9 @@ async function begin2(a, call, purpose, person2, device, port = null) {
   const state = b64url(randomBytes(32));
   const nonce = b64url(randomBytes(32));
   const pkce = await newPkce();
-  a.env.sql.run(Q.attemptInsert, id, state, purpose, call.signer.device, call.signer.publicKey, device.platform, device.label, person2?.id ?? null, nonce, pkce.verifier, port, now3, now3 + ATTEMPT_MS);
+  a.env.sql.run(Q.attemptInsert, id, state, purpose, call.signer.device, call.signer.publicKey, device.platform, device.label, person2?.id ?? null, nonce, pkce.verifier, port, now4, now4 + ATTEMPT_MS);
   const url = authorizeUrl(d, { clientId: c.client_id, redirect: redirectOf(call.origin), state, nonce, challenge: pkce.challenge });
-  return json({ id, url, expires: now3 + ATTEMPT_MS });
+  return json({ id, url, expires: now4 + ATTEMPT_MS });
 }
 async function start(a, call) {
   const b = bodyOf(call, "http", "signinStartRequest");
@@ -25629,10 +25657,10 @@ async function finish2(a, call, c, attempt, claims) {
   if (held2 && (!person2 || person2.status !== "active")) return "no_account";
   if (!person2) {
     if (!allowed) return domains.length > 0 ? "wrong_domain" : "no_account";
-    const now3 = a.env.clock.now();
+    const now4 = a.env.clock.now();
     const id = crypto.randomUUID();
-    a.env.sql.run(Q.personInsert, id, claims.name, "member", "active", null, claims.email, now3, null, now3, now3);
-    a.env.sql.run(Q.identityInsert, c.provider, claims.sub, id, claims.email, now3);
+    a.env.sql.run(Q.personInsert, id, claims.name, "member", "active", null, claims.email, now4, null, now4, now4);
+    a.env.sql.run(Q.identityInsert, c.provider, claims.sub, id, claims.email, now4);
     person2 = a.env.sql.one(Q.personGet, id);
     a.audit(person2, attempt.device_id, "signin.create", `person:${id}`, { provider: c.provider });
   }
@@ -25657,12 +25685,115 @@ async function poll(a, call, id) {
     const shown = call.url.searchParams.get("secret") ?? "";
     if (shown.length > 100 || b64url(await sha256(shown)) !== at.secret_hash) return json({ state: "waiting" });
   }
-  const out5 = { state: "done", as: at.as_name };
+  const out6 = { state: "done", as: at.as_name };
   if (at.code) {
-    out5.code = at.code;
+    out6.code = at.code;
     a.env.sql.run(Q.attemptUsed, at.id);
   }
-  return json(out5);
+  return json(out6);
+}
+
+// packages/core/src/org/collections.ts
+var now3 = (a) => a.env.clock.now();
+var requireAdmin2 = (w) => {
+  if (w.person.role !== "admin") fail("forbidden", "admins only");
+};
+function cleanName(v) {
+  const name = typeof v === "string" ? v.trim() : "";
+  if (!name || name.length > 80) fail("bad_request", "name is 1 to 80 characters", { field: "name" });
+  return name;
+}
+function collectionOr404(a, id) {
+  const c = a.env.sql.one(Q.collectionGet, id);
+  if (!c) fail("not_found");
+  return c;
+}
+var out2 = (c) => ({ id: c.id, name: c.name, parent: c.parent_id });
+function collectionsList(a, call) {
+  const w = call.who;
+  const all = a.env.sql.all(Q.collectionsAll);
+  if (w.person.role === "admin") return json({ items: all.map(out2) });
+  const seen = /* @__PURE__ */ new Set();
+  for (const n of notebooksFor(a, w.person.id)) if (n.collection) seen.add(n.collection);
+  for (const s of a.env.sql.all(Q.spacesOfMember, w.person.id)) if (s.collection_id) seen.add(s.collection_id);
+  const byId = new Map(all.map((c) => [c.id, c]));
+  for (const id of [...seen]) {
+    const parent = byId.get(id)?.parent_id;
+    if (parent) seen.add(parent);
+  }
+  return json({ items: all.filter((c) => seen.has(c.id)).map(out2) });
+}
+function checkParent(a, id, parent) {
+  if (parent === null || parent === void 0) return null;
+  if (typeof parent !== "string") fail("bad_request", "parent is a collection id or null", { field: "parent" });
+  const p = collectionOr404(a, parent);
+  if (p.id === id) fail("bad_request", "a collection cannot be inside itself", { field: "parent" });
+  if (p.parent_id) fail("bad_request", "collections go two levels deep", { field: "parent" });
+  if (id && a.env.sql.one(Q.collectionHasChildren, id)) fail("bad_request", "it holds collections, so it stays at the top", { field: "parent" });
+  return p.id;
+}
+function collectionCreate(a, call) {
+  const w = call.who;
+  requireAdmin2(w);
+  const b = call.json();
+  const name = cleanName(b.name);
+  const parent = checkParent(a, null, b.parent);
+  const id = crypto.randomUUID();
+  const t = now3(a);
+  a.env.sql.run(Q.collectionInsert, id, name, parent, w.person.id, t, t);
+  a.audit(w.person, w.device.id, "collection.create", `collection:${id}`, { name, parent });
+  return json(out2(collectionOr404(a, id)), 201);
+}
+function collectionPatch(a, call, id) {
+  const w = call.who;
+  requireAdmin2(w);
+  const c = collectionOr404(a, id);
+  const b = call.json();
+  const name = b.name === void 0 ? c.name : cleanName(b.name);
+  const parent = b.parent === void 0 ? c.parent_id : checkParent(a, id, b.parent);
+  a.env.sql.run(Q.collectionUpdate, name, parent, now3(a), id);
+  a.audit(w.person, w.device.id, "collection.update", `collection:${id}`, { name, parent });
+  return json(out2(collectionOr404(a, id)));
+}
+function collectionDelete(a, call, id) {
+  const w = call.who;
+  requireAdmin2(w);
+  const c = collectionOr404(a, id);
+  const sql = a.env.sql;
+  sql.tx(() => {
+    sql.run(Q.collectionChildrenMove, c.parent_id, id);
+    sql.run(Q.collectionNotebooksMove, c.parent_id, id);
+    sql.run(Q.collectionSpacesMove, c.parent_id, id);
+    sql.run(Q.collectionDelete, id);
+  });
+  a.audit(w.person, w.device.id, "collection.delete", `collection:${id}`, { name: c.name });
+  return json({ ok: true });
+}
+function target(a, v) {
+  if (v === null || v === void 0) return null;
+  if (typeof v !== "string") fail("bad_request", "collection is an id or null", { field: "collection" });
+  return collectionOr404(a, v).id;
+}
+function notebookCollectionPut(a, call, id) {
+  const w = call.who;
+  requireAdmin2(w);
+  const nb = a.env.sql.one(Q.notebookGet, id);
+  if (!nb || nb.state === "deleted") fail("not_found");
+  if (nb.space_id) fail("bad_request", "a team notebook goes with its team", { field: "collection" });
+  const to = target(a, call.json().collection);
+  a.env.sql.run(Q.notebookSetCollection, to, id);
+  a.audit(w.person, w.device.id, "notebook.collection", `notebook:${id}`, { collection: to });
+  return json({ collection: to });
+}
+function spaceCollectionPut(a, call, id) {
+  const w = call.who;
+  requireAdmin2(w);
+  const s = a.env.sql.one(Q.spaceGet, id);
+  if (!s || s.state === "deleted") fail("not_found");
+  const to = target(a, call.json().collection);
+  a.env.sql.run(Q.spaceSetCollection, to, id);
+  a.audit(w.person, w.device.id, "space.collection", `space:${id}`, { collection: to });
+  return json({ collection: to });
 }
 
 // packages/core/src/org/discover.ts
@@ -25770,14 +25901,14 @@ function shareable(a, nb) {
 }
 function peopleOf(a, nb) {
   const sql = a.env.sql;
-  const out5 = [];
+  const out6 = [];
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     if (!g.subject.startsWith("person:")) continue;
     const p = sql.one(Q.personGet, g.subject.slice("person:".length));
     if (!p || p.status === "erased") continue;
-    out5.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
+    out6.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
   }
-  return out5.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
+  return out6.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
 }
 function sharing(a, call, id) {
   const nb = managed(a, call, id);
@@ -26004,10 +26135,10 @@ var Sha256 = class {
     view.setUint32(pad.length - 8, Math.floor(bits / 4294967296));
     view.setUint32(pad.length - 4, bits >>> 0);
     this.update(pad);
-    const out5 = new Uint8Array(32);
-    const ov = new DataView(out5.buffer);
+    const out6 = new Uint8Array(32);
+    const ov = new DataView(out6.buffer);
     for (let i = 0; i < 8; i++) ov.setUint32(i * 4, this.h[i]);
-    return out5;
+    return out6;
   }
   compress(b, at) {
     const w = this.w;
@@ -26097,13 +26228,13 @@ function entryHash(prev, r) {
   const text2 = [prev, r.id, r.at, r.actor ?? "", r.device ?? "", r.action, r.target, r.detail].join("\n");
   return hex(new Sha256().update(utf8(text2)).digest());
 }
-function append(a, actor, device, action, target, detail) {
+function append(a, actor, device, action, target2, detail) {
   const sql = a.env.sql;
   const last = sql.one(Q.auditLast);
   const id = (last?.id ?? 0) + 1;
   const prev = last?.hash ?? GENESIS;
   const at = a.env.clock.now();
-  sql.run(Q.auditInsertChained, id, at, actor, device, action, target, detail, prev, entryHash(prev, { id, at, actor, device, action, target, detail }));
+  sql.run(Q.auditInsertChained, id, at, actor, device, action, target2, detail, prev, entryHash(prev, { id, at, actor, device, action, target: target2, detail }));
 }
 var headText = (n, hash, at) => `openote-audit-v1
 ${n}
@@ -26153,16 +26284,16 @@ function carryIn(a, carried) {
 
 // packages/core/src/util/history.ts
 var SETTLE_MS = 10 * 6e4;
-async function bookmarkFor(h, to, now3) {
+async function bookmarkFor(h, to, now4) {
   try {
     return await h.at(to);
   } catch (e) {
-    let hi = Math.min(to + SETTLE_MS, now3);
+    let hi = Math.min(to + SETTLE_MS, now4);
     let mark;
     try {
       mark = await h.at(hi);
     } catch {
-      if (hi === now3) return null;
+      if (hi === now4) return null;
       throw e;
     }
     for (let lo = to; hi - lo > 1e3; ) {
@@ -26212,22 +26343,22 @@ async function lastDone(a) {
   const r = await readRecord(a, newest);
   return r ? { key: newest, r } : null;
 }
-function earliest(a, now3) {
+function earliest(a, now4) {
   const ready2 = a.env.sql.one("SELECT MAX(at) AS at FROM audit WHERE action IN ('org.setup', 'org.restored')")?.at;
-  return Math.max(a.env.history.earliest(now3), Number(ready2 ?? a.org().created_at) + SETTLE_MS);
+  return Math.max(a.env.history.earliest(now4), Number(ready2 ?? a.org().created_at) + SETTLE_MS);
 }
 async function rollbackGet(a, call) {
   requireAdmin(call.who);
   const h = a.env.history;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const last = h ? await lastDone(a) : null;
   const going = running.get(a);
-  const first = h ? earliest(a, now3) : 0;
+  const first = h ? earliest(a, now4) : 0;
   return json({
-    available: !!h && first < now3,
+    available: !!h && first < now4,
     running: !!going && going.phase !== "renew",
-    ...h && first < now3 ? { earliest: first, latest: now3 } : {},
-    last: last ? { to: last.r.to, at: last.r.at, by: last.r.by.name, kept: last.r.until > now3, keptUntil: last.r.until } : null
+    ...h && first < now4 ? { earliest: first, latest: now4 } : {},
+    last: last ? { to: last.r.to, at: last.r.at, by: last.r.by.name, kept: last.r.until > now4, keptUntil: last.r.until } : null
   });
 }
 async function askNotebook2(a, id, body) {
@@ -26254,12 +26385,12 @@ async function askFirmly(a, id, body) {
 }
 async function some(rec, max2, each) {
   for (let n = 0; n < max2 && rec.left.length; ) {
-    const now3 = rec.left.slice(0, Math.min(TOGETHER2, max2 - n));
-    const got = await Promise.allSettled(now3.map(each));
-    n += now3.length;
+    const now4 = rec.left.slice(0, Math.min(TOGETHER2, max2 - n));
+    const got = await Promise.allSettled(now4.map(each));
+    n += now4.length;
     const bad = got.find((g) => g.status === "rejected");
     rec.left = rec.left.filter((id) => {
-      const i = now3.indexOf(id);
+      const i = now4.indexOf(id);
       return i < 0 || got[i].status === "rejected";
     });
     if (bad) throw bad.reason;
@@ -26362,9 +26493,9 @@ async function unwind(a, rec, why) {
 var doneKey = (rec) => `${DONE}${String(rec.at).padStart(15, "0")}`;
 var idsAt = (a, to) => a.env.sql.all("SELECT id FROM notebook WHERE created_at <= ?", to).map((r) => r.id);
 async function begin3(a, r) {
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const left = r.marks ? Object.keys(r.marks) : idsAt(a, r.to);
-  const rec = { v: 2, phase: "check", left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now3, by: r.by, device: r.device, undo: { org: "", notebooks: {} }, until: now3 + 30 * DAY2, audit: [], notebooks: left.length };
+  const rec = { v: 2, phase: "check", left, marks: r.marks, orgMark: r.orgMark, runs: {}, tries: 0, to: r.to, at: now4, by: r.by, device: r.device, undo: { org: "", notebooks: {} }, until: now4 + 30 * DAY2, audit: [], notebooks: left.length };
   await writeRecord(a, PENDING, rec);
   await advance(a, rec);
   return rec;
@@ -26381,8 +26512,8 @@ async function rollbackStart(a, call) {
   if (typeof body.confirm !== "string" || body.confirm.trim() !== a.org().name) fail("confirm_required", "type the name of this server", { field: "confirm" });
   const to = body.at;
   const h = a.env.history;
-  const now3 = a.env.clock.now();
-  if (!Number.isFinite(to) || to >= now3 || to < earliest(a, now3)) fail("bad_request", "at", { field: "at" });
+  const now4 = a.env.clock.now();
+  if (!Number.isFinite(to) || to >= now4 || to < earliest(a, now4)) fail("bad_request", "at", { field: "at" });
   await notRunning(a);
   let orgMark = "";
   try {
@@ -26408,8 +26539,8 @@ async function rollbackUndo(a, call) {
     fail("forbidden", "codes");
   }
   const last = await lastDone(a);
-  const now3 = a.env.clock.now();
-  if (!last || last.r.until <= now3) fail("not_found", "nothing kept");
+  const now4 = a.env.clock.now();
+  if (!last || last.r.until <= now4) fail("not_found", "nothing kept");
   await notRunning(a);
   const { undo } = last.r;
   await begin3(a, { to: last.r.at, orgMark: undo.org, marks: undo.notebooks, by: { id: null, name: "setup and recovery codes" }, device: null });
@@ -26548,10 +26679,10 @@ var TargetError = class extends Error {
   code;
   wait;
 };
-function waitOf(res, now3) {
+function waitOf(res, now4) {
   const v = res.headers.get("retry-after");
   if (!v) return 0;
-  const ms = /^\d+$/.test(v.trim()) ? Number(v) * 1e3 : Date.parse(v) - now3;
+  const ms = /^\d+$/.test(v.trim()) ? Number(v) * 1e3 : Date.parse(v) - now4;
   return Number.isFinite(ms) ? Math.min(Math.max(ms, 0), 864e5) : 0;
 }
 function addressProblem(raw, allowHttp) {
@@ -26587,10 +26718,10 @@ async function run(f, url, init) {
   return res;
 }
 var S3 = class {
-  constructor(c, f, now3) {
+  constructor(c, f, now4) {
     this.c = c;
     this.f = f;
-    this.now = now3;
+    this.now = now4;
   }
   c;
   f;
@@ -26623,15 +26754,15 @@ var S3 = class {
   }
   async sets(mine2) {
     const root = this.c.path ? `${this.c.path}/` : "";
-    const out5 = [];
+    const out6 = [];
     let token = null;
     for (let i = 0; i < 10; i++) {
       const p = await this.page(`${root}openote-`, true, token);
-      out5.push(...p.names.map((n) => n.slice(root.length).replace(/\/$/, "")));
+      out6.push(...p.names.map((n) => n.slice(root.length).replace(/\/$/, "")));
       token = p.next;
       if (!token) break;
     }
-    return out5.filter((n) => mine2.test(n));
+    return out6.filter((n) => mine2.test(n));
   }
   async has(set, name) {
     const key = pathOf(this.c.path, set, name);
@@ -26649,11 +26780,11 @@ var S3 = class {
   }
 };
 var WebDav = class {
-  constructor(c, f, m, now3) {
+  constructor(c, f, m, now4) {
     this.c = c;
     this.f = f;
     this.m = m;
-    this.now = now3;
+    this.now = now4;
   }
   c;
   f;
@@ -26694,13 +26825,13 @@ var WebDav = class {
     if (res.status === 404) return [];
     if (res.status !== 207) throw new TargetError("bad_answer", `list ${res.status}`, waitOf(res, this.now()));
     const root = plain(new URL(this.url(dir)).pathname);
-    const out5 = [];
+    const out6 = [];
     for (const m of (await res.text()).matchAll(/<(?:[A-Za-z0-9_-]+:)?href[^>]*>([^<]*)<\//g)) {
       const p = plain(unxml(m[1]).trim().replace(/^https?:\/\/[^/]+/i, ""));
       const rel = p.startsWith(`${root}/`) ? p.slice(root.length + 1) : "";
-      if (rel && !rel.includes("/")) out5.push(rel);
+      if (rel && !rel.includes("/")) out6.push(rel);
     }
-    return out5;
+    return out6;
   }
   async sets(mine2) {
     return (await this.inside("")).filter((n) => mine2.test(n));
@@ -26724,11 +26855,11 @@ function plain(p) {
   return p.replace(/\/+$/, "");
 }
 var Drive = class {
-  constructor(c, f, m, now3, app) {
+  constructor(c, f, m, now4, app) {
     this.c = c;
     this.f = f;
     this.m = m;
-    this.now = now3;
+    this.now = now4;
     this.app = app;
   }
   c;
@@ -26763,17 +26894,17 @@ var FOLDER = "application/vnd.google-apps.folder";
 var ROOT_NAME = "Openote backups";
 var GoogleDrive = class extends Drive {
   async find(q2) {
-    const out5 = [];
+    const out6 = [];
     let token = "";
     for (let i = 0; i < 10; i++) {
       const res = await this.call("GET", `${G}?${new URLSearchParams({ q: `${q2} and trashed = false`, fields: "nextPageToken,files(id,name)", pageSize: "200", spaces: "drive", ...token ? { pageToken: token } : {} })}`);
       if (!res.ok) throw new TargetError("bad_answer", `find ${res.status}`);
       const b = await res.json();
-      out5.push(...b.files ?? []);
+      out6.push(...b.files ?? []);
       token = b.nextPageToken ?? "";
       if (!token) break;
     }
-    return out5;
+    return out6;
   }
   async folder(meta) {
     const res = await this.call("POST", `${G}?fields=id`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...meta, mimeType: FOLDER }) });
@@ -26841,16 +26972,16 @@ var OneDrive = class extends Drive {
     if (!res.ok) throw new TargetError("bad_answer", `put ${res.status}`);
   }
   async sets(mine2) {
-    const out5 = [];
+    const out6 = [];
     let url = `${MS}/children?$select=name&$top=200`;
     for (let i = 0; i < 10 && url?.startsWith("https://graph.microsoft.com/"); i++) {
       const res = await this.call("GET", url);
       if (!res.ok) return [];
       const b = await res.json();
-      out5.push(...(b.value ?? []).map((f) => f.name));
+      out6.push(...(b.value ?? []).map((f) => f.name));
       url = b["@odata.nextLink"];
     }
-    return out5.filter((n) => mine2.test(n));
+    return out6.filter((n) => mine2.test(n));
   }
   async has(set, name) {
     return (await this.call("GET", `${MS}:/${set}/${name}?$select=id`)).ok;
@@ -26862,11 +26993,11 @@ var OneDrive = class extends Drive {
   }
 };
 var unxml = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
-function makeTarget(c, f, now3, m, app) {
-  if (c.kind === "s3") return new S3(c, f, now3);
-  if (c.kind === "webdav") return new WebDav(c, f, m, now3);
+function makeTarget(c, f, now4, m, app) {
+  if (c.kind === "s3") return new S3(c, f, now4);
+  if (c.kind === "webdav") return new WebDav(c, f, m, now4);
   if (!app) throw new TargetError("signin", "no registration for this kind");
-  return c.kind === "google" ? new GoogleDrive(c, f, m, now3, app) : new OneDrive(c, f, m, now3, app);
+  return c.kind === "google" ? new GoogleDrive(c, f, m, now4, app) : new OneDrive(c, f, m, now4, app);
 }
 
 // packages/core/src/offsite/oauth.ts
@@ -26956,7 +27087,7 @@ function targetOf(a, r, memory2) {
 var setName = (r, ms) => `openote-archive-${stamp(ms)}-${r.tag}`;
 var mineOf = (r) => new RegExp(`^openote-archive-[0-9]{8}-[0-9]{6}-${r.tag}$`);
 var stamp = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z/, "").replace("T", "-");
-function out2(a) {
+function out3(a) {
   const r = row(a);
   const kinds = ["s3", "webdav", ...["google", "microsoft"].filter((k) => appFor(k, a.env.driveApps))];
   if (!r) return { configured: false, kinds };
@@ -26974,7 +27105,7 @@ function out2(a) {
 }
 function offsiteGet(a, call) {
   requireAdmin(call.who);
-  return json(out2(a));
+  return json(out3(a));
 }
 function configFrom(a, b) {
   const text2 = (k, max2 = 300) => {
@@ -27054,7 +27185,7 @@ async function offsitePut(a, call) {
     fail("bad_request", "the place could not be used", { field: "url", why: FAILED });
   }
   await keepPlace(a, { c, key, keep: keepFrom(b), memory: memory2, account: "", person: w.person, device: w.device.id });
-  return json({ ...out2(a), key }, 201);
+  return json({ ...out3(a), key }, 201);
 }
 var signInRow = (a) => a.env.sql.one("SELECT * FROM copy_signin WHERE id = 1");
 async function offsiteSignIn(a, call) {
@@ -27069,7 +27200,7 @@ async function offsiteSignIn(a, call) {
   if (call.approved) return json({ approved: true });
   try {
     const d = await startDevice(fetcher(a), kind, app);
-    const now3 = a.env.clock.now();
+    const now4 = a.env.clock.now();
     a.env.sql.run("DELETE FROM copy_signin");
     a.env.sql.run(
       "INSERT INTO copy_signin (id, kind, device_code, user_code, url, interval_ms, expires_at, next_at, archive_key, keep, person_id) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -27078,13 +27209,13 @@ async function offsiteSignIn(a, call) {
       d.userCode,
       d.url,
       d.interval * 1e3,
-      now3 + d.expiresIn * 1e3,
-      now3 + d.interval * 1e3,
+      now4 + d.expiresIn * 1e3,
+      now4 + d.interval * 1e3,
       key,
       keepFrom(b),
       w.person.id
     );
-    return json({ state: "waiting", code: d.userCode, url: d.url, expires: now3 + d.expiresIn * 1e3, interval: d.interval }, 201);
+    return json({ state: "waiting", code: d.userCode, url: d.url, expires: now4 + d.expiresIn * 1e3, interval: d.interval }, 201);
   } catch (e) {
     a.env.log.event("offsite.sign-in-failed", { code: reasonOf(e), error: String(e) });
     return fail("busy", "the sign-in could not be started", { retryAfter: 60 });
@@ -27095,28 +27226,28 @@ async function offsiteSignInGet(a, call) {
   requireAdmin(w);
   const s = signInRow(a);
   if (!s || s.person_id !== w.person.id) return json({ state: "none" });
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const end = (state) => {
     a.env.sql.run("DELETE FROM copy_signin WHERE device_code = ?", s.device_code);
     return json({ state });
   };
-  if (now3 >= s.expires_at) return end("expired");
+  if (now4 >= s.expires_at) return end("expired");
   const waiting = () => json({ state: "waiting", code: s.user_code, url: s.url, expires: s.expires_at, interval: s.interval_ms / 1e3 });
-  if (now3 < s.next_at) return waiting();
-  a.env.sql.run("UPDATE copy_signin SET next_at = ? WHERE id = 1", now3 + s.interval_ms);
+  if (now4 < s.next_at) return waiting();
+  a.env.sql.run("UPDATE copy_signin SET next_at = ? WHERE id = 1", now4 + s.interval_ms);
   const app = appFor(s.kind, a.env.driveApps);
   if (!app) return end("failed");
   try {
     const got = await pollDevice(fetcher(a), s.kind, app, s.device_code);
     if (got.state === "waiting") return waiting();
     if (got.state === "slower") {
-      a.env.sql.run("UPDATE copy_signin SET interval_ms = interval_ms + 5000, next_at = ? WHERE id = 1", now3 + s.interval_ms + 5e3);
+      a.env.sql.run("UPDATE copy_signin SET interval_ms = interval_ms + 5000, next_at = ? WHERE id = 1", now4 + s.interval_ms + 5e3);
       return waiting();
     }
     if (got.state !== "done") return end(got.state);
     if (a.env.sql.run("DELETE FROM copy_signin WHERE device_code = ?", s.device_code).changes === 0) return json({ state: "done" });
     const c = { kind: s.kind, url: "", bucket: "", region: "", path: "", user: "", secret: got.tokens.refresh };
-    const memory2 = { token: got.tokens.access, tokenUntil: now3 + got.tokens.expiresIn * 1e3 };
+    const memory2 = { token: got.tokens.access, tokenUntil: now4 + got.tokens.expiresIn * 1e3 };
     try {
       await probe(a, c, memory2);
     } catch (e) {
@@ -27146,13 +27277,13 @@ async function offsiteNow(a, call) {
   a.env.sql.run("UPDATE copy_place SET next_at = 0 WHERE id = 1");
   await arm2(a);
   a.audit(w.person, w.device.id, "offsite.now", `org:${a.org().id}`);
-  return json(out2(a), 202);
+  return json(out3(a), 202);
 }
 function begin4(a) {
   const r = row(a);
   if (!r || r.run_set !== null) return;
-  const now3 = a.env.clock.now();
-  a.env.sql.run("UPDATE copy_place SET run_set = ?, run_cursor = NULL, run_pages = 0, run_started = ?, tries = 0, next_at = 0, tidy = 0 WHERE id = 1", setName(r, now3), now3);
+  const now4 = a.env.clock.now();
+  a.env.sql.run("UPDATE copy_place SET run_set = ?, run_cursor = NULL, run_pages = 0, run_started = ?, tries = 0, next_at = 0, tidy = 0 WHERE id = 1", setName(r, now4), now4);
 }
 function dueAt(r) {
   if (r.last_at === null) return 0;
@@ -27161,12 +27292,12 @@ function dueAt(r) {
 async function onAlarm2(a) {
   let r = row(a);
   if (!r) return;
-  const now3 = a.env.clock.now();
-  if (r.run_set === null && now3 >= dueAt(r)) {
+  const now4 = a.env.clock.now();
+  if (r.run_set === null && now4 >= dueAt(r)) {
     begin4(a);
     r = row(a);
   }
-  if (r.run_set === null && !r.tidy || now3 < r.next_at) return;
+  if (r.run_set === null && !r.tidy || now4 < r.next_at) return;
   const running2 = r.run_set !== null;
   const memory2 = JSON.parse(r.memory);
   let failed = null;
@@ -27193,8 +27324,8 @@ async function onAlarm2(a) {
 async function arm2(a) {
   const r = row(a);
   if (!r) return;
-  const now3 = a.env.clock.now();
-  const at = Math.max(r.run_set !== null || r.tidy ? Math.max(now3 + 2e3, r.next_at) : dueAt(r), now3 + 500);
+  const now4 = a.env.clock.now();
+  const at = Math.max(r.run_set !== null || r.tidy ? Math.max(now4 + 2e3, r.next_at) : dueAt(r), now4 + 500);
   const have = await a.env.scheduler.getAlarm();
   if (have === null || at < have) await a.env.scheduler.setAlarm(at);
 }
@@ -27274,12 +27405,12 @@ function headerText(text2) {
   words.push(part2);
   return words.map((w) => `=?UTF-8?B?${b64(utf8(w))}?=`).join("\r\n ");
 }
-function message(from, to, subject, body, now3) {
+function message(from, to, subject, body, now4) {
   return [
     `From: Openote <${from}>`,
     `To: ${to.join(",\r\n ")}`,
     `Subject: ${headerText(subject)}`,
-    `Date: ${new Date(now3).toUTCString().replace("GMT", "+0000")}`,
+    `Date: ${new Date(now4).toUTCString().replace("GMT", "+0000")}`,
     `Message-ID: <${b64url(randomBytes(18))}@${from.split("@")[1]}>`,
     "Auto-Submitted: auto-generated",
     "MIME-Version: 1.0",
@@ -27350,7 +27481,7 @@ var Talk = class {
     this.sock.close();
   }
 };
-async function send(dial, box, to, subject, body, now3) {
+async function send(dial, box, to, subject, body, now4) {
   if (!MAIL_PORTS.includes(box.port) || ![box.from, ...to].every(isAddress) || to.length === 0) throw new MailError("bad_answer", "address");
   let sock;
   let late = false;
@@ -27383,7 +27514,7 @@ async function send(dial, box, to, subject, body, now3) {
     await t.expect(`MAIL FROM:<${box.from}>`, 250, "refused");
     for (const x of to) await t.expect(`RCPT TO:<${x}>`, 250, "recipient");
     await t.expect("DATA", 354);
-    await t.expect(`${message(box.from, to, subject, body, now3)}\r
+    await t.expect(`${message(box.from, to, subject, body, now4)}\r
 .`, 250);
     await t.say("QUIT").catch(() => void 0);
   } finally {
@@ -27576,7 +27707,7 @@ var TO_MAX = 5;
 var TESTS_PER_HOUR = 20;
 var row2 = (a) => a.env.sql.one("SELECT * FROM mail WHERE id = 1");
 var boxOf = (r) => ({ host: r.host, port: r.port, user: r.user, secret: r.secret, from: r.from_addr });
-function out3(a) {
+function out4(a) {
   const r = row2(a);
   if (!r) return { configured: false };
   return {
@@ -27591,7 +27722,7 @@ function out3(a) {
 }
 function mailGet(a, call) {
   requireAdmin(call.who);
-  return json(out3(a));
+  return json(out4(a));
 }
 async function test(a, call, box, to, lang) {
   if (!a.env.dial) fail("bad_request", "this server cannot send email", { field: "host" });
@@ -27630,7 +27761,7 @@ async function mailPut(a, call) {
   const same = had && had.host === host && had.port === port && had.user === user;
   const secret = b.secret === void 0 && same ? had.secret : text2("secret", 500);
   await test(a, call, { host, port, user, secret, from }, to, lang);
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   a.env.sql.run(
     `INSERT INTO mail (id, host, port, user, secret, from_addr, to_addrs, lang, last_at, last_ok, updated_by, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
      ON CONFLICT (id) DO UPDATE SET host = excluded.host, port = excluded.port, user = excluded.user, secret = excluded.secret, from_addr = excluded.from_addr, to_addrs = excluded.to_addrs,
@@ -27642,12 +27773,12 @@ async function mailPut(a, call) {
     from,
     JSON.stringify(to),
     lang,
-    now3,
+    now4,
     w.person.id,
-    now3
+    now4
   );
   a.audit(w.person, w.device.id, "mail.set", `org:${a.org().id}`, { host });
-  return json(out3(a), 201);
+  return json(out4(a), 201);
 }
 function mailDelete(a, call) {
   const w = call.who;
@@ -27662,13 +27793,13 @@ function alertOf(action, detail) {
   if (action === "org.recovery" || action === "person.role" && detail.to === "admin") return "now";
   return null;
 }
-function notice(a, actor, action, target, detail) {
+function notice(a, actor, action, target2, detail) {
   const kind = alertOf(action, detail);
   if (!kind || !row2(a)) return false;
   const sql = a.env.sql;
   if (kind === "now") sql.run("UPDATE mail SET next_at = 0 WHERE id = 1");
   else if (sql.one("SELECT COUNT(*) AS n FROM mail_queue").n >= QUEUE_MAX) return true;
-  sql.run("INSERT INTO mail_queue (at, action, target, detail, actor) VALUES (?, ?, ?, ?, ?)", a.env.clock.now(), action, target, JSON.stringify(detail), actor);
+  sql.run("INSERT INTO mail_queue (at, action, target, detail, actor) VALUES (?, ?, ?, ?, ?)", a.env.clock.now(), action, target2, JSON.stringify(detail), actor);
   return true;
 }
 async function arm3(a) {
@@ -27681,20 +27812,20 @@ async function arm3(a) {
 async function onAlarm3(a) {
   const r = row2(a);
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
-  if (!r || !a.env.dial || r.next_at > now3) return;
-  sql.run("DELETE FROM mail_queue WHERE at < ?", now3 - KEEP_MS2);
+  const now4 = a.env.clock.now();
+  if (!r || !a.env.dial || r.next_at > now4) return;
+  sql.run("DELETE FROM mail_queue WHERE at < ?", now4 - KEEP_MS2);
   const waiting = sql.all("SELECT * FROM mail_queue ORDER BY id");
   if (!waiting.length) return;
   const { subject, body } = compose(a, waiting, r.lang);
   try {
-    await send(a.env.dial, boxOf(r), JSON.parse(r.to_addrs), subject, body, now3);
+    await send(a.env.dial, boxOf(r), JSON.parse(r.to_addrs), subject, body, now4);
     sql.run("DELETE FROM mail_queue WHERE id <= ?", waiting[waiting.length - 1].id);
     const urgent = sql.all("SELECT * FROM mail_queue").some((q2) => alertOf(q2.action, JSON.parse(q2.detail)) === "now");
-    sql.run("UPDATE mail SET last_at = ?, last_ok = 1, last_error = NULL, fails = 0, next_at = ? WHERE id = 1", now3, urgent ? 0 : now3 + GATHER_MS);
+    sql.run("UPDATE mail SET last_at = ?, last_ok = 1, last_error = NULL, fails = 0, next_at = ? WHERE id = 1", now4, urgent ? 0 : now4 + GATHER_MS);
   } catch (e) {
     const code = e instanceof MailError ? e.code : "unreachable";
-    sql.run("UPDATE mail SET last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1, next_at = ? WHERE id = 1", now3, code, now3 + Math.min(RETRY_MS * Math.pow(2, r.fails), RETRY_MAX_MS));
+    sql.run("UPDATE mail SET last_at = ?, last_ok = 0, last_error = ?, fails = fails + 1, next_at = ? WHERE id = 1", now4, code, now4 + Math.min(RETRY_MS * Math.pow(2, r.fails), RETRY_MAX_MS));
     a.env.log.event("mail.failed", { code });
   }
 }
@@ -27830,13 +27961,13 @@ async function download(fetch2, url, max2) {
     }
     parts2.push(value);
   }
-  const out5 = new Uint8Array(size);
+  const out6 = new Uint8Array(size);
   let at = 0;
   for (const p of parts2) {
-    out5.set(p, at);
+    out6.set(p, at);
     at += p.byteLength;
   }
-  return out5;
+  return out6;
 }
 var UpdateProblem = class extends Error {
   constructor(code, detail = "") {
@@ -27876,7 +28007,7 @@ function updateRow(a) {
   a.env.sql.run(Q.updateEnsure);
   return a.env.sql.one(Q.updateGet);
 }
-function nextLocalTime(now3, timeZone, hhmm) {
+function nextLocalTime(now4, timeZone, hhmm) {
   const [h, m] = hhmm.split(":").map(Number);
   const parts2 = (t) => {
     const p = Object.fromEntries(
@@ -27888,13 +28019,13 @@ function nextLocalTime(now3, timeZone, hhmm) {
     const p = parts2(t);
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1e3) * 1e3;
   };
-  const today = parts2(now3);
+  const today = parts2(now4);
   for (let d = 0; d < 3; d++) {
-    const guess = Date.UTC(today.year, today.month - 1, today.day + d, h, m) - offsetAt(now3);
+    const guess = Date.UTC(today.year, today.month - 1, today.day + d, h, m) - offsetAt(now4);
     const at = Date.UTC(today.year, today.month - 1, today.day + d, h, m) - offsetAt(guess);
-    if (at > now3) return at;
+    if (at > now4) return at;
   }
-  return now3 + DAY4;
+  return now4 + DAY4;
 }
 var isAuto = (a) => a.setting("updates.auto");
 var timeOf = (a) => a.setting("updates.time");
@@ -27924,14 +28055,14 @@ function history(a, action, version, detail = {}) {
 }
 async function afterStart2(a) {
   const r = updateRow(a);
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   if (r.phase !== "installing") return;
   if (r.to_version === SERVER_VERSION) {
-    a.env.sql.run(Q.updatePhase, "done", null, now3);
+    a.env.sql.run(Q.updatePhase, "done", null, now4);
     history(a, "installed", SERVER_VERSION, { from: r.from_version, by: r.by_person, backup: r.backup });
     a.env.log.event("update.done", { from: r.from_version, to: SERVER_VERSION });
-  } else if (r.started_at !== null && now3 - r.started_at > INSTALL_WAIT) {
-    a.env.sql.run(Q.updatePhase, "failed", "did_not_start", now3);
+  } else if (r.started_at !== null && now4 - r.started_at > INSTALL_WAIT) {
+    a.env.sql.run(Q.updatePhase, "failed", "did_not_start", now4);
     history(a, "failed", r.to_version, { why: "did_not_start" });
   }
 }
@@ -27963,8 +28094,8 @@ async function install(a, by) {
   const m = rel.manifest;
   if (compareVersions(m.server, SERVER_VERSION) <= 0) return;
   if (compareVersions(SERVER_VERSION, m.minServer) < 0) throw new UpdateProblem("too_old", m.minServer);
-  const now3 = a.env.clock.now();
-  a.env.sql.run(Q.updateStart, SERVER_VERSION, m.server, now3);
+  const now4 = a.env.clock.now();
+  a.env.sql.run(Q.updateStart, SERVER_VERSION, m.server, now4);
   const file = await releaseFile((url) => u.fetch(url), u.releases ?? RELEASES, rel, u.build === "cloudflare" ? m.cloudflare.file : m.docker.file);
   const previous = await u.current();
   const backup = await u.backup();
@@ -27976,12 +28107,12 @@ async function onUpdateAlarm(a) {
   if (a.org().state !== "active") return;
   await afterStart2(a);
   const r = updateRow(a);
-  const now3 = a.env.clock.now();
-  const auto = isAuto(a) && r.next_check !== null && r.next_check <= now3;
+  const now4 = a.env.clock.now();
+  const auto = isAuto(a) && r.next_check !== null && r.next_check <= now4;
   if (r.phase !== "queued" && !auto) return;
   if (auto) scheduleCheck(a);
   if (!a.env.updater) {
-    if (r.phase === "queued") a.env.sql.run(Q.updatePhase, "failed", "blocked:no_updater", now3);
+    if (r.phase === "queued") a.env.sql.run(Q.updatePhase, "failed", "blocked:no_updater", now4);
     return;
   }
   try {
@@ -27994,7 +28125,7 @@ async function onUpdateAlarm(a) {
     a.env.log.event("update.failed", { why: code, error: String(e) });
   }
 }
-function out4(a) {
+function out5(a) {
   const r = updateRow(a);
   const rows = a.env.sql.all(Q.updateHistory);
   const kinds = { installed: "installed", failed: "failed", "rolled-back": "rolled-back", skipped: "skipped" };
@@ -28016,7 +28147,7 @@ function out4(a) {
 async function updatesGet(a, call) {
   requireAdmin(call.who);
   const u = a.env.updater;
-  const body = out4(a);
+  const body = out5(a);
   if (u) body.canInstall = await u.blocked();
   return json(body);
 }
@@ -28052,9 +28183,9 @@ async function updatesPatch(a, call) {
   if (b.auto !== void 0 && typeof b.auto !== "boolean") fail("bad_request", "auto must be true or false", { field: "auto" });
   if (b.time !== void 0 && (typeof b.time !== "string" || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.time))) fail("bad_request", "time is HH:MM", { field: "time" });
   if (b.auto === false && isAuto(a) && b.confirm !== a.org().name) fail("confirm_required", "confirm with the name");
-  const now3 = a.env.clock.now();
-  if (typeof b.auto === "boolean") putSetting(a.env.sql, "updates.auto", b.auto, w.person.id, now3);
-  if (typeof b.time === "string") putSetting(a.env.sql, "updates.time", b.time, w.person.id, now3);
+  const now4 = a.env.clock.now();
+  if (typeof b.auto === "boolean") putSetting(a.env.sql, "updates.auto", b.auto, w.person.id, now4);
+  if (typeof b.time === "string") putSetting(a.env.sql, "updates.time", b.time, w.person.id, now4);
   a.audit(w.person, w.device.id, "server.updates-settings", `server:${SERVER_VERSION}`, { auto: b.auto ?? null, time: b.time ?? null });
   scheduleCheck(a);
   await ensureUpdateAlarm(a);
@@ -28227,6 +28358,12 @@ var routes2 = [
   { method: "PUT", path: "/api/v1/notebooks/:id/discover", auth: "session+signed", handle: (a, _r, p, c) => discoverPut(a, c, p.id) },
   { method: "POST", path: "/api/v1/notebooks/:id/join", auth: "session+signed", handle: (a, _r, p, c) => discoverJoin(a, c, p.id) },
   { method: "GET", path: "/api/v1/discover", auth: "session+signed", handle: (a, _r, _p, c) => discoverList(a, c) },
+  { method: "GET", path: "/api/v1/collections", auth: "session+signed", handle: (a, _r, _p, c) => collectionsList(a, c) },
+  { method: "POST", path: "/api/v1/collections", auth: "session+signed", handle: (a, _r, _p, c) => collectionCreate(a, c) },
+  { method: "PATCH", path: "/api/v1/collections/:id", auth: "session+signed", handle: (a, _r, p, c) => collectionPatch(a, c, p.id) },
+  { method: "DELETE", path: "/api/v1/collections/:id", auth: "session+signed", handle: (a, _r, p, c) => collectionDelete(a, c, p.id) },
+  { method: "PUT", path: "/api/v1/notebooks/:id/collection", auth: "session+signed", handle: (a, _r, p, c) => notebookCollectionPut(a, c, p.id) },
+  { method: "PUT", path: "/api/v1/spaces/:id/collection", auth: "session+signed", handle: (a, _r, p, c) => spaceCollectionPut(a, c, p.id) },
   { method: "GET", path: "/api/v1/spaces", auth: "session+signed", handle: (a, _r, _p, c) => spacesList(a, c) },
   { method: "POST", path: "/api/v1/spaces", auth: "session+signed", handle: (a, _r, _p, c) => spaceCreate(a, c) },
   { method: "GET", path: "/api/v1/spaces/:id", auth: "session+signed", handle: (a, _r, p, c) => spaceGet(a, c, p.id) },
@@ -28328,8 +28465,8 @@ var OrgActor = class {
   /** The first time the server starts, it is an organisation in `setup` until the setup page is finished (05 §3). */
   ensureOrg() {
     if (this.env.sql.one(Q.orgGet)) return;
-    const now3 = this.env.clock.now();
-    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), "New Openote server", "organisation", "UTC", "en-AU", now3, now3);
+    const now4 = this.env.clock.now();
+    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), "New Openote server", "organisation", "UTC", "en-AU", now4, now4);
     this.env.log.event("org.created", {});
   }
   org() {
@@ -28373,24 +28510,24 @@ var OrgActor = class {
     await arm(this);
   }
   async daily() {
-    const now3 = this.env.clock.now();
+    const now4 = this.env.clock.now();
     const sql = this.env.sql;
     if (!await retryUnpushed(this)) return;
-    if (sql.one(Q.notebookUnpushed)) return this.env.scheduler.setAlarm(now3 + 1e3);
-    if (this.lastDaily !== null && now3 - this.lastDaily < DAY5 - 6e4) {
+    if (sql.one(Q.notebookUnpushed)) return this.env.scheduler.setAlarm(now4 + 1e3);
+    if (this.lastDaily !== null && now4 - this.lastDaily < DAY5 - 6e4) {
       await this.env.scheduler.setAlarm(this.lastDaily + DAY5);
       return;
     }
-    this.lastDaily = now3;
+    this.lastDaily = now4;
     sql.tx(() => {
-      sql.run(Q.codePrune, now3);
-      sql.run(Q.challengePrune, now3);
+      sql.run(Q.codePrune, now4);
+      sql.run(Q.challengePrune, now4);
       prune(this);
-      sql.run(Q.joinExpire, now3, now3 - 14 * DAY5);
-      sql.run(Q.ratePrune, now3 - DAY5);
-      sql.run(Q.signaturePrune, now3 - 12e4);
+      sql.run(Q.joinExpire, now4, now4 - 14 * DAY5);
+      sql.run(Q.ratePrune, now4 - DAY5);
+      sql.run(Q.signaturePrune, now4 - 12e4);
     });
-    await this.env.scheduler.setAlarm(now3 + DAY5);
+    await this.env.scheduler.setAlarm(now4 + DAY5);
   }
   lastDaily = null;
   alarmChecked = false;
@@ -28403,9 +28540,9 @@ var OrgActor = class {
     this.updateArmed = await ensureUpdateAlarm(this);
   }
   updateArmed = false;
-  audit(actor, device, action, target, detail = {}) {
-    append(this, actor?.id ?? null, device, action, target, JSON.stringify(detail));
-    if (notice(this, actor?.id ?? null, action, target, detail)) this.mailWaiting = true;
+  audit(actor, device, action, target2, detail = {}) {
+    append(this, actor?.id ?? null, device, action, target2, JSON.stringify(detail));
+    if (notice(this, actor?.id ?? null, action, target2, detail)) this.mailWaiting = true;
   }
   /** An alert is waiting to be emailed: `fetch` sets the alarm once the answer is made. */
   mailWaiting = false;
@@ -28415,12 +28552,12 @@ var OrgActor = class {
    */
   rate(purpose, ip, mode, max2 = 10) {
     const key = `${purpose}:${networkOf(ip)}`;
-    const now3 = this.env.clock.now();
+    const now4 = this.env.clock.now();
     const row3 = this.env.sql.one(Q.rateGet, key);
-    const fresh = !row3 || now3 - row3.window_start >= 36e5;
+    const fresh = !row3 || now4 - row3.window_start >= 36e5;
     const count = fresh ? 0 : row3.count;
-    const start2 = fresh ? now3 : row3.window_start;
-    if (count >= max2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((start2 + 36e5 - now3) / 1e3), ...GUESSES.includes(purpose) ? { reason: "guesses" } : {} });
+    const start2 = fresh ? now4 : row3.window_start;
+    if (count >= max2) fail("rate_limited", "too many tries", { retryAfter: Math.ceil((start2 + 36e5 - now4) / 1e3), ...GUESSES.includes(purpose) ? { reason: "guesses" } : {} });
     if (mode !== "hit") return;
     this.env.sql.run(Q.ratePut, key, start2, count + 1);
     if (count + 1 === max2 && GUESSES.includes(purpose)) {
@@ -28512,9 +28649,9 @@ function clearJoinBlocks(a, call) {
 }
 function joinBlocks(a, call) {
   requireAdmin(call.who);
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const here2 = networkOf(call.ip);
-  const blocks = a.env.sql.all(Q.auditBlocks, now3 - 7 * DAY5).map((r) => {
+  const blocks = a.env.sql.all(Q.auditBlocks, now4 - 7 * DAY5).map((r) => {
     const d = JSON.parse(r.detail);
     const key = d.what === "device" ? guesserKey(d.key) : d.what === "recovery" ? `recover:${d.network}` : d.network === null ? "lookup-all:*" : `lookup:${d.network}`;
     const row3 = a.env.sql.one(Q.rateGet, key);
@@ -28524,7 +28661,7 @@ function joinBlocks(a, call) {
       ...d.what === "device" ? { person: personOfDevice(a, device) } : {},
       at: r.at,
       here: d.network === here2,
-      active: d.until > now3 && row3?.window_start === d.until - (d.what === "device" ? DEVICE_BLOCK_MS : 36e5) && row3.count >= d.tries
+      active: d.until > now4 && row3?.window_start === d.until - (d.what === "device" ? DEVICE_BLOCK_MS : 36e5) && row3.count >= d.tries
     };
   });
   return json({ blocks, open: blocks.some((b) => b.what !== "recovery") ? openCodes(a) : [] });
@@ -28540,18 +28677,18 @@ var FRAME_HEADER_LIMIT = 16 * 1024;
 var FRAME_BODY_LIMIT = 1024 * 1024;
 function encodeFrame(header, body = new Uint8Array(0)) {
   const h = utf8(JSON.stringify(header));
-  const out5 = new Uint8Array(4 + h.length + body.length);
-  new DataView(out5.buffer).setUint32(0, h.length);
-  out5.set(h, 4);
-  out5.set(body, 4 + h.length);
-  return out5;
+  const out6 = new Uint8Array(4 + h.length + body.length);
+  new DataView(out6.buffer).setUint32(0, h.length);
+  out6.set(h, 4);
+  out6.set(body, 4 + h.length);
+  return out6;
 }
 function decodeFrames(buf, max2 = Infinity) {
-  const out5 = [];
+  const out6 = [];
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   let at = 0;
   while (at < buf.length) {
-    if (out5.length >= max2) throw new ApiError("bad_request", "too many frames");
+    if (out6.length >= max2) throw new ApiError("bad_request", "too many frames");
     if (buf.length - at < 4) throw new ApiError("bad_request", "short frame");
     const h = view.getUint32(at);
     if (h > FRAME_HEADER_LIMIT) throw new ApiError("too_large", "frame header", { limit: FRAME_HEADER_LIMIT });
@@ -28570,10 +28707,10 @@ function decodeFrames(buf, max2 = Infinity) {
     if (at + size > buf.length) throw new ApiError("bad_request", "body past the end");
     const isBatch = header.t === "push" || header.t === "batch";
     if (isBatch !== size > 0) throw new ApiError("bad_request", "body on a non-batch frame, or none on a batch");
-    out5.push({ header, body: buf.slice(at, at + size) });
+    out6.push({ header, body: buf.slice(at, at + size) });
     at += size;
   }
-  return out5;
+  return out6;
 }
 var SEGMENT_MAGIC = new Uint8Array([79, 83, 69, 71, 0, 0, 0, 1]);
 
@@ -28656,8 +28793,8 @@ var SEAL = {
 var sealing = /* @__PURE__ */ new WeakSet();
 var segmentKey = (notebook, id) => `seg/${notebook}/${id}`;
 async function wantAlarm(a, at) {
-  const now3 = await a.env.scheduler.getAlarm();
-  if (now3 === null || now3 > at) await a.env.scheduler.setAlarm(at);
+  const now4 = await a.env.scheduler.getAlarm();
+  if (now4 === null || now4 > at) await a.env.scheduler.setAlarm(at);
 }
 function unsealedBytes(a) {
   return a.env.sql.one(Q2.unsealedBytes).n;
@@ -28749,13 +28886,13 @@ var deviceDocTimes = /* @__PURE__ */ new WeakMap();
 function recent(store2, a, key, windowMs, max2) {
   let m = store2.get(a);
   if (!m) store2.set(a, m = /* @__PURE__ */ new Map());
-  const now3 = a.env.clock.now();
-  const list2 = (m.get(key) ?? []).filter((t) => now3 - t < windowMs);
+  const now4 = a.env.clock.now();
+  const list2 = (m.get(key) ?? []).filter((t) => now4 - t < windowMs);
   if (list2.length >= max2) {
     m.set(key, list2);
     return false;
   }
-  list2.push(now3);
+  list2.push(now4);
   m.set(key, list2);
   return true;
 }
@@ -28938,17 +29075,17 @@ async function ensureSweep(a) {
 }
 async function presenceSweep(a) {
   if (!a.env.live) return;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   let still = false;
   for (const s of a.env.live.sockets()) {
     const at = att(s);
     if (!at?.here) continue;
-    if (now3 - at.seen >= GONE_AFTER) {
+    if (now4 - at.seen >= GONE_AFTER) {
       s.attach({ ...at, here: null });
       tellGone(a, at);
     } else still = true;
   }
-  if (still) await wantAlarm(a, now3 + GONE_AFTER / 2);
+  if (still) await wantAlarm(a, now4 + GONE_AFTER / 2);
 }
 function closed(a, s) {
   const at = att(s);
@@ -29030,7 +29167,7 @@ async function letGo(a, req, c) {
   const body = await readJson(req);
   if (validate("http", "filesLetGoRequest", body).length) fail("bad_request", "ids", { field: "ids" });
   const { ids, epoch, pos } = body;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const done2 = [];
   a.env.sql.tx(() => {
     const meta = a.meta();
@@ -29038,9 +29175,9 @@ async function letGo(a, req, c) {
     const unseen = new Set(a.env.sql.all(Q2.refsAfter, pos).flatMap((r) => JSON.parse(r.refs)));
     for (const id of new Set(ids)) {
       const f = ready(a, id);
-      if (!f || f.state !== "ready" || f.created_at > now3 - LET_GO_MS || unseen.has(id)) continue;
+      if (!f || f.state !== "ready" || f.created_at > now4 - LET_GO_MS || unseen.has(id)) continue;
       if (f.uploaded_by !== c.person && c.level !== "manage") continue;
-      a.env.sql.run(Q2.letGoPut, id, f.kind, f.mime, f.size, f.uploaded_by, f.created_at, now3);
+      a.env.sql.run(Q2.letGoPut, id, f.kind, f.mime, f.size, f.uploaded_by, f.created_at, now4);
       a.env.sql.run(Q2.fileDelete, id);
       done2.push(id);
     }
@@ -29048,7 +29185,7 @@ async function letGo(a, req, c) {
   if (done2.length) {
     a.env.log.event("notebook.files-let-go", { notebook: a.env.id, files: done2.length });
     await a.usageChanged();
-    await wantAlarm(a, now3 + LET_GO_MS);
+    await wantAlarm(a, now4 + LET_GO_MS);
   }
   return json({ letGo: done2 });
 }
@@ -29216,8 +29353,8 @@ async function finish3(a, c, id, upload) {
 }
 async function download2(a, req, id) {
   checkId(id);
-  const now3 = ready(a, id);
-  const f = now3?.state === "ready" ? now3 : held(a, id);
+  const now4 = ready(a, id);
+  const f = now4?.state === "ready" ? now4 : held(a, id);
   if (!f) fail("not_found");
   const size = f.size;
   const headers = {
@@ -29266,16 +29403,16 @@ async function download2(a, req, id) {
 async function pruneUploads(a) {
   if (!a.meta()) return;
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   for (; ; ) {
-    const old = sql.all(Q2.uploadsOlder, now3 - UPLOAD_KEEP_MS);
+    const old = sql.all(Q2.uploadsOlder, now4 - UPLOAD_KEEP_MS);
     if (!old.length) break;
     for (const u of old) {
       try {
         await a.env.blobs.delete([...Array(partCount(u.size)).keys()].map((i) => partKey(a.env.id, u.id, i + 1)));
       } catch (e) {
         a.env.log.event("notebook.upload-prune-failed", { notebook: a.env.id, error: String(e) });
-        await wantAlarm(a, now3 + 10 * 6e4);
+        await wantAlarm(a, now4 + 10 * 6e4);
         return;
       }
       sql.run(Q2.uploadDelete, u.id);
@@ -29288,13 +29425,13 @@ async function pruneUploads(a) {
 async function pruneLetGo(a) {
   if (!a.meta()) return;
   const sql = a.env.sql;
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const m = moving(a);
   for (; ; ) {
-    const all = sql.all(Q2.letGoDue, now3 - LET_GO_MS).map((r) => r.id);
+    const all = sql.all(Q2.letGoDue, now4 - LET_GO_MS).map((r) => r.id);
     const due = all.filter((id) => !m.storing.has(id));
     if (!due.length) {
-      if (all.length) return wantAlarm(a, now3 + RETRY_MS2);
+      if (all.length) return wantAlarm(a, now4 + RETRY_MS2);
       break;
     }
     for (const id of due) m.removing.add(id);
@@ -29305,7 +29442,7 @@ async function pruneLetGo(a) {
       });
     } catch (e) {
       a.env.log.event("notebook.let-go-prune-failed", { notebook: a.env.id, error: String(e) });
-      return wantAlarm(a, now3 + RETRY_MS2);
+      return wantAlarm(a, now4 + RETRY_MS2);
     } finally {
       for (const id of due) m.removing.delete(id);
     }
@@ -29326,14 +29463,14 @@ var mem = (a) => {
 var internal = (url, init = {}) => new Request(url, { ...init, headers: { "Content-Type": "application/json", [`${INTERNAL_PREFIX}caller`]: "notebook" } });
 async function quotaOf(a, person2) {
   const m = mem(a);
-  const now3 = a.env.clock.now();
+  const now4 = a.env.clock.now();
   const kept = m.quotas.get(person2);
   const extra = () => m.added.get(person2) ?? 0;
-  if (kept && now3 - kept.at < KEEP) return { ...kept.q, used: kept.q.used + extra(), personalUsed: kept.q.personalUsed + extra() };
+  if (kept && now4 - kept.at < KEEP) return { ...kept.q, used: kept.q.used + extra(), personalUsed: kept.q.personalUsed + extra() };
   const res = await a.env.actors.call("org", "org", internal(`https://internal/api/v1/org/_quota?person=${encodeURIComponent(person2)}`));
   if (!res.ok) throw new Error(`quota: ${res.status}`);
   const q2 = await res.json();
-  m.quotas.set(person2, { at: now3, q: q2 });
+  m.quotas.set(person2, { at: now4, q: q2 });
   return { ...q2, used: q2.used + extra(), personalUsed: q2.personalUsed + extra() };
 }
 function overBy(a, q2, size) {
@@ -29495,11 +29632,11 @@ var NotebookActor = class {
     const publicKey = key ? fromB64url(key) : null;
     if (!publicKey) fail("bad_signature", "no key");
     const url = new URL(req.url);
-    const now3 = this.env.clock.now();
-    const bad = await checkSignedRequest({ origin: url.origin, method: req.method, pathAndQuery: url.pathname + url.search, body: await readBytes(req, JSON_LIMIT), header, publicKey, now: now3 });
-    if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now3) : {});
-    if (this.env.sql.run(Q2.signatureSeen, header.signature, now3).changes === 0) fail("replayed");
-    this.env.sql.run(Q2.signaturePrune, now3 - REPLAY_MEMORY_MS);
+    const now4 = this.env.clock.now();
+    const bad = await checkSignedRequest({ origin: url.origin, method: req.method, pathAndQuery: url.pathname + url.search, body: await readBytes(req, JSON_LIMIT), header, publicKey, now: now4 });
+    if (bad) fail("bad_signature", bad, bad === "clock" ? clockExtra(now4) : {});
+    if (this.env.sql.run(Q2.signatureSeen, header.signature, now4).changes === 0) fail("replayed");
+    this.env.sql.run(Q2.signaturePrune, now4 - REPLAY_MEMORY_MS);
   }
   // ------------------------------------------------------------ import (spec §11)
   /** `POST …/import`: only an empty personal notebook, by someone who manages it. */
@@ -29715,20 +29852,20 @@ var NotebookActor = class {
     if (over) return nack(over.code, over.extra);
     if (h.lastSeq < h.firstSeq) return nack("bad_request");
     const sql = this.env.sql;
-    const now3 = this.env.clock.now();
+    const now4 = this.env.clock.now();
     let stored = 0;
-    const out5 = sql.tx(() => {
+    const out6 = sql.tx(() => {
       const same = sql.one(Q2.batchSame, h.log, h.firstSeq, h.lastSeq, digest);
       if (same) return { t: "ack", ref, pos: same.pos };
       let log = sql.one(Q2.logGet, h.log);
       if (!log) {
-        sql.run(Q2.logInsert, h.log, importing ? h.log.replace(/ \(\d{1,3}\)$/, "") : c.device, c.person, importing ? "import" : "live", now3);
+        sql.run(Q2.logInsert, h.log, importing ? h.log.replace(/ \(\d{1,3}\)$/, "") : c.device, c.person, importing ? "import" : "live", now4);
         log = { last_seq: 0, person_id: c.person, origin: importing ? "import" : "live" };
       }
       if (importing !== (log.origin === "import") && !(!importing && this.carriesOn(c, h.log))) return nack("forbidden");
       if (importing ? h.firstSeq <= log.last_seq : h.firstSeq !== log.last_seq + 1) return nack("seq_conflict", { lastSeq: log.last_seq });
       const pos = sql.one(Q2.metaNextPos).last_pos;
-      sql.run(Q2.batchInsert, pos, h.log, h.firstSeq, h.lastSeq, h.codec, h.keyId, null, body.length, digest, JSON.stringify(h.refs), now3, body);
+      sql.run(Q2.batchInsert, pos, h.log, h.firstSeq, h.lastSeq, h.codec, h.keyId, null, body.length, digest, JSON.stringify(h.refs), now4, body);
       sql.run(Q2.logAdvance, h.lastSeq, body.length, h.log);
       for (const f of h.refs) sql.run(Q2.fileRefInsert, f, h.log);
       takeBack(this, h.refs);
@@ -29742,7 +29879,7 @@ var NotebookActor = class {
       const b = sql.all(Q2.batchesAfter, stored - 1, 1)[0];
       relay(this, { pos: stored, header: batchHeader(b), body: b.bytes }, c.device);
     }
-    return out5;
+    return out6;
   }
   /**
    * Whether the caller's device may carry on the imported log `logId` with live pushes from its next
@@ -29889,8 +30026,8 @@ function clientAddress(req, rule) {
   return req.socket.remoteAddress ?? void 0;
 }
 function toRequest(req, origin, drop3 = []) {
-  const target = req.url ?? "";
-  if (!target.startsWith("/") || target.startsWith("//")) return null;
+  const target2 = req.url ?? "";
+  if (!target2.startsWith("/") || target2.startsWith("//")) return null;
   const method = req.method ?? "GET";
   try {
     const headers = new Headers();
@@ -29901,7 +30038,7 @@ function toRequest(req, origin, drop3 = []) {
       headers.append(k, req.rawHeaders[i + 1]);
     }
     const hasBody = method !== "GET" && method !== "HEAD";
-    return new Request(origin + target, {
+    return new Request(origin + target2, {
       method,
       headers,
       ...hasBody ? { body: Readable.toWeb(req), duplex: "half" } : {}
@@ -29993,7 +30130,7 @@ function callActor(socketPath, kind, id, request) {
     headers[KIND] = kind;
     headers[ID] = id;
     headers[TARGET] = request.url;
-    const out5 = http2.request({ socketPath, method: request.method, path: "/", headers }, (res) => {
+    const out6 = http2.request({ socketPath, method: request.method, path: "/", headers }, (res) => {
       const h = new Headers();
       for (let i = 0; i < res.rawHeaders.length; i += 2) {
         const k = res.rawHeaders[i];
@@ -30004,12 +30141,12 @@ function callActor(socketPath, kind, id, request) {
       if (none) res.resume();
       resolve2(new Response(none ? null : Readable2.toWeb(res), { status: status2, headers: h }));
     });
-    out5.on("error", reject);
+    out6.on("error", reject);
     if (request.body) {
       const body = Readable2.fromWeb(request.body);
-      body.on("error", (e) => out5.destroy(e));
-      body.pipe(out5);
-    } else out5.end();
+      body.on("error", (e) => out6.destroy(e));
+      body.pipe(out6);
+    } else out6.end();
   });
 }
 async function listenLocal(server, socketPath) {
@@ -30026,8 +30163,8 @@ async function serveActors(socketPath, call, log) {
     void (async () => {
       const kind = req.headers[KIND];
       const id = req.headers[ID];
-      const target = req.headers[TARGET];
-      if (kind !== "org" && kind !== "notebook" || typeof id !== "string" || typeof target !== "string") {
+      const target2 = req.headers[TARGET];
+      if (kind !== "org" && kind !== "notebook" || typeof id !== "string" || typeof target2 !== "string") {
         res.writeHead(400).end();
         return;
       }
@@ -30040,7 +30177,7 @@ async function serveActors(socketPath, call, log) {
       const hasBody = method !== "GET" && method !== "HEAD";
       let answer;
       try {
-        const r = new Request(target, { method, headers, ...hasBody ? { body: Readable2.toWeb(req), duplex: "half" } : {} });
+        const r = new Request(target2, { method, headers, ...hasBody ? { body: Readable2.toWeb(req), duplex: "half" } : {} });
         answer = await call(kind, id, r);
       } catch (e) {
         log.event("host.error", { error: String(e) });
@@ -30226,8 +30363,8 @@ function guardedFetch(lookup2 = guardedLookup()) {
     const headers = {};
     new Headers(init.headers).forEach((v, k) => headers[k] = v);
     const req = https.request(u, { method: init.method ?? "GET", headers, lookup: lookup2, timeout: 6e4, ...init.signal ? { signal: init.signal } : {} }, (res) => {
-      const out5 = new Headers();
-      for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === void 0 ? [] : [v]) out5.append(k, x);
+      const out6 = new Headers();
+      for (const [k, v] of Object.entries(res.headers)) for (const x of Array.isArray(v) ? v : v === void 0 ? [] : [v]) out6.append(k, x);
       const status2 = res.statusCode ?? 502;
       const bodyless = status2 === 204 || status2 === 304 || status2 >= 100 && status2 < 200;
       if (status2 >= 300 && status2 < 400 && init.redirect === "error") {
@@ -30243,7 +30380,7 @@ function guardedFetch(lookup2 = guardedLookup()) {
         cancel() {
           res.destroy();
         }
-      }), { status: status2, headers: out5 }));
+      }), { status: status2, headers: out6 }));
     });
     req.on("timeout", () => req.destroy(new Error("timed out")));
     req.on("error", reject);
@@ -30357,9 +30494,9 @@ var NodeSql = class {
     this.db.exec("BEGIN IMMEDIATE");
     this.depth++;
     try {
-      const out5 = fn();
+      const out6 = fn();
       this.db.exec("COMMIT");
-      return out5;
+      return out6;
     } catch (e) {
       this.db.exec("ROLLBACK");
       throw e;
@@ -30591,8 +30728,8 @@ var LocalActors = class {
   }
   /** Runs every alarm that is due, each once, as a Durable Object alarm runs. */
   async runDue() {
-    const now3 = this.o.clock.now();
-    const due = this.alarms.all("SELECT kind, id, at FROM alarm WHERE at <= ? ORDER BY at", now3).filter((r) => this.o.owns(r.kind, r.id));
+    const now4 = this.o.clock.now();
+    const due = this.alarms.all("SELECT kind, id, at FROM alarm WHERE at <= ? ORDER BY at", now4).filter((r) => this.o.owns(r.kind, r.id));
     for (const r of due) {
       if (this.stopped) return;
       this.alarms.run("DELETE FROM alarm WHERE kind = ? AND id = ? AND at = ?", r.kind, r.id, r.at);
@@ -30639,10 +30776,10 @@ var LocalActors = class {
     s.sql.close();
   }
   /** Closes notebooks idle for ten minutes. */
-  sweep(now3 = this.o.clock.now()) {
+  sweep(now4 = this.o.clock.now()) {
     let closed2 = 0;
     for (const s of [...this.slots.values()]) {
-      if (this.idle(s) && now3 - s.used >= IDLE_MS) {
+      if (this.idle(s) && now4 - s.used >= IDLE_MS) {
         this.close(s);
         closed2++;
       }
@@ -30700,23 +30837,23 @@ var FolderBlobs = class {
     const tmp = `${file}.${randomUUID()}.tmp`;
     const hash = createHash3("sha256");
     let total = 0;
-    const out5 = await fs4.open(tmp, "wx", 384);
+    const out6 = await fs4.open(tmp, "wx", 384);
     try {
       const chunks = body instanceof Uint8Array ? [body] : Readable3.fromWeb(body);
       for await (const c of chunks) {
         total += c.byteLength;
         if (total > size) throw new Error("file store: more bytes than the size given");
         hash.update(c);
-        await out5.write(c);
+        await out6.write(c);
       }
       if (total !== size) throw new Error("file store: size does not match");
-      await out5.sync();
+      await out6.sync();
     } catch (e) {
-      await out5.close();
+      await out6.close();
       await fs4.rm(tmp, { force: true });
       throw e;
     }
-    await out5.close();
+    await out6.close();
     const ver = randomUUID();
     const old = await this.meta(file);
     await fs4.rename(tmp, `${file}.${ver}`);
@@ -30786,7 +30923,7 @@ var FolderBlobs = class {
    * Removes what a write that stopped part-way left: temporary files, and versions no sidecar names.
    * Only those an hour old, so a write in progress is never touched (run at start and hourly).
    */
-  async tidy(now3 = Date.now()) {
+  async tidy(now4 = Date.now()) {
     let removed = 0;
     const root = filesDir(this.data);
     let dirs = [];
@@ -30805,7 +30942,7 @@ var FolderBlobs = class {
           if (m && m.ver === ver) continue;
         }
         const st = await fs4.stat(p).catch(() => null);
-        if (st && now3 - st.mtimeMs > LEFTOVER_MS) {
+        if (st && now4 - st.mtimeMs > LEFTOVER_MS) {
           await fs4.rm(p, { force: true });
           removed++;
         }
@@ -31033,10 +31170,10 @@ function unwrap(code, w) {
     throw new WrongKey("That backup key does not open this backup.");
   }
 }
-function makeKeyFile(code, previous, now3) {
+function makeKeyFile(code, previous, now4) {
   const dk = previous ? Buffer.from(previous.dk, "base64") : crypto4.randomBytes(32);
   const { pub } = pairFrom(code);
-  return { format: 1, dk: dk.toString("base64"), pub: pub.toString("base64"), wrapped: wrap2(pub, dk), createdAt: now3 };
+  return { format: 1, dk: dk.toString("base64"), pub: pub.toString("base64"), wrapped: wrap2(pub, dk), createdAt: now4 };
 }
 var backupKeyFile = (k) => ({ format: 1, pub: k.pub, wrapped: k.wrapped });
 var openDataKey = (code, f) => unwrap(code, f.wrapped);
@@ -31098,11 +31235,11 @@ function* opened(src, dk) {
   }
 }
 function decryptFile(src, dst, dk) {
-  const out5 = fs6.openSync(dst, "w", 384);
+  const out6 = fs6.openSync(dst, "w", 384);
   try {
-    for (const chunk of opened(src, dk)) fs6.writeSync(out5, chunk);
+    for (const chunk of opened(src, dk)) fs6.writeSync(out6, chunk);
   } finally {
-    fs6.closeSync(out5);
+    fs6.closeSync(out6);
   }
 }
 function verifyFile(src, dk) {
@@ -31206,9 +31343,9 @@ function writeKeyFile(data, k) {
   fs8.mkdirSync(data, { recursive: true, mode: 448 });
   writeWhole(keyPath(data), JSON.stringify(k) + "\n");
 }
-function makeBackupKey(data, now3 = Date.now()) {
+function makeBackupKey(data, now4 = Date.now()) {
   const code = newBackupKey();
-  writeKeyFile(data, makeKeyFile(code, readKeyFile(data), now3));
+  writeKeyFile(data, makeKeyFile(code, readKeyFile(data), now4));
   return code;
 }
 function keyState(data) {
@@ -31243,16 +31380,16 @@ function expectLocked(data, dir, key, allowUnlocked) {
   return false;
 }
 function sqliteFiles(dir) {
-  const out5 = [];
+  const out6 = [];
   const walk = (d) => {
     for (const e of fs8.readdirSync(d, { withFileTypes: true })) {
       const p = path7.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".sqlite")) out5.push(p);
+      else if (e.name.endsWith(".sqlite")) out6.push(p);
     }
   };
   if (fs8.existsSync(dir)) walk(dir);
-  return out5;
+  return out6;
 }
 function settle(p) {
   let fd = null;
@@ -31309,7 +31446,7 @@ function sizeOf(dir) {
 }
 function checkBackup(data, name) {
   const dir = path7.join(backupsDir(data), name);
-  const out5 = { ok: true, databases: 0, files: 0 };
+  const out6 = { ok: true, databases: 0, files: 0 };
   const tmp = path7.join(backupsDir(data), `${name}.check`);
   try {
     let dk = null;
@@ -31335,7 +31472,7 @@ function checkBackup(data, name) {
       } finally {
         db.close();
       }
-      out5.databases++;
+      out6.databases++;
     }
     const secrets = path7.join(dir, "secrets.json");
     if (fs8.existsSync(secrets)) {
@@ -31366,7 +31503,7 @@ function checkBackup(data, name) {
         const due = fs8.statSync(p).nlink === 1 || createHash5("sha256").update(e.name.split(".")[0]).digest()[0] % 14 === turn;
         if (!e.name.endsWith(".json")) {
           if (due && !VERSION3.test(e.name)) whole3(p, null);
-          if (!VERSION3.test(e.name)) out5.files++;
+          if (!VERSION3.test(e.name)) out6.files++;
           continue;
         }
         let note = p;
@@ -31379,17 +31516,17 @@ function checkBackup(data, name) {
         if (!fs8.existsSync(bytes)) throw new Error(`${path7.relative(dir, bytes)} is missing.`);
         if (!dk && fs8.statSync(bytes).size !== m.size) throw new Error(`${path7.relative(dir, bytes)} is damaged.`);
         if (due || fs8.statSync(bytes).nlink === 1) whole3(bytes, m.etag);
-        out5.files++;
+        out6.files++;
       }
     };
     if (fs8.existsSync(path7.join(dir, "files"))) walk(path7.join(dir, "files"));
   } catch (e) {
-    out5.ok = false;
-    out5.error = e instanceof Error ? e.message : String(e);
+    out6.ok = false;
+    out6.error = e instanceof Error ? e.message : String(e);
   } finally {
     fs8.rmSync(tmp, { recursive: true, force: true });
   }
-  return out5;
+  return out6;
 }
 var Busy = class extends Error {
 };
@@ -31485,8 +31622,8 @@ function copyStored(from, to, before, dk) {
     }
   }
 }
-function backUpNow(data, now3 = Date.now(), keep = 14) {
-  const name = `nightly-${stamp2(now3)}`;
+function backUpNow(data, now4 = Date.now(), keep = 14) {
+  const name = `nightly-${stamp2(now4)}`;
   const root = backupsDir(data);
   const part2 = path7.join(root, `${name}.part`);
   let result;
@@ -31520,12 +31657,12 @@ function backUpNow(data, now3 = Date.now(), keep = 14) {
       fs8.mkdirSync(path7.join(part2, "files"), { mode: 448 });
       copyStored(filesDir(data), path7.join(part2, "files"), previous ? { dir: path7.join(previous, "files"), notes: (noteOf(previous)?.format ?? 0) >= 3 } : null, dk);
     }
-    const note = { format: 3, at: now3, encrypted: !!dk };
+    const note = { format: 3, at: now4, encrypted: !!dk };
     fs8.writeFileSync(path7.join(part2, "backup.json"), JSON.stringify(note) + "\n", { flush: true });
     settle(part2);
     fs8.renameSync(part2, path7.join(root, name));
     settle(root);
-    result = { ok: true, at: now3, name, bytes: sizeOf(path7.join(root, name)) };
+    result = { ok: true, at: now4, name, bytes: sizeOf(path7.join(root, name)) };
     result.check = checkBackup(data, name);
     if (result.check.ok) {
       for (const old of listBackups(data).slice(Math.max(1, keep))) fs8.rmSync(path7.join(root, old), { recursive: true, force: true });
@@ -31539,7 +31676,7 @@ function backUpNow(data, now3 = Date.now(), keep = 14) {
       } catch {
       }
     }
-    result = { ok: false, at: now3, error: e instanceof Error ? e.message : String(e) };
+    result = { ok: false, at: now4, error: e instanceof Error ? e.message : String(e) };
     if (e instanceof Busy) return result;
   }
   try {
@@ -31556,20 +31693,20 @@ function lastBackup(data) {
     return null;
   }
 }
-function lastDue(time, now3 = /* @__PURE__ */ new Date()) {
+function lastDue(time, now4 = /* @__PURE__ */ new Date()) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(time);
-  const at = new Date(now3);
+  const at = new Date(now4);
   at.setHours(m ? Math.min(23, Number(m[1])) : 2, m ? Math.min(59, Number(m[2])) : 0, 0, 0);
-  if (at.getTime() > now3.getTime()) at.setDate(at.getDate() - 1);
+  if (at.getTime() > now4.getTime()) at.setDate(at.getDate() - 1);
   return at.getTime();
 }
 var RETRY_MS3 = 36e5;
-function backupDue(data, time, now3 = Date.now()) {
+function backupDue(data, time, now4 = Date.now()) {
   if (!fs8.existsSync(path7.join(data, "org", "org.sqlite"))) return false;
   const last = lastBackup(data);
-  if (!last || last.at > now3) return listBackups(data).length === 0 || lastDue(time, new Date(now3)) > (noteOf(path7.join(backupsDir(data), listBackups(data)[0]))?.at ?? 0);
-  if (!last.ok) return now3 - last.at >= RETRY_MS3;
-  return last.at < lastDue(time, new Date(now3));
+  if (!last || last.at > now4) return listBackups(data).length === 0 || lastDue(time, new Date(now4)) > (noteOf(path7.join(backupsDir(data), listBackups(data)[0]))?.at ?? 0);
+  if (!last.ok) return now4 - last.at >= RETRY_MS3;
+  return last.at < lastDue(time, new Date(now4));
 }
 function backupSettings(data, env = {}) {
   let time = env.OPENOTE_BACKUP_TIME || "02:00";
@@ -31665,11 +31802,11 @@ function backupDir(data, name) {
   if (NAME2.test(path7.basename(dir))) return dir;
   throw new Error(`"${name}" is not a backup (they look like nightly-20261222-020000).`);
 }
-function restore(data, name, key, now3 = Date.now(), allowUnlocked = false) {
-  requestRestore(data, name, key, now3, allowUnlocked);
+function restore(data, name, key, now4 = Date.now(), allowUnlocked = false) {
+  requestRestore(data, name, key, now4, allowUnlocked);
   return finishRestore(data);
 }
-function stageRestore(data, name, key, now3, allowUnlocked = false) {
+function stageRestore(data, name, key, now4, allowUnlocked = false) {
   const from = backupDir(data, name);
   if (!fs8.existsSync(path7.join(from, "backup.json"))) throw new Error(`There is no complete backup at ${from}.`);
   let dk = null;
@@ -31680,7 +31817,7 @@ function stageRestore(data, name, key, now3, allowUnlocked = false) {
     dk = openDataKey(key, lock);
   }
   const root = sameDisk(data);
-  const staged = path7.join(root, `restoring-${stamp2(now3)}`);
+  const staged = path7.join(root, `restoring-${stamp2(now4)}`);
   fs8.rmSync(staged, { recursive: true, force: true });
   const room = fs8.statfsSync(root);
   if (room.bavail * room.bsize < sizeOf(from) * 1.05) throw new Error("There is not enough room on the server to open this backup.");
@@ -31707,7 +31844,7 @@ function stageRestore(data, name, key, now3, allowUnlocked = false) {
         db.close();
       }
     }
-    evenAccess(staged, now3);
+    evenAccess(staged, now4);
     settle(staged);
   } catch (e) {
     fs8.rmSync(staged, { recursive: true, force: true });
@@ -31715,7 +31852,7 @@ function stageRestore(data, name, key, now3, allowUnlocked = false) {
   }
   return { dir: staged, lock: dk && lock ? { dk: dk.toString("base64"), pub: lock.pub, wrapped: lock.wrapped } : null };
 }
-function evenAccess(staged, now3) {
+function evenAccess(staged, now4) {
   const org = new DatabaseSync2(path7.join(staged, "org", "org.sqlite"));
   try {
     if (!org.prepare("SELECT 1 FROM sqlite_master WHERE name = 'notebook'").get()) return;
@@ -31736,7 +31873,7 @@ function evenAccess(staged, now3) {
   if (!fs8.existsSync(alarms)) return;
   const db = new DatabaseSync2(alarms);
   try {
-    db.prepare("INSERT INTO alarm (kind, id, at) VALUES ('org', 'org', ?) ON CONFLICT (kind, id) DO UPDATE SET at = excluded.at").run(now3);
+    db.prepare("INSERT INTO alarm (kind, id, at) VALUES ('org', 'org', ?) ON CONFLICT (kind, id) DO UPDATE SET at = excluded.at").run(now4);
   } finally {
     db.close();
   }
@@ -31765,17 +31902,17 @@ function lastRestoreProblem(data) {
   }
 }
 var PARTS = ["org", "notebooks", "files", "alarms.sqlite", "alarms.sqlite-wal", "alarms.sqlite-shm", "secrets.json"];
-function requestRestore(data, name, key, now3 = Date.now(), allowUnlocked = false) {
-  writePending(data, openBackup(data, name, key, now3, allowUnlocked));
+function requestRestore(data, name, key, now4 = Date.now(), allowUnlocked = false) {
+  writePending(data, openBackup(data, name, key, now4, allowUnlocked));
 }
 var writePending = (data, p) => writeWhole(pendingFile(data), JSON.stringify(p));
-function openBackup(data, name, key, now3, allowUnlocked) {
+function openBackup(data, name, key, now4, allowUnlocked) {
   const free = only(data);
   try {
     fs8.rmSync(pendingFile(data), { force: true });
     clearLeftovers(data);
-    const st = stageRestore(data, name, key, now3, allowUnlocked);
-    return { format: 2, name, staged: st.dir, aside: path7.join(sameDisk(data), `replaced-${stamp2(now3)}`), items: PARTS.filter((i) => fs8.existsSync(path7.join(st.dir, i))), lock: st.lock, at: now3 };
+    const st = stageRestore(data, name, key, now4, allowUnlocked);
+    return { format: 2, name, staged: st.dir, aside: path7.join(sameDisk(data), `replaced-${stamp2(now4)}`), items: PARTS.filter((i) => fs8.existsSync(path7.join(st.dir, i))), lock: st.lock, at: now4 };
   } finally {
     free();
   }
@@ -31857,8 +31994,8 @@ function choose(data, image) {
   if (s.current && kept && compareVersions(s.current.version, SERVER_VERSION) > 0) return { file: kept, version: s.current.version, trial: false };
   return { file: image, version: SERVER_VERSION, trial: false };
 }
-function backUp(data, build, now3 = Date.now()) {
-  const to = path8.join(backupsDir(data), `before-${build.version}-${now3}`);
+function backUp(data, build, now4 = Date.now()) {
+  const to = path8.join(backupsDir(data), `before-${build.version}-${now4}`);
   fs9.mkdirSync(to, { recursive: true, mode: 448 });
   for (const dir of ["org", "notebooks"]) {
     const from = path8.join(data, dir);

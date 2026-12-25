@@ -600,4 +600,19 @@ CREATE TABLE device_mail (
 );
 CREATE INDEX device_mail_to ON device_mail(to_device);
 `,
+  /* 18: collections (Eric, 25 Dec 2026): a named group of notebooks and teams on an organisation's server, up to
+     two levels deep. It only organises; it never decides who can see a notebook. A notebook or a team is in one
+     collection or none. */ `
+-- additive
+CREATE TABLE collection (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  parent_id TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+ALTER TABLE notebook ADD COLUMN collection_id TEXT;
+ALTER TABLE space ADD COLUMN collection_id TEXT;
+`,
 ];
