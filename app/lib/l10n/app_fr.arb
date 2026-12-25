@@ -2656,5 +2656,18 @@
   "handoutChosen": "Membres choisis",
   "handoutHandIn": "Les membres peuvent le rendre",
   "handoutLock": "Verrouiller une copie une fois rendue",
-  "handoutDone": "Distribué. L'appareil de chaque membre récupère sa propre copie."
+  "handoutDone": "Distribué. L'appareil de chaque membre récupère sa propre copie.",
+  "navMenuHandIn": "Rendre",
+  "handoutsHeading": "Documents distribués",
+  "handoutStateWaiting": "En attente de leur appareil",
+  "handoutStateNotStarted": "Pas commencé",
+  "handoutStateWorking": "En cours",
+  "handoutStateHandedIn": "Rendu",
+  "handoutStateChanged": "Modifié depuis le rendu",
+  "handoutStateReturned": "Rendu au membre",
+  "handoutReturn": "Renvoyer",
+  "handoutUpdateCopies": "Mettre à jour les copies",
+  "handoutStop": "Arrêter la distribution",
+  "handoutUpdateNote": "Seuls les membres qui n'ont pas commencé reçoivent la nouvelle version.",
+  "handoutProgress": "{done} sur {total} rendus"
 }

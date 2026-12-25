@@ -10221,4 +10221,46 @@ class LEn extends L {
   @override
   String get handoutDone =>
       'Handed out. Each member\'s device collects its own copy.';
+
+  @override
+  String get navMenuHandIn => 'Hand in';
+
+  @override
+  String get handoutsHeading => 'Hand-outs';
+
+  @override
+  String get handoutStateWaiting => 'Waiting for their device';
+
+  @override
+  String get handoutStateNotStarted => 'Not started';
+
+  @override
+  String get handoutStateWorking => 'Working';
+
+  @override
+  String get handoutStateHandedIn => 'Handed in';
+
+  @override
+  String get handoutStateChanged => 'Changed since handed in';
+
+  @override
+  String get handoutStateReturned => 'Returned';
+
+  @override
+  String get handoutReturn => 'Return';
+
+  @override
+  String get handoutUpdateCopies => 'Update copies';
+
+  @override
+  String get handoutStop => 'Stop handing out';
+
+  @override
+  String get handoutUpdateNote =>
+      'Only members who have not started get the new version.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done of $total handed in';
+  }
 }

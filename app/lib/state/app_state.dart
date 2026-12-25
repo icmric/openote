@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 import 'chart_ops.dart';
+import 'package:crypto/crypto.dart' show sha1;
 import 'dart:convert';
 import 'dart:io' hide Directory, File, FileMode, FileStat,
     FileSystemEntity, FileSystemEntityType, FileSystemException,

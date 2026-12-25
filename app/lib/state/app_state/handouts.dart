@@ -3,6 +3,9 @@
 // by the device of the person who owns it, and the device then tells the server how it is going.
 part of '../app_state.dart';
 
+// The hand-outs this device's person holds, by the id of their copy's page, with the account to tell.
+final _myHandouts = <String, ({HandoutForMe handout, ServerAccount account})>{};
+
 /// One hand-out as this device's person sees it.
 class HandoutForMe {
   const HandoutForMe({
@@ -127,6 +130,76 @@ extension AppHandouts on AppState {
     return id;
   }
 
+  /// What is on the copy's page right now, as one short fingerprint.
+  String? _handoutFingerprint(String nb, String page) {
+    try {
+      final data = _repo.readPage(nb, page);
+      return sha1
+          .convert(utf8.encode(jsonEncode([for (final b in data.blocks) b.toJson()])))
+          .toString();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _handoutBaseKey(String handout) => 'handoutBase:$handout';
+
+  /// The hand-out whose copy is page [page], when this person may hand it in (not locked, hand-in is on).
+  HandoutForMe? handoutOfPage(String page) {
+    final h = _myHandouts[page]?.handout;
+    return h != null && h.handIn ? h : null;
+  }
+
+  /// Hands in the copy on [page]: the server is told, and what is on the page now becomes what was handed in,
+  /// so anything done afterwards shows as changed.
+  Future<bool> handInPage(String nb, String page) async {
+    final mine = _myHandouts[page];
+    if (mine == null || !mine.handout.handIn) return false;
+    final print = _handoutFingerprint(nb, page);
+    try {
+      await mine.account.manage('PUT', '/api/v1/handouts/${mine.handout.id}/copy',
+          body: {
+            'state': 'handed_in',
+            'version': mine.handout.mineVersion ?? mine.handout.version,
+            'page': page
+          });
+    } catch (_) {
+      return false;
+    }
+    if (print != null) {
+      _repo.setSetting(_handoutBaseKey(mine.handout.id), {'hash': print});
+    }
+    _collectHandoutsSoon();
+    return true;
+  }
+
+  /// Tells the server about a copy edited since it was collected (working) or handed in (changed).
+  Future<void> _reportHandoutProgress(String nb, HandoutForMe h,
+      ServerAccount account) async {
+    final page = h.minePage;
+    final state = h.mineState;
+    if (page == null || state == null) return;
+    final now = _handoutFingerprint(nb, page);
+    if (now == null) return;
+    final raw = _repo.getSetting(_handoutBaseKey(h.id));
+    if (raw is! Map || raw['hash'] is! String) {
+      // The first look: what is here is where it started.
+      _repo.setSetting(_handoutBaseKey(h.id), {'hash': now});
+      return;
+    }
+    final edited = raw['hash'] != now;
+    final wanted = switch (state) {
+      'collected' when edited => 'working',
+      'returned' when edited => 'working',
+      'handed_in' when edited => 'changed',
+      'changed' when !edited => 'handed_in',
+      _ => null,
+    };
+    if (wanted == null) return;
+    await account.manage('PUT', '/api/v1/handouts/${h.id}/copy',
+        body: {'state': wanted, 'version': h.mineVersion ?? h.version, 'page': page});
+  }
+
   /// A member's device: collect the hand-outs waiting for this person from every team they are in. Quiet: a
   /// problem leaves the hand-out waiting, which a lead sees as "waiting", never as "not started".
   Future<int> collectHandouts() async {
@@ -146,6 +219,10 @@ extension AppHandouts on AppState {
         final r = await account.manage('GET', '/api/v1/spaces/$spaceId/handouts');
         for (final raw in (r['items'] as List? ?? const [])) {
           final h = HandoutForMe.fromJson((raw as Map).cast<String, dynamic>());
+          if (h.minePage != null) {
+            _myHandouts[h.minePage!] = (handout: h, account: account);
+            if (!h.needsCopy) await _reportHandoutProgress(mine.id, h, account);
+          }
           if (!h.needsCopy || h.notebook != serverNotebookIdOf(material.id)) {
             continue;
           }
@@ -158,6 +235,10 @@ extension AppHandouts on AppState {
           if (page == null) continue; // not on this device yet: still waiting
           await account.manage('PUT', '/api/v1/handouts/${h.id}/copy',
               body: {'state': 'collected', 'version': h.version, 'page': page});
+          final base = _handoutFingerprint(mine.id, page);
+          if (base != null) {
+            _repo.setSetting(_handoutBaseKey(h.id), {'hash': base});
+          }
           made++;
         }
       } catch (_) {

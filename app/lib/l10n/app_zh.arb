@@ -2656,5 +2656,18 @@
   "handoutChosen": "选定的成员",
   "handoutHandIn": "成员可以提交",
   "handoutLock": "提交后锁定副本",
-  "handoutDone": "已分发。每位成员的设备会收取自己的副本。"
+  "handoutDone": "已分发。每位成员的设备会收取自己的副本。",
+  "navMenuHandIn": "提交",
+  "handoutsHeading": "已分发",
+  "handoutStateWaiting": "等待其设备",
+  "handoutStateNotStarted": "未开始",
+  "handoutStateWorking": "进行中",
+  "handoutStateHandedIn": "已提交",
+  "handoutStateChanged": "提交后已修改",
+  "handoutStateReturned": "已退回",
+  "handoutReturn": "退回",
+  "handoutUpdateCopies": "更新副本",
+  "handoutStop": "停止分发",
+  "handoutUpdateNote": "只有尚未开始的成员会收到新版本。",
+  "handoutProgress": "{total} 人中 {done} 人已提交"
 }

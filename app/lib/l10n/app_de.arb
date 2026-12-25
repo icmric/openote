@@ -2656,5 +2656,18 @@
   "handoutChosen": "Ausgewählte Mitglieder",
   "handoutHandIn": "Mitglieder können es abgeben",
   "handoutLock": "Eine Kopie nach der Abgabe sperren",
-  "handoutDone": "Ausgeteilt. Das Gerät jedes Mitglieds holt seine eigene Kopie."
+  "handoutDone": "Ausgeteilt. Das Gerät jedes Mitglieds holt seine eigene Kopie.",
+  "navMenuHandIn": "Abgeben",
+  "handoutsHeading": "Ausgeteiltes",
+  "handoutStateWaiting": "Wartet auf ihr Gerät",
+  "handoutStateNotStarted": "Nicht begonnen",
+  "handoutStateWorking": "In Arbeit",
+  "handoutStateHandedIn": "Abgegeben",
+  "handoutStateChanged": "Seit der Abgabe geändert",
+  "handoutStateReturned": "Zurückgegeben",
+  "handoutReturn": "Zurückgeben",
+  "handoutUpdateCopies": "Kopien aktualisieren",
+  "handoutStop": "Nicht mehr austeilen",
+  "handoutUpdateNote": "Nur Mitglieder, die noch nicht begonnen haben, bekommen die neue Version.",
+  "handoutProgress": "{done} von {total} abgegeben"
 }

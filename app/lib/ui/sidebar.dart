@@ -3409,6 +3409,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       // A team lead's own page of the team's material can be handed out.
       if (isPage && _handOutSpace(app) != null)
         _nodeItem('handout', Icons.outbox_outlined, l.navMenuHandOut),
+      // A member's copy of a hand-out can be handed in.
+      if (isPage && app.handoutOfPage(node.id) != null)
+        _nodeItem('handin', Icons.move_to_inbox_outlined, l.navMenuHandIn),
       // Made HERE, from wherever in the section list the right-click was
       // (owner, 1 Dec): a section below this one, or in this group.
       if (isSection || isGroup) ...[
@@ -3490,6 +3493,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       // No snackbar: the copy opens, with its title selected, which says
       // what happened better than a message about it would.
       await app.duplicatePage(node.id);
+    case 'handin':
+      final nbId = app.notebookId;
+      if (nbId != null) await app.handInPage(nbId, node.id);
     case 'handout':
       final nbId = app.notebookId;
       final key = _handOutSpace(app);

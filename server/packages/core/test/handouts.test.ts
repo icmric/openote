@@ -39,6 +39,10 @@ describe('hand-outs', () => {
     expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'working', version: 1 })).status).toBe(200);
     expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'handed_in', version: 1 })).body.locked).toBe(false);
     expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'working', version: 1 })).status).toBe(400);
+    // Edits after hand-in show as changed; handing in again clears it.
+    expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'changed', version: 1 })).status).toBe(200);
+    expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'handed_in', version: 1 })).status).toBe(200);
+    expect((await as(sam, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'changed', version: 1 })).status).toBe(400);
     expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'returned', version: 1 })).status).toBe(400);
     expect((await as(kim, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'working', version: 9 })).status).toBe(400);
     const states = Object.fromEntries((await as(admin, 'GET', `/api/v1/spaces/${space}/handouts`)).body.items[0].people.map((p: any) => [p.name, p.state]));

@@ -10316,4 +10316,46 @@ class LEs extends L {
   @override
   String get handoutDone =>
       'Entregado. El dispositivo de cada miembro recoge su propia copia.';
+
+  @override
+  String get navMenuHandIn => 'Entregar';
+
+  @override
+  String get handoutsHeading => 'Entregas';
+
+  @override
+  String get handoutStateWaiting => 'Esperando a su dispositivo';
+
+  @override
+  String get handoutStateNotStarted => 'Sin empezar';
+
+  @override
+  String get handoutStateWorking => 'Trabajando';
+
+  @override
+  String get handoutStateHandedIn => 'Entregado';
+
+  @override
+  String get handoutStateChanged => 'Cambiado tras entregar';
+
+  @override
+  String get handoutStateReturned => 'Devuelto';
+
+  @override
+  String get handoutReturn => 'Devolver';
+
+  @override
+  String get handoutUpdateCopies => 'Actualizar copias';
+
+  @override
+  String get handoutStop => 'Dejar de entregar';
+
+  @override
+  String get handoutUpdateNote =>
+      'Solo reciben la nueva versión los miembros que no han empezado.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done de $total entregados';
+  }
 }

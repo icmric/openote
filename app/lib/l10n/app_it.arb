@@ -2656,5 +2656,18 @@
   "handoutChosen": "Membri scelti",
   "handoutHandIn": "I membri possono consegnarlo",
   "handoutLock": "Blocca una copia dopo la consegna",
-  "handoutDone": "Distribuito. Il dispositivo di ogni membro ritira la propria copia."
+  "handoutDone": "Distribuito. Il dispositivo di ogni membro ritira la propria copia.",
+  "navMenuHandIn": "Consegna",
+  "handoutsHeading": "Materiale distribuito",
+  "handoutStateWaiting": "In attesa del loro dispositivo",
+  "handoutStateNotStarted": "Non iniziato",
+  "handoutStateWorking": "In corso",
+  "handoutStateHandedIn": "Consegnato",
+  "handoutStateChanged": "Modificato dopo la consegna",
+  "handoutStateReturned": "Restituito",
+  "handoutReturn": "Restituisci",
+  "handoutUpdateCopies": "Aggiorna le copie",
+  "handoutStop": "Smetti di distribuire",
+  "handoutUpdateNote": "Solo i membri che non hanno iniziato ricevono la nuova versione.",
+  "handoutProgress": "{done} su {total} consegnati"
 }

@@ -4812,7 +4812,7 @@ CREATE INDEX handout_space ON handout(space_id);
 CREATE TABLE handout_copy (
   handout_id TEXT NOT NULL,
   person_id TEXT NOT NULL,
-  state TEXT NOT NULL CHECK (state IN ('collected','working','handed_in','returned')),
+  state TEXT NOT NULL CHECK (state IN ('collected','working','handed_in','changed','returned')),
   version INTEGER NOT NULL,
   page_id TEXT,
   updated_at INTEGER NOT NULL,
@@ -25924,18 +25924,20 @@ function handoutWithdraw(a, call, id) {
   a.audit(call.who.person, call.who.device.id, "handout.withdraw", `handout:${id}`, {});
   return json({ ok: true });
 }
-var MEMBER_STATES = ["collected", "working", "handed_in"];
+var MEMBER_STATES = ["collected", "working", "handed_in", "changed"];
 function copyReport(a, call, id) {
   const w = call.who;
   const h = handoutOr404(a, id);
   if (roleIn2(a, h.space_id, w.person.id) !== "member" || !aimedAt(h, w.person.id)) fail("forbidden");
   const b = call.json();
-  if (!MEMBER_STATES.includes(b.state)) fail("bad_request", "state is collected, working or handed_in", { field: "state" });
+  if (!MEMBER_STATES.includes(b.state)) fail("bad_request", "state is collected, working, handed_in or changed", { field: "state" });
   if (b.state === "handed_in" && h.hand_in !== 1) fail("bad_request", "this hand-out is not handed in", { field: "state" });
   const version = typeof b.version === "number" && Number.isInteger(b.version) && b.version >= 1 && b.version <= h.version ? b.version : fail("bad_request", "version", { field: "version" });
   const page2 = typeof b.page === "string" && b.page.length <= 100 ? b.page : null;
   const had = a.env.sql.one(Q.handoutCopyGet, id, w.person.id);
-  if (had?.state === "handed_in" && b.state !== "handed_in") fail("bad_request", "already handed in");
+  const handedIn = had?.state === "handed_in" || had?.state === "changed";
+  if (b.state === "changed" && !handedIn) fail("bad_request", "nothing was handed in");
+  if (handedIn && b.state !== "handed_in" && b.state !== "changed") fail("bad_request", "already handed in");
   a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page2, a.env.clock.now());
   return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === "handed_in" });
 }
@@ -25943,7 +25945,7 @@ function copyReturn(a, call, id, personId) {
   const h = handoutOr404(a, id);
   leadOf(a, call.who, h.space_id);
   const had = a.env.sql.one(Q.handoutCopyGet, id, personId);
-  if (!had || had.state !== "handed_in") fail("bad_request", "only a handed-in copy is returned");
+  if (!had || had.state !== "handed_in" && had.state !== "changed") fail("bad_request", "only a handed-in copy is returned");
   a.env.sql.run(Q.handoutCopyPut, id, personId, "returned", had.version, null, a.env.clock.now());
   return json({ state: "returned" });
 }

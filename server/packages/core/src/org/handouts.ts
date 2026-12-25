@@ -14,7 +14,7 @@ type HandoutRow = {
   id: string; space_id: string; notebook_id: string; page_id: string; title: string; audience: string | null;
   hand_in: number; lock_on_hand_in: number; version: number; state: string; created_by: string; created_at: number; updated_at: number;
 };
-type CopyRow = { handout_id: string; person_id: string; state: 'collected' | 'working' | 'handed_in' | 'returned'; version: number; page_id: string | null; updated_at: number };
+type CopyRow = { handout_id: string; person_id: string; state: 'collected' | 'working' | 'handed_in' | 'changed' | 'returned'; version: number; page_id: string | null; updated_at: number };
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
 const roleIn = (a: OrgActor, spaceId: string, personId: string) =>
@@ -115,7 +115,7 @@ export function handoutWithdraw(a: OrgActor, call: Call, id: string): Response {
   return json({ ok: true });
 }
 
-const MEMBER_STATES = ['collected', 'working', 'handed_in'] as const;
+const MEMBER_STATES = ['collected', 'working', 'handed_in', 'changed'] as const;
 
 /** `PUT /handouts/:id/copy`: a member's device says how its copy is going. */
 export function copyReport(a: OrgActor, call: Call, id: string): Response {
@@ -123,14 +123,17 @@ export function copyReport(a: OrgActor, call: Call, id: string): Response {
   const h = handoutOr404(a, id);
   if (roleIn(a, h.space_id, w.person.id) !== 'member' || !aimedAt(h, w.person.id)) fail('forbidden');
   const b = call.json<{ state?: unknown; version?: unknown; page?: unknown }>();
-  if (!MEMBER_STATES.includes(b.state as never)) fail('bad_request', 'state is collected, working or handed_in', { field: 'state' });
+  if (!MEMBER_STATES.includes(b.state as never)) fail('bad_request', 'state is collected, working, handed_in or changed', { field: 'state' });
   if (b.state === 'handed_in' && h.hand_in !== 1) fail('bad_request', 'this hand-out is not handed in', { field: 'state' });
   const version = typeof b.version === 'number' && Number.isInteger(b.version) && b.version >= 1 && b.version <= h.version ? b.version : fail('bad_request', 'version', { field: 'version' });
   const page = typeof b.page === 'string' && b.page.length <= 100 ? b.page : null;
   const had = a.env.sql.one<CopyRow>(Q.handoutCopyGet, id, w.person.id);
-  // A returned copy goes back to working when its person edits again; other steps never go backwards from handed in
-  // except by the lead's return, so a stale "working" report cannot undo a hand-in.
-  if (had?.state === 'handed_in' && b.state !== 'handed_in') fail('bad_request', 'already handed in');
+  // After a hand-in the page stays editable. What is done after it shows as "changed" (not "working"), and a hand-in
+  // can be made again. "Changed" only follows a hand-in; a stale report cannot undo a hand-in, and nobody but the
+  // lead can return a copy.
+  const handedIn = had?.state === 'handed_in' || had?.state === 'changed';
+  if (b.state === 'changed' && !handedIn) fail('bad_request', 'nothing was handed in');
+  if (handedIn && b.state !== 'handed_in' && b.state !== 'changed') fail('bad_request', 'already handed in');
   a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page, a.env.clock.now());
   return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === 'handed_in' });
 }
@@ -140,7 +143,7 @@ export function copyReturn(a: OrgActor, call: Call, id: string, personId: string
   const h = handoutOr404(a, id);
   leadOf(a, call.who!, h.space_id);
   const had = a.env.sql.one<CopyRow>(Q.handoutCopyGet, id, personId);
-  if (!had || had.state !== 'handed_in') fail('bad_request', 'only a handed-in copy is returned');
+  if (!had || (had.state !== 'handed_in' && had.state !== 'changed')) fail('bad_request', 'only a handed-in copy is returned');
   a.env.sql.run(Q.handoutCopyPut, id, personId, 'returned', had!.version, null, a.env.clock.now());
   return json({ state: 'returned' });
 }

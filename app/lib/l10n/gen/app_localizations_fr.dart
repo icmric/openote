@@ -10361,4 +10361,46 @@ class LFr extends L {
   @override
   String get handoutDone =>
       'Distribué. L\'appareil de chaque membre récupère sa propre copie.';
+
+  @override
+  String get navMenuHandIn => 'Rendre';
+
+  @override
+  String get handoutsHeading => 'Documents distribués';
+
+  @override
+  String get handoutStateWaiting => 'En attente de leur appareil';
+
+  @override
+  String get handoutStateNotStarted => 'Pas commencé';
+
+  @override
+  String get handoutStateWorking => 'En cours';
+
+  @override
+  String get handoutStateHandedIn => 'Rendu';
+
+  @override
+  String get handoutStateChanged => 'Modifié depuis le rendu';
+
+  @override
+  String get handoutStateReturned => 'Rendu au membre';
+
+  @override
+  String get handoutReturn => 'Renvoyer';
+
+  @override
+  String get handoutUpdateCopies => 'Mettre à jour les copies';
+
+  @override
+  String get handoutStop => 'Arrêter la distribution';
+
+  @override
+  String get handoutUpdateNote =>
+      'Seuls les membres qui n\'ont pas commencé reçoivent la nouvelle version.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done sur $total rendus';
+  }
 }

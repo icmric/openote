@@ -637,7 +637,7 @@ CREATE INDEX handout_space ON handout(space_id);
 CREATE TABLE handout_copy (
   handout_id TEXT NOT NULL,
   person_id TEXT NOT NULL,
-  state TEXT NOT NULL CHECK (state IN ('collected','working','handed_in','returned')),
+  state TEXT NOT NULL CHECK (state IN ('collected','working','handed_in','changed','returned')),
   version INTEGER NOT NULL,
   page_id TEXT,
   updated_at INTEGER NOT NULL,

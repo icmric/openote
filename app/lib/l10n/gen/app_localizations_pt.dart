@@ -10300,4 +10300,46 @@ class LPt extends L {
   @override
   String get handoutDone =>
       'Distribuído. O dispositivo de cada membro recolhe a sua própria cópia.';
+
+  @override
+  String get navMenuHandIn => 'Entregar';
+
+  @override
+  String get handoutsHeading => 'Distribuições';
+
+  @override
+  String get handoutStateWaiting => 'A aguardar o dispositivo';
+
+  @override
+  String get handoutStateNotStarted => 'Não iniciado';
+
+  @override
+  String get handoutStateWorking => 'Em curso';
+
+  @override
+  String get handoutStateHandedIn => 'Entregue';
+
+  @override
+  String get handoutStateChanged => 'Alterado depois de entregue';
+
+  @override
+  String get handoutStateReturned => 'Devolvido';
+
+  @override
+  String get handoutReturn => 'Devolver';
+
+  @override
+  String get handoutUpdateCopies => 'Atualizar cópias';
+
+  @override
+  String get handoutStop => 'Parar de distribuir';
+
+  @override
+  String get handoutUpdateNote =>
+      'Só os membros que ainda não começaram recebem a nova versão.';
+
+  @override
+  String handoutProgress(int done, int total) {
+    return '$done de $total entregues';
+  }
 }
