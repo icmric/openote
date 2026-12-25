@@ -7119,7 +7119,7 @@ class LDe extends L {
       'Dein eigenes Notizbuch? Wähle auf einem Gerät, das es schon hat, stattdessen Eines meiner Geräte hinzufügen.';
 
   @override
-  String get serverStudentId => 'Schülernummer';
+  String get serverStudentId => 'Mitgliedsnummer';
 
   @override
   String get serverEmail => 'E-Mail';
@@ -7202,11 +7202,11 @@ class LDe extends L {
 
   @override
   String get serverErrMemberId =>
-      'Diese Schülernummer sieht nicht richtig aus. Prüfe sie und versuche es noch einmal.';
+      'Diese Mitgliedsnummer sieht nicht richtig aus. Prüfe sie und versuche es noch einmal.';
 
   @override
   String get serverErrTaken =>
-      'Mit dieser Schülernummer ist schon jemand beigetreten. Frag deine Lehrkraft.';
+      'Mit dieser Mitgliedsnummer ist schon jemand beigetreten. Frag die Leitung deines Teams.';
 
   @override
   String get serverErrAlready =>
@@ -7471,24 +7471,18 @@ class LDe extends L {
   String get serverSetupAbout => 'Über deinen Server';
 
   @override
-  String get serverKindJustMe => 'Nur ich';
+  String get serverKindJustMe => 'Persönlich';
 
   @override
   String get serverKindJustMeHint =>
       'Deine eigenen Notizbücher auf allen Geräten und die Menschen, mit denen du sie teilst';
 
   @override
-  String get serverKindSchool => 'Schule';
+  String get serverKindOrganisation => 'Organisation';
 
   @override
-  String get serverKindSchoolHint =>
-      'Klassen mit ihren Lehrkräften und Lernenden';
-
-  @override
-  String get serverKindBusiness => 'Unternehmen';
-
-  @override
-  String get serverKindBusinessHint => 'Teams und die Personen darin';
+  String get serverKindOrganisationHint =>
+      'Teams und die Personen darin. Eine Schule, ein Unternehmen, ein Verein';
 
   @override
   String get serverSetupAutoUpdate => 'Server automatisch aktualisieren';
@@ -7692,7 +7686,7 @@ class LDe extends L {
       'Cloudflare hat diesen Schritt abgelehnt. Versuche es erneut oder prüfe das Konto bei Cloudflare.';
 
   @override
-  String get classMaterial => 'Unterrichtsmaterial';
+  String get classMaterial => 'Team-Material';
 
   @override
   String get classMyWork => 'Meine Arbeit';
@@ -7701,7 +7695,7 @@ class LDe extends L {
   String get classShared => 'Gemeinsam';
 
   @override
-  String get classStudents => 'Schüler';
+  String get classStudents => 'Mitglieder';
 
   @override
   String get classGroups => 'Gruppen';
@@ -7722,7 +7716,7 @@ class LDe extends L {
 
   @override
   String get classViewOnly =>
-      'Du kannst es ansehen. Nur die Lehrkraft kann es ändern.';
+      'Du kannst es ansehen. Nur die Leitung kann es ändern.';
 
   @override
   String get classMenu => 'Klassenmenü';
@@ -7731,10 +7725,10 @@ class LDe extends L {
   String get classFoldAll => 'Alle einklappen';
 
   @override
-  String get classPrevStudent => 'Vorheriger Schüler, gleiche Seite';
+  String get classPrevStudent => 'Vorheriges Mitglied, gleiche Seite';
 
   @override
-  String get classNextStudent => 'Nächster Schüler, gleiche Seite';
+  String get classNextStudent => 'Nächstes Mitglied, gleiche Seite';
 
   @override
   String classStudentOf(int n, int total) {
@@ -8310,13 +8304,7 @@ class LDe extends L {
   String get serverRoleAdmin => 'Admin';
 
   @override
-  String get serverRoleTeacher => 'Lehrkraft';
-
-  @override
-  String get serverRoleStudent => 'Schüler';
-
-  @override
-  String get serverRoleLead => 'Inhaber';
+  String get serverRoleLead => 'Leitung';
 
   @override
   String get serverRoleMember => 'Mitglied';
@@ -8371,8 +8359,7 @@ class LDe extends L {
   String get serverAskedStaff => 'Möchte als Personal beitreten';
 
   @override
-  String get serverAskedClass =>
-      'Möchte einer Klasse oder einem Team beitreten';
+  String get serverAskedClass => 'Möchte einem Team beitreten';
 
   @override
   String get serverStaffCode => 'Beitrittscode für Personal';
@@ -8546,7 +8533,7 @@ class LDe extends L {
 
   @override
   String get serverSignInTenantHelp =>
-      'Die Verzeichnis-ID oder Domain deiner Schule oder deines Unternehmens';
+      'Die Verzeichnis-ID oder Domain deiner Organisation';
 
   @override
   String get serverSignInClientId => 'Client-ID';
@@ -8563,7 +8550,7 @@ class LDe extends L {
 
   @override
   String get serverSignInDomainsHelp =>
-      'Mit Kommas trennen, zum Beispiel schule.example. Wer eine davon hat, kann sich anmelden und bekommt ein Konto.';
+      'Mit Kommas trennen, zum Beispiel example.org. Wer eine davon hat, kann sich anmelden und bekommt ein Konto.';
 
   @override
   String get serverSignInRequire => 'Neue Personen müssen sich so anmelden';
@@ -8615,7 +8602,7 @@ class LDe extends L {
   String get serverApprovalNotebookDelete => 'Ein Notizbuch löschen';
 
   @override
-  String get serverApprovalSpaceArchive => 'Eine Klasse archivieren';
+  String get serverApprovalSpaceArchive => 'Ein Team archivieren';
 
   @override
   String get serverApprovalBackupRestore => 'Eine Sicherung wiederherstellen';

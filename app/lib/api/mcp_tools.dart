@@ -18,6 +18,7 @@ library;
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data' show Uint8List;
 import 'dart:ui' show Offset, Rect, Size;
 
 import '../core/ids.dart';
@@ -31,6 +32,7 @@ import '../model/diagram_plan.dart';
 import '../model/flowchart.dart';
 import '../state/chart_ops.dart' show chartBlock;
 import '../state/diagram_blocks.dart';
+import 'diagram_image.dart';
 import 'diagram_report.dart';
 import '../state/flowchart_ops.dart' show kFlowGap;
 import '../model/card_upgrade.dart' show cardReferenceAlt;
@@ -396,8 +398,9 @@ final List<Map<String, Object>> mcpToolDefinitions = [
         'erDiagram, classDiagram, sequenceDiagram, gantt, timeline, '
         'journey, gitGraph, quadrantChart, architecture, C4, block, pie, '
         'xychart, sankey and radar. For any other chart of numbers use '
-        'append_blocks with a block of type "chart". Keep the words in a shape short, and label the arrows out '
-        'of a decision.',
+        'append_blocks with a block of type "chart". Keep the words in a '
+        'shape short, and label the arrows out of a decision. The answer '
+        'has a picture of the diagram: look at it.',
     'inputSchema': {
       'type': 'object',
       'properties': {
@@ -460,6 +463,10 @@ final List<Map<String, Object>> mcpToolDefinitions = [
           'description': 'Where its top-left goes. Default: below what is '
               'on the page.'
         },
+        'image': {
+          'type': 'boolean',
+          'description': 'false leaves out the picture of the result.'
+        },
       },
       'required': ['pageId'],
     },
@@ -468,14 +475,34 @@ final List<Map<String, Object>> mcpToolDefinitions = [
     'name': 'tidy_diagram',
     'description': 'Line up a diagram again after its shapes or arrows '
         'changed (update_block, append_blocks, delete_blocks). blockId is '
-        'any shape or arrow in it. Pinned shapes stay where they are.',
+        'any shape or arrow in it. Pinned shapes stay where they are. The '
+        'answer has a picture of it.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'pageId': _pageIdProp,
+        'blockId': {'type': 'string'},
+        'image': {
+          'type': 'boolean',
+          'description': 'false leaves out the picture of the result.'
+        },
+      },
+      'required': ['pageId', 'blockId'],
+    },
+  },
+  {
+    'name': 'diagram_image',
+    'description': 'A picture of a diagram or chart as it looks on the page. '
+        'Use it to check one after changing it, or to show it to the '
+        'person. blockId is any shape, arrow or chart in it. Leave it out '
+        'for all the diagrams and charts on the page.',
     'inputSchema': {
       'type': 'object',
       'properties': {
         'pageId': _pageIdProp,
         'blockId': {'type': 'string'},
       },
-      'required': ['pageId', 'blockId'],
+      'required': ['pageId'],
     },
   },
   {
@@ -508,8 +535,21 @@ final List<Map<String, Object>> mcpToolDefinitions = [
 
 /// Execute [name] with [args] against the live app. Returns the tool result
 /// as a JSON string (models parse it fine, and it keeps the transport dumb).
+/// [onImage] is given a PNG that goes with it.
 Future<String> callMcpTool(
-    AppState app, String name, Map<String, Object?> args) async {
+    AppState app, String name, Map<String, Object?> args,
+    {void Function(Uint8List png)? onImage}) async {
+  // The diagram [ids] are part of, as it now is on the page.
+  Future<bool> image(String nb, String pageId, Set<String> ids) async {
+    if (onImage == null) return false;
+    final page = _PageWrite.read(app, nb, pageId).blocks;
+    addFrames(page, ids);
+    final png = await diagramImage(
+        app, nb, [for (final b in page) if (ids.contains(b.id)) b]);
+    if (png != null) onImage(png);
+    return png != null;
+  }
+
   switch (name) {
     case 'list_notebooks':
       // The open notebook also says which page is on screen, so an assistant
@@ -749,8 +789,37 @@ Future<String> callMcpTool(
 
     case 'create_diagram':
       final (nb, pageId) = _pageOf(app, args, pageOnly: true);
-      return jsonEncode(
-          _createDiagram(_PageWrite.open(app, nb, pageId), args));
+      final made = _createDiagram(_PageWrite.open(app, nb, pageId), args);
+      if (args['image'] != false) {
+        await image(nb, pageId,
+            {for (final b in made['blocks'] as List) (b as Map)['id'] as String});
+      }
+      return jsonEncode(made);
+
+    case 'diagram_image':
+      final (nb, pageId) = _pageOf(app, args, pageOnly: true);
+      final pw = _PageWrite.read(app, nb, pageId);
+      final Set<String> ids;
+      if (args['blockId'] == null) {
+        ids = {
+          for (final b in pw.blocks)
+            if (b.type.isFlow || b.type == BlockType.chart) b.id
+        };
+        if (ids.isEmpty) {
+          throw McpToolError('there is no diagram or chart on that page');
+        }
+      } else {
+        final b = pw.find([args['blockId']]).single;
+        if (!b.type.isFlow && b.type != BlockType.chart) {
+          throw McpToolError('that block is not part of a diagram or a chart. '
+              'read_page with format "diagrams" lists them');
+        }
+        ids = {b.id, for (final w in wholeDiagramIn(pw.blocks, [b])) w.id};
+      }
+      if (!await image(nb, pageId, ids)) {
+        throw McpToolError('a picture of it could not be made');
+      }
+      return jsonEncode({'pageId': pageId, 'blocks': ids.length});
 
     case 'tidy_diagram':
       final (nb, pageId) = _pageOf(app, args, pageOnly: true);
@@ -771,6 +840,9 @@ Future<String> callMcpTool(
         if (b.type == BlockType.connector) framedArrow(b, scene.pathOf(b));
       }
       pw.commit(changed: changed);
+      if (args['image'] != false) {
+        await image(nb, pageId, {for (final b in all) b.id});
+      }
       return jsonEncode({
         'blocks': [for (final b in changed) pw.bounds(b)],
         ..._warningsOf(pw.overlaps(only: {for (final b in changed) b.id})),

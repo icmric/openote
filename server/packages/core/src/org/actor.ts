@@ -36,7 +36,7 @@ export interface OrgRow {
   [k: string]: string | number | null;
   id: string;
   name: string;
-  kind: 'school' | 'business' | 'personal';
+  kind: 'organisation' | 'personal';
   time_zone: string;
   locale: string;
   state: 'setup' | 'active' | 'moving' | 'moved';
@@ -227,7 +227,7 @@ export class OrgActor {
   ensureOrg(): void {
     if (this.env.sql.one(Q.orgGet)) return;
     const now = this.env.clock.now();
-    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), 'New Openote server', 'school', 'UTC', 'en-AU', now, now);
+    this.env.sql.run(Q.orgInsertSetup, crypto.randomUUID(), 'New Openote server', 'organisation', 'UTC', 'en-AU', now, now);
     this.env.log.event('org.created', {});
   }
 

@@ -42,10 +42,8 @@ String? serverRoleName(L l, ServerAccount a) => switch ((a.kind, a.role)) {
       ('personal', 'admin') => l.serverRoleOwner,
       ('personal', _) => l.serverRoleGuest,
       (_, 'admin') => l.serverRoleAdmin,
-      ('business', 'lead') => l.serverRoleLead,
-      ('business', _) => l.serverRoleMember,
-      (_, 'lead') => l.serverRoleTeacher,
-      _ => l.serverRoleStudent,
+      (_, 'lead') => l.serverRoleLead,
+      _ => l.serverRoleMember,
     };
 
 /// Forget [account] on this device, after asking. True when it was forgotten.
@@ -90,8 +88,7 @@ class _ServersDialogState extends State<ServersDialog> {
 
   String _kindName(L l, String kind) => switch (kind) {
         'personal' => l.serverKindJustMe,
-        'business' => l.serverKindBusiness,
-        _ => l.serverKindSchool,
+        _ => l.serverKindOrganisation,
       };
 
   Widget _server(ServerAccount a) {

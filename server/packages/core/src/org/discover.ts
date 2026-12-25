@@ -27,8 +27,8 @@ export function discoverOf(a: OrgActor, id: string): Discover | null {
   return c ? { level: c.level === 'manage' ? 'write' : c.level!, mode: c.mode! } : null;
 }
 
-/** Whether [w] may make their own notebook findable: anyone on a "Just me" server, and on a school
- * or business server a teacher, lead or admin, or anyone where members may share. */
+/** Whether [w] may make their own notebook findable: anyone on a "Just me" server, and on an organisation
+ * server a leader or admin, or anyone where members may share. */
 function mayList(a: OrgActor, w: Who): boolean {
   return a.org().kind === 'personal' || w.person.role !== 'member' || a.setting<boolean>('personal.membersMayShare');
 }

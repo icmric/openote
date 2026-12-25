@@ -10778,7 +10778,7 @@ abstract class L {
   /// Field label: the student ID the school asks for.
   ///
   /// In en, this message translates to:
-  /// **'Student ID'**
+  /// **'Member ID'**
   String get serverStudentId;
 
   /// Field label: an email address the organisation asks for.
@@ -10898,13 +10898,13 @@ abstract class L {
   /// Error under the student ID field.
   ///
   /// In en, this message translates to:
-  /// **'That student ID doesn’t look right. Check it and try again.'**
+  /// **'That member ID doesn’t look right. Check it and try again.'**
   String get serverErrMemberId;
 
   /// Error: someone already joined with that student ID.
   ///
   /// In en, this message translates to:
-  /// **'Someone has already joined with that student ID. Ask your teacher.'**
+  /// **'Someone has already joined with that member ID. Ask your team leader.'**
   String get serverErrTaken;
 
   /// Error: this device has already joined that.
@@ -11324,7 +11324,7 @@ abstract class L {
   /// A kind of server: one person's own.
   ///
   /// In en, this message translates to:
-  /// **'Just me'**
+  /// **'Personal'**
   String get serverKindJustMe;
 
   /// Caption under the Just me choice.
@@ -11333,29 +11333,17 @@ abstract class L {
   /// **'Your own notebooks on all your devices, and the people you share them with'**
   String get serverKindJustMeHint;
 
-  /// A kind of server: a school.
+  /// A kind of server: an organisation.
   ///
   /// In en, this message translates to:
-  /// **'School'**
-  String get serverKindSchool;
+  /// **'Organisation'**
+  String get serverKindOrganisation;
 
-  /// Caption under the School choice.
+  /// Caption under the Organisation choice.
   ///
   /// In en, this message translates to:
-  /// **'Classes, with their teachers and students'**
-  String get serverKindSchoolHint;
-
-  /// A kind of server: a business.
-  ///
-  /// In en, this message translates to:
-  /// **'Business'**
-  String get serverKindBusiness;
-
-  /// Caption under the Business choice.
-  ///
-  /// In en, this message translates to:
-  /// **'Teams, and the people in them'**
-  String get serverKindBusinessHint;
+  /// **'Teams, and the people in them. A school, a business, a club'**
+  String get serverKindOrganisationHint;
 
   /// Server setup: tick box, on by default. Off means the admin updates the server from the app or the server instead.
   ///
@@ -11690,7 +11678,7 @@ abstract class L {
   /// Sidebar: a class's notebook of the teacher's material.
   ///
   /// In en, this message translates to:
-  /// **'Class material'**
+  /// **'Team material'**
   String get classMaterial;
 
   /// Sidebar: a student's own notebook in a class.
@@ -11708,7 +11696,7 @@ abstract class L {
   /// Sidebar: the folding row that holds every student's work (teachers).
   ///
   /// In en, this message translates to:
-  /// **'Students'**
+  /// **'Members'**
   String get classStudents;
 
   /// Sidebar: the folding row that holds a class's groups (teachers).
@@ -11744,7 +11732,7 @@ abstract class L {
   /// Tooltip on the lock: this class notebook can be read but not changed.
   ///
   /// In en, this message translates to:
-  /// **'You can view this. Only the teacher can change it.'**
+  /// **'You can view this. Only a leader can change it.'**
   String get classViewOnly;
 
   /// Tooltip on the ⋮ of a class heading.
@@ -11762,13 +11750,13 @@ abstract class L {
   /// Tooltip: open the previous student's work at the same page (teachers).
   ///
   /// In en, this message translates to:
-  /// **'Previous student, same page'**
+  /// **'Previous member, same page'**
   String get classPrevStudent;
 
   /// Tooltip: open the next student's work at the same page (teachers).
   ///
   /// In en, this message translates to:
-  /// **'Next student, same page'**
+  /// **'Next member, same page'**
   String get classNextStudent;
 
   /// Strip above a student's work: which student of how many, e.g. '14 of 28'.
@@ -12689,22 +12677,10 @@ abstract class L {
   /// **'Admin'**
   String get serverRoleAdmin;
 
-  /// A person's role on a School server: teacher (staff).
-  ///
-  /// In en, this message translates to:
-  /// **'Teacher'**
-  String get serverRoleTeacher;
-
-  /// A person's role on a School server: student.
-  ///
-  /// In en, this message translates to:
-  /// **'Student'**
-  String get serverRoleStudent;
-
   /// A person's role on a Business server: owner of teams (staff).
   ///
   /// In en, this message translates to:
-  /// **'Owner'**
+  /// **'Leader'**
   String get serverRoleLead;
 
   /// A person's role on a Business server: member.
@@ -12794,7 +12770,7 @@ abstract class L {
   /// People, a request: someone asked to join a class or team.
   ///
   /// In en, this message translates to:
-  /// **'Asked to join a class or team'**
+  /// **'Asked to join a team'**
   String get serverAskedClass;
 
   /// People: heading over the join code for staff.
@@ -13082,7 +13058,7 @@ abstract class L {
   /// Account sign-in window: help for the Microsoft directory field.
   ///
   /// In en, this message translates to:
-  /// **'The directory ID or domain of your school or business'**
+  /// **'The directory ID or domain of your organisation'**
   String get serverSignInTenantHelp;
 
   /// Account sign-in window: the client ID field.
@@ -13112,7 +13088,7 @@ abstract class L {
   /// Account sign-in window: help for the domains field.
   ///
   /// In en, this message translates to:
-  /// **'Separate with commas, for example school.example. Anyone with one of these can sign in and gets an account.'**
+  /// **'Separate with commas, for example example.org. Anyone with one of these can sign in and gets an account.'**
   String get serverSignInDomainsHelp;
 
   /// Account sign-in window: switch that makes sign-in the only way in for new people.
@@ -13202,7 +13178,7 @@ abstract class L {
   /// A big action waiting for approval.
   ///
   /// In en, this message translates to:
-  /// **'Archive a class'**
+  /// **'Archive a team'**
   String get serverApprovalSpaceArchive;
 
   /// A big action waiting for approval.

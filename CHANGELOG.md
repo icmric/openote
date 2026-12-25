@@ -14,6 +14,8 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 - **Step through, run and study a diagram.** Go through it one step at a time,
   work out the sums in a flowchart and copy it as Python, or make flashcards
   that ask for the words in the diagram itself.
+- **An AI helper can see its diagrams.** A picture comes back with each one it
+  makes or tidies, and it can ask for one of any diagram or chart on a page.
 - **Diagrams from other apps.** Drop in a Visio, draw.io, Excalidraw, Obsidian
   canvas or Mermaid file and it opens as shapes you can change. *Save as* on the
   right-click menu writes PNG, SVG, draw.io, Excalidraw, Obsidian and Mermaid.

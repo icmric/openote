@@ -6743,7 +6743,7 @@ class LZh extends L {
   String get serverOwnNotebookHint => '是你自己的笔记本？请在已有它的设备上选择“添加我的设备”。';
 
   @override
-  String get serverStudentId => '学号';
+  String get serverStudentId => '成员编号';
 
   @override
   String get serverEmail => '电子邮箱';
@@ -6819,10 +6819,10 @@ class LZh extends L {
   String get serverErrClosed => '这个代码现在无法使用。请索取新的代码。';
 
   @override
-  String get serverErrMemberId => '这个学号看起来不对。请检查后重试。';
+  String get serverErrMemberId => '这个成员编号看起来不对。请检查后重试。';
 
   @override
-  String get serverErrTaken => '已有人用这个学号加入。请询问你的老师。';
+  String get serverErrTaken => '已有人用这个成员编号加入。请询问你团队的负责人。';
 
   @override
   String get serverErrAlready => '此设备已经加入。笔记本在侧边栏中。';
@@ -7065,22 +7065,16 @@ class LZh extends L {
   String get serverSetupAbout => '关于你的服务器';
 
   @override
-  String get serverKindJustMe => '仅我自己';
+  String get serverKindJustMe => '个人';
 
   @override
   String get serverKindJustMeHint => '你自己的笔记本（在所有设备上），以及你与之共享的人';
 
   @override
-  String get serverKindSchool => '学校';
+  String get serverKindOrganisation => '组织';
 
   @override
-  String get serverKindSchoolHint => '班级，以及其中的老师和学生';
-
-  @override
-  String get serverKindBusiness => '企业';
-
-  @override
-  String get serverKindBusinessHint => '团队及其成员';
+  String get serverKindOrganisationHint => '团队，以及其中的成员。学校、企业或社团';
 
   @override
   String get serverSetupAutoUpdate => '自动更新服务器';
@@ -7271,7 +7265,7 @@ class LZh extends L {
   String get cfErrRefused => 'Cloudflare 拒绝了这一步。请重试，或在 Cloudflare 中检查账户。';
 
   @override
-  String get classMaterial => '课堂资料';
+  String get classMaterial => '团队资料';
 
   @override
   String get classMyWork => '我的作业';
@@ -7280,7 +7274,7 @@ class LZh extends L {
   String get classShared => '共享';
 
   @override
-  String get classStudents => '学生';
+  String get classStudents => '成员';
 
   @override
   String get classGroups => '小组';
@@ -7300,7 +7294,7 @@ class LZh extends L {
   String get classEnded => '已结束。你仍可以阅读。';
 
   @override
-  String get classViewOnly => '你可以查看，只有老师可以修改。';
+  String get classViewOnly => '你可以查看，只有负责人可以修改。';
 
   @override
   String get classMenu => '班级菜单';
@@ -7309,10 +7303,10 @@ class LZh extends L {
   String get classFoldAll => '全部折叠';
 
   @override
-  String get classPrevStudent => '上一位学生，同一页';
+  String get classPrevStudent => '上一位成员，同一页';
 
   @override
-  String get classNextStudent => '下一位学生，同一页';
+  String get classNextStudent => '下一位成员，同一页';
 
   @override
   String classStudentOf(int n, int total) {
@@ -7850,12 +7844,6 @@ class LZh extends L {
   String get serverRoleAdmin => '管理员';
 
   @override
-  String get serverRoleTeacher => '教师';
-
-  @override
-  String get serverRoleStudent => '学生';
-
-  @override
   String get serverRoleLead => '负责人';
 
   @override
@@ -7909,7 +7897,7 @@ class LZh extends L {
   String get serverAskedStaff => '申请以员工身份加入';
 
   @override
-  String get serverAskedClass => '申请加入班级或团队';
+  String get serverAskedClass => '申请加入团队';
 
   @override
   String get serverStaffCode => '员工加入代码';
@@ -8063,7 +8051,7 @@ class LZh extends L {
   String get serverSignInTenant => 'Microsoft 目录';
 
   @override
-  String get serverSignInTenantHelp => '你的学校或企业的目录 ID 或域名';
+  String get serverSignInTenantHelp => '你的组织的目录 ID 或域名';
 
   @override
   String get serverSignInClientId => '客户端 ID';
@@ -8079,7 +8067,7 @@ class LZh extends L {
 
   @override
   String get serverSignInDomainsHelp =>
-      '用逗号分隔，例如 school.example。拥有其中之一的人可以登录并获得账户。';
+      '用逗号分隔，例如 example.org。拥有其中之一的人可以登录并获得账户。';
 
   @override
   String get serverSignInRequire => '新成员必须用此方式登录';
@@ -8127,7 +8115,7 @@ class LZh extends L {
   String get serverApprovalNotebookDelete => '删除笔记本';
 
   @override
-  String get serverApprovalSpaceArchive => '归档班级';
+  String get serverApprovalSpaceArchive => '归档团队';
 
   @override
   String get serverApprovalBackupRestore => '恢复备份';

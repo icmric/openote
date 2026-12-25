@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Run your own Openote server with Docker · Openote</title>
-<meta name="description" content="Run an Openote server on your own Linux machine, a school server or a university one with Docker. One file to fill in, one command, then set it up from the app.">
+<meta name="description" content="Run an Openote server on your own Linux machine, an organisation’s server or a university one with Docker. One file to fill in, one command, then set it up from the app.">
 <link rel="canonical" href="https://openote.org/guides/docker">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEU7N7JCPcQuK4tAO7xGQcr8/P40MZkoJ3cvKq8AAADo6PWlo9diXsWNitFJRLd7d8tVVaqpp+LDweo6NsE9OLW8uuC6uN49N7KQhr09OLZqZsslJGxGQ9AkI2hHQs/ytDx1crvAvuoAAFVIQ9NhXrr9xlBcWLUkJGpPSeTzvFP205Hgp0b+zGRBPMBBO7edkLqbmd6tnLHJrpjev5fAv99VVf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+0GgpAAAAQHRSTlP+/v/+/v///f8A////////A////2n//yn/nP+bKWlp////A5z///8q//////+bK////////wMAAAAAAAAAAAAABYQvQgAAAV9JREFUeNp9k+d2wjAMRuXYSuxsSlgtBcrs3n3/V6styzTQEJ3Dr3v5JEsApjbzjQolQkkpxcurhfBjFqqTW0M2pgazuL/AAUA0BubqMrc1gU0vlzPo5a5a3EtnHI5ciSEE/j+BeDFQ4OnwPMFxcYX4rolPP99OBdd6aDleuwSonpe7qfY4Bp4PCsQ0pw56untafnghdgK9TaWIuWsAEtTXw2MqPWdBQYU40CVPL8eIlSZuBfq+HvgBPNc5YhYRj8A3gDtE+8YweYk4IiFiQXQJxEMCt2Cut64F8WMCDRlOqDPEVUTcC3a40j/TB+ztTuKWQNuhRbntaL23csHcCXw+t+osL8utzcfvwBPg+9twZ3CNGUdJAuH69lOkHqdFxAEJC+F1sspG42wVH/NZ+Lu99qDFEzj5/fkDtnkCM9GNmd/ARPbx5ACmET381kBtmnCkLr4G+w+fzC70P5i1+QU4rRSWttsniAAAAABJRU5ErkJggg==">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
 <meta property="og:title" content="Run your own Openote server with Docker">
-<meta property="og:description" content="Run an Openote server on your own Linux machine, a school server or a university one with Docker. One file to fill in, one command, then set it up from the app.">
+<meta property="og:description" content="Run an Openote server on your own Linux machine, an organisation’s server or a university one with Docker. One file to fill in, one command, then set it up from the app.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://openote.org/guides/docker">
 <meta property="og:image" content="https://openote.org/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/guides/guides.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Run your own Openote server with Docker", "item": "https://openote.org/guides/docker"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Run your own Openote server with Docker", "description": "Run an Openote server on your own Linux machine, a school server or a university one with Docker. One file to fill in, one command, then set it up from the app.", "inLanguage": "en-AU", "url": "https://openote.org/guides/docker", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Openote", "item": "https://openote.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://openote.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Run your own Openote server with Docker", "item": "https://openote.org/guides/docker"}]}, {"@context": "https://schema.org", "@type": "TechArticle", "headline": "Run your own Openote server with Docker", "description": "Run an Openote server on your own Linux machine, an organisation’s server or a university one with Docker. One file to fill in, one command, then set it up from the app.", "inLanguage": "en-AU", "url": "https://openote.org/guides/docker", "about": {"@type": "SoftwareApplication", "name": "Openote", "operatingSystem": "Windows, macOS, Linux", "applicationCategory": "EducationalApplication"}}]</script>
 </head>
 <body>
 <div class="bar"><div class="wrap">
@@ -46,7 +46,7 @@ cd openote/server/packages/host-node</code></pre></li>
 <pre><code>docker compose logs openote | grep setup</code></pre></li>
 <li><b>Open Set up a server</b><p>In Openote, choose <span class="ui">Manage</span> at the bottom of the sidebar, then <span class="ui">Add notebook</span>, then <span class="ui">Set up a server</span>. Choose <span class="ui">A server I already have</span>, then <span class="ui">Next</span>.</p></li>
 <li><b>Type the address and code</b><p>Put your address in <span class="ui">Server address</span> and the code in <span class="ui">Setup code</span>, then choose <span class="ui">Next</span>.</p></li>
-<li><b>Say what it is for</b><p>Choose <span class="ui">Just me</span>, <span class="ui">School</span> or <span class="ui">Business</span>. Give the server a name, and type your name.</p><img class="shot" src="/guides/img/server-setup-about-light.webp" width="486" height="446" loading="lazy" decoding="async" alt="About your server, with Just me chosen"></li>
+<li><b>Say what it is for</b><p>Choose <span class="ui">Personal</span> or <span class="ui">Organisation</span>. Give the server a name, and type your name.</p><img class="shot" src="/guides/img/server-setup-about-light.webp" width="486" height="446" loading="lazy" decoding="async" alt="About your server, with Just me chosen"></li>
 <li><b>Keep your recovery code</b><p>This code is the only way back in if you lose every device. Copy it somewhere safe that isn’t this device, tick <span class="ui">I’ve saved it</span>, then choose <span class="ui">Set up</span>.</p><img class="shot" src="/guides/img/server-setup-recovery-light.webp" width="486" height="300" loading="lazy" decoding="async" alt="Your recovery code"></li>
 </ol>
 <p>That’s it. This device is now on your server. Next, move a notebook to it.</p>

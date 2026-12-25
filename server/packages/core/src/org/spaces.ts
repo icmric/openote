@@ -192,7 +192,7 @@ export async function spaceCreate(a: OrgActor, call: Call): Promise<Response> {
   sql.tx(() => {
     sql.run(Q.spaceInsert, id, b.name, b.color, b.layout, b.joinMode ?? 'approve', w.person.id, t, t);
     sql.run(Q.spaceMemberInsert, id, w.person.id, 'lead', w.person.id, t);
-    const words = a.org().kind === 'school' ? { material: 'Class material', shared: 'Shared' } : { material: 'Team material', shared: 'Shared' };
+    const words = { material: 'Team material', shared: 'Shared' };
     createNotebook(a, crypto.randomUUID(), words.material, 'material', id, null, w.person.id);
     if (b.layout === 'class' || b.layout === 'team') createNotebook(a, crypto.randomUUID(), words.shared, 'shared', id, null, w.person.id);
   });

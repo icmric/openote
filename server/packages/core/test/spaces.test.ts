@@ -4,14 +4,14 @@ import { validate } from '@openote/protocol';
 import { aClass, j, notebooks } from './fixtures.js';
 
 describe('making a space (01 §4)', () => {
-  it('makes the lead, Class material and Shared, and a join code', async () => {
+  it('makes the lead, Team material and Shared, and a join code', async () => {
     const { space, teacher } = await aClass();
     expect(validate('management', 'space', { ...space, code: undefined })).toEqual([]);
     expect(space.code.short).toMatch(/^\d{3} \d{4}$/);
     const nbs = await notebooks(teacher);
     expect(nbs.map((n) => [n.title, n.kind, n.level])).toEqual([
-      ['Class material', 'material', 'manage'],
       ['Shared', 'shared', 'manage'],
+      ['Team material', 'material', 'manage'],
     ]);
   });
 
@@ -24,7 +24,7 @@ describe('making a space (01 §4)', () => {
 });
 
 describe('a student joins a class (04 §2, §3)', () => {
-  it('gets Class material to read, Shared to write, and their own My work; sees nothing of others', async () => {
+  it('gets Team material to read, Shared to write, and their own My work; sees nothing of others', async () => {
     const { student, teacher, s } = await aClass();
     const sam = await student('Sam Lee');
     const kim = await student('Kim Ng');
@@ -199,7 +199,7 @@ describe('grants and the fixed rules of each kind (04 §3)', () => {
     expect((await j(await sam.req('GET', `/api/v1/notebooks/${part.id}/grants`))).body.error).toBe('forbidden');
   });
 
-  it('Class material: members get read at most', async () => {
+  it('Team material: members get read at most', async () => {
     const { teacher, space, s } = await aClass();
     const material = (await notebooks(teacher)).find((n) => n.kind === 'material')!;
     s.clock.advance(1);

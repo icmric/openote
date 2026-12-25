@@ -28,7 +28,7 @@ format spec 11 §4.3 and §4.4, and the AI tools spec 14.
 | One picture for the page, SVG, PNG and PDF | `model/drawing.dart`, `export/diagram_drawing.dart` |
 | draw.io, Excalidraw, Obsidian canvas and Mermaid, in and out | `diagram/` |
 | Visio (`.vsdx`, `.vsdm`), in only, and the metafiles in it | `diagram/visio.dart`, `core/emf.dart` |
-| AI helpers | `api/mcp_tools.dart`, `api/diagram_report.dart` |
+| AI helpers, and the picture they get back | `api/mcp_tools.dart`, `api/diagram_report.dart`, `api/diagram_image.dart` |
 
 ## Rules for reading other tools' files
 
