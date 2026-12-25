@@ -1076,7 +1076,7 @@ class _BlockViewState extends State<BlockView> {
             : HitTestBehavior.opaque,
         supportedDevices: devices,
         onTap: editing ? null : _tap,
-        onSecondaryTapUp: editing ||
+        onSecondaryTapUp: editing && b.type != BlockType.chart && !b.type.isFlow ||
                 // A pen's barrel button can arrive as a right-click; where it
                 // has been given a job, that is the job it does rather than
                 // opening a menu. See [PenButtons.suppressesMenu].

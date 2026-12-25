@@ -185,14 +185,26 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       matrix: Matrix4.identity()
         ..translateByDouble(c.offset.dx, c.offset.dy, 0, 1)
         ..scaleByDouble(c.scale, c.scale, 1, 1),
-      veil: context.surfaces.canvas.withValues(alpha: .68),
+      veil: context.surfaces.canvas,
       been: been,
       words: words,
       at: FlowLook.of(at).outline(app.blockRect(at)),
-      ring: flowHue(context, at) ?? primary,
+      ring: primary,
       arrows: [
         for (final a in went)
-          flowArrow(context, a, app.flow.pathOf(a), selected: true)
+          () {
+            final v = flowArrow(context, a, app.flow.pathOf(a));
+            return (
+              path: v.path,
+              tips: v.tips,
+              dash: v.dash,
+              color: primary,
+              under: v.under,
+              width: math.max(2.4, v.width),
+              radius: v.radius,
+              halo: null,
+            );
+          }()
       ],
     );
   }
@@ -284,14 +296,14 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
               side: BorderSide(color: s.border)),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-                minWidth: math.min(300, c.viewport.width - 24), maxWidth: 440),
+                minWidth: math.min(400, c.viewport.width - 24), maxWidth: 580),
             child: IntrinsicWidth(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 6, 6, 12),
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     IconButton(
-                      icon: const Icon(Icons.arrow_back, size: OnoteIcon.md),
+                      icon: const Icon(Icons.arrow_back, size: OnoteIcon.lg),
                       tooltip: l.commonBack,
                       onPressed: walk.back == null
                           ? null
@@ -302,7 +314,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                         liveRegion: true,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
-                              minHeight: 40,
+                              minHeight: 48,
                               maxHeight: math.max(60, c.viewport.height * .3)),
                           child: Center(
                             heightFactor: 1,
@@ -311,11 +323,12 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                                   horizontal: 4, vertical: 8),
                               child: words.isEmpty
                                   ? Text(flowNameOf(l, b),
-                                      style: TextStyle(color: s.textSecondary))
+                                      style: OnoteType.headline
+                                          .copyWith(color: s.textSecondary))
                                   : MarkdownView(
                                       text: words,
                                       align: TextAlign.center,
-                                      baseStyle: OnoteType.title.copyWith(
+                                      baseStyle: OnoteType.headline.copyWith(
                                               color: s.textPrimary)),
                             ),
                           ),
@@ -324,13 +337,13 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                     ),
                     if (run != null)
                       IconButton(
-                        icon: const Icon(Icons.code, size: OnoteIcon.md),
+                        icon: const Icon(Icons.code, size: OnoteIcon.lg),
                         isSelected: _showCode,
                         tooltip: l.insertCode,
                         onPressed: () => setState(() => _showCode = !_showCode),
                       ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: OnoteIcon.md),
+                      icon: const Icon(Icons.close, size: OnoteIcon.lg),
                       tooltip: keysIn(l, '${l.commonClose} (Esc)'),
                       onPressed: () => app.diagramWalk.value = null,
                     ),
@@ -344,7 +357,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                             : l.flowNoValue(trouble.name!))
                   else if (identical(walk, _stillGoing))
                     _notice(context, l.flowStillGoing(walk.steps.length - 1)),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 10),
                   if (asks != null)
                     _answer(context, run!, asks)
                   else if (run != null && ways.length == 1)
@@ -637,9 +650,25 @@ class _VeilPainter extends CustomPainter {
     canvas.drawPath(
         Path.combine(
             PathOperation.difference, page, been.transform(matrix.storage)),
-        Paint()..color = veil);
+        Paint()..color = veil.withValues(alpha: .68));
+    // Where it has been is there to be seen, and where it is stands out.
+    canvas.drawPath(
+        Path.combine(
+            PathOperation.difference,
+            been.transform(matrix.storage),
+            (Path.from(at)..addPath(words, Offset.zero))
+                .transform(matrix.storage)),
+        Paint()..color = veil.withValues(alpha: .34));
     canvas.transform(matrix.storage);
     canvas
+      ..drawPath(
+          at,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 20
+            ..strokeJoin = StrokeJoin.round
+            ..color = ring.withValues(alpha: .24))
+      ..drawPath(at, Paint()..color = ring.withValues(alpha: .12))
       ..save()
       ..clipPath(Path.combine(
           PathOperation.difference, Path()..addRect(Rect.largest), words));
@@ -650,7 +679,7 @@ class _VeilPainter extends CustomPainter {
           at,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 4
+            ..strokeWidth = 5
             ..strokeJoin = StrokeJoin.round
             ..color = ring)
       ..restore();

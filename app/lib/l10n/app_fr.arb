@@ -2742,5 +2742,8 @@
   "partFirewall": "Pare-feu",
   "partCloud": "Nuage",
   "flowTurn": "Tourner",
-  "flowMoveAll": "Déplacer tout le diagramme"
+  "flowMoveAll": "Déplacer tout le diagramme",
+  "logicTable": "Table de vérité",
+  "chartAxisUp": "Axe vertical",
+  "chartAxisAcross": "Axe horizontal"
 }

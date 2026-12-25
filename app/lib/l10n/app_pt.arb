@@ -2742,5 +2742,8 @@
   "partFirewall": "Firewall",
   "partCloud": "Nuvem",
   "flowTurn": "Rodar",
-  "flowMoveAll": "Mover todo o diagrama"
+  "flowMoveAll": "Mover todo o diagrama",
+  "logicTable": "Tabela de verdade",
+  "chartAxisUp": "Eixo vertical",
+  "chartAxisAcross": "Eixo horizontal"
 }

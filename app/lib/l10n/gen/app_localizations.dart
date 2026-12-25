@@ -16565,6 +16565,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Move the whole diagram'**
   String get flowMoveAll;
+
+  /// Tooltip: shows every answer a diagram of logic gates can give, as a table of noughts and ones.
+  ///
+  /// In en, this message translates to:
+  /// **'Truth table'**
+  String get logicTable;
+
+  /// Hint in the empty box for the words up the side of a chart
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical axis'**
+  String get chartAxisUp;
+
+  /// Hint in the empty box for the words along the bottom of a chart
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal axis'**
+  String get chartAxisAcross;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

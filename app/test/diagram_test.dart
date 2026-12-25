@@ -224,13 +224,13 @@ void main() {
         LogicalKeyboardKey.arrowRight, // Database
         LogicalKeyboardKey.arrowDown, // under it: Mind map
         LogicalKeyboardKey.arrowLeft, // Flowchart
-        LogicalKeyboardKey.arrowDown, // Decision tree
+        LogicalKeyboardKey.arrowDown, // Concept map
         LogicalKeyboardKey.enter,
       ]) {
         await t.sendKeyEvent(k);
         await t.pumpAndSettle();
       }
-      expect(got(), DiagramKind.decisionTree);
+      expect(got(), DiagramKind.conceptMap);
     });
 
     testWidgets('it fits a phone', (t) async {

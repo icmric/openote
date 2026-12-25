@@ -10593,4 +10593,13 @@ class LIt extends L {
 
   @override
   String get flowMoveAll => 'Sposta tutto il diagramma';
+
+  @override
+  String get logicTable => 'Tabella di verità';
+
+  @override
+  String get chartAxisUp => 'Asse verticale';
+
+  @override
+  String get chartAxisAcross => 'Asse orizzontale';
 }

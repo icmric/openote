@@ -10484,4 +10484,13 @@ class LEn extends L {
 
   @override
   String get flowMoveAll => 'Move the whole diagram';
+
+  @override
+  String get logicTable => 'Truth table';
+
+  @override
+  String get chartAxisUp => 'Vertical axis';
+
+  @override
+  String get chartAxisAcross => 'Horizontal axis';
 }

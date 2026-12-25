@@ -141,8 +141,11 @@ class DrawingPainter extends CustomPainter {
 
 /// A drawing whose parts say what they are when they are pointed at.
 class DrawingView extends StatefulWidget {
-  const DrawingView(this.drawing, {super.key});
+  const DrawingView(this.drawing, {super.key, this.at});
   final Drawing drawing;
+
+  /// Says what is here, wherever the pointer is: it is being pulled.
+  final Offset? at;
 
   @override
   State<DrawingView> createState() => _DrawingViewState();
@@ -156,6 +159,10 @@ class _DrawingViewState extends State<DrawingView> {
   void didUpdateWidget(DrawingView old) {
     super.didUpdateWidget(old);
     if (!identical(old.drawing, widget.drawing)) _on = null;
+    if (widget.at case final at?) {
+      _on = widget.drawing.spots.lastWhereOrNull((x) => x.area.contains(at));
+      _at = at;
+    }
   }
 
   @override

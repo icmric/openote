@@ -2742,5 +2742,8 @@
   "partFirewall": "Cortafuegos",
   "partCloud": "Nube",
   "flowTurn": "Girar",
-  "flowMoveAll": "Mover todo el diagrama"
+  "flowMoveAll": "Mover todo el diagrama",
+  "logicTable": "Tabla de verdad",
+  "chartAxisUp": "Eje vertical",
+  "chartAxisAcross": "Eje horizontal"
 }

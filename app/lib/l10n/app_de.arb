@@ -2742,5 +2742,8 @@
   "partFirewall": "Firewall",
   "partCloud": "Cloud",
   "flowTurn": "Drehen",
-  "flowMoveAll": "Ganzes Diagramm verschieben"
+  "flowMoveAll": "Ganzes Diagramm verschieben",
+  "logicTable": "Wahrheitstabelle",
+  "chartAxisUp": "Vertikale Achse",
+  "chartAxisAcross": "Horizontale Achse"
 }

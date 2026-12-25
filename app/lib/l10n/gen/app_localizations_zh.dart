@@ -10020,4 +10020,13 @@ class LZh extends L {
 
   @override
   String get flowMoveAll => '移动整个图表';
+
+  @override
+  String get logicTable => '真值表';
+
+  @override
+  String get chartAxisUp => '纵轴';
+
+  @override
+  String get chartAxisAcross => '横轴';
 }

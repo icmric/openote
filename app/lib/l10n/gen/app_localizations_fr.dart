@@ -10629,4 +10629,13 @@ class LFr extends L {
 
   @override
   String get flowMoveAll => 'Déplacer tout le diagramme';
+
+  @override
+  String get logicTable => 'Table de vérité';
+
+  @override
+  String get chartAxisUp => 'Axe vertical';
+
+  @override
+  String get chartAxisAcross => 'Axe horizontal';
 }

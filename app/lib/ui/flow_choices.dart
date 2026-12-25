@@ -207,8 +207,9 @@ int flowColumns(int n) => n <= 4 ? n : n <= 10 ? (n / 2).ceil() : n % 7 == 0 ? 7
 
 /// What can be chosen for a chart: the kinds its numbers can be drawn as, and
 /// the colour they start with.
+/// [part] is the one the colours are for, when it is not all of it.
 List<FlowChoices> chartChoices(BuildContext context, AppState app, Block chart,
-    {bool undo = true}) {
+    {bool undo = true, String? part}) {
   final l = L.of(context);
   final fits = chartsFor(TableData.from(chart.content).cells);
   final kind = ChartKind.of(chart.content['kind']);
@@ -231,8 +232,10 @@ List<FlowChoices> chartChoices(BuildContext context, AppState app, Block chart,
     FlowChoices('color', l.navColour, columns: 4, [
       for (final t in kChartColours)
         FlowChoice(colourName(l, t), _Swatch(sectionColorIn(context, t)),
-            () => change((b) => app.setChartColour(b, t, undo: undo)),
-            on: chartColours(chart.content['color']).first == t),
+            () => change((b) => app.setChartColour(b, t, part: part, undo: undo)),
+            on: part == null
+                ? chartColours(chart.content['color']).first == t
+                : partColours(chart.content)[part] == t),
     ]),
   ];
 }
@@ -325,8 +328,12 @@ class FlowChoiceButton extends StatelessWidget {
       required this.onPressed,
       this.on = false,
       this.caret = false,
+      this.keys,
       this.focusable = false});
   final String label;
+
+  /// The keys that do the same, said with its name.
+  final String? keys;
   final Widget icon;
   final VoidCallback onPressed;
   final bool on, caret;
@@ -340,7 +347,7 @@ class FlowChoiceButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = on ? scheme.primary : context.surfaces.textPrimary;
     return Tooltip(
-      message: label,
+      message: keys == null ? label : '$label  $keys',
       child: Semantics(
         button: true,
         selected: on,

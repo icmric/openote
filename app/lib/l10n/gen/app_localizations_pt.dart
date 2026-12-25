@@ -10566,4 +10566,13 @@ class LPt extends L {
 
   @override
   String get flowMoveAll => 'Mover todo o diagrama';
+
+  @override
+  String get logicTable => 'Tabela de verdade';
+
+  @override
+  String get chartAxisUp => 'Eixo vertical';
+
+  @override
+  String get chartAxisAcross => 'Eixo horizontal';
 }

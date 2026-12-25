@@ -10613,4 +10613,13 @@ class LDe extends L {
 
   @override
   String get flowMoveAll => 'Ganzes Diagramm verschieben';
+
+  @override
+  String get logicTable => 'Wahrheitstabelle';
+
+  @override
+  String get chartAxisUp => 'Vertikale Achse';
+
+  @override
+  String get chartAxisAcross => 'Horizontale Achse';
 }

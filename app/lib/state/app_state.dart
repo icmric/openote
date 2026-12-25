@@ -48,6 +48,7 @@ import '../l10n/l10n.dart';
 import '../model/block_metrics.dart';
 import '../model/diagram_walk.dart';
 import '../model/flowchart.dart';
+import '../model/logic_run.dart' show LogicPlay;
 import '../model/history.dart';
 import '../model/inline_atom.dart';
 import '../math/active_math.dart';
@@ -6227,6 +6228,9 @@ class AppState extends ChangeNotifier
 
   /// A diagram being gone through one shape at a time. Null when none is.
   final ValueNotifier<DiagramWalk?> diagramWalk = ValueNotifier(null);
+
+  /// A diagram of logic gates being turned on and off. Null when none is.
+  final ValueNotifier<LogicPlay?> logicPlay = ValueNotifier(null);
 
   /// Is [b] carried by the drag in progress? A locked block never is: the
   /// selection moves without it, as it always has.

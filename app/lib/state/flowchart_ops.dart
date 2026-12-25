@@ -16,6 +16,7 @@ import '../model/flow_code.dart';
 import '../model/answers.dart';
 import '../model/flow_look.dart';
 import '../model/flow_parts.dart';
+import '../model/logic_run.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../store/repository.dart' show Repository;
@@ -140,7 +141,13 @@ extension FlowchartOps on AppState {
   void walkDiagram(List<Block> chosen, {Block? from}) {
     final pageId = this.pageId;
     final all = wholeDiagram(chosen), start = walkStart(all);
-    if (start == null || pageId == null) return;
+    if (pageId == null) return;
+    if (LogicRun.of(all) case final gates?) {
+      select(null);
+      logicPlay.value = LogicPlay(pageId, gates.inputs.first, const {}, gates.solve(const {}));
+      return;
+    }
+    if (start == null) return;
     select(null);
     final run = FlowProgram.of(all, start.id);
     diagramWalk.value = DiagramWalk.from(
@@ -150,6 +157,7 @@ extension FlowchartOps on AppState {
   /// Whether going through the diagram [chosen] is in works something out.
   bool canRun(List<Block> chosen) {
     final all = wholeDiagram(chosen), start = walkStart(all);
+    if (LogicRun.of(all) != null) return true;
     return start != null && FlowProgram.of(all, start.id) != null;
   }
 
@@ -198,8 +206,11 @@ extension FlowchartOps on AppState {
     }
   }
 
-  bool canWalk(List<Block> chosen) =>
-      chosen.isNotEmpty && walkStart(wholeDiagram(chosen)) != null;
+  bool canWalk(List<Block> chosen) {
+    if (chosen.isEmpty) return false;
+    final all = wholeDiagram(chosen);
+    return LogicRun.of(all) != null || walkStart(all) != null;
+  }
 
   /// Line up the whole of the diagram [chosen] is in, about where it is now.
   /// A pinned shape stays where it is and the rest go round it. One that is

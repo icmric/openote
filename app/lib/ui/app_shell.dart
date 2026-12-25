@@ -684,6 +684,10 @@ class _AppShellState extends State<AppShell> {
     // the dialog's own text field on the way past. Traversal already
     // checked this; the ladder never did.
     if (_routeOnTop) return false;
+    if (app.logicPlay.value != null) {
+      app.logicPlay.value = null;
+      return true;
+    }
     if (app.diagramWalk.value != null) {
       app.diagramWalk.value = null;
       return true;

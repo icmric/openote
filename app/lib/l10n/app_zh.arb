@@ -2742,5 +2742,8 @@
   "partFirewall": "防火墙",
   "partCloud": "云",
   "flowTurn": "旋转",
-  "flowMoveAll": "移动整个图表"
+  "flowMoveAll": "移动整个图表",
+  "logicTable": "真值表",
+  "chartAxisUp": "纵轴",
+  "chartAxisAcross": "横轴"
 }

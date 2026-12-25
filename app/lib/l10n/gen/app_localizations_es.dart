@@ -10584,4 +10584,13 @@ class LEs extends L {
 
   @override
   String get flowMoveAll => 'Mover todo el diagrama';
+
+  @override
+  String get logicTable => 'Tabla de verdad';
+
+  @override
+  String get chartAxisUp => 'Eje vertical';
+
+  @override
+  String get chartAxisAcross => 'Eje horizontal';
 }

@@ -36,6 +36,7 @@ import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
 import 'flow_handles.dart';
 import 'diagram_walk_view.dart';
+import 'logic_play_view.dart';
 import 'flow_view.dart';
 import 'ink_handles.dart';
 import 'ink_transform.dart' show OrientedFrame;
@@ -2658,6 +2659,8 @@ class _PageCanvasState extends State<PageCanvas> {
                   ),
                 Positioned.fill(
                     child: DiagramWalkView(app: app, controller: controller)),
+                Positioned.fill(
+                    child: LogicPlayView(app: app, controller: controller)),
                 // Over a shape's handles, as a list it opens falls across them,
                 // and under a drawing's, whose turning handle can sit on it.
                 ..._selectionActions(context),

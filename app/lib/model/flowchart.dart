@@ -595,7 +595,7 @@ class FlowSpot {
   Offset? get _middle => rect == null ||
           side != null ||
           _on != null ||
-          shape != FlowShape.jump && shape != FlowShape.ellipse
+          !const {FlowShape.jump, FlowShape.ellipse, FlowShape.start}.contains(shape)
       ? null
       : rect!.center;
 
@@ -604,6 +604,14 @@ class FlowSpot {
     final c = _middle;
     if (c == null || to == null || to == c) return null;
     final d = to - c, r = rect!;
+    if (shape == FlowShape.start && r.width > r.height) {
+      // Flat along the top and the bottom, and round at the ends.
+      final h = r.height / 2, flat = r.width / 2 - h;
+      if (d.dy != 0 && (d.dx / d.dy).abs() * h <= flat) return c + d * (h / d.dy.abs());
+      final u = d / d.distance, mid = Offset(d.dx.sign * flat, 0);
+      final along = u.dx * mid.dx + u.dy * mid.dy;
+      return c + u * (along + math.sqrt(math.max(0, along * along - flat * flat + h * h)));
+    }
     final n = Offset(d.dx / r.width * 2, d.dy / r.height * 2).distance;
     return c + d / n;
   }

@@ -13995,5 +13995,17 @@
   "flowMoveAll": "Move the whole diagram",
   "@flowMoveAll": {
     "description": "Tooltip of the grip that chooses and moves a whole diagram."
+  },
+  "logicTable": "Truth table",
+  "@logicTable": {
+    "description": "Tooltip: shows every answer a diagram of logic gates can give, as a table of noughts and ones."
+  },
+  "chartAxisUp": "Vertical axis",
+  "@chartAxisUp": {
+    "description": "Hint in the empty box for the words up the side of a chart"
+  },
+  "chartAxisAcross": "Horizontal axis",
+  "@chartAxisAcross": {
+    "description": "Hint in the empty box for the words along the bottom of a chart"
   }
 }
