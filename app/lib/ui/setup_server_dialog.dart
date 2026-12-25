@@ -109,6 +109,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   final _code = TextEditingController();
   final _name = TextEditingController();
   final _you = TextEditingController();
+
+  /// The server's name box: it keeps the caret when the kind is chosen.
+  final _nameFocus = FocusNode();
   var _step = _Step.code;
   var _kind = ServerKind.personal;
 
@@ -288,6 +291,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     for (final c in [_address, _code, _name, _you, _key, _cfName, _prefix]) {
       c.dispose();
     }
+    _nameFocus.dispose();
     super.dispose();
   }
 
@@ -336,29 +340,68 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         : 'en-AU';
   }
 
+  /// What the server gave when it was set up, kept so a try again after a
+  /// failed join does not set it up a second time.
+  ({String address, String code})? _made;
+
+  /// Whether the setup request has gone out: its answer may have been lost,
+  /// so a server found already set up then is this one.
+  bool _asked = false;
+
   Future<void> _finish() => _run(() async {
         final s = _setup!;
-        final done = await s.finish(
-            code: _code.text,
-            kind: _kind,
-            name: _name.text,
-            adminName: _you.text,
-            recoveryCode: _recovery,
-            locale: _locale(),
-            together: _kind == ServerKind.organisation && _together,
-            autoUpdate: true);
-        // This device is the server's first admin: it joins as any device
-        // does, with the sign-in code the server made for it.
-        final a = await widget.app.joinServer(
-            address: done.address, code: done.code, name: _you.text.trim());
-        await widget.app.addServerNotebooks(a, joined: true);
-        if (mounted) {
-          setState(() {
-            _joined = (origin: a.origin, account: a);
-            _step = _Step.ready;
-          });
+        try {
+          var done = _made;
+          var code = done?.code;
+          var address = done?.address ?? _address.text;
+          if (done == null) {
+            _asked = true;
+            try {
+              done = await s.finish(
+                  code: _code.text,
+                  kind: _kind,
+                  name: _name.text,
+                  adminName: _you.text,
+                  recoveryCode: _recovery,
+                  locale: _locale(),
+                  together: _kind == ServerKind.organisation && _together,
+                  autoUpdate: true);
+              _made = done;
+              code = done.code;
+              address = done.address;
+            } on ServerProblem catch (e) {
+              // The first try may have set the server up and lost the answer:
+              // this device's own recovery code then gets in.
+              if (e.code != 'already_set_up' || !_asked || _triedRecovery) {
+                rethrow;
+              }
+              _triedRecovery = true;
+              code = _recovery;
+              address = s.origin;
+            }
+          }
+          // This device is the server's first admin: it joins as any device
+          // does, with the sign-in code the server made for it.
+          final a = await widget.app.joinServer(
+              address: address, code: code, name: _you.text.trim());
+          await widget.app.addServerNotebooks(a, joined: true);
+          if (mounted) {
+            setState(() {
+              _joined = (origin: a.origin, account: a);
+              _step = _Step.ready;
+            });
+          }
+        } on ServerProblem {
+          rethrow;
+        } on Object catch (e) {
+          // A slow or dropped connection after the server was made: said as
+          // that, and trying again carries on from where this stopped.
+          debugPrint('[openote/setup] finishing failed: $e');
+          throw ServerProblem('offline');
         }
       });
+
+  bool _triedRecovery = false;
 
   String _cfText(L l, CloudflareProblem e) => switch (e.code) {
         'bad_name' => l.cfErrNameBad,
@@ -1461,7 +1504,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       RadioGroup<ServerKind>(
         groupValue: _kind,
         onChanged: (v) {
-          if (v != null && !_busy) setState(() => _kind = v);
+          if (v == null || _busy) return;
+          setState(() => _kind = v);
+          // The choice takes the focus; the caret goes back to the name.
+          _nameFocus.requestFocus();
         },
         child: Column(children: [
           for (final (k, name, line) in [
@@ -1483,6 +1529,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       const SizedBox(height: 12),
       TextField(
         controller: _name,
+        focusNode: _nameFocus,
         enabled: !_busy,
         autofocus: true,
         decoration: InputDecoration(
@@ -1560,6 +1607,20 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     return (title: title, body: body, actions: actions);
   }
 
+  /// The recovery file's suggested name: the server's name, then
+  /// `-openote-recovery-code`, with anything a file name may not hold taken
+  /// out. Without a usable server name, the plain name.
+  String _recoveryFileName(L l) {
+    final n = _name.text
+        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
+        .replaceAll(RegExp(r'\s+'), '-')
+        .replaceAll(RegExp(r'^[-.]+|[-.]+$'), '');
+    if (n.isEmpty) return l.serverRecoveryFile;
+    final cut = n.length > 60 ? n.substring(0, 60) : n;
+    // stays-english: the suggested name of a file
+    return '$cut-openote-recovery-code';
+  }
+
   /// The recovery code, shown once.
   _StepParts _recoveryStep(L l) {
     final prose = _prose(context);
@@ -1587,7 +1648,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       Center(
         child: KeepCodeButtons(
             code: _recovery,
-            fileName: l.serverRecoveryFile,
+            fileName: _recoveryFileName(l),
             // As the server's own page writes it (`recoveryPanel`).
             text: '${l.serverRecoveryFile}: $_recovery\r\n'
                 '${l.serverAddress}: ${_setup?.origin ?? _address.text}\r\n',
