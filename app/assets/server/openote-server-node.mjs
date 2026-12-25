@@ -4852,6 +4852,14 @@ CREATE TABLE signin_custom (
   `
 -- additive
 ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
+`,
+  /* 23: leads read a member's own pages (Eric, 25 Dec 2026: feedback goes in its own layer; writing to a member's page is
+     a permission, `permissions.lead.editMemberPages`, off by default). Rows are left as they are (access.ts caps a lead's
+     level on a member's notebook by the permission, so an older row can never open more). This only bumps the access
+     copy of every member's own notebook so each is sent again with the new level. Nothing is dropped or rewritten. */
+  `
+-- additive
+UPDATE notebook SET access_version = access_version + 1 WHERE kind = 'part';
 `
 ];
 
@@ -23276,6 +23284,10 @@ var SETTINGS = {
   // Whether people may add their own devices with an Add device code (owner, 25 Dec 2026). Off, only an
   // admin can make a sign-in code for them. Admins can always add their own.
   "devices.selfAdd": { school: true, business: true, personal: true },
+  // Whether a team lead may edit a member's own pages directly (Eric, 25 Dec 2026). Off: leads can read them and
+  // give feedback, which lives in its own notebook, but cannot change them. A permission a role can be given; until
+  // roles can be edited it is this one switch, for the lead role.
+  "permissions.lead.editMemberPages": { school: false, business: false, personal: false },
   "personal.allowed": { school: true, business: true, personal: true },
   // On a personal server, whether people the owner shared with may also add notebooks of their own
   // there. Off unless the owner turns it on (owner, 19 Dec 2026). School and business keep
@@ -23329,6 +23341,7 @@ var EDITABLE = {
   // Lowering it signs nobody out: it applies from the next device that joins.
   "devices.max": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 20,
   "devices.selfAdd": (v) => typeof v === "boolean",
+  "permissions.lead.editMemberPages": (v) => typeof v === "boolean",
   // Docker's nightly backup (05 §5): when, and how many nights are kept.
   "backup.time": (v) => typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
   "backup.keep": (v) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 365
@@ -23565,7 +23578,7 @@ function defaultGrants(kind, spaceId, ownerId) {
     case "shared":
       return [lead, { subject: `space:${spaceId}:member`, level: "write" }];
     case "part":
-      return [lead, { subject: `person:${ownerId}`, level: "write" }];
+      return [{ subject: `space:${spaceId}:lead`, level: "read" }, { subject: `person:${ownerId}`, level: "write" }];
     case "group":
       return [lead];
     case "personal":
@@ -23581,7 +23594,7 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
         if (g.subject === `person:${nb.owner_id}`) {
           if (g.level !== "write") return "the owner always has write";
         } else if (g.subject === lead) {
-          if (g.level !== "manage") return "leads always have manage";
+          if (g.level !== "read") return "leads read a member\u2019s work";
         } else return "nobody else may be granted anything";
         break;
       case "group":
@@ -23602,7 +23615,7 @@ function kindRuleBroken(nb, grants, membersMayShare, ownerRole) {
         break;
     }
   }
-  if (nb.kind === "part" && !grants.some((g) => g.subject === lead)) return "leads always have manage";
+  if (nb.kind === "part" && !grants.some((g) => g.subject === lead)) return "leads read a member\u2019s work";
   if (nb.kind === "part" && !grants.some((g) => g.subject === `person:${nb.owner_id}`)) return "the owner always has write";
   if (nb.kind === "personal" && !grants.some((g) => g.subject === `person:${nb.owner_id}` && g.level === "manage")) return "manage is the owner's alone";
   return null;
@@ -23623,6 +23636,7 @@ function resolve(a, nb) {
     let level = g.level;
     if (nb.kind === "material" && parts2[0] === "space" && parts2[2] === "member") level = cap(level, "read");
     if (nb.kind === "part" && g.subject !== `person:${nb.owner_id}` && !(parts2[0] === "space" && parts2[2] === "lead")) continue;
+    if (nb.kind === "part" && parts2[0] === "space" && parts2[2] === "lead") level = a.setting("permissions.lead.editMemberPages") ? "write" : "read";
     if (nb.kind === "part" && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id, nb.owner_id)) level = cap(level, "read");
     for (const p of people2) {
       if (!sql.one(Q.personActive, p)) continue;
@@ -24600,7 +24614,7 @@ function settingsPatch(a, call) {
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v, w.person.id, t);
   });
-  if (changes.some(([k]) => k === "web.allowed")) touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
+  if (changes.some(([k]) => k === "web.allowed" || k === "permissions.lead.editMemberPages")) touch(a, a.env.sql.all(Q.notebooksAll).map((r) => r.id));
   a.audit(w.person, w.device.id, "org.settings", `org:${a.org().id}`, Object.fromEntries(changes));
   return settingsGet(a, call);
 }
