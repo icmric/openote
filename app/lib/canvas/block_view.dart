@@ -1145,7 +1145,33 @@ class _BlockViewState extends State<BlockView> {
               // OneNote-style: no visible box at all until the first
               // keystroke — not even the faint hover/selection tint.
               : const BoxDecoration(),
-          child: labelled,
+          child: late == null
+              ? labelled
+              : Stack(clipBehavior: Clip.none, children: [
+                  labelled,
+                  // The word as well as the colour, so the mark never rests on colour alone.
+                  Positioned(
+                    top: -11,
+                    right: 8,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: boxFill,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: lateColor!),
+                        ),
+                        child: Text(
+                            late
+                                ? L.of(context).handoutAdded
+                                : L.of(context).handoutEdited,
+                            style: OnoteType.caption.copyWith(
+                                color: context.surfaces.textPrimary)),
+                      ),
+                    ),
+                  ),
+                ]),
         ),
       )),
     );
