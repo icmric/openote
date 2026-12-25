@@ -6,8 +6,9 @@ import { SETTINGS } from '../src/org/settings.js';
 import { LINK_SCRIPT, LINK_SCRIPT_HASH } from '../src/org/pages.js';
 import { j } from './fixtures.js';
 
-async function eric() {
+async function eric(viewer = true) {
   const s = new TestServer();
+  s.viewer = viewer;
   const { admin } = await s.setUp('Eric', "Eric's notebooks", 'personal');
   const nb = crypto.randomUUID();
   expect((await admin.req('POST', '/api/v1/notebooks', { id: nb, title: 'Recipes', kind: 'personal' })).status).toBe(201);
@@ -176,6 +177,19 @@ describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', (
     const status = await viewer.fetchFn('/status');
     expect(await status.text()).not.toContain('<script');
     expect(status.headers.get('Content-Security-Policy')).not.toContain('script-src');
+  });
+
+  it('a host with no viewer files never offers web viewing, even though the setting allows it', async () => {
+    const { admin, nb, setWeb, code } = await eric(false);
+    const shown = (await j(await admin.req('GET', `/api/v1/notebooks/${nb}/sharing`))).body;
+    expect(shown.web.allowed).toBe(false);
+    const on = await setWeb(true);
+    expect(on.status).toBe(403);
+    expect((await j(on)).body.reason).toBe('web_off');
+    // and the link page has no web button
+    const c = await code('read');
+    const link = await admin.fetchFn(`/j/${c.short.replace(/[^0-9A-Z]/g, '')}`);
+    expect(await link.text()).not.toContain('/web/#');
   });
 
   it('a server with no viewer answers /web/ with a page, never the raw "no route"', async () => {

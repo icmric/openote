@@ -16,7 +16,7 @@ import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../sync/server_account.dart';
-import '../sync/server_client.dart' show ServerProblem;
+import '../sync/server_client.dart' show ServerClient, ServerProblem;
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'server_calls.dart';
@@ -43,7 +43,8 @@ class ServerUpdatesDialog extends StatefulWidget {
       required this.origin,
       required this.call,
       this.onSetUpAgain,
-      this.debugAnswer});
+      this.debugAnswer,
+      this.debugViewer});
 
   /// The server's name, which the server asks for when automatic updates
   /// are turned off (the person has just confirmed it here).
@@ -59,6 +60,7 @@ class ServerUpdatesDialog extends StatefulWidget {
 
   /// For the screenshots and tests: show this instead of asking the server.
   final Map<String, dynamic>? debugAnswer;
+  final bool? debugViewer;
 
   @override
   State<ServerUpdatesDialog> createState() => _ServerUpdatesDialogState();
@@ -71,13 +73,20 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
     with ServerCalls {
   Map<String, dynamic>? _a;
 
+  /// Whether this server carries the web viewer; null until asked (or when it could not be).
+  bool? _viewer;
+
   Timer? _poll;
 
   @override
   void initState() {
     super.initState();
     _a = widget.debugAnswer;
+    _viewer = widget.debugViewer;
     if (_a == null) unawaited(_open());
+    if (widget.onSetUpAgain != null && _viewer == null) {
+      unawaited(_askViewer());
+    }
   }
 
   /// Opening the window looks for an update by itself, so the admin has one
@@ -90,6 +99,18 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
     }
   }
 
+  /// The viewer answers `/web/` with its page; a server without one answers 404.
+  Future<void> _askViewer() async {
+    final c = ServerClient(widget.origin);
+    try {
+      final r = await c.hasViewer();
+      if (mounted) setState(() => _viewer = r);
+    } on Object {
+      // Not reached: say nothing rather than guess.
+    } finally {
+      c.close();
+    }
+  }
 
   @override
   void dispose() {
@@ -198,7 +219,8 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
     final canInstall =
         a != null && ready != null && _blocked == null && !_installing;
     final page = InPage.of(context);
-    return dialogOrPage(context,
+    return dialogOrPage(
+      context,
       title: Text(l.serverUpdatesTitle),
       content: DialogBody(
         width: 440,
@@ -238,6 +260,25 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                 icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
                 label: Text(l.serverPage)),
           ),
+          if (_viewer == false &&
+              widget.onSetUpAgain != null &&
+              (Uri.tryParse(widget.origin)?.host ?? '')
+                  .endsWith('.workers.dev')) ...[
+            const SizedBox(height: 8),
+            Text(l.serverNoViewer, style: body),
+            Tooltip(
+              message: l.serverAddViewerTip,
+              child: TextButton.icon(
+                  onPressed: _installing
+                      ? null
+                      : () {
+                          if (!page) Navigator.pop(context);
+                          widget.onSetUpAgain!();
+                        },
+                  icon: const Icon(Icons.public, size: OnoteIcon.sm),
+                  label: Text(l.serverAddViewer)),
+            ),
+          ],
           if (widget.onSetUpAgain != null &&
               (Uri.tryParse(widget.origin)?.host ?? '')
                   .endsWith('.workers.dev'))
@@ -268,9 +309,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
           // Nothing to install: the check has already run on opening, so
           // looking again is a quiet choice, and Done is the main one.
           TextButton(
-              onPressed: isBusy() || _installing || a == null || _blocked != null
-                  ? null
-                  : () => _ask(() => widget.call('POST', '$_path/check')),
+              onPressed:
+                  isBusy() || _installing || a == null || _blocked != null
+                      ? null
+                      : () => _ask(() => widget.call('POST', '$_path/check')),
               child: Text(l.settingsCheckUpdates)),
           if (!page)
             FilledButton(

@@ -10381,4 +10381,15 @@ class LEs extends L {
 
   @override
   String get viewerGetApp => 'Descargar Openote';
+
+  @override
+  String get serverNoViewer =>
+      'Este servidor aún no puede mostrar cuadernos en un navegador.';
+
+  @override
+  String get serverAddViewer => 'Añadir visor web';
+
+  @override
+  String get serverAddViewerTip =>
+      'Pone el visor web en este servidor con la misma cuenta de Cloudflare. Los cuadernos y las personas se quedan.';
 }

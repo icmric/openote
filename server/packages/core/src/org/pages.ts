@@ -10,7 +10,7 @@ import { pickLang, wordsFor, type Lang, type Words } from './page-words.js';
 import { RECOVER_PER_NETWORK_HOUR, type OrgActor } from './actor.js';
 import type { Call } from './gate.js';
 import { Q } from './queries.js';
-import { putSetting, TOGETHER } from './settings.js';
+import { putSetting, TOGETHER, webAllowed } from './settings.js';
 import { dropHalfImport } from '../archive/org.js';
 import { couldBeCode, makeCode, RECOVERY_CODE_MS, SIGN_IN_CODE_MS } from './identity.js';
 import type { CodeRow, PersonRow, SpaceRow } from './rows.js';
@@ -312,7 +312,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     const owner = nb?.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
     who = owner?.name ?? null;
     // Only when the owner has opened this notebook to browsers and the server allows it (docs/server/27).
-    onWeb = nb?.web_view === 1 && !!a.setting<boolean>('web.allowed') && !!short;
+    onWeb = nb?.web_view === 1 && webAllowed(a) && !!short;
   } else if (row.scope === 'space' && row.space_id) {
     const space = a.env.sql.one<SpaceRow>(Q.spaceGet, row.space_id);
     if (space?.name) what = space.name;

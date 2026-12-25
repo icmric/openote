@@ -10365,4 +10365,15 @@ class LPt extends L {
 
   @override
   String get viewerGetApp => 'Transferir o Openote';
+
+  @override
+  String get serverNoViewer =>
+      'Este servidor ainda não consegue mostrar cadernos no navegador.';
+
+  @override
+  String get serverAddViewer => 'Adicionar visualizador web';
+
+  @override
+  String get serverAddViewerTip =>
+      'Coloca o visualizador web neste servidor com a mesma conta Cloudflare. Os cadernos e as pessoas ficam.';
 }

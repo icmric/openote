@@ -16169,6 +16169,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Download Openote'**
   String get viewerGetApp;
+
+  /// Server updates: this server cannot yet show notebooks in a web browser.
+  ///
+  /// In en, this message translates to:
+  /// **'This server cannot show notebooks in a web browser yet.'**
+  String get serverNoViewer;
+
+  /// Server updates: button that puts the web viewer on a Cloudflare server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add web viewer'**
+  String get serverAddViewer;
+
+  /// Tooltip on Add web viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.'**
+  String get serverAddViewerTip;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

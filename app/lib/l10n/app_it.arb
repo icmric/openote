@@ -2676,5 +2676,8 @@
   "serverSignInOrgsAdd": "Aggiungi la mia organizzazione",
   "serverSignInOrgsAsked": "Inviato agli altri amministratori per l'approvazione.",
   "viewerOpenApp": "Apri in Openote",
-  "viewerGetApp": "Scarica Openote"
+  "viewerGetApp": "Scarica Openote",
+  "serverNoViewer": "Questo server non può ancora mostrare i quaderni in un browser.",
+  "serverAddViewer": "Aggiungi visualizzatore web",
+  "serverAddViewerTip": "Mette il visualizzatore web su questo server con lo stesso account Cloudflare. Quaderni e persone restano."
 }

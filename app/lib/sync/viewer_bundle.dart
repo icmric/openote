@@ -8,6 +8,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io' show File, Platform;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -19,9 +20,9 @@ import '../update/release_signature.dart';
 const _kLatestRelease =
     'https://api.github.com/repos/icmric/openote/releases/latest';
 
-/// Cloudflare takes no file over 25 MiB, and a viewer has some hundreds.
+/// Cloudflare takes no file over 25 MiB (20,000 files on the free plan), and a viewer has some hundreds: about 650 with the Chinese, Japanese and Korean font slices.
 const kViewerMaxFile = 25 * 1024 * 1024;
-const kViewerMaxFiles = 500;
+const kViewerMaxFiles = 2000;
 const kViewerMaxTotal = 200 * 1024 * 1024;
 
 /// The files of a viewer zip as `/path` to bytes, or null when the zip is not
@@ -62,6 +63,14 @@ Future<Map<String, Uint8List>?> fetchViewerFiles(
   Future<Uint8List?> get(String url, int max) =>
       fetch != null ? fetch(url, max) : fetchSmallFile(url, maxBytes: max);
   try {
+    // For trying a viewer before any release carries one: a person who sets
+    // OPENOTE_VIEWER_ZIP to a zip on their own device is choosing to trust it
+    // for their own server. Nothing in a release or a download is affected.
+    final own =
+        fetch == null ? Platform.environment['OPENOTE_VIEWER_ZIP'] : null;
+    if (own != null && own.isNotEmpty) {
+      return viewerFilesFrom(await File(own).readAsBytes());
+    }
     final raw = await get(_kLatestRelease, 1 << 20);
     if (raw == null) return null;
     final json = jsonDecode(utf8.decode(raw));

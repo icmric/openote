@@ -10413,4 +10413,15 @@ class LDe extends L {
 
   @override
   String get viewerGetApp => 'Openote herunterladen';
+
+  @override
+  String get serverNoViewer =>
+      'Dieser Server kann Notizbücher noch nicht im Browser anzeigen.';
+
+  @override
+  String get serverAddViewer => 'Browser-Ansicht hinzufügen';
+
+  @override
+  String get serverAddViewerTip =>
+      'Fügt dem Server mit demselben Cloudflare-Konto die Browser-Ansicht hinzu. Notizbücher und Personen bleiben.';
 }

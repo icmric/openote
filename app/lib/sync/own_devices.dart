@@ -53,11 +53,13 @@ class DeviceCard {
     if (j is! Map) return null;
     final name = j['name'], platform = j['platform'], device = j['device'];
     final link = j['link'], box = j['box'];
-    if (name is! String || platform is! String || device is! String) return null;
+    if (name is! String || platform is! String || device is! String)
+      return null;
     if (link is! String || box is! String) return null;
     final shown = cleanName(name);
     final key = RegExp(r'^[A-Za-z0-9_-]{43}$');
-    if (shown.isEmpty || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(device)) return null;
+    if (shown.isEmpty || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(device))
+      return null;
     if (!key.hasMatch(link) || !key.hasMatch(box)) return null;
     if (!const ['windows', 'macos', 'linux', 'android', 'ios']
         .contains(platform)) {
@@ -72,7 +74,8 @@ class DeviceCard {
   static String cleanName(String s) {
     final t = s
         .replaceAll(
-            RegExp(r'[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]'),
+            RegExp(
+                r'[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]'),
             ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();

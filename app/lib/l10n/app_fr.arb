@@ -2676,5 +2676,8 @@
   "serverSignInOrgsAdd": "Ajouter mon organisation",
   "serverSignInOrgsAsked": "Envoyé aux autres administrateurs pour approbation.",
   "viewerOpenApp": "Ouvrir dans Openote",
-  "viewerGetApp": "Télécharger Openote"
+  "viewerGetApp": "Télécharger Openote",
+  "serverNoViewer": "Ce serveur ne peut pas encore afficher les carnets dans un navigateur.",
+  "serverAddViewer": "Ajouter la vue web",
+  "serverAddViewerTip": "Met la vue web sur ce serveur avec le même compte Cloudflare. Les carnets et les personnes restent."
 }

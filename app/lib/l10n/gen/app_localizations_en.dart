@@ -10285,4 +10285,15 @@ class LEn extends L {
 
   @override
   String get viewerGetApp => 'Download Openote';
+
+  @override
+  String get serverNoViewer =>
+      'This server cannot show notebooks in a web browser yet.';
+
+  @override
+  String get serverAddViewer => 'Add web viewer';
+
+  @override
+  String get serverAddViewerTip =>
+      'Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.';
 }

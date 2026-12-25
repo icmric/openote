@@ -2676,5 +2676,8 @@
   "serverSignInOrgsAdd": "Meine Organisation hinzufügen",
   "serverSignInOrgsAsked": "An die anderen Admins zur Freigabe gesendet.",
   "viewerOpenApp": "In Openote öffnen",
-  "viewerGetApp": "Openote herunterladen"
+  "viewerGetApp": "Openote herunterladen",
+  "serverNoViewer": "Dieser Server kann Notizbücher noch nicht im Browser anzeigen.",
+  "serverAddViewer": "Browser-Ansicht hinzufügen",
+  "serverAddViewerTip": "Fügt dem Server mit demselben Cloudflare-Konto die Browser-Ansicht hinzu. Notizbücher und Personen bleiben."
 }

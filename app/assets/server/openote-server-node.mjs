@@ -23060,6 +23060,7 @@ async function signed(actor, req, call, mustBe) {
 
 // packages/core/src/org/settings.ts
 var GB = 1e9;
+var webAllowed = (a) => a.env.viewer === true && a.setting("web.allowed") === true;
 var SETTINGS = {
   "spaces.whoCreates": { school: "leads", business: "leads", personal: "admins" },
   "spaces.membersSeeEachOther": { school: false, business: true, personal: false },
@@ -23443,7 +23444,7 @@ var notebooksOfPerson = (a, personId) => a.env.sql.all(Q.notebooksOfPerson, `per
 var notebooksOfSpace = (a, spaceId) => a.env.sql.all(Q.notebooksOfSpace, spaceId).map((r) => r.id);
 function copyOf(a, nb) {
   const levels = resolve(a, nb);
-  const webOk = nb.web_view === 1 && a.setting("web.allowed");
+  const webOk = nb.web_view === 1 && webAllowed(a);
   const devices = [];
   for (const p of levels.keys()) {
     for (const d of a.env.sql.all(Q.devicesOfPersonIds, p)) {
@@ -23514,7 +23515,7 @@ function notebooksFor(a, personId, browser = false) {
     if (!nb) continue;
     let level = resolve(a, nb).get(personId);
     if (browser) {
-      if (nb.web_view !== 1 || !a.setting("web.allowed")) continue;
+      if (nb.web_view !== 1 || !webAllowed(a)) continue;
       level = level ? "read" : void 0;
     }
     if (level) out7.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
@@ -24776,7 +24777,7 @@ async function join(a, req, call) {
   const ssoBrowser = code.scope === "device" && code.created_by === "sso";
   if (b.platform === "web" && !ssoBrowser) {
     const nb = code.scope === "notebook" && code.notebook_id ? a.env.sql.one(Q.notebookGet, code.notebook_id) : void 0;
-    if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !a.setting("web.allowed")) fail("forbidden", "web viewing is off", { reason: "web_off" });
+    if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !webAllowed(a)) fail("forbidden", "web viewing is off", { reason: "web_off" });
   }
   if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
   const sql = a.env.sql;
@@ -26278,7 +26279,7 @@ async function joinLink(a, req, call, token) {
     if (nb?.title) what = nb.title;
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
     who = owner?.name ?? null;
-    onWeb = nb?.web_view === 1 && !!a.setting("web.allowed") && !!short;
+    onWeb = nb?.web_view === 1 && webAllowed(a) && !!short;
   } else if (row3.scope === "space" && row3.space_id) {
     const space = a.env.sql.one(Q.spaceGet, row3.space_id);
     if (space?.name) what = space.name;
@@ -27009,21 +27010,21 @@ function sharing(a, call, id) {
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: a.setting("web.allowed") }
+    web: { on: nb.web_view === 1, allowed: webAllowed(a) }
   });
 }
 function webPut(a, call, id) {
   const nb = managed(a, call, id);
   const b = call.body.length ? call.json() : {};
   if (typeof b.on !== "boolean") fail("bad_request", "on is true or false", { field: "on" });
-  if (b.on && !a.setting("web.allowed")) fail("forbidden", "web viewing is off on this server", { reason: "web_off" });
+  if (b.on && !webAllowed(a)) fail("forbidden", "web viewing is off on this server", { reason: "web_off" });
   const want = b.on ? 1 : 0;
   if (nb.web_view !== want) {
     a.env.sql.run(Q.notebookSetWeb, want, nb.id);
     touch(a, [nb.id]);
     a.audit(call.who.person, call.who.device.id, "notebook.web", `notebook:${nb.id}`, { on: b.on });
   }
-  return json({ web: { on: b.on, allowed: a.setting("web.allowed") } });
+  return json({ web: { on: b.on, allowed: webAllowed(a) } });
 }
 async function shareCode(a, call, id) {
   const w = call.who;
@@ -31776,6 +31777,7 @@ var LocalActors = class {
       scheduler: this.scheduler(kind, id),
       actors: this.o.route(),
       live: live2,
+      ...this.o.viewer ? { viewer: true } : {},
       ...kind === "org" && this.o.updater ? { updater: this.o.updater } : {},
       ...kind === "org" && this.o.backups ? { backups: this.o.backups } : {},
       ...kind === "org" && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut },
@@ -32112,6 +32114,7 @@ async function startNode(o) {
   const owns = role?.owns ?? (() => true);
   let routed;
   const actors = new LocalActors({
+    ...webFolder(o.web) ? { viewer: true } : {},
     data: o.data,
     clock,
     log,
