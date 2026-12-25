@@ -524,8 +524,6 @@ CREATE TABLE copy_signin (
   keep INTEGER NOT NULL,
   person_id TEXT NOT NULL
 );
-`,  /* 16 once the Organisation change (its 15) is in: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */ `
-ALTER TABLE notebook ADD COLUMN web_view INTEGER NOT NULL DEFAULT 0;
 `,
   /* 15: one kind of server besides "Just me": an organisation (Eric, 24 Dec 2026). A school or business server keeps
      exactly what it had: what its old kind chose for itself is written down as settings first, so nothing changes.
@@ -557,5 +555,8 @@ CREATE TABLE org_v15 (
 INSERT INTO org_v15 SELECT id, name, CASE WHEN kind = 'personal' THEN 'personal' ELSE 'organisation' END, time_zone, locale, region, state, moved_to, generation, created_at, updated_at FROM org;
 DROP TABLE org;
 ALTER TABLE org_v15 RENAME TO org;
+`,
+  /* 16: a notebook can be read in a web browser (docs/server/27). Off until its manager turns it on. */ `
+ALTER TABLE notebook ADD COLUMN web_view INTEGER NOT NULL DEFAULT 0;
 `,
 ];
