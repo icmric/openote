@@ -1300,4 +1300,40 @@ void main() {
     expect(late.map((w) => (w.added, w.preview)).toList(), [(true, 'A late thought.')]);
   }, skip: skip, timeout: _long);
 
+  test(
+      'team notebooks: a team made after joining is one named group in the '
+      'sidebar, however its notebooks were brought in', () async {
+    final setup = await _post('/setup', {
+      'code': _setup,
+      'kind': 'school',
+      'name': 'Riverside',
+      'timeZone': 'Australia/Sydney',
+      'updatesTime': '00:00',
+      'adminName': 'Alex',
+      'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+      'saved': true,
+    });
+    final a = await device('A');
+    final acc = await a.joinServer(
+        address: _server!, code: setup['code'] as String, name: 'Alex');
+    // The team is made AFTER this device joined, then its notebooks are added one at a time.
+    final team = await acc.manage('POST', '/api/v1/spaces',
+        body: {'name': 'Physics', 'color': 'sky', 'layout': 'class'});
+    final session = await acc.ensureSession(again: true);
+    final inTeam = [
+      for (final n in session.notebooks)
+        if (n['space'] == team['id']) n['id'] as String
+    ];
+    expect(inTeam, hasLength(2));
+    for (final id in inTeam) {
+      expect(await a.addServerNotebook(acc, id), isTrue);
+    }
+    final blocks = a.sidebarLayout.classes;
+    expect(blocks, hasLength(1));
+    expect(blocks.single.space.name, 'Physics');
+    expect(blocks.single.notebooks, hasLength(2));
+    expect(a.sidebarLayout.own, isEmpty,
+        reason: 'the team\'s notebooks are not loose notebooks');
+  }, skip: skip, timeout: _long);
+
 }

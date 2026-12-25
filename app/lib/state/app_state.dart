@@ -1268,6 +1268,7 @@ class AppState extends ChangeNotifier
   Future<bool> addServerNotebook(ServerAccount account, String serverId) async {
     if (hasServerNotebook(account, serverId)) return true;
     final session = await account.ensureSession(again: true);
+    _keepClasses(account, session);
     final n = session.notebooks.firstWhere((x) => x['id'] == serverId,
         orElse: () => const <String, dynamic>{});
     if (n.isEmpty || n['state'] == 'deleted') return false;

@@ -1526,6 +1526,26 @@ void main() {
   // laptop's, so the comfort pass can be looked at rather than assumed.
   final dialogs = <String, Future<void> Function(WidgetTester, AppState, BuildContext)>{
     'notebooks': (t, app, c) async => unawaited(showNotebookManager(c, app)),
+    // A team is one named group in Manage notebooks as well (Eric, 25 Dec 2026).
+    'manage-team': (t, app, c) async {
+      final byId = {for (final n in app.notebooks) n.id: n};
+      app.debugClassInfo = (id) {
+        final k = switch (byId[id]?.title) {
+          'Team material' => 'material',
+          'Shared' => 'shared',
+          _ => null,
+        };
+        return k == null
+            ? null
+            : ClassNotebookInfo(spaceKey: 'o/physics', kind: k, level: 'write');
+      };
+      app.debugClassSpace = (key) => ClassSpace(
+          key: key, name: 'Year 10 Physics', color: 'sky', lead: false);
+      app.navSectionsW = kClassColumnWidth;
+      app.setClassFolded('o/physics#students-open', false);
+      await t.pumpAndSettle();
+      unawaited(showNotebookManager(c, app));
+    },
     'sync': (t, app, c) async => unawaited(showNotebookManager(c, app, focusId: app.notebookId)),
     // Both folds open: Files and space, and Advanced (owner, 25 Nov).
     'sync-folds': (t, app, c) async {
@@ -2375,10 +2395,24 @@ void main() {
         await device(t, 'dialog_${d.key}_${size.width.toInt()}', size,
             touch: false,
             act: d.value,
-            more: d.key == 'merge' ? const ['Chemistry', 'School'] : const []);
+            more: d.key == 'merge'
+                ? const ['Chemistry', 'School']
+                : d.key == 'manage-team'
+                    ? const ['Team material', 'Shared']
+                    : const []);
       });
     }
   }
+
+  testWidgets('dialog manage-team dark', (t) async {
+    if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await device(t, 'dialog_manage-team_dark', const Size(1366, 768),
+        b: Brightness.dark,
+        touch: false,
+        act: dialogs['manage-team']!,
+        more: const ['Team material', 'Shared']);
+  });
 
   // The server screens on a phone (390 x 844, touch): they must fit and not
   // overflow. Pictures in goldens/dialog_<name>_phone.png.
