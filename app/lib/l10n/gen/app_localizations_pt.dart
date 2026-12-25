@@ -8840,6 +8840,16 @@ class LPt extends L {
   String get cfForgetToken => 'Esquecer o token salvo';
 
   @override
+  String get cfSignIn => 'Entrar com a Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Entre na Cloudflare no navegador. O Openote configura o servidor por você e não guarda nada.';
+
+  @override
+  String get cfSignInOr => 'Ou use um token de API';
+
+  @override
   String get navIconAndColour => 'Ícone e cor';
 
   @override

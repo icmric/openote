@@ -8879,6 +8879,16 @@ class LDe extends L {
   String get cfForgetToken => 'Gespeichertes Token vergessen';
 
   @override
+  String get cfSignIn => 'Mit Cloudflare anmelden';
+
+  @override
+  String get cfSignInBody =>
+      'Melde dich im Browser bei Cloudflare an. Openote richtet den Server für dich ein und speichert nichts.';
+
+  @override
+  String get cfSignInOr => 'Oder verwende stattdessen ein API-Token';
+
+  @override
   String get navIconAndColour => 'Symbol und Farbe';
 
   @override

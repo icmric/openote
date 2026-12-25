@@ -57,7 +57,8 @@ class CloudflareAccount {
 /// Calls to Cloudflare's API with one key.
 class CloudflareApi {
   CloudflareApi(this.key,
-      {HttpClient? http,
+      {this.oauth = false,
+      HttpClient? http,
       this.base = 'https://api.cloudflare.com/client/v4',
       this.dns = 'https://cloudflare-dns.com/dns-query'})
       : _http = http ?? HttpClient() {
@@ -65,6 +66,11 @@ class CloudflareApi {
   }
 
   final String key;
+
+  /// Whether [key] came from signing in to Cloudflare rather than from a
+  /// pasted API token. Such a grant lasts for this setup only: it is not
+  /// checked as a token and never given to the server.
+  final bool oauth;
   final String base;
 
   /// Where [addressKnown] asks (DNS over HTTPS).
@@ -147,6 +153,8 @@ class CloudflareApi {
   /// Whether the key is active: an account key is checked against its
   /// account, a user key against the user.
   Future<bool> keyIsActive(String account) async {
+    // Listing the accounts has already shown a grant from signing in works.
+    if (oauth) return true;
     for (final path in [
       '/accounts/$account/tokens/verify',
       '/user/tokens/verify'
@@ -928,7 +936,7 @@ class CloudflareSetup {
                     oldTag: _migrationTag,
                     account: a.id,
                     script: name,
-                    token: api.key,
+                    token: api.oauth ? null : api.key,
                     secrets: secrets,
                     assetsJwt: assets,
                     keepAssets: assets == null && _hasViewer));

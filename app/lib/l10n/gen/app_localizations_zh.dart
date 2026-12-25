@@ -8382,6 +8382,15 @@ class LZh extends L {
   String get cfForgetToken => '忘记已保存的令牌';
 
   @override
+  String get cfSignIn => '使用 Cloudflare 登录';
+
+  @override
+  String get cfSignInBody => '在浏览器中登录 Cloudflare。Openote 会为你设置服务器，不会保存任何内容。';
+
+  @override
+  String get cfSignInOr => '或者改用 API 令牌';
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override

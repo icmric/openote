@@ -24,6 +24,7 @@ import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/viewer_bundle.dart';
+import '../sync/cloudflare_oauth.dart';
 import '../sync/cloudflare_setup.dart';
 import '../sync/docker_setup.dart';
 import '../sync/pending_server.dart';
@@ -310,6 +311,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
 
   @override
   void dispose() {
+    _oauth?.cancel();
     _keyWait?.cancel();
     _dkPoll?.cancel();
     for (final c in [_address, _code, _name, _you, _key, _cfName, _prefix]) {
@@ -562,6 +564,36 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         _ => l.cfErrRefused,
       };
 
+  CloudflareOAuth? _oauth;
+
+  /// Sign in to Cloudflare in the browser, then carry on as with a key.
+  Future<void> _signInCloudflare() async {
+    final l = L.of(context);
+    final oauth = _oauth = CloudflareOAuth();
+    setState(() {
+      _error = null;
+      _checking = true;
+    });
+    try {
+      final grant = await oauth.signIn(
+          words: (
+            done: l.graphPageSignedIn,
+            failed: l.graphPageFailed,
+            close: l.graphPageBack
+          ));
+      await _checkKey(grant.accessToken, oauth: true);
+    } on CloudflareSignInException catch (e) {
+      if (mounted && e.problem != CloudflareSignInProblem.unfinished) {
+        setState(() => _error = e.problem == CloudflareSignInProblem.offline
+            ? l.cfErrOffline
+            : l.cfErrRefused);
+      }
+    } finally {
+      if (identical(_oauth, oauth)) _oauth = null;
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
   /// Checks a pasted key a moment after the typing stops, so the person
   /// sees straight away which account it works with, or what is wrong.
   void _keyChanged(String _) {
@@ -575,17 +607,19 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     _keyWait = Timer(const Duration(milliseconds: 500), () => _checkKey(key));
   }
 
-  Future<void> _checkKey(String key) async {
+  Future<void> _checkKey(String key, {bool oauth = false}) async {
     final cf = CloudflareSetup(
-        api: CloudflareApi(key),
+        api: CloudflareApi(key, oauth: oauth),
         module: _built!.module,
         name: widget.updateName ?? 'openote',
         version: _built!.version);
     setState(() => _checking = true);
     try {
       await cf.checkKey();
-      await CloudflareTokenStore.save(key);
-      if (mounted && _key.text.trim() == key) {
+      // A pasted token is kept in the device's password storage; a sign-in
+      // is used for this setup and thrown away.
+      if (!oauth) await CloudflareTokenStore.save(key);
+      if (mounted && (oauth || _key.text.trim() == key)) {
         setState(() => _cf = cf);
         final back = _pendingRec;
         if (back != null && widget.resume != null) {
@@ -607,10 +641,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         if (cf.account != null) _loadZones(cloudflare: true);
       }
     } on CloudflareProblem catch (e) {
-      if (e.code == 'bad_key' || e.code == 'no_rights') {
+      if (!oauth && (e.code == 'bad_key' || e.code == 'no_rights')) {
         CloudflareTokenStore.forget();
       }
-      if (mounted && _key.text.trim() == key) {
+      if (mounted && (oauth || _key.text.trim() == key)) {
         setState(() => _error = _cfText(L.of(context), e));
       }
     } finally {
@@ -1385,6 +1419,17 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final cf = _cf;
     final title = l.cfConnectTitle;
     final body = <Widget>[
+      Text(l.cfSignInBody, style: prose),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: FilledButton.tonal(
+            onPressed: _checking ? null : _signInCloudflare,
+            child: Text(l.cfSignIn)),
+      ),
+      const SizedBox(height: 16),
+      Text(l.cfSignInOr, style: small),
+      const SizedBox(height: 8),
       _numbered(1, l.cfMakeKey, [
         Text(l.cfMakeKeyBody, style: prose),
         const SizedBox(height: 8),

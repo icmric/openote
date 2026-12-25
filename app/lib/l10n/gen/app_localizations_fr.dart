@@ -8894,6 +8894,16 @@ class LFr extends L {
   String get cfForgetToken => 'Oublier le jeton enregistré';
 
   @override
+  String get cfSignIn => 'Se connecter avec Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Connectez-vous à Cloudflare dans votre navigateur. Openote installe le serveur pour vous et ne garde rien.';
+
+  @override
+  String get cfSignInOr => 'Ou utilisez plutôt un jeton d\'API';
+
+  @override
   String get navIconAndColour => 'Icône et couleur';
 
   @override

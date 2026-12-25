@@ -8866,6 +8866,16 @@ class LIt extends L {
   String get cfForgetToken => 'Dimentica il token salvato';
 
   @override
+  String get cfSignIn => 'Accedi con Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Accedi a Cloudflare nel browser. Openote configura il server per te e non conserva nulla.';
+
+  @override
+  String get cfSignInOr => 'Oppure usa un token API';
+
+  @override
   String get navIconAndColour => 'Icona e colore';
 
   @override

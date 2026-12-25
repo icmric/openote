@@ -11664,6 +11664,18 @@
   "@cfForgetToken": {
     "description": "Quiet button under the API token field when one is saved on this device: forgets it."
   },
+  "cfSignIn": "Sign in with Cloudflare",
+  "@cfSignIn": {
+    "description": "Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token."
+  },
+  "cfSignInBody": "Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.",
+  "@cfSignInBody": {
+    "description": "Line above the Cloudflare sign-in button: what it does and that nothing is kept."
+  },
+  "cfSignInOr": "Or use an API token",
+  "@cfSignInOr": {
+    "description": "Small line between the sign-in button and the API token steps."
+  },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
     "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."

@@ -8772,6 +8772,16 @@ class LEn extends L {
   String get cfForgetToken => 'Forget the saved token';
 
   @override
+  String get cfSignIn => 'Sign in with Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.';
+
+  @override
+  String get cfSignInOr => 'Or use an API token';
+
+  @override
   String get navIconAndColour => 'Icon and colour';
 
   @override

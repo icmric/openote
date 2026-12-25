@@ -8856,6 +8856,16 @@ class LEs extends L {
   String get cfForgetToken => 'Olvidar el token guardado';
 
   @override
+  String get cfSignIn => 'Iniciar sesión con Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Inicia sesión en Cloudflare en el navegador. Openote configura el servidor por ti y no guarda nada.';
+
+  @override
+  String get cfSignInOr => 'O usa un token de API';
+
+  @override
   String get navIconAndColour => 'Icono y color';
 
   @override

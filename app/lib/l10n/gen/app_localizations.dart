@@ -13601,6 +13601,24 @@ abstract class L {
   /// **'Forget the saved token'**
   String get cfForgetToken;
 
+  /// Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Cloudflare'**
+  String get cfSignIn;
+
+  /// Line above the Cloudflare sign-in button: what it does and that nothing is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.'**
+  String get cfSignInBody;
+
+  /// Small line between the sign-in button and the API token steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Or use an API token'**
+  String get cfSignInOr;
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:
