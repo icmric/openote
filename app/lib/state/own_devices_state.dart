@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pinenacl/x25519.dart' show Box, EncryptedMessage, PublicKey;
 import 'package:uuid/uuid.dart';
 
+import '../core/bytes.dart';
 import '../model/models.dart' show nowMs;
 import '../sync/device_code.dart';
 import '../sync/device_pairing.dart';

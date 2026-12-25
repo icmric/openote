@@ -2,7 +2,6 @@
 import { orgPublicKey } from './orgkey.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import { validate } from '@openote/protocol';
 import { b64url, fromB64url, randomBytes, sameBytes, sha256, utf8 } from '../auth/bytes.js';
 import { sessionText, verifyEd25519 } from '../auth/sign.js';
 import { makeToken, parseSessionKeys, TOKEN_LIFETIME_MS } from '../auth/token.js';
@@ -13,7 +12,7 @@ import { memberAdded } from './spaces.js';
 import type { OrgActor } from './actor.js';
 import { grantFor } from './devices.js';
 import { deviceCheck, deviceHit, guesser } from './guessers.js';
-import { gate, type Call, type Who } from './gate.js';
+import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
@@ -28,13 +27,6 @@ export const RECOVERY_CODE_MS = HOUR; // 05 §7
 const PENDING_MS = 14 * DAY;
 
 const roundHour = (t: number) => t - (t % HOUR);
-
-function body<T>(call: Call, schema: 'http' | 'management', def: string): T {
-  const value = call.json();
-  const errors = validate(schema, def, value);
-  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
-  return value as T;
-}
 
 // ---------------------------------------------------------------- codes
 
@@ -141,7 +133,7 @@ const CHALLENGES_OPEN_MAX = 20_000;
 
 export function challenge(a: OrgActor, call: Call): Response {
   a.requireActive();
-  const { device } = body<{ device: string }>(call, 'http', 'challengeRequest');
+  const { device } = bodyOf<{ device: string }>(call, 'http', 'challengeRequest');
   const now = a.env.clock.now();
   // Anyone may ask, so each network and the whole server have a ceiling: a flood must not fill the
   // database (a challenge lasts a minute; the daily clean-up alone is far too slow for that).
@@ -156,7 +148,7 @@ export function challenge(a: OrgActor, call: Call): Response {
 
 export async function session(a: OrgActor, call: Call): Promise<Response> {
   a.requireActive();
-  const req = body<{ device: string; nonce: string; signature: string }>(call, 'http', 'sessionRequest');
+  const req = bodyOf<{ device: string; nonce: string; signature: string }>(call, 'http', 'sessionRequest');
   const sql = a.env.sql;
   const now = a.env.clock.now();
   const taken = sql.one(Q.challengeTake, req.nonce, req.device, now);
@@ -217,7 +209,7 @@ async function optionalSession(a: OrgActor, req: Request): Promise<Who | null> {
 
 export async function lookup(a: OrgActor, call: Call): Promise<Response> {
   a.requireActive();
-  const req = body<{ code?: string; token?: string }>(call, 'http', 'lookupRequest');
+  const req = bodyOf<{ code?: string; token?: string }>(call, 'http', 'lookupRequest');
   const code = await findCode(a, call, req);
   const org = a.org();
   const reason = closedReason(a, code);
@@ -269,7 +261,7 @@ interface JoinBody {
 
 export async function join(a: OrgActor, req: Request, call: Call): Promise<Response> {
   a.requireActive();
-  const b = body<JoinBody>(call, 'http', 'joinRequest');
+  const b = bodyOf<JoinBody>(call, 'http', 'joinRequest');
   const publicKey = fromB64url(b.publicKey)!;
   // The request is signed with the key it brings (spec §3.2); a known device must bring its own key.
   if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, publicKey)) fail('bad_signature', 'signed with another key');

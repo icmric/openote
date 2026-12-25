@@ -65,7 +65,7 @@ class _Sequence {
   final starts = <String, int>{}, ends = <String, int>{};
   final x = <String, double>{};
 
-  static final _id = r'((?:(?!--?[>x)|/\\]|<<|->)[^:;,+\n])+?)';
+  static const _id = r'((?:(?!--?[>x)|/\\]|<<|->)[^:;,+\n])+?)';
   static final _said1 = RegExp('^$_id\\s*'
       r'(<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))'
       '\\s*([+-]?)\\s*$_id\\s*(?::(.*))?\$');

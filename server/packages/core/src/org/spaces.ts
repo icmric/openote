@@ -3,7 +3,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { validate } from '@openote/protocol';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
+import { bodyOf, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import type { PersonRow, SpaceRow } from './rows.js';
 import { defaultGrants, kindRuleBroken, notebooksOfPerson, notebooksOfSpace, resolve, touch, type Level, type NotebookRow } from './access.js';
@@ -11,13 +11,6 @@ import { makeCode } from './identity.js';
 
 const now = (a: OrgActor) => a.env.clock.now();
 const isAdmin = (w: Who) => w.person.role === 'admin';
-
-function parsed<T>(call: Call, schema: 'http' | 'management', def: string): T {
-  const value = call.body.length ? call.json() : {};
-  const errors = validate(schema, def, value);
-  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
-  return value as T;
-}
 
 function spaceOr404(a: OrgActor, id: string): SpaceRow {
   const s = a.env.sql.one<SpaceRow>(Q.spaceGet, id);
@@ -70,7 +63,7 @@ function requireManage(a: OrgActor, w: Who, nb: NotebookRow): void {
 
 export function notebookCreate(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const b = parsed<{ id: string; title: string; kind: 'personal' | 'material' | 'shared' | 'group'; space?: string }>(call, 'http', 'notebookCreate');
+  const b = bodyOf<{ id: string; title: string; kind: 'personal' | 'material' | 'shared' | 'group'; space?: string }>(call, 'http', 'notebookCreate');
   const sql = a.env.sql;
   if (sql.one(Q.notebookGet, b.id)) fail('bad_request', 'id in use', { field: 'id' });
   let nb: NotebookRow;
@@ -95,7 +88,7 @@ export function notebookPatch(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const nb = notebookOr404(a, id);
   requireManage(a, w, nb);
-  const b = parsed<{ title?: string; state?: NotebookRow['state'] }>(call, 'http', 'notebookPatch');
+  const b = bodyOf<{ title?: string; state?: NotebookRow['state'] }>(call, 'http', 'notebookPatch');
   const sql = a.env.sql;
   sql.tx(() => {
     if (b.title) sql.run(Q.notebookSetTitle, b.title, now(a), id);
@@ -133,7 +126,7 @@ export function grantsPut(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const nb = notebookOr404(a, id);
   requireManage(a, w, nb);
-  const b = parsed<{ grants: { subject: string; level: Level }[] }>(call, 'management', 'grants');
+  const b = bodyOf<{ grants: { subject: string; level: Level }[] }>(call, 'management', 'grants');
   const owner = nb.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
   const broken = kindRuleBroken(nb, b.grants, a.setting<boolean>('personal.membersMayShare'), owner?.role ?? null);
   if (broken) fail('forbidden', broken);
@@ -185,7 +178,7 @@ export async function spaceCreate(a: OrgActor, call: Call): Promise<Response> {
   const who = a.setting<string>('spaces.whoCreates');
   const may = isAdmin(w) || who === 'anyone' || (who === 'leads' && w.person.role === 'lead');
   if (!may) fail('forbidden');
-  const b = parsed<{ name: string; color: string; layout: 'class' | 'team' | 'team-private'; joinMode?: 'approve' | 'open' }>(call, 'management', 'spaceCreate');
+  const b = bodyOf<{ name: string; color: string; layout: 'class' | 'team' | 'team-private'; joinMode?: 'approve' | 'open' }>(call, 'management', 'spaceCreate');
   const sql = a.env.sql;
   const id = crypto.randomUUID();
   const t = now(a);
@@ -245,7 +238,7 @@ export function handover(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const s = spaceOr404(a, id);
   requireManager(a, w, id);
-  const b = parsed<{ to: string; confirm: string }>(call, 'management', 'handover');
+  const b = bodyOf<{ to: string; confirm: string }>(call, 'management', 'handover');
   if (b.confirm !== s.name) fail('confirm_required');
   const to = a.env.sql.one<PersonRow>(Q.personGet, b.to);
   if (!to || to.status !== 'active' || to.role === 'member') fail('bad_request', 'to', { field: 'to' });
@@ -283,7 +276,7 @@ export function memberAdd(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const s = spaceOr404(a, id);
   requireManager(a, w, id);
-  const b = parsed<{ person?: string; memberId?: string; spaceRole: 'lead' | 'member' }>(call, 'management', 'memberAdd');
+  const b = bodyOf<{ person?: string; memberId?: string; spaceRole: 'lead' | 'member' }>(call, 'management', 'memberAdd');
   const sql = a.env.sql;
   const p = b.person ? sql.one<PersonRow>(Q.personGet, b.person) : sql.one<PersonRow>(Q.personByMemberId, b.memberId!);
   if (!p || p.status !== 'active') fail('not_found');

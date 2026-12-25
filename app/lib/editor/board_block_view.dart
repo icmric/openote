@@ -655,7 +655,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
                   mouseCursor: WidgetStateMouseCursor.clickable,
                   onTap: () => _mutate((cols) => cols.removeAt(i)),
                   child: Padding(
-                    padding: EdgeInsets.all(2),
+                    padding: const EdgeInsets.all(2),
                     child: Icon(Icons.close,
                         size: 12, color: context.surfaces.textDisabled),
                   ),
@@ -803,7 +803,7 @@ class _BoardBlockViewState extends State<BoardBlockView> {
               borderRadius: BorderRadius.circular(4),
               onTap: () => _deleteCard(col, idx),
               child: Padding(
-                padding: EdgeInsets.all(2),
+                padding: const EdgeInsets.all(2),
                 child: Icon(Icons.close,
                     size: 13, color: context.surfaces.textDisabled),
               ),

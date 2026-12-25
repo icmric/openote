@@ -51,7 +51,7 @@ import 'class_sidebar.dart';
 import '../model/table_conversion.dart';
 import '../store/database.dart'
     show NotebookFileMissing, NotebookFileProblem, notebookFileProblem;
-import '../store/notebook_writer.dart' show sha256Hex;
+import '../core/bytes.dart' show sha256Hex;
 import '../store/history_store.dart';
 import '../sync/default_backup_switch.dart';
 import '../sync/device_label.dart';

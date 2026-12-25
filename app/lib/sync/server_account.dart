@@ -23,6 +23,7 @@ import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
 
+import '../core/bytes.dart';
 import '../core/secret_store.dart';
 import '../store/atomic_write.dart';
 import '../store/fs.dart';
@@ -69,8 +70,9 @@ JoinState _joinState(String s) => switch (s) {
       .toList();
   final inLink = RegExp(r'/j/(\d{3})(\d{3,4})/?$').firstMatch(address);
   if (inLink != null) address = _originOf(address);
-  if (codes.length == 1)
+  if (codes.length == 1) {
     return (address: address, code: codes.single.group(0)!);
+  }
   if (codes.isEmpty && inLink != null) {
     return (address: address, code: '${inLink.group(1)} ${inLink.group(2)}');
   }

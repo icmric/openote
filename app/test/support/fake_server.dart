@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:io' show SocketException;
 import 'dart:typed_data';
 
+import 'package:openote/core/bytes.dart';
 import 'package:openote/sync/server_client.dart';
 import 'package:openote/sync/server_http_types.dart';
 import 'package:openote/sync/server_wire.dart';

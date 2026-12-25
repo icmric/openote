@@ -186,12 +186,12 @@ class _MathBlockViewState extends State<MathBlockView> {
     if (latex.isEmpty) {
       // F-3: never render an invisible, unclickable husk.
       return Padding(
-        padding: EdgeInsets.all(10),
+        padding: const EdgeInsets.all(10),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.functions, size: 16, color: context.surfaces.textDisabled),
-            SizedBox(width: 6),
+            const SizedBox(width: 6),
             Text(L.of(context).mathEmptyEquation,
                 style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
           ],

@@ -22,6 +22,7 @@ import '../core/focus_claim.dart';
 import '../core/key_alone.dart';
 import '../editor/key_chords.dart';
 import '../l10n/l10n.dart';
+import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'answer_menu.dart';
 import 'math_editor.dart';
@@ -771,8 +772,8 @@ class MathFieldState extends State<MathField> {
     // is mixed against the surface HERE. Doing it any later would mean a
     // second rendering path for dark mode.
     final ctx = MathTexCtx(
-      accent: _hex(accent),
-      tint: _hex(Color.alphaBlend(
+      accent: inkHexOf(accent),
+      tint: inkHexOf(Color.alphaBlend(
         accent.withValues(alpha: dark ? 0.34 : 0.18),
         surfaces.chrome,
       )),
@@ -780,11 +781,11 @@ class MathFieldState extends State<MathField> {
       // 1.34:1 against the block's white editing fill — a one-atom highlight
       // in it was invisible, reported as "i cant highlight anything". This is
       // the same weight every text editor gives its selection.
-      selectionTint: _hex(Color.alphaBlend(
+      selectionTint: inkHexOf(Color.alphaBlend(
         accent.withValues(alpha: dark ? 0.55 : 0.38),
         surfaces.chrome,
       )),
-      dim: _hex(surfaces.textSecondary),
+      dim: inkHexOf(surfaces.textSecondary),
       display: !widget.compact,
     );
 
@@ -936,8 +937,3 @@ class MathFieldState extends State<MathField> {
 /// fboxrule 0.4pt). Pinned in a test so a flutter_math upgrade that changes
 /// it fails loudly instead of quietly reintroducing the selection jump.
 const double kSelectionBoxEm = 0.68;
-
-String _hex(Color c) {
-  final v = c.toARGB32() & 0xFFFFFF;
-  return '#${v.toRadixString(16).padLeft(6, '0').toUpperCase()}';
-}

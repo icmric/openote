@@ -15,11 +15,10 @@
 import { oneLine } from '../util/one-line.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import { validate } from '@openote/protocol';
 import { b64url, fromB64url, randomBytes, sameBytes, sha256 } from '../auth/bytes.js';
 import { authorizeUrl, discover, emailInDomains, exchange, ISSUERS, newPkce, OidcError, verifyIdToken, type Claims, type Discovery, type OidcFetch, type Provider } from '../auth/oidc.js';
 import type { OrgActor } from './actor.js';
-import type { Call } from './gate.js';
+import { bodyOf, type Call } from './gate.js';
 import { DEVICE_CODE_MS, makeCode } from './identity.js';
 import { requireAdmin } from './manage.js';
 import * as pages from './pages.js';
@@ -73,13 +72,6 @@ const redirectOf = (origin: string) => `${origin}/auth/callback`;
 /** Whether joining as a new person needs Google or Microsoft sign-in first (identity.ts asks). */
 export const signinRequired = (a: OrgActor): boolean => config(a)?.required === 1;
 
-function body<T>(call: Call, schema: 'http' | 'management', def: string): T {
-  const value = call.json();
-  const errors = validate(schema, def, value);
-  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
-  return value as T;
-}
-
 const http = (a: OrgActor): { fetch: OidcFetch; issuers: typeof ISSUERS; allowHttp: boolean } => a.env.oidc ?? { fetch: (u, i) => fetch(u, i), issuers: ISSUERS, allowHttp: false };
 
 const issuerOf = (a: OrgActor, c: Pick<ConfigRow, 'provider' | 'tenant'>): string => {
@@ -116,7 +108,7 @@ export function configGet(a: OrgActor, call: Call): Response {
 export function configPut(a: OrgActor, call: Call): Response {
   const w = call.who!;
   requireAdmin(w);
-  const b = body<{ provider: Provider; tenant?: string; clientId: string; clientSecret?: string; domains: string[]; required: boolean }>(call, 'management', 'signinConfigPut');
+  const b = bodyOf<{ provider: Provider; tenant?: string; clientId: string; clientSecret?: string; domains: string[]; required: boolean }>(call, 'management', 'signinConfigPut');
   const old = config(a);
   const secret = b.clientSecret ?? (old && old.provider === b.provider ? old.client_secret : undefined);
   if (!secret) fail('bad_request', 'client secret needed', { field: 'clientSecret' });
@@ -175,7 +167,7 @@ async function begin(a: OrgActor, call: Call, purpose: 'in' | 'link', person: Pe
 
 /** A device that is not signed in on this server asks to sign in with the account the server offers. */
 export async function start(a: OrgActor, call: Call): Promise<Response> {
-  const b = body<{ device: string; publicKey: string; platform: string; label?: string; port?: number }>(call, 'http', 'signinStartRequest');
+  const b = bodyOf<{ device: string; publicKey: string; platform: string; label?: string; port?: number }>(call, 'http', 'signinStartRequest');
   const key = fromB64url(b.publicKey)!;
   if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, key)) fail('bad_signature', 'signed with another key');
   const known = a.env.sql.one<DeviceRow>(Q.deviceGet, b.device);

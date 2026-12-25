@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'diagram_from.dart';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';

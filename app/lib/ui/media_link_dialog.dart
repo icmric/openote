@@ -89,7 +89,7 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
         children: [
           Text(
             L.of(context).mediaLinkBody,
-            style: TextStyle(fontSize: 12.5, height: 1.4),
+            style: const TextStyle(fontSize: 12.5, height: 1.4),
           ),
           const SizedBox(height: 14),
           TextField(

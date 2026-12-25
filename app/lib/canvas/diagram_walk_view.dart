@@ -258,7 +258,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
     final s = context.surfaces;
     final b = app.blockById(walk.at)!;
     final run = _programOf(walk), state = walk.state;
-    final asks = run == null ? null : run.waitsFor(walk.at, state!);
+    final asks = run?.waitsFor(walk.at, state!);
     final on = run == null || asks != null || state!.trouble != null
         ? null
         : run.onward(walk.at, state);

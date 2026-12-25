@@ -2,9 +2,8 @@
 // checks its own role rule here, next to the action, and writes an audit row.
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import { validate } from '@openote/protocol';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
+import { bodyOf, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { endDevice } from './devices.js';
@@ -19,13 +18,6 @@ export const requireAdmin = (w: Who) => {
   if (!isAdmin(w)) fail('forbidden', 'admins only');
 };
 const now = (a: OrgActor) => a.env.clock.now();
-
-function parsed<T>(call: Call, def: string): T {
-  const value = call.body.length ? call.json() : {};
-  const errors = validate('management', def, value);
-  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
-  return value as T;
-}
 
 /** Confirmed actions (spec §12) carry the target's name exactly as shown. */
 function confirmed(call: Call, name: string): void {
@@ -241,7 +233,7 @@ function applyRole(a: OrgActor, by: { person: PersonRow; deviceId: string }, p: 
 export function patchPerson(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   requireAdmin(w);
-  const b = parsed<{ role?: PersonRow['role'] }>(call, 'personPatch');
+  const b = bodyOf<{ role?: PersonRow['role'] }>(call, 'management', 'personPatch');
   const p = personOr404(a, id);
   if (b.role && b.role !== p.role) {
     if (p.id === w.person.id) fail('forbidden', 'not your own role');
@@ -268,7 +260,7 @@ export function patchPerson(a: OrgActor, call: Call, id: string): Response {
  *  name, only their own; everything shown from the person row follows at once. */
 export function renameMe(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const b = parsed<{ name?: string }>(call, 'personPatch');
+  const b = bodyOf<{ name?: string }>(call, 'management', 'personPatch');
   const name = typeof b.name === 'string' ? b.name.trim() : '';
   if (!name) fail('bad_request', 'name');
   if (name !== w.person.name) {
@@ -495,7 +487,7 @@ export function settingsGet(a: OrgActor, call: Call): Response {
 export function settingsPatch(a: OrgActor, call: Call): Response {
   const w = call.who!;
   requireAdmin(w);
-  const b = parsed<Record<string, unknown>>(call, 'settingsPatch');
+  const b = bodyOf<Record<string, unknown>>(call, 'management', 'settingsPatch');
   const changes = Object.entries(b).filter(([k]) => k !== 'confirm');
   if (!changes.length) fail('bad_request', 'nothing to change');
   for (const [k, v] of changes) {

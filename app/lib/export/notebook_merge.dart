@@ -485,7 +485,7 @@ Future<MergeOutcome> mergeNotebooks(
   if (lost.isNotEmpty) {
     await app.takeBackMerge(
         moves: moves, groups: groups, binned: binned, created: created);
-    return MergeOutcome(refusal: MergeRefusal.wouldHide);
+    return const MergeOutcome(refusal: MergeRefusal.wouldHide);
   }
   app.setNotebookUnfolded(target, true);
   if (moves.isNotEmpty || binned.isNotEmpty) {

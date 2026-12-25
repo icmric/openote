@@ -27,7 +27,6 @@ import 'dart:async' show unawaited;
 import 'dart:convert' show jsonEncode;
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

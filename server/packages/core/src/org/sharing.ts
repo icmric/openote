@@ -3,9 +3,8 @@
 // of the notebook; to anyone else the notebook does not exist (not_found, as 04 §3).
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import { validate } from '@openote/protocol';
 import type { OrgActor } from './actor.js';
-import type { Call } from './gate.js';
+import { bodyOf, type Call } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, PersonRow } from './rows.js';
 import { touch, type NotebookRow } from './access.js';
@@ -14,13 +13,6 @@ import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.
 import { discoverOf } from './discover.js';
 
 const PENDING_WINDOW_MS = 14 * 86_400_000;
-
-function parsed<T>(call: Call, def: string): T {
-  const value = call.body.length ? call.json() : {};
-  const errors = validate('management', def, value);
-  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
-  return value as T;
-}
 
 /** The notebook, when the caller manages it; not_found otherwise, so it is not revealed. */
 function managed(a: OrgActor, call: Call, id: string): NotebookRow {
@@ -81,7 +73,7 @@ export async function shareCode(a: OrgActor, call: Call, id: string): Promise<Re
   const w = call.who!;
   const nb = managed(a, call, id);
   shareable(a, nb);
-  const b = parsed<{ level: 'read' | 'write' | 'manage'; mode?: 'approve' | 'open' }>(call, 'shareCodeCreate');
+  const b = bodyOf<{ level: 'read' | 'write' | 'manage'; mode?: 'approve' | 'open' }>(call, 'management', 'shareCodeCreate');
   onlyOwnerGivesManage(nb, w.person.id, b.level);
   const sql = a.env.sql;
   const old = sql.one<CodeRow>(Q.codeActiveForNotebook, nb.id, b.level);
@@ -108,7 +100,7 @@ export function personPatch(a: OrgActor, call: Call, id: string, personId: strin
   const w = call.who!;
   const nb = managed(a, call, id);
   const subject = otherPerson(a, nb, personId);
-  const b = parsed<{ level: 'read' | 'write' | 'manage' }>(call, 'sharePersonPatch');
+  const b = bodyOf<{ level: 'read' | 'write' | 'manage' }>(call, 'management', 'sharePersonPatch');
   onlyOwnerGivesManage(nb, w.person.id, b.level);
   const sql = a.env.sql;
   sql.tx(() => {

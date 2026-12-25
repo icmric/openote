@@ -15,6 +15,7 @@ import 'dart:ui';
 import 'package:xml/xml.dart';
 
 import '../canvas/drawing_view.dart' show measureWords;
+import '../core/limited_inflate.dart';
 import '../core/picture_bytes.dart' show looksWhole;
 import '../model/diagram_plan.dart';
 import '../model/drawing.dart' show Dash, Tint, tracedPath;
@@ -96,28 +97,8 @@ XmlElement? _unpacked(String text) {
 }
 
 /// [data] unpacked, up to [kDiagramMost]. Throws past that.
-Uint8List unpacked(List<int> data, {bool raw = false}) {
-  final sink = _Capped();
-  ZLibDecoder(raw: raw).startChunkedConversion(sink)
-    ..add(data)
-    ..close();
-  return sink.bytes.takeBytes();
-}
-
-/// Stops a small file from unpacking into something enormous.
-class _Capped implements Sink<List<int>> {
-  final bytes = BytesBuilder(copy: false);
-  @override
-  void add(List<int> data) {
-    if (bytes.length + data.length > kDiagramMost) {
-      throw const FormatException('too big');
-    }
-    bytes.add(data);
-  }
-
-  @override
-  void close() {}
-}
+Uint8List unpacked(List<int> data, {bool raw = false}) =>
+    inflateLimited(data, kDiagramMost, raw: raw);
 
 typedef _Cell = ({XmlElement cell, String value, String raw, Map<String, String> style});
 
@@ -858,9 +839,7 @@ class _Page {
           (e.value, _geometry(e.value.cell))
     ];
     (double, Offset) place(XmlElement? g) {
-      final off = g == null
-          ? null
-          : g.findElements('mxPoint').where((p) => p.getAttribute('as') == 'offset').firstOrNull;
+      final off = g?.findElements('mxPoint').where((p) => p.getAttribute('as') == 'offset').firstOrNull;
       final t = g?.getAttribute('relative') == '1'
           ? ((_num(g?.getAttribute('x')) ?? 0) / 2 + .5).clamp(0.0, 1.0)
           : .5;
@@ -917,7 +896,7 @@ class _Page {
     var first = _tip(s['startArrow'] ?? 'none', s['startFill'] != '0');
     var last = _tip(s['endArrow'] ?? 'classic', s['endFill'] != '0');
     final width = _num(s['strokeWidth']) ?? 1;
-    final crows = const {FlowTip.many, FlowTip.oneMany, FlowTip.zeroMany};
+    const crows = {FlowTip.many, FlowTip.oneMany, FlowTip.zeroMany};
     final turned = !crows.contains(last) &&
         (crows.contains(first) || first != FlowTip.none && last == FlowTip.none);
     final asked = (_num(s[last == FlowTip.none ? 'startSize' : 'endSize']) ?? 6) + width;

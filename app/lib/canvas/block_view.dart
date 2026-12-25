@@ -908,7 +908,7 @@ class _BlockViewState extends State<BlockView> {
           onHeight: (h) => app.fitShape(b, h),
           child: TextBlockView(block: b, app: app)),
       _ => Padding(
-          padding: EdgeInsets.all(8),
+          padding: const EdgeInsets.all(8),
           child: Text(L.of(context).a11yUnknownBox,
               style: TextStyle(color: context.surfaces.textDisabled)),
         ),

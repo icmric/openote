@@ -217,7 +217,7 @@ class _CardFlipState extends State<CardFlip>
               maintainState: true,
               maintainAnimation: true,
               child: Padding(
-                padding: EdgeInsets.fromLTRB(pad, 38, pad, 24),
+                padding: const EdgeInsets.fromLTRB(pad, 38, pad, 24),
                 child: _SideContent(
                   text: isBack ? widget.back : widget.front,
                   empty: isBack ? l.cardNoAnswer : l.cardNoQuestion,

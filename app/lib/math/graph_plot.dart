@@ -158,7 +158,7 @@ Plot plotFunction(
     return Plot(pieces: const [], view: view, error: f.error);
   }
   if (!view.isSane) {
-    return Plot(pieces: const [], view: GraphView.initial, error: null);
+    return const Plot(pieces: [], view: GraphView.initial, error: null);
   }
   final at = f.at!;
   final n = samples.clamp(2, 4000);

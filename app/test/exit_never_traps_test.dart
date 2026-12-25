@@ -13,7 +13,6 @@
 //    kill the process, which loses the edit anyway, only less politely.
 //
 // So: a refused close says so, and a second deliberate close leaves.
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

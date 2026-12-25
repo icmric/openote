@@ -893,7 +893,7 @@ extension<T> on T {
 
 DiagramPlan _entities(List<String> lines) {
   final made = _Made();
-  final name = r'("[^"]+"|[^\s\[\]{}:|"]+)';
+  const name = r'("[^"]+"|[^\s\[\]{}:|"]+)';
   var way = '';
   int? open;
   int entity(String id, [String? alias]) => made.shape(_said(id),

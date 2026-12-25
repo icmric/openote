@@ -381,7 +381,7 @@ ThemeData onoteTheme(Brightness brightness,
       // Every row of every popup menu: "New section", "New group", Rename...
       mouseCursor: clickable,
     ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
+    segmentedButtonTheme: const SegmentedButtonThemeData(
       style: ButtonStyle(mouseCursor: clickable),
     ),
     tabBarTheme: const TabBarThemeData(mouseCursor: clickable),

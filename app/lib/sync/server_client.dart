@@ -13,6 +13,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../core/bytes.dart';
 import 'server_http.dart';
 import 'server_wire.dart';
 
@@ -141,8 +142,9 @@ class PollingChannel implements LiveChannel {
             epoch = f.header['epoch'] as String? ?? epoch;
             if (!first) continue;
           }
-          if (f.type == 'caughtUp')
+          if (f.type == 'caughtUp') {
             pos = (f.header['pos'] as num?)?.toInt() ?? pos;
+          }
           _in.add(f);
         }
         first = false;

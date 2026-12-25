@@ -30,7 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:openote/state/app_state.dart';
-import 'package:openote/store/notebook_writer.dart' show sha256Hex;
+import 'package:openote/core/bytes.dart' show sha256Hex;
 import 'package:openote/store/repository.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/sync_recorder.dart';

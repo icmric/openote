@@ -23,7 +23,6 @@ import 'package:openote/sync/op.dart';
 import 'package:openote/sync/op_log.dart';
 import 'package:openote/sync/sync_recorder.dart';
 import 'package:openote/l10n/l10n.dart';
-import 'package:openote/l10n/gen/app_localizations.dart' show lookupL;
 import 'package:openote/ui/notebook_details.dart'
     show cloudCaveat, findExistingNotebooks;
 

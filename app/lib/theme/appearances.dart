@@ -70,33 +70,33 @@ String _highContrastName(L l) => l.appearanceHighContrast;
 /// append here and nowhere else; the first of each family is that family's
 /// default.
 final List<OnoteAppearance> appearances = [
-  OnoteAppearance(
+  const OnoteAppearance(
       id: 'light',
       brightness: Brightness.light,
       name: _lightName,
       surfaces: OnoteSurfaces.light),
-  OnoteAppearance(
+  const OnoteAppearance(
       id: 'night-ink',
       brightness: Brightness.dark,
       name: _nightInkName,
       surfaces: OnoteSurfaces.dark),
   // Midnight: the page itself is black (not a dark grey), for screens where
   // black is off and for anyone who wants the page to disappear.
-  OnoteAppearance(
+  const OnoteAppearance(
       id: 'midnight',
       brightness: Brightness.dark,
       name: _midnightName,
       surfaces: OnoteSurfaces.midnight),
   // High contrast, light and dark: pure black on white and white on black,
   // firm borders, and every text role at 7:1 or better.
-  OnoteAppearance(
+  const OnoteAppearance(
       id: 'high-contrast-light',
       brightness: Brightness.light,
       name: _highContrastName,
       surfaces: OnoteSurfaces.highContrastLight,
       primary: OnoteColors.ink800,
       minTextContrast: 7),
-  OnoteAppearance(
+  const OnoteAppearance(
       id: 'high-contrast-dark',
       brightness: Brightness.dark,
       name: _highContrastName,

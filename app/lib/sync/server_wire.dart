@@ -13,6 +13,8 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as c;
 import 'package:pinenacl/ed25519.dart' show Signature, SigningKey, VerifyKey;
 
+import '../core/bytes.dart';
+import '../core/limited_inflate.dart';
 import 'server_deflate.dart';
 
 // ── Limits (spec 15 §2.2) ───────────────────────────────────────────────────
@@ -38,15 +40,6 @@ class WireError implements Exception {
   @override
   // stays-english: a note for the log and Details, not a message
   String toString() => 'WireError($code): $detail';
-}
-
-// ── base64url, no padding (spec 15 §2.1) ────────────────────────────────────
-
-String b64url(List<int> bytes) => base64Url.encode(bytes).replaceAll('=', '');
-
-Uint8List unb64url(String s) {
-  final pad = (4 - s.length % 4) % 4;
-  return base64Url.decode(s + '=' * pad);
 }
 
 Uint8List sha256Bytes(List<int> bytes) =>
@@ -161,7 +154,14 @@ List<String> decodeBatch(String codec, Uint8List body,
     case codecJsonl:
       raw = body;
     case codecDeflate:
-      raw = rawInflateCapped(body, limit);
+      try {
+        raw = inflateLimited(body, limit, raw: true);
+      } on InflatedTooLarge {
+        throw const WireError('too_large', 'batch over 64 MiB');
+      } catch (e) {
+        // stays-english: a protocol error, not for the reader
+        throw WireError('bad_request', 'body does not inflate: $e');
+      }
     default:
       throw WireError('bad_request', 'codec $codec is not known');
   }
@@ -242,7 +242,7 @@ class DeviceKey {
 String signedRequestText(String origin, String method, String pathAndQuery,
         int time, List<int> body) =>
     'openote-req-v1\n$origin\n${method.toUpperCase()}\n$pathAndQuery\n$time\n'
-    '${c.sha256.convert(body)}';
+    '${sha256Hex(body)}';
 
 /// The `Openote-Signature` header for one request.
 String signatureHeader(DeviceKey key, String device, String origin,

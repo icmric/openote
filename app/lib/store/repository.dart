@@ -4,6 +4,7 @@ import 'dart:io' hide Directory, File, FileMode, FileStat,
     FileSystemEntity, FileSystemEntityType, FileSystemException,
     OSError, RandomAccessFile;
 
+import '../core/bytes.dart';
 import '../core/off_thread.dart';
 import 'demo_notebook.dart';
 import 'atomic_write.dart';

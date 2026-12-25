@@ -370,7 +370,7 @@ class _BlockedWorkspaceState extends State<_BlockedWorkspace> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(l.startBlockedTitle,
-                        style: TextStyle(
+                        style: const TextStyle(
                             fontSize: 22, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 10),
                     Text(writeProblemIn(l, b.problem)),
@@ -428,7 +428,7 @@ class _BlockedWorkspaceState extends State<_BlockedWorkspace> {
                     ],
                     const SizedBox(height: 22),
                     Text(l.startAllowHere,
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
                     Text(l.startAllowSteps,
                         style: const TextStyle(fontSize: 13)),

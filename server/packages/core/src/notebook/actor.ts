@@ -7,7 +7,7 @@ import { ApiError, fail, type ErrorCode } from '../http/errors.js';
 import { json, JSON_LIMIT, readBytes, readJson } from '../http/respond.js';
 import { checkSignedRequest, clockExtra, parseSignatureHeader, REPLAY_MEMORY_MS } from '../auth/sign.js';
 import { INTERNAL_PREFIX } from '../internal.js';
-import { b64url, fromB64url, sha256 } from '../auth/bytes.js';
+import { b64url, concat, fromB64url, sha256 } from '../auth/bytes.js';
 import { parseSessionKeys, readToken } from '../auth/token.js';
 import { decodeFrames, encodeFrame, FRAME_BODY_LIMIT, FRAME_HEADER_LIMIT } from '../util/frames.js';
 import { bookmarkFor } from '../util/history.js';
@@ -362,7 +362,7 @@ export class NotebookActor {
     const limit = Math.min(500, Math.max(1, Number(url.searchParams.get('limit') ?? '500') || 500));
     const { items, upTo } = this.itemsAfter(have, limit);
     const parts = [encodeFrame(this.welcome(c)), ...items.map((i) => encodeFrame(i.header, i.body ?? undefined)), encodeFrame({ t: 'caughtUp', pos: upTo })];
-    return new Response(concatAll(parts) as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': 'application/x-openote-frames' } });
+    return new Response(concat(...parts) as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': 'application/x-openote-frames' } });
   }
 
   /** `GET …/wait` (spec §6.6): held until there is a position above `pos`, or the wait ends. */
@@ -591,16 +591,6 @@ export function batchHeader(b: BatchRow): Record<string, unknown> {
     keyId: b.key_id,
     nonce: b.nonce ? b64url(b.nonce) : null,
   };
-}
-
-function concatAll(parts: Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return out;
 }
 
 /** True when the bytes are UTF-8 text of one or more lines, each a JSON value. */

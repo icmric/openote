@@ -73,8 +73,9 @@ SyncState syncStateOf(AppState app, String notebookId) {
 /// never the only carrier of the meaning.
 String syncStateTooltip(AppState app, String notebookId) {
   final l = app.strings;
-  if (app.isServerNotebook(notebookId))
+  if (app.isServerNotebook(notebookId)) {
     return serverTooltip(app, notebookId, l);
+  }
   final s = app.syncStatus(notebookId);
   if (s.isSynced) {
     final how = _synced(s, l);

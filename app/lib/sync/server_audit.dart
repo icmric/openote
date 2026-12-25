@@ -10,14 +10,14 @@ library;
 
 import 'dart:convert';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 
+import '../core/bytes.dart';
 import '../store/fs.dart';
 import 'server_account.dart';
 import 'server_client.dart' show ServerProblem;
-import 'server_wire.dart' show DeviceKey, unb64url;
+import 'server_wire.dart' show DeviceKey;
 
 /// One entry of the log, as the server wrote it.
 class AuditEntry {
@@ -57,8 +57,6 @@ class AuditEntry {
 
 const genesis =
     '0000000000000000000000000000000000000000000000000000000000000000';
-
-String sha256Hex(String text) => sha256.convert(utf8.encode(text)).toString();
 
 /// What looking at the log came to.
 class AuditCheck {
@@ -146,7 +144,7 @@ class ServerAudit {
           // The first chained entry starts from nothing.
           return const AuditCheck.broken('cut');
         }
-        if (sha256Hex(e.hashed) != e.hash) {
+        if (sha256Hex(utf8.encode(e.hashed)) != e.hash) {
           return const AuditCheck.broken('changed');
         }
         n = e.id;

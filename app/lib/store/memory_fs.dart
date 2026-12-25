@@ -436,7 +436,7 @@ class Directory extends FileSystemEntity {
 
   Directory createTempSync([String? prefix]) {
     final d = Directory(
-        '${_key}/${prefix ?? 'tmp'}${DateTime.now().microsecondsSinceEpoch}');
+        '$_key/${prefix ?? 'tmp'}${DateTime.now().microsecondsSinceEpoch}');
     return d.createSync(recursive: true);
   }
 

@@ -238,7 +238,7 @@ pw.Page _notExportedSheet(AppState app, String pageId, pw.ThemeData? theme,
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         ...marks,
-        pw.Text(title, style: pw.TextStyle(fontSize: 20)),
+        pw.Text(title, style: const pw.TextStyle(fontSize: 20)),
         pw.SizedBox(height: 12),
         pw.Text(app.strings.exportPageFailed),
       ],

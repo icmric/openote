@@ -898,7 +898,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
     // the dollars would unmount the very editor the student is typing into.
     // The pair is swept on close.
     final wrap = r'$' * _mathDollars;
-    final written = tidy.isEmpty ? '\$\$' : '${wrap}${tidy}${wrap}';
+    final written = tidy.isEmpty ? '\$\$' : '$wrap$tidy$wrap';
     _mathSelfEditing = true;
     try {
       controller.replaceMathAt(start, _mathEnd, tidy,
@@ -1176,7 +1176,7 @@ class _LiveMarkdownSession extends OnoteEditSession {
       latex: latex,
       onChanged: (next) {
         final tidy = next.trim();
-        final written = tidy.isEmpty ? '' : '\$${tidy}\$';
+        final written = tidy.isEmpty ? '' : '\$$tidy\$';
         // Re-derived when possible: an edit the panel did not make (undo
         // under the open panel) leaves `current` stale, and a write against
         // a stale end lands on the words AFTER the equation.

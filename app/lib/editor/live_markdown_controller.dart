@@ -176,7 +176,7 @@ class LiveMarkdownController extends TextEditingController {
     final wrap = r'$' * dollars;
     final next = tidy.isEmpty
         ? (keepEmptyPair ? '\$\$' : '')
-        : '${wrap}${tidy}${wrap}';
+        : '$wrap$tidy$wrap';
     value = TextEditingValue(
       text: text.replaceRange(start, end, next),
       selection: TextSelection.collapsed(offset: caretAt ?? (start + next.length)),

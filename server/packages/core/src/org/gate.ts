@@ -1,5 +1,6 @@
 // The auth gate for the Org actor (spec 15 §2.4, §3.2, §4.3; 04 §5; build plan 12 §9 item 7).
 // One function decides `open`, `open+signed`, `signed`, `session` and `session+signed`, so no route can forget a check.
+import { validate } from '@openote/protocol';
 import type { Auth } from '../http/router.js';
 import { ApiError, fail } from '../http/errors.js';
 import { readBytes, JSON_LIMIT } from '../http/respond.js';
@@ -31,6 +32,14 @@ export interface Call {
   signer: { device: string; publicKey: Uint8Array } | null;
   /** Set only when an established admin has approved this very request (org/approvals.ts); the handler then runs as asked. */
   approved?: string;
+}
+
+/** The body of `call` as the schema's `def` says it must be; `bad_request` names the first field that is not. No body at all counts as `{}`. */
+export function bodyOf<T>(call: Call, schema: 'http' | 'management', def: string): T {
+  const value = call.body.length ? call.json() : {};
+  const errors = validate(schema, def, value);
+  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
+  return value as T;
 }
 
 /** An archive page is bigger than any other request, and is read only by a server that is not yet set up. */

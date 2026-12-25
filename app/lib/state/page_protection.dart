@@ -42,7 +42,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../model/models.dart';
-import '../store/notebook_writer.dart' show sha256Hex;
+import '../core/bytes.dart' show sha256Hex;
 
 /// How long an unlock lasts.
 enum UnlockPolicy {

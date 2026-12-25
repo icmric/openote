@@ -2100,11 +2100,11 @@ class _FindBarState extends State<_FindBar> {
           ),
           TextButton(
             onPressed: app.findMatches.isEmpty ? null : () => _replace(all: false),
-            child: Text(L.of(context).shellReplace, style: TextStyle(fontSize: 12)),
+            child: Text(L.of(context).shellReplace, style: const TextStyle(fontSize: 12)),
           ),
           TextButton(
             onPressed: app.findMatches.isEmpty ? null : () => _replace(all: true),
-            child: Text(L.of(context).shellReplaceAll, style: TextStyle(fontSize: 12)),
+            child: Text(L.of(context).shellReplaceAll, style: const TextStyle(fontSize: 12)),
           ),
         ]),
       );
@@ -2150,7 +2150,7 @@ class _FindBarState extends State<_FindBar> {
                   border: InputBorder.none,
                   hintText: L.of(context).barFindOnPage,
                 ),
-                style: TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: 13),
                 onChanged: app.setFindQuery,
               ),
             ),
@@ -2164,14 +2164,14 @@ class _FindBarState extends State<_FindBar> {
           // The two buttons that had no tooltip at all: the chord is the
           // faster route and the button is where anyone would look for it.
           IconButton(
-            icon: Icon(Icons.keyboard_arrow_up, size: 18),
+            icon: const Icon(Icons.keyboard_arrow_up, size: 18),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).shellPreviousMatch(
                 keysIn(L.of(context), 'Shift+Enter')), // stays-english: key name, swapped by keysIn
             onPressed: app.findMatches.isEmpty ? null : () => app.findNext(-1),
           ),
           IconButton(
-            icon: Icon(Icons.keyboard_arrow_down, size: 18),
+            icon: const Icon(Icons.keyboard_arrow_down, size: 18),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).shellNextMatch(
                 keysIn(L.of(context), 'Enter')), // stays-english: key name, swapped by keysIn
@@ -2187,7 +2187,7 @@ class _FindBarState extends State<_FindBar> {
             onPressed: () => setState(() => _showReplace = !_showReplace),
           ),
           IconButton(
-            icon: Icon(Icons.close, size: 16),
+            icon: const Icon(Icons.close, size: 16),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).shellCloseEsc(
                 keysIn(L.of(context), 'Esc')), // stays-english: key name, swapped by keysIn
@@ -2481,7 +2481,7 @@ class _LinksPanel extends StatelessWidget {
         children: [
           section(L.of(context).shellLinkedFrom, Icons.call_received,
               backlinks, L.of(context).shellNoBacklinks),
-          SizedBox(height: OnoteSpace.x4),
+          const SizedBox(height: OnoteSpace.x4),
           section(L.of(context).shellLinksTo, Icons.call_made, outgoing,
               L.of(context).shellNoLinks),
         ],
@@ -2581,7 +2581,7 @@ class _StatusBar extends StatelessWidget {
                           : saved
                               ? context.surfaces.success
                               : context.surfaces.textSecondary),
-                  SizedBox(width: 5),
+                  const SizedBox(width: 5),
                   Text(
                       failed
                           ? problem.shortIn(L.of(context))
@@ -2742,9 +2742,9 @@ class _EmptyState extends StatelessWidget {
         children: [
           Icon(Icons.auto_stories_outlined,
               size: OnoteIcon.xl, color: context.surfaces.textSecondary),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Text(L.of(context).shellEmptyTitle, style: OnoteType.headline),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
             L.of(context).shellEmptyBody,
             textAlign: TextAlign.center,
@@ -2752,7 +2752,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            icon: Icon(Icons.note_add_outlined, size: 18),
+            icon: const Icon(Icons.note_add_outlined, size: 18),
             label: Text(L.of(context).shellCreateFirstPage),
             onPressed: () => app.addPage(),
           ),
@@ -2856,6 +2856,7 @@ class _SyncChip extends StatelessWidget {
                     ? null
                     : () async {
                         final messenger = ScaffoldMessenger.of(context);
+                        final l = L.of(context);
                         // Through git when git is what syncs this notebook:
                         // `syncPull` only reads what is already on disk, so on
                         // its own it would report "already up to date" without
@@ -2865,8 +2866,8 @@ class _SyncChip extends StatelessWidget {
                             : await app.syncPull(nb);
                         messenger.showToast(SnackBar(
                             content: Text(n == 0
-                                ? L.of(context).shellAlreadyUpToDate
-                                : L.of(context).shellPulled(n))));
+                                ? l.shellAlreadyUpToDate
+                                : l.shellPulled(n))));
                       },
                 child: Icon(Icons.refresh, size: 16, color: scheme.primary),
               )),
@@ -2906,7 +2907,7 @@ class _LockedPage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.lock_outline, size: 40, color: scheme.primary),
-            SizedBox(height: 14),
+            const SizedBox(height: 14),
             Text(L.of(context).protectLockedTitle(rootTitle),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),

@@ -42,6 +42,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/bytes.dart';
 import '../core/platform_open.dart';
 import 'package:flutter/widgets.dart' show Locale;
 
@@ -170,9 +171,8 @@ class GraphAuth {
   /// The PKCE challenge for a verifier, exposed so the hashing itself is
   /// checked against RFC 7636's own worked example rather than assumed.
   @visibleForTesting
-  static String challengeFor(String verifier) => base64Url
-      .encode(sha256.convert(ascii.encode(verifier)).bytes)
-      .replaceAll('=', '');
+  static String challengeFor(String verifier) =>
+      b64url(sha256.convert(ascii.encode(verifier)).bytes);
 
   @visibleForTesting
   static GraphProblem friendlyTokenError(String? code, String? description) =>
@@ -460,7 +460,7 @@ class GraphAuth {
   static String _randomUrlSafe(int bytes) {
     final rnd = Random.secure();
     final out = List<int>.generate(bytes, (_) => rnd.nextInt(256));
-    return base64Url.encode(out).replaceAll('=', '');
+    return b64url(out);
   }
 
   static String _page(String heading, String body) => '<!doctype html>'

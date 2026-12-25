@@ -81,7 +81,7 @@ class OnoteMath extends StatelessWidget {
             ? OnoteSurfaces.dark
             : OnoteSurfaces.light);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final fill = _hex(Color.alphaBlend(
+    final fill = inkHexOf(Color.alphaBlend(
       surfaces.textSecondary.withValues(alpha: dark ? 0.26 : 0.13),
       surfaces.chrome,
     ));
@@ -109,11 +109,6 @@ class OnoteMath extends StatelessWidget {
       ),
     );
   }
-}
-
-String _hex(Color c) {
-  final v = c.toARGB32() & 0xFFFFFF;
-  return '#${v.toRadixString(16).padLeft(6, '0').toUpperCase()}';
 }
 
 /// What a student sees when the display, not the maths, is the limitation.

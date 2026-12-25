@@ -24,17 +24,6 @@
 library;
 
 import 'dart:convert';
-import 'dart:io'
-    hide
-        Directory,
-        File,
-        FileMode,
-        FileStat,
-        FileSystemEntity,
-        FileSystemEntityType,
-        FileSystemException,
-        OSError,
-        RandomAccessFile;
 
 import '../store/fs.dart';
 import 'dart:math' as math;
@@ -48,7 +37,7 @@ import 'package:path/path.dart' as p;
 // [blobBytesMatch] is that the two must be the same function.
 import '../core/open_target.dart' show ensureNotebookPointer;
 import '../l10n/l10n.dart' show L;
-import '../store/notebook_writer.dart' show sha256Hex;
+import '../core/bytes.dart' show sha256Hex;
 import 'op.dart';
 import '../store/atomic_write.dart';
 
@@ -788,16 +777,18 @@ class OpLogStore {
       String device, int from,
       {bool withEnds = false}) async {
     final f = logFor(device);
-    if (!f.existsSync())
+    if (!f.existsSync()) {
       return (ops: const <Op>[], next: 0, ends: const <int>[]);
+    }
     final len = f.lengthSync();
     // A file that SHRANK is not the file we had an offset into — a fresh
     // clone, a restore, a compaction. Start over rather than read from a
     // meaningless position.
     final start = (from > 0 && from <= len) ? from : 0;
     // The overwhelmingly common pull: nothing new. No read, no yield, no cost.
-    if (start >= len)
+    if (start >= len) {
       return (ops: const <Op>[], next: len, ends: const <int>[]);
+    }
 
     final ops = <Op>[];
     final ends = <int>[];

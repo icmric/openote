@@ -25,7 +25,6 @@ import 'dart:io';
 import 'package:flutter/widgets.dart' show Locale;
 
 import '../l10n/l10n.dart';
-import 'dart:typed_data';
 
 import 'graph_problem.dart';
 export 'graph_problem.dart';
@@ -81,7 +80,7 @@ class GraphPageRef {
 /// braces and upper-case. Both are the same GUID.
 String? oneNotePageIdIn(String url) {
   final m = RegExp(r'page-id=\{?([0-9a-fA-F-]{36})\}?').firstMatch(url);
-  return m == null ? null : m.group(1)!.toLowerCase();
+  return m?.group(1)!.toLowerCase();
 }
 
 /// Something went wrong talking to Graph: a kind, which the screen says in

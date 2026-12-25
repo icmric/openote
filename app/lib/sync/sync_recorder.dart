@@ -23,7 +23,7 @@ import 'package:flutter/foundation.dart';
 import '../model/models.dart';
 import '../ink/ink_codec.dart';
 import '../l10n/l10n.dart';
-import '../store/notebook_writer.dart' show sha256Hex;
+import '../core/bytes.dart' show sha256Hex;
 import 'box_history.dart';
 import 'device_identity.dart';
 import 'format_gate.dart';
@@ -778,8 +778,9 @@ class SyncRecorder {
     if (materialiseBlobs || mime == inkMimeType) {
       store.writeBlob(hash, bytes);
     }
-    if (state.blobs.contains(hash))
+    if (state.blobs.contains(hash)) {
       return; // already recorded; bytes are immutable
+    }
     _commit([
       _op(OpKind.blobPut, {'hash': hash, 'mime': mime, 'size': size})
     ]);

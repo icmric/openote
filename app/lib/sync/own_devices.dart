@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:pinenacl/x25519.dart' show PrivateKey;
 
+import '../core/bytes.dart';
 import '../core/secret_store.dart';
 import '../store/atomic_write.dart';
 import '../store/fs.dart';

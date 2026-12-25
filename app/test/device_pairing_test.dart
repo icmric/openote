@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openote/core/bytes.dart';
 import 'package:openote/core/secret_store.dart';
 import 'package:openote/sync/device_code.dart';
 import 'package:openote/sync/device_pairing.dart';

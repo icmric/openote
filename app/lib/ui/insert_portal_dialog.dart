@@ -214,7 +214,7 @@ class _InsertPortalDialogState extends State<_InsertPortalDialog> {
               onPressed: () => _insert(null),
               child: Text(l.windowWholePage),
             ),
-          Spacer(),
+          const Spacer(),
           Text(
             _sel == null ? l.windowDragArea : l.windowAreaChosen,
             style:

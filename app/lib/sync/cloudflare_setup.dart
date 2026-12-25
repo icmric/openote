@@ -21,6 +21,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../core/bytes.dart';
 import '../core/secret_store.dart';
 import '../update/app_update.dart' show compareVersions;
 
@@ -729,8 +730,6 @@ Map<String, Object?> workerMetadata(
       'observability': {'enabled': true},
     };
 
-String _b64url(List<int> b) => base64Url.encode(b).replaceAll('=', '');
-
 /// One setup on Cloudflare, step by step. Keep the object to try again: each
 /// run starts at the first step not done.
 /// What an own address is already used for (see [CloudflareSetup.checkAddress]).
@@ -906,9 +905,9 @@ class CloudflareSetup {
           } else {
             final key = List<int>.generate(32, (_) => _random.nextInt(256));
             final setup = List<int>.generate(24, (_) => _random.nextInt(256));
-            setupCode = _b64url(setup);
+            setupCode = b64url(setup);
             secrets = {
-              'SESSION_KEY': 'k1:${_b64url(key)}',
+              'SESSION_KEY': 'k1:${b64url(key)}',
               'SETUP_TOKEN': setupCode!,
             };
           }
@@ -984,7 +983,7 @@ class CloudflareSetup {
           // device no longer has: a new one, as `--new-setup-code` does.
           if (state == 'setup' && setupCode == null) {
             setupCode =
-                _b64url(List<int>.generate(24, (_) => _random.nextInt(256)));
+                b64url(List<int>.generate(24, (_) => _random.nextInt(256)));
             await api.putSecret(a.id, name, 'SETUP_TOKEN', setupCode!);
           }
           waitingForSetup = state == 'setup';

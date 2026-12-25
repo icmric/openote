@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:openote/l10n/gen/app_localizations.dart' show lookupL;
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/ui/count_badge.dart';
 

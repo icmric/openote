@@ -19,6 +19,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' show Hmac, sha256;
 import 'package:pinenacl/x25519.dart' show EncryptedMessage, SecretBox;
 
+import '../core/bytes.dart';
 import 'device_code.dart';
 import 'own_devices.dart';
 import 'server_account.dart';

@@ -264,7 +264,7 @@ const String _wiki = r'(\[\[([^\]|]+)(?:\|([^\]]+))?\]\])';
 /// `onote://` is already ours — `md_common.markdownInline` exports wiki-links
 /// as `[title](onote://page/id)` — and `_link` below matches only `https?:`,
 /// `mailto:` and `file:`, so nothing else can claim this.
-final String _atom =
+const String _atom =
     r'(!\[([^\]]*)\]\(onote://atom/(' + atomIdPattern + r')\))';
 
 /// What an atom id may look like, in ONE place.

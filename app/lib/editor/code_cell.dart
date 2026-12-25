@@ -505,7 +505,7 @@ class _CodeCellState extends State<CodeCell> {
                       : cellStyle),
             if (out.truncated)
               Padding(
-                padding: EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(L.of(context).codeShowingFirst(kMaxOutputRows),
                     style:
                         TextStyle(fontSize: 10, color: context.surfaces.textDisabled)),

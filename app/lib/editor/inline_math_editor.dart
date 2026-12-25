@@ -247,8 +247,8 @@ class InlineMathAtom extends StatelessWidget {
     final math = latex.trim().isEmpty
         ? OnoteMath(
             MathTexCtx(
-              accent: _hex(accent),
-              tint: _hex(Color.alphaBlend(
+              accent: inkHexOf(accent),
+              tint: inkHexOf(Color.alphaBlend(
                 accent.withValues(
                     alpha: Theme.of(context).brightness == Brightness.dark
                         ? 0.34
@@ -308,9 +308,4 @@ class InlineMathAtom extends StatelessWidget {
       );
     });
   }
-}
-
-String _hex(Color c) {
-  final v = c.toARGB32() & 0xFFFFFF;
-  return '#${v.toRadixString(16).padLeft(6, '0').toUpperCase()}';
 }
