@@ -8222,6 +8222,21 @@ class LIt extends L {
   String get serverDevicesMaxTitle => 'Dispositivi per persona';
 
   @override
+  String get serverNewTeam => 'Nuovo team';
+
+  @override
+  String get serverTeamNameHint => 'Nome del team';
+
+  @override
+  String serverTeamMade(String name) {
+    return 'Creato «$name»';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint =>
+      'Le persone lo usano per chiedere di entrare';
+
+  @override
   String get shareFoundBy => 'Trovato da';
 
   @override

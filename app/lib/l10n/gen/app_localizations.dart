@@ -12569,6 +12569,30 @@ abstract class L {
   /// **'Devices each person may use'**
   String get serverDevicesMaxTitle;
 
+  /// Title of the window and menu item that makes a team on a server.
+  ///
+  /// In en, this message translates to:
+  /// **'New team'**
+  String get serverNewTeam;
+
+  /// Hint in the box for a new team's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Team name'**
+  String get serverTeamNameHint;
+
+  /// Note after a team was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Made “{name}”'**
+  String serverTeamMade(String name);
+
+  /// Line under a team's join code.
+  ///
+  /// In en, this message translates to:
+  /// **'People use it to ask to join'**
+  String get serverTeamJoinCodeHint;
+
   /// Label of the choice of who may find a notebook that is open to be found, in Share.
   ///
   /// In en, this message translates to:

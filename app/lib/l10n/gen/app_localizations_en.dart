@@ -8135,6 +8135,20 @@ class LEn extends L {
   String get serverDevicesMaxTitle => 'Devices each person may use';
 
   @override
+  String get serverNewTeam => 'New team';
+
+  @override
+  String get serverTeamNameHint => 'Team name';
+
+  @override
+  String serverTeamMade(String name) {
+    return 'Made “$name”';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint => 'People use it to ask to join';
+
+  @override
   String get shareFoundBy => 'Found by';
 
   @override

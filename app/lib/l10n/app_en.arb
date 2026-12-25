@@ -10731,6 +10731,27 @@
   },
   "serverAdvancedLead": "Settings most servers never change.",
   "serverDevicesMaxTitle": "Devices each person may use",
+  "serverNewTeam": "New team",
+  "@serverNewTeam": {
+    "description": "Title of the window and menu item that makes a team on a server."
+  },
+  "serverTeamNameHint": "Team name",
+  "@serverTeamNameHint": {
+    "description": "Hint in the box for a new team's name."
+  },
+  "serverTeamMade": "Made “{name}”",
+  "@serverTeamMade": {
+    "description": "Note after a team was made.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverTeamJoinCodeHint": "People use it to ask to join",
+  "@serverTeamJoinCodeHint": {
+    "description": "Line under a team's join code."
+  },
   "@serverDevicesMaxTitle": {
     "description": "Name of the setting for how many devices one person may sign in on a server."
   },

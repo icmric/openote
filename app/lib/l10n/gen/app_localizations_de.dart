@@ -8236,6 +8236,20 @@ class LDe extends L {
   String get serverDevicesMaxTitle => 'Geräte pro Person';
 
   @override
+  String get serverNewTeam => 'Neues Team';
+
+  @override
+  String get serverTeamNameHint => 'Name des Teams';
+
+  @override
+  String serverTeamMade(String name) {
+    return '„$name“ erstellt';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint => 'Damit bitten Personen um Aufnahme';
+
+  @override
   String get shareFoundBy => 'Gefunden von';
 
   @override

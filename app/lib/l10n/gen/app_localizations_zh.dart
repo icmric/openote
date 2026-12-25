@@ -7779,6 +7779,20 @@ class LZh extends L {
   String get serverDevicesMaxTitle => '每人可用的设备数';
 
   @override
+  String get serverNewTeam => '新建团队';
+
+  @override
+  String get serverTeamNameHint => '团队名称';
+
+  @override
+  String serverTeamMade(String name) {
+    return '已创建“$name”';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint => '成员用它来申请加入';
+
+  @override
   String get shareFoundBy => '可被发现于';
 
   @override

@@ -93,6 +93,7 @@ import 'package:openote/ui/server_backups_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
 import 'package:openote/ui/server_notebooks.dart';
+import 'package:openote/ui/server_team_page.dart' show showNewTeamDialog;
 import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
@@ -1923,6 +1924,11 @@ void main() {
         _serverWindowShot(app, c, ServerWindowPage.people, school: true),
     'server-window-signin': (t, app, c) async =>
         _serverWindowShot(app, c, ServerWindowPage.signIn, school: true),
+    'server-new-team': (t, app, c) async {
+      _serverWindowShot(app, c, ServerWindowPage.notebooks, school: true);
+      final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
+      unawaited(showNewTeamDialog(c, a, teams: 2));
+    },
     'server-window-server': (t, app, c) async =>
         _serverWindowShot(app, c, ServerWindowPage.server),
     'server-window-advanced': (t, app, c) async =>

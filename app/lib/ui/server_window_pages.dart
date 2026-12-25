@@ -22,6 +22,7 @@ import 'server_backups_dialog.dart' show ArchiveCopies, ServerBackupsDialog;
 import 'server_mail_dialog.dart' show showServerMailDialog;
 import 'server_notebooks.dart';
 import 'server_people_dialog.dart' show ServerPeopleDialog;
+import 'server_team_page.dart';
 import 'server_signin_dialog.dart' show ServerSignInDialog, showServerSignInDialog;
 import 'server_updates_dialog.dart' show ServerUpdatesDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
@@ -137,6 +138,9 @@ class NotebooksPage extends StatefulWidget {
 class _NotebooksPageState extends State<NotebooksPage> {
   String _search = '';
 
+  /// The team open on this page, or null for the list.
+  String? _team;
+
   ServerPageHost get _h => widget.host;
 
   bool _matches(ServerNotebook n) =>
@@ -166,6 +170,12 @@ class _NotebooksPageState extends State<NotebooksPage> {
     });
   }
 
+  /// Whether this person may be offered **New team**: admins and team leads
+  /// of an organisation (the server says no to anyone it does not allow).
+  bool get _mayMakeTeams =>
+      _h.account.kind != 'personal' &&
+      (_h.account.isAdmin || _h.account.role == 'lead');
+
   Widget _addMenu(L l) {
     final a = _h.account;
     return MenuAnchor(
@@ -181,6 +191,18 @@ class _NotebooksPageState extends State<NotebooksPage> {
               leadingIcon: const Icon(Icons.note_add_outlined, size: OnoteIcon.sm),
               onPressed: _h.isBusy('new') ? null : _newNotebook,
               child: Text(l.nbmNewEmpty)),
+        if (_mayMakeTeams)
+          MenuItemButton(
+              leadingIcon: const Icon(Icons.groups_outlined, size: OnoteIcon.sm),
+              onPressed: () async {
+                final made = await showNewTeamDialog(context, a,
+                    teams: a.spaces.length);
+                if (made && mounted) {
+                  await a.ensureSession(again: true);
+                  await _h.reload();
+                }
+              },
+              child: Text(l.serverNewTeam)),
         MenuItemButton(
             leadingIcon: const Icon(Icons.vpn_key_outlined, size: OnoteIcon.sm),
             onPressed: () async {
@@ -192,6 +214,17 @@ class _NotebooksPageState extends State<NotebooksPage> {
       ],
     );
   }
+
+  /// A team's name over its notebooks; opens the team.
+  Widget _teamHeading(String id, String name) => InkWell(
+        mouseCursor: SystemMouseCursors.click,
+        onTap: () => setState(() => _team = id),
+        child: Row(children: [
+          Expanded(child: DialogHeading(name)),
+          Icon(Icons.chevron_right,
+              size: OnoteIcon.sm, color: context.surfaces.textSecondary),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -205,6 +238,16 @@ class _NotebooksPageState extends State<NotebooksPage> {
     final mine = [...?list?.mine.where(_matches)];
     final loose = mine.where((n) => !teams.containsKey(n.space)).toList();
     final join = [...?list?.toJoin.where(_matches)];
+    final open = _team;
+    if (open != null && teams.containsKey(open)) {
+      return TeamPage(
+          host: _h,
+          spaceId: open,
+          name: teams[open]!,
+          notebooks: [...?list?.mine.where((n) => n.space == open)],
+          onBack: () => setState(() => _team = null),
+          row: _row);
+    }
     return PageFrame(title: l.nbTitle, error: widget.error, children: [
       const SizedBox(height: 8),
       Row(children: [
@@ -236,7 +279,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
         ...loose.map(_row),
         for (final t in teams.entries)
           if (mine.any((n) => n.space == t.key)) ...[
-            DialogHeading(t.value),
+            _teamHeading(t.key, t.value),
             ...mine.where((n) => n.space == t.key).map(_row),
           ],
         if (join.isNotEmpty) ...[

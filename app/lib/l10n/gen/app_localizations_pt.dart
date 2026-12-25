@@ -8197,6 +8197,21 @@ class LPt extends L {
   String get serverDevicesMaxTitle => 'Dispositivos por pessoa';
 
   @override
+  String get serverNewTeam => 'Nova equipa';
+
+  @override
+  String get serverTeamNameHint => 'Nome da equipa';
+
+  @override
+  String serverTeamMade(String name) {
+    return '«$name» criada';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint =>
+      'As pessoas usam-no para pedir para entrar';
+
+  @override
   String get shareFoundBy => 'Encontrado por';
 
   @override

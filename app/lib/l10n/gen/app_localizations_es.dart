@@ -8208,6 +8208,20 @@ class LEs extends L {
   String get serverDevicesMaxTitle => 'Dispositivos por persona';
 
   @override
+  String get serverNewTeam => 'Equipo nuevo';
+
+  @override
+  String get serverTeamNameHint => 'Nombre del equipo';
+
+  @override
+  String serverTeamMade(String name) {
+    return 'Se creó «$name»';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint => 'Las personas lo usan para pedir unirse';
+
+  @override
   String get shareFoundBy => 'Lo encuentran';
 
   @override

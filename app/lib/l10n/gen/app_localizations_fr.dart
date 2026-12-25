@@ -8244,6 +8244,21 @@ class LFr extends L {
   String get serverDevicesMaxTitle => 'Appareils par personne';
 
   @override
+  String get serverNewTeam => 'Nouvelle équipe';
+
+  @override
+  String get serverTeamNameHint => 'Nom de l’équipe';
+
+  @override
+  String serverTeamMade(String name) {
+    return '« $name » créée';
+  }
+
+  @override
+  String get serverTeamJoinCodeHint =>
+      'Les personnes l’utilisent pour demander à rejoindre';
+
+  @override
   String get shareFoundBy => 'Trouvé par';
 
   @override
