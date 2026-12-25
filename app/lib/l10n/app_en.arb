@@ -270,7 +270,7 @@
   "@barStrikethrough": {
     "description": "Tooltip: a line drawn through the words."
   },
-  "barStudy": "Study",
+  "barStudy": "Recap",
   "@barStudy": {
     "description": "Opens the flashcard revision panel."
   },
@@ -294,7 +294,7 @@
   "@barStudyEmpty": {
     "description": "Tooltip on the study badge when the section has no cards. 'Question' and 'Definition' are the names of two tags and should match barQuestionCard/barDefinitionCard."
   },
-  "barStudyExamCountdown": " · exam {when}",
+  "barStudyExamCountdown": " · deadline {when}",
   "@barStudyExamCountdown": {
     "description": "Appended to barStudyDue when the section has an exam date. Keep the leading space and the separator.",
     "placeholders": {
@@ -1053,7 +1053,7 @@
   "@navMenuPrintSection": {
     "description": "Context-menu item."
   },
-  "navMenuRemoveExam": "Remove exam date",
+  "navMenuRemoveExam": "Remove deadline",
   "@navMenuRemoveExam": {
     "description": "Context-menu item."
   },
@@ -1069,7 +1069,7 @@
   "@navMenuRename": {
     "description": "Context-menu item. Renames a page, section or section group; the row turns into a field in place."
   },
-  "navMenuSetExam": "Set exam date",
+  "navMenuSetExam": "Set deadline",
   "@navMenuSetExam": {
     "description": "Context-menu item."
   },
@@ -3144,15 +3144,15 @@
   "@studyExportAnki": {
     "description": "Menu item: export cards for Anki."
   },
-  "studySetExam": "Set exam date",
+  "studySetExam": "Set deadline",
   "@studySetExam": {
     "description": "Menu item: set the exam date."
   },
-  "studyChangeExam": "Change exam date",
+  "studyChangeExam": "Change deadline",
   "@studyChangeExam": {
     "description": "Menu item: change the exam date."
   },
-  "studyRemoveExam": "Remove exam date",
+  "studyRemoveExam": "Remove deadline",
   "@studyRemoveExam": {
     "description": "Menu item and tooltip: remove the exam date."
   },
@@ -3182,7 +3182,7 @@
       }
     }
   },
-  "studyReview": "Study",
+  "studyReview": "Recap",
   "@studyReview": {
     "description": "Study panel button: study the flashcards that are due (the count is shown above it)."
   },
@@ -3207,11 +3207,11 @@
   "@studyPracticeNote": {
     "description": "Under the practice button."
   },
-  "studyThisSection": "Study this section",
+  "studyThisSection": "Recap this section",
   "@studyThisSection": {
     "description": "Banner action: study the section with the next exam."
   },
-  "studyExamWhen": "Exam {when}",
+  "studyExamWhen": "Deadline {when}",
   "@studyExamWhen": {
     "description": "Banner title: the exam, then when it is (a date or a countdown).",
     "placeholders": {
@@ -3237,7 +3237,7 @@
       }
     }
   },
-  "studyAllSeen": "All {count} seen. Keep studying.",
+  "studyAllSeen": "All {count} seen. Keep going.",
   "@studyAllSeen": {
     "description": "Every card has been seen before the exam.",
     "placeholders": {
@@ -3258,7 +3258,7 @@
       }
     }
   },
-  "studyExamToday": "Exam today",
+  "studyExamToday": "Deadline today",
   "@studyExamToday": {
     "description": "Banner title: the exam is today."
   },
@@ -3278,7 +3278,7 @@
       }
     }
   },
-  "studyAddExam": "Add exam date",
+  "studyAddExam": "Add deadline",
   "@studyAddExam": {
     "description": "Button: add an exam date."
   },
@@ -3295,7 +3295,7 @@
   "@studyNothingToday": {
     "description": "No cards reviewed today."
   },
-  "studyStreakAtRisk": "{days}-day streak. Study today to keep it.",
+  "studyStreakAtRisk": "{days}-day streak. Recap today to keep it.",
   "@studyStreakAtRisk": {
     "description": "A run of days with reviews that ends unless the person reviews today.",
     "placeholders": {
@@ -3316,7 +3316,7 @@
       }
     }
   },
-  "studyActivityTip": "Flashcards studied in the last {days} days",
+  "studyActivityTip": "Flashcards recapped in the last {days} days",
   "@studyActivityTip": {
     "description": "Tooltip of the activity bars.",
     "placeholders": {
@@ -3349,7 +3349,7 @@
   "@studyCardsAreNotes": {
     "description": "Explains that cards come from the notes."
   },
-  "studyReviewedCards": "{count, plural, =1{Studied 1 flashcard.} other{Studied {count} flashcards.}}",
+  "studyReviewedCards": "{count, plural, =1{Recapped 1 flashcard.} other{Recapped {count} flashcards.}}",
   "@studyReviewedCards": {
     "description": "Session summary title.",
     "placeholders": {
@@ -3389,11 +3389,11 @@
       }
     }
   },
-  "studyExamTodayDot": "Exam today.",
+  "studyExamTodayDot": "Deadline today.",
   "@studyExamTodayDot": {
     "description": "Session summary: the exam is today."
   },
-  "studyUntilExam": "{countdown} until the exam.",
+  "studyUntilExam": "{countdown} until the deadline.",
   "@studyUntilExam": {
     "description": "Session summary: time left before the exam.",
     "placeholders": {
@@ -3402,7 +3402,7 @@
       }
     }
   },
-  "studyUntilExamUnseen": "{countdown} until the exam · {count} still unseen.",
+  "studyUntilExamUnseen": "{countdown} until the deadline · {count} still unseen.",
   "@studyUntilExamUnseen": {
     "description": "Session summary: time left and cards never seen.",
     "placeholders": {
@@ -3414,7 +3414,7 @@
       }
     }
   },
-  "studyReviewAgain": "{count, plural, =1{Study that one again} other{Study those again}}",
+  "studyReviewAgain": "{count, plural, =1{Recap that one again} other{Recap those again}}",
   "@studyReviewAgain": {
     "description": "Button: review the cards graded Again.",
     "placeholders": {
@@ -3479,7 +3479,7 @@
   "@studyFillBlank": {
     "description": "Heading over a fill-in-the-blank flashcard, shown in capitals."
   },
-  "studyExamMenu": "Exam {when} · {countdown}",
+  "studyExamMenu": "Deadline {when} · {countdown}",
   "@studyExamMenu": {
     "description": "Section menu row: the exam date and countdown.",
     "placeholders": {
@@ -3491,11 +3491,11 @@
       }
     }
   },
-  "examDateTitle": "Exam date",
+  "examDateTitle": "Deadline",
   "@examDateTitle": {
     "description": "Title of the exam date dialog and the date picker."
   },
-  "examTitleFor": "Exam: {section}",
+  "examTitleFor": "Deadline: {section}",
   "@examTitleFor": {
     "description": "Title of the exam date dialog for a named section.",
     "placeholders": {
@@ -3504,7 +3504,7 @@
       }
     }
   },
-  "examRemoved": "Removed the exam date ({date}).",
+  "examRemoved": "Removed the deadline ({date}).",
   "@examRemoved": {
     "description": "Toast after removing an exam date.",
     "placeholders": {
@@ -3681,7 +3681,7 @@
   "@planEmptyHeadline": {
     "description": "The planner has nothing in it."
   },
-  "planEmptyBody": "Exam dates, due dates, reminders and calendar events show here.",
+  "planEmptyBody": "Deadlines, reminders and calendar events show here.",
   "@planEmptyBody": {
     "description": "What shows up in the planner."
   },
@@ -3701,7 +3701,7 @@
   "@planMenuReminder": {
     "description": "A reminder: the menu item, and a reminder row’s name when it has no words."
   },
-  "planMenuExam": "Exam date",
+  "planMenuExam": "Deadline",
   "@planMenuExam": {
     "description": "Add menu item."
   },
@@ -9349,7 +9349,7 @@
   "@serverErrMemberId": {
     "description": "Error under the student ID field."
   },
-  "serverErrTaken": "Someone has already joined with that member ID. Ask your team leader.",
+  "serverErrTaken": "Someone has already joined with that member ID. Ask your team lead.",
   "@serverErrTaken": {
     "description": "Error: someone already joined with that student ID."
   },
@@ -10040,7 +10040,7 @@
   "@classEnded": {
     "description": "Sidebar: under a class that ended or that the person was removed from. Nothing is deleted."
   },
-  "classViewOnly": "You can view this. Only a leader can change it.",
+  "classViewOnly": "You can view this. Only a team lead can change it.",
   "@classViewOnly": {
     "description": "Tooltip on the lock: this class notebook can be read but not changed."
   },
@@ -10842,7 +10842,7 @@
   "@serverRoleAdmin": {
     "description": "A person's role on a School or Business server: administrator."
   },
-  "serverRoleLead": "Leader",
+  "serverRoleLead": "Team lead",
   "@serverRoleLead": {
     "description": "A person's role on a Business server: owner of teams (staff)."
   },
@@ -13134,9 +13134,63 @@
     "description": "Web viewer: heading when there is no link and the server offers account sign-in."
   },
   "serverDevicesSelfAdd": "Let people add their own devices",
-  "@serverDevicesSelfAdd": {"description": "Server window, admin: switch for people adding their own devices."},
+  "@serverDevicesSelfAdd": {
+    "description": "Server window, admin: switch for people adding their own devices."
+  },
   "serverDevicesSelfAddHint": "Off, only an admin can sign a person in on a new device.",
-  "@serverDevicesSelfAddHint": {"description": "Hint under that switch."},
+  "@serverDevicesSelfAddHint": {
+    "description": "Hint under that switch."
+  },
+  "serverTogetherTitle": "How do members work together?",
+  "@serverTogetherTitle": {
+    "description": "Setup, organisation: question above the two choices for how members work together."
+  },
+  "serverApart": "Separately",
+  "@serverApart": {
+    "description": "Setup choice: members work apart."
+  },
+  "serverApartHint": "Members see their own work. Team leads see everyone’s",
+  "@serverApartHint": {
+    "description": "Caption under Separately."
+  },
+  "serverTogether": "Together",
+  "@serverTogether": {
+    "description": "Setup choice: members see each other and share links."
+  },
+  "serverTogetherHint": "Members see each other’s work and can share links",
+  "@serverTogetherHint": {
+    "description": "Caption under Together."
+  },
+  "addrErrBad": "Use letters, numbers and hyphens, with a dot between parts. Up to four parts.",
+  "@addrErrBad": {
+    "description": "Under the address field: what a typed address may hold."
+  },
+  "addrDeepTunnel": "Cloudflare’s free certificate covers one part before the domain, such as notes.example.com. More parts need a paid certificate from Cloudflare. Use one part, or set up that certificate first.",
+  "@addrDeepTunnel": {
+    "description": "Warning under the address on a Docker server: an address with more than one part before the domain needs a paid Cloudflare certificate."
+  },
+  "addrNoDomains": "To use your own domain, make the token again with Open Cloudflare, so it can see your domains.",
+  "@addrNoDomains": {
+    "description": "Note under the address on Cloudflare: the saved token cannot see the account's domains, so only workers.dev is offered."
+  },
+  "addrTakenTry": "That address is already used by something in this account. Nothing was changed. Try {address}.",
+  "@addrTakenTry": {
+    "description": "Error: the address typed is already used by something in the Cloudflare account; address is a free one to try.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "addrExistingServer": "{address} is already an Openote server on this account. Update it, or go back and choose another address.",
+  "@addrExistingServer": {
+    "description": "Setup: the own address typed is already an Openote server of the Cloudflare account; the choice below offers to update it.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
   "addDeviceHow": "On the new device, choose Add notebook, then Join with a code, and type this.",
   "@addDeviceHow": {
     "description": "Add a device: what to do on the other device with the code below it."

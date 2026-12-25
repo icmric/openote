@@ -189,7 +189,7 @@ class LEn extends L {
   String get barStrikethrough => 'Strikethrough';
 
   @override
-  String get barStudy => 'Study';
+  String get barStudy => 'Recap';
 
   @override
   String barStudyDue(int due, int total, String countdown) {
@@ -208,7 +208,7 @@ class LEn extends L {
 
   @override
   String barStudyExamCountdown(String when) {
-    return ' · exam $when';
+    return ' · deadline $when';
   }
 
   @override
@@ -781,7 +781,7 @@ class LEn extends L {
   String get navMenuPrintSection => 'Print section';
 
   @override
-  String get navMenuRemoveExam => 'Remove exam date';
+  String get navMenuRemoveExam => 'Remove deadline';
 
   @override
   String get navMenuRemoveFavourite => 'Remove from favourites';
@@ -793,7 +793,7 @@ class LEn extends L {
   String get navMenuRename => 'Rename';
 
   @override
-  String get navMenuSetExam => 'Set exam date';
+  String get navMenuSetExam => 'Set deadline';
 
   @override
   String get navMenuSortAZ => 'Sort by name';
@@ -2323,13 +2323,13 @@ class LEn extends L {
   String get studyExportAnki => 'Export to Anki';
 
   @override
-  String get studySetExam => 'Set exam date';
+  String get studySetExam => 'Set deadline';
 
   @override
-  String get studyChangeExam => 'Change exam date';
+  String get studyChangeExam => 'Change deadline';
 
   @override
-  String get studyRemoveExam => 'Remove exam date';
+  String get studyRemoveExam => 'Remove deadline';
 
   @override
   String get studyForgetSchedule => 'Reset schedule';
@@ -2359,7 +2359,7 @@ class LEn extends L {
   }
 
   @override
-  String get studyReview => 'Study';
+  String get studyReview => 'Recap';
 
   @override
   String get studyAllCaughtUp => 'All caught up.';
@@ -2376,11 +2376,11 @@ class LEn extends L {
   String get studyPracticeNote => 'Practice doesn\'t change your schedule.';
 
   @override
-  String get studyThisSection => 'Study this section';
+  String get studyThisSection => 'Recap this section';
 
   @override
   String studyExamWhen(String when) {
-    return 'Exam $when';
+    return 'Deadline $when';
   }
 
   @override
@@ -2401,7 +2401,7 @@ class LEn extends L {
 
   @override
   String studyAllSeen(String count) {
-    return 'All $count seen. Keep studying.';
+    return 'All $count seen. Keep going.';
   }
 
   @override
@@ -2410,7 +2410,7 @@ class LEn extends L {
   }
 
   @override
-  String get studyExamToday => 'Exam today';
+  String get studyExamToday => 'Deadline today';
 
   @override
   String get studySeen => 'Seen';
@@ -2421,7 +2421,7 @@ class LEn extends L {
   }
 
   @override
-  String get studyAddExam => 'Add exam date';
+  String get studyAddExam => 'Add deadline';
 
   @override
   String studyReviewedToday(int count) {
@@ -2438,7 +2438,7 @@ class LEn extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return '$days-day streak. Study today to keep it.';
+    return '$days-day streak. Recap today to keep it.';
   }
 
   @override
@@ -2448,7 +2448,7 @@ class LEn extends L {
 
   @override
   String studyActivityTip(String days) {
-    return 'Flashcards studied in the last $days days';
+    return 'Flashcards recapped in the last $days days';
   }
 
   @override
@@ -2478,8 +2478,8 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Studied $count flashcards.',
-      one: 'Studied 1 flashcard.',
+      other: 'Recapped $count flashcards.',
+      one: 'Recapped 1 flashcard.',
     );
     return '$_temp0';
   }
@@ -2509,16 +2509,16 @@ class LEn extends L {
   }
 
   @override
-  String get studyExamTodayDot => 'Exam today.';
+  String get studyExamTodayDot => 'Deadline today.';
 
   @override
   String studyUntilExam(String countdown) {
-    return '$countdown until the exam.';
+    return '$countdown until the deadline.';
   }
 
   @override
   String studyUntilExamUnseen(String countdown, String count) {
-    return '$countdown until the exam · $count still unseen.';
+    return '$countdown until the deadline · $count still unseen.';
   }
 
   @override
@@ -2526,8 +2526,8 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Study those again',
-      one: 'Study that one again',
+      other: 'Recap those again',
+      one: 'Recap that one again',
     );
     return '$_temp0';
   }
@@ -2576,20 +2576,20 @@ class LEn extends L {
 
   @override
   String studyExamMenu(String when, String countdown) {
-    return 'Exam $when · $countdown';
+    return 'Deadline $when · $countdown';
   }
 
   @override
-  String get examDateTitle => 'Exam date';
+  String get examDateTitle => 'Deadline';
 
   @override
   String examTitleFor(String section) {
-    return 'Exam: $section';
+    return 'Deadline: $section';
   }
 
   @override
   String examRemoved(String date) {
-    return 'Removed the exam date ($date).';
+    return 'Removed the deadline ($date).';
   }
 
   @override
@@ -2725,7 +2725,7 @@ class LEn extends L {
 
   @override
   String get planEmptyBody =>
-      'Exam dates, due dates, reminders and calendar events show here.';
+      'Deadlines, reminders and calendar events show here.';
 
   @override
   String get planAddReminder => 'Add reminder';
@@ -2740,7 +2740,7 @@ class LEn extends L {
   String get planMenuReminder => 'Reminder';
 
   @override
-  String get planMenuExam => 'Exam date';
+  String get planMenuExam => 'Deadline';
 
   @override
   String get planMenuTask => 'Due date on this page';
@@ -7120,7 +7120,7 @@ class LEn extends L {
 
   @override
   String get serverErrTaken =>
-      'Someone has already joined with that member ID. Ask your team leader.';
+      'Someone has already joined with that member ID. Ask your team lead.';
 
   @override
   String get serverErrAlready =>
@@ -7620,7 +7620,8 @@ class LEn extends L {
   String get classEnded => 'Ended. You can still read it.';
 
   @override
-  String get classViewOnly => 'You can view this. Only a leader can change it.';
+  String get classViewOnly =>
+      'You can view this. Only a team lead can change it.';
 
   @override
   String get classMenu => 'Class menu';
@@ -8202,7 +8203,7 @@ class LEn extends L {
   String get serverRoleAdmin => 'Admin';
 
   @override
-  String get serverRoleLead => 'Leader';
+  String get serverRoleLead => 'Team lead';
 
   @override
   String get serverRoleMember => 'Member';
@@ -9855,6 +9856,45 @@ class LEn extends L {
   @override
   String get serverDevicesSelfAddHint =>
       'Off, only an admin can sign a person in on a new device.';
+
+  @override
+  String get serverTogetherTitle => 'How do members work together?';
+
+  @override
+  String get serverApart => 'Separately';
+
+  @override
+  String get serverApartHint =>
+      'Members see their own work. Team leads see everyone’s';
+
+  @override
+  String get serverTogether => 'Together';
+
+  @override
+  String get serverTogetherHint =>
+      'Members see each other’s work and can share links';
+
+  @override
+  String get addrErrBad =>
+      'Use letters, numbers and hyphens, with a dot between parts. Up to four parts.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Cloudflare’s free certificate covers one part before the domain, such as notes.example.com. More parts need a paid certificate from Cloudflare. Use one part, or set up that certificate first.';
+
+  @override
+  String get addrNoDomains =>
+      'To use your own domain, make the token again with Open Cloudflare, so it can see your domains.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'That address is already used by something in this account. Nothing was changed. Try $address.';
+  }
+
+  @override
+  String addrExistingServer(String address) {
+    return '$address is already an Openote server on this account. Update it, or go back and choose another address.';
+  }
 
   @override
   String get addDeviceHow =>

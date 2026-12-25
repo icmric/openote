@@ -192,7 +192,7 @@ class LDe extends L {
   String get barStrikethrough => 'Durchgestrichen';
 
   @override
-  String get barStudy => 'Lernen';
+  String get barStudy => 'Wiederholen';
 
   @override
   String barStudyDue(int due, int total, String countdown) {
@@ -211,7 +211,7 @@ class LDe extends L {
 
   @override
   String barStudyExamCountdown(String when) {
-    return ' · Prüfung $when';
+    return ' · Frist $when';
   }
 
   @override
@@ -786,7 +786,7 @@ class LDe extends L {
   String get navMenuPrintSection => 'Abschnitt drucken';
 
   @override
-  String get navMenuRemoveExam => 'Prüfungsdatum entfernen';
+  String get navMenuRemoveExam => 'Frist entfernen';
 
   @override
   String get navMenuRemoveFavourite => 'Aus den Favoriten entfernen';
@@ -798,7 +798,7 @@ class LDe extends L {
   String get navMenuRename => 'Umbenennen';
 
   @override
-  String get navMenuSetExam => 'Prüfungsdatum setzen';
+  String get navMenuSetExam => 'Frist setzen';
 
   @override
   String get navMenuSortAZ => 'Nach Name sortieren';
@@ -2352,13 +2352,13 @@ class LDe extends L {
   String get studyExportAnki => 'Nach Anki exportieren';
 
   @override
-  String get studySetExam => 'Prüfungsdatum festlegen';
+  String get studySetExam => 'Frist festlegen';
 
   @override
-  String get studyChangeExam => 'Prüfungsdatum ändern';
+  String get studyChangeExam => 'Frist ändern';
 
   @override
-  String get studyRemoveExam => 'Prüfungstermin entfernen';
+  String get studyRemoveExam => 'Frist entfernen';
 
   @override
   String get studyForgetSchedule => 'Zeitplan zurücksetzen';
@@ -2388,7 +2388,7 @@ class LDe extends L {
   }
 
   @override
-  String get studyReview => 'Lernen';
+  String get studyReview => 'Wiederholen';
 
   @override
   String get studyAllCaughtUp => 'Alles erledigt.';
@@ -2405,11 +2405,11 @@ class LDe extends L {
   String get studyPracticeNote => 'Üben ändert deinen Zeitplan nicht.';
 
   @override
-  String get studyThisSection => 'Diesen Abschnitt lernen';
+  String get studyThisSection => 'Diesen Abschnitt wiederholen';
 
   @override
   String studyExamWhen(String when) {
-    return 'Prüfung $when';
+    return 'Frist $when';
   }
 
   @override
@@ -2430,7 +2430,7 @@ class LDe extends L {
 
   @override
   String studyAllSeen(String count) {
-    return 'Alle $count gesehen. Lerne weiter.';
+    return 'Alle $count gesehen. Mach weiter.';
   }
 
   @override
@@ -2439,7 +2439,7 @@ class LDe extends L {
   }
 
   @override
-  String get studyExamToday => 'Prüfung heute';
+  String get studyExamToday => 'Frist heute';
 
   @override
   String get studySeen => 'Gesehen';
@@ -2450,7 +2450,7 @@ class LDe extends L {
   }
 
   @override
-  String get studyAddExam => 'Prüfungsdatum hinzufügen';
+  String get studyAddExam => 'Frist hinzufügen';
 
   @override
   String studyReviewedToday(int count) {
@@ -2467,7 +2467,7 @@ class LDe extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return '$days-Tage-Serie. Lerne heute, um sie zu halten.';
+    return '$days-Tage-Serie. Wiederhole heute, um sie zu halten.';
   }
 
   @override
@@ -2477,7 +2477,7 @@ class LDe extends L {
 
   @override
   String studyActivityTip(String days) {
-    return 'In den letzten $days Tagen gelernte Karteikarten';
+    return 'In den letzten $days Tagen wiederholte Karteikarten';
   }
 
   @override
@@ -2507,8 +2507,8 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Karteikarten gelernt.',
-      one: '1 Karteikarte gelernt.',
+      other: '$count Karteikarten wiederholt.',
+      one: '1 Karteikarte wiederholt.',
     );
     return '$_temp0';
   }
@@ -2538,16 +2538,16 @@ class LDe extends L {
   }
 
   @override
-  String get studyExamTodayDot => 'Prüfung heute.';
+  String get studyExamTodayDot => 'Frist heute.';
 
   @override
   String studyUntilExam(String countdown) {
-    return '$countdown bis zur Prüfung.';
+    return '$countdown bis zur Frist.';
   }
 
   @override
   String studyUntilExamUnseen(String countdown, String count) {
-    return '$countdown bis zur Prüfung · $count noch nicht gesehen.';
+    return '$countdown bis zur Frist · $count noch nicht gesehen.';
   }
 
   @override
@@ -2555,8 +2555,8 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Diese noch einmal lernen',
-      one: 'Diese noch einmal lernen',
+      other: 'Diese noch einmal wiederholen',
+      one: 'Diese noch einmal wiederholen',
     );
     return '$_temp0';
   }
@@ -2605,20 +2605,20 @@ class LDe extends L {
 
   @override
   String studyExamMenu(String when, String countdown) {
-    return 'Prüfung $when · $countdown';
+    return 'Frist $when · $countdown';
   }
 
   @override
-  String get examDateTitle => 'Prüfungstermin';
+  String get examDateTitle => 'Frist';
 
   @override
   String examTitleFor(String section) {
-    return 'Prüfung: $section';
+    return 'Frist: $section';
   }
 
   @override
   String examRemoved(String date) {
-    return 'Prüfungsdatum entfernt ($date).';
+    return 'Frist entfernt ($date).';
   }
 
   @override
@@ -2754,7 +2754,7 @@ class LDe extends L {
 
   @override
   String get planEmptyBody =>
-      'Prüfungstermine, Fälligkeiten, Erinnerungen und Kalendertermine erscheinen hier.';
+      'Fristen, Erinnerungen und Kalendertermine erscheinen hier.';
 
   @override
   String get planAddReminder => 'Erinnerung hinzufügen';
@@ -2769,7 +2769,7 @@ class LDe extends L {
   String get planMenuReminder => 'Erinnerung';
 
   @override
-  String get planMenuExam => 'Prüfungsdatum';
+  String get planMenuExam => 'Frist';
 
   @override
   String get planMenuTask => 'Fälligkeit auf dieser Seite';
@@ -9980,6 +9980,45 @@ class LDe extends L {
   @override
   String get serverDevicesSelfAddHint =>
       'Aus: Nur ein Admin kann eine Person auf einem neuen Gerät anmelden.';
+
+  @override
+  String get serverTogetherTitle => 'Wie arbeiten die Mitglieder zusammen?';
+
+  @override
+  String get serverApart => 'Getrennt';
+
+  @override
+  String get serverApartHint =>
+      'Mitglieder sehen nur ihre eigene Arbeit. Leitende sehen alles';
+
+  @override
+  String get serverTogether => 'Gemeinsam';
+
+  @override
+  String get serverTogetherHint =>
+      'Mitglieder sehen die Arbeit der anderen und können Links teilen';
+
+  @override
+  String get addrErrBad =>
+      'Nur Buchstaben, Ziffern und Bindestriche, mit einem Punkt zwischen den Teilen. Höchstens vier Teile.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Das kostenlose Zertifikat von Cloudflare deckt einen Teil vor der Domain ab, etwa notes.example.com. Mehr Teile brauchen ein kostenpflichtiges Zertifikat von Cloudflare. Nimm einen Teil oder richte zuerst dieses Zertifikat ein.';
+
+  @override
+  String get addrNoDomains =>
+      'Um deine eigene Domain zu nutzen, erstelle den Token mit „Cloudflare öffnen“ neu, damit er deine Domains sehen kann.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Diese Adresse wird in diesem Konto schon von etwas genutzt. Nichts wurde geändert. Versuche $address.';
+  }
+
+  @override
+  String addrExistingServer(String address) {
+    return '$address ist in diesem Konto bereits ein Openote-Server. Aktualisiere ihn oder gehe zurück und wähle eine andere Adresse.';
+  }
 
   @override
   String get addDeviceHow =>

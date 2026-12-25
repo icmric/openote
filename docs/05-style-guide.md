@@ -813,7 +813,7 @@ non-zero stops being read, so badge "due now", never "total". Colour never
 carries the meaning alone (§9): the tooltip says which state it is.
 *(25 November, owner:)* **a badge never shows more than "9+"**, and every
 badge is the one `CountBadge` widget (`ui/count_badge.dart`), so the cap,
-size and place are the same everywhere. The **Study** badge counts only
+size and place are the same everywhere. The **Recap** badge counts only
 reviews the person has started that have come due, never cards not yet
 studied; any later study tool follows the same rule. **No other button
 carries a count** (sections in a group, items in the bin, hidden notebooks):
@@ -1033,7 +1033,7 @@ closes and a toast says *Joined “Year 10 Physics”*.
 2. **Join “name”.** A summary row says what the code joins, so nobody joins the
    wrong thing: the class mark in the class's colour (§3.8 data colours, never
    grey) or the organisation mark, the name in `ui-strong`, and *Organisation ·
-   leader* in `caption`. Then *Your name* and, only when the server asks,
+   team lead* in `caption`. Then *Your name* and, only when the server asks,
    *Member ID* with the server's example as helper text. For a notebook's
    share code, *Your name* has the helper *Your own notebook? On a device that
    already has it, choose Add device instead.*, because a share code makes a
@@ -1047,7 +1047,21 @@ closes and a toast says *Joined “Year 10 Physics”*.
    sidebar.* Actions: *Withdraw request* (Quiet, on the left), **Close**
    (Primary).
 
-**Set up a server** is the same kind of dialog, 440 px, three steps:
+**Set up a server** (new server on Cloudflare or Docker, 25 Dec 2026): every
+question comes before the slow part. *Where* (two choice cards) → *About your
+server* (**Personal** or **Organisation**, *Server name*, *Your name*; an
+Organisation also asks *How do members work together?* with **Separately**
+(chosen) and **Together**, which write the server's members-see-each-other,
+cursor and link settings) → *Connect* (the key, then *Pick an address*: a free
+part the person types, cleaned as they type to lower-case letters, digits and
+hyphens with dots between up to four parts, then a drop-down of the domains in
+the Cloudflare account (workers.dev too, for Cloudflare), and the full address
+shown under it; a Docker address with more than one part shows a warning that
+Cloudflare's free certificate covers one) → *Setting up* → *Your recovery
+code*, with the archive row, then *ready*. An address already used by anything
+in the account is never taken over: the error says so and offers another. A
+server that already exists (*Finish a server*) keeps the older order below.
+The steps in that older order:
 *Set up a server* (prose, *Server address* and *Setup code*, both `mono`;
 *Cancel*, **Next**); *About your server* (two choice cards (§7a), **Personal**,
 *Organisation*, each with its one line, then *Server name* with the
@@ -1775,7 +1789,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 |---|---|---|
 | **Toolbar** | The bar across the top, with tabs **Home, Insert, Draw, Page** | ribbon |
 | **Sidebar** | The left side: notebooks, sections and pages | navigator, section list |
-| **Panel** | The right side: **Study, Planner, Tags, Outline, Links** | side panel |
+| **Panel** | The right side: **Recap, Planner, Tags, Outline, Links** | side panel |
 | **Notebooks** | The screen that lists and manages notebooks | notebook manager |
 | **Settings** | App-wide choices | |
 | **Theme** | A set of app colours | look, appearance |
@@ -1805,10 +1819,10 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **kept because it changed after it was deleted** | The recycle bin row’s second line (in place of *Page · 2 days ago*, same look) for something another device deleted for good while this or another device was still changing it: the late work was put in the bin instead of being lost (S6). Restore and *Delete permanently* work as on any row; deleted for good again, it stays gone | conflict, resurrected, undeleted, purged |
 | **Server** | An Openote Server: a computer an organisation or a person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
 | **Organisation** | The one kind of server for groups: teams and the people in them (a school, a business, a club). The other kind is **Personal** | school server, business server, org, tenant |
-| **Team** | A group of people and notebooks on an organisation's server, with its leaders | class, space, course |
-| **Team material** | A team's notebook of the leaders' material (§7b-3) | Class material, Content library |
+| **Team** | A group of people and notebooks on an organisation's server, with its team leads | class, space, course |
+| **Team material** | A team's notebook of the team leads’ material (§7b-3) | Class material, Content library |
 | **My work** | A member's own notebook in a team (§7b-3) | Student notebook |
-| **Leader**, **Member** | The two roles in a team. A server's own person is its **Admin** | teacher, student, owner (in a team) |
+| **Team lead**, **Member** | The two roles in a team. A server's own person is its **Admin** | teacher, student, owner (in a team) |
 | **Join with a code** | Getting onto a server with the code someone gave you. The field is **Join code** (a *Code* is a box of code). Shown `482 9167`; the last digit is a check digit, never explained to people | sign up, enrol |
 | **Personal** | A server that is one person's own, for their notebooks and the people they share them with | Just me, personal org |
 | **Share** | Letting other people have a whole notebook, to view or to edit. Its people are **People** | invite, collaborate |
@@ -1844,16 +1858,16 @@ One name for each thing, in every string. "Not" lists the words the name replace
 
 | Name | Means | Not |
 |---|---|---|
-| **Study** | Going through flashcards that are due | review |
+| **Recap** | Going through flashcards that are due (the name was Study; owner 25 Dec 2026: Recall, Review, Quiz, Memorise rejected) | study |
 | **Practice** | Going through flashcards without changing the schedule | |
 | **Deck** | The flashcards being studied: this page, this section or the whole notebook | |
 | **Review** | Checking spelling, grammar and punctuation | |
-| **Due date** | The date a tagged line is due | deadline |
+| **Due date** | The date a tagged line is due | |
 | **Reminder** | A message at a time you chose | nudge |
 | **Alert** | The pop-up before a calendar event | |
 | **Calendar** | A calendar you subscribe to, shown read-only | timetable |
 | **Event** | One item in a calendar | |
-| **Exam date** | The date a section is being studied for | |
+| **Deadline** | The date a section is being worked towards (was Exam date; owner 25 Dec 2026) | exam date |
 
 **Actions**
 

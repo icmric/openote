@@ -31,7 +31,8 @@ class CloudflareProblem implements Exception {
   /// `offline`, `bad_key` (not a working key), `no_rights` (the key lacks a
   /// permission), `no_account`, `taken` (the name belongs to something else
   /// in the account, or to a server when a new one was asked for),
-  /// `bad_name` (not a name a Worker can have), `not_ready` (the server did not answer in time),
+  /// `address_taken` (an own address that something in the account already
+  /// uses), `bad_name` (not a name a Worker can have), `not_ready` (the server did not answer in time),
   /// `newer` (the server there already runs a newer version than this app
   /// carries), `refused` (anything else Cloudflare said no to), `bad_answer`.
   final String code;
@@ -341,6 +342,63 @@ class CloudflareApi {
     ]..sort((a, b) => a.name.compareTo(b.name));
   }
 
+  /// Whether anything in [zone] already has the address [hostname]: a record
+  /// of any kind. Needs the key's DNS read permission. Changes nothing.
+  Future<bool> addressInUse(String zone, String hostname) async {
+    final r = await _call('GET',
+        '/zones/$zone/dns_records?name=${Uri.encodeQueryComponent(hostname)}&per_page=1');
+    if (r is! List) throw CloudflareProblem('bad_answer');
+    return r.isNotEmpty;
+  }
+
+  /// The own addresses (custom domains) a Worker has, as host names.
+  Future<List<String>> workerHosts(String account, String service) async {
+    final r = await _call('GET',
+        '/accounts/$account/workers/domains?service=${Uri.encodeQueryComponent(service)}');
+    if (r is! List) throw CloudflareProblem('bad_answer');
+    return [
+      for (final d in r)
+        if (d is Map && d['service'] == service && d['hostname'] is String)
+          d['hostname'] as String
+    ];
+  }
+
+  /// Whether some Worker already has [hostname] as an own address.
+  Future<String?> workerOfHost(String account, String hostname) async {
+    final r = await _call('GET',
+        '/accounts/$account/workers/domains?hostname=${Uri.encodeQueryComponent(hostname)}');
+    if (r is! List) throw CloudflareProblem('bad_answer');
+    for (final d in r) {
+      if (d is Map && d['hostname'] == hostname && d['service'] is String) {
+        return d['service'] as String;
+      }
+    }
+    return null;
+  }
+
+  /// Gives [service] the own address [hostname] in [zone]. Cloudflare makes
+  /// the record and the certificate, also for a name several levels deep, at
+  /// no cost. Never takes an address over from anything else: no
+  /// `override_existing_origin`, so an address in use is `taken`.
+  Future<void> addWorkerHost(
+      String account, String zone, String hostname, String service) async {
+    try {
+      await _call('PUT', '/accounts/$account/workers/domains', json: {
+        'hostname': hostname,
+        'service': service,
+        'zone_id': zone,
+        // stays-english: Cloudflare's name for the live copy of a Worker
+        'environment': 'production',
+      });
+    } on CloudflareProblem catch (e) {
+      if (e.status == 409 || e.cfCode == 100116) {
+        throw CloudflareProblem('address_taken',
+            status: e.status, cfCode: e.cfCode);
+      }
+      rethrow;
+    }
+  }
+
   /// Throws `no_rights` when the key cannot make tunnels or read the web
   /// address's records: said when the key is pasted, not halfway through.
   /// Changes nothing.
@@ -508,6 +566,10 @@ Uri cloudflareKeyLink() => Uri.parse('https://dash.cloudflare.com/').replace(
           {'key': 'workers_scripts', 'type': 'edit'},
           // stays-english: Cloudflare's permission key
           {'key': 'account_settings', 'type': 'read'},
+          // stays-english: Cloudflare's permission key (to list the account's domains)
+          {'key': 'zone', 'type': 'read'},
+          // stays-english: Cloudflare's permission key (to see an address is free)
+          {'key': 'dns', 'type': 'read'},
         ]),
         // stays-english: the key's name in the person's Cloudflare account
         'name': 'Openote server',
@@ -671,6 +733,9 @@ String _b64url(List<int> b) => base64Url.encode(b).replaceAll('=', '');
 
 /// One setup on Cloudflare, step by step. Keep the object to try again: each
 /// run starts at the first step not done.
+/// What an own address is already used for (see [CloudflareSetup.checkAddress]).
+enum AddressState { free, existing, taken }
+
 class CloudflareSetup {
   CloudflareSetup(
       {required this.api,
@@ -696,6 +761,13 @@ class CloudflareSetup {
   /// updated in its place (until this run has uploaded it itself, when a
   /// try again carries on).
   bool mustBeNew;
+
+  /// An own address for the server, in a domain of this account (the host
+  /// and that domain's id), in place of the one on workers.dev. A Worker's
+  /// own address gets its certificate from Cloudflare at no cost, however
+  /// many levels it has.
+  String? hostname;
+  String? zoneId;
 
   /// The version of [module]. When given, a server already set up that
   /// says it runs a newer one is never replaced by it: an older server on a
@@ -779,6 +851,26 @@ class CloudflareSetup {
     subdomain = await api.subdomain(a.id);
   }
 
+  /// Looks at an own address before anything is set up: `free`, an Openote
+  /// server of this account already there (`existing`, with its Worker in
+  /// [owner]), or something else (`taken`: another Worker, or a record in
+  /// the domain). Reads only. Needs [findServers] first.
+  Future<({AddressState state, String? owner})> checkAddress(
+      String zone, String hostname) async {
+    final a = account;
+    if (a == null) throw CloudflareProblem('no_account');
+    final owner = await api.workerOfHost(a.id, hostname);
+    if (owner != null) {
+      return servers.contains(owner)
+          ? (state: AddressState.existing, owner: owner)
+          : (state: AddressState.taken, owner: owner);
+    }
+    if (await api.addressInUse(zone, hostname)) {
+      return (state: AddressState.taken, owner: null);
+    }
+    return (state: AddressState.free, owner: null);
+  }
+
   /// Run every step not done yet, telling [onStep] as each starts.
   Future<void> run({void Function(CloudflareStep step)? onStep}) async {
     final a = account;
@@ -848,6 +940,30 @@ class CloudflareSetup {
           }
           _ours = true;
         case CloudflareStep.address:
+          final host = hostname, zone = zoneId;
+          if (host != null && zone != null) {
+            // Never takes an address from anything: a record or another
+            // Worker already there is `taken`. A Worker of ours that already
+            // has it (a run carried on) keeps it.
+            final owner = await api.workerOfHost(a.id, host);
+            if (owner != null && owner != name) {
+              throw CloudflareProblem('address_taken');
+            }
+            if (owner == null) {
+              if (await api.addressInUse(zone, host)) {
+                throw CloudflareProblem('address_taken');
+              }
+              await api.addWorkerHost(a.id, zone, host, name);
+            }
+            origin = 'https://$host';
+            break;
+          }
+          // A server updated in place keeps the own address it has.
+          final own = _ours ? await _ownHosts(a.id) : const <String>[];
+          if (own.isNotEmpty) {
+            origin = 'https://${own.first}';
+            break;
+          }
           final sub = await api.subdomain(a.id) ??
               await api.makeSubdomain(a.id, subdomainFrom(a.name, _random));
           await api.turnOnAddress(a.id, name);
@@ -878,15 +994,29 @@ class CloudflareSetup {
     running = null;
   }
 
+  /// The own addresses this Worker has. A key that cannot ask (an older one)
+  /// or an answer that does not come is "none": the workers.dev address is
+  /// then used as before.
+  Future<List<String>> _ownHosts(String account) async {
+    try {
+      return await api.workerHosts(account, name);
+    } on CloudflareProblem {
+      return const [];
+    }
+  }
+
   /// Refuses to put [version] in place of a newer server already there. A
   /// server that does not answer, or does not say its version, is not
   /// refused: setting up again is how a broken one is mended.
   Future<void> _refuseOlder(String account) async {
     final mine = version;
     if (mine == null || mine.isEmpty) return;
-    final sub = await api.subdomain(account);
-    if (sub == null) return;
-    final about = await api.discover('https://$name.$sub.workers.dev');
+    final own = await _ownHosts(account);
+    final sub = own.isNotEmpty ? null : await api.subdomain(account);
+    if (own.isEmpty && sub == null) return;
+    final about = await api.discover(own.isNotEmpty
+        ? 'https://${own.first}'
+        : 'https://$name.$sub.workers.dev');
     final theirs = about?['server'];
     if (theirs is String && compareVersions(theirs, mine) > 0) {
       throw CloudflareProblem('newer');

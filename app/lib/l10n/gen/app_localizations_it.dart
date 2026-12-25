@@ -191,7 +191,7 @@ class LIt extends L {
   String get barStrikethrough => 'Barrato';
 
   @override
-  String get barStudy => 'Studio';
+  String get barStudy => 'Ripassa';
 
   @override
   String barStudyDue(int due, int total, String countdown) {
@@ -210,7 +210,7 @@ class LIt extends L {
 
   @override
   String barStudyExamCountdown(String when) {
-    return ' · esame $when';
+    return ' · scadenza $when';
   }
 
   @override
@@ -785,7 +785,7 @@ class LIt extends L {
   String get navMenuPrintSection => 'Stampa la sezione';
 
   @override
-  String get navMenuRemoveExam => 'Togli la data dell\'esame';
+  String get navMenuRemoveExam => 'Togli la scadenza';
 
   @override
   String get navMenuRemoveFavourite => 'Togli dai preferiti';
@@ -797,7 +797,7 @@ class LIt extends L {
   String get navMenuRename => 'Rinomina';
 
   @override
-  String get navMenuSetExam => 'Imposta la data dell’esame';
+  String get navMenuSetExam => 'Imposta la scadenza';
 
   @override
   String get navMenuSortAZ => 'Ordina per nome';
@@ -2342,13 +2342,13 @@ class LIt extends L {
   String get studyExportAnki => 'Esporta in Anki';
 
   @override
-  String get studySetExam => 'Imposta la data dell’esame';
+  String get studySetExam => 'Imposta la scadenza';
 
   @override
-  String get studyChangeExam => 'Cambia la data dell’esame';
+  String get studyChangeExam => 'Cambia la scadenza';
 
   @override
-  String get studyRemoveExam => 'Rimuovi data dell’esame';
+  String get studyRemoveExam => 'Rimuovi la scadenza';
 
   @override
   String get studyForgetSchedule => 'Reimposta la pianificazione';
@@ -2379,7 +2379,7 @@ class LIt extends L {
   }
 
   @override
-  String get studyReview => 'Studia';
+  String get studyReview => 'Ripassa';
 
   @override
   String get studyAllCaughtUp => 'Tutto in pari.';
@@ -2397,11 +2397,11 @@ class LIt extends L {
       'Esercitarsi non cambia la tua programmazione.';
 
   @override
-  String get studyThisSection => 'Studia questa sezione';
+  String get studyThisSection => 'Ripassa questa sezione';
 
   @override
   String studyExamWhen(String when) {
-    return 'Esame $when';
+    return 'Scadenza $when';
   }
 
   @override
@@ -2423,7 +2423,7 @@ class LIt extends L {
 
   @override
   String studyAllSeen(String count) {
-    return 'Tutte le $count viste. Continua a studiare.';
+    return 'Tutte le $count viste. Continua così.';
   }
 
   @override
@@ -2432,7 +2432,7 @@ class LIt extends L {
   }
 
   @override
-  String get studyExamToday => 'Esame oggi';
+  String get studyExamToday => 'Scadenza oggi';
 
   @override
   String get studySeen => 'Viste';
@@ -2443,7 +2443,7 @@ class LIt extends L {
   }
 
   @override
-  String get studyAddExam => 'Aggiungi data dell’esame';
+  String get studyAddExam => 'Aggiungi scadenza';
 
   @override
   String studyReviewedToday(int count) {
@@ -2461,7 +2461,7 @@ class LIt extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return 'Serie di $days giorni. Studia oggi per mantenerla.';
+    return 'Serie di $days giorni. Ripassa oggi per mantenerla.';
   }
 
   @override
@@ -2471,7 +2471,7 @@ class LIt extends L {
 
   @override
   String studyActivityTip(String days) {
-    return 'Schede studiate negli ultimi $days giorni';
+    return 'Schede ripassate negli ultimi $days giorni';
   }
 
   @override
@@ -2501,8 +2501,8 @@ class LIt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count schede studiate.',
-      one: '1 scheda studiata.',
+      other: '$count schede ripassate.',
+      one: '1 scheda ripassata.',
     );
     return '$_temp0';
   }
@@ -2532,16 +2532,16 @@ class LIt extends L {
   }
 
   @override
-  String get studyExamTodayDot => 'Esame oggi.';
+  String get studyExamTodayDot => 'Scadenza oggi.';
 
   @override
   String studyUntilExam(String countdown) {
-    return '$countdown all’esame.';
+    return '$countdown alla scadenza.';
   }
 
   @override
   String studyUntilExamUnseen(String countdown, String count) {
-    return '$countdown all’esame · $count ancora da vedere.';
+    return '$countdown alla scadenza · $count ancora da vedere.';
   }
 
   @override
@@ -2549,8 +2549,8 @@ class LIt extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Studia di nuovo quelle',
-      one: 'Studia di nuovo quella',
+      other: 'Ripassa di nuovo quelle',
+      one: 'Ripassa di nuovo quella',
     );
     return '$_temp0';
   }
@@ -2599,20 +2599,20 @@ class LIt extends L {
 
   @override
   String studyExamMenu(String when, String countdown) {
-    return 'Esame $when · $countdown';
+    return 'Scadenza $when · $countdown';
   }
 
   @override
-  String get examDateTitle => 'Data dell’esame';
+  String get examDateTitle => 'Scadenza';
 
   @override
   String examTitleFor(String section) {
-    return 'Esame: $section';
+    return 'Scadenza: $section';
   }
 
   @override
   String examRemoved(String date) {
-    return 'Data dell’esame rimossa ($date).';
+    return 'Scadenza rimossa ($date).';
   }
 
   @override
@@ -2748,7 +2748,7 @@ class LIt extends L {
 
   @override
   String get planEmptyBody =>
-      'Qui compaiono date d’esame, scadenze, promemoria ed eventi del calendario.';
+      'Qui compaiono scadenze, promemoria ed eventi del calendario.';
 
   @override
   String get planAddReminder => 'Aggiungi promemoria';
@@ -2763,7 +2763,7 @@ class LIt extends L {
   String get planMenuReminder => 'Promemoria';
 
   @override
-  String get planMenuExam => 'Data dell’esame';
+  String get planMenuExam => 'Scadenza';
 
   @override
   String get planMenuTask => 'Scadenza in questa pagina';
@@ -9960,6 +9960,45 @@ class LIt extends L {
   @override
   String get serverDevicesSelfAddHint =>
       'Se disattivato, solo un amministratore può far accedere una persona su un nuovo dispositivo.';
+
+  @override
+  String get serverTogetherTitle => 'Come lavorano insieme i membri?';
+
+  @override
+  String get serverApart => 'Separati';
+
+  @override
+  String get serverApartHint =>
+      'Ogni membro vede il proprio lavoro. Chi guida vede tutto';
+
+  @override
+  String get serverTogether => 'Insieme';
+
+  @override
+  String get serverTogetherHint =>
+      'I membri vedono il lavoro degli altri e possono condividere link';
+
+  @override
+  String get addrErrBad =>
+      'Usa lettere, numeri e trattini, con un punto tra le parti. Al massimo quattro parti.';
+
+  @override
+  String get addrDeepTunnel =>
+      'Il certificato gratuito di Cloudflare copre una parte prima del dominio, come notes.example.com. Più parti richiedono un certificato a pagamento di Cloudflare. Usa una sola parte, oppure configura prima quel certificato.';
+
+  @override
+  String get addrNoDomains =>
+      'Per usare il tuo dominio, crea di nuovo il token con Apri Cloudflare, così potrà vedere i tuoi domini.';
+
+  @override
+  String addrTakenTry(String address) {
+    return 'Questo indirizzo è già usato da qualcosa in questo account. Non è stato cambiato nulla. Prova $address.';
+  }
+
+  @override
+  String addrExistingServer(String address) {
+    return '$address è già un server Openote di questo account. Aggiornalo, oppure torna indietro e scegli un altro indirizzo.';
+  }
 
   @override
   String get addDeviceHow =>

@@ -519,7 +519,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       if (r.state == 'done' && r.code != null) {
         _signIn = null;
         // The code is this device's own and works once: join with it as with
-        // any Add one of my devices code.
+        // a code made for this person.
         await _run(() async {
           final found =
               await widget.app.lookupServerCode(s.origin, r.code!);

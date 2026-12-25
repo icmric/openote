@@ -188,7 +188,7 @@ class LZh extends L {
   String get barStrikethrough => '删除线';
 
   @override
-  String get barStudy => '复习';
+  String get barStudy => '回顾';
 
   @override
   String barStudyDue(int due, int total, String countdown) {
@@ -205,7 +205,7 @@ class LZh extends L {
 
   @override
   String barStudyExamCountdown(String when) {
-    return ' · 考试 $when';
+    return ' · 截止 $when';
   }
 
   @override
@@ -742,7 +742,7 @@ class LZh extends L {
   String get navMenuPrintSection => '打印分区';
 
   @override
-  String get navMenuRemoveExam => '移除考试日期';
+  String get navMenuRemoveExam => '移除截止日期';
 
   @override
   String get navMenuRemoveFavourite => '取消收藏';
@@ -754,7 +754,7 @@ class LZh extends L {
   String get navMenuRename => '重命名';
 
   @override
-  String get navMenuSetExam => '设置考试日期';
+  String get navMenuSetExam => '设置截止日期';
 
   @override
   String get navMenuSortAZ => '按名称排序';
@@ -2228,13 +2228,13 @@ class LZh extends L {
   String get studyExportAnki => '导出到 Anki';
 
   @override
-  String get studySetExam => '设置考试日期';
+  String get studySetExam => '设置截止日期';
 
   @override
-  String get studyChangeExam => '修改考试日期';
+  String get studyChangeExam => '修改截止日期';
 
   @override
-  String get studyRemoveExam => '移除考试日期';
+  String get studyRemoveExam => '移除截止日期';
 
   @override
   String get studyForgetSchedule => '重置复习计划';
@@ -2263,7 +2263,7 @@ class LZh extends L {
   }
 
   @override
-  String get studyReview => '复习';
+  String get studyReview => '回顾';
 
   @override
   String get studyAllCaughtUp => '全部完成。';
@@ -2280,11 +2280,11 @@ class LZh extends L {
   String get studyPracticeNote => '练习不会改变你的复习计划。';
 
   @override
-  String get studyThisSection => '学习这个分区';
+  String get studyThisSection => '回顾这个分区';
 
   @override
   String studyExamWhen(String when) {
-    return '考试 $when';
+    return '截止 $when';
   }
 
   @override
@@ -2305,7 +2305,7 @@ class LZh extends L {
 
   @override
   String studyAllSeen(String count) {
-    return '$count 张都看过了。继续复习。';
+    return '$count 张都看过了。继续加油。';
   }
 
   @override
@@ -2314,7 +2314,7 @@ class LZh extends L {
   }
 
   @override
-  String get studyExamToday => '今天考试';
+  String get studyExamToday => '今天截止';
 
   @override
   String get studySeen => '已看过';
@@ -2325,7 +2325,7 @@ class LZh extends L {
   }
 
   @override
-  String get studyAddExam => '添加考试日期';
+  String get studyAddExam => '添加截止日期';
 
   @override
   String studyReviewedToday(int count) {
@@ -2342,7 +2342,7 @@ class LZh extends L {
 
   @override
   String studyStreakAtRisk(String days) {
-    return '连续 $days 天。今天复习就能保持。';
+    return '连续 $days 天。今天回顾就能保持。';
   }
 
   @override
@@ -2352,7 +2352,7 @@ class LZh extends L {
 
   @override
   String studyActivityTip(String days) {
-    return '最近 $days 天复习的记忆卡';
+    return '最近 $days 天回顾的记忆卡';
   }
 
   @override
@@ -2378,7 +2378,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '复习了 $count 张记忆卡。',
+      other: '回顾了 $count 张记忆卡。',
     );
     return '$_temp0';
   }
@@ -2407,16 +2407,16 @@ class LZh extends L {
   }
 
   @override
-  String get studyExamTodayDot => '今天考试。';
+  String get studyExamTodayDot => '今天截止。';
 
   @override
   String studyUntilExam(String countdown) {
-    return '距离考试：$countdown。';
+    return '距离截止：$countdown。';
   }
 
   @override
   String studyUntilExamUnseen(String countdown, String count) {
-    return '距离考试：$countdown · 还有 $count 张没看过。';
+    return '距离截止：$countdown · 还有 $count 张没看过。';
   }
 
   @override
@@ -2424,7 +2424,7 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '再复习这些',
+      other: '再回顾这些',
     );
     return '$_temp0';
   }
@@ -2473,20 +2473,20 @@ class LZh extends L {
 
   @override
   String studyExamMenu(String when, String countdown) {
-    return '考试 $when · $countdown';
+    return '截止 $when · $countdown';
   }
 
   @override
-  String get examDateTitle => '考试日期';
+  String get examDateTitle => '截止日期';
 
   @override
   String examTitleFor(String section) {
-    return '考试：$section';
+    return '截止：$section';
   }
 
   @override
   String examRemoved(String date) {
-    return '已移除考试日期（$date）。';
+    return '已移除截止日期（$date）。';
   }
 
   @override
@@ -2618,7 +2618,7 @@ class LZh extends L {
   String get planEmptyHeadline => '还没有带日期的内容。';
 
   @override
-  String get planEmptyBody => '考试日期、截止日期、提醒和日历事件都显示在这里。';
+  String get planEmptyBody => '截止日期、提醒和日历事件都显示在这里。';
 
   @override
   String get planAddReminder => '添加提醒';
@@ -2633,7 +2633,7 @@ class LZh extends L {
   String get planMenuReminder => '提醒';
 
   @override
-  String get planMenuExam => '考试日期';
+  String get planMenuExam => '截止日期';
 
   @override
   String get planMenuTask => '本页的截止日期';
@@ -9412,6 +9412,41 @@ class LZh extends L {
 
   @override
   String get serverDevicesSelfAddHint => '关闭后，只有管理员能让某人在新设备上登录。';
+
+  @override
+  String get serverTogetherTitle => '成员如何协作？';
+
+  @override
+  String get serverApart => '各自独立';
+
+  @override
+  String get serverApartHint => '成员只看到自己的作品，负责人可看到所有人的';
+
+  @override
+  String get serverTogether => '共同协作';
+
+  @override
+  String get serverTogetherHint => '成员可以看到彼此的作品，并可分享链接';
+
+  @override
+  String get addrErrBad => '请使用字母、数字和连字符，各部分之间用点分隔。最多四个部分。';
+
+  @override
+  String get addrDeepTunnel =>
+      'Cloudflare 的免费证书只覆盖域名前的一个部分，例如 notes.example.com。更多部分需要 Cloudflare 的付费证书。请只用一个部分，或先设置该证书。';
+
+  @override
+  String get addrNoDomains => '要使用你自己的域名，请用“打开 Cloudflare”重新创建令牌，让它能看到你的域名。';
+
+  @override
+  String addrTakenTry(String address) {
+    return '此账户中已有内容使用该地址。没有更改任何内容。请试试 $address。';
+  }
+
+  @override
+  String addrExistingServer(String address) {
+    return '此账户中的 $address 已经是一个 Openote 服务器。可以更新它，或返回选择其他地址。';
+  }
 
   @override
   String get addDeviceHow => '在新设备上，选择“添加笔记本”，然后选择“用代码加入”，并输入以下内容。';
