@@ -10378,6 +10378,46 @@ class LPt extends L {
       'Coloca o visualizador web neste servidor com a mesma conta Cloudflare. Os cadernos e as pessoas ficam.';
 
   @override
+  String get handoutReview => 'Rever';
+
+  @override
+  String get handoutAfterHandIn => 'feito depois de entregar';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Esta cópia ainda não está neste dispositivo.';
+
+  @override
+  String get handoutNothingLater =>
+      'Nada foi adicionado ou alterado desde a entrega.';
+
+  @override
+  String get handoutAdded => 'Adicionado';
+
+  @override
+  String get handoutEdited => 'Alterado';
+
+  @override
+  String get handoutShowOnPage => 'Mostrar na página';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pessoas esperam para entrar',
+      one: '1 pessoa espera para entrar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ver quem';
+
+  @override
+  String get handoutLateMark => 'Depois de entregar';
+
+  @override
   String get serverSignInOrganisation => 'Iniciar sessão com a sua organização';
 
   @override

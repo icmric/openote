@@ -139,7 +139,7 @@ export const Q = {
   handoutWithdraw: "UPDATE handout SET state = 'withdrawn', updated_at = ? WHERE id = ?",
   handoutCopiesOf: 'SELECT * FROM handout_copy WHERE handout_id = ?',
   handoutCopyGet: 'SELECT * FROM handout_copy WHERE handout_id = ? AND person_id = ?',
-  handoutCopyPut: 'INSERT INTO handout_copy (handout_id, person_id, state, version, page_id, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(handout_id, person_id) DO UPDATE SET state = excluded.state, version = excluded.version, page_id = COALESCE(excluded.page_id, handout_copy.page_id), updated_at = excluded.updated_at',
+  handoutCopyPut: 'INSERT INTO handout_copy (handout_id, person_id, state, version, page_id, updated_at, snapshot) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(handout_id, person_id) DO UPDATE SET state = excluded.state, version = excluded.version, page_id = COALESCE(excluded.page_id, handout_copy.page_id), updated_at = excluded.updated_at, snapshot = COALESCE(excluded.snapshot, handout_copy.snapshot)',
   collectionChildrenMove: 'UPDATE collection SET parent_id = ? WHERE parent_id = ?',
   collectionNotebooksMove: 'UPDATE notebook SET collection_id = ? WHERE collection_id = ?',
   collectionSpacesMove: 'UPDATE space SET collection_id = ? WHERE collection_id = ?',

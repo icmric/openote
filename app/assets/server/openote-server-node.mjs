@@ -4853,6 +4853,12 @@ CREATE TABLE signin_custom (
   updated_by TEXT,
   updated_at INTEGER NOT NULL
 );
+`,
+  /* 22: what a copy looked like when it was handed in (Eric, 25 Dec 2026: what is done after hand-in shows
+   differently): each block's id with a short fingerprint, so a lead's review can mark what was added or changed. */
+  `
+-- additive
+ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
 `
 ];
 
@@ -4988,7 +4994,7 @@ var Q = {
   handoutWithdraw: "UPDATE handout SET state = 'withdrawn', updated_at = ? WHERE id = ?",
   handoutCopiesOf: "SELECT * FROM handout_copy WHERE handout_id = ?",
   handoutCopyGet: "SELECT * FROM handout_copy WHERE handout_id = ? AND person_id = ?",
-  handoutCopyPut: "INSERT INTO handout_copy (handout_id, person_id, state, version, page_id, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(handout_id, person_id) DO UPDATE SET state = excluded.state, version = excluded.version, page_id = COALESCE(excluded.page_id, handout_copy.page_id), updated_at = excluded.updated_at",
+  handoutCopyPut: "INSERT INTO handout_copy (handout_id, person_id, state, version, page_id, updated_at, snapshot) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(handout_id, person_id) DO UPDATE SET state = excluded.state, version = excluded.version, page_id = COALESCE(excluded.page_id, handout_copy.page_id), updated_at = excluded.updated_at, snapshot = COALESCE(excluded.snapshot, handout_copy.snapshot)",
   collectionChildrenMove: "UPDATE collection SET parent_id = ? WHERE parent_id = ?",
   collectionNotebooksMove: "UPDATE notebook SET collection_id = ? WHERE collection_id = ?",
   collectionSpacesMove: "UPDATE space SET collection_id = ? WHERE collection_id = ?",
@@ -27060,7 +27066,7 @@ function handoutsList(a, call, spaceId) {
           ...out3(h),
           people: members2.filter((m) => aimedAt(h, m.person_id)).map((m) => {
             const c = copies.get(m.person_id);
-            return { person: m.person_id, name: m.name, state: c ? c.state : "waiting", version: c?.version ?? null, page: c?.page_id ?? null };
+            return { person: m.person_id, name: m.name, state: c ? c.state : "waiting", version: c?.version ?? null, page: c?.page_id ?? null, snapshot: c?.snapshot ? JSON.parse(c.snapshot) : null };
           })
         };
       })
@@ -27121,11 +27127,18 @@ function copyReport(a, call, id) {
   if (b.state === "handed_in" && h.hand_in !== 1) fail("bad_request", "this hand-out is not handed in", { field: "state" });
   const version = typeof b.version === "number" && Number.isInteger(b.version) && b.version >= 1 && b.version <= h.version ? b.version : fail("bad_request", "version", { field: "version" });
   const page2 = typeof b.page === "string" && b.page.length <= 100 ? b.page : null;
+  let snapshot = null;
+  if (b.state === "handed_in" && b.snapshot !== void 0 && b.snapshot !== null) {
+    const snap = b.snapshot;
+    const ok = typeof snap === "object" && !Array.isArray(snap) && Object.keys(snap).length <= 5e3 && Object.entries(snap).every(([k, v]) => k.length <= 64 && typeof v === "string" && v.length <= 64);
+    if (!ok) fail("bad_request", "snapshot is block ids with short fingerprints", { field: "snapshot" });
+    snapshot = JSON.stringify(snap);
+  }
   const had = a.env.sql.one(Q.handoutCopyGet, id, w.person.id);
   const handedIn = had?.state === "handed_in" || had?.state === "changed";
   if (b.state === "changed" && !handedIn) fail("bad_request", "nothing was handed in");
   if (handedIn && b.state !== "handed_in" && b.state !== "changed") fail("bad_request", "already handed in");
-  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page2, a.env.clock.now());
+  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page2, a.env.clock.now(), snapshot);
   return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === "handed_in" });
 }
 function copyReturn(a, call, id, personId) {
@@ -27133,7 +27146,7 @@ function copyReturn(a, call, id, personId) {
   leadOf(a, call.who, h.space_id);
   const had = a.env.sql.one(Q.handoutCopyGet, id, personId);
   if (!had || had.state !== "handed_in" && had.state !== "changed") fail("bad_request", "only a handed-in copy is returned");
-  a.env.sql.run(Q.handoutCopyPut, id, personId, "returned", had.version, null, a.env.clock.now());
+  a.env.sql.run(Q.handoutCopyPut, id, personId, "returned", had.version, null, a.env.clock.now(), null);
   return json({ state: "returned" });
 }
 

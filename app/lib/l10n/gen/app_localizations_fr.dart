@@ -10440,6 +10440,46 @@ class LFr extends L {
       'Met la vue web sur ce serveur avec le même compte Cloudflare. Les carnets et les personnes restent.';
 
   @override
+  String get handoutReview => 'Examiner';
+
+  @override
+  String get handoutAfterHandIn => 'fait après le rendu';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Cette copie n\'est pas encore sur cet appareil.';
+
+  @override
+  String get handoutNothingLater =>
+      'Rien n\'a été ajouté ni modifié depuis le rendu.';
+
+  @override
+  String get handoutAdded => 'Ajouté';
+
+  @override
+  String get handoutEdited => 'Modifié';
+
+  @override
+  String get handoutShowOnPage => 'Afficher sur la page';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes attendent de rejoindre',
+      one: '1 personne attend de rejoindre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Voir qui';
+
+  @override
+  String get handoutLateMark => 'Après le rendu';
+
+  @override
   String get serverSignInOrganisation => 'Se connecter avec votre organisation';
 
   @override
