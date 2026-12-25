@@ -134,7 +134,7 @@ export function copyReport(a: OrgActor, call: Call, id: string): Response {
   const handedIn = had?.state === 'handed_in' || had?.state === 'changed';
   if (b.state === 'changed' && !handedIn) fail('bad_request', 'nothing was handed in');
   if (handedIn && b.state !== 'handed_in' && b.state !== 'changed') fail('bad_request', 'already handed in');
-  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page, a.env.clock.now());
+  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state as string, version, page, a.env.clock.now());
   return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === 'handed_in' });
 }
 
