@@ -23,9 +23,9 @@ import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
 
-import '../onenote/graph_auth.dart';
 import '../core/bytes.dart';
 import '../core/secret_store.dart';
+import '../onenote/graph_auth.dart';
 import '../store/atomic_write.dart';
 import '../store/fs.dart';
 import 'server_client.dart';

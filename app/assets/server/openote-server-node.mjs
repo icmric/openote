@@ -22974,7 +22974,7 @@ var oneLine = (s) => (s ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f
 
 // packages/core/src/auth/builtin.ts
 var BUILT_IN = {
-  microsoft: { clientId: "" }
+  microsoft: { clientId: "b63c56e3-9438-4917-9bc1-76ceda9fc23f" }
 };
 var isBuiltIn = (p) => p === "microsoft";
 
