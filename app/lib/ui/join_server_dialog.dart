@@ -1091,15 +1091,9 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
 
     return AlertDialog(
       title: Text(title),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: body,
-          ),
-        ),
+        children: body,
       ),
       actions: [
         if (_step == _Step.waiting || _step == _Step.signin)

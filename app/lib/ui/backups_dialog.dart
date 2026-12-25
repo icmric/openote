@@ -87,10 +87,7 @@ class _BackupCopiesListState extends State<BackupCopiesList> {
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             ),
             if (_opening == c.path)
-              const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2))
+              const WorkingRing(size: 18)
             else
               OutlinedButton.icon(
                 onPressed: _opening != null ? null : () => _open(c),

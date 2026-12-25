@@ -963,7 +963,15 @@ copy than any other surface, which is exactly why they need rules.
 - **Dialog anatomy:** `ui-title` title, `ui` body, `radius-xl`, max-height 60%
   of the window with the *content* scrolling (§7a.3). Width is chosen per
   dialog and stated in one place, not per child.
-- **Prose is `ui` with 1.45 line height**, one idea per paragraph, and it
+- **One way to build it** *(25 December)*: `DialogBody` holds the width, the
+  scrolling and the gutter (only when there is a bar), the spinner while rows
+  are on their way and the red line when something went wrong. Its rows are
+  `DialogRow`, its groups `DialogHeading` (`small`, weight 600,
+  `textSecondary`), its switches `DialogSwitch`. A window that asks a server
+  uses `ServerCalls`, so it says problems in the same words.
+- **Done where something can be changed, Close where it can only be read**:
+  Done is Primary, Close is Quiet. A notice with one thing to say has *OK*.
+- **Prose is `ui`**, one idea per paragraph, and it
   explains *what will happen* before offering the control that does it. The
   voice rules (§11) are load-bearing here: this is where Openote does most of
   its talking.
@@ -1130,7 +1138,7 @@ yet* in `ui-strong`, one line, then *Join with a code* and *Set up a server*
 and open those dialogs. Forget asks
 first (danger confirm): *This device signs out of it. Its notebooks stay on
 this device as ordinary notebooks, and nothing is deleted.* The server window's
-**Add device** (Quiet) opens the same window as this one.
+*Your devices* opens §7j-4, which has **Add device**.
 
 **Errors** sit under the field they are about, in `danger`, in the words of
 §11.3 rule 10; the server's own English never reaches the screen. While a step
@@ -1169,8 +1177,11 @@ not open reads as Connected: it catches up when opened.
 *Servers* in Settings ▸ Connections, with a chevron. It opens a 520 px dialog.
 Each device is a row: its own icon (laptop, desktop or phone outline), the name
 in `ui-strong`, then in `caption` *This device* or the servers it is on and, when
-another device added it, *added by “…”*. A three-dot menu holds *Add to “…”* and
-**Remove device** (the only danger item). Under them, *Also on your other
+another device added it, *added by “…”*. A three-dot menu holds *Add to “…”*, *Sign out of “…”* for each server when it is
+on more than one, and **Remove device** (the only danger item). A web browser
+signed in as this person is listed too, as *A browser*, and each says when it was
+last used. This is the only list of devices: a server's window says how many are
+in use there and opens this one. Under them, *Also on your other
 devices* lists servers this device is not on, each with **Join** (Standard); once
 asked, words take the button's place (*Open Openote on Ideapad and choose
 Allow*). A server someone turned down with *Not now* stays here. **Add device**
@@ -1403,7 +1414,7 @@ press everything, and a big action answers that it waits.
 of sentences newest first with the time under each (`caption`), a status line
 above (*The log is complete. Checked up to entry N.*, or in danger red when the
 log was cut, changed or not signed by the server's key), **Save a copy of the
-log** (Standard) and **Done** (Primary). Actions the app has no words for read
+log** (Standard) and *Close* (Quiet). Actions the app has no words for read
 *NAME changed something on this server*, never a guess.
 
 ## 7m. Other people on the page *(added 19 December — normative)*
@@ -1848,11 +1859,12 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Hide from my other devices** | A server your other devices are not told about | private server |
 | **Address name** | Set up a server on a Cloudflare account that already has Openote servers: the first part of the new server's web address (its Worker's name), suggested as the next free `openote-2`. The choice there is **Make a new server** or **Update “name”**; a second server's note says the API token reaches every server on the account, with **Use a different token** | Worker name, script name |
 | **Server updates** | Where an admin sees the server's version, installs a newer one (**Check for updates**, **Update now**) and turns **Update the server automatically** on or off. The button on a server in Servers is **Updates**, for admins only. A server on Cloudflare also has **Set up again** (Quiet), which runs Set up a server with the same account: it puts the server this app carries in place and keeps everything, and never replaces a newer server with an older one | upgrade, patch |
+| **Server backups** | Where an admin keeps copies of the server and goes back to one: its nightly backups, going back in time, an archive, and copies in a folder or another place. The button in the server's window is **Backups**, for admins only | snapshots, recovery |
 | **You own it** / **You manage it** | What the server card in Notebook details says for the notebook's owner, or for someone who manages a notebook they do not own, in place of *Can edit* | owner access, admin |
 | **Private** / **Discoverable** | Who can find a server notebook (*Who can find it* in Share): only people with its code, or everyone already on the server, who can **Join** it (or **Ask to join** when its owner lets each person in) | hidden, public, listed |
 | **Add to this device** | Bring a server notebook this person can open onto this device, from the server window. Nothing comes onto a device by itself | download, sync, sync down |
 | **Server page** | The server's own web page (its `/status`), opened in the browser | dashboard, portal |
-| **Your devices** | The devices that are yours, in Settings ▸ Connections (§7j-4); in a server's own window, the ones signed in there, each with **Sign out** | sessions, logins, linked devices |
+| **Your devices** | The devices that are yours, in Settings ▸ Connections (§7j-4); a server's own window says how many are in use there and opens it | sessions, logins, linked devices |
 | **People** (a server) | Everyone on a server, for its admins: who is waiting to be let in, the staff code, each person's role, **Suspend** and **Resume** | users, members, directory |
 | **Suspend** / **Resume** | Stop someone using the server for now, keeping everything of theirs; and let them back | ban, disable, block |
 | **Remove from this device** (a server notebook) | Takes it off this device only, once everything written here has reached the server. It stays on the server, where **Add to this device** brings it back | delete, leave |

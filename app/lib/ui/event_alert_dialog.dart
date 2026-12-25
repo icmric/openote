@@ -50,60 +50,54 @@ class _EventAlertDialogState extends State<_EventAlertDialog> {
     final l = L.of(context);
     return AlertDialog(
       title: Text(l.alertsTitle, style: OnoteType.title),
-      content: SizedBox(
+      content: DialogBody(
         width: 470,
-        child: DialogScrollBody(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l.alertsIntro,
-                style:
-                    OnoteType.small.copyWith(color: s.textSecondary, height: 1.5),
-              ),
-              const SizedBox(height: OnoteSpace.x4),
-              Row(children: [
-                TextButton.icon(
-                  icon: const Icon(Icons.bolt_outlined, size: OnoteIcon.sm),
-                  label: Text(l.alertsPreset),
-                  onPressed: () => setState(() =>
-                      app.planner.eventAlerts = EventAlertRules.beforeClasses),
-                ),
-                const Spacer(),
-                if (!rules.isEmpty)
-                  TextButton(
-                    onPressed: () => setState(
-                        () => app.planner.eventAlerts = EventAlertRules.none),
-                    child: Text(l.alertsAllOff),
-                  ),
-              ]),
-              const Divider(height: OnoteSpace.x7),
-              for (final kind in EventKind.values)
-                _KindRow(
-                  kind: kind,
-                  lead: rules.leadFor(kind),
-                  onChanged: (m) => _set(kind, m),
-                ),
-              const SizedBox(height: OnoteSpace.x5),
-              // The limitation, said out loud rather than discovered. An alert
-              // that silently cannot reach you is worse than one you know the
-              // rules for.
-              Container(
-                padding: const EdgeInsets.all(OnoteSpace.x4),
-                decoration: BoxDecoration(
-                  color: s.chrome2,
-                  borderRadius: OnoteRadius.mdAll,
-                ),
-                child: Text(
-                  l.alertsWhileRunning,
-                  style: OnoteType.small
-                      .copyWith(color: s.textSecondary, height: 1.5),
-                ),
-              ),
-            ],
+        children: [
+          Text(
+            l.alertsIntro,
+            style:
+                OnoteType.small.copyWith(color: s.textSecondary, height: 1.5),
           ),
-        ),
+          const SizedBox(height: OnoteSpace.x4),
+          Row(children: [
+            TextButton.icon(
+              icon: const Icon(Icons.bolt_outlined, size: OnoteIcon.sm),
+              label: Text(l.alertsPreset),
+              onPressed: () => setState(() =>
+                  app.planner.eventAlerts = EventAlertRules.beforeClasses),
+            ),
+            const Spacer(),
+            if (!rules.isEmpty)
+              TextButton(
+                onPressed: () => setState(
+                    () => app.planner.eventAlerts = EventAlertRules.none),
+                child: Text(l.alertsAllOff),
+              ),
+          ]),
+          const Divider(height: OnoteSpace.x7),
+          for (final kind in EventKind.values)
+            _KindRow(
+              kind: kind,
+              lead: rules.leadFor(kind),
+              onChanged: (m) => _set(kind, m),
+            ),
+          const SizedBox(height: OnoteSpace.x5),
+          // The limitation, said out loud rather than discovered. An alert
+          // that silently cannot reach you is worse than one you know the
+          // rules for.
+          Container(
+            padding: const EdgeInsets.all(OnoteSpace.x4),
+            decoration: BoxDecoration(
+              color: s.chrome2,
+              borderRadius: OnoteRadius.mdAll,
+            ),
+            child: Text(
+              l.alertsWhileRunning,
+              style: OnoteType.small
+                  .copyWith(color: s.textSecondary, height: 1.5),
+            ),
+          ),
+        ],
       ),
       actions: [
         TextButton(

@@ -424,10 +424,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
   Widget _working(String label) => Padding(
         padding: const EdgeInsets.only(top: OnoteSpace.x5),
         child: Row(children: [
-          const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2)),
+          const WorkingRing(size: 14),
           const SizedBox(width: OnoteSpace.x4),
           Flexible(
             child: Text(label,

@@ -42,6 +42,9 @@ typedef DeviceEntry = ({
   String? platform,
   bool here,
 
+  /// When a server last heard from it, where one has said.
+  DateTime? lastSeen,
+
   /// Where it is known to be: organisation id to name.
   Map<String, String> servers,
 
@@ -85,6 +88,9 @@ typedef DeviceAsk = ({
 /// A small note that a device was added, or that this one joined a server.
 typedef DeviceNote = ({String id, String kind, String name, String? link});
 
+/// One of the person's devices as a server lists it.
+typedef _Listed = ({String name, String? platform, DateTime? lastSeen});
+
 class OwnDevicesState extends ChangeNotifier {
   OwnDevicesState(this._host, String workspace) : list = OwnDevices(workspace);
 
@@ -110,8 +116,8 @@ class OwnDevicesState extends ChangeNotifier {
   DateTime _newUntil = DateTime(0);
 
   /// The devices each server last listed for this person: organisation id to
-  /// (device id to its name there).
-  final Map<String, Map<String, String>> _on = {};
+  /// (device id to what is known of it there).
+  final Map<String, Map<String, _Listed>> _on = {};
 
   /// Servers too old to carry messages, this time the app is open.
   final _tooOld = <String>{};
@@ -170,7 +176,8 @@ class OwnDevicesState extends ChangeNotifier {
             servers: {a.org: nameOf(a)},
             people: {if (person != null) a.org: person}),
         at: now);
-    (_on[a.org] ??= {})[d.card.device] = d.card.name;
+    (_on[a.org] ??= {})[d.card.device] =
+        (name: d.card.name, platform: d.card.platform, lastSeen: null);
     // Each of the others is told of it, and it of them.
     for (final o in others) {
       _post(o.id, 'added', {
@@ -236,21 +243,28 @@ class OwnDevicesState extends ChangeNotifier {
     _changed();
   }
 
-  Future<Map<String, String>> _readDevices(ServerAccount a) async {
+  Future<Map<String, _Listed>> _readDevices(ServerAccount a) async {
     // stays-english: an HTTP method, never shown
     final r = await a.manage('GET', '/api/v1/me/devices');
     return _on[a.org] = _devicesIn(r['items']);
   }
 
-  static Map<String, String> _devicesIn(Object? items) => {
+  /// A web browser signed in as this person is listed too: this is the one
+  /// place it can be signed out from.
+  static Map<String, _Listed> _devicesIn(Object? items) => {
         if (items is List)
           for (final d in items)
-            if (d is Map && d['id'] is String && d['platform'] != 'web')
-              d['id'] as String:
-                  DeviceCard.cleanName(d['label'] as String? ?? '')
+            if (d is Map && d['id'] is String)
+              d['id'] as String: (
+                name: DeviceCard.cleanName(d['label'] as String? ?? ''),
+                platform: d['platform'] as String?,
+                lastSeen: d['lastSeen'] is int
+                    ? DateTime.fromMillisecondsSinceEpoch(d['lastSeen'] as int)
+                    : null
+              )
       };
 
-  Map<String, String> _listed(ServerAccount a) {
+  Map<String, _Listed> _listed(ServerAccount a) {
     final known = _on[a.org];
     if (known != null) return known;
     final devices = a.session?.raw['devices'];
@@ -261,11 +275,16 @@ class OwnDevicesState extends ChangeNotifier {
   List<DeviceEntry> entries() {
     final here = _host.localDeviceId();
     final mine = _mine;
-    final names = <String, String>{}, servers = <String, Map<String, String>>{};
+    final servers = <String, Map<String, String>>{};
+    final seen = <String, _Listed>{};
     for (final a in mine) {
       for (final e in _listed(a).entries) {
         if (e.key == here) continue;
-        names.putIfAbsent(e.key, () => e.value);
+        final was = seen[e.key]?.lastSeen, now = e.value.lastSeen;
+        if (!seen.containsKey(e.key) ||
+            (now != null && (was == null || now.isAfter(was)))) {
+          seen[e.key] = e.value;
+        }
         (servers[e.key] ??= {})[a.org] = nameOf(a);
       }
     }
@@ -286,9 +305,10 @@ class OwnDevicesState extends ChangeNotifier {
           final by = own?.addedBy;
           return (
             device: id,
-            name: own?.card.name ?? names[id] ?? '',
-            platform: own?.card.platform,
+            name: own?.card.name ?? seen[id]?.name ?? '',
+            platform: own?.card.platform ?? seen[id]?.platform,
             here: false,
+            lastSeen: seen[id]?.lastSeen,
             servers: servers[id]!,
             addedBy: by == null ? null : list.byLink(by)?.card.name,
             own: own
@@ -304,6 +324,7 @@ class OwnDevicesState extends ChangeNotifier {
         name: _host.thisDeviceName,
         platform: platform,
         here: true,
+        lastSeen: null,
         servers: {for (final a in mine) a.org: nameOf(a)},
         addedBy: null,
         own: null
@@ -317,6 +338,23 @@ class OwnDevicesState extends ChangeNotifier {
         for (final e in entries())
           if (d.own != null && e.own?.addedBy == d.own!.id) e
       ];
+
+  /// The servers this device is on too that [d] can be signed out of one at a
+  /// time. On only one, that is what **Remove device** does.
+  List<ServerAccount> canSignOutOf(DeviceEntry d) {
+    final both = [
+      for (final a in _mine)
+        if (d.servers.containsKey(a.org)) a
+    ];
+    return both.length > 1 ? both : const [];
+  }
+
+  /// Signs [d] out of [a] alone. False when the server was away.
+  Future<bool> signOutOf(DeviceEntry d, ServerAccount a) async {
+    final r = await _signOut(a, d.device);
+    _changed();
+    return r.$1 == SignedOut.yes;
+  }
 
   /// **Remove device**: signs it out of every server this device is on too,
   /// itself, and tells the others to forget it. What each server answered is

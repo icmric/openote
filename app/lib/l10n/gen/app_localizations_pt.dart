@@ -2848,7 +2848,7 @@ class LPt extends L {
   String get planSnoozeHour => '1 hora';
 
   @override
-  String get planSnoozeEvening => '3 horas';
+  String get planSnooze3Hours => '3 horas';
 
   @override
   String get planSnoozeTomorrow => 'Amanhã';
@@ -3050,9 +3050,6 @@ class LPt extends L {
 
   @override
   String get syncOpenFolder => 'Abrir pasta';
-
-  @override
-  String get syncGotIt => 'Entendi';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -7764,6 +7761,13 @@ class LPt extends L {
   String get serverBackupsHeading => 'Cópias de segurança';
 
   @override
+  String get serverBackupsTitle => 'Backups do servidor';
+
+  @override
+  String get serverBackupsTip =>
+      'Guardar cópias do servidor ou voltar a uma delas';
+
+  @override
   String serverBackupNightly(String time) {
     return 'Todas as noites às $time';
   }
@@ -8286,11 +8290,6 @@ class LPt extends L {
 
   @override
   String get serverSignOut => 'Terminar sessão';
-
-  @override
-  String serverSignOutTitle(String device) {
-    return 'Terminar a sessão de “$device”?';
-  }
 
   @override
   String get serverSignOutBody =>
@@ -10135,6 +10134,16 @@ class LPt extends L {
   @override
   String yourDevicesAddTo(String server) {
     return 'Adicionar a “$server”';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return 'Sair de “$server”';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return 'Sair de “$server” em “$device”?';
   }
 
   @override

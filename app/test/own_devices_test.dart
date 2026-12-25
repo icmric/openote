@@ -130,6 +130,24 @@ void main() {
     }
   });
 
+  test('signed out of one server, it stays on the other', () async {
+    await add(laptop, desk, work);
+    await settle();
+    await laptop.run(laptop.state.refresh);
+    DeviceEntry there() => laptop.state
+        .entries()
+        .firstWhere((e) => e.device == desk.id);
+    final on = laptop.state.canSignOutOf(there());
+    expect({for (final a in on) a.org}, {home.org, work.org});
+    final a = on.firstWhere((a) => a.org == work.org);
+    expect(await laptop.run(() => laptop.state.signOutOf(there(), a)), isTrue);
+    expect(work.people.containsKey(desk.id), isFalse);
+    expect(home.people.containsKey(desk.id), isTrue);
+    expect(there().servers.keys, [home.org]);
+    // On one server only, Remove device is what does it.
+    expect(laptop.state.canSignOutOf(there()), isEmpty);
+  });
+
   test('Not now, and it can be asked again', () async {
     await desk.run(() => desk.state.want(work.org));
     await settle();

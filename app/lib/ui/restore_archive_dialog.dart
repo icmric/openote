@@ -129,67 +129,56 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
     final done = _done;
     return AlertDialog(
       title: Text(l.serverRestoreTitle),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: done != null
-              ? [Text(l.serverRestoreDone(done), style: prose)]
-              : [
-                  Text(l.serverRestoreBody, style: prose),
-                  const SizedBox(height: 16),
-                  Row(children: [
-                    OutlinedButton(
-                        onPressed: _busy ? null : _choose,
-                        child: Text(l.serverRestoreChoose)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(_files.map((f) => f.name).join(', '),
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13)),
-                    ),
-                  ]),
+        error: _error,
+        children: done != null
+            ? [Text(l.serverRestoreDone(done), style: prose)]
+            : [
+                Text(l.serverRestoreBody, style: prose),
+                const SizedBox(height: 16),
+                Row(children: [
+                  OutlinedButton(
+                      onPressed: _busy ? null : _choose,
+                      child: Text(l.serverRestoreChoose)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(_files.map((f) => f.name).join(', '),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13)),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _key,
+                  enabled: !_busy,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  style: OnoteType.mono.copyWith(fontSize: 13),
+                  decoration: InputDecoration(
+                      isDense: true, labelText: l.serverRestoreKey),
+                  onChanged: (_) => setState(() => tidyPastedCode(_key)),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                      onPressed: _busy ? null : _openKey,
+                      child: Text(l.serverCodeOpenFile)),
+                ),
+                if (_busy) ...[
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _key,
-                    enabled: !_busy,
-                    enableSuggestions: false,
-                    autocorrect: false,
-                    style: OnoteType.mono.copyWith(fontSize: 13),
-                    decoration: InputDecoration(
-                        isDense: true, labelText: l.serverRestoreKey),
-                    onChanged: (_) => setState(() => tidyPastedCode(_key)),
+                  Text(l.serverRestoreWorking, style: prose),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: OnoteRadius.smAll,
+                    child: LinearProgressIndicator(
+                        value: _progress,
+                        minHeight: 4,
+                        backgroundColor: s.border,
+                        color: Theme.of(context).colorScheme.primary),
                   ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                        onPressed: _busy ? null : _openKey,
-                        child: Text(l.serverCodeOpenFile)),
-                  ),
-                  if (_busy) ...[
-                    const SizedBox(height: 12),
-                    Text(l.serverRestoreWorking, style: prose),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: OnoteRadius.smAll,
-                      child: LinearProgressIndicator(
-                          value: _progress,
-                          minHeight: 4,
-                          backgroundColor: s.border,
-                          color: Theme.of(context).colorScheme.primary),
-                    ),
-                  ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!,
-                        style: TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: context.surfaces.danger)),
-                  ],
                 ],
-        ),
+              ],
       ),
       actions: done != null
           ? [

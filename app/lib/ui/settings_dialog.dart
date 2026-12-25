@@ -557,10 +557,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             _row(
               l.settingsVersion(kAppVersion),
               _checking
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const WorkingRing(size: 14)
                   : TextButton(
                       onPressed: _checkNow,
                       child: Text(l.settingsCheckUpdates,
@@ -663,9 +660,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             ),
           ),
           actions: [
-            TextButton(
+            FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(l.commonClose)),
+                child: Text(l.commonDone)),
           ],
           actionsPadding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
         );

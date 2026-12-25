@@ -203,117 +203,112 @@ class _LinkDialogState extends State<_LinkDialog> {
     final l = L.of(context);
     return AlertDialog(
       title: Text(_editing ? l.linkTitleEdit : l.linkTitleNew),
-      content: SizedBox(
+      content: DialogBody(
         width: 420,
-        child: DialogScrollBody(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _words,
-                focusNode: _wordsFocus,
-                style: const TextStyle(fontSize: 13),
-                decoration: InputDecoration(
-                  isDense: true,
-                  labelText: l.linkTextToShow,
-                  // Said only when it is the thing standing in the way, so it
-                  // reads as an instruction rather than as decoration.
-                  helperText: _mustName
-                      ? l.linkNothingSelected
-                      : null,
-                ),
-                onSubmitted: (_) => _submit(),
-              ),
-              const SizedBox(height: 12),
-              if (_file case final file?)
-                InputDecorator(
-                  decoration: InputDecoration(
-                    isDense: true,
-                    labelText: l.linkAddress,
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.close, size: 16),
-                      tooltip: l.colourRemove,
-                      onPressed: () => setState(() => _file = null),
-                    ),
-                  ),
-                  child: Text(file.path,
-                      style: const TextStyle(fontSize: 13),
-                      overflow: TextOverflow.ellipsis),
-                )
-              else
-              TextField(
-                controller: _address,
-                focusNode: _addressFocus,
-                style: const TextStyle(fontSize: 13),
-                autocorrect: false,
-                enableSuggestions: false,
-                keyboardType: TextInputType.url,
-                decoration: InputDecoration(
-                  isDense: true,
-                  labelText: l.linkAddress,
-                  hintText: _exampleAddress,
-                ),
-                onSubmitted: (_) => _submit(),
-              ),
-              if (FileLink.supported && _file == null) ...[
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, children: [
-                  TextButton.icon(
-                    icon: const Icon(Icons.insert_drive_file_outlined, size: 16),
-                    label: Text(l.onboardingOneNoteAction),
-                    onPressed: () => _choose(folder: false),
-                  ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.folder_outlined, size: 16),
-                    label: Text(l.openFolderChoose),
-                    onPressed: () => _choose(folder: true),
-                  ),
-                ]),
-              ],
-              if (_error != null) ...[
-                const SizedBox(height: 10),
-                Text(_error!,
-                    style: TextStyle(
-                        fontSize: 12, color: Theme.of(context).colorScheme.error)),
-              ],
-              if (widget.pages.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Row(children: [
-                  Expanded(child: Divider(color: s.border)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text(l.linkOrPage,
-                        style:
-                            TextStyle(fontSize: 11, color: s.textSecondary)),
-                  ),
-                  Expanded(child: Divider(color: s.border)),
-                ]),
-                const SizedBox(height: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 180),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: widget.pages.length,
-                    itemBuilder: (_, i) {
-                      final p = widget.pages[i];
-                      return ListTile(
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        leading:
-                            const Icon(Icons.description_outlined, size: 16),
-                        title: Text(p.title,
-                            style: const TextStyle(fontSize: 13),
-                            overflow: TextOverflow.ellipsis),
-                        onTap: () => _pickPage(p),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ],
+        stretch: true,
+        children: [
+          TextField(
+            controller: _words,
+            focusNode: _wordsFocus,
+            style: const TextStyle(fontSize: 13),
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: l.linkTextToShow,
+              // Said only when it is the thing standing in the way, so it
+              // reads as an instruction rather than as decoration.
+              helperText: _mustName
+                  ? l.linkNothingSelected
+                  : null,
+            ),
+            onSubmitted: (_) => _submit(),
           ),
-        ),
+          const SizedBox(height: 12),
+          if (_file case final file?)
+            InputDecorator(
+              decoration: InputDecoration(
+                isDense: true,
+                labelText: l.linkAddress,
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.close, size: 16),
+                  tooltip: l.colourRemove,
+                  onPressed: () => setState(() => _file = null),
+                ),
+              ),
+              child: Text(file.path,
+                  style: const TextStyle(fontSize: 13),
+                  overflow: TextOverflow.ellipsis),
+            )
+          else
+          TextField(
+            controller: _address,
+            focusNode: _addressFocus,
+            style: const TextStyle(fontSize: 13),
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.url,
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: l.linkAddress,
+              hintText: _exampleAddress,
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+          if (FileLink.supported && _file == null) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              TextButton.icon(
+                icon: const Icon(Icons.insert_drive_file_outlined, size: 16),
+                label: Text(l.onboardingOneNoteAction),
+                onPressed: () => _choose(folder: false),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.folder_outlined, size: 16),
+                label: Text(l.openFolderChoose),
+                onPressed: () => _choose(folder: true),
+              ),
+            ]),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(_error!,
+                style: TextStyle(
+                    fontSize: 12, color: Theme.of(context).colorScheme.error)),
+          ],
+          if (widget.pages.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(child: Divider(color: s.border)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(l.linkOrPage,
+                    style:
+                        TextStyle(fontSize: 11, color: s.textSecondary)),
+              ),
+              Expanded(child: Divider(color: s.border)),
+            ]),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 180),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: widget.pages.length,
+                itemBuilder: (_, i) {
+                  final p = widget.pages[i];
+                  return ListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    leading:
+                        const Icon(Icons.description_outlined, size: 16),
+                    title: Text(p.title,
+                        style: const TextStyle(fontSize: 13),
+                        overflow: TextOverflow.ellipsis),
+                    onTap: () => _pickPage(p),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
       ),
       actions: [
         if (_editing)

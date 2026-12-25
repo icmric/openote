@@ -57,13 +57,9 @@ void showProblemToast(BuildContext context, String message,
             onPressed: () => showOnoteDialog<void>(
               context: context,
               builder: (ctx) => AlertDialog(
-                content: SizedBox(
+                content: DialogBody(
                   width: 420,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [Text(message), AdvancedDetails(detail)],
-                  ),
+                  children: [Text(message), AdvancedDetails(detail)],
                 ),
                 actions: [
                   TextButton(

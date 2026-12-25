@@ -36,8 +36,10 @@ import '../state/app_state.dart';
 import '../sync/server_blocks.dart';
 import '../sync/server_sharing.dart' show JoinAsk;
 import '../theme/tokens.dart';
+import 'corner_card.dart';
 import 'event_alert_dialog.dart' show eventKindLabel;
 import 'own_device_cards.dart';
+import 'pick_when.dart' show SnoozeMenu;
 import 'server_activity_dialog.dart' show showServerActivityDialog;
 import 'toast.dart';
 
@@ -201,101 +203,45 @@ class _AlertCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
-    final now = DateTime.now();
-    return Material(
-      color: s.raised,
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: .28),
-      borderRadius: OnoteRadius.lgAll,
-      child: Container(
-        padding: const EdgeInsets.all(OnoteSpace.x5),
-        decoration: BoxDecoration(
-          borderRadius: OnoteRadius.lgAll,
-          border: Border.all(color: s.border),
+    final l = L.of(context);
+    return CornerCard(
+      icon: _icon(alert),
+      title: alert.title,
+      titleLines: 2,
+      lines: [_when(l, alert, DateTime.now()), alert.subtitle ?? ''],
+      lineLimit: 2,
+      // The cross is the *quiet* dismissal, where a close button always is.
+      // "Done" is the same action said loudly; having both is not redundancy,
+      // it is the difference between swatting a popup and finishing a task.
+      onClose: () => app.planner.dismissAlert(alert.id),
+      actions: [
+        if (alert.join case final join?)
+          Padding(
+            padding: const EdgeInsets.only(right: OnoteSpace.x3),
+            child: FilledButton.icon(
+              icon: const Icon(Icons.videocam_outlined, size: OnoteIcon.sm),
+              label: Text(l.planJoin(join.provider ?? l.planOnline)),
+              onPressed: () => _join(context, join),
+            ),
+          ),
+        if (alert.hasTarget)
+          TextButton(
+            onPressed: () {
+              app.selectPage(alert.pageId!);
+              app.planner.dismissAlert(alert.id);
+            },
+            child: Text(l.studyOpenNote),
+          ),
+      ],
+      trailing: [
+        if (alert.source == AlertSource.reminder)
+          SnoozeMenu(onSnooze: (d) => app.planner.snoozeAlert(alert.id, d)),
+        const SizedBox(width: OnoteSpace.x2),
+        TextButton(
+          onPressed: () => app.planner.dismissAlert(alert.id),
+          child: Text(l.commonDone),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(_icon(alert), size: OnoteIcon.md, color: scheme.primary),
-              const SizedBox(width: OnoteSpace.x4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(alert.title,
-                        style: OnoteType.uiStrong
-                            .copyWith(color: s.textPrimary),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: OnoteSpace.x1),
-                    Text(_when(L.of(context), alert, now),
-                        style:
-                            OnoteType.small.copyWith(color: s.textSecondary)),
-                    if (alert.subtitle case final sub?
-                        when sub.isNotEmpty) ...[
-                      const SizedBox(height: OnoteSpace.x1),
-                      Text(sub,
-                          style: OnoteType.small
-                              .copyWith(color: s.textSecondary),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis),
-                    ],
-                  ],
-                ),
-              ),
-              // Close is the *quiet* dismissal, and it is deliberately in the
-              // corner where a close button always is. "Done" below is the
-              // same action said loudly; having both is not redundancy, it is
-              // the difference between swatting a popup and finishing a task.
-              IconButton(
-                icon: const Icon(Icons.close, size: OnoteIcon.sm),
-                tooltip: L.of(context).alertDismiss,
-                visualDensity: VisualDensity.compact,
-                onPressed: () => app.planner.dismissAlert(alert.id),
-              ),
-            ]),
-            const SizedBox(height: OnoteSpace.x3),
-            Row(children: [
-              if (alert.join case final join?)
-                Padding(
-                  padding: const EdgeInsets.only(right: OnoteSpace.x3),
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.videocam_outlined,
-                        size: OnoteIcon.sm),
-                    label: Text(L.of(context).planJoin(join.provider ?? L.of(context).planOnline)),
-                    onPressed: () => _join(context, join),
-                  ),
-                ),
-              if (alert.hasTarget)
-                Padding(
-                  padding: const EdgeInsets.only(right: OnoteSpace.x3),
-                  child: TextButton(
-                    onPressed: () {
-                      app.selectPage(alert.pageId!);
-                      app.planner.dismissAlert(alert.id);
-                    },
-                    child: Text(L.of(context).studyOpenNote),
-                  ),
-                ),
-              const Spacer(),
-              if (alert.source == AlertSource.reminder)
-                _SnoozeMenu(
-                  onSnooze: (d) => app.planner.snoozeAlert(alert.id, d),
-                ),
-              const SizedBox(width: OnoteSpace.x2),
-              TextButton(
-                onPressed: () => app.planner.dismissAlert(alert.id),
-                child: Text(L.of(context).commonDone),
-              ),
-            ]),
-          ],
-        ),
-      ),
+      ],
     );
   }
 
@@ -385,72 +331,27 @@ class _JoinAskCardState extends State<_JoinAskCard> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final s = context.surfaces;
-    final scheme = Theme.of(context).colorScheme;
     final r = widget.ask.request;
     final when = askedWhenIn(l, r.at);
-    return Material(
-      color: s.raised,
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: .28),
-      borderRadius: OnoteRadius.lgAll,
-      child: Container(
-        padding: const EdgeInsets.all(OnoteSpace.x5),
-        decoration: BoxDecoration(
-          borderRadius: OnoteRadius.lgAll,
-          border: Border.all(color: s.border),
+    return CornerCard(
+      icon: Icons.person_add_alt,
+      title: l.joinAskTitle(r.name, widget.ask.title),
+      titleLines: 2,
+      lines: [r.level == 'write' ? l.shareAskedEdit(when) : l.shareAskedView(when)],
+      onClose: _busy ? null : () => widget.app.hideJoinAsk(widget.ask),
+      closeTip: l.joinAskNotNow,
+      actions: [
+        FilledButton(
+          onPressed: _busy ? null : () => _answer(true),
+          child: Text(l.shareLetIn),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.person_add_alt,
-                  size: OnoteIcon.md, color: scheme.primary),
-              const SizedBox(width: OnoteSpace.x4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(l.joinAskTitle(r.name, widget.ask.title),
-                        style:
-                            OnoteType.uiStrong.copyWith(color: s.textPrimary),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: OnoteSpace.x1),
-                    Text(
-                        r.level == 'write'
-                            ? l.shareAskedEdit(when)
-                            : l.shareAskedView(when),
-                        style:
-                            OnoteType.small.copyWith(color: s.textSecondary)),
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, size: OnoteIcon.sm),
-                tooltip: l.joinAskNotNow,
-                visualDensity: VisualDensity.compact,
-                onPressed:
-                    _busy ? null : () => widget.app.hideJoinAsk(widget.ask),
-              ),
-            ]),
-            const SizedBox(height: OnoteSpace.x3),
-            Row(children: [
-              FilledButton(
-                onPressed: _busy ? null : () => _answer(true),
-                child: Text(l.shareLetIn),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: _busy ? null : () => _answer(false),
-                child: Text(l.shareDecline),
-              ),
-            ]),
-          ],
+      ],
+      trailing: [
+        TextButton(
+          onPressed: _busy ? null : () => _answer(false),
+          child: Text(l.shareDecline),
         ),
-      ),
+      ],
     );
   }
 }
@@ -540,119 +441,40 @@ class _BlockCardState extends State<_BlockCard> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final s = context.surfaces;
     final b = widget.alert.block;
     final account = widget.alert.account;
     final server = account.orgName.isEmpty
         ? Uri.parse(account.origin).host
         : account.orgName;
-    final small = OnoteType.small.copyWith(color: s.textSecondary);
     final open = [
       for (final n in widget.alert.open) n.isEmpty ? l.serverStaffCode : n
     ];
-    return Material(
-      color: s.raised,
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: .28),
-      borderRadius: OnoteRadius.lgAll,
-      child: Container(
-        padding: const EdgeInsets.all(OnoteSpace.x5),
-        decoration: BoxDecoration(
-          borderRadius: OnoteRadius.lgAll,
-          border: Border.all(color: context.surfaces.danger),
+    return CornerCard(
+      icon: Icons.gpp_maybe_outlined,
+      warning: true,
+      title: b.recovery
+          ? l.serverBlockRecoveryTitle(server)
+          : b.device != null
+              ? l.serverBlockDeviceTitle(server)
+              : l.serverBlockTitle(server),
+      lines: [
+        blockText(l, b),
+        blockWhen(context, b),
+        if (!b.recovery)
+          open.isEmpty ? l.serverBlockSafe : l.serverBlockOpen(open.join(', ')),
+      ],
+      lineLimit: 4,
+      onClose: _busy ? null : () => widget.app.dismissBlockAlert(widget.alert),
+      actions: [
+        if (b.canLift) UnblockButton(b, onPressed: _busy ? null : _lift),
+      ],
+      trailing: [
+        TextButton(
+          onPressed: () =>
+              showServerActivityDialog(context, widget.alert.account),
+          child: Text(l.serverActivityTitle),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.gpp_maybe_outlined,
-                  size: OnoteIcon.md, color: context.surfaces.danger),
-              const SizedBox(width: OnoteSpace.x4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                        b.recovery
-                            ? l.serverBlockRecoveryTitle(server)
-                            : b.device != null
-                                ? l.serverBlockDeviceTitle(server)
-                                : l.serverBlockTitle(server),
-                        style:
-                            OnoteType.uiStrong.copyWith(color: s.textPrimary)),
-                    const SizedBox(height: OnoteSpace.x1),
-                    Text(blockText(l, b), style: small),
-                    Text(blockWhen(context, b), style: small),
-                    if (!b.recovery) ...[
-                      const SizedBox(height: OnoteSpace.x2),
-                      Text(
-                          open.isEmpty
-                              ? l.serverBlockSafe
-                              : l.serverBlockOpen(open.join(', ')),
-                          maxLines: 4,
-                          overflow: TextOverflow.ellipsis,
-                          style: small),
-                    ],
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, size: OnoteIcon.sm),
-                tooltip: l.alertDismiss,
-                visualDensity: VisualDensity.compact,
-                onPressed: _busy
-                    ? null
-                    : () => widget.app.dismissBlockAlert(widget.alert),
-              ),
-            ]),
-            const SizedBox(height: OnoteSpace.x3),
-            Row(children: [
-              if (b.canLift)
-                UnblockButton(b, onPressed: _busy ? null : _lift),
-              const Spacer(),
-              TextButton(
-                onPressed: () =>
-                    showServerActivityDialog(context, widget.alert.account),
-                child: Text(l.serverActivityTitle),
-              ),
-            ]),
-          ],
-        ),
-      ),
+      ],
     );
   }
-}
-
-/// Snooze, offered on the alert itself.
-///
-/// A nudge you cannot postpone is one you dismiss and forget, which is the
-/// failure mode that makes people turn reminders off entirely.
-class _SnoozeMenu extends StatelessWidget {
-  const _SnoozeMenu({required this.onSnooze});
-
-  final void Function(Duration) onSnooze;
-
-  @override
-  Widget build(BuildContext context) => MenuAnchor(
-        builder: (context, controller, _) => TextButton.icon(
-          icon: const Icon(Icons.snooze, size: OnoteIcon.sm),
-          label: Text(L.of(context).planSnooze),
-          onPressed: () =>
-              controller.isOpen ? controller.close() : controller.open(),
-        ),
-        menuChildren: [
-          for (final (label, minutes) in [
-            (L.of(context).planSnooze10, 10),
-            (L.of(context).planSnoozeHour, 60),
-            (L.of(context).planSnoozeEvening, 180),
-            (L.of(context).planSnoozeTomorrow, 60 * 24),
-          ])
-            MenuItemButton(
-              onPressed: () => onSnooze(Duration(minutes: minutes)),
-              child: Text(label),
-            ),
-        ],
-      );
 }

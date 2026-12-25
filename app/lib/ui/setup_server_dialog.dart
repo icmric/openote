@@ -1089,10 +1089,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   suffixIcon: _checking
                       ? const Padding(
                           padding: EdgeInsets.all(12),
-                          child: SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2)))
+                          child: WorkingRing(size: 14))
                       : null),
               onChanged: _keyChanged,
             ),
@@ -1326,10 +1323,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   suffixIcon: _checking
                       ? const Padding(
                           padding: EdgeInsets.all(12),
-                          child: SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2)))
+                          child: WorkingRing(size: 14))
                       : null),
               onChanged: _dkKeyChanged,
             ),
@@ -1733,15 +1727,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
 
     return AlertDialog(
       title: Text(title),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: body,
-          ),
-        ),
+        children: body,
       ),
       actions: actions,
     );

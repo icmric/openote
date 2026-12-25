@@ -313,15 +313,7 @@ class _AddDeviceDialogState extends State<AddDeviceDialog> {
           ),
         if (_servers.length > 1) const SizedBox(height: 10),
         if (code == null && _error == null && !_gone)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2)),
-            ),
-          ),
+          const DialogLoading(),
         if (code != null) ...[
           Center(
             child: SelectableText(a == null ? '' : shownAddress(a.origin),
@@ -395,14 +387,10 @@ class _AddDeviceDialogState extends State<AddDeviceDialog> {
     }
     return AlertDialog(
       title: Text(title),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: SingleChildScrollView(
-          child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: body),
-        ),
+        stretch: true,
+        children: body,
       ),
       actions: actions,
     );

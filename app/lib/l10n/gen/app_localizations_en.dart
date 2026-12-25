@@ -2834,7 +2834,7 @@ class LEn extends L {
   String get planSnoozeHour => '1 hour';
 
   @override
-  String get planSnoozeEvening => '3 hours';
+  String get planSnooze3Hours => '3 hours';
 
   @override
   String get planSnoozeTomorrow => 'Tomorrow';
@@ -3035,9 +3035,6 @@ class LEn extends L {
 
   @override
   String get syncOpenFolder => 'Open folder';
-
-  @override
-  String get syncGotIt => 'Got it';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -7701,6 +7698,12 @@ class LEn extends L {
   String get serverBackupsHeading => 'Backups';
 
   @override
+  String get serverBackupsTitle => 'Server backups';
+
+  @override
+  String get serverBackupsTip => 'Keep copies of the server, or go back to one';
+
+  @override
   String serverBackupNightly(String time) {
     return 'Every night at $time';
   }
@@ -8220,11 +8223,6 @@ class LEn extends L {
 
   @override
   String get serverSignOut => 'Sign out';
-
-  @override
-  String serverSignOutTitle(String device) {
-    return 'Sign out “$device”?';
-  }
 
   @override
   String get serverSignOutBody =>
@@ -10053,6 +10051,16 @@ class LEn extends L {
   @override
   String yourDevicesAddTo(String server) {
     return 'Add to “$server”';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return 'Sign out of “$server”';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return 'Sign “$device” out of “$server”?';
   }
 
   @override

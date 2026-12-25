@@ -37,6 +37,7 @@ import 'settings_dialog.dart';
 import 'update_dialog.dart';
 import '../theme/tokens.dart';
 import 'pen_size_button.dart';
+import 'pick_when.dart' show pickDay;
 import 'review_panel.dart' show ReviewChip;
 import '../canvas/ink_shapes.dart';
 import 'keyboard_map.dart' show keysIn, redoKeys;
@@ -2041,15 +2042,15 @@ class _TagButton extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
     final existing = _dueOfCaret()?.dueDate;
     final l = L.of(context);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: existing != null && !existing.isBefore(today)
+    final picked = await pickDay(
+      context,
+      existing != null && !existing.isBefore(today)
           ? existing
           : DateTime(today.year, today.month, today.day + 7),
-      firstDate: DateTime(today.year, today.month, today.day - 365),
-      lastDate: DateTime(today.year + 5, today.month, today.day),
-      helpText: l.barDueDatePickerTitle,
-      confirmText: l.barDueDatePickerConfirm,
+      first: DateTime(today.year, today.month, today.day - 365),
+      last: DateTime(today.year + 5, today.month, today.day),
+      help: l.barDueDatePickerTitle,
+      confirm: l.barDueDatePickerConfirm,
     );
     if (picked == null) return;
     // Onto the first tag on the line, and any other dated tag there is cleared,

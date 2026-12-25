@@ -132,64 +132,55 @@ class _MoveToServerDialogState extends State<MoveToServerDialog> {
     final s = context.surfaces;
     return AlertDialog(
       title: Text(l.serverMoveTitle(widget.title)),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.targets.length > 1) ...[
-              Text(l.serverMoveChoose,
-                  style: TextStyle(
-                      fontSize: 13, height: 1.45, color: s.textSecondary)),
-              const SizedBox(height: 10),
-              ServerTiles(tiles: [
-                for (var i = 0; i < widget.targets.length; i++)
-                  ServerTile(
-                      label: widget.targets[i].name,
-                      address: widget.targets[i].address,
-                      detail: widget.targets
-                                  .where(
-                                      (t) => t.name == widget.targets[i].name)
-                                  .length >
-                              1
-                          ? widget.targets[i].address
-                          : null,
-                      selected: _chosen == i,
-                      onTap: _busy ? null : () => setState(() => _chosen = i)),
-              ]),
-              const SizedBox(height: 10),
-              const SizedBox(height: 4),
-            ],
-            if (_chosen != null)
-              Text(l.serverMoveBody(widget.targets[_chosen!].name),
-                  style: TextStyle(
-                      fontSize: 13, height: 1.45, color: s.textSecondary)),
-            if (widget.leaves case final folder?) ...[
-              const SizedBox(height: 10),
-              Text(l.serverMoveLeaves(folder),
-                  style: TextStyle(
-                      fontSize: 13, height: 1.45, color: s.textSecondary)),
-            ],
-            if (_busy) ...[
-              const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: OnoteRadius.smAll,
-                child: LinearProgressIndicator(
-                    value: _progress,
-                    minHeight: 4,
-                    backgroundColor: s.border,
-                    color: Theme.of(context).colorScheme.primary),
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
-            ],
+        error: _error,
+        children: [
+          if (widget.targets.length > 1) ...[
+            Text(l.serverMoveChoose,
+                style: TextStyle(
+                    fontSize: 13, height: 1.45, color: s.textSecondary)),
+            const SizedBox(height: 10),
+            ServerTiles(tiles: [
+              for (var i = 0; i < widget.targets.length; i++)
+                ServerTile(
+                    label: widget.targets[i].name,
+                    address: widget.targets[i].address,
+                    detail: widget.targets
+                                .where(
+                                    (t) => t.name == widget.targets[i].name)
+                                .length >
+                            1
+                        ? widget.targets[i].address
+                        : null,
+                    selected: _chosen == i,
+                    onTap: _busy ? null : () => setState(() => _chosen = i)),
+            ]),
+            const SizedBox(height: 10),
+            const SizedBox(height: 4),
           ],
-        ),
+          if (_chosen != null)
+            Text(l.serverMoveBody(widget.targets[_chosen!].name),
+                style: TextStyle(
+                    fontSize: 13, height: 1.45, color: s.textSecondary)),
+          if (widget.leaves case final folder?) ...[
+            const SizedBox(height: 10),
+            Text(l.serverMoveLeaves(folder),
+                style: TextStyle(
+                    fontSize: 13, height: 1.45, color: s.textSecondary)),
+          ],
+          if (_busy) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: OnoteRadius.smAll,
+              child: LinearProgressIndicator(
+                  value: _progress,
+                  minHeight: 4,
+                  backgroundColor: s.border,
+                  color: Theme.of(context).colorScheme.primary),
+            ),
+          ],
+        ],
       ),
       actions: [
         TextButton(

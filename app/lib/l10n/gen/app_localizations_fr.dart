@@ -2860,7 +2860,7 @@ class LFr extends L {
   String get planSnoozeHour => '1 heure';
 
   @override
-  String get planSnoozeEvening => '3 heures';
+  String get planSnooze3Hours => '3 heures';
 
   @override
   String get planSnoozeTomorrow => 'Demain';
@@ -3062,9 +3062,6 @@ class LFr extends L {
 
   @override
   String get syncOpenFolder => 'Ouvrir le dossier';
-
-  @override
-  String get syncGotIt => 'Compris';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -7802,6 +7799,13 @@ class LFr extends L {
   String get serverBackupsHeading => 'Sauvegardes';
 
   @override
+  String get serverBackupsTitle => 'Sauvegardes du serveur';
+
+  @override
+  String get serverBackupsTip =>
+      'Garder des copies du serveur ou revenir à l’une d’elles';
+
+  @override
   String serverBackupNightly(String time) {
     return 'Chaque nuit à $time';
   }
@@ -8329,11 +8333,6 @@ class LFr extends L {
 
   @override
   String get serverSignOut => 'Déconnecter';
-
-  @override
-  String serverSignOutTitle(String device) {
-    return 'Déconnecter « $device » ?';
-  }
 
   @override
   String get serverSignOutBody =>
@@ -10190,6 +10189,16 @@ class LFr extends L {
   @override
   String yourDevicesAddTo(String server) {
     return 'Ajouter à « $server »';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return 'Déconnecter de « $server »';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return 'Déconnecter « $device » de « $server » ?';
   }
 
   @override

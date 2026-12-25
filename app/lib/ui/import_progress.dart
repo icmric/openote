@@ -22,6 +22,8 @@ import '../l10n/labels.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'advanced_details.dart';
+import 'corner_card.dart';
+import 'onote_dialog.dart' show WorkingRing;
 
 class ImportProgressCard extends StatelessWidget {
   const ImportProgressCard({super.key, required this.app});
@@ -95,106 +97,94 @@ class _FirstImportPanel extends StatelessWidget {
     final total = job.pagesTotal;
     final done = job.pagesDone;
 
-    return Material(
-      color: s.raised,
+    return CornerSurface(
+      padding: OnoteSpace.x7,
       elevation: 10,
-      shadowColor: Colors.black.withValues(alpha: .32),
-      borderRadius: OnoteRadius.lgAll,
-      child: Container(
-        padding: const EdgeInsets.all(OnoteSpace.x7),
-        decoration: BoxDecoration(
-          borderRadius: OnoteRadius.lgAll,
-          border: Border.all(color: s.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(children: [
-              const SizedBox(
-                  width: OnoteIcon.md,
-                  height: OnoteIcon.md,
-                  child: CircularProgressIndicator(strokeWidth: 2.6)),
-              const SizedBox(width: OnoteSpace.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [
+            const WorkingRing(size: OnoteIcon.md),
+            const SizedBox(width: OnoteSpace.x4),
+            Expanded(
+              child: Text(L.of(context).importTitle,
+                  style: OnoteType.title.copyWith(color: s.textPrimary)),
+            ),
+          ]),
+          const SizedBox(height: OnoteSpace.x4),
+          // `status.describe` rather than `job.message`: the job has no
+          // context and so can only ever produce English. Here there is one.
+          Text(job.status.describe(L.of(context)),
+              style: OnoteType.ui.copyWith(color: s.textSecondary),
+              maxLines: 3),
+          if (total > 0) ...[
+            const SizedBox(height: OnoteSpace.x5),
+            ClipRRect(
+              borderRadius: OnoteRadius.smAll,
+              child: LinearProgressIndicator(
+                value: done / total,
+                minHeight: 7,
+                backgroundColor: s.chrome2,
+              ),
+            ),
+            const SizedBox(height: OnoteSpace.x3),
+            Text(L.of(context).importPagesOf(done, total),
+                style: OnoteType.small.copyWith(color: s.textSecondary)),
+          ],
+          const SizedBox(height: OnoteSpace.x5),
+          // The sentence that stops somebody sitting and watching a bar.
+          // The notebook is empty ONLY because nothing has landed yet, and
+          // saying so is the difference between waiting and getting on.
+          Container(
+            padding: const EdgeInsets.all(OnoteSpace.x4),
+            decoration: BoxDecoration(
+              color: s.chrome2,
+              borderRadius: OnoteRadius.mdAll,
+            ),
+            child: Row(children: [
+              Icon(Icons.info_outline,
+                  size: OnoteIcon.sm, color: s.textSecondary),
+              const SizedBox(width: OnoteSpace.x3),
               Expanded(
-                child: Text(L.of(context).importTitle,
-                    style: OnoteType.title.copyWith(color: s.textPrimary)),
+                child: Text(L.of(context).importArriveNote,
+                    style: OnoteType.small.copyWith(color: s.textSecondary)),
               ),
             ]),
-            const SizedBox(height: OnoteSpace.x4),
-            // `status.describe` rather than `job.message`: the job has no
-            // context and so can only ever produce English. Here there is one.
-            Text(job.status.describe(L.of(context)),
-                style: OnoteType.ui.copyWith(color: s.textSecondary),
-                maxLines: 3),
-            if (total > 0) ...[
-              const SizedBox(height: OnoteSpace.x5),
-              ClipRRect(
-                borderRadius: OnoteRadius.smAll,
-                child: LinearProgressIndicator(
-                  value: done / total,
-                  minHeight: 7,
-                  backgroundColor: s.chrome2,
-                ),
-              ),
-              const SizedBox(height: OnoteSpace.x3),
-              Text(L.of(context).importPagesOf(done, total),
-                  style: OnoteType.small.copyWith(color: s.textSecondary)),
-            ],
-            const SizedBox(height: OnoteSpace.x5),
-            // The sentence that stops somebody sitting and watching a bar.
-            // The notebook is empty ONLY because nothing has landed yet, and
-            // saying so is the difference between waiting and getting on.
-            Container(
-              padding: const EdgeInsets.all(OnoteSpace.x4),
-              decoration: BoxDecoration(
-                color: s.chrome2,
-                borderRadius: OnoteRadius.mdAll,
-              ),
-              child: Row(children: [
-                Icon(Icons.info_outline,
-                    size: OnoteIcon.sm, color: s.textSecondary),
-                const SizedBox(width: OnoteSpace.x3),
-                Expanded(
-                  child: Text(L.of(context).importArriveNote,
-                      style: OnoteType.small.copyWith(color: s.textSecondary)),
-                ),
-              ]),
-            ),
-            const SizedBox(height: OnoteSpace.x5),
-            // A Wrap rather than a Row: these are two full sentences of
-            // button, and a narrow window or a larger text size has them
-            // overflow rather than stack. Caught by the test at 800px, which
-            // is a perfectly ordinary window.
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: OnoteSpace.x2,
-              runSpacing: OnoteSpace.x2,
-              children: [
-                if (job.isStopping)
-                  TextButton(
-                      onPressed: job.dismiss,
-                      child: Text(L.of(context).importHide))
-                else ...[
-                  TextButton(
-                      onPressed: job.cancel,
-                      child: Text(L.of(context).importStop)),
-                  FilledButton.tonal(
+          ),
+          const SizedBox(height: OnoteSpace.x5),
+          // A Wrap rather than a Row: these are two full sentences of
+          // button, and a narrow window or a larger text size has them
+          // overflow rather than stack. Caught by the test at 800px, which
+          // is a perfectly ordinary window.
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: OnoteSpace.x2,
+            runSpacing: OnoteSpace.x2,
+            children: [
+              if (job.isStopping)
+                TextButton(
                     onPressed: job.dismiss,
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      foregroundColor: scheme.primary,
-                    ),
-                    // Keeps importing; only stops explaining. Somebody who has
-                    // read this once should not have to read it for the next
-                    // three minutes.
-                    child: Text(L.of(context).importHide),
+                    child: Text(L.of(context).importHide))
+              else ...[
+                TextButton(
+                    onPressed: job.cancel,
+                    child: Text(L.of(context).importStop)),
+                FilledButton.tonal(
+                  onPressed: job.dismiss,
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: scheme.primary,
                   ),
-                ],
+                  // Keeps importing; only stops explaining. Somebody who has
+                  // read this once should not have to read it for the next
+                  // three minutes.
+                  child: Text(L.of(context).importHide),
+                ),
               ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -212,117 +202,103 @@ class _Card extends StatelessWidget {
     final running = !job.isFinished;
     final failed = job.state == ImportJobState.failed;
 
-    return Material(
-      color: s.raised,
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: .28),
-      borderRadius: OnoteRadius.lgAll,
-      child: Container(
-        padding: const EdgeInsets.all(OnoteSpace.x5),
-        decoration: BoxDecoration(
-          borderRadius: OnoteRadius.lgAll,
-          border: Border.all(color: s.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(children: [
-              if (running)
-                const SizedBox(
-                    width: OnoteIcon.md,
-                    height: OnoteIcon.md,
-                    child: CircularProgressIndicator(strokeWidth: 2.4))
-              else
-                Icon(
-                    failed
-                        ? Icons.error_outline
+    return CornerSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [
+            if (running)
+              const WorkingRing(size: OnoteIcon.md)
+            else
+              Icon(
+                  failed
+                      ? Icons.error_outline
+                      : job.state == ImportJobState.cancelled
+                          ? Icons.block
+                          : Icons.check_circle_outline,
+                  size: OnoteIcon.md,
+                  color: failed ? context.surfaces.danger : context.surfaces.success),
+            const SizedBox(width: OnoteSpace.x4),
+            Expanded(
+              child: Text(
+                running
+                    ? job.queueTotal > 1
+                        ? L.of(context).importQueueTitle(
+                            job.queueIndex + 1, job.queueTotal, job.fileName)
+                        : L.of(context).onboardingImportingFile(job.fileName)
+                    : failed
+                        ? L.of(context).importFailedTitle
                         : job.state == ImportJobState.cancelled
-                            ? Icons.block
-                            : Icons.check_circle_outline,
-                    size: OnoteIcon.md,
-                    color: failed ? context.surfaces.danger : context.surfaces.success),
-              const SizedBox(width: OnoteSpace.x4),
-              Expanded(
-                child: Text(
-                  running
-                      ? job.queueTotal > 1
-                          ? L.of(context).importQueueTitle(
-                              job.queueIndex + 1, job.queueTotal, job.fileName)
-                          : L.of(context).onboardingImportingFile(job.fileName)
-                      : failed
-                          ? L.of(context).importFailedTitle
-                          : job.state == ImportJobState.cancelled
-                              ? L.of(context).importCancelledTitle
-                              : L.of(context).importReadyTitle,
-                  style: OnoteType.uiStrong.copyWith(color: s.textPrimary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                            ? L.of(context).importCancelledTitle
+                            : L.of(context).importReadyTitle,
+                style: OnoteType.uiStrong.copyWith(color: s.textPrimary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ]),
-            const SizedBox(height: OnoteSpace.x3),
-            Text(job.status.describe(L.of(context)),
-                style: OnoteType.small.copyWith(color: s.textSecondary),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis),
-            if (failed && (job.error?.isNotEmpty ?? false))
-              AdvancedDetails(job.error!),
-            if (running && job.pagesTotal > 0) ...[
-              const SizedBox(height: OnoteSpace.x4),
-              ClipRRect(
-                borderRadius: OnoteRadius.smAll,
-                child: LinearProgressIndicator(
-                  value: job.pagesDone / job.pagesTotal,
-                  minHeight: 5,
-                  backgroundColor: s.chrome2,
-                ),
+            ),
+          ]),
+          const SizedBox(height: OnoteSpace.x3),
+          Text(job.status.describe(L.of(context)),
+              style: OnoteType.small.copyWith(color: s.textSecondary),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis),
+          if (failed && (job.error?.isNotEmpty ?? false))
+            AdvancedDetails(job.error!),
+          if (running && job.pagesTotal > 0) ...[
+            const SizedBox(height: OnoteSpace.x4),
+            ClipRRect(
+              borderRadius: OnoteRadius.smAll,
+              child: LinearProgressIndicator(
+                value: job.pagesDone / job.pagesTotal,
+                minHeight: 5,
+                backgroundColor: s.chrome2,
               ),
-              const SizedBox(height: OnoteSpace.x2),
-              Text(L.of(context).importPagesOf(job.pagesDone, job.pagesTotal),
-                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
-            ],
-            const SizedBox(height: OnoteSpace.x3),
-            Row(children: [
-              // While the parse phase runs there is no page count yet — the
-              // line above the buttons already says what is happening, and
-              // this row keeps the one escape hatch visible throughout.
-              const Spacer(),
-              if (running && job.isStopping)
-                // **Always a way out.** A user pressed Cancel, watched it say
-                // "Stopping…", and then had nothing else to press — the card
-                // sat there for good. Stopping is prompt now, but a card with
-                // no escape is how a bug like that becomes unrecoverable, so
-                // there is always a second press available.
-                TextButton(
-                  onPressed: job.dismiss,
-                  child: Text(L.of(context).importHide),
-                )
-              else if (running)
-                TextButton(
-                  onPressed: job.cancel,
-                  child: Text(L.of(context).commonCancel),
-                )
-              else ...[
-                TextButton(
-                  onPressed: job.dismiss,
-                  child: Text(L.of(context).alertDismiss),
-                ),
-                if (job.state == ImportJobState.done) ...[
-                  const SizedBox(width: OnoteSpace.x2),
-                  FilledButton(
-                    onPressed: job.open,
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      backgroundColor: scheme.primary,
-                    ),
-                    child: Text(L.of(context).importOpenNotebook),
-                  ),
-                ],
-              ],
-            ]),
+            ),
+            const SizedBox(height: OnoteSpace.x2),
+            Text(L.of(context).importPagesOf(job.pagesDone, job.pagesTotal),
+                style: OnoteType.caption.copyWith(color: s.textSecondary)),
           ],
-        ),
+          const SizedBox(height: OnoteSpace.x3),
+          Row(children: [
+            // While the parse phase runs there is no page count yet — the
+            // line above the buttons already says what is happening, and
+            // this row keeps the one escape hatch visible throughout.
+            const Spacer(),
+            if (running && job.isStopping)
+              // **Always a way out.** A user pressed Cancel, watched it say
+              // "Stopping…", and then had nothing else to press — the card
+              // sat there for good. Stopping is prompt now, but a card with
+              // no escape is how a bug like that becomes unrecoverable, so
+              // there is always a second press available.
+              TextButton(
+                onPressed: job.dismiss,
+                child: Text(L.of(context).importHide),
+              )
+            else if (running)
+              TextButton(
+                onPressed: job.cancel,
+                child: Text(L.of(context).commonCancel),
+              )
+            else ...[
+              TextButton(
+                onPressed: job.dismiss,
+                child: Text(L.of(context).alertDismiss),
+              ),
+              if (job.state == ImportJobState.done) ...[
+                const SizedBox(width: OnoteSpace.x2),
+                FilledButton(
+                  onPressed: job.open,
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: scheme.primary,
+                  ),
+                  child: Text(L.of(context).importOpenNotebook),
+                ),
+              ],
+            ],
+          ]),
+        ],
       ),
     );
   }

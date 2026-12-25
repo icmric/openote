@@ -41,6 +41,7 @@ import 'side_panel.dart';
 import 'planner_format.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
+import 'pick_when.dart';
 import 'toast.dart';
 import 'click_cursor.dart';
 
@@ -182,7 +183,7 @@ class _PlannerPanelState extends State<PlannerPanel> {
                       style: const TextStyle(fontSize: 12, height: 1.35)),
                 ),
                 if (r.source == AlertSource.reminder)
-                  _SnoozeButton(
+                  SnoozeMenu(iconOnly: true, 
                     // Measured from now, not from the reminder's own time —
                     // snoozing something that came due yesterday "by ten
                     // minutes" must land ten minutes from now, or it fires
@@ -774,24 +775,19 @@ class _PlannerPanelState extends State<PlannerPanel> {
         builder: (ctx) => AlertDialog(
           title: Text(L.of(ctx).planAboutCalendar,
               style: const TextStyle(fontSize: 15)),
-          content: SizedBox(
+          content: DialogBody(
             width: 460,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(L.of(ctx).planAboutCalendarBody,
-                      style: const TextStyle(fontSize: 12, height: 1.45)),
-                  const SizedBox(height: 10),
-                  for (final w in planner.calendarWarnings)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 5),
-                      child: Text('· $w',
-                          style: const TextStyle(fontSize: 12, height: 1.4)),
-                    ),
-                ],
-              ),
-            ),
+            children: [
+              Text(L.of(ctx).planAboutCalendarBody,
+                  style: const TextStyle(fontSize: 12, height: 1.45)),
+              const SizedBox(height: 10),
+              for (final w in planner.calendarWarnings)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text('· $w',
+                      style: const TextStyle(fontSize: 12, height: 1.4)),
+                ),
+            ],
           ),
           actions: [
             TextButton(
@@ -803,46 +799,13 @@ class _PlannerPanelState extends State<PlannerPanel> {
 
   Future<DateTime?> _pickDay(
       {required DateTime initial, required DateTime now, String? help}) {
-    // A date already past cannot be the picker's opening date — `showDatePicker`
-    // asserts when the initial date precedes the first one — but the planner
-    // must be able to re-date something overdue, so the FIRST date reaches back
-    // rather than the initial one jumping forward.
-    final first = DateTime(now.year, now.month, now.day - 365);
-    return showDatePicker(
-      context: context,
-      initialDate: initial.isBefore(first) ? first : initial,
-      firstDate: first,
-      lastDate: DateTime(now.year + 5, now.month, now.day),
-      helpText: help ?? L.of(context).planPickDate,
-      confirmText: L.of(context).examSet,
-    );
+    // The first date reaches back, so something overdue opens on its own day.
+    return pickDay(context, initial,
+        first: DateTime(now.year, now.month, now.day - 365),
+        last: DateTime(now.year + 5, now.month, now.day),
+        help: help ?? L.of(context).planPickDate,
+        confirm: L.of(context).examSet);
   }
-}
-
-/// Snooze, offered on the alert itself.
-///
-/// A nudge you cannot postpone is one you dismiss and forget, which is the
-/// failure mode that makes people turn reminders off.
-class _SnoozeButton extends StatelessWidget {
-  const _SnoozeButton({required this.onSnooze});
-  final void Function(Duration) onSnooze;
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<int>(
-        tooltip: L.of(context).planSnooze,
-        padding: EdgeInsets.zero,
-        iconSize: 14,
-        icon: const Icon(Icons.snooze, size: 16),
-        onSelected: (m) => onSnooze(Duration(minutes: m)),
-        itemBuilder: (_) => [
-          PopupMenuItem(value: 10, child: Text(L.of(context).planSnooze10)),
-          PopupMenuItem(value: 60, child: Text(L.of(context).planSnoozeHour)),
-          PopupMenuItem(
-              value: 60 * 3, child: Text(L.of(context).planSnoozeEvening)),
-          PopupMenuItem(
-              value: 60 * 24, child: Text(L.of(context).planSnoozeTomorrow)),
-        ],
-      );
 }
 
 /// Setting a reminder: what, and when.
@@ -893,22 +856,15 @@ class _ReminderDialogState extends State<_ReminderDialog> {
   }
 
   Future<void> _pickTime() async {
-    final t = await showTimePicker(
-        context: context, initialTime: TimeOfDay.fromDateTime(_at));
-    if (t == null || !mounted) return;
-    setState(() => _at = DateTime(_at.year, _at.month, _at.day, t.hour, t.minute));
+    final at = await pickTime(context, _at);
+    if (at != null && mounted) setState(() => _at = at);
   }
 
   Future<void> _pickDate() async {
-    final today = DateTime(widget.now.year, widget.now.month, widget.now.day);
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _at.isBefore(today) ? today : _at,
-      firstDate: today,
-      lastDate: DateTime(today.year + 5, today.month, today.day),
-    );
-    if (d == null || !mounted) return;
-    setState(() => _at = DateTime(d.year, d.month, d.day, _at.hour, _at.minute));
+    final now = widget.now;
+    final at = await pickDay(context, _at,
+        first: now, last: DateTime(now.year + 5, now.month, now.day));
+    if (at != null && mounted) setState(() => _at = at);
   }
 
   @override
@@ -933,57 +889,53 @@ class _ReminderDialogState extends State<_ReminderDialog> {
     final l = L.of(context);
     return AlertDialog(
       title: Text(l.planRemindMe, style: const TextStyle(fontSize: 15)),
-      content: SizedBox(
+      content: DialogBody(
         width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: _text,
-              autofocus: true,
-              style: const TextStyle(fontSize: 13),
-              decoration: InputDecoration(
-                hintText: l.planReminderHint,
-                isDense: true,
-              ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => submit(),
+        children: [
+          TextField(
+            controller: _text,
+            autofocus: true,
+            style: const TextStyle(fontSize: 13),
+            decoration: InputDecoration(
+              hintText: l.planReminderHint,
+              isDense: true,
             ),
-            const SizedBox(height: 14),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              _chip(l.planIn30, () => _shift(const Duration(minutes: 30))),
-              _chip(l.planInHour, () => _shift(const Duration(hours: 1))),
-              _chip(l.planThisEvening, () => _setTimeOfDay(19, 0)),
-              _chip(l.planTomorrowMorning,
-                  () => _setTimeOfDay(9, 0, dayOffset: 1)),
-            ]),
-            const SizedBox(height: 12),
-            Row(children: [
-              TextButton.icon(
-                icon: const Icon(Icons.event, size: 16),
-                label: Text(relativeWhenIn(l, when, widget.now),
-                    style: const TextStyle(fontSize: 12)),
-                onPressed: _pickDate,
-              ),
-              TextButton.icon(
-                icon: const Icon(Icons.schedule, size: 16),
-                label: Text(clockIn(l, _at),
-                    style: const TextStyle(fontSize: 12)),
-                onPressed: _pickTime,
-              ),
-            ]),
-            const SizedBox(height: 4),
-            // Said plainly rather than buried in a help page: a reminder a
-            // student wrongly believes will interrupt them is worse than no
-            // reminder at all (v0.5 §1).
-            Text(
-              l.planNudgeNote,
-              style: TextStyle(fontSize: 11, height: 1.4,
-                  color: context.surfaces.textSecondary),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => submit(),
+          ),
+          const SizedBox(height: 14),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            _chip(l.planIn30, () => _shift(const Duration(minutes: 30))),
+            _chip(l.planInHour, () => _shift(const Duration(hours: 1))),
+            _chip(l.planThisEvening, () => _setTimeOfDay(19, 0)),
+            _chip(l.planTomorrowMorning,
+                () => _setTimeOfDay(9, 0, dayOffset: 1)),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            TextButton.icon(
+              icon: const Icon(Icons.event, size: 16),
+              label: Text(relativeWhenIn(l, when, widget.now),
+                  style: const TextStyle(fontSize: 12)),
+              onPressed: _pickDate,
             ),
-          ],
-        ),
+            TextButton.icon(
+              icon: const Icon(Icons.schedule, size: 16),
+              label: Text(clockIn(l, _at),
+                  style: const TextStyle(fontSize: 12)),
+              onPressed: _pickTime,
+            ),
+          ]),
+          const SizedBox(height: 4),
+          // Said plainly rather than buried in a help page: a reminder a
+          // student wrongly believes will interrupt them is worse than no
+          // reminder at all (v0.5 §1).
+          Text(
+            l.planNudgeNote,
+            style: TextStyle(fontSize: 11, height: 1.4,
+                color: context.surfaces.textSecondary),
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -1029,38 +981,34 @@ class _CalendarDialogState extends State<_CalendarDialog> {
   Widget build(BuildContext context) => AlertDialog(
         title: Text(L.of(context).planSubscribe,
             style: const TextStyle(fontSize: 15)),
-        content: SizedBox(
+        content: DialogBody(
           width: 520,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                L.of(context).planSubscribeBody,
-                style: const TextStyle(fontSize: 12, height: 1.45),
+          children: [
+            Text(
+              L.of(context).planSubscribeBody,
+              style: const TextStyle(fontSize: 12, height: 1.45),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _url,
+              autofocus: true,
+              style: const TextStyle(fontSize: 13),
+              decoration: const InputDecoration(
+                hintText: _icsExample,
+                isDense: true,
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _url,
-                autofocus: true,
-                style: const TextStyle(fontSize: 13),
-                decoration: const InputDecoration(
-                  hintText: _icsExample,
-                  isDense: true,
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (v) => v.trim().isEmpty
-                    ? null
-                    : Navigator.pop(context, v.trim()),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                L.of(context).planReadOnlyNote,
-                style: TextStyle(
-                    fontSize: 11, height: 1.4, color: context.surfaces.textSecondary),
-              ),
-            ],
-          ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (v) => v.trim().isEmpty
+                  ? null
+                  : Navigator.pop(context, v.trim()),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              L.of(context).planReadOnlyNote,
+              style: TextStyle(
+                  fontSize: 11, height: 1.4, color: context.surfaces.textSecondary),
+            ),
+          ],
         ),
         actions: [
           TextButton(

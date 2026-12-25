@@ -2851,7 +2851,7 @@ class LEs extends L {
   String get planSnoozeHour => '1 hora';
 
   @override
-  String get planSnoozeEvening => '3 horas';
+  String get planSnooze3Hours => '3 horas';
 
   @override
   String get planSnoozeTomorrow => 'Mañana';
@@ -3052,9 +3052,6 @@ class LEs extends L {
 
   @override
   String get syncOpenFolder => 'Abrir carpeta';
-
-  @override
-  String get syncGotIt => 'Entendido';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -7772,6 +7769,12 @@ class LEs extends L {
   String get serverBackupsHeading => 'Copias de seguridad';
 
   @override
+  String get serverBackupsTitle => 'Copias de seguridad del servidor';
+
+  @override
+  String get serverBackupsTip => 'Guardar copias del servidor o volver a una';
+
+  @override
   String serverBackupNightly(String time) {
     return 'Cada noche a las $time';
   }
@@ -8294,11 +8297,6 @@ class LEs extends L {
 
   @override
   String get serverSignOut => 'Cerrar sesión';
-
-  @override
-  String serverSignOutTitle(String device) {
-    return '¿Cerrar la sesión de “$device”?';
-  }
 
   @override
   String get serverSignOutBody =>
@@ -10147,6 +10145,16 @@ class LEs extends L {
   @override
   String yourDevicesAddTo(String server) {
     return 'Añadir a «$server»';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return 'Cerrar sesión en «$server»';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return '¿Cerrar la sesión de «$device» en «$server»?';
   }
 
   @override

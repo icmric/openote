@@ -2726,7 +2726,7 @@ class LZh extends L {
   String get planSnoozeHour => '1 小时';
 
   @override
-  String get planSnoozeEvening => '3 小时';
+  String get planSnooze3Hours => '3 小时';
 
   @override
   String get planSnoozeTomorrow => '明天';
@@ -2923,9 +2923,6 @@ class LZh extends L {
 
   @override
   String get syncOpenFolder => '打开文件夹';
-
-  @override
-  String get syncGotIt => '知道了';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -7372,6 +7369,12 @@ class LZh extends L {
   String get serverBackupsHeading => '备份';
 
   @override
+  String get serverBackupsTitle => '服务器备份';
+
+  @override
+  String get serverBackupsTip => '保留服务器的副本，或恢复到某个副本';
+
+  @override
   String serverBackupNightly(String time) {
     return '每晚 $time';
   }
@@ -7861,11 +7864,6 @@ class LZh extends L {
 
   @override
   String get serverSignOut => '退出登录';
-
-  @override
-  String serverSignOutTitle(String device) {
-    return '让“$device”退出登录？';
-  }
 
   @override
   String get serverSignOutBody => '它将停止与此服务器同步，直到再次用代码加入。服务器上的内容不会被删除。';
@@ -9594,6 +9592,16 @@ class LZh extends L {
   @override
   String yourDevicesAddTo(String server) {
     return '添加到“$server”';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return '退出“$server”';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return '让“$device”退出“$server”？';
   }
 
   @override

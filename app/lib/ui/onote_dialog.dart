@@ -67,7 +67,8 @@ const double kDialogScrollGutter = 14;
 /// drawn OVER what it scrolls, and a dialog's switches and buttons run right to
 /// its edge, so the bar sat on top of *Pull changes automatically* and the
 /// *Use* buttons. Every dialog that scrolls had the same overlap; this keeps a
-/// gutter for the bar in one place instead of in each of them.
+/// gutter for the bar in one place instead of in each of them. A dialog that
+/// fits has no bar and so no gutter: its fields end where its buttons do.
 class DialogScrollBody extends StatefulWidget {
   const DialogScrollBody({super.key, required this.child});
 
@@ -79,6 +80,7 @@ class DialogScrollBody extends StatefulWidget {
 
 class _DialogScrollBodyState extends State<DialogScrollBody> {
   final _scroll = ScrollController();
+  bool _scrolls = false;
 
   @override
   void dispose() {
@@ -86,20 +88,213 @@ class _DialogScrollBodyState extends State<DialogScrollBody> {
     super.dispose();
   }
 
+  /// Only ever settles one way: the gutter makes the content narrower, so
+  /// taller, and what already scrolled still does.
+  bool _measured(ScrollMetricsNotification n) {
+    final scrolls = n.metrics.maxScrollExtent > 0;
+    if (n.depth == 0 && scrolls != _scrolls) {
+      setState(() => _scrolls = scrolls);
+    }
+    return false;
+  }
+
   @override
-  Widget build(BuildContext context) => Scrollbar(
-        controller: _scroll,
-        // Shown whenever there is more to scroll. A desktop bar otherwise
-        // appears only once scrolling starts, and then the one cue that a
-        // dialog goes on is its last line cut in half — seen on the Sync
-        // dialog at 1366 by 768. It has a gutter of its own, so it covers
-        // nothing; a dialog that fits draws no bar at all.
-        thumbVisibility: true,
-        child: SingleChildScrollView(
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: _measured,
+        child: Scrollbar(
           controller: _scroll,
-          padding: const EdgeInsets.only(right: kDialogScrollGutter),
-          child: widget.child,
+          // Shown whenever there is more to scroll. A desktop bar otherwise
+          // appears only once scrolling starts, and then the one cue that a
+          // dialog goes on is its last line cut in half — seen on the Sync
+          // dialog at 1366 by 768. It has a gutter of its own, so it covers
+          // nothing; a dialog that fits draws no bar at all.
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: EdgeInsets.only(right: _scrolls ? kDialogScrollGutter : 0),
+            child: widget.child,
+          ),
         ),
+      );
+}
+
+/// What a dialog holds: a column [width] wide that scrolls, with room for its
+/// bar, when there is more than fits.
+///
+/// Every window with a title, some rows and buttons at the foot is this, so
+/// they share one width rule, one gutter and one way to show an [error].
+class DialogBody extends StatelessWidget {
+  const DialogBody(
+      {super.key,
+      required this.width,
+      required this.children,
+      this.stretch = false,
+      this.loading = false,
+      this.error});
+
+  final double width;
+  final List<Widget> children;
+
+  /// Whether the rows are as wide as the window, for rows that end in a button.
+  final bool stretch;
+
+  /// Shows the spinner above [children], while what they show is on its way.
+  final bool loading;
+
+  /// What went wrong, in red under everything else; null shows nothing.
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: width,
+        child: DialogScrollBody(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment:
+                stretch ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
+            children: [
+              if (loading) const DialogLoading(),
+              ...children,
+              if (error case final e?) DialogError(e),
+            ],
+          ),
+        ),
+      );
+}
+
+/// The name of a group of rows in a dialog.
+class DialogHeading extends StatelessWidget {
+  const DialogHeading(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 4),
+        child: Text(text,
+            style: OnoteType.small
+                .quiet(context)
+                .copyWith(fontWeight: FontWeight.w600)),
+      );
+}
+
+/// A row about one thing in a dialog: a device, a person, a server. Its
+/// [name], a small line or two under it, and what can be done at the end.
+class DialogRow extends StatelessWidget {
+  const DialogRow(this.name,
+      {super.key,
+      this.icon,
+      this.lines = const [],
+      this.actions = const []});
+  final String name;
+  final IconData? icon;
+
+  /// Empty ones are left out.
+  final List<String> lines;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(name,
+              overflow: TextOverflow.ellipsis, style: OnoteType.uiStrong),
+          for (final t in lines)
+            if (t.isNotEmpty) Text(t, style: OnoteType.caption.quiet(context)),
+        ]);
+    return LayoutBuilder(builder: (context, box) {
+      // On a phone several buttons leave no room for the words beside them.
+      final under = actions.length > 1 && box.maxWidth < 360;
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            if (icon != null) ...[
+              Icon(icon,
+                  size: OnoteIcon.md, color: context.surfaces.textSecondary),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: under
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [words, Wrap(spacing: 4, children: actions)])
+                  : words,
+            ),
+            if (actions.isNotEmpty && !under) ...[
+              const SizedBox(width: 8),
+              ...actions,
+            ],
+          ]),
+        ),
+      );
+    });
+  }
+}
+
+/// What went wrong, in red, under what it is about.
+class DialogError extends StatelessWidget {
+  const DialogError(this.text, {super.key, this.top = 12});
+  final String text;
+
+  /// The space above it.
+  final double top;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(top: top),
+        child: Text(text, style: OnoteType.small.danger(context)),
+      );
+}
+
+/// The small turning ring that says something is under way.
+class WorkingRing extends StatelessWidget {
+  const WorkingRing({super.key, this.size = 16});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+      dimension: size, child: const CircularProgressIndicator(strokeWidth: 2));
+}
+
+/// A [WorkingRing] in the middle, where the rows will be.
+class DialogLoading extends StatelessWidget {
+  const DialogLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+      padding: EdgeInsets.all(16), child: Center(child: WorkingRing()));
+}
+
+/// A switch in a dialog, with a line of [hint] under its [title] when it
+/// needs one.
+class DialogSwitch extends StatelessWidget {
+  const DialogSwitch(
+      {super.key,
+      required this.title,
+      required this.value,
+      required this.onChanged,
+      this.hint});
+  final String title;
+  final String? hint;
+  final bool value;
+
+  /// Null while it cannot be changed.
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        value: value,
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        title: Text(title, style: OnoteType.ui),
+        subtitle: hint == null
+            ? null
+            : Text(hint!, style: OnoteType.caption.quiet(context)),
+        onChanged: onChanged,
       );
 }
 

@@ -2862,7 +2862,7 @@ class LDe extends L {
   String get planSnoozeHour => '1 Stunde';
 
   @override
-  String get planSnoozeEvening => '3 Stunden';
+  String get planSnooze3Hours => '3 Stunden';
 
   @override
   String get planSnoozeTomorrow => 'Morgen';
@@ -3064,9 +3064,6 @@ class LDe extends L {
 
   @override
   String get syncOpenFolder => 'Ordner öffnen';
-
-  @override
-  String get syncGotIt => 'Verstanden';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -7796,6 +7793,13 @@ class LDe extends L {
   String get serverBackupsHeading => 'Sicherungen';
 
   @override
+  String get serverBackupsTitle => 'Server-Backups';
+
+  @override
+  String get serverBackupsTip =>
+      'Kopien des Servers behalten oder zu einer zurückkehren';
+
+  @override
   String serverBackupNightly(String time) {
     return 'Jede Nacht um $time';
   }
@@ -8320,11 +8324,6 @@ class LDe extends L {
 
   @override
   String get serverSignOut => 'Abmelden';
-
-  @override
-  String serverSignOutTitle(String device) {
-    return '„$device“ abmelden?';
-  }
 
   @override
   String get serverSignOutBody =>
@@ -10178,6 +10177,16 @@ class LDe extends L {
   @override
   String yourDevicesAddTo(String server) {
     return 'Zu „$server“ hinzufügen';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return 'Von „$server“ abmelden';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return '„$device“ von „$server“ abmelden?';
   }
 
   @override

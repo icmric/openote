@@ -2856,7 +2856,7 @@ class LIt extends L {
   String get planSnoozeHour => '1 ora';
 
   @override
-  String get planSnoozeEvening => '3 ore';
+  String get planSnooze3Hours => '3 ore';
 
   @override
   String get planSnoozeTomorrow => 'Domani';
@@ -3058,9 +3058,6 @@ class LIt extends L {
 
   @override
   String get syncOpenFolder => 'Apri cartella';
-
-  @override
-  String get syncGotIt => 'Ho capito';
 
   @override
   String syncCouldNotOpen(String path) {
@@ -7783,6 +7780,13 @@ class LIt extends L {
   String get serverBackupsHeading => 'Backup';
 
   @override
+  String get serverBackupsTitle => 'Backup del server';
+
+  @override
+  String get serverBackupsTip =>
+      'Conserva copie del server o torna a una di esse';
+
+  @override
   String serverBackupNightly(String time) {
     return 'Ogni notte alle $time';
   }
@@ -8306,11 +8310,6 @@ class LIt extends L {
 
   @override
   String get serverSignOut => 'Disconnetti';
-
-  @override
-  String serverSignOutTitle(String device) {
-    return 'Disconnettere “$device”?';
-  }
 
   @override
   String get serverSignOutBody =>
@@ -10158,6 +10157,16 @@ class LIt extends L {
   @override
   String yourDevicesAddTo(String server) {
     return 'Aggiungi a “$server”';
+  }
+
+  @override
+  String yourDevicesSignOut(String server) {
+    return 'Disconnetti da “$server”';
+  }
+
+  @override
+  String yourDevicesSignOutTitle(String device, String server) {
+    return 'Disconnettere “$device” da “$server”?';
   }
 
   @override

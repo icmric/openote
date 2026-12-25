@@ -84,42 +84,38 @@ class _MediaLinkDialogState extends State<MediaLinkDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(L.of(context).mediaLinkTitle),
-      content: SizedBox(
+      content: DialogBody(
         width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              L.of(context).mediaLinkBody,
-              style: TextStyle(fontSize: 12.5, height: 1.4),
+        children: [
+          Text(
+            L.of(context).mediaLinkBody,
+            style: TextStyle(fontSize: 12.5, height: 1.4),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _url,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: L.of(context).linkTitleNew,
+              // stays-english: the start of a web address
+              hintText: 'https://…',
+              errorText: _error,
             ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _url,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: L.of(context).linkTitleNew,
-                // stays-english: the start of a web address
-                hintText: 'https://…',
-                errorText: _error,
-              ),
-              onChanged: (_) {
-                if (_error != null) setState(() => _error = null);
-              },
-              onSubmitted: (_) => _submit(),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _name,
+            decoration: InputDecoration(
+              labelText: L.of(context).mediaLinkName,
+              hintText: L.of(context).mediaLinkExample,
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _name,
-              decoration: InputDecoration(
-                labelText: L.of(context).mediaLinkName,
-                hintText: L.of(context).mediaLinkExample,
-              ),
-              onSubmitted: (_) => _submit(),
-            ),
-          ],
-        ),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
       ),
       // The file button sits LEFT of Cancel because it is the other half of
       // the question rather than a way out of it — pushed apart by the
@@ -185,29 +181,25 @@ class MediaCopyDialog extends StatelessWidget {
 
   Widget _body(BuildContext context) => AlertDialog(
         title: Text(L.of(context).mediaCopying),
-        content: SizedBox(
+        content: DialogBody(
           width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(name,
-                  overflow: TextOverflow.ellipsis, style: OnoteType.uiStrong),
-              const SizedBox(height: OnoteSpace.x3),
-              ValueListenableBuilder<double>(
-                valueListenable: progress,
-                builder: (_, v, __) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LinearProgressIndicator(value: v == 0 ? null : v),
-                    const SizedBox(height: OnoteSpace.x2),
-                    Text(L.of(context).mediaCopyProgress((v * 100).round(), formatBytes(L.of(context), bytes)),
-                        style: OnoteType.small),
-                  ],
-                ),
+          children: [
+            Text(name,
+                overflow: TextOverflow.ellipsis, style: OnoteType.uiStrong),
+            const SizedBox(height: OnoteSpace.x3),
+            ValueListenableBuilder<double>(
+              valueListenable: progress,
+              builder: (_, v, __) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LinearProgressIndicator(value: v == 0 ? null : v),
+                  const SizedBox(height: OnoteSpace.x2),
+                  Text(L.of(context).mediaCopyProgress((v * 100).round(), formatBytes(L.of(context), bytes)),
+                      style: OnoteType.small),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         actions: [
           TextButton(

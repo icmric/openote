@@ -3847,8 +3847,8 @@
   "@planSnoozeHour": {
     "description": "Snooze choice."
   },
-  "planSnoozeEvening": "3 hours",
-  "@planSnoozeEvening": {
+  "planSnooze3Hours": "3 hours",
+  "@planSnooze3Hours": {
     "description": "Snooze choice."
   },
   "planSnoozeTomorrow": "Tomorrow",
@@ -4153,10 +4153,6 @@
   "syncOpenFolder": "Open folder",
   "@syncOpenFolder": {
     "description": "Button: open the folder in the computer's file manager."
-  },
-  "syncGotIt": "Got it",
-  "@syncGotIt": {
-    "description": "Button closing an explanation the person has read."
   },
   "syncCouldNotOpen": "Couldn’t open {path}.",
   "@syncCouldNotOpen": {
@@ -10152,7 +10148,15 @@
   },
   "serverBackupsHeading": "Backups",
   "@serverBackupsHeading": {
-    "description": "Server updates window: heading of the backups part."
+    "description": "Button in a server's window that opens Server backups, and the heading of the nightly backups there."
+  },
+  "serverBackupsTitle": "Server backups",
+  "@serverBackupsTitle": {
+    "description": "Title of the window where an admin keeps copies of the server and goes back to one."
+  },
+  "serverBackupsTip": "Keep copies of the server, or go back to one",
+  "@serverBackupsTip": {
+    "description": "Tooltip on the Backups button in a server's window."
   },
   "serverBackupNightly": "Every night at {time}",
   "@serverBackupNightly": {
@@ -10871,16 +10875,6 @@
   "serverSignOut": "Sign out",
   "@serverSignOut": {
     "description": "Server window: sign one of your devices out of this server."
-  },
-  "serverSignOutTitle": "Sign out “{device}”?",
-  "@serverSignOutTitle": {
-    "description": "Confirm: sign a device out of a server.",
-    "placeholders": {
-      "device": {
-        "type": "String",
-        "example": "Windows device"
-      }
-    }
   },
   "serverSignOutBody": "It stops syncing with this server until it joins again with a code. Nothing on the server is deleted.",
   "@serverSignOutBody": {
@@ -13427,6 +13421,30 @@
     "placeholders": {
       "server": {
         "type": "String"
+      }
+    }
+  },
+  "yourDevicesSignOut": "Sign out of “{server}”",
+  "@yourDevicesSignOut": {
+    "description": "Menu item on one of your devices: sign it out of one server and leave it on the others.",
+    "placeholders": {
+      "server": {
+        "type": "String",
+        "example": "Home"
+      }
+    }
+  },
+  "yourDevicesSignOutTitle": "Sign “{device}” out of “{server}”?",
+  "@yourDevicesSignOutTitle": {
+    "description": "Asks before signing one of your devices out of one server.",
+    "placeholders": {
+      "device": {
+        "type": "String",
+        "example": "Ideapad"
+      },
+      "server": {
+        "type": "String",
+        "example": "Home"
       }
     }
   },

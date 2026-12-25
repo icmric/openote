@@ -263,51 +263,45 @@ class _NotebookManagerState extends State<_NotebookManager> {
         final roots = _allRoots();
         return AlertDialog(
           title: Text(l.nbmWhereLooks),
-          content: SizedBox(
+          content: DialogBody(
             width: 460,
-            child: DialogScrollBody(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.nbmLooksIntro,
-                      style: TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: ctx.surfaces.textSecondary)),
-                  const SizedBox(height: 8),
-                  for (final f in roots)
-                    CheckboxListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: !skip.contains(f.path),
-                      onChanged: (v) {
-                        final next = {...skip};
-                        v == true ? next.remove(f.path) : next.add(f.path);
-                        app.setSettingValue(
-                            _lookSkipKey, next.isEmpty ? null : next.toList());
-                        setInner(() {});
-                      },
-                      title: Text(f.label, style: const TextStyle(fontSize: 13)),
-                      subtitle: Text(f.path,
-                          style: const TextStyle(fontSize: 11),
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                  const SizedBox(height: 6),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final dir = await getDirectoryPath();
-                      if (dir == null) return;
-                      app.rememberSyncRoot(dir);
-                      setInner(() {});
-                    },
-                    icon: const Icon(Icons.add, size: 16),
-                    label: Text(l.nbmAddFolder),
-                  ),
-                ],
+            children: [
+              Text(l.nbmLooksIntro,
+                  style: TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: ctx.surfaces.textSecondary)),
+              const SizedBox(height: 8),
+              for (final f in roots)
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: !skip.contains(f.path),
+                  onChanged: (v) {
+                    final next = {...skip};
+                    v == true ? next.remove(f.path) : next.add(f.path);
+                    app.setSettingValue(
+                        _lookSkipKey, next.isEmpty ? null : next.toList());
+                    setInner(() {});
+                  },
+                  title: Text(f.label, style: const TextStyle(fontSize: 13)),
+                  subtitle: Text(f.path,
+                      style: const TextStyle(fontSize: 11),
+                      overflow: TextOverflow.ellipsis),
+                ),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final dir = await getDirectoryPath();
+                  if (dir == null) return;
+                  app.rememberSyncRoot(dir);
+                  setInner(() {});
+                },
+                icon: const Icon(Icons.add, size: 16),
+                label: Text(l.nbmAddFolder),
               ),
-            ),
+            ],
           ),
           actions: [
             FilledButton(
@@ -644,10 +638,7 @@ class _FoundRow extends StatelessWidget {
             if (opening)
               const Padding(
                 padding: EdgeInsets.all(8),
-                child: SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2)),
+                child: WorkingRing(size: 14),
               )
             else
               OutlinedButton(
@@ -762,9 +753,9 @@ class _ImportDialog extends StatelessWidget {
         );
     return AlertDialog(
       title: Text(l.nbmImport),
-      content: SizedBox(
+      content: DialogBody(
         width: 400,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        children: [
           row(Icons.library_books_outlined, l.nbmOneNote, _ImportFrom.oneNote,
               needs: Capability.onenoteImport),
           row(Icons.drive_folder_upload_outlined, l.nbImportMarkdown,
@@ -773,7 +764,7 @@ class _ImportDialog extends StatelessWidget {
           row(Icons.folder_open_outlined, l.openFolderTitle, _ImportFrom.folder),
           row(Icons.file_open_outlined, l.nbmOpenCopy, _ImportFrom.copy),
           row(Icons.history, l.nbmRestoreBackup, _ImportFrom.backup),
-        ]),
+        ],
       ),
       actions: [
         TextButton(
@@ -816,59 +807,53 @@ class _DuplicatesDialogState extends State<_DuplicatesDialog> {
     String size(int n) => formatBytes(l, n);
     return AlertDialog(
       title: Text(l.nbDuplicates),
-      content: SizedBox(
+      content: DialogBody(
         width: 480,
-        child: DialogScrollBody(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Said explicitly, because "delete the duplicates" is a
-              // frightening sentence unless the safest one is named.
-              Text(l.nbDuplicatesHint,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.35, color: s.textSecondary)),
-              for (final g in widget.groups) ...[
-                const SizedBox(height: 10),
-                Text(
-                    l.nbDuplicateGroup(g.members.length, g.title, size(g.reclaimable)),
-                    style: const TextStyle(fontSize: 12, height: 1.35)),
-                for (final m in g.members.where(
-                    (m) => widget.app.notebooks.any((n) => n.id == m.id)))
-                  Row(children: [
-                    Icon(
-                        m == g.members.first
-                            ? Icons.star_outline
-                            : Icons.content_copy_outlined,
-                        size: 14,
-                        color: s.textSecondary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                          [
-                            '${m.title} · ${size(m.bytes)}',
-                            if (m == g.members.first) l.nbmKeepLargest,
-                            if (m.isOpen) l.nbmOpenNow,
-                          ].join(' · '),
-                          style: const TextStyle(fontSize: 11),
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                    if (m != g.members.first && !m.isOpen)
-                      TextButton(
-                        onPressed: _busy != null
-                            ? null
-                            : () async {
-                                setState(() => _busy = m.id);
-                                await widget.app.deleteNotebook(m.id);
-                                if (mounted) setState(() => _busy = null);
-                              },
-                        child: Text(l.nbMoveToBin),
-                      ),
-                  ]),
-              ],
-            ],
-          ),
-        ),
+        children: [
+          // Said explicitly, because "delete the duplicates" is a
+          // frightening sentence unless the safest one is named.
+          Text(l.nbDuplicatesHint,
+              style: TextStyle(
+                  fontSize: 12, height: 1.35, color: s.textSecondary)),
+          for (final g in widget.groups) ...[
+            const SizedBox(height: 10),
+            Text(
+                l.nbDuplicateGroup(g.members.length, g.title, size(g.reclaimable)),
+                style: const TextStyle(fontSize: 12, height: 1.35)),
+            for (final m in g.members.where(
+                (m) => widget.app.notebooks.any((n) => n.id == m.id)))
+              Row(children: [
+                Icon(
+                    m == g.members.first
+                        ? Icons.star_outline
+                        : Icons.content_copy_outlined,
+                    size: 14,
+                    color: s.textSecondary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                      [
+                        '${m.title} · ${size(m.bytes)}',
+                        if (m == g.members.first) l.nbmKeepLargest,
+                        if (m.isOpen) l.nbmOpenNow,
+                      ].join(' · '),
+                      style: const TextStyle(fontSize: 11),
+                      overflow: TextOverflow.ellipsis),
+                ),
+                if (m != g.members.first && !m.isOpen)
+                  TextButton(
+                    onPressed: _busy != null
+                        ? null
+                        : () async {
+                            setState(() => _busy = m.id);
+                            await widget.app.deleteNotebook(m.id);
+                            if (mounted) setState(() => _busy = null);
+                          },
+                    child: Text(l.nbMoveToBin),
+                  ),
+              ]),
+          ],
+        ],
       ),
       actions: [
         FilledButton(

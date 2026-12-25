@@ -4521,7 +4521,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'3 hours'**
-  String get planSnoozeEvening;
+  String get planSnooze3Hours;
 
   /// Snooze choice.
   ///
@@ -4822,12 +4822,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Open folder'**
   String get syncOpenFolder;
-
-  /// Button closing an explanation the person has read.
-  ///
-  /// In en, this message translates to:
-  /// **'Got it'**
-  String get syncGotIt;
 
   /// Notice when a folder could not be opened. {path} is the folder.
   ///
@@ -11849,11 +11843,23 @@ abstract class L {
   /// **'Released {date} ({days, plural, =0{today} =1{yesterday} other{{days} days ago}})'**
   String serverUpdatesReleased(String date, int days);
 
-  /// Server updates window: heading of the backups part.
+  /// Button in a server's window that opens Server backups, and the heading of the nightly backups there.
   ///
   /// In en, this message translates to:
   /// **'Backups'**
   String get serverBackupsHeading;
+
+  /// Title of the window where an admin keeps copies of the server and goes back to one.
+  ///
+  /// In en, this message translates to:
+  /// **'Server backups'**
+  String get serverBackupsTitle;
+
+  /// Tooltip on the Backups button in a server's window.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep copies of the server, or go back to one'**
+  String get serverBackupsTip;
 
   /// Server updates window: when the nightly backup runs.
   ///
@@ -12712,12 +12718,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign out'**
   String get serverSignOut;
-
-  /// Confirm: sign a device out of a server.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign out “{device}”?'**
-  String serverSignOutTitle(String device);
 
   /// Confirm body: what signing a device out does.
   ///
@@ -15779,6 +15779,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Add to “{server}”'**
   String yourDevicesAddTo(String server);
+
+  /// Menu item on one of your devices: sign it out of one server and leave it on the others.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of “{server}”'**
+  String yourDevicesSignOut(String server);
+
+  /// Asks before signing one of your devices out of one server.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign “{device}” out of “{server}”?'**
+  String yourDevicesSignOutTitle(String device, String server);
 
   /// Screen reader label of the menu button on a device.
   ///

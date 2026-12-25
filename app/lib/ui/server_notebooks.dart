@@ -11,8 +11,9 @@ import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show serverProblemText;
+import 'onote_dialog.dart';
 import 'toast.dart';
+import 'server_calls.dart';
 
 /// One notebook on a server.
 class ServerNotebook {
@@ -211,15 +212,14 @@ class ServerNotebookList extends StatefulWidget {
   State<ServerNotebookList> createState() => _ServerNotebookListState();
 }
 
-class _ServerNotebookListState extends State<ServerNotebookList> {
+class _ServerNotebookListState extends State<ServerNotebookList>
+    with ServerCalls {
   late ServerNotebooks? _list = widget.debugNotebooks;
-  final _busy = <String>{};
-  String? _error;
 
   @override
   void initState() {
     super.initState();
-    if (_list == null) _guard(_load);
+    if (_list == null) run(_load);
   }
 
   Future<void> _load() async {
@@ -227,26 +227,11 @@ class _ServerNotebookListState extends State<ServerNotebookList> {
     if (mounted) setState(() => _list = got);
   }
 
-  Future<void> _guard(Future<void> Function() work) async {
-    try {
-      await work();
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
-    }
-  }
-
-  Future<void> _get(ServerNotebook n) async {
-    setState(() {
-      _busy.add(n.id);
-      _error = null;
-    });
-    await _guard(() async {
-      await getServerNotebook(context, widget.app, widget.account, n);
-      widget.onGot?.call();
-      if (mounted && widget.debugNotebooks == null) await _load();
-    });
-    if (mounted) setState(() => _busy.remove(n.id));
-  }
+  Future<void> _get(ServerNotebook n) => run(key: n.id, () async {
+        await getServerNotebook(context, widget.app, widget.account, n);
+        widget.onGot?.call();
+        if (mounted && widget.debugNotebooks == null) await _load();
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -262,15 +247,8 @@ class _ServerNotebookListState extends State<ServerNotebookList> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (list == null && _error == null)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(
-                  child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))),
-            ),
+          if (list == null && error == null)
+            const DialogLoading(),
           if (rows.isNotEmpty)
             ConstrainedBox(
               // Four rows and part of the next, so it shows there is more.
@@ -280,17 +258,11 @@ class _ServerNotebookListState extends State<ServerNotebookList> {
                   for (final n in rows)
                     ServerNotebookRow(n,
                         key: ValueKey(n.id),
-                        onGet: _busy.contains(n.id) ? null : () => _get(n)),
+                        onGet: isBusy(n.id) ? null : () => _get(n)),
                 ]),
               ),
             ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_error!,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
-            ),
+          if (error != null) DialogError(error!, top: 8),
         ]);
   }
 }

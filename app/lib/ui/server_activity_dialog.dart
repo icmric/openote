@@ -19,12 +19,11 @@ import '../l10n/planner_words.dart';
 import '../store/atomic_write.dart' show atomicWriteBytes;
 import '../sync/server_account.dart';
 import '../sync/server_audit.dart';
-import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
 import 'server_mail_dialog.dart' show showServerMailDialog;
 import 'toast.dart';
+import 'server_calls.dart';
 
 Future<void> showServerActivityDialog(
         BuildContext context, ServerAccount account) =>
@@ -130,12 +129,11 @@ class ServerActivityDialog extends StatefulWidget {
   State<ServerActivityDialog> createState() => _ServerActivityDialogState();
 }
 
-class _ServerActivityDialogState extends State<ServerActivityDialog> {
+class _ServerActivityDialogState extends State<ServerActivityDialog>
+    with ServerCalls {
   List<AuditEntry>? _entries;
   Map<String, String> _names = const {};
   AuditCheck? _check;
-  String? _error;
-  bool _saving = false;
 
   ServerAudit get _audit => ServerAudit(widget.account!);
 
@@ -148,51 +146,44 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
       _check = widget.debugCheck;
       return;
     }
-    _load();
+    run(_load);
   }
 
   Future<void> _load() async {
-    try {
-      final people = await widget.account!.manage('GET', '/api/v1/org/people');
-      final names = {
-        for (final p in (people['items'] as List? ?? const []))
-          if (p is Map) '${p['id']}': '${p['name']}'
-      };
-      final entries = await _audit.latest();
-      if (!mounted) return;
-      setState(() {
-        _names = names;
-        _entries = entries;
-      });
-      final check = await _audit.check();
-      if (mounted) setState(() => _check = check);
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
-    }
+    final people = await widget.account!.manage('GET', '/api/v1/org/people');
+    final names = {
+      for (final p in (people['items'] as List? ?? const []))
+        if (p is Map) '${p['id']}': '${p['name']}'
+    };
+    final entries = await _audit.latest();
+    if (!mounted) return;
+    setState(() {
+      _names = names;
+      _entries = entries;
+    });
+    final check = await _audit.check();
+    if (mounted) setState(() => _check = check);
   }
 
   Future<void> _save() async {
     // stays-english: a file name
     final to = await chooseSaveLocation(suggestedName: 'openote-activity.json');
     if (to == null || !mounted) return;
-    setState(() => _saving = true);
-    try {
-      final text = await _audit.exportFile();
-      await atomicWriteBytes(to.path, utf8.encode(text));
-      final saved = await finishSave(to.path);
-      if (mounted && saved != null) {
-        ScaffoldMessenger.of(context).showToast(
-            SnackBar(content: Text(L.of(context).serverActivitySaved)));
+    await run(key: 'save', () async {
+      try {
+        final text = await _audit.exportFile();
+        await atomicWriteBytes(to.path, utf8.encode(text));
+        final saved = await finishSave(to.path);
+        if (mounted && saved != null) {
+          ScaffoldMessenger.of(context).showToast(
+              SnackBar(content: Text(L.of(context).serverActivitySaved)));
+        }
+      } on FileSystemException {
+        if (mounted) {
+          setState(() => error = L.of(context).serverErrGeneric);
+        }
       }
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
-    } on FileSystemException {
-      if (mounted) {
-        setState(() => _error = L.of(context).serverErrGeneric);
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    });
   }
 
   Widget _status(L l) {
@@ -231,12 +222,9 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
           const SizedBox(height: 8),
           Expanded(
             child: entries == null
-                ? (_error == null
+                ? (error == null
                     ? const Center(
-                        child: SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2)))
+                        child: WorkingRing())
                     : const SizedBox.shrink())
                 : entries.isEmpty
                     ? Text(l.serverActivityEmpty,
@@ -262,13 +250,7 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
                           );
                         }),
           ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_error!,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
-            ),
+          if (error != null) DialogError(error!, top: 8),
         ]),
       ),
       actions: [
@@ -281,10 +263,10 @@ class _ServerActivityDialogState extends State<ServerActivityDialog> {
               child: Text(l.serverMailButton)),
         ),
         OutlinedButton(
-            onPressed: _saving ? null : _save,
+            onPressed: isBusy('save') ? null : _save,
             child: Text(l.serverActivitySave)),
-        FilledButton(
-            onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
+        TextButton(
+            onPressed: () => Navigator.pop(context), child: Text(l.commonClose)),
       ],
     );
   }

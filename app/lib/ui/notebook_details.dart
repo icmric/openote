@@ -376,7 +376,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           ),
           FilledButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(l.syncGotIt)),
+              child: Text(l.commonOk)),
         ],
       ),
     );
@@ -1436,10 +1436,7 @@ class _NotebookDetailsState extends State<NotebookDetails> {
           children: [
             Opacity(opacity: 0, child: label),
             // 13 at stroke 2, the size every other spinner in this file uses.
-            const SizedBox(
-                width: 13,
-                height: 13,
-                child: CircularProgressIndicator(strokeWidth: 2)),
+            const WorkingRing(size: 13),
           ],
         )
       : label;
@@ -2172,10 +2169,7 @@ Widget detailsAction(
           : null,
       onPressed: busy ? null : onPressed,
       icon: busy
-          ? const SizedBox(
-              width: 13,
-              height: 13,
-              child: CircularProgressIndicator(strokeWidth: 2))
+          ? const WorkingRing(size: 13)
           : Icon(icon, size: 16),
       label: Text(label),
     );
@@ -2771,10 +2765,7 @@ class _GitHubPublishState extends State<_GitHubPublish> {
             FilledButton.icon(
               onPressed: _busy || app.gitBusy ? null : _create,
               icon: _busy || app.gitBusy
-                  ? const SizedBox(
-                      width: 13,
-                      height: 13,
-                      child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const WorkingRing(size: 13)
                   : const Icon(Icons.add, size: 15),
               label: Text(_busy || app.gitBusy ? l.syncWorking : l.syncGhCreate,
                   style: const TextStyle(fontSize: 12)),

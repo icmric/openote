@@ -122,6 +122,17 @@ abstract final class OnoteType {
       height: 16 / 12);
 }
 
+/// [OnoteType] in the colours it is most often shown in.
+extension OnoteTypeColour on TextStyle {
+  /// Text that explains or adds to what is beside it.
+  TextStyle quiet(BuildContext context) =>
+      copyWith(color: context.surfaces.textSecondary);
+
+  /// Text that says something went wrong, or that something will be lost.
+  TextStyle danger(BuildContext context) =>
+      copyWith(color: context.surfaces.danger);
+}
+
 /// Icon sizes (style guide §6). Three, not eleven.
 ///
 /// Optical, not arithmetic: 16 is the workhorse and pairs with [OnoteType.ui];

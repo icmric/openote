@@ -12,12 +12,11 @@ import 'package:flutter/services.dart';
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../sync/device_label.dart';
-import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_sharing.dart';
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
 import 'toast.dart';
+import 'server_calls.dart';
 
 Future<void> showShareDialog(
         BuildContext context, ShareActions sharing, String title) =>
@@ -41,10 +40,9 @@ class ShareDialog extends StatefulWidget {
   State<ShareDialog> createState() => _ShareDialogState();
 }
 
-class _ShareDialogState extends State<ShareDialog> {
+class _ShareDialogState extends State<ShareDialog>
+    with ServerCalls {
   ShareState? _state;
-  bool _busy = false;
-  String? _error;
 
   @override
   void initState() {
@@ -53,33 +51,16 @@ class _ShareDialogState extends State<ShareDialog> {
     if (_state == null) _run(widget.sharing.load);
   }
 
-  Future<void> _run(Future<ShareState> Function() f) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final s = await f();
-      if (mounted) setState(() => _state = s);
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  Future<bool> _run(Future<ShareState> Function() f) => run(() async {
+        final s = await f();
+        if (mounted) setState(() => _state = s);
+      });
 
   String _levelName(L l, String level) => switch (level) {
         'manage' => l.serverCanManage,
         'write' => l.serverCanEdit,
         _ => l.serverCanView,
       };
-
-  Widget _heading(String text) => Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 6),
-        child: Text(text,
-            style:
-                TextStyle(fontSize: 11, color: context.surfaces.textSecondary)),
-      );
 
   Future<void> _copy(ShareCode c) async {
     final l = L.of(context);
@@ -108,7 +89,7 @@ class _ShareDialogState extends State<ShareDialog> {
                   const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
       if (code == null)
         OutlinedButton(
-            onPressed: _busy
+            onPressed: isBusy()
                 ? null
                 : () => _run(() => widget.sharing.makeCode(level, open: _open)),
             child: Text(l.shareMakeCode))
@@ -123,7 +104,7 @@ class _ShareDialogState extends State<ShareDialog> {
         IconButton(
             tooltip: l.shareNewCodeTip,
             icon: const Icon(Icons.refresh, size: OnoteIcon.sm),
-            onPressed: _busy
+            onPressed: isBusy()
                 ? null
                 : () => _run(
                     () => widget.sharing.makeCode(level, open: code.open))),
@@ -158,7 +139,7 @@ class _ShareDialogState extends State<ShareDialog> {
     for (final c in st.codes) {
       if (c.open == on) continue;
       await _run(() => widget.sharing.makeCode(c.level, open: on));
-      if (_error != null || !mounted) return;
+      if (error != null || !mounted) return;
     }
     if (d != null && d.open != on) {
       await _run(
@@ -168,18 +149,13 @@ class _ShareDialogState extends State<ShareDialog> {
 
   Widget _openRow() {
     final l = L.of(context);
-    final s = context.surfaces;
     return Tooltip(
       message: l.shareOpenTip,
-      child: SwitchListTile(
+      child: DialogSwitch(
+        title: l.shareLetInWithoutAsking,
+        hint: _open ? l.shareOpenAll : l.shareAskEach,
         value: _open,
-        dense: true,
-        contentPadding: EdgeInsets.zero,
-        title: Text(l.shareLetInWithoutAsking,
-            style: const TextStyle(fontSize: 13)),
-        subtitle: Text(_open ? l.shareOpenAll : l.shareAskEach,
-            style: TextStyle(fontSize: 11, color: s.textSecondary)),
-        onChanged: _busy ? null : _setOpen,
+        onChanged: isBusy() ? null : _setOpen,
       ),
     );
   }
@@ -190,15 +166,11 @@ class _ShareDialogState extends State<ShareDialog> {
     final l = L.of(context);
     final w = _state?.web;
     if (w == null || !w.allowed) return const SizedBox.shrink();
-    return SwitchListTile(
+    return DialogSwitch(
+      title: l.shareWebTitle,
+      hint: w.on ? l.shareWebOn : l.shareWebOff,
       value: w.on,
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-      title: Text(l.shareWebTitle, style: const TextStyle(fontSize: 13)),
-      subtitle: Text(w.on ? l.shareWebOn : l.shareWebOff,
-          style:
-              TextStyle(fontSize: 11, color: context.surfaces.textSecondary)),
-      onChanged: _busy ? null : (on) => _run(() => widget.sharing.setWeb(on)),
+      onChanged: isBusy() ? null : (on) => _run(() => widget.sharing.setWeb(on)),
     );
   }
 
@@ -224,7 +196,7 @@ class _ShareDialogState extends State<ShareDialog> {
             ButtonSegment(value: true, label: Text(l.shareDiscoverable)),
           ],
           selected: {d != null},
-          onSelectionChanged: _busy
+          onSelectionChanged: isBusy()
               ? null
               : (v) {
                   final on = v.first;
@@ -247,7 +219,7 @@ class _ShareDialogState extends State<ShareDialog> {
               ButtonSegment(value: 'write', label: Text(l.serverCanEdit)),
             ],
             selected: {d.level},
-            onSelectionChanged: _busy
+            onSelectionChanged: isBusy()
                 ? null
                 : (v) {
                     if (v.first == d.level) return;
@@ -279,13 +251,13 @@ class _ShareDialogState extends State<ShareDialog> {
         ]),
       ),
       OutlinedButton(
-          onPressed: _busy
+          onPressed: isBusy()
               ? null
               : () => _run(() => widget.sharing.answer(r.id, true)),
           child: Text(l.shareLetIn)),
       const SizedBox(width: 4),
       TextButton(
-          onPressed: _busy
+          onPressed: isBusy()
               ? null
               : () => _run(() => widget.sharing.answer(r.id, false)),
           child: Text(l.shareDecline)),
@@ -327,7 +299,7 @@ class _ShareDialogState extends State<ShareDialog> {
       else
         MenuAnchor(
           builder: (context, controller, _) => TextButton.icon(
-            onPressed: _busy
+            onPressed: isBusy()
                 ? null
                 : () =>
                     controller.isOpen ? controller.close() : controller.open(),
@@ -386,7 +358,7 @@ class _ShareDialogState extends State<ShareDialog> {
       for (final c in _state?.codes ?? const <ShareCode>[])
         if (c.open) c.level
     ];
-    if (!mounted || _error != null || open.isEmpty) return;
+    if (!mounted || error != null || open.isEmpty) return;
     final l = L.of(context);
     final ok = await confirmAction(context,
         title: l.shareAskFirstTitle,
@@ -395,7 +367,7 @@ class _ShareDialogState extends State<ShareDialog> {
     if (!ok || !mounted) return;
     for (final level in open) {
       await _run(() => widget.sharing.makeCode(level, open: false));
-      if (_error != null || !mounted) return;
+      if (error != null || !mounted) return;
     }
   }
 
@@ -420,55 +392,33 @@ class _ShareDialogState extends State<ShareDialog> {
             st.people.any((p) => !p.owner));
     return AlertDialog(
       title: Text(l.shareTitle(widget.title)),
-      content: SizedBox(
+      content: DialogBody(
         width: 480,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (st == null && _error == null)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(
-                      child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))),
-                ),
-              if (st != null) ...[
-                _heading(l.shareFindHeading),
-                _findRows(),
-                _heading(l.shareWithCode),
-                _codeRow('read'),
-                _codeRow('write'),
-                _openRow(),
-                _webRow(),
-                if (st.requests.isNotEmpty) ...[
-                  _heading(l.shareWaiting),
-                  ...st.requests.map(_requestRow),
-                ],
-                _heading(l.sharePeople),
-                ...st.people.map(_personRow),
-              ],
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(_error!,
-                      style: TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: context.surfaces.danger)),
-                ),
+        loading: st == null && error == null,
+        error: error,
+        children: [
+          if (st != null) ...[
+            DialogHeading(l.shareFindHeading),
+            _findRows(),
+            DialogHeading(l.shareWithCode),
+            _codeRow('read'),
+            _codeRow('write'),
+            _openRow(),
+            _webRow(),
+            if (st.requests.isNotEmpty) ...[
+              DialogHeading(l.shareWaiting),
+              ...st.requests.map(_requestRow),
             ],
-          ),
-        ),
+            DialogHeading(l.sharePeople),
+            ...st.people.map(_personRow),
+          ],
+        ],
       ),
       actions: [
         Row(children: [
           TextButton(
               style: TextButton.styleFrom(foregroundColor: context.surfaces.danger),
-              onPressed: _busy || !shared ? null : _stop,
+              onPressed: isBusy() || !shared ? null : _stop,
               child: Text(l.shareStop)),
           const Spacer(),
           FilledButton(

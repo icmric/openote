@@ -8,10 +8,9 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
-import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
+import 'server_calls.dart';
 import 'toast.dart';
 
 /// True when the address was changed.
@@ -32,10 +31,9 @@ class ChangeAddressDialog extends StatefulWidget {
   State<ChangeAddressDialog> createState() => _ChangeAddressDialogState();
 }
 
-class _ChangeAddressDialogState extends State<ChangeAddressDialog> {
+class _ChangeAddressDialogState extends State<ChangeAddressDialog>
+    with ServerCalls {
   final _address = TextEditingController();
-  bool _busy = false;
-  String? _error;
 
   @override
   void dispose() {
@@ -43,23 +41,13 @@ class _ChangeAddressDialogState extends State<ChangeAddressDialog> {
     super.dispose();
   }
 
-  Future<void> _run() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.app.changeServerAddress(widget.account, _address.text);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showToast(SnackBar(content: Text(L.of(context).serverAddressDone)));
-      Navigator.pop(context, true);
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  Future<void> _run() => run(() async {
+        await widget.app.changeServerAddress(widget.account, _address.text);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showToast(
+            SnackBar(content: Text(L.of(context).serverAddressDone)));
+        Navigator.pop(context, true);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -67,42 +55,33 @@ class _ChangeAddressDialogState extends State<ChangeAddressDialog> {
     final s = context.surfaces;
     return AlertDialog(
       title: Text(l.serversChangeAddress),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l.serverAddressBody,
-                style: TextStyle(
-                    fontSize: 13, height: 1.45, color: s.textSecondary)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _address,
-              enabled: !_busy,
-              autofocus: true,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(
-                  isDense: true, labelText: l.serverAddressField),
-              onChanged: (_) => setState(() {}),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
-            ],
-          ],
-        ),
+        error: error,
+        children: [
+          Text(l.serverAddressBody,
+              style: TextStyle(
+                  fontSize: 13, height: 1.45, color: s.textSecondary)),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _address,
+            enabled: !isBusy(),
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+                isDense: true, labelText: l.serverAddressField),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
       ),
       actions: [
         TextButton(
-            onPressed: _busy ? null : () => Navigator.pop(context, false),
+            onPressed: isBusy() ? null : () => Navigator.pop(context, false),
             child: Text(l.commonCancel)),
         FilledButton(
-            onPressed: _busy || _address.text.trim().isEmpty ? null : _run,
+            onPressed: isBusy() || _address.text.trim().isEmpty ? null : _run,
             child: Text(l.serverAddressRun)),
       ],
     );

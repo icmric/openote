@@ -256,16 +256,10 @@ class _ServersDialogState extends State<ServersDialog> {
       ..sort((a, b) => a.orgName.compareTo(b.orgName));
     return AlertDialog(
       title: Text(l.settingsServers),
-      content: SizedBox(
+      content: DialogBody(
         width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children:
-                servers.isEmpty ? [_empty(l)] : servers.map(_server).toList(),
-          ),
-        ),
+        stretch: true,
+        children: servers.isEmpty ? [_empty(l)] : servers.map(_server).toList(),
       ),
       actions: [
         if (servers.isNotEmpty)

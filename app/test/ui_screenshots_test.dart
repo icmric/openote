@@ -90,6 +90,7 @@ import 'package:openote/sync/server_audit.dart';
 import 'package:openote/ui/server_activity_dialog.dart';
 import 'package:openote/ui/server_mail_dialog.dart';
 import 'package:openote/ui/server_people_dialog.dart';
+import 'package:openote/ui/server_backups_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
 import 'package:openote/ui/server_notebooks.dart';
@@ -1926,14 +1927,7 @@ void main() {
               ],
                   othersMayAdd: false,
                   shareGb: 5,
-                  devices: [
-                    ServerDevice(
-                        id: 'd1', label: 'Windows device', here: true),
-                    ServerDevice(
-                        id: 'd2',
-                        label: 'Mac',
-                        lastSeen: DateTime(2026, 12, 18)),
-                  ],
+                  devicesUsed: 2,
                   maxDevices: 10,
                   selfAddSetting: true,
                   maxEditable: true))));
@@ -2054,9 +2048,8 @@ void main() {
     // Cloudflare's server: its history to go back to, and the copy elsewhere.
     'server-go-back': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
-        builder: (_) => ServerUpdatesDialog(
+        builder: (_) => ServerBackupsDialog(
             orgName: "Eric's notebooks",
-            origin: 'https://notes.example.workers.dev',
             copies: ArchiveCopies(
                 current: () => null, start: (_) async => '', stop: () {}),
             call: (m, p, {body}) async => p.startsWith('/api/v1/org/rollback')
@@ -2083,9 +2076,8 @@ void main() {
       code ? 'server-copy-code' : 'server-copy-place': (t, app, c) async {
         unawaited(showOnoteDialog<void>(
             context: c,
-            builder: (_) => ServerUpdatesDialog(
+            builder: (_) => ServerBackupsDialog(
                 orgName: "Eric's notebooks",
-                origin: 'https://notes.example.workers.dev',
                 call: (m, p, {body}) async => switch (p) {
                       '/api/v1/org/offsite' => {
                           'configured': false,
@@ -2127,9 +2119,8 @@ void main() {
       },
     'server-backups': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
-        builder: (_) => ServerUpdatesDialog(
+        builder: (_) => ServerBackupsDialog(
             orgName: "Eric's notebooks",
-            origin: 'https://notes.example.workers.dev',
             call: (m, p, {body}) async => p.startsWith('/api/v1/org/backups')
                 ? {
                     'supported': true,

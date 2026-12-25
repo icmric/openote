@@ -83,66 +83,54 @@ class _JoinDialogState extends State<_JoinDialog> {
     final l = L.of(context);
     return AlertDialog(
       title: Text(l.joinGitTitle),
-      content: SizedBox(
+      content: DialogBody(
         width: 460,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l.joinGitBody,
-              style: TextStyle(
-                  fontSize: 12,
-                  height: 1.45,
-                  color: context.surfaces.textSecondary),
+        error: _error,
+        children: [
+          Text(
+            l.joinGitBody,
+            style: TextStyle(
+                fontSize: 12,
+                height: 1.45,
+                color: context.surfaces.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _url,
+            autofocus: true,
+            enabled: !_busy,
+            style: const TextStyle(fontSize: 13),
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: l.joinGitAddress,
+              // stays-english: an example address
+              hintText: 'https://github.com/you/my-notes',
             ),
+            onSubmitted: (_) => _busy ? null : _go(),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            connected
+                // Said plainly, because "repository not found" is what
+                // GitHub returns for a private repository you cannot see,
+                // and that is a confusing thing to be told about your own
+                // notebook.
+                ? l.joinGitSignedIn(widget.app.githubLogin ?? '')
+                : l.joinGitNeedsAccount,
+            style: TextStyle(
+                fontSize: 11,
+                height: 1.4,
+                color: context.surfaces.textSecondary),
+          ),
+          if (_busy) ...[
             const SizedBox(height: 12),
-            TextField(
-              controller: _url,
-              autofocus: true,
-              enabled: !_busy,
-              style: const TextStyle(fontSize: 13),
-              decoration: InputDecoration(
-                isDense: true,
-                labelText: l.joinGitAddress,
-                // stays-english: an example address
-                hintText: 'https://github.com/you/my-notes',
-              ),
-              onSubmitted: (_) => _busy ? null : _go(),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              connected
-                  // Said plainly, because "repository not found" is what
-                  // GitHub returns for a private repository you cannot see,
-                  // and that is a confusing thing to be told about your own
-                  // notebook.
-                  ? l.joinGitSignedIn(widget.app.githubLogin ?? '')
-                  : l.joinGitNeedsAccount,
-              style: TextStyle(
-                  fontSize: 11,
-                  height: 1.4,
-                  color: context.surfaces.textSecondary),
-            ),
-            if (_busy) ...[
-              const SizedBox(height: 12),
-              Row(children: [
-                const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2)),
-                const SizedBox(width: 8),
-                Text(_stage, style: const TextStyle(fontSize: 12)),
-              ]),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.4, color: context.surfaces.danger)),
-            ],
+            Row(children: [
+              const WorkingRing(size: 14),
+              const SizedBox(width: 8),
+              Text(_stage, style: const TextStyle(fontSize: 12)),
+            ]),
           ],
-        ),
+        ],
       ),
       actions: [
         TextButton(

@@ -238,9 +238,9 @@ class _PenTestDialogState extends State<_PenTestDialog> {
     );
     return AlertDialog(
       title: Text(l.settingsPenTest),
-      content: SizedBox(
+      content: DialogBody(
         width: 560,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        children: [
           Text(
             l.penTestInstructions,
             style: TextStyle(fontSize: 12, color: context.surfaces.textSecondary),
@@ -299,7 +299,7 @@ class _PenTestDialogState extends State<_PenTestDialog> {
               );
             }),
           )),
-        ]),
+        ],
       ),
       actions: [
         TextButton(
