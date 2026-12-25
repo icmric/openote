@@ -10336,4 +10336,29 @@ class LFr extends L {
 
   @override
   String get handoutSectionName => 'Documents reçus';
+
+  @override
+  String get navMenuHandOut => 'Distribuer';
+
+  @override
+  String get handoutTitle => 'Distribuer cette page';
+
+  @override
+  String get handoutWho => 'Qui reçoit une copie';
+
+  @override
+  String get handoutEveryone => 'Toute l\'équipe';
+
+  @override
+  String get handoutChosen => 'Membres choisis';
+
+  @override
+  String get handoutHandIn => 'Les membres peuvent le rendre';
+
+  @override
+  String get handoutLock => 'Verrouiller une copie une fois rendue';
+
+  @override
+  String get handoutDone =>
+      'Distribué. L\'appareil de chaque membre récupère sa propre copie.';
 }

@@ -10323,4 +10323,29 @@ class LDe extends L {
 
   @override
   String get handoutSectionName => 'Unterlagen';
+
+  @override
+  String get navMenuHandOut => 'Austeilen';
+
+  @override
+  String get handoutTitle => 'Diese Seite austeilen';
+
+  @override
+  String get handoutWho => 'Wer eine Kopie bekommt';
+
+  @override
+  String get handoutEveryone => 'Alle im Team';
+
+  @override
+  String get handoutChosen => 'Ausgewählte Mitglieder';
+
+  @override
+  String get handoutHandIn => 'Mitglieder können es abgeben';
+
+  @override
+  String get handoutLock => 'Eine Kopie nach der Abgabe sperren';
+
+  @override
+  String get handoutDone =>
+      'Ausgeteilt. Das Gerät jedes Mitglieds holt seine eigene Kopie.';
 }

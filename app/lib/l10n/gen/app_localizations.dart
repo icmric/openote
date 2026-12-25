@@ -16001,6 +16001,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Handouts'**
   String get handoutSectionName;
+
+  /// Hand-out: navMenuHandOut
+  ///
+  /// In en, this message translates to:
+  /// **'Hand out'**
+  String get navMenuHandOut;
+
+  /// Hand-out: handoutTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Hand out this page'**
+  String get handoutTitle;
+
+  /// Hand-out: handoutWho
+  ///
+  /// In en, this message translates to:
+  /// **'Who gets a copy'**
+  String get handoutWho;
+
+  /// Hand-out: handoutEveryone
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the team'**
+  String get handoutEveryone;
+
+  /// Hand-out: handoutChosen
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen members'**
+  String get handoutChosen;
+
+  /// Hand-out: handoutHandIn
+  ///
+  /// In en, this message translates to:
+  /// **'Members can hand it in'**
+  String get handoutHandIn;
+
+  /// Hand-out: handoutLock
+  ///
+  /// In en, this message translates to:
+  /// **'Lock a copy once it is handed in'**
+  String get handoutLock;
+
+  /// Hand-out: handoutDone
+  ///
+  /// In en, this message translates to:
+  /// **'Handed out. Each member\'s device collects its own copy.'**
+  String get handoutDone;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

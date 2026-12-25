@@ -10291,4 +10291,29 @@ class LEs extends L {
 
   @override
   String get handoutSectionName => 'Material recibido';
+
+  @override
+  String get navMenuHandOut => 'Entregar';
+
+  @override
+  String get handoutTitle => 'Entregar esta página';
+
+  @override
+  String get handoutWho => 'Quién recibe una copia';
+
+  @override
+  String get handoutEveryone => 'Todo el equipo';
+
+  @override
+  String get handoutChosen => 'Miembros elegidos';
+
+  @override
+  String get handoutHandIn => 'Los miembros pueden entregarlo';
+
+  @override
+  String get handoutLock => 'Bloquear una copia al entregarla';
+
+  @override
+  String get handoutDone =>
+      'Entregado. El dispositivo de cada miembro recoge su propia copia.';
 }

@@ -9734,4 +9734,28 @@ class LZh extends L {
 
   @override
   String get handoutSectionName => '收到的资料';
+
+  @override
+  String get navMenuHandOut => '分发';
+
+  @override
+  String get handoutTitle => '分发此页面';
+
+  @override
+  String get handoutWho => '谁会收到副本';
+
+  @override
+  String get handoutEveryone => '团队所有成员';
+
+  @override
+  String get handoutChosen => '选定的成员';
+
+  @override
+  String get handoutHandIn => '成员可以提交';
+
+  @override
+  String get handoutLock => '提交后锁定副本';
+
+  @override
+  String get handoutDone => '已分发。每位成员的设备会收取自己的副本。';
 }

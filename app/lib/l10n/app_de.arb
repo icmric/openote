@@ -2648,5 +2648,13 @@
   "deviceLineYours": "„{a}“ und „{b}“ gehören beide dir",
   "deviceLineAsking": "„{a}“ und „{b}“, noch nicht beide deine",
   "yourDevice": "Dein Gerät",
-  "handoutSectionName": "Unterlagen"
+  "handoutSectionName": "Unterlagen",
+  "navMenuHandOut": "Austeilen",
+  "handoutTitle": "Diese Seite austeilen",
+  "handoutWho": "Wer eine Kopie bekommt",
+  "handoutEveryone": "Alle im Team",
+  "handoutChosen": "Ausgewählte Mitglieder",
+  "handoutHandIn": "Mitglieder können es abgeben",
+  "handoutLock": "Eine Kopie nach der Abgabe sperren",
+  "handoutDone": "Ausgeteilt. Das Gerät jedes Mitglieds holt seine eigene Kopie."
 }

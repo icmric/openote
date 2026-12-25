@@ -2648,5 +2648,13 @@
   "deviceLineYours": "“{a}” e “{b}” são seus",
   "deviceLineAsking": "“{a}” e “{b}”, ainda não são os dois seus",
   "yourDevice": "Seu dispositivo",
-  "handoutSectionName": "Material recebido"
+  "handoutSectionName": "Material recebido",
+  "navMenuHandOut": "Distribuir",
+  "handoutTitle": "Distribuir esta página",
+  "handoutWho": "Quem recebe uma cópia",
+  "handoutEveryone": "Toda a equipa",
+  "handoutChosen": "Membros escolhidos",
+  "handoutHandIn": "Os membros podem entregá-lo",
+  "handoutLock": "Bloquear uma cópia depois de entregue",
+  "handoutDone": "Distribuído. O dispositivo de cada membro recolhe a sua própria cópia."
 }

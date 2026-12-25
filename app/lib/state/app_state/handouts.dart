@@ -54,6 +54,14 @@ class HandoutForMe {
 bool _collectingHandouts = false;
 
 extension AppHandouts on AppState {
+  /// The id the server knows local notebook [nb] by.
+  String? serverNotebookIdOf(String nb) {
+    final raw = _repo.getSetting(AppState._serverKey(nb));
+    return raw is Map && raw['notebook'] is String
+        ? raw['notebook'] as String
+        : null;
+  }
+
   /// Starts [collectHandouts] after the current step, once at a time.
   void _collectHandoutsSoon() {
     if (_collectingHandouts) return;
@@ -138,7 +146,9 @@ extension AppHandouts on AppState {
         final r = await account.manage('GET', '/api/v1/spaces/$spaceId/handouts');
         for (final raw in (r['items'] as List? ?? const [])) {
           final h = HandoutForMe.fromJson((raw as Map).cast<String, dynamic>());
-          if (!h.needsCopy || h.notebook != material.id) continue;
+          if (!h.needsCopy || h.notebook != serverNotebookIdOf(material.id)) {
+            continue;
+          }
           final page = await copyPageAcross(
               from: material.id,
               pageId: h.page,

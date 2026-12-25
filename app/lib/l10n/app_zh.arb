@@ -2648,5 +2648,13 @@
   "deviceLineYours": "“{a}”和“{b}”都是你的",
   "deviceLineAsking": "“{a}”和“{b}”，尚未都属于你",
   "yourDevice": "你的设备",
-  "handoutSectionName": "收到的资料"
+  "handoutSectionName": "收到的资料",
+  "navMenuHandOut": "分发",
+  "handoutTitle": "分发此页面",
+  "handoutWho": "谁会收到副本",
+  "handoutEveryone": "团队所有成员",
+  "handoutChosen": "选定的成员",
+  "handoutHandIn": "成员可以提交",
+  "handoutLock": "提交后锁定副本",
+  "handoutDone": "已分发。每位成员的设备会收取自己的副本。"
 }

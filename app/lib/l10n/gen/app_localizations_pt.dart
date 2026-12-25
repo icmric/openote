@@ -10275,4 +10275,29 @@ class LPt extends L {
 
   @override
   String get handoutSectionName => 'Material recebido';
+
+  @override
+  String get navMenuHandOut => 'Distribuir';
+
+  @override
+  String get handoutTitle => 'Distribuir esta página';
+
+  @override
+  String get handoutWho => 'Quem recebe uma cópia';
+
+  @override
+  String get handoutEveryone => 'Toda a equipa';
+
+  @override
+  String get handoutChosen => 'Membros escolhidos';
+
+  @override
+  String get handoutHandIn => 'Os membros podem entregá-lo';
+
+  @override
+  String get handoutLock => 'Bloquear uma cópia depois de entregue';
+
+  @override
+  String get handoutDone =>
+      'Distribuído. O dispositivo de cada membro recolhe a sua própria cópia.';
 }

@@ -13661,5 +13661,21 @@
     "description": "Under a device's picture: it belongs to this person."
   },
   "handoutSectionName": "Handouts",
-  "@handoutSectionName": {"description": "The section of My work that handed-out pages are copied into"}
+  "@handoutSectionName": {"description": "The section of My work that handed-out pages are copied into"},
+  "navMenuHandOut": "Hand out",
+  "@navMenuHandOut": {"description": "Hand-out: navMenuHandOut"},
+  "handoutTitle": "Hand out this page",
+  "@handoutTitle": {"description": "Hand-out: handoutTitle"},
+  "handoutWho": "Who gets a copy",
+  "@handoutWho": {"description": "Hand-out: handoutWho"},
+  "handoutEveryone": "Everyone in the team",
+  "@handoutEveryone": {"description": "Hand-out: handoutEveryone"},
+  "handoutChosen": "Chosen members",
+  "@handoutChosen": {"description": "Hand-out: handoutChosen"},
+  "handoutHandIn": "Members can hand it in",
+  "@handoutHandIn": {"description": "Hand-out: handoutHandIn"},
+  "handoutLock": "Lock a copy once it is handed in",
+  "@handoutLock": {"description": "Hand-out: handoutLock"},
+  "handoutDone": "Handed out. Each member's device collects its own copy.",
+  "@handoutDone": {"description": "Hand-out: handoutDone"}
 }

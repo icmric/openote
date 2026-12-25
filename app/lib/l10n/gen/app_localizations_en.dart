@@ -10196,4 +10196,29 @@ class LEn extends L {
 
   @override
   String get handoutSectionName => 'Handouts';
+
+  @override
+  String get navMenuHandOut => 'Hand out';
+
+  @override
+  String get handoutTitle => 'Hand out this page';
+
+  @override
+  String get handoutWho => 'Who gets a copy';
+
+  @override
+  String get handoutEveryone => 'Everyone in the team';
+
+  @override
+  String get handoutChosen => 'Chosen members';
+
+  @override
+  String get handoutHandIn => 'Members can hand it in';
+
+  @override
+  String get handoutLock => 'Lock a copy once it is handed in';
+
+  @override
+  String get handoutDone =>
+      'Handed out. Each member\'s device collects its own copy.';
 }

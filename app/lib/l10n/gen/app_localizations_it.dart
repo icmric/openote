@@ -10304,4 +10304,29 @@ class LIt extends L {
 
   @override
   String get handoutSectionName => 'Materiale ricevuto';
+
+  @override
+  String get navMenuHandOut => 'Distribuisci';
+
+  @override
+  String get handoutTitle => 'Distribuisci questa pagina';
+
+  @override
+  String get handoutWho => 'Chi riceve una copia';
+
+  @override
+  String get handoutEveryone => 'Tutto il team';
+
+  @override
+  String get handoutChosen => 'Membri scelti';
+
+  @override
+  String get handoutHandIn => 'I membri possono consegnarlo';
+
+  @override
+  String get handoutLock => 'Blocca una copia dopo la consegna';
+
+  @override
+  String get handoutDone =>
+      'Distribuito. Il dispositivo di ogni membro ritira la propria copia.';
 }

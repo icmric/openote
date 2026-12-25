@@ -28,6 +28,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'icon_colour_panel.dart';
 import 'item_marks.dart';
+import 'handout_dialog.dart';
 import 'onote_dialog.dart';
 import 'search_results.dart';
 import 'open_notebook.dart';
@@ -2920,6 +2921,15 @@ class _EmptyHint extends StatelessWidget {
 }
 
 /// One entry in the pop-out node menu (mirrors the canvas context menus).
+/// The class key (`<org>/<space>`) when the open notebook is a team's material
+/// and this person leads the team, else null.
+String? _handOutSpace(AppState app) {
+  final nb = app.notebookId;
+  final info = nb == null ? null : app.classInfoOf(nb);
+  if (info == null || info.kind != 'material') return null;
+  return app.classSpace(info.spaceKey)?.lead == true ? info.spaceKey : null;
+}
+
 PopupMenuItem<String> _nodeItem(String v, IconData icon, String label,
     {bool danger = false}) {
   return PopupMenuItem<String>(
@@ -3396,6 +3406,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       // would mean copying every page in it, which is a different question.
       if (isPage)
         _nodeItem('duplicate', Icons.copy_all_outlined, l.navMenuDuplicate),
+      // A team lead's own page of the team's material can be handed out.
+      if (isPage && _handOutSpace(app) != null)
+        _nodeItem('handout', Icons.outbox_outlined, l.navMenuHandOut),
       // Made HERE, from wherever in the section list the right-click was
       // (owner, 1 Dec): a section below this one, or in this group.
       if (isSection || isGroup) ...[
@@ -3477,6 +3490,18 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       // No snackbar: the copy opens, with its title selected, which says
       // what happened better than a message about it would.
       await app.duplicatePage(node.id);
+    case 'handout':
+      final nbId = app.notebookId;
+      final key = _handOutSpace(app);
+      final account = nbId == null ? null : app.serverAccountOf(nbId);
+      if (nbId != null && key != null && account != null) {
+        await showHandOutDialog(context,
+            account: account,
+            spaceId: key.substring(key.indexOf('/') + 1),
+            notebook: app.serverNotebookIdOf(nbId) ?? '',
+            page: node.id,
+            title: node.title);
+      }
     case 'rename':
       onRename();
     case 'look':
