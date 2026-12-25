@@ -171,7 +171,9 @@ network (a rogue admin cannot aim the server at its own network), judged by wher
 checks as it connects (`guarded-fetch.ts`), Cloudflare's own `fetch` refuses them. Redirects are never followed; a Docker server on a private network sets
 `OPENOTE_OFFSITE_PRIVATE=1` to allow http and private addresses.
 
-**Google Drive and OneDrive.** The admin picks one, the window shows a short code and a button that opens the
+**Google Drive and OneDrive.** (Google is parked, 25 Dec 2026: its client has a secret, which cannot be public, and
+registering is too much to ask of server owners. It is offered only where the host sets its own registration; everyone
+else uses a folder Google Drive syncs, §8b.) The admin picks one, the window shows a short code and a button that opens the
 provider's page, and the admin types the code there (the sign-in for devices with no browser, so the server
 needs no address the provider knows about). The server keeps the sign-in it is given and nobody can read it
 back. It reaches only what Openote made: Google's `drive.file`, Microsoft's app folder (`Apps/<name>`). A
