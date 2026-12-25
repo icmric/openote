@@ -2560,5 +2560,7 @@
   "shareWebOn": "Wer hineindarf, kann es im Browser lesen, aber nicht ändern.",
   "shareWebOff": "Aus. Nur die Openote-App öffnet es.",
   "viewerRemember": "Diesen Browser merken",
-  "viewerRememberHint": "Auf einem gemeinsam genutzten Computer ausgeschaltet lassen."
+  "viewerRememberHint": "Auf einem gemeinsam genutzten Computer ausgeschaltet lassen.",
+  "viewerNothing": "Für dich ist noch nichts im Web freigegeben. Frag die Besitzerin oder den Besitzer.",
+  "viewerSignInTitle": "Anmelden, um deine Notizbücher zu lesen"
 }

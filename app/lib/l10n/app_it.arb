@@ -2560,5 +2560,7 @@
   "shareWebOn": "Chi viene accettato può leggerlo nel browser, ma non modificarlo.",
   "shareWebOff": "Disattivato. Lo apre solo l’app Openote.",
   "viewerRemember": "Ricorda questo browser",
-  "viewerRememberHint": "Lascialo disattivato su un computer condiviso."
+  "viewerRememberHint": "Lascialo disattivato su un computer condiviso.",
+  "viewerNothing": "Per ora non è stato aperto nulla sul web per te. Chiedi al proprietario.",
+  "viewerSignInTitle": "Accedi per leggere i tuoi quaderni"
 }

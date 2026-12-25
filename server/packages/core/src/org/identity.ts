@@ -20,6 +20,8 @@ import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 export const DEVICE_CODE_MS = 15 * 60_000; // Add a device (05 §6)
+/** How many browsers one person may have signed in at once. */
+export const WEB_DEVICES_MAX = 3;
 export const SIGN_IN_CODE_MS = DAY; // sign-in code, and the first admin's code from setup
 export const RECOVERY_CODE_MS = HOUR; // 05 §7
 const PENDING_MS = 14 * DAY;
@@ -273,7 +275,8 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const reason = closedReason(a, code);
   if (reason) fail('code_closed', reason, { reason });
   // A browser asks only for a notebook whose manager has opened it to browsers (docs/server/27).
-  if (b.platform === 'web') {
+  const ssoBrowser = code.scope === 'device' && code.created_by === 'sso';
+  if (b.platform === 'web' && !ssoBrowser) {
     const nb = code.scope === 'notebook' && code.notebook_id ? a.env.sql.one<NotebookRow>(Q.notebookGet, code.notebook_id) : undefined;
     if (!nb || nb.state === 'deleted' || nb.web_view !== 1 || !a.setting<boolean>('web.allowed')) fail('forbidden', 'web viewing is off', { reason: 'web_off' });
   }
@@ -306,8 +309,11 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
         sql.run(Q.codeSetState, 'used', code.id);
         return json({ request: crypto.randomUUID(), state: 'approved', as: target.name });
       }
-      const active = sql.all<DeviceRow>(Q.devicesOfPerson, target.id);
-      if (active.length >= a.setting<number>('devices.max')) {
+      // A browser is not one of the person's devices for the limit, and never takes a real device's place:
+      // it only ever replaces the browser it has gone unused longest (docs/server/27).
+      const web = b.platform === 'web';
+      const active = web ? sql.all<DeviceRow>(Q.devicesOfPersonWeb, target.id) : sql.all<DeviceRow>(Q.devicesOfPersonNative, target.id);
+      if (active.length >= (web ? WEB_DEVICES_MAX : a.setting<number>('devices.max'))) {
         replaces = (code.replaces_device ? active.find((d) => d.id === code.replaces_device) : undefined) ?? active[0]!;
       }
     }

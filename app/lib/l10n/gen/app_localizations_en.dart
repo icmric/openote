@@ -9846,4 +9846,11 @@ class LEn extends L {
 
   @override
   String get viewerRememberHint => 'Leave this off on a shared computer.';
+
+  @override
+  String get viewerNothing =>
+      'Nothing has been opened to the web for you yet. Ask the owner.';
+
+  @override
+  String get viewerSignInTitle => 'Sign in to read your notebooks';
 }

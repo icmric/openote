@@ -9937,4 +9937,11 @@ class LEs extends L {
   @override
   String get viewerRememberHint =>
       'Déjalo desactivado en un ordenador compartido.';
+
+  @override
+  String get viewerNothing =>
+      'Todavía no se ha abierto nada en la web para ti. Pregunta al propietario.';
+
+  @override
+  String get viewerSignInTitle => 'Inicia sesión para leer tus cuadernos';
 }

@@ -9982,4 +9982,11 @@ class LFr extends L {
   @override
   String get viewerRememberHint =>
       'Laissez cette case décochée sur un ordinateur partagé.';
+
+  @override
+  String get viewerNothing =>
+      'Rien n’est encore ouvert sur le web pour vous. Demandez au propriétaire.';
+
+  @override
+  String get viewerSignInTitle => 'Connectez-vous pour lire vos carnets';
 }

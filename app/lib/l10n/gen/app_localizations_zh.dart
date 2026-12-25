@@ -9404,4 +9404,10 @@ class LZh extends L {
 
   @override
   String get viewerRememberHint => '在共用的电脑上请不要勾选。';
+
+  @override
+  String get viewerNothing => '目前没有为你在网页上开放任何内容。请询问所有者。';
+
+  @override
+  String get viewerSignInTitle => '登录以阅读你的笔记本';
 }

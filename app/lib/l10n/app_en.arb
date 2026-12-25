@@ -12020,5 +12020,9 @@
   "viewerRemember": "Remember this browser",
   "@viewerRemember": {"description": "Web viewer: the tick that keeps this browser signed in for next time."},
   "viewerRememberHint": "Leave this off on a shared computer.",
-  "@viewerRememberHint": {"description": "Web viewer: why to leave it off sometimes."}
+  "@viewerRememberHint": {"description": "Web viewer: why to leave it off sometimes."},
+  "viewerNothing": "Nothing has been opened to the web for you yet. Ask the owner.",
+  "@viewerNothing": {"description": "Web viewer: signed in, but no notebook is open to browsers for this person."},
+  "viewerSignInTitle": "Sign in to read your notebooks",
+  "@viewerSignInTitle": {"description": "Web viewer: heading when there is no link and the server offers account sign-in."}
 }

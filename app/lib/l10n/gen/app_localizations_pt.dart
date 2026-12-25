@@ -9926,4 +9926,11 @@ class LPt extends L {
 
   @override
   String get viewerRememberHint => 'Deixa desligado num computador partilhado.';
+
+  @override
+  String get viewerNothing =>
+      'Ainda não foi aberto nada na web para ti. Pergunta ao proprietário.';
+
+  @override
+  String get viewerSignInTitle => 'Inicia sessão para leres os teus cadernos';
 }

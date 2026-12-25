@@ -367,14 +367,14 @@ class ServerClient {
   /// Starts a sign-in with Google or Microsoft for this device. The answer
   /// has the address to open in the person's browser.
   Future<Map<String, dynamic>> signinStart(ServerIdentity as,
-          {String? label, required int port}) =>
+          {String? label, int? port}) =>
       _json('POST', '/api/v1/signin/start',
           body: {
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'platform': platform,
             'appVersion': appVersion,
-            'port': port,
+            if (port != null) 'port': port,
             if (label != null && label.trim().isNotEmpty)
               'label': label.trim().length > 120
                   ? label.trim().substring(0, 120)

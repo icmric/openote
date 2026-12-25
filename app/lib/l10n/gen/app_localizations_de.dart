@@ -9971,4 +9971,11 @@ class LDe extends L {
   @override
   String get viewerRememberHint =>
       'Auf einem gemeinsam genutzten Computer ausgeschaltet lassen.';
+
+  @override
+  String get viewerNothing =>
+      'Für dich ist noch nichts im Web freigegeben. Frag die Besitzerin oder den Besitzer.';
+
+  @override
+  String get viewerSignInTitle => 'Anmelden, um deine Notizbücher zu lesen';
 }

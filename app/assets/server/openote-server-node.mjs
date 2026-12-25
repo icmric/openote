@@ -4735,6 +4735,9 @@ var Q = {
   deviceReinstate: "UPDATE device SET person_id = ?, public_key = ?, box_key = ?, label = ?, platform = ?, app_version = ?, protocol = ?, last_seen_at = ?, revoked_at = NULL, revoked_by = NULL, updated_at = ? WHERE id = ? AND revoked_at IS NOT NULL",
   deviceSeen: "UPDATE device SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
   devicesOfPerson: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  // The devices the limit counts: browsers (docs/server/27) are neither counted nor ever signed out to make room.
+  devicesOfPersonNative: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform <> 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
+  devicesOfPersonWeb: "SELECT * FROM device WHERE person_id = ? AND revoked_at IS NULL AND platform = 'web' ORDER BY COALESCE(last_seen_at, created_at), created_at",
   devicesOfPersonAll: "SELECT * FROM device WHERE person_id = ? ORDER BY created_at",
   // Sign-in records
   challengeInsert: "INSERT INTO challenge (nonce, device_id, expires_at) VALUES (?, ?, ?)",
@@ -7162,7 +7165,7 @@ function validate57(data, { instancePath = "", parentData, parentDataProperty, r
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.device === void 0 && (missing0 = "device") || data.publicKey === void 0 && (missing0 = "publicKey") || data.platform === void 0 && (missing0 = "platform") || data.appVersion === void 0 && (missing0 = "appVersion") || data.port === void 0 && (missing0 = "port")) {
+      if (data.device === void 0 && (missing0 = "device") || data.publicKey === void 0 && (missing0 = "publicKey") || data.platform === void 0 && (missing0 = "platform") || data.appVersion === void 0 && (missing0 = "appVersion")) {
         validate57.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
@@ -22263,6 +22266,7 @@ function deviceHit(a, g, ip) {
 var HOUR = 36e5;
 var DAY = 24 * HOUR;
 var DEVICE_CODE_MS = 15 * 6e4;
+var WEB_DEVICES_MAX = 3;
 var SIGN_IN_CODE_MS = DAY;
 var RECOVERY_CODE_MS = HOUR;
 var PENDING_MS = 14 * DAY;
@@ -22447,7 +22451,8 @@ async function join(a, req, call) {
   const code = await findCode(a, call, b);
   const reason = closedReason(a, code);
   if (reason) fail("code_closed", reason, { reason });
-  if (b.platform === "web") {
+  const ssoBrowser = code.scope === "device" && code.created_by === "sso";
+  if (b.platform === "web" && !ssoBrowser) {
     const nb = code.scope === "notebook" && code.notebook_id ? a.env.sql.one(Q.notebookGet, code.notebook_id) : void 0;
     if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !a.setting("web.allowed")) fail("forbidden", "web viewing is off", { reason: "web_off" });
   }
@@ -22473,8 +22478,9 @@ async function join(a, req, call) {
         sql.run(Q.codeSetState, "used", code.id);
         return json({ request: crypto.randomUUID(), state: "approved", as: target.name });
       }
-      const active = sql.all(Q.devicesOfPerson, target.id);
-      if (active.length >= a.setting("devices.max")) {
+      const web = b.platform === "web";
+      const active = web ? sql.all(Q.devicesOfPersonWeb, target.id) : sql.all(Q.devicesOfPersonNative, target.id);
+      if (active.length >= (web ? WEB_DEVICES_MAX : a.setting("devices.max"))) {
         replaces = (code.replaces_device ? active.find((d) => d.id === code.replaces_device) : void 0) ?? active[0];
       }
     }
@@ -23135,7 +23141,7 @@ async function signInCode(a, call, id) {
 }
 async function deviceCode(a, call, p, ttl) {
   const w = call.who;
-  const active = a.env.sql.all(Q.devicesOfPerson, p.id);
+  const active = a.env.sql.all(Q.devicesOfPersonNative, p.id);
   const replaces = active.length >= a.setting("devices.max") ? active.find((d) => d.id !== (p.id === w.person.id ? w.device.id : "")) ?? active[0] : null;
   const m = await makeCode(a, call.origin, { scope: "device", personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });
   a.audit(w.person, w.device.id, ttl === DEVICE_CODE_MS ? "device.code" : "person.sign-in-code", `person:${p.id}`, { code: m.row.id });
@@ -24605,7 +24611,9 @@ async function start(a, call) {
   if (call.signer.device !== b.device || !sameBytes(call.signer.publicKey, key)) fail("bad_signature", "signed with another key");
   const known = a.env.sql.one(Q.deviceGet, b.device);
   if (known && known.revoked_at === null) fail("forbidden", "device already signed in; sign in first");
-  return begin(a, call, "in", null, { platform: b.platform, label: b.label?.trim() || null }, b.port);
+  const web = b.platform === "web";
+  if (web === (b.port !== void 0)) fail("bad_request", web ? "a browser sends no port" : "port needed", { field: "port" });
+  return begin(a, call, "in", null, { platform: b.platform, label: b.label?.trim() || null }, web ? void 0 : b.port);
 }
 async function startLink(a, call) {
   const d = call.who.device;
@@ -24656,7 +24664,13 @@ async function confirm2(a, req, call) {
   }
   const reason = await finish2(a, call, c, attempt, JSON.parse(attempt.claims));
   if (reason) a.env.sql.run(Q.attemptFail, reason, attempt.id);
-  if (reason !== null || attempt.purpose !== "in" || !attempt.port) return signinResult(a, req, reason === null);
+  if (reason !== null || attempt.purpose !== "in") return signinResult(a, req, reason === null);
+  if (!attempt.port && attempt.platform === "web") {
+    const secret2 = b64url(randomBytes(32));
+    a.env.sql.run(Q.attemptSecret, b64url(await sha256(secret2)), attempt.id);
+    return signinResult(a, req, true, `/web/#signin=${secret2}`);
+  }
+  if (!attempt.port) return signinResult(a, req, reason === null);
   const secret = b64url(randomBytes(32));
   a.env.sql.run(Q.attemptSecret, b64url(await sha256(secret)), attempt.id);
   return signinResult(a, req, true, `http://127.0.0.1:${attempt.port}/signin?secret=${secret}`);

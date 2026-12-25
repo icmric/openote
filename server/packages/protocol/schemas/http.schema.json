@@ -12,9 +12,9 @@
         "platform": { "$ref": "common.schema.json#/$defs/platform" },
         "appVersion": { "$ref": "common.schema.json#/$defs/version" },
         "label": { "$ref": "common.schema.json#/$defs/name" },
-        "port": { "description": "The loopback port the app listens on for the end of the sign-in; the answer is released only to a browser on this device", "type": "integer", "minimum": 1024, "maximum": 65535 }
+        "port": { "description": "The loopback port the app listens on for the end of the sign-in; the answer is released only to a browser on this device. A browser page (platform web) sends none: its answer comes back to its own address", "type": "integer", "minimum": 1024, "maximum": 65535 }
       },
-      "required": ["device", "publicKey", "platform", "appVersion", "port"]
+      "required": ["device", "publicKey", "platform", "appVersion"]
     },
     "signinStart": {
       "type": "object",

@@ -9949,4 +9949,11 @@ class LIt extends L {
   @override
   String get viewerRememberHint =>
       'Lascialo disattivato su un computer condiviso.';
+
+  @override
+  String get viewerNothing =>
+      'Per ora non è stato aperto nulla sul web per te. Chiedi al proprietario.';
+
+  @override
+  String get viewerSignInTitle => 'Accedi per leggere i tuoi quaderni';
 }

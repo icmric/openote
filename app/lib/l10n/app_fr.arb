@@ -2560,5 +2560,7 @@
   "shareWebOn": "Les personnes acceptées peuvent le lire dans un navigateur, sans le modifier.",
   "shareWebOff": "Désactivé. Seule l’appli Openote l’ouvre.",
   "viewerRemember": "Se souvenir de ce navigateur",
-  "viewerRememberHint": "Laissez cette case décochée sur un ordinateur partagé."
+  "viewerRememberHint": "Laissez cette case décochée sur un ordinateur partagé.",
+  "viewerNothing": "Rien n’est encore ouvert sur le web pour vous. Demandez au propriétaire.",
+  "viewerSignInTitle": "Connectez-vous pour lire vos carnets"
 }

@@ -2560,5 +2560,7 @@
   "shareWebOn": "获准的人可以在浏览器中阅读，但不能修改。",
   "shareWebOff": "已关闭。只有 Openote 应用能打开。",
   "viewerRemember": "记住此浏览器",
-  "viewerRememberHint": "在共用的电脑上请不要勾选。"
+  "viewerRememberHint": "在共用的电脑上请不要勾选。",
+  "viewerNothing": "目前没有为你在网页上开放任何内容。请询问所有者。",
+  "viewerSignInTitle": "登录以阅读你的笔记本"
 }

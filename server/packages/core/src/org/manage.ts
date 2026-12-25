@@ -423,7 +423,7 @@ export async function signInCode(a: OrgActor, call: Call, id: string): Promise<R
 
 async function deviceCode(a: OrgActor, call: Call, p: PersonRow, ttl: number) {
   const w = call.who!;
-  const active = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, p.id);
+  const active = a.env.sql.all<DeviceRow>(Q.devicesOfPersonNative, p.id);
   // At the limit, the one used least recently is signed out when the new one joins; say so first (07 A9).
   const replaces = active.length >= a.setting<number>('devices.max') ? active.find((d) => d.id !== (p.id === w.person.id ? w.device.id : '')) ?? active[0]! : null;
   const m = await newCode(a, call.origin, { scope: 'device', personId: p.id, replacesDevice: replaces?.id ?? null, ttl, by: w.person.id });

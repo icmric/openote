@@ -34,9 +34,9 @@ class _Offers extends ServerClient {
       {'provider': provider, 'required': false};
   @override
   Future<Map<String, dynamic>> signinStart(ServerIdentity as,
-      {String? label, required int port}) async {
+      {String? label, int? port}) async {
     starts.add(as);
-    ports.add(port);
+    ports.add(port ?? 0);
     return {
       'id': 'a1',
       'url': 'https://idp.example/authorize?x=1',
@@ -57,6 +57,41 @@ class _Offers extends ServerClient {
 void main() {
   setUp(() => SecretStore.debugBackend = {});
   tearDown(() => SecretStore.debugBackend = null);
+
+  test(
+      'a browser page that comes back from the provider asks with the secret in '
+      'its address, using the key it made before it left', () async {
+    SecretStore.debugBackend = {ServerAccount.keyName(_org): 'A' * 43};
+    final server = _Offers('https://notes.example', [
+      {'state': 'waiting'},
+      {'state': 'done', 'code': '482916', 'as': 'Amy'},
+    ]);
+    final si = await ServerAccount.resumeWebSignIn(
+        address: 'notes.example',
+        device: 'dev-1',
+        org: _org,
+        attempt: 'a1',
+        secret: 'S3CRET',
+        clientFor: (_) => server);
+    expect((await si.poll()).state, 'waiting');
+    final done = await si.poll();
+    expect((done.state, done.code, done.as), ('done', '482916', 'Amy'));
+    expect(server.secrets, ['S3CRET', 'S3CRET']);
+    // Nothing was begun again.
+    expect(server.starts, isEmpty);
+  });
+
+  test('without the key it made before it left, a page cannot go on', () async {
+    await expectLater(
+        ServerAccount.resumeWebSignIn(
+            address: 'notes.example',
+            device: 'dev-1',
+            org: _org,
+            attempt: 'a1',
+            secret: 'S',
+            clientFor: (o) => _Offers(o, [])),
+        throwsA(isA<ServerProblem>()));
+  });
 
   test(
       'the server says which sign-in it offers, and a server that cannot be asked offers none',

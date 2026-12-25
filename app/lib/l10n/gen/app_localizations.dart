@@ -15473,6 +15473,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Leave this off on a shared computer.'**
   String get viewerRememberHint;
+
+  /// Web viewer: signed in, but no notebook is open to browsers for this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been opened to the web for you yet. Ask the owner.'**
+  String get viewerNothing;
+
+  /// Web viewer: heading when there is no link and the server offers account sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to read your notebooks'**
+  String get viewerSignInTitle;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

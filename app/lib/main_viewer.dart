@@ -20,6 +20,7 @@ import 'state/app_state.dart';
 import 'sync/server_account.dart';
 import 'store/fs.dart';
 import 'viewer/remembered.dart';
+import 'viewer/signin_trip.dart';
 import 'store/repository.dart';
 import 'store/sqlite_backend.dart';
 import 'theme/appearances.dart';
@@ -32,9 +33,16 @@ Future<void> main() async {
   // the tab. Remembering it across visits is a later, separate choice.
   // A link in the address means a new visit and a new request; without one,
   // a browser the person chose to remember picks up where it left off.
-  final fresh = _decoded(Uri.base.fragment).isNotEmpty;
+  final frag = _decoded(Uri.base.fragment);
+  final fresh = frag.isNotEmpty;
   final remembered = fresh ? null : await loadRemembered();
-  SecretStore.keepInMemory(seed: remembered?.secrets);
+  // Coming back from Google or Microsoft: the page's own key, kept in this
+  // tab while it was away, is put back before anything asks for it.
+  final signinSecret = frag.startsWith('signin=') ? frag.substring(7) : '';
+  SecretStore.keepInMemory(seed: {
+    ...?remembered?.secrets,
+    if (signinSecret.isNotEmpty) ...tripSeed(),
+  });
   inWebViewer = true;
   final repo = await Repository.open(seedDemo: false);
   if (remembered != null) {
@@ -42,7 +50,8 @@ Future<void> main() async {
   }
   final app = AppState(repo);
   await app.init();
-  runApp(_Viewer(app: app, resume: remembered != null));
+  final returning = signinSecret.isEmpty ? null : takeTrip(signinSecret);
+  runApp(_Viewer(app: app, resume: remembered != null, returning: returning));
 }
 
 /// The fragment as typed: `662%205193` is `662 5193`, which the code reader
@@ -89,12 +98,16 @@ void _restoreAccounts(String workspace, Map<String, String> records) {
 }
 
 class _Viewer extends StatefulWidget {
-  const _Viewer({required this.app, required this.resume});
+  const _Viewer(
+      {required this.app, required this.resume, required this.returning});
   final AppState app;
 
   /// A browser the person chose to remember: no request to make, just the
   /// notebook to bring back.
   final bool resume;
+
+  /// Just back from Google or Microsoft.
+  final ViewerReturn? returning;
 
   @override
   State<_Viewer> createState() => _ViewerState();
@@ -108,7 +121,10 @@ class _ViewerState extends State<_Viewer> {
   bool _remembering = false;
 
   /// The code from `/web/#482916`; the server is the page's own address.
-  late final String _code = _decoded(Uri.base.fragment);
+  late final String _code = Uri.base.fragment.isEmpty ||
+          _decoded(Uri.base.fragment).startsWith('signin=')
+      ? ''
+      : _decoded(Uri.base.fragment);
 
   @override
   void initState() {
@@ -179,6 +195,8 @@ class _ViewerState extends State<_Viewer> {
               app: widget.app,
               address: Uri.base.origin,
               code: _code,
+              returning: widget.returning,
+              goToProvider: goToProvider,
               onOpen: (id, {required remember}) =>
                   _openNotebook(id, remember: remember)),
     );
