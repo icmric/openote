@@ -1093,7 +1093,7 @@ void main() {
     // Eric makes Holidays discoverable; Kim sees it and joins it.
     final hol = a.sharingFor(holidays)!;
     expect((await hol.setDiscover(true, open: true)).discover,
-        (level: 'read', open: true));
+        (level: 'read', open: true, audience: null));
     final found = await accB.discoverable();
     expect(found.map((x) => x['title']), ['Holidays']);
     final id = found.single['id'] as String;
