@@ -24,6 +24,7 @@ class PendingServer {
       required this.adminName,
       required this.personal,
       required this.together,
+      this.via = 'cloudflare',
       this.origin,
       this.accountId,
       this.hostname,
@@ -35,7 +36,11 @@ class PendingServer {
   /// Made once, when the setup starts.
   final String id;
 
-  /// The Worker's name in the hosting account.
+  /// How it is being made: `cloudflare` (a Worker) or `docker` (a container
+  /// on this device, reached through a Cloudflare tunnel).
+  final String via;
+
+  /// The Worker's name in the hosting account, or the Docker server's name.
   final String worker;
 
   /// What the person named the server, and their own name.
@@ -61,6 +66,7 @@ class PendingServer {
 
   Map<String, Object?> _plain() => {
         'id': id,
+        'via': via,
         'worker': worker,
         'serverName': serverName,
         'adminName': adminName,
@@ -80,7 +86,8 @@ class PendingServers {
   final String folder;
 
   // stays-english: a file name in the workspace folder
-  File get _file => File('$folder${Platform.pathSeparator}pending-servers.json');
+  File get _file =>
+      File('$folder${Platform.pathSeparator}pending-servers.json');
   // stays-english: the entry's name in the password storage
   static String _secretName(String id) => 'openote.pending.$id';
 
@@ -108,6 +115,7 @@ class PendingServers {
       }
       final p = PendingServer(
           id: e['id'] as String,
+          via: e['via'] == 'docker' ? 'docker' : 'cloudflare',
           worker: e['worker'] as String,
           serverName: e['serverName'] as String,
           adminName: e['adminName'] as String,
@@ -152,8 +160,7 @@ class PendingServers {
   Future<void> _write(List<PendingServer> all, {PendingServer? keep}) async {
     await _file.parent.create(recursive: true);
     final tmp = File('${_file.path}.tmp');
-    await tmp.writeAsString(
-        jsonEncode([for (final o in all) o._plain()]),
+    await tmp.writeAsString(jsonEncode([for (final o in all) o._plain()]),
         flush: true);
     await tmp.rename(_file.path);
   }

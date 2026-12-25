@@ -388,17 +388,36 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     }
     final setup = b64url(List<int>.generate(24, (_) => math.Random.secure().nextInt(256)));
     cf.setupCode = setup;
-    _pendingRec = PendingServer(
-        id: b64url(List<int>.generate(9, (_) => math.Random.secure().nextInt(256))),
+    await _makePending(
+        via: 'cloudflare',
         worker: cf.name,
         accountId: cf.account?.id,
+        hostname: cf.hostname,
+        zoneId: cf.zoneId,
+        setupCode: setup);
+  }
+
+  Future<void> _makePending(
+      {required String via,
+      required String worker,
+      String? accountId,
+      String? hostname,
+      String? zoneId,
+      String? origin,
+      String? setupCode}) async {
+    _pendingRec = PendingServer(
+        id: b64url(List<int>.generate(9, (_) => math.Random.secure().nextInt(256))),
+        via: via,
+        worker: worker,
+        accountId: accountId,
         serverName: _name.text.trim(),
         adminName: _you.text.trim(),
         personal: _kind == ServerKind.personal,
         together: _kind == ServerKind.organisation && _together,
-        hostname: cf.hostname,
-        zoneId: cf.zoneId,
-        setupCode: setup,
+        origin: origin,
+        hostname: hostname,
+        zoneId: zoneId,
+        setupCode: setupCode,
         recoveryCode: _recovery);
     await _keepPending();
   }
@@ -503,6 +522,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         await _afterCloudflare(p);
         return;
       }
+    }
+    if (p.via == 'docker') {
+      await _resumeDocker(p);
+      return;
     }
     final kept = CloudflareTokenStore.token;
     if (kept == null) {
@@ -901,11 +924,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     );
   }
 
-  /// Runs (or carries on) the setup on Docker, then goes on to the steps
-  /// every server has, with the address and setup code filled in.
-  Future<void> _runDocker() async {
+  Future<DockerSetup> _newDocker() async {
     final cf = _cf!;
-    final dk = _dk ??= DockerSetup(
+    return DockerSetup(
         runner: const SystemRunner(),
         module: _dkBuilt!.module,
         version: _dkBuilt!.version,
@@ -914,6 +935,42 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         account: cf.account!.id,
         zoneId: _zone!.id,
         hostname: _host);
+  }
+
+  /// Carries a Docker setup on: the same container, tunnel and address, with
+  /// the key if this device still has it (without one, only what is already
+  /// made is used again).
+  Future<void> _resumeDocker(PendingServer p) async {
+    if (mounted) setState(() => _step = _Step.dkWorking);
+    final kept = CloudflareTokenStore.token;
+    final api = kept == null ? null : CloudflareApi(kept);
+    _dk = DockerSetup(
+        runner: const SystemRunner(),
+        module: _dkBuilt!.module,
+        version: _dkBuilt!.version,
+        directory: await _dkFolder(),
+        name: p.worker,
+        api: api,
+        account: p.accountId,
+        zoneId: p.zoneId,
+        hostname: p.hostname,
+        discover: api != null
+            ? null
+            : (o) async {
+                final probe = CloudflareApi('');
+                try {
+                  return await probe.discover(o);
+                } finally {
+                  probe.close();
+                }
+              });
+    await _runDocker();
+  }
+
+  /// Runs (or carries on) the setup on Docker, then goes on to the steps
+  /// every server has, with the address and setup code filled in.
+  Future<void> _runDocker() async {
+    final dk = _dk ??= await _newDocker();
     if (!mounted) return;
     setState(() {
       _step = _Step.dkWorking;
@@ -921,9 +978,42 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _error = null;
     });
     try {
-      await dk.run(onStep: (_) {
-        if (mounted) setState(() {});
-      });
+      // Kept on this device before the first change (the address is known
+      // up front on Docker), like the Cloudflare setup.
+      if (_pendingRec == null && widget.updateName == null && _aboutFirst) {
+        await _makePending(
+            via: 'docker',
+            worker: dk.name,
+            accountId: dk.account,
+            hostname: dk.hostname,
+            zoneId: dk.zoneId,
+            origin: dk.hostname == null ? null : 'https://${dk.hostname}');
+      }
+      Future<void> keepCode() async {
+        final p = _pendingRec;
+        if (p != null && dk.setupCode != null && p.setupCode != dk.setupCode) {
+          p.setupCode = dk.setupCode;
+          await _keepPending();
+        }
+      }
+
+      try {
+        await dk.run(onStep: (_) {
+          unawaited(keepCode());
+          if (mounted) setState(() {});
+        });
+      } finally {
+        await keepCode();
+      }
+      final rec = _pendingRec;
+      if (rec != null && !dk.waitingForSetup) {
+        // Already set up: by an earlier try of this very setup. Carried on
+        // with the recovery code.
+        _address.text = dk.origin!;
+        _code.text = dk.setupCode ?? rec.setupCode ?? '';
+        await _afterCloudflare(rec);
+        return;
+      }
       if (!dk.waitingForSetup) {
         if (mounted) setState(() => _step = _Step.updated);
         return;
