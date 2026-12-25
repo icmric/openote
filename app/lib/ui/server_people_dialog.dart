@@ -460,31 +460,36 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     final busy = _busy.contains(id);
     final ask = _askLine(l, p);
     final canTrust = ask != null && !mine && (_list?.canApprove ?? false);
-    return _row(p['name'] as String? ?? '',
-        suspended ? l.serverSuspended : (ask ?? ''), [
-      if (canTrust)
-        Tooltip(
-          message: l.serverTrustTip,
-          child: TextButton(
-              onPressed: busy ? null : () => _trust(p),
-              child: Text(l.serverTrust)),
-        ),
-      if (mine || _personal)
-        Text(_roleName(l, role),
-            style:
-                TextStyle(fontSize: 12, color: context.surfaces.textSecondary))
-      else
-        compactChoice<String>(context, const ['admin', 'lead', 'member'], role,
-            (v) {
-          if (!busy && v != role) _setRole(p, v);
-        }, (v) => _roleName(l, v)),
-      if (!mine) ...[
-        const SizedBox(width: 4),
-        TextButton(
-            onPressed: busy ? null : () => _suspend(p),
-            child: Text(suspended ? l.serverResume : l.serverSuspend)),
-      ],
-    ]);
+    return _row(
+        p['name'] as String? ?? '',
+        [
+          suspended ? l.serverSuspended : ask,
+          if (p['web'] == true) l.deviceBrowser,
+        ].whereType<String>().where((x) => x.isNotEmpty).join(' · '),
+        [
+          if (canTrust)
+            Tooltip(
+              message: l.serverTrustTip,
+              child: TextButton(
+                  onPressed: busy ? null : () => _trust(p),
+                  child: Text(l.serverTrust)),
+            ),
+          if (mine || _personal)
+            Text(_roleName(l, role),
+                style: TextStyle(
+                    fontSize: 12, color: context.surfaces.textSecondary))
+          else
+            compactChoice<String>(
+                context, const ['admin', 'lead', 'member'], role, (v) {
+              if (!busy && v != role) _setRole(p, v);
+            }, (v) => _roleName(l, v)),
+          if (!mine) ...[
+            const SizedBox(width: 4),
+            TextButton(
+                onPressed: busy ? null : () => _suspend(p),
+                child: Text(suspended ? l.serverResume : l.serverSuspend)),
+          ],
+        ]);
   }
 
   @override

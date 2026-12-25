@@ -179,7 +179,7 @@ export async function codeState(a: OrgActor, call: Call, id: string, action: 'pa
 
 // ---------------------------------------------------------------- people
 
-function personOut(p: PersonRow, full: boolean, at?: number) {
+function personOut(a: OrgActor, p: PersonRow, full: boolean, at?: number) {
   return {
     id: p.id,
     name: p.name,
@@ -189,6 +189,8 @@ function personOut(p: PersonRow, full: boolean, at?: number) {
     email: full ? p.email : null,
     storageLimit: p.storage_limit,
     lastSeen: p.last_seen_at,
+    // Whether this person has a web browser signed in (docs/server/27), for a tag beside the name.
+    web: a.env.sql.all<DeviceRow>(Q.devicesOfPersonWeb, p.id).length > 0,
     // A new admin asks before the big actions until this time (docs/server/23); null for everyone else.
     ...(at !== undefined ? { askUntil: newUntil(p, at) } : {}),
   };
@@ -199,7 +201,7 @@ export function people(a: OrgActor, call: Call): Response {
   const after = call.url.searchParams.get('after') ?? '';
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get('limit') ?? '100') || 100));
   const rows = a.env.sql.all<PersonRow>(Q.personList, after, 'erased', limit + 1);
-  const items = rows.slice(0, limit).map((p) => personOut(p, true, now(a)));
+  const items = rows.slice(0, limit).map((p) => personOut(a, p, true, now(a)));
   return json({ items, next: rows.length > limit ? rows[limit - 1]!.id : null });
 }
 
@@ -208,7 +210,7 @@ export function person(a: OrgActor, call: Call, id: string): Response {
   const p = personOr404(a, id);
   if (!isAdmin(w) && w.person.id !== id && !leadsMember(a, w, id)) fail('forbidden');
   const devices = a.env.sql.all<DeviceRow>(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
-  return json({ ...personOut(p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id), now(a)), devices });
+  return json({ ...personOut(a, p, isAdmin(w) || w.person.id === id || leadsMember(a, w, id), now(a)), devices });
 }
 
 function lastAdminGuard(a: OrgActor, p: PersonRow): void {
@@ -254,11 +256,11 @@ export function patchPerson(a: OrgActor, call: Call, id: string): Response {
         sql.run(Q.proposalInsert, proposal, p.id, b.role!, w.person.id, now(a));
       });
       a.audit(w.person, w.device.id, 'admin.propose', `person:${id}`, { from: p.role, to: b.role, proposal });
-      return json({ proposal, state: 'open', person: personOut(p, true) }, 202);
+      return json({ proposal, state: 'open', person: personOut(a, p, true) }, 202);
     }
     applyRole(a, { person: w.person, deviceId: w.device.id }, p, b.role, null);
   }
-  return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
+  return json(personOut(a, a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
 }
 
 /** A person renames themselves (owner, 24 Dec 2026): the name others see in People and Share. Only the
@@ -275,7 +277,7 @@ export function renameMe(a: OrgActor, call: Call): Response {
     });
     a.audit(w.person, w.device.id, 'person.rename', `person:${w.person.id}`);
   }
-  return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, w.person.id)!, false));
+  return json(personOut(a, a.env.sql.one<PersonRow>(Q.personGet, w.person.id)!, false));
 }
 
 /** What an admin proposal asks for besides a role: these are kept in `new_role`. */
@@ -291,7 +293,7 @@ function proposeFor(a: OrgActor, w: NonNullable<Call['who']>, p: PersonRow, what
     sql.run(Q.proposalInsert, proposal, p.id, what, w.person.id, now(a));
   });
   a.audit(w.person, w.device.id, 'admin.propose', `person:${p.id}`, { action, proposal });
-  return json({ proposal, state: 'open', person: personOut(p, true) }, 202);
+  return json({ proposal, state: 'open', person: personOut(a, p, true) }, 202);
 }
 
 const proposalOut = (a: OrgActor, r: ProposalRow, me: string) => {
@@ -335,7 +337,7 @@ export function agreeProposal(a: OrgActor, call: Call, id: string): Response {
     } else if (r.new_role !== SIGN_IN && p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role as PersonRow['role'], r.id);
     sql.run(Q.proposalSetState, 'agreed', w.person.id, now(a), r.id);
   });
-  return json(personOut(sql.one<PersonRow>(Q.personGet, p.id)!, true));
+  return json(personOut(a, sql.one<PersonRow>(Q.personGet, p.id)!, true));
 }
 
 /** Any admin declines it; the one who proposed it withdraws it. */
@@ -361,7 +363,7 @@ export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspende
     touch(a, notebooksOfPerson(a, id));
   });
   a.audit(w.person, w.device.id, status === 'suspended' ? 'person.suspend' : 'person.resume', `person:${id}`);
-  return json(personOut(a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
+  return json(personOut(a, a.env.sql.one<PersonRow>(Q.personGet, id)!, true));
 }
 
 // ---------------------------------------------------------------- devices

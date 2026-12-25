@@ -307,10 +307,16 @@ class _ShareDialogState extends State<ShareDialog> {
     final l = L.of(context);
     return _row([
       Expanded(
-          child: Text(p.name,
-              overflow: TextOverflow.ellipsis,
-              style:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(p.name,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        if (p.web)
+          Text(l.deviceBrowser,
+              style: TextStyle(
+                  fontSize: 11, color: context.surfaces.textSecondary)),
+      ])),
       if (p.owner)
         Padding(
           padding: const EdgeInsets.only(right: 12),

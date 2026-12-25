@@ -23008,7 +23008,7 @@ async function codeState(a, call, id, action) {
   a.audit(w.person, w.device.id, `code.${action}`, `code:${c.id}`);
   return json(codeOut(a, sql.one(Q.codeGet, id), null));
 }
-function personOut(p, full, at) {
+function personOut(a, p, full, at) {
   return {
     id: p.id,
     name: p.name,
@@ -23018,6 +23018,8 @@ function personOut(p, full, at) {
     email: full ? p.email : null,
     storageLimit: p.storage_limit,
     lastSeen: p.last_seen_at,
+    // Whether this person has a web browser signed in (docs/server/27), for a tag beside the name.
+    web: a.env.sql.all(Q.devicesOfPersonWeb, p.id).length > 0,
     // A new admin asks before the big actions until this time (docs/server/23); null for everyone else.
     ...at !== void 0 ? { askUntil: newUntil(p, at) } : {}
   };
@@ -23027,7 +23029,7 @@ function people(a, call) {
   const after = call.url.searchParams.get("after") ?? "";
   const limit = Math.min(100, Math.max(1, Number(call.url.searchParams.get("limit") ?? "100") || 100));
   const rows = a.env.sql.all(Q.personList, after, "erased", limit + 1);
-  const items = rows.slice(0, limit).map((p) => personOut(p, true, now2(a)));
+  const items = rows.slice(0, limit).map((p) => personOut(a, p, true, now2(a)));
   return json({ items, next: rows.length > limit ? rows[limit - 1].id : null });
 }
 function person(a, call, id) {
@@ -23035,7 +23037,7 @@ function person(a, call, id) {
   const p = personOr404(a, id);
   if (!isAdmin2(w) && w.person.id !== id && !leadsMember(a, w, id)) fail("forbidden");
   const devices = a.env.sql.all(Q.devicesOfPerson, id).map((d) => ({ id: d.id, label: d.label, platform: d.platform, lastSeen: d.last_seen_at }));
-  return json({ ...personOut(p, isAdmin2(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
+  return json({ ...personOut(a, p, isAdmin2(w) || w.person.id === id || leadsMember(a, w, id), now2(a)), devices });
 }
 function lastAdminGuard(a, p) {
   if (p.role === "admin" && p.status === "active" && Number(a.env.sql.one(Q.countActiveAdmins).n) <= 1) fail("forbidden", "the last admin");
@@ -23067,11 +23069,11 @@ function patchPerson(a, call, id) {
         sql.run(Q.proposalInsert, proposal, p.id, b.role, w.person.id, now2(a));
       });
       a.audit(w.person, w.device.id, "admin.propose", `person:${id}`, { from: p.role, to: b.role, proposal });
-      return json({ proposal, state: "open", person: personOut(p, true) }, 202);
+      return json({ proposal, state: "open", person: personOut(a, p, true) }, 202);
     }
     applyRole(a, { person: w.person, deviceId: w.device.id }, p, b.role, null);
   }
-  return json(personOut(a.env.sql.one(Q.personGet, id), true));
+  return json(personOut(a, a.env.sql.one(Q.personGet, id), true));
 }
 function renameMe(a, call) {
   const w = call.who;
@@ -23085,7 +23087,7 @@ function renameMe(a, call) {
     });
     a.audit(w.person, w.device.id, "person.rename", `person:${w.person.id}`);
   }
-  return json(personOut(a.env.sql.one(Q.personGet, w.person.id), false));
+  return json(personOut(a, a.env.sql.one(Q.personGet, w.person.id), false));
 }
 var SUSPEND = "suspend";
 var SIGN_IN = "sign-in";
@@ -23097,7 +23099,7 @@ function proposeFor(a, w, p, what, action) {
     sql.run(Q.proposalInsert, proposal, p.id, what, w.person.id, now2(a));
   });
   a.audit(w.person, w.device.id, "admin.propose", `person:${p.id}`, { action, proposal });
-  return json({ proposal, state: "open", person: personOut(p, true) }, 202);
+  return json({ proposal, state: "open", person: personOut(a, p, true) }, 202);
 }
 var proposalOut = (a, r, me) => {
   const target = a.env.sql.one(Q.personGet, r.target);
@@ -23135,7 +23137,7 @@ function agreeProposal(a, call, id) {
     } else if (r.new_role !== SIGN_IN && p.role !== r.new_role) applyRole(a, { person: w.person, deviceId: w.device.id }, p, r.new_role, r.id);
     sql.run(Q.proposalSetState, "agreed", w.person.id, now2(a), r.id);
   });
-  return json(personOut(sql.one(Q.personGet, p.id), true));
+  return json(personOut(a, sql.one(Q.personGet, p.id), true));
 }
 function declineProposal(a, call, id) {
   const w = call.who;
@@ -23158,7 +23160,7 @@ function setStatus(a, call, id, status2) {
     touch(a, notebooksOfPerson(a, id));
   });
   a.audit(w.person, w.device.id, status2 === "suspended" ? "person.suspend" : "person.resume", `person:${id}`);
-  return json(personOut(a.env.sql.one(Q.personGet, id), true));
+  return json(personOut(a, a.env.sql.one(Q.personGet, id), true));
 }
 function revoke(a, call, personId, deviceId) {
   const w = call.who;
@@ -24918,7 +24920,7 @@ function peopleOf(a, nb) {
     if (!g.subject.startsWith("person:")) continue;
     const p = sql.one(Q.personGet, g.subject.slice("person:".length));
     if (!p || p.status === "erased") continue;
-    out5.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at });
+    out5.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
   }
   return out5.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
 }

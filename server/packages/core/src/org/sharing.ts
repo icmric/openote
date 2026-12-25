@@ -41,7 +41,7 @@ function peopleOf(a: OrgActor, nb: NotebookRow) {
     if (!g.subject.startsWith('person:')) continue;
     const p = sql.one<PersonRow>(Q.personGet, g.subject.slice('person:'.length));
     if (!p || p.status === 'erased') continue;
-    out.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at });
+    out.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
   }
   // The owner first, then by name.
   return out.sort((x, y) => (x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1));
