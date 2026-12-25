@@ -10301,4 +10301,14 @@ class LIt extends L {
 
   @override
   String get yourDevice => 'Il tuo dispositivo';
+
+  @override
+  String get serverSignInOrgs => 'Organizzazioni che entrano accedendo';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Un ID di directory Microsoft per riga, poi un nome se vuoi. Le persone di queste organizzazioni entrano come membri non appena accedono con Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Salva le organizzazioni';
 }

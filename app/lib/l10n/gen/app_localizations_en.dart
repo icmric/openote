@@ -10193,4 +10193,14 @@ class LEn extends L {
 
   @override
   String get yourDevice => 'Your device';
+
+  @override
+  String get serverSignInOrgs => 'Organisations that join by signing in';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'One Microsoft directory ID per line, then a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Save organisations';
 }

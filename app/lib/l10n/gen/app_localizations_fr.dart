@@ -10333,4 +10333,15 @@ class LFr extends L {
 
   @override
   String get yourDevice => 'Votre appareil';
+
+  @override
+  String get serverSignInOrgs =>
+      'Organisations qui rejoignent en se connectant';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Un identifiant d\'annuaire Microsoft par ligne, puis un nom si vous le souhaitez. Les personnes de ces organisations rejoignent en tant que membres dès qu\'elles se connectent avec Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Enregistrer les organisations';
 }

@@ -406,6 +406,23 @@ class ServerAccount {
     }
   }
 
+  /// Whether the server at [address] can sign people in with Microsoft
+  /// without its owner setting anything up. Never throws.
+  static Future<bool> appSignInOffered(String address,
+      {ServerClient Function(String origin)? clientFor}) async {
+    final origin = serverOrigin(address);
+    if (origin == null) return false;
+    try {
+      final o =
+          await (clientFor ?? ServerClient.new)(origin).signinAppOptions();
+      final p = o['providers'];
+      return p is List &&
+          p.any((x) => x is Map && x['provider'] == 'microsoft');
+    } on ServerProblem {
+      return false;
+    }
+  }
+
   /// **Start signing in with Google or Microsoft** on the server at
   /// [address]: makes this device's key if it has none for that server, and
   /// asks the server for the address to open in the browser. Finish with

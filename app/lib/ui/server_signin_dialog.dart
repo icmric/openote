@@ -61,6 +61,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   final _clientId = TextEditingController();
   final _secret = TextEditingController();
   final _domains = TextEditingController();
+  final _orgs = TextEditingController();
 
   @override
   void initState() {
@@ -75,7 +76,7 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   @override
   void dispose() {
     _closed = true;
-    for (final c in [_tenant, _clientId, _secret, _domains]) {
+    for (final c in [_tenant, _clientId, _secret, _domains, _orgs]) {
       c.dispose();
     }
     super.dispose();
@@ -96,6 +97,37 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
   Future<void> _load() => run(() async {
         final c = await widget.call('GET', _path);
         if (mounted) setState(() => _fill(c));
+        if (widget.isAdmin) {
+          final o = await widget.call('GET', '$_path/orgs');
+          if (mounted) setState(() => _fillOrgs(o));
+        }
+      });
+
+  /// The organisations whose people join by signing in with Microsoft: a
+  /// directory ID per line, and its name after it.
+  void _fillOrgs(Map<String, dynamic> o) {
+    _orgs.text = [
+      for (final x in (o['orgs'] as List? ?? const []))
+        if (x is Map)
+          '${x['tenant']}${(x['label'] as String? ?? '').isEmpty ? '' : ' ${x['label']}'}'
+    ].join('\n');
+  }
+
+  Future<void> _saveOrgs() => run(() async {
+        final orgs = <Map<String, String>>[];
+        for (final line in _orgs.text.split('\n')) {
+          final t = line.trim();
+          if (t.isEmpty) continue;
+          final i = t.indexOf(RegExp(r'\s'));
+          orgs.add({
+            'tenant': i < 0 ? t : t.substring(0, i),
+            if (i >= 0) 'label': t.substring(i).trim(),
+          });
+        }
+        // stays-english: an HTTP method, never shown
+        final o = await widget.call('PUT', '$_path/orgs',
+            body: {'provider': 'microsoft', 'orgs': orgs});
+        if (mounted) setState(() => _fillOrgs(o));
       });
 
   bool get _on => _cfg?['provider'] != null;
@@ -242,6 +274,28 @@ class _ServerSignInDialogState extends State<ServerSignInDialog>
               Text(l.serverSignInNotSetUp, style: prose),
             ],
             if (widget.isAdmin) ...[
+              const SizedBox(height: 20),
+              Text(l.serverSignInOrgs, style: OnoteType.uiStrong),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _orgs,
+                enabled: !isBusy(),
+                minLines: 2,
+                maxLines: 5,
+                autocorrect: false,
+                enableSuggestions: false,
+                style: OnoteType.mono.copyWith(fontSize: 12),
+                decoration: InputDecoration(
+                    isDense: true,
+                    helperText: l.serverSignInOrgsHelp,
+                    helperMaxLines: 3),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: OutlinedButton(
+                    onPressed: isBusy() ? null : _saveOrgs,
+                    child: Text(l.serverSignInOrgsSave)),
+              ),
               const SizedBox(height: 20),
               SegmentedButton<String>(
                 showSelectedIcon: false,

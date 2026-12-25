@@ -10288,4 +10288,14 @@ class LEs extends L {
 
   @override
   String get yourDevice => 'Tu dispositivo';
+
+  @override
+  String get serverSignInOrgs => 'Organizaciones que se unen al iniciar sesión';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Un ID de directorio de Microsoft por línea y, si quieres, un nombre. Las personas de estas organizaciones se unen como miembros en cuanto inician sesión con Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Guardar organizaciones';
 }

@@ -10320,4 +10320,14 @@ class LDe extends L {
 
   @override
   String get yourDevice => 'Dein Gerät';
+
+  @override
+  String get serverSignInOrgs => 'Organisationen, die per Anmeldung beitreten';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Eine Microsoft-Verzeichnis-ID pro Zeile, danach auf Wunsch ein Name. Personen aus diesen Organisationen treten als Mitglieder bei, sobald sie sich mit Microsoft anmelden.';
+
+  @override
+  String get serverSignInOrgsSave => 'Organisationen speichern';
 }

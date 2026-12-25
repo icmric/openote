@@ -13659,5 +13659,17 @@
   "yourDevice": "Your device",
   "@yourDevice": {
     "description": "Under a device's picture: it belongs to this person."
+  },
+  "serverSignInOrgs": "Organisations that join by signing in",
+  "@serverSignInOrgs": {
+    "description": "Server sign-in page, admin: heading of the list of organisations that join by signing in."
+  },
+  "serverSignInOrgsHelp": "One Microsoft directory ID per line, then a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.",
+  "@serverSignInOrgsHelp": {
+    "description": "Server sign-in page, admin: how to fill in the organisations list."
+  },
+  "serverSignInOrgsSave": "Save organisations",
+  "@serverSignInOrgsSave": {
+    "description": "Server sign-in page, admin: saves the organisations list."
   }
 }

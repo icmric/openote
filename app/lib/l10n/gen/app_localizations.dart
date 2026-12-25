@@ -15995,6 +15995,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your device'**
   String get yourDevice;
+
+  /// Server sign-in page, admin: heading of the list of organisations that join by signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Organisations that join by signing in'**
+  String get serverSignInOrgs;
+
+  /// Server sign-in page, admin: how to fill in the organisations list.
+  ///
+  /// In en, this message translates to:
+  /// **'One Microsoft directory ID per line, then a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.'**
+  String get serverSignInOrgsHelp;
+
+  /// Server sign-in page, admin: saves the organisations list.
+  ///
+  /// In en, this message translates to:
+  /// **'Save organisations'**
+  String get serverSignInOrgsSave;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -255,6 +255,29 @@ void main() {
     setUp(() => calls = []);
 
     testWidgets(
+        'an admin names the organisations that join by signing in, one directory per line, and saves them',
+        (t) async {
+      answer = cfg();
+      final l = await open(t, admin: true);
+      await t.enterText(find.widgetWithText(TextField, '').first,
+          '11111111-2222-4333-8444-555555555555 Riverside High\n99999999-8888-4777-8666-555555555555');
+      await t.tap(find.text(l.serverSignInOrgsSave));
+      await t.pumpAndSettle();
+      final put = calls.lastWhere((c) => c.$1 == 'PUT');
+      expect(put.$2, '/api/v1/org/sign-in/orgs');
+      expect(put.$3, {
+        'provider': 'microsoft',
+        'orgs': [
+          {
+            'tenant': '11111111-2222-4333-8444-555555555555',
+            'label': 'Riverside High'
+          },
+          {'tenant': '99999999-8888-4777-8666-555555555555'},
+        ],
+      });
+    });
+
+    testWidgets(
         'someone who is not an admin sees that it is not set up, and has nothing to change',
         (t) async {
       answer = cfg();

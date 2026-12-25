@@ -2647,5 +2647,8 @@
   "ownJoinedTitle": "Dieses Gerät ist „{server}“ beigetreten",
   "deviceLineYours": "„{a}“ und „{b}“ gehören beide dir",
   "deviceLineAsking": "„{a}“ und „{b}“, noch nicht beide deine",
-  "yourDevice": "Dein Gerät"
+  "yourDevice": "Dein Gerät",
+  "serverSignInOrgs": "Organisationen, die per Anmeldung beitreten",
+  "serverSignInOrgsHelp": "Eine Microsoft-Verzeichnis-ID pro Zeile, danach auf Wunsch ein Name. Personen aus diesen Organisationen treten als Mitglieder bei, sobald sie sich mit Microsoft anmelden.",
+  "serverSignInOrgsSave": "Organisationen speichern"
 }

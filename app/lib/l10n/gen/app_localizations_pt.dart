@@ -10272,4 +10272,14 @@ class LPt extends L {
 
   @override
   String get yourDevice => 'Seu dispositivo';
+
+  @override
+  String get serverSignInOrgs => 'Organizações que entram ao iniciar sessão';
+
+  @override
+  String get serverSignInOrgsHelp =>
+      'Um ID de diretório da Microsoft por linha e, se quiser, um nome. As pessoas destas organizações entram como membros assim que iniciam sessão com a Microsoft.';
+
+  @override
+  String get serverSignInOrgsSave => 'Guardar organizações';
 }
