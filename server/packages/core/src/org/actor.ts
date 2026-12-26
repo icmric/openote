@@ -66,6 +66,7 @@ const routes: R[] = [
   { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
   // The bare address, typed into a browser, shows the status page rather than the API's "no route".
   { method: 'GET', path: '/', auth: 'open', handle: () => new Response(null, { status: 302, headers: { Location: '/status' } }) },
+  { method: 'GET', path: '/web-off', auth: 'open', handle: (a, r) => pages.webOff(a, r) },
   { method: 'GET', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupForm(a, r, c) },
   { method: 'POST', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupFinish(a, r, c) },
   { method: 'GET', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverForm(a, r, c) },

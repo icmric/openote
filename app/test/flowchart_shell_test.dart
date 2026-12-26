@@ -77,8 +77,8 @@ void main() {
     await settle(t);
   }
 
-  Future<void> alt(WidgetTester t, LogicalKeyboardKey key) =>
-      press(t, key, hold: LogicalKeyboardKey.altLeft);
+  Future<void> ctrl(WidgetTester t, LogicalKeyboardKey key) =>
+      press(t, key, hold: LogicalKeyboardKey.controlLeft);
   Future<void> shift(WidgetTester t, LogicalKeyboardKey key) =>
       press(t, key, hold: LogicalKeyboardKey.shiftLeft);
 
@@ -170,11 +170,11 @@ void main() {
     await type(t, 'Umbrella');
     final umbrella = one();
     // Back over the arrow, which stops there to be written on.
-    await alt(t, left);
+    await ctrl(t, left);
     final yes = one();
     expect(yes.type, BlockType.connector);
     expect(said(yes), 'Yes');
-    await alt(t, left);
+    await ctrl(t, left);
     expect(one().id, asks.id);
     await press(t, down);
     await type(t, 'Go');
@@ -183,10 +183,10 @@ void main() {
     expect([for (final c in of(BlockType.connector)) said(c)],
         ['', 'Yes', 'No']);
     expect(umbrella.x, greaterThan(asks.x + asks.w));
-    await alt(t, up);
-    await alt(t, up);
-    await alt(t, up);
-    await alt(t, up);
+    await ctrl(t, up);
+    await ctrl(t, up);
+    await ctrl(t, up);
+    await ctrl(t, up);
     expect(one().id, first.id);
     app.cancelPendingSave();
   }, variant: windows);
@@ -265,7 +265,7 @@ void main() {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t);
     await press(t, down);
-    await alt(t, up);
+    await ctrl(t, up);
     expect(one().type, BlockType.connector);
     final looks = <ArrowStyle?>[];
     for (var i = 0; i < 6; i++) {
@@ -287,7 +287,7 @@ void main() {
   testWidgets('a table\'s arrow also says one or many', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t, DiagramKind.database);
-    await alt(t, right);
+    await ctrl(t, right);
     expect(ArrowStyle.of(ArrowLook.of(one())), ArrowStyle.many);
     await shift(t, left);
     expect(ArrowStyle.of(ArrowLook.of(one())), ArrowStyle.one);
@@ -300,8 +300,7 @@ void main() {
     await press(t, down);
     await press(t, down);
     final third = one();
-    const ctrl = LogicalKeyboardKey.controlLeft;
-    await press(t, LogicalKeyboardKey.keyJ, hold: ctrl);
+    await press(t, LogicalKeyboardKey.keyJ, hold: LogicalKeyboardKey.controlLeft);
     expect(app.flowJoin.value, (from: third.id, to: first.id),
         reason: 'the one it is not joined to yet');
     await press(t, down);
@@ -310,8 +309,8 @@ void main() {
     await press(t, LogicalKeyboardKey.enter);
     expect(of(BlockType.connector), hasLength(3));
     expect((flowFrom(one()).id, flowTo(one()).id), (third.id, first.id));
-    await alt(t, down);
-    await press(t, LogicalKeyboardKey.keyJ, hold: ctrl);
+    await ctrl(t, down);
+    await press(t, LogicalKeyboardKey.keyJ, hold: LogicalKeyboardKey.controlLeft);
     await press(t, LogicalKeyboardKey.escape);
     expect(app.flowJoin.value, isNull);
     expect(of(BlockType.connector), hasLength(3));

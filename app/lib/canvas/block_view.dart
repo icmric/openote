@@ -32,6 +32,7 @@ import '../ui/context_menus.dart';
 import '../ui/hand_in_edit_dialog.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'canvas_controller.dart';
+import 'flow_handles.dart' show flowFreeHeld;
 import 'flow_view.dart';
 import 'portal_view.dart';
 import 'resize_handle.dart';
@@ -509,9 +510,7 @@ class _BlockViewState extends State<BlockView> {
   ///
   /// Meta is accepted alongside it because Ctrl-drag is not idiomatic on
   /// macOS, where Ctrl-click is the secondary click.
-  static bool get _modeOverrideHeld =>
-      HardwareKeyboard.instance.isControlPressed ||
-      HardwareKeyboard.instance.isMetaPressed;
+  static bool get _modeOverrideHeld => flowFreeHeld;
 
   /// **[d.delta] is in PAGE units, and every caller owes it that.**
   ///
@@ -1108,7 +1107,7 @@ class _BlockViewState extends State<BlockView> {
             : HitTestBehavior.opaque,
         supportedDevices: devices,
         onTap: editing ? null : _tap,
-        onSecondaryTapUp: editing ||
+        onSecondaryTapUp: editing && b.type != BlockType.chart && !b.type.isFlow ||
                 // A pen's barrel button can arrive as a right-click; where it
                 // has been given a job, that is the job it does rather than
                 // opening a menu. See [PenButtons.suppressesMenu].

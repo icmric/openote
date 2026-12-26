@@ -611,7 +611,7 @@ PlanChart _gantt(List<String> lines) {
         if (r is int)
           [
             '${tasks[r].done ? _doneMark : ''}${tasks[r].name}',
-            _written(when[r]!.$1),
+            dayText(when[r]!.$1),
             _long(when[r]!.$1, when[r]!.$2),
           ]
         else
@@ -626,16 +626,11 @@ String _long(double from, double to) {
   final days = to - from;
   return days == days.roundToDouble() || to == to.roundToDouble()
       ? _few(days)
-      : _written(to);
+      : dayText(to);
 }
 
 String _few(double v) =>
     v.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
-
-String _written(double day) {
-  final t = dayAt((day * 1440).round() / 1440).toIso8601String();
-  return t.substring(0, t.startsWith('00:00', 11) ? 10 : 16);
-}
 
 /// The day [s] says, written as [format] has it: `DD/MM/YYYY`.
 double? _dayAs(String s, String format) {

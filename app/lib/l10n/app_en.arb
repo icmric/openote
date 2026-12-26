@@ -13724,6 +13724,16 @@
   "@serverSignInOrgsAsked": {
     "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
   },
+  "viewerOpenApp": "Open in Openote",
+  "@viewerOpenApp": {"description": "Web viewer: button that tries to open this link in the Openote app."},
+  "viewerGetApp": "Download Openote",
+  "@viewerGetApp": {"description": "Web viewer: button to the page where Openote is downloaded."},
+  "serverNoViewer": "This server cannot show notebooks in a web browser yet.",
+  "@serverNoViewer": {"description": "Server updates: this server cannot yet show notebooks in a web browser."},
+  "serverAddViewer": "Add web viewer",
+  "@serverAddViewer": {"description": "Server updates: button that puts the web viewer on a Cloudflare server."},
+  "serverAddViewerTip": "Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.",
+  "@serverAddViewerTip": {"description": "Tooltip on Add web viewer."},
   "handoutReview": "Review",
   "@handoutReview": {"description": "Hand-out review: handoutReview"},
   "handoutAfterHandIn": "done after handing in",
@@ -13779,5 +13789,305 @@
   "serverSignInCustomDomains": "Email domains that may join",
   "@serverSignInCustomDomains": {
     "description": "Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in."
+  },
+  "partBox": "Box",
+  "@partBox": {
+    "description": "Name of a shape in a diagram."
+  },
+  "partRounded": "Rounded box",
+  "@partRounded": {
+    "description": "Name of a shape in a diagram."
+  },
+  "partCircle": "Circle",
+  "@partCircle": {
+    "description": "Name of a shape in a diagram."
+  },
+  "partDiamond": "Diamond",
+  "@partDiamond": {
+    "description": "Name of a shape in a diagram."
+  },
+  "partCell": "Cell",
+  "@partCell": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partBattery": "Battery",
+  "@partBattery": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partAc": "AC supply",
+  "@partAc": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partSwitchOpen": "Open switch",
+  "@partSwitchOpen": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partSwitchClosed": "Closed switch",
+  "@partSwitchClosed": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partResistor": "Resistor",
+  "@partResistor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partResistorZigzag": "Resistor (zigzag)",
+  "@partResistorZigzag": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partVariableResistor": "Variable resistor",
+  "@partVariableResistor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partThermistor": "Thermistor",
+  "@partThermistor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partLdr": "Light-dependent resistor",
+  "@partLdr": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partLamp": "Lamp",
+  "@partLamp": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partDiode": "Diode",
+  "@partDiode": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partLed": "LED",
+  "@partLed": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partCapacitor": "Capacitor",
+  "@partCapacitor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partInductor": "Inductor",
+  "@partInductor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partFuse": "Fuse",
+  "@partFuse": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partMotor": "Motor",
+  "@partMotor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partAmmeter": "Ammeter",
+  "@partAmmeter": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partVoltmeter": "Voltmeter",
+  "@partVoltmeter": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partGround": "Earth",
+  "@partGround": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partJunction": "Junction",
+  "@partJunction": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partAnd": "AND",
+  "@partAnd": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partOr": "OR",
+  "@partOr": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partNot": "NOT",
+  "@partNot": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partNand": "NAND",
+  "@partNand": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partNor": "NOR",
+  "@partNor": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partXor": "XOR",
+  "@partXor": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partXnor": "XNOR",
+  "@partXnor": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partConvexLens": "Convex lens",
+  "@partConvexLens": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partConcaveLens": "Concave lens",
+  "@partConcaveLens": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partConcaveMirror": "Concave mirror",
+  "@partConcaveMirror": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partConvexMirror": "Convex mirror",
+  "@partConvexMirror": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partPlaneMirror": "Flat mirror",
+  "@partPlaneMirror": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partMale": "Male",
+  "@partMale": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partMaleCarrier": "Male, carrier",
+  "@partMaleCarrier": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partMaleHas": "Male, affected",
+  "@partMaleHas": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partFemale": "Female",
+  "@partFemale": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partFemaleCarrier": "Female, carrier",
+  "@partFemaleCarrier": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partFemaleHas": "Female, affected",
+  "@partFemaleHas": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partPointIn": "Included",
+  "@partPointIn": {
+    "description": "A filled dot on a number line: that number counts."
+  },
+  "partPointOut": "Not included",
+  "@partPointOut": {
+    "description": "A hollow dot on a number line: that number does not count."
+  },
+  "partCommit": "Commit",
+  "@partCommit": {
+    "description": "A point in a diagram of code history. A word from Git."
+  },
+  "partMerge": "Merge",
+  "@partMerge": {
+    "description": "Where two branches meet in a diagram of code history. A word from Git."
+  },
+  "partStateStart": "Start",
+  "@partStateStart": {
+    "description": "Where a state diagram begins."
+  },
+  "partStateEnd": "End",
+  "@partStateEnd": {
+    "description": "Where a state diagram ends."
+  },
+  "partPerson": "Person",
+  "@partPerson": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partComputer": "Desktop",
+  "@partComputer": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partLaptop": "Laptop",
+  "@partLaptop": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partPhone": "Phone",
+  "@partPhone": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partPrinter": "Printer",
+  "@partPrinter": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partServer": "Server",
+  "@partServer": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partRouter": "Router",
+  "@partRouter": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partSwitch": "Switch",
+  "@partSwitch": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partFirewall": "Firewall",
+  "@partFirewall": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partCloud": "Cloud",
+  "@partCloud": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "flowTurn": "Turn",
+  "@flowTurn": {
+    "description": "Button: turns a symbol in a circuit a quarter round."
+  },
+  "flowMoveAll": "Move the whole diagram",
+  "@flowMoveAll": {
+    "description": "Tooltip of the grip that chooses and moves a whole diagram."
+  },
+  "logicTable": "Truth table",
+  "@logicTable": {
+    "description": "Tooltip: shows every answer a diagram of logic gates can give, as a table of noughts and ones."
+  },
+  "chartAxisUp": "Vertical axis",
+  "@chartAxisUp": {
+    "description": "Hint in the empty box for the words up the side of a chart"
+  },
+  "chartAxisAcross": "Horizontal axis",
+  "@chartAxisAcross": {
+    "description": "Hint in the empty box for the words along the bottom of a chart"
+  },
+  "serverRecoverUse": "Use a recovery code",
+  "@serverRecoverUse": {
+    "description": "Button and dialog title: get back into a server with its recovery code."
+  },
+  "serverRecoverBody": "Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.",
+  "@serverRecoverBody": {
+    "description": "Prose in the dialog that uses a recovery code."
+  },
+  "serverRecoverGo": "Get back in",
+  "@serverRecoverGo": {
+    "description": "Button: uses the recovery code typed."
+  },
+  "serverRecoveryNewBody": "This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.",
+  "@serverRecoveryNewBody": {
+    "description": "Prose above a new recovery code that replaced the old one."
+  },
+  "serverErrRecoveryCode": "That recovery code isn’t right. Check each character.",
+  "@serverErrRecoveryCode": {
+    "description": "Error: the recovery code is not this server\u2019s."
+  },
+  "serverNotFinished": "Not finished",
+  "@serverNotFinished": {
+    "description": "Label on a server whose setup stopped part way."
+  },
+  "serverContinue": "Continue",
+  "@serverContinue": {
+    "description": "Button: carries on a setup that stopped part way."
+  },
+  "serverNotFinishedRemove": "Remove",
+  "@serverNotFinishedRemove": {
+    "description": "Button: takes an unfinished server off the list."
+  },
+  "serverNotFinishedRemoveTitle": "Remove this server from the list?",
+  "@serverNotFinishedRemoveTitle": {
+    "description": "Title of the question before an unfinished server is removed from the list."
+  },
+  "serverNotFinishedRemoveBody": "Anything already made in your hosting account stays there. Openote only forgets it started this one.",
+  "@serverNotFinishedRemoveBody": {
+    "description": "Body of that question."
+  },
+  "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
+  "@serverNotFinishedLost": {
+    "description": "Error when an unfinished server\u2019s codes are missing on this device."
   }
 }

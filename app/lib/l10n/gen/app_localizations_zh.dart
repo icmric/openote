@@ -9817,6 +9817,22 @@ class LZh extends L {
   String get serverSignInOrgsAsked => '已发送给其他管理员批准。';
 
   @override
+  String get viewerOpenApp => '在 Openote 中打开';
+
+  @override
+  String get viewerGetApp => '下载 Openote';
+
+  @override
+  String get serverNoViewer => '此服务器暂时还不能在浏览器中显示笔记本。';
+
+  @override
+  String get serverAddViewer => '添加网页查看器';
+
+  @override
+  String get serverAddViewerTip =>
+      '使用同一个 Cloudflare 账户把网页查看器放到此服务器上。笔记本和人员都会保留。';
+
+  @override
   String get handoutReview => '查看';
 
   @override
@@ -9886,4 +9902,233 @@ class LZh extends L {
 
   @override
   String get serverSignInCustomDomains => '可加入的邮箱域名';
+
+  @override
+  String get partBox => '方框';
+
+  @override
+  String get partRounded => '圆角方框';
+
+  @override
+  String get partCircle => '圆';
+
+  @override
+  String get partDiamond => '菱形';
+
+  @override
+  String get partCell => '电池';
+
+  @override
+  String get partBattery => '电池组';
+
+  @override
+  String get partAc => '交流电源';
+
+  @override
+  String get partSwitchOpen => '断开的开关';
+
+  @override
+  String get partSwitchClosed => '闭合的开关';
+
+  @override
+  String get partResistor => '电阻';
+
+  @override
+  String get partResistorZigzag => '电阻（折线）';
+
+  @override
+  String get partVariableResistor => '可变电阻';
+
+  @override
+  String get partThermistor => '热敏电阻';
+
+  @override
+  String get partLdr => '光敏电阻';
+
+  @override
+  String get partLamp => '灯泡';
+
+  @override
+  String get partDiode => '二极管';
+
+  @override
+  String get partLed => '发光二极管';
+
+  @override
+  String get partCapacitor => '电容';
+
+  @override
+  String get partInductor => '电感';
+
+  @override
+  String get partFuse => '保险丝';
+
+  @override
+  String get partMotor => '电动机';
+
+  @override
+  String get partAmmeter => '电流表';
+
+  @override
+  String get partVoltmeter => '电压表';
+
+  @override
+  String get partGround => '接地';
+
+  @override
+  String get partJunction => '连接点';
+
+  @override
+  String get partAnd => '与门';
+
+  @override
+  String get partOr => '或门';
+
+  @override
+  String get partNot => '非门';
+
+  @override
+  String get partNand => '与非门';
+
+  @override
+  String get partNor => '或非门';
+
+  @override
+  String get partXor => '异或门';
+
+  @override
+  String get partXnor => '同或门';
+
+  @override
+  String get partConvexLens => '凸透镜';
+
+  @override
+  String get partConcaveLens => '凹透镜';
+
+  @override
+  String get partConcaveMirror => '凹面镜';
+
+  @override
+  String get partConvexMirror => '凸面镜';
+
+  @override
+  String get partPlaneMirror => '平面镜';
+
+  @override
+  String get partMale => '男性';
+
+  @override
+  String get partMaleCarrier => '男性，携带者';
+
+  @override
+  String get partMaleHas => '男性，患者';
+
+  @override
+  String get partFemale => '女性';
+
+  @override
+  String get partFemaleCarrier => '女性，携带者';
+
+  @override
+  String get partFemaleHas => '女性，患者';
+
+  @override
+  String get partPointIn => '包含';
+
+  @override
+  String get partPointOut => '不包含';
+
+  @override
+  String get partCommit => '提交';
+
+  @override
+  String get partMerge => '合并';
+
+  @override
+  String get partStateStart => '开始';
+
+  @override
+  String get partStateEnd => '结束';
+
+  @override
+  String get partPerson => '人';
+
+  @override
+  String get partComputer => '台式机';
+
+  @override
+  String get partLaptop => '笔记本电脑';
+
+  @override
+  String get partPhone => '手机';
+
+  @override
+  String get partPrinter => '打印机';
+
+  @override
+  String get partServer => '服务器';
+
+  @override
+  String get partRouter => '路由器';
+
+  @override
+  String get partSwitch => '交换机';
+
+  @override
+  String get partFirewall => '防火墙';
+
+  @override
+  String get partCloud => '云';
+
+  @override
+  String get flowTurn => '旋转';
+
+  @override
+  String get flowMoveAll => '移动整个图表';
+
+  @override
+  String get logicTable => '真值表';
+
+  @override
+  String get chartAxisUp => '纵轴';
+
+  @override
+  String get chartAxisAcross => '横轴';
+
+  @override
+  String get serverRecoverUse => '使用恢复码';
+
+  @override
+  String get serverRecoverBody =>
+      '当你的所有设备都无法进入服务器时，用它重新进入。Openote 会让这台设备登录，服务器会给你一个新的恢复码，旧的随即失效。';
+
+  @override
+  String get serverRecoverGo => '重新进入';
+
+  @override
+  String get serverRecoveryNewBody =>
+      '这个新的恢复码取代了旧的。旧的已不能使用。请把它放在安全的地方，不要放在这台设备上。';
+
+  @override
+  String get serverErrRecoveryCode => '这个恢复码不对。请检查每个字符。';
+
+  @override
+  String get serverNotFinished => '未完成';
+
+  @override
+  String get serverContinue => '继续';
+
+  @override
+  String get serverNotFinishedRemove => '移除';
+
+  @override
+  String get serverNotFinishedRemoveTitle => '从列表中移除这个服务器？';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      '托管账户里已经创建的内容会保留。Openote 只是不再记得它开始过这个服务器。';
+
+  @override
+  String get serverNotFinishedLost =>
+      '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
 }
