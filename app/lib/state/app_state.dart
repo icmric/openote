@@ -137,6 +137,7 @@ import '../sync/mirrors.dart';
 import '../sync/sync_recorder.dart';
 import '../sync/version_choices.dart';
 
+part 'app_state/class_split.dart';
 part 'app_state/drive_folder.dart';
 part 'app_state/git.dart';
 part 'app_state/handouts.dart';
