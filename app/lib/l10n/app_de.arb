@@ -2262,6 +2262,7 @@
   "cfStepCheckSignIn": "Anmeldung und Konto geprüft",
   "serverUpdatesSignIn": "Melde dich bei Cloudflare an, um diesen Server zu aktualisieren. Auf dem Server und diesem Gerät wird nichts gespeichert.",
   "serverUpdateSignInButton": "Mit Cloudflare aktualisieren",
+  "cfTokenForgotten": "Openote speichert kein Cloudflare-Token mehr. Das auf diesem Gerät gespeicherte wurde entfernt. Du kannst es auch in Cloudflare unter „Mein Profil“ und „API-Tokens“ löschen.",
   "navIconAndColour": "Symbol und Farbe",
   "navAddDivider": "Trennlinie hinzufügen",
   "navDivider": "Trennlinie",

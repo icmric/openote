@@ -2262,6 +2262,7 @@
   "cfStepCheckSignIn": "已检查登录和账户",
   "serverUpdatesSignIn": "要更新此服务器，请登录 Cloudflare。服务器和此设备上都不会保存任何内容。",
   "serverUpdateSignInButton": "使用 Cloudflare 更新",
+  "cfTokenForgotten": "Openote 不再保存 Cloudflare 令牌。此设备上保存的令牌已被删除。你也可以在 Cloudflare 的“我的个人资料”和“API 令牌”中删除它。",
   "navIconAndColour": "图标和颜色",
   "navAddDivider": "添加分隔线",
   "navDivider": "分隔线",

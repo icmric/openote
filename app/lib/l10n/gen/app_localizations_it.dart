@@ -8915,6 +8915,10 @@ class LIt extends L {
   String get serverUpdateSignInButton => 'Aggiorna con Cloudflare';
 
   @override
+  String get cfTokenForgotten =>
+      'Openote non conserva più un token di Cloudflare. Quello salvato su questo dispositivo è stato rimosso. Puoi eliminarlo anche in Cloudflare, in Il mio profilo e Token API.';
+
+  @override
   String get navIconAndColour => 'Icona e colore';
 
   @override

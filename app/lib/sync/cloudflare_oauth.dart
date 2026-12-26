@@ -67,10 +67,16 @@ final kCloudflareUpdateScopes = [
     s == 'workers-scripts.admin' ? 'workers-scripts.edit' : s
 ];
 
-/// Asked only when a server on Docker is reached through a Cloudflare tunnel.
-const kCloudflareTunnelScopes = <String>[
+/// A server on Docker reached through a Cloudflare tunnel: the tunnel and its
+/// web address instead of a Worker.
+const kCloudflareDockerScopes = <String>[
   'argotunnel.write',
   'dns.write',
+  'zone.read',
+  'dns.read',
+  'account-settings.read',
+  'memberships.read',
+  'user-details.read',
 ];
 
 /// What went wrong, in terms the setup screen can word.

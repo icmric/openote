@@ -172,13 +172,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
 
   // Cloudflare (docs/server/16). The key lives only in this field and in the
   // server's own secret: never saved on this device.
-  final _key = TextEditingController();
   var _where = _Where.cloudflare;
 
   ({Uint8List module, String version})? _built;
   bool _builtLoaded = false;
   CloudflareSetup? _cf;
-  Timer? _keyWait;
   bool _checking = false;
   CloudflareStep? _cfFailed;
 
@@ -268,12 +266,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         unawaited(_resume());
         return;
       }
-      // The token pasted earlier in this session: checked again, not asked.
-      final kept = CloudflareTokenStore.token;
-      if (b != null && kept != null) {
-        _key.text = kept;
-        _checkKey(kept);
-      }
     });
   }
 
@@ -287,7 +279,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       ..accounts = const [a]
       ..account = a
       ..done.add(CloudflareStep.check);
-    _key.text = 'x' * 40;
     // stays-english: made-up web addresses for the screenshots
     _zones = const [
       (id: '1', name: 'example.org'),
@@ -305,7 +296,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   }
 
   void _debugCloudflare() {
-    _key.text = 'x' * 40;
     // stays-english: a made-up account for the screenshots
     const a = CloudflareAccount('0', 'Alex’s Account');
     _cf = CloudflareSetup(api: CloudflareApi(''), module: _built!.module)
@@ -325,9 +315,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   @override
   void dispose() {
     _oauth?.cancel();
-    _keyWait?.cancel();
     _dkPoll?.cancel();
-    for (final c in [_address, _code, _name, _you, _key, _prefix]) {
+    for (final c in [_address, _code, _name, _you, _prefix]) {
       c.dispose();
     }
     _nameFocus.dispose();
@@ -498,6 +487,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final p = _pendingRec;
     if (p != null) await widget.app.removePendingServer(p.id);
     _pendingRec = null;
+    // A new server has a notebook of its own to write in straight away.
+    final account = _account;
+    if (account != null) {
+      await widget.app.ensureStarterNotebook(account);
+    }
     if (!mounted) return;
     setState(() {
       _joined = (origin: _account!.origin, account: _account);
@@ -544,13 +538,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       await _resumeDocker(p);
       return;
     }
-    final kept = CloudflareTokenStore.token;
-    if (kept == null) {
-      if (mounted) setState(() => _step = _Step.cfKey);
-      return;
-    }
-    _key.text = kept;
-    await _checkKey(kept);
+    // Carried on by signing in again: nothing was kept.
+    if (mounted) setState(() => _step = _Step.cfKey);
   }
 
   /// On to the recovery code if it is not yet kept, or straight to joining.
@@ -565,11 +554,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   }
 
   String _cfText(L l, CloudflareProblem e) {
-    final signedIn = _cf?.api.oauth ?? false;
     final text = switch (e.code) {
       'bad_name' => l.cfErrNameBad,
-      'bad_key' => signedIn ? l.cfErrSignInEnded : l.cfErrBadKey,
-      'no_rights' => signedIn ? l.cfErrNoRightsSignIn : l.cfErrNoRights,
+      'bad_key' => l.cfErrSignInEnded,
+      'no_rights' => l.cfErrNoRightsSignIn,
       'no_account' => l.cfErrNoAccount,
       'taken' => l.cfErrTaken(_cf?.name ?? 'openote'),
       'address_taken' => l.addrTakenTry(
@@ -587,8 +575,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
 
   CloudflareOAuth? _oauth;
 
+  /// A token an earlier version saved was removed when this opened: said once.
+  late final bool _forgotToken = CloudflareTokenStore.forgetSaved();
+
   /// Sign in to Cloudflare in the browser, then carry on as with a key.
-  Future<void> _signInCloudflare() async {
+  Future<void> _signInCloudflare({bool docker = false}) async {
     final l = L.of(context);
     final oauth = _oauth = CloudflareOAuth();
     setState(() {
@@ -597,7 +588,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     });
     try {
       final grant = await oauth.signIn(
-          scopes: _updating ? kCloudflareUpdateScopes : kCloudflareSetupScopes,
+          scopes: docker
+              ? kCloudflareDockerScopes
+              : _updating
+                  ? kCloudflareUpdateScopes
+                  : kCloudflareSetupScopes,
           words: (
             done: l.graphPageSignedIn,
             failed: l.graphPageFailed,
@@ -605,10 +600,15 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             failedBody: l.graphPageClose,
             open: l.signInPageOpen
           ));
-      await _checkKey(grant.accessToken, oauth: true);
+      if (docker) {
+        await _dkCheckKey(grant.accessToken);
+      } else {
+        await _checkKey(grant.accessToken);
+      }
       // An update has nothing more to ask when the account is plain: it goes
       // on by itself.
       if (mounted &&
+          !docker &&
           _updating &&
           _cf?.account != null &&
           _step == _Step.cfKey) {
@@ -629,32 +629,17 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     }
   }
 
-  /// Checks a pasted key a moment after the typing stops, so the person
-  /// sees straight away which account it works with, or what is wrong.
-  void _keyChanged(String _) {
-    _keyWait?.cancel();
-    setState(() {
-      _cf = null;
-      _error = null;
-    });
-    final key = _key.text.trim();
-    if (key.length < 20) return;
-    _keyWait = Timer(const Duration(milliseconds: 500), () => _checkKey(key));
-  }
-
-  Future<void> _checkKey(String key, {bool oauth = false}) async {
+  Future<void> _checkKey(String key) async {
     final cf = CloudflareSetup(
-        api: CloudflareApi(key, oauth: oauth),
+        api: CloudflareApi(key),
         module: _built!.module,
         name: widget.updateName ?? 'openote',
         version: _built!.version);
     setState(() => _checking = true);
     try {
       await cf.checkKey();
-      // A pasted token is kept in the device's password storage; a sign-in
-      // is used for this setup and thrown away.
-      if (!oauth) await CloudflareTokenStore.save(key);
-      if (mounted && (oauth || _key.text.trim() == key)) {
+      // The sign-in is used for this setup and thrown away.
+      if (mounted) {
         setState(() => _cf = cf);
         final back = _pendingRec;
         if (back != null && widget.resume != null) {
@@ -676,10 +661,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         if (cf.account != null) _loadZones(cloudflare: true);
       }
     } on CloudflareProblem catch (e) {
-      if (!oauth && (e.code == 'bad_key' || e.code == 'no_rights')) {
-        CloudflareTokenStore.forget();
-      }
-      if (mounted && (oauth || _key.text.trim() == key)) {
+      if (mounted) {
         setState(() => _error = _cfText(L.of(context), e));
       }
     } finally {
@@ -910,32 +892,17 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     };
   }
 
-  void _dkKeyChanged(String _) {
-    _keyWait?.cancel();
-    setState(() {
-      _cf = null;
-      _zones = const [];
-      _zone = null;
-      _error = null;
-    });
-    final key = _key.text.trim();
-    if (key.length < 20) return;
-    _keyWait = Timer(const Duration(milliseconds: 500), () => _dkCheckKey(key));
-  }
-
   Future<void> _dkCheckKey(String key) async {
     final cf = CloudflareSetup(
         api: CloudflareApi(key), module: Uint8List(0), name: 'openote');
     setState(() => _checking = true);
     try {
       await cf.checkKey();
-      if (!mounted || _key.text.trim() != key) return;
+      if (!mounted) return;
       setState(() => _cf = cf);
       if (cf.account != null) await _loadZones();
     } on CloudflareProblem catch (e) {
-      if (mounted && _key.text.trim() == key) {
-        setState(() => _error = _cfText(L.of(context), e));
-      }
+      if (mounted) setState(() => _error = _cfText(L.of(context), e));
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -1021,8 +988,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// made is used again).
   Future<void> _resumeDocker(PendingServer p) async {
     if (mounted) setState(() => _step = _Step.dkWorking);
-    final kept = CloudflareTokenStore.token;
-    final api = kept == null ? null : CloudflareApi(kept);
+    // Nothing is kept to sign in with: only what is already made is used.
+    const CloudflareApi? api = null;
     _dk = DockerSetup(
         runner: const SystemRunner(),
         module: _dkBuilt!.module,
@@ -1216,17 +1183,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     if (_where == _Where.docker) {
       // The Docker token is its own: nothing carried over
       // from a Cloudflare token pasted earlier.
-      _key.clear();
       _cf = null;
       _zones = const [];
       _zone = null;
       _dockerCheck();
     } else {
-      final kept = CloudflareTokenStore.token;
-      if (_where == _Where.cloudflare && _key.text.isEmpty && kept != null) {
-        _key.text = kept;
-        _checkKey(kept);
-      }
       setState(
           () => _step = _where == _Where.cloudflare ? _Step.cfKey : _Step.code);
     }
@@ -1356,24 +1317,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         }),
       );
 
-  /// The box the Cloudflare token goes in, checked as it is pasted.
-  Widget _keyBox(L l, ValueChanged<String> onChanged) => TextField(
-        controller: _key,
-        autofocus: widget.debugStep == null,
-        obscureText: true,
-        enableSuggestions: false,
-        autocorrect: false,
-        style: OnoteType.mono.copyWith(fontSize: 13),
-        decoration: InputDecoration(
-            isDense: true,
-            labelText: l.cfKey,
-            suffixIcon: _checking
-                ? const Padding(
-                    padding: EdgeInsets.all(12), child: WorkingRing(size: 14))
-                : null),
-        onChanged: onChanged,
-      );
-
   /// Which account, when the token reaches more than one.
   List<Widget> _accountChoice(L l, {required bool cloudflare}) {
     final cf = _cf;
@@ -1473,61 +1416,43 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final cf = _cf;
     final title = l.cfConnectTitle;
     final body = <Widget>[
+      if (_forgotToken) ...[
+        Text(l.cfTokenForgotten, style: small),
+        const SizedBox(height: 12),
+      ],
       Text(l.cfSignInBody, style: prose),
       const SizedBox(height: 8),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: FilledButton.tonal(
-            onPressed: _checking ? null : _signInCloudflare,
-            child: Text(l.cfSignIn)),
-      ),
-      const SizedBox(height: 16),
-      Text(l.cfSignInOr, style: small),
-      const SizedBox(height: 8),
-      _numbered(1, l.cfMakeKey, [
-        Text(l.cfMakeKeyBody, style: prose),
+      if (cf?.account == null)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton(
+              onPressed: _checking ? null : _signInCloudflare,
+              child: Text(l.cfSignIn)),
+        )
+      else
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(children: [
+            Icon(Icons.check_circle,
+                size: OnoteIcon.sm, color: context.surfaces.success),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(l.cfKeyWorks(cf!.account!.name),
+                  style: OnoteType.small
+                      .copyWith(color: context.surfaces.success)),
+            ),
+          ]),
+        ),
+      if (_checking) ...[
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-            onPressed: () => PlatformOpen.url(cloudflareKeyLink().toString()),
-            icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
-            label: Text(l.cfOpen)),
-      ]),
-      _numbered(2, l.cfPasteKey, [
-        _keyBox(l, _keyChanged),
-        if (CloudflareTokenStore.token != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-                onPressed: () => setState(() {
-                      CloudflareTokenStore.forget();
-                      _key.clear();
-                      _cf = null;
-                      _error = null;
-                    }),
-                child: Text(l.cfForgetToken)),
-          ),
-        ..._accountChoice(l, cloudflare: true),
-        if (cf?.account != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(children: [
-              Icon(Icons.check_circle,
-                  size: OnoteIcon.sm, color: context.surfaces.success),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(l.cfKeyWorks(cf!.account!.name),
-                    style: OnoteType.small
-                        .copyWith(color: context.surfaces.success)),
-              ),
-            ]),
-          ),
-        _errorNote(),
-      ]),
+        const WorkingRing(size: 14),
+      ],
+      ..._accountChoice(l, cloudflare: true),
+      _errorNote(),
+      const SizedBox(height: 12),
       if (cf?.account != null && _zonesLoaded && !_updating)
-        _numbered(3, l.dkPickAddress, [_addressPicker(l, cloudflare: true)]),
+        _numbered(1, l.dkPickAddress, [_addressPicker(l, cloudflare: true)]),
       Text(l.cfFree, style: small),
-      const SizedBox(height: 6),
-      Text(l.cfKeyNote, style: small),
     ];
     final actions = <Widget>[
       TextButton(
@@ -1552,8 +1477,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final failed = _cfFailed != null;
     final title = l.cfWorkingTitle;
     final body = <Widget>[
-      _cfLine(CloudflareStep.check,
-          _cf?.api.oauth ?? false ? l.cfStepCheckSignIn : l.cfStepCheck),
+      _cfLine(CloudflareStep.check, l.cfStepCheckSignIn),
       _cfLine(CloudflareStep.name, l.cfStepName),
       _cfLine(CloudflareStep.upload, l.cfStepUpload(_built!.version)),
       _cfLine(CloudflareStep.address, l.cfStepAddress),
@@ -1619,20 +1543,40 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final host = _host;
     final title = l.cfConnectTitle;
     final body = <Widget>[
-      _numbered(1, l.cfMakeKey, [
-        OutlinedButton.icon(
-            onPressed: () =>
-                PlatformOpen.url(cloudflareTunnelKeyLink().toString()),
-            icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
-            label: Text(l.cfOpen)),
-      ]),
-      _numbered(2, l.cfPasteKey, [
-        _keyBox(l, _dkKeyChanged),
-        ..._accountChoice(l, cloudflare: false),
-        _errorNote(),
-      ]),
+      if (_forgotToken) ...[
+        Text(l.cfTokenForgotten, style: small),
+        const SizedBox(height: 12),
+      ],
+      Text(l.cfSignInBody, style: prose),
+      const SizedBox(height: 8),
+      if (cf?.account == null)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton(
+              onPressed:
+                  _checking ? null : () => _signInCloudflare(docker: true),
+              child: Text(l.cfSignIn)),
+        )
+      else
+        Row(children: [
+          Icon(Icons.check_circle,
+              size: OnoteIcon.sm, color: context.surfaces.success),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(l.cfKeyWorks(cf!.account!.name),
+                style:
+                    OnoteType.small.copyWith(color: context.surfaces.success)),
+          ),
+        ]),
+      if (_checking) ...[
+        const SizedBox(height: 8),
+        const WorkingRing(size: 14),
+      ],
+      ..._accountChoice(l, cloudflare: false),
+      _errorNote(),
+      const SizedBox(height: 12),
       if (cf?.account != null)
-        _numbered(3, l.dkPickAddress, [
+        _numbered(1, l.dkPickAddress, [
           if (!_zonesLoaded)
             const SizedBox.shrink()
           else if (_zones.isEmpty)
@@ -1640,7 +1584,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           else
             _addressPicker(l, cloudflare: false),
         ]),
-      Text(l.dkKeyNote, style: small),
     ];
     final actions = <Widget>[
       TextButton(
@@ -1683,7 +1626,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                       _dkFailed = null;
                       _error = null;
                       if (_dkFailCode == 'no_rights') {
-                        _key.clear();
                         _cf = null;
                       }
                       _step = _Step.dkKey;

@@ -8943,6 +8943,10 @@ class LFr extends L {
   String get serverUpdateSignInButton => 'Mettre à jour avec Cloudflare';
 
   @override
+  String get cfTokenForgotten =>
+      'Openote ne garde plus de jeton Cloudflare. Celui enregistré sur cet appareil a été supprimé. Vous pouvez aussi le supprimer dans Cloudflare, sous Mon profil et Jetons d’API.';
+
+  @override
   String get navIconAndColour => 'Icône et couleur';
 
   @override

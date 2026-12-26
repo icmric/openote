@@ -11718,6 +11718,10 @@
   "@serverUpdateSignInButton": {
     "description": "Main button in the server updates window for a Cloudflare server: signs in and updates it."
   },
+  "cfTokenForgotten": "Openote no longer keeps a Cloudflare token. The one saved on this device was removed. You can also delete it in Cloudflare under My Profile and API Tokens.",
+  "@cfTokenForgotten": {
+    "description": "Said once on the Cloudflare step when a token saved by an earlier version was removed from this device."
+  },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
     "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."

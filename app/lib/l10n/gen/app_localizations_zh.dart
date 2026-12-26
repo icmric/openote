@@ -8425,6 +8425,10 @@ class LZh extends L {
   String get serverUpdateSignInButton => '使用 Cloudflare 更新';
 
   @override
+  String get cfTokenForgotten =>
+      'Openote 不再保存 Cloudflare 令牌。此设备上保存的令牌已被删除。你也可以在 Cloudflare 的“我的个人资料”和“API 令牌”中删除它。';
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override

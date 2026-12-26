@@ -958,7 +958,104 @@ extension AppServers on AppState {
     _invalidateSyncStatus();
     if (notebookId == nb) _followServerNotebook(nb);
     _changed();
+    await _dropUntouchedStarter(account, nb);
     return null;
+  }
+
+  // ---- The starter notebook of a new server --------------------------------
+  //
+  // Every new server gets one notebook of its own, in the person's list, so
+  // there is somewhere to write straight away. If the person then moves a
+  // notebook they already have onto the server, the starter goes, but only
+  // after that move has fully worked and only while nothing has been written
+  // in it, here or by anyone else. Anything written keeps it.
+
+  static String _starterKey(String org) => 'starter:$org';
+
+  /// Makes the starter notebook for [account] if it has none. Safe to call
+  /// again (a resumed setup, a dropped connection): the one already made is
+  /// carried on, never a second, and one the person removed is not made again.
+  /// Returns whether a starter is there now. Never throws.
+  Future<bool> ensureStarterNotebook(ServerAccount account) async {
+    try {
+      final key = _starterKey(account.org);
+      final saved = _repo.getSetting(key);
+      String? nb;
+      if (saved is Map) {
+        if (saved['dropped'] == true) return false;
+        final id = saved['nb'];
+        if (id is String && _repo.notebooks.any((n) => n.id == id)) {
+          if (saved['server'] is String) return true;
+          nb = id; // made here but not yet on the server: carry on
+        } else {
+          return false; // removed by the person: not made again
+        }
+      }
+      if (nb == null) {
+        await flushSave();
+        final colour = nextNotebookColour;
+        final ref = await _repo.createNotebook(strings.defaultNotebookName);
+        setNotebookColour(ref.id, colour);
+        nb = ref.id;
+        _repo.setSetting(key, {'nb': nb});
+      }
+      final failed = await moveNotebookToServer(nb, account);
+      if (failed != null) return false;
+      final dir = notebookLogDir(nb);
+      final st = dir == null ? null : ServerNotebookState.load(dir);
+      final raw = _repo.getSetting(AppState._serverKey(nb));
+      if (st == null || raw is! Map) return false;
+      _repo.setSetting(key, {
+        'nb': nb,
+        'server': raw['notebook'],
+        'have': st.have,
+        'sent': st.sent,
+      });
+      _changed();
+      return true;
+    } catch (e) {
+      debugPrint('[openote/server] starter notebook: $e');
+      return false;
+    }
+  }
+
+  /// Whether [account]'s starter notebook has had nothing written in it.
+  bool _starterUntouched(String nb, Map saved) {
+    final dir = notebookLogDir(nb);
+    if (dir == null) return false;
+    final st = ServerNotebookState.load(dir);
+    return st.have == saved['have'] && st.sent == saved['sent'];
+  }
+
+  /// After [except] was moved to [account]'s server: removes the starter
+  /// there, when it is still untouched and everything it holds is on the
+  /// server. Does nothing otherwise.
+  Future<void> _dropUntouchedStarter(
+      ServerAccount account, String except) async {
+    try {
+      final key = _starterKey(account.org);
+      final saved = _repo.getSetting(key);
+      if (saved is! Map || saved['dropped'] == true) return;
+      final nb = saved['nb'], server = saved['server'];
+      if (nb is! String || server is! String || nb == except) return;
+      if (!_repo.notebooks.any((n) => n.id == nb)) return;
+      if (!_starterUntouched(nb, saved)) return;
+      // Out of this device's list first (which itself waits until everything
+      // is on the server), then into the server's bin. Marked first, so a
+      // failure part way never makes a second starter.
+      _repo.setSetting(key, {'dropped': true});
+      if (!await deleteNotebook(nb)) {
+        _repo.setSetting(key, saved);
+        return;
+      }
+      try {
+        await account.manage('DELETE', '/api/v1/notebooks/$server');
+      } on ServerProblem catch (e) {
+        debugPrint('[openote/server] could not bin the starter: ${e.code}');
+      }
+    } catch (e) {
+      debugPrint('[openote/server] starter notebook: $e');
+    }
   }
 
   /// Join a notebook from a git URL — the other half of publishing one.

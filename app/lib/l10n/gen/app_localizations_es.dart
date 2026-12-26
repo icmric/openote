@@ -8906,6 +8906,10 @@ class LEs extends L {
   String get serverUpdateSignInButton => 'Actualizar con Cloudflare';
 
   @override
+  String get cfTokenForgotten =>
+      'Openote ya no guarda un token de Cloudflare. Se quitó el que estaba guardado en este dispositivo. También puedes borrarlo en Cloudflare, en Mi perfil y Tokens de API.';
+
+  @override
   String get navIconAndColour => 'Icono y color';
 
   @override
