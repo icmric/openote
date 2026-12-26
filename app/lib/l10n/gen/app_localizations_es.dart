@@ -10417,6 +10417,18 @@ class LEs extends L {
   String get handoutLateMark => 'Tras entregar';
 
   @override
+  String get handoutEditedLate => 'Editado tras entregar';
+
+  @override
+  String get handoutWasLabel => 'Entregado';
+
+  @override
+  String get handoutNowLabel => 'Ahora';
+
+  @override
+  String get handoutNowGone => 'Ya no está en la página';
+
+  @override
   String get serverSignInOrganisation => 'Iniciar sesión con tu organización';
 
   @override

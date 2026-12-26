@@ -16218,6 +16218,30 @@ abstract class L {
   /// **'After hand-in'**
   String get handoutLateMark;
 
+  /// The label on a box whose text was changed after a hand-in
+  ///
+  /// In en, this message translates to:
+  /// **'Edited after hand-in'**
+  String get handoutEditedLate;
+
+  /// A copy of the page as it was handed in
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in'**
+  String get handoutWasLabel;
+
+  /// A copy of the page as it is now
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get handoutNowLabel;
+
+  /// A box that was handed in and is no longer on the page
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the page now'**
+  String get handoutNowGone;
+
   /// Join: button for the sign-in of the server's organisation.
   ///
   /// In en, this message translates to:

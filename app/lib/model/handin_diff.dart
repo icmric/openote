@@ -20,20 +20,20 @@ enum HandInChangeKind {
 }
 
 /// A stretch of text, from [start] up to but not including [end].
-class TextRange {
-  const TextRange(this.start, this.end);
+class EditRange {
+  const EditRange(this.start, this.end);
   final int start;
   final int end;
 
   @override
   bool operator ==(Object other) =>
-      other is TextRange && other.start == start && other.end == end;
+      other is EditRange && other.start == start && other.end == end;
 
   @override
   int get hashCode => Object.hash(start, end);
 
   @override
-  String toString() => 'TextRange($start, $end)';
+  String toString() => 'EditRange($start, $end)';
 }
 
 class HandInChange {
@@ -47,10 +47,10 @@ class HandInChange {
   final String blockId;
 
   /// For an edited text box: the stretches of the text NOW that were not there when it was handed in.
-  final List<TextRange> addedIn;
+  final List<EditRange> addedIn;
 
   /// For an edited text box: the stretches of the text AS HANDED IN that are not there now.
-  final List<TextRange> removedFrom;
+  final List<EditRange> removedFrom;
 }
 
 /// The text of a block's content, or null when the block holds no text.
@@ -112,7 +112,7 @@ List<String> _pieces(String s) =>
 /// The words [after] has that [before] does not (ranges in [after]) and the words [before] has that [after] does not
 /// (ranges in [before]). Neighbouring ranges are joined. Very long text falls back to the one stretch in the middle
 /// that differs, which is never wrong, only less exact.
-({List<TextRange> added, List<TextRange> removed}) diffText(
+({List<EditRange> added, List<EditRange> removed}) diffText(
   String before,
   String after,
 ) {
@@ -190,15 +190,15 @@ List<int> _offsets(List<String> pieces) {
 }
 
 /// Pieces at [idx] (in order) as ranges, with pieces that touch joined into one range.
-List<TextRange> _join(List<int> idx, List<String> pieces, List<int> offsets) {
-  final out = <TextRange>[];
+List<EditRange> _join(List<int> idx, List<String> pieces, List<int> offsets) {
+  final out = <EditRange>[];
   for (final i in idx) {
     final start = offsets[i];
     final end = start + pieces[i].length;
     if (out.isNotEmpty && out.last.end == start) {
-      out[out.length - 1] = TextRange(out.last.start, end);
+      out[out.length - 1] = EditRange(out.last.start, end);
     } else {
-      out.add(TextRange(start, end));
+      out.add(EditRange(start, end));
     }
   }
   return out;

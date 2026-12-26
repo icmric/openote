@@ -13744,6 +13744,14 @@
   "@serverWaitingOpen": {"description": "Opens the People page"},
   "handoutLateMark": "After hand-in",
   "@handoutLateMark": {"description": "The label on a block done after a hand-in"},
+  "handoutEditedLate": "Edited after hand-in",
+  "@handoutEditedLate": {"description": "The label on a box whose text was changed after a hand-in"},
+  "handoutWasLabel": "Handed in",
+  "@handoutWasLabel": {"description": "A copy of the page as it was handed in"},
+  "handoutNowLabel": "Now",
+  "@handoutNowLabel": {"description": "A copy of the page as it is now"},
+  "handoutNowGone": "Not on the page now",
+  "@handoutNowGone": {"description": "A box that was handed in and is no longer on the page"},
   "serverSignInOrganisation": "Sign in with your organisation",
   "@serverSignInOrganisation": {
     "description": "Join: button for the sign-in of the server's organisation."

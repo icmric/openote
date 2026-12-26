@@ -10320,6 +10320,18 @@ class LEn extends L {
   String get handoutLateMark => 'After hand-in';
 
   @override
+  String get handoutEditedLate => 'Edited after hand-in';
+
+  @override
+  String get handoutWasLabel => 'Handed in';
+
+  @override
+  String get handoutNowLabel => 'Now';
+
+  @override
+  String get handoutNowGone => 'Not on the page now';
+
+  @override
   String get serverSignInOrganisation => 'Sign in with your organisation';
 
   @override

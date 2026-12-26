@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../model/handin_diff.dart' show HandInChangeKind;
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
@@ -67,15 +68,22 @@ class _HandoutBoardState extends State<HandoutBoard> {
     }
   }
 
-  /// What this member added or changed after handing in, read from their copy on this device.
+  /// What this member added or changed after handing in, set against the kept copy of the page as handed in.
   Future<void> _review(Map<String, dynamic> p) async {
     final l = L.of(context);
     final key = '${widget.account.org}/${widget.spaceId}';
     final nb = widget.app.memberNotebookOf(key, p['name'] as String);
-    final late = nb == null
+    final page = p['page'] as String;
+    final view = nb == null
         ? null
-        : widget.app.lateWork(
-            nb, p['page'] as String, (p['snapshot'] as Map).cast<String, dynamic>());
+        : await widget.app.handedInViewOf(nb, page, widget.account, p);
+    if (!mounted) return;
+    final late = view == null ? null : widget.app.handInList(view, nb!, page);
+    String kindWord(HandInChangeKind k) => switch (k) {
+          HandInChangeKind.added => l.handoutAdded,
+          HandInChangeKind.edited => l.handoutEdited,
+          HandInChangeKind.removed => l.handoutNowGone,
+        };
     await showOnoteDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
@@ -90,22 +98,20 @@ class _HandoutBoardState extends State<HandoutBoard> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(w.added ? l.handoutAdded : l.handoutEdited,
-                            style: OnoteType.caption.quiet(context)),
+                        Text(kindWord(w.kind), style: OnoteType.caption.quiet(context)),
                         const SizedBox(width: 8),
                         Expanded(child: Text(w.preview, style: OnoteType.ui)),
                       ]),
                     ),
               ]),
               actions: [
-                if (late != null && late.isNotEmpty)
+                if (view != null)
                   OutlinedButton(
                       onPressed: () async {
                         // The window and this list close, so the page is what is left to look at.
                         final app = widget.app;
-                        final snap = (p['snapshot'] as Map).cast<String, dynamic>();
                         Navigator.of(this.context).popUntil((r) => r.isFirst);
-                        await app.showLateWorkOnPage(nb!, p['page'] as String, snap);
+                        await app.showHandedInPage(nb!, page, view);
                       },
                       child: Text(l.handoutShowOnPage)),
                 FilledButton(

@@ -32,6 +32,7 @@ import '../spell/writing_review.dart' show ReviewCategory;
 import '../spell/writing_checker.dart';
 import '../sync/op.dart' show mapThroughSplice, spliceBetween;
 import '../state/app_state.dart';
+import '../theme/section_palette.dart' show sectionColorIn;
 import '../state/hint_ledger.dart';
 import '../theme/tokens.dart';
 import '../math/equation_editor.dart';
@@ -85,6 +86,11 @@ class LiveMarkdownEngine extends OnoteTextEditor {
         align: s.align,
         // The word Review writing is on, lit up in the page.
         mark: app.reviewMarkFor(block.id),
+        // What was added after a hand-in, when a lead is looking at the page as it was handed in.
+        late: lateRangesFor(app.pageId, block.id),
+        lateColor: lateRangesFor(app.pageId, block.id).isEmpty
+            ? null
+            : sectionColorIn(context, 'brass'),
         onWikiLink: (label, id) => app.openWikiLink(label, id),
         // In-flow images (Data Model §5.1): resolve sha256: refs from the
         // notebook's content-addressed blob store.

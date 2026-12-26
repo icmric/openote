@@ -85,7 +85,7 @@ void main() {
     final after = 'a x c d y z f';
     final d = diffText(before, after);
     // Every piece outside the ranges is the same text, in the same order.
-    String keep(String s, List<TextRange> r) {
+    String keep(String s, List<EditRange> r) {
       final out = StringBuffer();
       var at = 0;
       for (final x in r) {

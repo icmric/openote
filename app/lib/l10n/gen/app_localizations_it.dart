@@ -10430,6 +10430,18 @@ class LIt extends L {
   String get handoutLateMark => 'Dopo la consegna';
 
   @override
+  String get handoutEditedLate => 'Modificato dopo la consegna';
+
+  @override
+  String get handoutWasLabel => 'Consegnato';
+
+  @override
+  String get handoutNowLabel => 'Ora';
+
+  @override
+  String get handoutNowGone => 'Non è più nella pagina';
+
+  @override
   String get serverSignInOrganisation => 'Accedi con la tua organizzazione';
 
   @override

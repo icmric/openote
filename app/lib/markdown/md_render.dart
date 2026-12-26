@@ -96,6 +96,8 @@ class MarkdownView extends StatefulWidget {
     this.mathLinkTint,
     this.atomHost,
     this.mark,
+    this.late = const [],
+    this.lateColor,
     this.align = TextAlign.start,
   });
 
@@ -109,6 +111,11 @@ class MarkdownView extends StatefulWidget {
   /// word Review writing is on. The fill is drawn behind the word as the page
   /// shows it; see `word_mark.dart`. Null for nearly every block.
   final ({TextRange range, String word, Color color})? mark;
+
+  /// Stretches of [text] to tint as added after a hand-in, in [lateColor]. Raw-text offsets, like [mark]. Words that
+  /// cannot be found in the drawn text (they sit inside formatting) are left untinted, never tinted wrongly.
+  final List<TextRange> late;
+  final Color? lateColor;
 
   /// Called with the new full text when a checkbox line is toggled.
   final void Function(String newText)? onToggleCheckbox;
@@ -239,6 +246,7 @@ class _MarkdownViewState extends State<MarkdownView> {
   TextStyle? _builtStyle;
   bool? _builtDark;
   Object? _builtMark;
+  Object? _builtLate;
 
   String get text => widget.text;
   TextStyle get baseStyle => widget.baseStyle;
@@ -252,7 +260,8 @@ class _MarkdownViewState extends State<MarkdownView> {
         _builtText == text &&
         _builtStyle == baseStyle &&
         _builtDark == dark &&
-        _builtMark == widget.mark) {
+        _builtMark == widget.mark &&
+        _builtLate == Object.hashAll([...widget.late, widget.lateColor])) {
       return _built!;
     }
     final built = _buildFresh(context, dark);
@@ -261,6 +270,7 @@ class _MarkdownViewState extends State<MarkdownView> {
     _builtStyle = baseStyle;
     _builtDark = dark;
     _builtMark = widget.mark;
+    _builtLate = Object.hashAll([...widget.late, widget.lateColor]);
     return built;
   }
 
@@ -330,6 +340,27 @@ class _MarkdownViewState extends State<MarkdownView> {
             occurrence: markOccurrence,
             color: widget.mark!.color,
             child: rendered);
+      }
+      // Words added after a hand-in: each stretch on this line is tinted where the line draws it.
+      final lateColor = widget.lateColor;
+      if (lateColor != null && widget.late.isNotEmpty) {
+        var off = 0;
+        for (var k = 0; k < i; k++) {
+          off += lines[k].length + 1;
+        }
+        for (final r in widget.late) {
+          if (r.start < off || r.end > off + line.length) continue;
+          final raw = text.substring(r.start, r.end);
+          final word = raw.trim();
+          if (word.isEmpty || word.contains('\n')) continue;
+          final from = r.start + raw.indexOf(word) - off;
+          rendered = WordMark(
+              word: word,
+              occurrence: wholeWordCount(line, word, limit: from),
+              color: lateColor,
+              outline: false,
+              child: rendered);
+        }
       }
       children.add(_withTagGutter(i, rendered));
     }

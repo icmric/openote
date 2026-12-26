@@ -26,8 +26,10 @@ import '../state/app_state.dart';
 import '../theme/onote_theme.dart';
 import '../theme/section_palette.dart' show sectionColorIn;
 import '../theme/tokens.dart';
+import '../ui/click_cursor.dart';
 import '../ui/color_picker.dart';
 import '../ui/context_menus.dart';
+import '../ui/hand_in_edit_dialog.dart';
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'canvas_controller.dart';
 import 'flow_view.dart';
@@ -133,6 +135,30 @@ class _BarPainter extends CustomPainter {
 }
 
 class _BlockViewState extends State<BlockView> {
+
+  /// The label on a box done after a hand-in: the word as well as the colour, so the mark never rests on colour alone.
+  /// On a box edited after hand-in it opens what it said and what it says now.
+  Widget _lateTag(BuildContext context, Color fill, Color edge, bool added) {
+    final l = L.of(context);
+    final tag = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: edge),
+      ),
+      child: Text(added ? l.handoutLateMark : l.handoutEditedLate,
+          style: OnoteType.caption.copyWith(color: context.surfaces.textPrimary)),
+    );
+    if (added) return IgnorePointer(child: tag);
+    return ClickCursor(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showHandInEdit(context, widget.app, widget.block.id),
+        child: tag,
+      ),
+    );
+  }
   bool _hoverBody = false;
   bool _hoverChrome = false;
 
@@ -1152,21 +1178,7 @@ class _BlockViewState extends State<BlockView> {
                   Positioned(
                     top: -11,
                     right: 8,
-                    child: IgnorePointer(
-                      child: Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: boxFill,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: lateColor!),
-                        ),
-                        child: Text(
-                            L.of(context).handoutLateMark,
-                            style: OnoteType.caption.copyWith(
-                                color: context.surfaces.textPrimary)),
-                      ),
-                    ),
+                    child: _lateTag(context, boxFill, lateColor!, late),
                   ),
                 ]),
         ),

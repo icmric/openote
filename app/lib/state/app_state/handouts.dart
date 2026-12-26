@@ -17,6 +17,42 @@ class LateMarks {
 
 LateMarks? _lateMarks;
 
+/// A page being shown as it was handed in, with what changed after (feedback design, 25 Dec 2026). Never stored.
+class HandInShown {
+  const HandInShown(this.nb, this.page, this.view, this.now, this.until);
+  final String nb;
+  final String page;
+  final HandInView view;
+
+  /// The boxes as they are now, by id.
+  final Map<String, Block> now;
+  final DateTime until;
+}
+
+HandInShown? _handInShown;
+
+/// The page shown as handed in, when [page] is it and the view has not run out; null otherwise.
+HandInShown? handInShownFor(String? page) {
+  final s = _handInShown;
+  if (s == null || page == null || s.page != page) return null;
+  if (DateTime.now().isAfter(s.until)) {
+    _handInShown = null;
+    return null;
+  }
+  return s;
+}
+
+/// The stretches of box [blockId]'s text added after hand-in, to tint on the page; empty for any other box.
+List<TextRange> lateRangesFor(String? page, String blockId) {
+  final c = handInShownFor(page)?.view.changeOf(blockId);
+  if (c == null ||
+      c.kind != HandInChangeKind.edited ||
+      c.removedFrom.isNotEmpty) {
+    return const [];
+  }
+  return [for (final r in c.addedIn) TextRange(start: r.start, end: r.end)];
+}
+
 /// How [blockId] on [page] should be marked: true added, false changed, null not marked.
 bool? lateMarkOf(String? page, String blockId) {
   final m = _lateMarks;
@@ -225,31 +261,91 @@ extension AppHandouts on AppState {
     ];
   }
 
-  /// Opens a member's copy and marks on the page what was added or changed after hand-in.
-  Future<bool> showLateWorkOnPage(
-      String nb, String page, Map<String, dynamic> snapshot) async {
-    final List<Block> blocks;
+  /// The kept copy of the page as handed in (the latest hand-in in [person]'s list entry), set against the page on
+  /// this device now. Null when there is no kept copy, it cannot be fetched or read, or the page is not here: never a
+  /// guess at what was handed in.
+  Future<HandInView?> handedInViewOf(String nb, String page,
+      ServerAccount account, Map<String, dynamic> person) async {
+    final subs = person['submissions'];
+    if (subs is! List || subs.isEmpty || subs.last is! Map) return null;
+    final last = (subs.last as Map).cast<String, dynamic>();
+    final notebook = last['notebook'], file = last['file'];
+    if (notebook is! String || file is! String) return null;
     try {
-      if (!_repo.loadNodes(nb).any((n) => n.id == page)) return false;
-      blocks = _repo.readPage(nb, page).blocks;
+      if (!_repo.loadNodes(nb).any((n) => n.id == page)) return null;
+      await account.ensureSession();
+      final bytes = await AccountLink(account).getFile(notebook, file);
+      if (bytes == null) return null;
+      return readHandInView(bytes, _repo.readPage(nb, page).blocks);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// One line for each change, for the list a lead reads before opening the page.
+  List<({HandInChangeKind kind, String preview})> handInList(
+      HandInView view, String nb, String page) {
+    final now = {for (final b in _repo.readPage(nb, page).blocks) b.id: b};
+    final was = {for (final b in view.submitted) b.id: b};
+    String line(Block? b) => b == null
+        ? ''
+        : (b.content['text'] ?? b.content['latex'] ?? b.type.name)
+            .toString()
+            .split('\n')
+            .first;
+    return [
+      for (final c in view.changes)
+        (kind: c.kind, preview: line(now[c.blockId] ?? was[c.blockId]))
+    ];
+  }
+
+  /// Opens a member's copy as it was handed in: boxes edited since show as they were, boxes taken out are back,
+  /// words added to a box are tinted, and new boxes are marked. The page is not changed and cannot be: while it is
+  /// shown this way the notebook reads as view only, so nothing shown here can be saved over the member's work.
+  Future<bool> showHandedInPage(String nb, String page, HandInView view) async {
+    final now = <String, Block>{};
+    try {
+      for (final b in _repo.readPage(nb, page).blocks) {
+        now[b.id] = b;
+      }
     } catch (_) {
       return false;
     }
+    final until = DateTime.now().add(const Duration(minutes: 10));
     _lateMarks = LateMarks(
         page,
         {
-          for (final b in blocks)
-            if (snapshot[b.id] == null)
-              b.id: true
-            else if (snapshot[b.id] != _blockPrint(b))
-              b.id: false
+          for (final c in view.changes)
+            if (c.kind == HandInChangeKind.added)
+              c.blockId: true
+            else if (!_wordsOnly(c))
+              c.blockId: false
         },
-        DateTime.now().add(const Duration(minutes: 10)));
+        until);
     await selectNotebook(nb);
     await selectPage(page);
+    // Set after the page is chosen, which clears any earlier one.
+    _handInShown = HandInShown(nb, page, view, now, until);
+    final submittedIds = {for (final b in view.submitted) b.id};
+    blocks = [
+      for (final s in view.submitted)
+        switch (view.changeOf(s.id)) {
+          null => now[s.id] ?? s,
+          final c when _wordsOnly(c) => now[s.id] ?? s,
+          _ => s,
+        },
+      for (final b in now.values)
+        if (!submittedIds.contains(b.id)) b,
+    ];
     _changed();
     return true;
   }
+
+  /// Whether the only change to this box is words added, which show in place on the box as it is now.
+  bool _wordsOnly(HandInChange c) =>
+      c.kind == HandInChangeKind.edited &&
+      c.removedFrom.isEmpty &&
+      c.addedIn.isNotEmpty;
 
   /// The notebook of a member of the class [spaceKey] that this device holds, found by the member's name.
   String? memberNotebookOf(String spaceKey, String name) {

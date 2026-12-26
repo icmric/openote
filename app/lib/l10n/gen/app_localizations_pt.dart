@@ -10401,6 +10401,18 @@ class LPt extends L {
   String get handoutLateMark => 'Depois de entregar';
 
   @override
+  String get handoutEditedLate => 'Editado depois de entregar';
+
+  @override
+  String get handoutWasLabel => 'Entregue';
+
+  @override
+  String get handoutNowLabel => 'Agora';
+
+  @override
+  String get handoutNowGone => 'Já não está na página';
+
+  @override
   String get serverSignInOrganisation => 'Iniciar sessão com a sua organização';
 
   @override

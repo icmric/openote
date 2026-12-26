@@ -9854,6 +9854,18 @@ class LZh extends L {
   String get handoutLateMark => '提交后';
 
   @override
+  String get handoutEditedLate => '提交后已编辑';
+
+  @override
+  String get handoutWasLabel => '已提交';
+
+  @override
+  String get handoutNowLabel => '现在';
+
+  @override
+  String get handoutNowGone => '页面上已没有';
+
+  @override
   String get serverSignInOrganisation => '使用你的组织登录';
 
   @override

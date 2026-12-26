@@ -10463,6 +10463,18 @@ class LFr extends L {
   String get handoutLateMark => 'Après le rendu';
 
   @override
+  String get handoutEditedLate => 'Modifié après le rendu';
+
+  @override
+  String get handoutWasLabel => 'Rendu';
+
+  @override
+  String get handoutNowLabel => 'Maintenant';
+
+  @override
+  String get handoutNowGone => 'N\'est plus sur la page';
+
+  @override
   String get serverSignInOrganisation => 'Se connecter avec votre organisation';
 
   @override

@@ -10449,6 +10449,18 @@ class LDe extends L {
   String get handoutLateMark => 'Nach der Abgabe';
 
   @override
+  String get handoutEditedLate => 'Nach der Abgabe geändert';
+
+  @override
+  String get handoutWasLabel => 'Abgegeben';
+
+  @override
+  String get handoutNowLabel => 'Jetzt';
+
+  @override
+  String get handoutNowGone => 'Nicht mehr auf der Seite';
+
+  @override
   String get serverSignInOrganisation => 'Mit deiner Organisation anmelden';
 
   @override

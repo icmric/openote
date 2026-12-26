@@ -57,6 +57,8 @@ import '../onenote/graph_client.dart';
 import '../onenote/graph_import.dart';
 import '../onenote/unfinished_import.dart';
 import '../onenote/graph_links.dart';
+import '../model/handin_diff.dart';
+import '../model/handin_view.dart';
 import '../model/models.dart';
 import 'class_sidebar.dart';
 import '../model/table_conversion.dart';
@@ -10656,6 +10658,7 @@ class AppState extends ChangeNotifier
   Future<void> selectPage(String? id) async {
     // Only when actually leaving: reselecting the same page keeps what is there.
     if (id != pageId) _dropEmptyBoxBeingEdited();
+    if (id != pageId) _handInShown = null;
     _rememberView(); // keep your place when flicking between pages (§7a.5)
     if (!await _savedForLeaving() && id != pageId) return;
     // A window onto a locked page asks again on every visit (bug 33), and so
@@ -13566,13 +13569,17 @@ class AppState extends ChangeNotifier
   /// what stops is writing, because every op this device would append is a
   /// diff against a replay that is missing whatever those operations did.
   bool notebookIsReadOnly(String nb) =>
-      _logAhead.containsKey(nb) || (_serverBridgeFor(nb)?.readOnly ?? false);
+      _logAhead.containsKey(nb) ||
+      (_serverBridgeFor(nb)?.readOnly ?? false) ||
+      // A page shown as it was handed in is not the member's page as it is, so it is never written back.
+      (handInShownFor(pageId)?.nb == nb);
 
   /// Why [nb] can only be read, for the line above its page: null when it
   /// can be changed. The server's own problem comes first, because it says
   /// what to do; a person who may only view it comes next.
   ReadOnlyWhy? readOnlyWhy(String nb) {
     if (!notebookIsReadOnly(nb)) return null;
+    if (handInShownFor(pageId)?.nb == nb) return ReadOnlyWhy.viewOnly;
     final bridge = _serverBridgeFor(nb);
     if (bridge != null && !_logAhead.containsKey(nb)) {
       switch (bridge.problem) {
