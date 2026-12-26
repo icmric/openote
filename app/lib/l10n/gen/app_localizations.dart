@@ -13649,6 +13649,24 @@ abstract class L {
   /// **'That server isn’t in this Cloudflare account. Sign in to the account it was set up in.'**
   String get cfErrNotFoundHere;
 
+  /// Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.'**
+  String get cfErrNoRightsSignIn;
+
+  /// Error after signing in to Cloudflare: the sign-in is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cloudflare sign-in ran out. Sign in again.'**
+  String get cfErrSignInEnded;
+
+  /// Setup progress line: the first check, when the person signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked the sign-in and the account'**
+  String get cfStepCheckSignIn;
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:

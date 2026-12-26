@@ -44,6 +44,14 @@ void main() {
         'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
   });
 
+  test('making a server asks for Admin, updating one only for Editor', () {
+    expect(kCloudflareSetupScopes, contains('workers-scripts.admin'));
+    expect(kCloudflareSetupScopes, isNot(contains('workers-scripts.edit')));
+    expect(kCloudflareUpdateScopes, contains('workers-scripts.edit'));
+    expect(kCloudflareUpdateScopes, isNot(contains('workers-scripts.admin')));
+    expect(kCloudflareUpdateScopes.length, kCloudflareSetupScopes.length);
+  });
+
   test('asks with PKCE, a loopback address, and exchanges the code', () async {
     Uri? sent;
     Map<String, String>? exchanged;

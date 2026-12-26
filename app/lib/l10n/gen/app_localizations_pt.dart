@@ -8871,6 +8871,17 @@ class LPt extends L {
       'Esse servidor não está nesta conta da Cloudflare. Entre na conta em que ele foi configurado.';
 
   @override
+  String get cfErrNoRightsSignIn =>
+      'Sua entrada na Cloudflare não inclui uma permissão de que o Openote precisa. Nada foi alterado.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Sua entrada na Cloudflare expirou. Entre de novo.';
+
+  @override
+  String get cfStepCheckSignIn => 'Entrada e conta verificadas';
+
+  @override
   String get navIconAndColour => 'Ícone e cor';
 
   @override

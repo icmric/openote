@@ -8887,6 +8887,18 @@ class LEs extends L {
       'Ese servidor no está en esta cuenta de Cloudflare. Inicia sesión en la cuenta donde se configuró.';
 
   @override
+  String get cfErrNoRightsSignIn =>
+      'Tu inicio de sesión en Cloudflare no incluye un permiso que Openote necesita. No se cambió nada.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Tu inicio de sesión en Cloudflare ha caducado. Inicia sesión de nuevo.';
+
+  @override
+  String get cfStepCheckSignIn =>
+      'Se comprobaron el inicio de sesión y la cuenta';
+
+  @override
   String get navIconAndColour => 'Icono y color';
 
   @override

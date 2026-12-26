@@ -29,7 +29,12 @@ import 'server_address.dart' show addressHost, workerNameForPrefix;
 /// A refusal or failure from Cloudflare, or a check that did not pass.
 class CloudflareProblem implements Exception {
   CloudflareProblem(this.code,
-      {this.status = 0, this.cfCode, this.suggestion});
+      {this.status = 0, this.cfCode, this.suggestion, this.said});
+
+  /// Which call Cloudflare answered and what it said, for showing beside the
+  /// error so a refusal can be told apart: `PUT /workers/scripts/x: 403, code
+  /// 10000, Authentication error`. Never holds a key or an account number.
+  final String? said;
 
   /// For `address_taken` and `name_taken`: a free one to offer instead.
   final String? suggestion;
@@ -133,6 +138,12 @@ class CloudflareApi {
         ? errors.first as Map
         : const {};
     final cf = first['code'] is int ? first['code'] as int : null;
+    final scrubbed = path
+        .replaceFirst(RegExp(r'^/accounts/[^/]+'), '/accounts/…')
+        .replaceFirst(RegExp(r'\?.*$'), '');
+    final msg = first['message'] is String ? first['message'] as String : '';
+    final said =
+        '$method $scrubbed: ${r.status}${cf == null ? '' : ', code $cf'}${msg.isEmpty ? '' : ', $msg'}';
     throw CloudflareProblem(
         switch (r.status) {
           401 => 'bad_key',
@@ -141,7 +152,8 @@ class CloudflareApi {
           _ => r.status >= 500 ? 'offline' : 'refused',
         },
         status: r.status,
-        cfCode: cf);
+        cfCode: cf,
+        said: said);
   }
 
   /// The accounts this key can use.

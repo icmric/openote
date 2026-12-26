@@ -45,8 +45,9 @@ final Uri kCloudflareToken =
 /// What a Worker setup asks Cloudflare for. The names are from Cloudflare's
 /// own scope catalogue (GET /oauth/scopes), and the client holds them.
 const kCloudflareSetupScopes = <String>[
-  // Upload the server, its secrets and its workers.dev address.
-  'workers-scripts.edit',
+  // Make the Worker, upload the server and its secrets, and turn on its
+  // workers.dev address. Editor cannot create a Worker, so this needs Admin.
+  'workers-scripts.admin',
   // Put it on the person's own address.
   'workers-routes.write',
   // List the person's domains and see an address is free.
@@ -57,6 +58,13 @@ const kCloudflareSetupScopes = <String>[
   'memberships.read',
   // Who the person is, for recording the owner.
   'user-details.read',
+];
+
+/// What updating a server that is already there asks for: the same, with
+/// Editor in place of Admin, because an update makes nothing new.
+final kCloudflareUpdateScopes = [
+  for (final s in kCloudflareSetupScopes)
+    s == 'workers-scripts.admin' ? 'workers-scripts.edit' : s
 ];
 
 /// Asked only when a server on Docker is reached through a Cloudflare tunnel.

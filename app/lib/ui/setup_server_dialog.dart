@@ -560,20 +560,26 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     }
   }
 
-  String _cfText(L l, CloudflareProblem e) => switch (e.code) {
-        'bad_name' => l.cfErrNameBad,
-        'bad_key' => l.cfErrBadKey,
-        'no_rights' => l.cfErrNoRights,
-        'no_account' => l.cfErrNoAccount,
-        'taken' => l.cfErrTaken(_cf?.name ?? 'openote'),
-        'address_taken' => l.addrTakenTry(addressHost(
-                '${finishAddressPrefix(_prefix.text)}-2', _zone?.name) ??
-            ''),
-        'not_ready' => l.cfErrNotReady,
-        'offline' => l.cfErrOffline,
-        'newer' => l.cfErrNewer,
-        _ => l.cfErrRefused,
-      };
+  String _cfText(L l, CloudflareProblem e) {
+    final signedIn = _cf?.api.oauth ?? false;
+    final text = switch (e.code) {
+      'bad_name' => l.cfErrNameBad,
+      'bad_key' => signedIn ? l.cfErrSignInEnded : l.cfErrBadKey,
+      'no_rights' => signedIn ? l.cfErrNoRightsSignIn : l.cfErrNoRights,
+      'no_account' => l.cfErrNoAccount,
+      'taken' => l.cfErrTaken(_cf?.name ?? 'openote'),
+      'address_taken' => l.addrTakenTry(addressHost(
+              '${finishAddressPrefix(_prefix.text)}-2', _zone?.name) ??
+          ''),
+      'not_ready' => l.cfErrNotReady,
+      'offline' => l.cfErrOffline,
+      'newer' => l.cfErrNewer,
+      _ => l.cfErrRefused,
+    };
+    // Cloudflare's own words, so a refusal can be told from another.
+    final said = e.said;
+    return said == null ? text : '$text\n${l.cfSignInSaid(said)}';
+  }
 
   CloudflareOAuth? _oauth;
 
@@ -587,6 +593,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     });
     try {
       final grant = await oauth.signIn(
+          scopes:
+              _updating ? kCloudflareUpdateScopes : kCloudflareSetupScopes,
           words: (
             done: l.graphPageSignedIn,
             failed: l.graphPageFailed,
@@ -1519,7 +1527,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final failed = _cfFailed != null;
     final title = l.cfWorkingTitle;
     final body = <Widget>[
-      _cfLine(CloudflareStep.check, l.cfStepCheck),
+      _cfLine(CloudflareStep.check,
+          _cf?.api.oauth ?? false ? l.cfStepCheckSignIn : l.cfStepCheck),
       _cfLine(CloudflareStep.name, l.cfStepName),
       _cfLine(CloudflareStep.upload, l.cfStepUpload(_built!.version)),
       _cfLine(CloudflareStep.address, l.cfStepAddress),

@@ -11698,6 +11698,18 @@
   "@cfErrNotFoundHere": {
     "description": "Updating a server from its page: the signed-in Cloudflare account has no server at its address."
   },
+  "cfErrNoRightsSignIn": "Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.",
+  "@cfErrNoRightsSignIn": {
+    "description": "Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs."
+  },
+  "cfErrSignInEnded": "Your Cloudflare sign-in ran out. Sign in again.",
+  "@cfErrSignInEnded": {
+    "description": "Error after signing in to Cloudflare: the sign-in is no longer valid."
+  },
+  "cfStepCheckSignIn": "Checked the sign-in and the account",
+  "@cfStepCheckSignIn": {
+    "description": "Setup progress line: the first check, when the person signed in."
+  },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
     "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."

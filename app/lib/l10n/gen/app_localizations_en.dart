@@ -8803,6 +8803,17 @@ class LEn extends L {
       'That server isn’t in this Cloudflare account. Sign in to the account it was set up in.';
 
   @override
+  String get cfErrNoRightsSignIn =>
+      'Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Your Cloudflare sign-in ran out. Sign in again.';
+
+  @override
+  String get cfStepCheckSignIn => 'Checked the sign-in and the account';
+
+  @override
   String get navIconAndColour => 'Icon and colour';
 
   @override

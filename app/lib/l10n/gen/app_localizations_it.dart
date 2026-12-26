@@ -8897,6 +8897,17 @@ class LIt extends L {
       'Quel server non è in questo account Cloudflare. Accedi all’account in cui è stato configurato.';
 
   @override
+  String get cfErrNoRightsSignIn =>
+      'Il tuo accesso a Cloudflare non include un permesso che serve a Openote. Non è stato cambiato nulla.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Il tuo accesso a Cloudflare è scaduto. Accedi di nuovo.';
+
+  @override
+  String get cfStepCheckSignIn => 'Accesso e account controllati';
+
+  @override
   String get navIconAndColour => 'Icona e colore';
 
   @override

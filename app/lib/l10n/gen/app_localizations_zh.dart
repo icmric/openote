@@ -8410,6 +8410,15 @@ class LZh extends L {
   String get cfErrNotFoundHere => '该服务器不在此 Cloudflare 账户中。请登录设置它时使用的账户。';
 
   @override
+  String get cfErrNoRightsSignIn => '你的 Cloudflare 登录不包含 Openote 需要的权限。未做任何更改。';
+
+  @override
+  String get cfErrSignInEnded => '你的 Cloudflare 登录已过期。请重新登录。';
+
+  @override
+  String get cfStepCheckSignIn => '已检查登录和账户';
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override

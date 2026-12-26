@@ -8910,6 +8910,17 @@ class LDe extends L {
       'Dieser Server ist nicht in diesem Cloudflare-Konto. Melde dich bei dem Konto an, in dem er eingerichtet wurde.';
 
   @override
+  String get cfErrNoRightsSignIn =>
+      'Deine Cloudflare-Anmeldung enthält eine Berechtigung nicht, die Openote braucht. Es wurde nichts geändert.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Deine Cloudflare-Anmeldung ist abgelaufen. Melde dich erneut an.';
+
+  @override
+  String get cfStepCheckSignIn => 'Anmeldung und Konto geprüft';
+
+  @override
   String get navIconAndColour => 'Symbol und Farbe';
 
   @override

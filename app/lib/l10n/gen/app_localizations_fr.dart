@@ -8925,6 +8925,17 @@ class LFr extends L {
       'Ce serveur n’est pas dans ce compte Cloudflare. Connectez-vous au compte où il a été installé.';
 
   @override
+  String get cfErrNoRightsSignIn =>
+      'Votre connexion à Cloudflare n’inclut pas une autorisation dont Openote a besoin. Rien n’a été modifié.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Votre connexion à Cloudflare a expiré. Connectez-vous de nouveau.';
+
+  @override
+  String get cfStepCheckSignIn => 'Connexion et compte vérifiés';
+
+  @override
   String get navIconAndColour => 'Icône et couleur';
 
   @override
