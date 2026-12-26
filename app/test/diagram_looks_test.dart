@@ -168,7 +168,8 @@ void main() {
       Object? plain(Object? v, [Object? key]) => switch (v) {
             final Map m => {
                 for (final k in m.keys.toList()..sort())
-                  k: k == 'id'
+                  // Which it was put on the page with is another each time.
+                  if (k != 'whole') k: k == 'id'
                       ? at[m[k]]
                       // An end's place on the page moves with the diagram.
                       : m.containsKey('id') && (k == 'x' || k == 'y')

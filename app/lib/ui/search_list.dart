@@ -8,6 +8,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
@@ -169,6 +170,9 @@ class _SearchListState<T> extends State<SearchList<T>> {
             : FocusTraversalGroup(
                 child: ListView.builder(
                     padding: EdgeInsets.zero,
+                    // A little further than is seen, so that scrolling fast
+                    // does not wait for the rows it comes to.
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(900),
                     itemCount: lines.length,
                     itemBuilder: (context, i) => lines[i](context))),
       ),
@@ -234,7 +238,7 @@ class SearchWindow extends StatelessWidget {
       {super.key,
       required this.title,
       required this.list,
-      this.width = 360});
+      this.width = 420});
 
   final String title;
   final Widget list;
@@ -246,7 +250,7 @@ class SearchWindow extends StatelessWidget {
         contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
         content: SizedBox(
           width: width,
-          height: (MediaQuery.sizeOf(context).height * .6).clamp(240.0, 520.0),
+          height: (MediaQuery.sizeOf(context).height * .7).clamp(240.0, 640.0),
           child: list,
         ),
         actions: [

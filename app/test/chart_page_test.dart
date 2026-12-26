@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/canvas/drawing_view.dart';
 import 'package:openote/canvas/page_canvas.dart';
+import 'package:openote/editor/chart_block_view.dart';
 import 'package:openote/editor/inline_table.dart';
 import 'package:openote/export/pdf_vector_export.dart';
 import 'package:openote/l10n/l10n.dart';
@@ -213,6 +214,59 @@ void main() {
     await t.pump(const Duration(seconds: 2));
   }
 
+  testWidgets('a bar pulled changes the table it follows, in one step', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    follow();
+    // Another just like it, which it does not follow.
+    app.blocks.add(_box('twin', 't9')..y = 400);
+    await pump(t);
+    final c = chart();
+    final at = app.canvas.pageToScreen(Offset(c.x, c.y)) +
+        t.getTopLeft(find.byType(PageCanvas));
+    final d = chartDrawing(c, Size(c.w, c.h!), lookupL(const Locale('en')));
+    app.select(c.id);
+    await t.pumpAndSettle();
+    final shown = t.getTopLeft(find.byType(DrawingView));
+    expect((shown - at).distance, lessThan(30));
+    final g = await t.startGesture(shown + d.grips.first.at,
+        kind: PointerDeviceKind.mouse);
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(0, 10));
+      await t.pump();
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    final now = chartData(chart()).series.single.values;
+    expect(now[0], inExclusiveRange(20, 70));
+    expect(now[1], 74);
+    double? said(String box) => ChartData.of(tablesIn(app.blockById(box)!.content).single.cells)
+        .series.single.values.first;
+    expect(said('box'), now[0]);
+    expect(said('twin'), 82);
+    expect((chart().x, chart().y), (c.x, c.y), reason: 'it was not moved');
+    app.undo();
+    expect(chartData(chart()).series.single.values.first, 82);
+    expect(said('box'), 82);
+    await leave(t);
+  });
+
+  testWidgets('a bar has its own colour from a right click', (t) async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    app.blocks = [];
+    app.insertChart(ChartKind.bar, _marks, const Offset(80, 80));
+    await pump(t);
+    final at = t.getTopLeft(find.byType(DrawingView));
+    final d = chartDrawing(chart(), t.getSize(find.byType(DrawingView)), lookupL(const Locale('en')));
+    await t.tapAt(at + d.parts.last.area.getBounds().center, buttons: kSecondaryButton);
+    await t.pumpAndSettle();
+    expect(find.text('Physics'), findsOneWidget);
+    await t.tap(find.byTooltip('Rose'));
+    await t.pumpAndSettle();
+    expect(partColours(chart().content), {'Physics': 'rose'});
+    expect(chart().content['color'], isNull);
+    await leave(t);
+  });
+
   testWidgets('right-click a table, Diagram, Pie', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     app.blocks = [
@@ -253,7 +307,7 @@ void main() {
     app.select(null);
     await t.pumpAndSettle();
     await rightClick(t, find.text('ATP'));
-    expect(find.text('Duplicate'), findsOneWidget);
+    expect(find.byTooltip('Duplicate  Ctrl+D'), findsOneWidget);
     expect(find.text('Diagram'), findsNothing);
     await t.tapAt(const Offset(1100, 800));
     await t.pumpAndSettle();

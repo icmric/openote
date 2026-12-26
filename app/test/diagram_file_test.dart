@@ -445,9 +445,12 @@ flowchart LR
         app.insertDiagram(DiagramKind.mindMap, const Offset(100, 100));
         final chart = app.insertChart(ChartKind.bar, const [['', 'n'], ['a', '1'], ['b', '2']],
             const Offset(700, 100), from: (block: 'a-table', atom: null));
-        for (final f in [DiagramFormat.png, DiagramFormat.svg]) {
+        for (final f in [DiagramFormat.png, DiagramFormat.svg, DiagramFormat.pdf]) {
           final file = (await diagramAs(app, [...app.blocks], f, l))!;
-          if (f == DiagramFormat.svg) {
+          if (f == DiagramFormat.pdf) {
+            expect(ascii.decode(file.sublist(0, 5)), '%PDF-');
+            continue; // Only a picture: nothing opens a PDF as a diagram.
+          } else if (f == DiagramFormat.svg) {
             XmlDocument.parse(utf8.decode(file)); // Throws if it is not XML.
           } else {
             final image = (await (await instantiateImageCodec(file)).getNextFrame()).image;

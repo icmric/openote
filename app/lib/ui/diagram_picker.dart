@@ -229,7 +229,7 @@ class DiagramPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final width = (MediaQuery.sizeOf(context).width - 112).clamp(200.0, 372.0);
+    final width = (MediaQuery.sizeOf(context).width - 112).clamp(200.0, 560.0);
     return SearchWindow(
       title: l.insertDiagram,
       width: width,
@@ -237,8 +237,8 @@ class DiagramPicker extends StatelessWidget {
         groups: (typed) => _groups(l, typed),
         hint: l.diagramSearch,
         noMatch: l.diagramNoMatch,
-        columns: width ~/ 88,
-        itemPadding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        columns: width ~/ 108,
+        itemPadding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
         onPick: (k) => Navigator.pop(context, k),
         item: (context, k, top) => Column(children: [
           DiagramPicture(k),
@@ -259,14 +259,15 @@ class DiagramPicture extends StatelessWidget {
   const DiagramPicture(this.kind, {super.key});
   final AnyDiagram kind;
 
-  static const size = kDiagramPictureSize;
+  /// Drawn half as big again as it is measured.
+  static const double _by = 1.35;
 
   @override
   Widget build(BuildContext context) {
     final s = context.surfaces;
     return CustomPaint(
-      size: size,
-      painter: switch (kind) {
+      size: kDiagramPictureSize * _by,
+      painter: _Bigger( switch (kind) {
         final DiagramKind k when k.isPlaced =>
           DrawingPainter(placedPicture(k), tintsIn(context), s),
         final DiagramKind k => _PicturePainter(k, s.textSecondary, s.canvas, [
@@ -275,9 +276,26 @@ class DiagramPicture extends StatelessWidget {
         final ChartKind k => DrawingPainter(
             chartPicture(k), tintsIn(context), s),
         _ => null,
-      },
+      }),
     );
   }
+}
+
+/// [of], [DiagramPicture._by] times as big.
+class _Bigger extends CustomPainter {
+  _Bigger(this.of);
+  final CustomPainter? of;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / kDiagramPictureSize.width);
+    of?.paint(canvas, kDiagramPictureSize);
+  }
+
+  @override
+  bool shouldRepaint(_Bigger old) =>
+      of.runtimeType != old.of.runtimeType ||
+      of != null && of!.shouldRepaint(old.of!);
 }
 
 const _colours = ['ink', 'sky', 'fern', 'brass', 'coral', 'rose', 'orchid'];

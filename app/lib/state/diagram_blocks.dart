@@ -11,10 +11,12 @@ import '../core/ids.dart' show newId;
 import '../editor/onote_text_editor.dart' show kCentredInset;
 import '../model/block_metrics.dart' 
     show kFlowFontPx, kFlowLabelWidth, kFlowLineHeight;
+import '../model/diagram_kinds.dart' show DiagramKind;
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
 import '../model/diagram_starters.dart' show kPlacedLayouts;
 import '../model/flow_look.dart';
+import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
@@ -29,6 +31,9 @@ Rect _rect(Block b) => Rect.fromLTWH(b.x, b.y, b.w, b.h ?? 60);
 List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
     {String Function(PlanShape) said = _words}) {
   final groups = <int, String>{};
+  // One with parts that nothing joins still is one diagram.
+  final whole = plan.placed && plan.shapes.length > 1 ? newId() : null;
+  final kind = plan.kind == DiagramKind.flowchart ? null : plan.kind?.name;
   final made = [
     for (final s in plan.shapes)
       (s.asIs ? _asIs : _fitted)(s, flowShapeBlock(s.kind, s.box ?? Offset.zero & (s.size ??
@@ -38,6 +43,8 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
           if (s.color != null) 'color': s.color,
           // What Tidy lines it up as, and what is added to it is part of.
           if (plan.keep && !plan.placed) 'layout': plan.layout.name,
+          if (kind != null) 'diagram': kind,
+          if (whole != null) 'whole': whole,
           ...?s.extra,
         }))
         ..groupId = s.group == null ? null : groups[s.group!] ??= newId()
@@ -118,7 +125,7 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
   for (final j in plan.arrows) {
     final a = j.from == null ? null : made[j.from!];
     final b = j.to == null ? null : made[j.to!];
-    final (out, into) = plan.placed || a == null || b == null
+    final (out, into) = plan.placed || a == null || b == null || j.route == 'straight'
         ? (j.leaves, j.arrives)
         : _sidesFor(wayOf(j), a, _rect(a), _rect(b));
     // A shape can have come out another size than it was drawn.
@@ -145,6 +152,7 @@ List<Block> blocksOfPlan(DiagramPlan plan, Offset Function(List<Rect>) place,
       if (j.heads != null) 'heads': j.heads,
       if (j.color != null) 'color': j.color,
       if (j.dashed) 'dash': true,
+      if (whole != null) 'whole': whole,
       ...?j.extra,
     }));
   }
@@ -356,6 +364,31 @@ List<Block> wholeDiagramIn(List<Block> page, Iterable<Block> from) {
   ];
 }
 
+/// Everything that is moved with [from] when its whole diagram is: what is
+/// joined to it, what was put on the page with it, and what is in a frame or a
+/// group with any of that.
+Set<String> wholeIds(List<Block> page, Iterable<Block> from) {
+  final ids = {for (final b in from) b.id};
+  for (var n = -1; n != ids.length;) {
+    n = ids.length;
+    final some = [for (final b in page) if (ids.contains(b.id)) b];
+    final wholes = {for (final b in some) b.content['whole']}..remove(null);
+    final groups = {for (final b in some) b.groupId}..remove(null);
+    for (final b in page) {
+      if (wholes.contains(b.content['whole']) || groups.contains(b.groupId)) {
+        ids.add(b.id);
+      }
+      if (b.type != BlockType.connector) continue;
+      final a = flowFrom(b).id, z = flowTo(b).id;
+      if (ids.contains(b.id) || ids.contains(a) || ids.contains(z)) {
+        ids.addAll([b.id, if (a != null) a, if (z != null) z]);
+      }
+    }
+    addFrames(page, ids);
+  }
+  return ids.intersection({for (final b in page) b.id});
+}
+
 /// Where [b] is means something: a day along a line, a wire in a circuit.
 bool isPlaced(Block b) => kPlacedLayouts.contains(b.content['layout']);
 
@@ -368,8 +401,10 @@ bool canTidyBlocks(List<Block> all) {
 
 /// Line up [all], a whole diagram on [page], and return what changed. An
 /// arrow's box is left to the caller, as in [blocksOfPlan].
+/// It goes [as] a layout, or the way it goes already.
 List<Block> tidyBlocks(List<Block> page, List<Block> all,
-    {required Rect Function(Block) rectOf,
+    {DiagramLayout? as,
+    required Rect Function(Block) rectOf,
     required Offset Function(List<Rect>, Offset) place,
     required void Function(Block, double, double) move,
     required void Function(Block) settle}) {
@@ -408,7 +443,7 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
   final joins = [
     for (final c in arrows) (flowFrom(c).id!, flowTo(c).id!)
   ];
-  final how = _layoutOf(shapes, rects, joins);
+  final how = as ?? _layoutOf(shapes, rects, joins);
   final tidy = layOutFramed({
     for (final b in shapes)
       b.id: pinned.isEmpty && isFrame(b)
@@ -469,7 +504,9 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
   for (final c in arrows) {
     // Which side an arrow leaves by was right for where things were.
     final a = now[flowFrom(c).id]!, b = now[flowTo(c).id]!;
-    final (out, into) = _sidesFor(how, a, rectOf(a), rectOf(b));
+    final (out, into) = c.content['route'] == 'straight'
+        ? (null, null)
+        : _sidesFor(how, a, rectOf(a), rectOf(b));
     c.content = {
       ...c.content,
       'from': FlowEnd(id: a.id, side: out, at: Offset.zero).toJson(),
@@ -482,6 +519,14 @@ List<Block> tidyBlocks(List<Block> page, List<Block> all,
   _toldApart(page.where((b) => b.type == BlockType.shape).toList(), arrows);
   return changed;
 }
+
+/// A new [part] in [r], [turn] quarters round.
+Block flowPartBlock(FlowPart part, Rect r, [int turn = 0]) =>
+    flowShapeBlock(part.kind, r)
+      ..content.addAll({
+        if (part.isSymbol) 'color': part.color,
+        ...part.look(part.color, turn),
+      });
 
 Block flowShapeBlock(FlowShape kind, Rect r) => Block(
     type: BlockType.shape,
@@ -766,6 +811,15 @@ Rect _clearOf(List<Rect> taken, Rect r) {
   }
   return r;
 }
+
+/// Which way [all] is lined up when nobody says.
+DiagramLayout layoutOf(List<Block> all, Rect Function(Block) rectOf) => _layoutOf(
+    [for (final b in all) if (b.type == BlockType.shape) b],
+    {for (final b in all) if (b.type == BlockType.shape) b.id: rectOf(b)},
+    [
+      for (final c in all)
+        if (c.type == BlockType.connector) (flowFrom(c).id!, flowTo(c).id!)
+    ]);
 
 /// What a diagram is lined up as: what it was made as, or else the way most
 /// of its arrows already go.

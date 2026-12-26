@@ -10580,6 +10580,198 @@ class LFr extends L {
       'Toute personne ayant le lien peut le lire dans un navigateur. Elle ne peut pas le modifier.';
 
   @override
+  String get partBox => 'Boîte';
+
+  @override
+  String get partRounded => 'Boîte arrondie';
+
+  @override
+  String get partCircle => 'Cercle';
+
+  @override
+  String get partDiamond => 'Losange';
+
+  @override
+  String get partCell => 'Pile';
+
+  @override
+  String get partBattery => 'Batterie';
+
+  @override
+  String get partAc => 'Source alternative';
+
+  @override
+  String get partSwitchOpen => 'Interrupteur ouvert';
+
+  @override
+  String get partSwitchClosed => 'Interrupteur fermé';
+
+  @override
+  String get partResistor => 'Résistance';
+
+  @override
+  String get partResistorZigzag => 'Résistance (zigzag)';
+
+  @override
+  String get partVariableResistor => 'Résistance variable';
+
+  @override
+  String get partThermistor => 'Thermistance';
+
+  @override
+  String get partLdr => 'Photorésistance';
+
+  @override
+  String get partLamp => 'Lampe';
+
+  @override
+  String get partDiode => 'Diode';
+
+  @override
+  String get partLed => 'LED';
+
+  @override
+  String get partCapacitor => 'Condensateur';
+
+  @override
+  String get partInductor => 'Bobine';
+
+  @override
+  String get partFuse => 'Fusible';
+
+  @override
+  String get partMotor => 'Moteur';
+
+  @override
+  String get partAmmeter => 'Ampèremètre';
+
+  @override
+  String get partVoltmeter => 'Voltmètre';
+
+  @override
+  String get partGround => 'Terre';
+
+  @override
+  String get partJunction => 'Nœud';
+
+  @override
+  String get partAnd => 'ET';
+
+  @override
+  String get partOr => 'OU';
+
+  @override
+  String get partNot => 'NON';
+
+  @override
+  String get partNand => 'NON-ET';
+
+  @override
+  String get partNor => 'NON-OU';
+
+  @override
+  String get partXor => 'OU exclusif';
+
+  @override
+  String get partXnor => 'NON-OU exclusif';
+
+  @override
+  String get partConvexLens => 'Lentille convexe';
+
+  @override
+  String get partConcaveLens => 'Lentille concave';
+
+  @override
+  String get partConcaveMirror => 'Miroir concave';
+
+  @override
+  String get partConvexMirror => 'Miroir convexe';
+
+  @override
+  String get partPlaneMirror => 'Miroir plan';
+
+  @override
+  String get partMale => 'Homme';
+
+  @override
+  String get partMaleCarrier => 'Homme, porteur';
+
+  @override
+  String get partMaleHas => 'Homme, atteint';
+
+  @override
+  String get partFemale => 'Femme';
+
+  @override
+  String get partFemaleCarrier => 'Femme, porteuse';
+
+  @override
+  String get partFemaleHas => 'Femme, atteinte';
+
+  @override
+  String get partPointIn => 'Inclus';
+
+  @override
+  String get partPointOut => 'Exclu';
+
+  @override
+  String get partCommit => 'Commit';
+
+  @override
+  String get partMerge => 'Fusion';
+
+  @override
+  String get partStateStart => 'Début';
+
+  @override
+  String get partStateEnd => 'Fin';
+
+  @override
+  String get partPerson => 'Personne';
+
+  @override
+  String get partComputer => 'Ordinateur de bureau';
+
+  @override
+  String get partLaptop => 'Portable';
+
+  @override
+  String get partPhone => 'Téléphone';
+
+  @override
+  String get partPrinter => 'Imprimante';
+
+  @override
+  String get partServer => 'Serveur';
+
+  @override
+  String get partRouter => 'Routeur';
+
+  @override
+  String get partSwitch => 'Commutateur';
+
+  @override
+  String get partFirewall => 'Pare-feu';
+
+  @override
+  String get partCloud => 'Nuage';
+
+  @override
+  String get flowTurn => 'Tourner';
+
+  @override
+  String get flowMoveAll => 'Déplacer tout le diagramme';
+
+  @override
+  String get logicTable => 'Table de vérité';
+
+  @override
+  String get chartAxisUp => 'Axe vertical';
+
+  @override
+  String get chartAxisAcross => 'Axe horizontal';
+
+  @override
   String get serverRecoverUse => 'Utiliser un code de récupération';
 
   @override

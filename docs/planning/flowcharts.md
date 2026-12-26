@@ -9,9 +9,9 @@ Asked for by the owner for this version. Graphic design and wireframing tools co
 1. **Insert ▸ Flowchart** puts down one *Start or end* shape, chosen, with the cursor in it. No dialog. It is on the right-click menu too, as it comes from the same catalog.
 2. A chosen shape has a **+** on each side with no arrow yet. **Pressing** it adds the next shape in that direction, joined, with the cursor in it. **Dragging** it to a shape joins the two; dragging it to an empty spot offers the shapes there. The same drag from a side that already has an arrow starts at the shape's edge, where pointing shows its +.
 3. **Click chooses, typing writes.** A click selects a shape, typing goes into it, a second click places the caret. The same for an arrow, whose words sit on its line. A shape drags by its body, as a picture does, so it has no move bar.
-4. A small bar of icons sits by the chosen thing. Shape: shape, colour, delete. Arrow: path, heads, line, colour, delete. No words, only tooltips. The right-click menu has the same.
+4. A small bar of icons sits by the chosen thing. Shape: shape, colour, delete. Arrow: path, heads, line, colour, delete. No words, only tooltips.
 5. Grid snapping, alignment guides, groups, copy, undo and the lasso work as for any box.
-6. Keyboard: an **arrow key** adds the next shape that way, **Alt+arrow** moves around, **Shift+arrow** changes the look (style guide §7n.2b). Esc from writing leaves the shape chosen. Ctrl+arrow already nudges. Tab order and screen reader labels name the shape and what it leads to.
+6. Keyboard: an **arrow key** adds the next shape that way, **Ctrl+arrow** moves around, **Alt+arrow** nudges the shape, **Shift+arrow** changes the look (style guide §7n.2b). Esc from writing leaves the shape chosen. Tab order and screen reader labels name the shape and what it leads to.
 7. Deleting a shape deletes its arrows with it. One undo brings all of it back.
 
 Eight shapes: start or end, step, decision, input or output, document, stored data, another flowchart, jump.
