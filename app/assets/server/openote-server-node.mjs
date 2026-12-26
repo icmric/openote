@@ -3867,7 +3867,7 @@ import fs10 from "node:fs";
 import os2 from "node:os";
 
 // packages/core/src/version.ts
-var SERVER_VERSION = "1.1.1";
+var SERVER_VERSION = "1.1.2";
 var PROTOCOL_MIN = 1;
 var PROTOCOL_MAX = 1;
 var MIN_APP = "1.1.0";
@@ -4927,6 +4927,8 @@ var Q = {
   rateClear: "DELETE FROM rate_limit WHERE key = ?",
   ratePrune: "DELETE FROM rate_limit WHERE window_start < ?",
   secretHashGet: "SELECT hash FROM secret_hash WHERE name = ?",
+  secretHashGetAt: "SELECT hash, updated_at FROM secret_hash WHERE name = ?",
+  secretHashDelete: "DELETE FROM secret_hash WHERE name = ?",
   secretHashPut: "INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at",
   personFirstAdmin: "SELECT * FROM person WHERE role = 'admin' AND status = 'active' ORDER BY created_at LIMIT 1",
   // Codes
@@ -25205,6 +25207,8 @@ var en = {
   recovery: "Recovery code",
   recoveryHint: "If you lose every device, this code is the only way back in. Keep it somewhere safe, away from this server. It is shown once.",
   saved: "I've saved it",
+  copy: "Copy",
+  copied: "Copied",
   download: "Download",
   fileName: "Openote recovery code",
   keepOpen: "Leave this page open until your device has joined.",
@@ -25213,8 +25217,8 @@ var en = {
   adminTitle: "Join as an admin",
   step1: "Open Openote on your device.",
   step2: "Choose Notebooks, then Add notebook, then Join with a code.",
-  step3Day: "Type this address and code. The code works once, for 24 hours.",
-  step3Hour: "Type this address and code. The code works once, for an hour.",
+  step3Day: "Type this address and code. The code only works once and expires after 24 hours.",
+  step3Hour: "Type this address and code. The code only works once and expires after 1 hour.",
   step3: "Type this address and code.",
   address: "Address",
   code: "Code",
@@ -25284,6 +25288,8 @@ var de = {
   recovery: "Wiederherstellungscode",
   recoveryHint: "Wenn du alle Ger\xE4te verlierst, ist dieser Code der einzige Weg zur\xFCck. Bewahre ihn sicher auf, getrennt von diesem Server. Er wird nur einmal angezeigt.",
   saved: "Ich habe ihn gespeichert",
+  copy: "Kopieren",
+  copied: "Kopiert",
   download: "Herunterladen",
   fileName: "Openote Wiederherstellungscode",
   keepOpen: "Lass diese Seite offen, bis dein Ger\xE4t beigetreten ist.",
@@ -25292,8 +25298,8 @@ var de = {
   adminTitle: "Als Admin beitreten",
   step1: "\xD6ffne Openote auf deinem Ger\xE4t.",
   step2: "W\xE4hle Notizb\xFCcher, dann Notizbuch hinzuf\xFCgen, dann Mit Code beitreten.",
-  step3Day: "Gib diese Adresse und diesen Code ein. Der Code gilt einmal, 24 Stunden lang.",
-  step3Hour: "Gib diese Adresse und diesen Code ein. Der Code gilt einmal, eine Stunde lang.",
+  step3Day: "Gib diese Adresse und diesen Code ein. Der Code gilt nur einmal und l\xE4uft nach 24 Stunden ab.",
+  step3Hour: "Gib diese Adresse und diesen Code ein. Der Code gilt nur einmal und l\xE4uft nach 1 Stunde ab.",
   step3: "Gib diese Adresse und diesen Code ein.",
   address: "Adresse",
   code: "Code",
@@ -25363,6 +25369,8 @@ var es = {
   recovery: "C\xF3digo de recuperaci\xF3n",
   recoveryHint: "Si pierdes todos tus dispositivos, este c\xF3digo es la \xFAnica forma de volver a entrar. Gu\xE1rdalo en un lugar seguro, lejos de este servidor. Se muestra una sola vez.",
   saved: "Lo he guardado",
+  copy: "Copiar",
+  copied: "Copiado",
   download: "Descargar",
   fileName: "C\xF3digo de recuperaci\xF3n de Openote",
   keepOpen: "Deja esta p\xE1gina abierta hasta que tu dispositivo se haya unido.",
@@ -25371,8 +25379,8 @@ var es = {
   adminTitle: "Unirse como administrador",
   step1: "Abre Openote en tu dispositivo.",
   step2: "Elige Cuadernos, luego A\xF1adir cuaderno, luego Unirse con un c\xF3digo.",
-  step3Day: "Escribe esta direcci\xF3n y este c\xF3digo. El c\xF3digo funciona una vez, durante 24 horas.",
-  step3Hour: "Escribe esta direcci\xF3n y este c\xF3digo. El c\xF3digo funciona una vez, durante una hora.",
+  step3Day: "Escribe esta direcci\xF3n y este c\xF3digo. El c\xF3digo solo funciona una vez y caduca a las 24 horas.",
+  step3Hour: "Escribe esta direcci\xF3n y este c\xF3digo. El c\xF3digo solo funciona una vez y caduca a la hora.",
   step3: "Escribe esta direcci\xF3n y este c\xF3digo.",
   address: "Direcci\xF3n",
   code: "C\xF3digo",
@@ -25442,6 +25450,8 @@ var fr = {
   recovery: "Code de r\xE9cup\xE9ration",
   recoveryHint: "Si vous perdez tous vos appareils, ce code est le seul moyen de revenir. Gardez-le en lieu s\xFBr, loin de ce serveur. Il n\u2019est affich\xE9 qu\u2019une fois.",
   saved: "Je l\u2019ai enregistr\xE9",
+  copy: "Copier",
+  copied: "Copi\xE9",
   download: "T\xE9l\xE9charger",
   fileName: "Code de r\xE9cup\xE9ration Openote",
   keepOpen: "Laissez cette page ouverte jusqu\u2019\xE0 ce que votre appareil ait rejoint le serveur.",
@@ -25450,8 +25460,8 @@ var fr = {
   adminTitle: "Rejoindre en tant qu\u2019admin",
   step1: "Ouvrez Openote sur votre appareil.",
   step2: "Choisissez Carnets, puis Ajouter un carnet, puis Rejoindre avec un code.",
-  step3Day: "Saisissez cette adresse et ce code. Le code fonctionne une fois, pendant 24 heures.",
-  step3Hour: "Saisissez cette adresse et ce code. Le code fonctionne une fois, pendant une heure.",
+  step3Day: "Saisissez cette adresse et ce code. Le code ne fonctionne qu\u2019une fois et expire apr\xE8s 24 heures.",
+  step3Hour: "Saisissez cette adresse et ce code. Le code ne fonctionne qu\u2019une fois et expire apr\xE8s 1 heure.",
   step3: "Saisissez cette adresse et ce code.",
   address: "Adresse",
   code: "Code",
@@ -25521,6 +25531,8 @@ var it = {
   recovery: "Codice di recupero",
   recoveryHint: "Se perdi tutti i dispositivi, questo codice \xE8 l\u2019unico modo per rientrare. Conservalo in un posto sicuro, lontano da questo server. Viene mostrato una sola volta.",
   saved: "L\u2019ho salvato",
+  copy: "Copia",
+  copied: "Copiato",
   download: "Scarica",
   fileName: "Codice di recupero Openote",
   keepOpen: "Lascia aperta questa pagina finch\xE9 il dispositivo non si \xE8 unito.",
@@ -25529,8 +25541,8 @@ var it = {
   adminTitle: "Unisciti come amministratore",
   step1: "Apri Openote sul tuo dispositivo.",
   step2: "Scegli Quaderni, poi Aggiungi quaderno, poi Unisciti con un codice.",
-  step3Day: "Inserisci questo indirizzo e questo codice. Il codice funziona una volta, per 24 ore.",
-  step3Hour: "Inserisci questo indirizzo e questo codice. Il codice funziona una volta, per un\u2019ora.",
+  step3Day: "Inserisci questo indirizzo e questo codice. Il codice funziona una sola volta e scade dopo 24 ore.",
+  step3Hour: "Inserisci questo indirizzo e questo codice. Il codice funziona una sola volta e scade dopo 1 ora.",
   step3: "Inserisci questo indirizzo e questo codice.",
   address: "Indirizzo",
   code: "Codice",
@@ -25600,6 +25612,8 @@ var pt = {
   recovery: "C\xF3digo de recupera\xE7\xE3o",
   recoveryHint: "Se perder todos os dispositivos, este c\xF3digo \xE9 a \xFAnica forma de voltar a entrar. Guarde-o num lugar seguro, longe deste servidor. \xC9 mostrado uma s\xF3 vez.",
   saved: "J\xE1 o guardei",
+  copy: "Copiar",
+  copied: "Copiado",
   download: "Transferir",
   fileName: "C\xF3digo de recupera\xE7\xE3o do Openote",
   keepOpen: "Deixe esta p\xE1gina aberta at\xE9 o seu dispositivo se juntar.",
@@ -25608,8 +25622,8 @@ var pt = {
   adminTitle: "Entrar como administrador",
   step1: "Abra o Openote no seu dispositivo.",
   step2: "Escolha Cadernos, depois Adicionar caderno, depois Entrar com um c\xF3digo.",
-  step3Day: "Escreva este endere\xE7o e este c\xF3digo. O c\xF3digo funciona uma vez, durante 24 horas.",
-  step3Hour: "Escreva este endere\xE7o e este c\xF3digo. O c\xF3digo funciona uma vez, durante uma hora.",
+  step3Day: "Escreva este endere\xE7o e este c\xF3digo. O c\xF3digo s\xF3 funciona uma vez e expira ap\xF3s 24 horas.",
+  step3Hour: "Escreva este endere\xE7o e este c\xF3digo. O c\xF3digo s\xF3 funciona uma vez e expira ap\xF3s 1 hora.",
   step3: "Escreva este endere\xE7o e este c\xF3digo.",
   address: "Endere\xE7o",
   code: "C\xF3digo",
@@ -25679,6 +25693,8 @@ var zh = {
   recovery: "\u6062\u590D\u7801",
   recoveryHint: "\u5982\u679C\u4F60\u4E22\u5931\u4E86\u6240\u6709\u8BBE\u5907\uFF0C\u8FD9\u4E2A\u4EE3\u7801\u662F\u91CD\u65B0\u8FDB\u5165\u7684\u552F\u4E00\u65B9\u6CD5\u3002\u8BF7\u59A5\u5584\u4FDD\u7BA1\uFF0C\u4E0D\u8981\u548C\u6B64\u670D\u52A1\u5668\u653E\u5728\u4E00\u8D77\u3002\u5B83\u53EA\u663E\u793A\u4E00\u6B21\u3002",
   saved: "\u6211\u5DF2\u4FDD\u5B58",
+  copy: "\u590D\u5236",
+  copied: "\u5DF2\u590D\u5236",
   download: "\u4E0B\u8F7D",
   fileName: "Openote \u6062\u590D\u7801",
   keepOpen: "\u5728\u4F60\u7684\u8BBE\u5907\u52A0\u5165\u4E4B\u524D\uFF0C\u8BF7\u4FDD\u6301\u6B64\u9875\u9762\u6253\u5F00\u3002",
@@ -25687,8 +25703,8 @@ var zh = {
   adminTitle: "\u4EE5\u7BA1\u7406\u5458\u8EAB\u4EFD\u52A0\u5165",
   step1: "\u5728\u4F60\u7684\u8BBE\u5907\u4E0A\u6253\u5F00 Openote\u3002",
   step2: "\u9009\u62E9\u201C\u7B14\u8BB0\u672C\u201D\uFF0C\u7136\u540E\u201C\u6DFB\u52A0\u7B14\u8BB0\u672C\u201D\uFF0C\u7136\u540E\u201C\u7528\u4EE3\u7801\u52A0\u5165\u201D\u3002",
-  step3Day: "\u8F93\u5165\u6B64\u5730\u5740\u548C\u4EE3\u7801\u3002\u4EE3\u7801\u4EC5\u53EF\u4F7F\u7528\u4E00\u6B21\uFF0C24 \u5C0F\u65F6\u5185\u6709\u6548\u3002",
-  step3Hour: "\u8F93\u5165\u6B64\u5730\u5740\u548C\u4EE3\u7801\u3002\u4EE3\u7801\u4EC5\u53EF\u4F7F\u7528\u4E00\u6B21\uFF0C1 \u5C0F\u65F6\u5185\u6709\u6548\u3002",
+  step3Day: "\u8F93\u5165\u6B64\u5730\u5740\u548C\u4EE3\u7801\u3002\u4EE3\u7801\u53EA\u80FD\u4F7F\u7528\u4E00\u6B21\uFF0C24 \u5C0F\u65F6\u540E\u5931\u6548\u3002",
+  step3Hour: "\u8F93\u5165\u6B64\u5730\u5740\u548C\u4EE3\u7801\u3002\u4EE3\u7801\u53EA\u80FD\u4F7F\u7528\u4E00\u6B21\uFF0C1 \u5C0F\u65F6\u540E\u5931\u6548\u3002",
   step3: "\u8F93\u5165\u6B64\u5730\u5740\u548C\u4EE3\u7801\u3002",
   address: "\u5730\u5740",
   code: "\u4EE3\u7801",
@@ -26293,7 +26309,7 @@ ol{padding-left:20px;margin:0 0 20px}li{margin:4px 0}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:0 0 16px;text-align:left}.panel ol{margin:0}.panel label:first-of-type{margin-top:0}
 h1+.panel{margin-top:16px}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.actions{display:flex;gap:8px;justify-content:center;margin-top:10px}.small{padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.small svg{flex:none}`;
+.gated a.button:first-child{pointer-events:none;opacity:.45}label:has(#saved:checked)+.gated a.button:first-child{pointer-events:auto;opacity:1}.panel button.small{margin:2px 0 8px}.actions{display:flex;gap:8px;justify-content:center;margin-top:10px}.small{padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.small svg{flex:none}`;
 var DOWNLOAD = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7.5M4.5 6.8 8 10.2l3.5-3.4M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function recoveryPanel(w, origin, code) {
   const text2 = `${w.recovery}: ${code}\r
@@ -26302,20 +26318,29 @@ ${w.address}: ${origin}\r
   const href = `data:text/plain;charset=utf-8,${encodeURIComponent(text2)}`;
   return `<p class="code">${esc(code)}</p><div class="actions"><a class="button outlined small" download="${esc(w.fileName)}.txt" href="${esc(href)}">${DOWNLOAD}${esc(w.download)}</a></div>`;
 }
-function codePanel(steps, w, origin, code) {
-  return `<div class="panel"><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><hr><label>${esc(w.address)}</label><p class="addr">${esc(origin)}</p><label>${esc(w.code)}</label><p class="big">${esc(code)}</p></div>`;
+function codePanel(steps, w, origin, code, copy = false) {
+  const btn = (text2) => copy ? `<button type="button" class="outlined small" data-copy="${esc(text2)}" data-done="${esc(w.copied)}">${esc(w.copy)}</button>` : "";
+  return `<div class="panel"><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><hr><label>${esc(w.address)}</label><p class="addr">${esc(origin)}</p>${btn(origin)}<label>${esc(w.code)}</label><p class="big">${esc(code)}</p>${btn(code)}</div>`;
 }
 var MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
+var COPY_SCRIPT = `for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent=b.dataset.done})})`;
 var LINK_SCRIPT = "(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});location.href=a})();";
 var LINK_SCRIPT_HASH = "sha256-jJkQ+jjnydqEUsWYNb+X4qlGd0hq/UFYoQelftwVOQM=";
-function page(lang, title, heading, body, status2 = 200, centre = false, attrs = "", script = false) {
+function page(lang, title, heading, body, status2 = 200, centre = false, attrs = "", script = false, withCopy = false) {
+  let nonce = "";
+  if (withCopy) {
+    const n = new Uint8Array(16);
+    crypto.getRandomValues(n);
+    nonce = btoa(String.fromCharCode(...n));
+  }
+  const sources = [script ? `'${LINK_SCRIPT_HASH}'` : "", withCopy ? `'nonce-${nonce}'` : ""].filter(Boolean).join(" ");
   return new Response(
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body${attrs}><main${centre ? ' class="centre"' : ""}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main>${script ? `<script>${LINK_SCRIPT}</script>` : ""}</body></html>`,
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body${attrs}><main${centre ? ' class="centre"' : ""}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main>${script ? `<script>${LINK_SCRIPT}</script>` : ""}${withCopy ? `<script nonce="${nonce}">${COPY_SCRIPT}</script>` : ""}</body></html>`,
     {
       status: status2,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; ${script ? `script-src '${LINK_SCRIPT_HASH}'; ` : ""}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
+        "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; ${sources ? `script-src ${sources}; ` : ""}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
       }
     }
   );
@@ -26431,12 +26456,18 @@ function done(req, lang, brand, origin, code, link, row3, title, step3, w, newRe
   if ((req.headers.get("Accept") ?? "").includes("application/json")) {
     return json({ address: origin, code, link, expires: row3.expires_at, ...newRecovery ? { recoveryCode: newRecovery } : {} }, 201);
   }
+  const openLink = `openote://join?server=${encodeURIComponent(origin)}&code=${row3.short}`;
+  const gate2 = newRecovery ? `<label class="check" style="justify-content:center"><input type="checkbox" id="saved"> ${esc(w.saved)}</label>` : "";
   return page(
     lang,
     title,
     brand,
-    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${codePanel([w.step1, w.step2, step3], w, origin, code)}${newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ""}`,
-    201
+    `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ""}${codePanel([w.step1, w.step2, step3], w, origin, code, true)}${gate2}<div class="stack${newRecovery ? " gated" : ""}"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div>`,
+    201,
+    true,
+    "",
+    false,
+    true
   );
 }
 function recoverForm(a, req, _call) {
@@ -26450,21 +26481,41 @@ function recoverForm(a, req, _call) {
     `<h1>${esc(personal ? w.recoverOwnerTitle : w.recoverTitle)}</h1><p class="lead">${esc(personal ? w.recoverOwnerHint : w.recoverHint)}</p><form method="post" action="/recover"><label for="rc">${esc(w.recovery)}</label><input id="rc" name="recoveryCode" required autocomplete="off" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><button type="submit" style="margin-top:16px">${esc(w.continue)}</button></form>`
   );
 }
+var RECOVER_RETRY_MS = 24 * 36e5;
+var RECOVER_RETRY_ROW = "recovery.retry";
 async function recoverFinish(a, req, call) {
   if (a.org().state !== "active") fail("not_found");
   a.rate("recover", call.ip, "check", RECOVER_PER_NETWORK_HOUR);
   const f = await formOrJson(req, call);
   const given = normaliseRecoveryCode(f.recoveryCode ?? "");
-  const stored = a.env.sql.one(Q.secretHashGet, "recovery");
-  if (!given || !stored || !sameBytes(await sha256(given), stored.hash)) {
+  const proposed = f.newRecoveryCode ? normaliseRecoveryCode(f.newRecoveryCode) : null;
+  if (f.newRecoveryCode && (!proposed || proposed === given)) fail("bad_request", "newRecoveryCode", { field: "newRecoveryCode" });
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const stored = sql.one(Q.secretHashGet, "recovery");
+  const matches = !!given && !!stored && sameBytes(await sha256(given), stored.hash);
+  let repeat = false;
+  if (!matches && given && proposed && stored) {
+    const before = sql.one(Q.secretHashGetAt, RECOVER_RETRY_ROW);
+    repeat = !!before && now4 - before.updated_at <= RECOVER_RETRY_MS && sameBytes(await sha256(proposed), stored.hash) && sameBytes(await sha256(`${given}:${proposed}`), before.hash);
+  }
+  if (!matches && !repeat) {
     a.rate("recover", call.ip, "hit", RECOVER_PER_NETWORK_HOUR);
     fail("forbidden", "recovery code");
   }
-  const fresh = newRecoveryCode();
-  a.env.sql.run(Q.secretHashPut, "recovery", await sha256(fresh), a.env.clock.now());
-  const owner = a.org().kind === "personal" ? a.env.sql.one(Q.personFirstAdmin) : void 0;
+  const fresh = proposed ?? newRecoveryCode();
+  if (matches) {
+    const freshHash = await sha256(fresh);
+    const pair = proposed ? await sha256(`${given}:${proposed}`) : null;
+    sql.tx(() => {
+      sql.run(Q.secretHashPut, "recovery", freshHash, now4);
+      if (pair) sql.run(Q.secretHashPut, RECOVER_RETRY_ROW, pair, now4);
+      else sql.run(Q.secretHashDelete, RECOVER_RETRY_ROW);
+    });
+  }
+  const owner = a.org().kind === "personal" ? sql.one(Q.personFirstAdmin) : void 0;
   const made = owner ? await makeCode(a, call.origin, { scope: "device", personId: owner.id, ttl: RECOVERY_CODE_MS, by: "recovery" }) : await makeCode(a, call.origin, { scope: "admin", ttl: RECOVERY_CODE_MS, by: "recovery" });
-  a.audit(null, null, "org.recovery", `code:${made.row.id}`, { ip: call.ip, owner: owner ? owner.id : null });
+  a.audit(null, null, "org.recovery", `code:${made.row.id}`, { ip: call.ip, owner: owner ? owner.id : null, ...repeat ? { repeat: true } : {} });
   const { w, lang } = wordsOf(a, req);
   return done(req, lang, brandOf(a), call.origin, made.shown, made.link, made.row, owner ? w.ownerTitle : w.adminTitle, w.step3Hour, w, showRecoveryCode(fresh));
 }

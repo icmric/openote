@@ -67,6 +67,7 @@ import '../store/database.dart'
     show NotebookFileMissing, NotebookFileProblem, notebookFileProblem;
 import '../core/bytes.dart' show sha256Hex;
 import '../store/history_store.dart';
+import '../sync/pending_server.dart';
 import '../sync/default_backup_switch.dart';
 import '../sync/device_label.dart';
 import '../sync/format_gate.dart';

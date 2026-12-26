@@ -336,6 +336,12 @@ For the one case the app cannot handle: every admin's device lost (plan §4).
 - **On the server's page** `/recover`: enter the recovery code. The page gives a one-time admin join
   code (and its link), valid 1 hour. Joining with it makes a new admin. The recovery code
   is then replaced, and the new one shown once.
+- **From the app** (Servers, and Join: *Use a recovery code*) the same call is made as data, and the
+  app brings the new recovery code itself (`newRecoveryCode`), kept on the device before it is sent.
+  That makes the call safe to repeat when its answer was lost: the same old code with the same new
+  code, while that new code is still the one in force and for at most a day, is answered again with
+  a fresh sign-in code and changes nothing else. The old code alone, or with any other new code,
+  gets nothing. Without `newRecoveryCode` the server makes the new code, as the page does.
 - **On a Just me server** the code it gives brings back the owner instead: the device that joins with
   it signs in as the owner, with all their notebooks, and no second person is made (owner, 19 Dec
   2026: multi-device admin on personal servers).

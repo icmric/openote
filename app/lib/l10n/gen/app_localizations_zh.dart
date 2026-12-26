@@ -10082,4 +10082,41 @@ class LZh extends L {
 
   @override
   String get chartAxisAcross => '横轴';
+
+  @override
+  String get serverRecoverUse => '使用恢复码';
+
+  @override
+  String get serverRecoverBody =>
+      '当你的所有设备都无法进入服务器时，用它重新进入。Openote 会让这台设备登录，服务器会给你一个新的恢复码，旧的随即失效。';
+
+  @override
+  String get serverRecoverGo => '重新进入';
+
+  @override
+  String get serverRecoveryNewBody =>
+      '这个新的恢复码取代了旧的。旧的已不能使用。请把它放在安全的地方，不要放在这台设备上。';
+
+  @override
+  String get serverErrRecoveryCode => '这个恢复码不对。请检查每个字符。';
+
+  @override
+  String get serverNotFinished => '未完成';
+
+  @override
+  String get serverContinue => '继续';
+
+  @override
+  String get serverNotFinishedRemove => '移除';
+
+  @override
+  String get serverNotFinishedRemoveTitle => '从列表中移除这个服务器？';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      '托管账户里已经创建的内容会保留。Openote 只是不再记得它开始过这个服务器。';
+
+  @override
+  String get serverNotFinishedLost =>
+      '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
 }

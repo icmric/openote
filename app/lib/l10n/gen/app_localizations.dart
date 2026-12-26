@@ -16673,6 +16673,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Horizontal axis'**
   String get chartAxisAcross;
+
+  /// Button and dialog title: get back into a server with its recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a recovery code'**
+  String get serverRecoverUse;
+
+  /// Prose in the dialog that uses a recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.'**
+  String get serverRecoverBody;
+
+  /// Button: uses the recovery code typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back in'**
+  String get serverRecoverGo;
+
+  /// Prose above a new recovery code that replaced the old one.
+  ///
+  /// In en, this message translates to:
+  /// **'This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.'**
+  String get serverRecoveryNewBody;
+
+  /// Error: the recovery code is not this server’s.
+  ///
+  /// In en, this message translates to:
+  /// **'That recovery code isn’t right. Check each character.'**
+  String get serverErrRecoveryCode;
+
+  /// Label on a server whose setup stopped part way.
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished'**
+  String get serverNotFinished;
+
+  /// Button: carries on a setup that stopped part way.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get serverContinue;
+
+  /// Button: takes an unfinished server off the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get serverNotFinishedRemove;
+
+  /// Title of the question before an unfinished server is removed from the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this server from the list?'**
+  String get serverNotFinishedRemoveTitle;
+
+  /// Body of that question.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything already made in your hosting account stays there. Openote only forgets it started this one.'**
+  String get serverNotFinishedRemoveBody;
+
+  /// Error when an unfinished server’s codes are missing on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
+  String get serverNotFinishedLost;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

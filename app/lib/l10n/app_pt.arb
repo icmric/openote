@@ -2760,5 +2760,16 @@
   "flowMoveAll": "Mover todo o diagrama",
   "logicTable": "Tabela de verdade",
   "chartAxisUp": "Eixo vertical",
-  "chartAxisAcross": "Eixo horizontal"
+  "chartAxisAcross": "Eixo horizontal",
+  "serverRecoverUse": "Usar um código de recuperação",
+  "serverRecoverBody": "Volte a entrar num servidor quando nenhum dos seus dispositivos consegue. O Openote inicia sessão neste dispositivo e o servidor dá-lhe um novo código de recuperação. O antigo deixa de funcionar.",
+  "serverRecoverGo": "Voltar a entrar",
+  "serverRecoveryNewBody": "Este novo código de recuperação substitui o antigo. O antigo deixou de funcionar. Guarde-o num local seguro e longe deste dispositivo.",
+  "serverErrRecoveryCode": "Esse código de recuperação não está certo. Verifique cada carácter.",
+  "serverNotFinished": "Por terminar",
+  "serverContinue": "Continuar",
+  "serverNotFinishedRemove": "Remover",
+  "serverNotFinishedRemoveTitle": "Remover este servidor da lista?",
+  "serverNotFinishedRemoveBody": "O que já foi criado na sua conta de alojamento fica lá. O Openote só se esquece de que começou este.",
+  "serverNotFinishedLost": "Esta configuração não pode continuar a partir deste dispositivo. Os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou."
 }
