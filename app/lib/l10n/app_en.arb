@@ -14204,5 +14204,35 @@
         "type": "int"
       }
     }
-  }
+  },
+  "shareNoLink": "No link yet",
+  "shareMakeLink": "Make link",
+  "shareAnyoneWithLink": "Anyone with the link can",
+  "shareMoreOptions": "More options",
+  "shareFewerOptions": "Fewer options",
+  "shareReadOut": "Code to read out",
+  "shareAddPeople": "Add people by name or email",
+  "shareFindNone": "No one on this server matches. They can join with the link.",
+  "shareAdd": "Add",
+  "shareAddedToast": "{name} added",
+  "@shareAddedToast": {
+    "description": "Toast after adding a person to a notebook. name is the person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverNewShared": "New",
+  "serverSharedBy": "Shared by {name}",
+  "@serverSharedBy": {
+    "description": "Under a notebook someone shared. name is who shared it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFindOld": "This server needs an update before it can find people. Update it from Servers.",
+  "shareAddAs": "Add as"
 }

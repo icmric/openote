@@ -10847,4 +10847,52 @@ class LDe extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get shareNoLink => 'Noch kein Link';
+
+  @override
+  String get shareMakeLink => 'Link erstellen';
+
+  @override
+  String get shareAnyoneWithLink => 'Alle mit dem Link können';
+
+  @override
+  String get shareMoreOptions => 'Mehr Optionen';
+
+  @override
+  String get shareFewerOptions => 'Weniger Optionen';
+
+  @override
+  String get shareReadOut => 'Code zum Vorlesen';
+
+  @override
+  String get shareAddPeople => 'Personen nach Name oder E-Mail hinzufügen';
+
+  @override
+  String get shareFindNone =>
+      'Niemand auf diesem Server passt. Mit dem Link können sie beitreten.';
+
+  @override
+  String get shareAdd => 'Hinzufügen';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name hinzugefügt';
+  }
+
+  @override
+  String get serverNewShared => 'Neu';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Geteilt von $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Dieser Server braucht ein Update, bevor er Personen finden kann. Aktualisiere ihn unter Server.';
+
+  @override
+  String get shareAddAs => 'Hinzufügen als';
 }

@@ -27,11 +27,25 @@ class ServerNotebook {
       this.open = false,
       this.waiting = false,
       this.space,
-      this.collection});
+      this.collection,
+      this.sharedBy,
+      this.sharedAt});
 
   final String id;
   final String title;
   final String? owner;
+
+  /// Who shared it with this person (or let them in), and when, as the
+  /// server says. A notebook given in the last week and not yet on this
+  /// device is marked new.
+  final String? sharedBy;
+  final DateTime? sharedAt;
+
+  bool get isNew =>
+      !here &&
+      level != null &&
+      sharedAt != null &&
+      DateTime.now().difference(sharedAt!) < const Duration(days: 7);
 
   /// The team it belongs to, when it is a team's notebook.
   final String? space;
@@ -75,6 +89,10 @@ Future<ServerNotebooks> readServerNotebooks(
         level: n['level'] as String? ?? 'read',
         space: n['space'] as String?,
         collection: n['collection'] as String?,
+        sharedBy: n['sharedBy'] as String?,
+        sharedAt: n['sharedAt'] is int && (n['sharedAt'] as int) > 0
+            ? DateTime.fromMillisecondsSinceEpoch(n['sharedAt'] as int)
+            : null,
         here: app.hasServerNotebook(a, id)));
   }
   final toJoin = [
@@ -151,11 +169,14 @@ class ServerNotebookRow extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(n.title,
-                  overflow: TextOverflow.ellipsis,
-                  style: OnoteType.uiStrong),
+                  overflow: TextOverflow.ellipsis, style: OnoteType.uiStrong),
               Text(
                   [
-                    if (n.owner != null && n.level != 'manage') n.owner!,
+                    if (n.isNew) l.serverNewShared,
+                    if (n.sharedBy != null)
+                      l.serverSharedBy(n.sharedBy!)
+                    else if (n.owner != null && n.level != 'manage')
+                      n.owner!,
                     level,
                   ].join(' · '),
                   overflow: TextOverflow.ellipsis,
@@ -257,8 +278,7 @@ class _ServerNotebookListState extends State<ServerNotebookList>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (list == null && error == null)
-            const DialogLoading(),
+          if (list == null && error == null) const DialogLoading(),
           if (rows.isNotEmpty)
             ConstrainedBox(
               // Four rows and part of the next, so it shows there is more.

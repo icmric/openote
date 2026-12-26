@@ -10234,4 +10234,50 @@ class LZh extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get shareNoLink => '还没有链接';
+
+  @override
+  String get shareMakeLink => '创建链接';
+
+  @override
+  String get shareAnyoneWithLink => '拿到链接的人可以';
+
+  @override
+  String get shareMoreOptions => '更多选项';
+
+  @override
+  String get shareFewerOptions => '更少选项';
+
+  @override
+  String get shareReadOut => '可朗读的代码';
+
+  @override
+  String get shareAddPeople => '按姓名或邮箱添加人员';
+
+  @override
+  String get shareFindNone => '此服务器上没有匹配的人。他们可以通过链接加入。';
+
+  @override
+  String get shareAdd => '添加';
+
+  @override
+  String shareAddedToast(String name) {
+    return '已添加$name';
+  }
+
+  @override
+  String get serverNewShared => '新';
+
+  @override
+  String serverSharedBy(String name) {
+    return '由$name分享';
+  }
+
+  @override
+  String get shareFindOld => '此服务器需要先更新才能查找人员。请在“服务器”中更新。';
+
+  @override
+  String get shareAddAs => '添加为';
 }

@@ -10861,4 +10861,52 @@ class LFr extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get shareNoLink => 'Pas encore de lien';
+
+  @override
+  String get shareMakeLink => 'Créer un lien';
+
+  @override
+  String get shareAnyoneWithLink => 'Toute personne avec le lien peut';
+
+  @override
+  String get shareMoreOptions => 'Plus d’options';
+
+  @override
+  String get shareFewerOptions => 'Moins d’options';
+
+  @override
+  String get shareReadOut => 'Code à lire à voix haute';
+
+  @override
+  String get shareAddPeople => 'Ajouter des personnes par nom ou e-mail';
+
+  @override
+  String get shareFindNone =>
+      'Personne sur ce serveur ne correspond. Ils peuvent rejoindre avec le lien.';
+
+  @override
+  String get shareAdd => 'Ajouter';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name ajouté(e)';
+  }
+
+  @override
+  String get serverNewShared => 'Nouveau';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Partagé par $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Ce serveur doit être mis à jour pour trouver des personnes. Mets-le à jour dans Serveurs.';
+
+  @override
+  String get shareAddAs => 'Ajouter comme';
 }

@@ -16937,6 +16937,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}'**
   String shareWatching(int count);
+
+  /// No description provided for @shareNoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'No link yet'**
+  String get shareNoLink;
+
+  /// No description provided for @shareMakeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Make link'**
+  String get shareMakeLink;
+
+  /// No description provided for @shareAnyoneWithLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can'**
+  String get shareAnyoneWithLink;
+
+  /// No description provided for @shareMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get shareMoreOptions;
+
+  /// No description provided for @shareFewerOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer options'**
+  String get shareFewerOptions;
+
+  /// No description provided for @shareReadOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Code to read out'**
+  String get shareReadOut;
+
+  /// No description provided for @shareAddPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Add people by name or email'**
+  String get shareAddPeople;
+
+  /// No description provided for @shareFindNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No one on this server matches. They can join with the link.'**
+  String get shareFindNone;
+
+  /// No description provided for @shareAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get shareAdd;
+
+  /// Toast after adding a person to a notebook. name is the person.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added'**
+  String shareAddedToast(String name);
+
+  /// No description provided for @serverNewShared.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get serverNewShared;
+
+  /// Under a notebook someone shared. name is who shared it.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by {name}'**
+  String serverSharedBy(String name);
+
+  /// No description provided for @shareFindOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This server needs an update before it can find people. Update it from Servers.'**
+  String get shareFindOld;
+
+  /// No description provided for @shareAddAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as'**
+  String get shareAddAs;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

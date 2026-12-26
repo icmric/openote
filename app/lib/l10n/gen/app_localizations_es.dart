@@ -10818,4 +10818,52 @@ class LEs extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get shareNoLink => 'Aún no hay enlace';
+
+  @override
+  String get shareMakeLink => 'Crear enlace';
+
+  @override
+  String get shareAnyoneWithLink => 'Cualquiera con el enlace puede';
+
+  @override
+  String get shareMoreOptions => 'Más opciones';
+
+  @override
+  String get shareFewerOptions => 'Menos opciones';
+
+  @override
+  String get shareReadOut => 'Código para leer en voz alta';
+
+  @override
+  String get shareAddPeople => 'Añadir personas por nombre o correo';
+
+  @override
+  String get shareFindNone =>
+      'Nadie en este servidor coincide. Pueden unirse con el enlace.';
+
+  @override
+  String get shareAdd => 'Añadir';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name añadido/a';
+  }
+
+  @override
+  String get serverNewShared => 'Nuevo';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Compartido por $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Este servidor necesita una actualización para buscar personas. Actualízalo en Servidores.';
+
+  @override
+  String get shareAddAs => 'Añadir como';
 }

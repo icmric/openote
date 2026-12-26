@@ -4895,6 +4895,9 @@ var Q = {
   personSetName: "UPDATE person SET name = ?, updated_at = ? WHERE id = ?",
   personSetStatus: "UPDATE person SET status = ?, updated_at = ? WHERE id = ?",
   personSeen: "UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
+  // Who a person leads (as a team lead), and finding people by what they typed: a name (any part) or an exact email or member id.
+  spacesLedBy: "SELECT space_id FROM space_member WHERE person_id = ? AND space_role = 'lead' AND ended_at IS NULL",
+  personFind: "SELECT * FROM person WHERE status = 'active' AND (member_id IS NULL OR member_id NOT LIKE 'link:%') AND (lower(name) LIKE ? ESCAPE '\\' OR lower(email) = ? OR lower(member_id) = ?) ORDER BY name LIMIT 40",
   personList: "SELECT * FROM person WHERE id > ? AND status != ? AND (member_id IS NULL OR member_id NOT LIKE 'link:%') ORDER BY id LIMIT ?",
   countActiveAdmins: "SELECT COUNT(*) AS n FROM person WHERE role = 'admin' AND status = 'active'",
   // Devices
@@ -5010,7 +5013,7 @@ var Q = {
   grantsOf: "SELECT subject, level FROM access_grant WHERE notebook_id = ? ORDER BY subject",
   grantPut: "INSERT INTO access_grant (notebook_id, subject, level, granted_by, granted_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (notebook_id, subject) DO UPDATE SET level = excluded.level, granted_by = excluded.granted_by, granted_at = excluded.granted_at",
   grantsClear: "DELETE FROM access_grant WHERE notebook_id = ?",
-  grantGet: "SELECT subject, level FROM access_grant WHERE notebook_id = ? AND subject = ?",
+  grantGet: "SELECT subject, level, granted_by, granted_at FROM access_grant WHERE notebook_id = ? AND subject = ?",
   grantDelete: "DELETE FROM access_grant WHERE notebook_id = ? AND subject = ?",
   grantsKeepOnly: "DELETE FROM access_grant WHERE notebook_id = ? AND subject <> ?",
   spaceMembersByRole: "SELECT person_id FROM space_member WHERE space_id = ? AND space_role = ? AND ended_at IS NULL",
@@ -23735,7 +23738,12 @@ function notebooksFor(a, personId, browser = false) {
       if (nb.web_view !== 1 || !webAllowed(a)) continue;
       level = level ? "read" : void 0;
     }
-    if (level) out7.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
+    if (level) {
+      const mine2 = nb.owner_id === personId;
+      const g = mine2 ? void 0 : a.env.sql.one(Q.grantGet, nb.id, `person:${personId}`);
+      const by = g?.granted_by ? a.env.sql.one(Q.personGet, g.granted_by)?.name : void 0;
+      out7.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: mine2, ...by ? { sharedBy: by, sharedAt: g.granted_at ?? 0 } : {} });
+    }
   }
   return out7.sort((x, y) => x.title.localeCompare(y.title));
 }
@@ -27495,6 +27503,72 @@ function stopSharing(a, call, id) {
   a.audit(w.person, w.device.id, "notebook.share.stop", `notebook:${nb.id}`, { declined: waiting.length });
   return json({ people: peopleOf(a, nb) });
 }
+var FIND_PER_HOUR = 5e3;
+var FIND_SHOWN = 8;
+var FIND_MIN = 2;
+function findRate(a, person2) {
+  const key = `find:${person2}`;
+  const now4 = a.env.clock.now();
+  const row3 = a.env.sql.one(Q.rateGet, key);
+  const fresh = !row3 || now4 - row3.window_start >= 36e5;
+  const count = fresh ? 0 : row3.count;
+  const start2 = fresh ? now4 : row3.window_start;
+  if (count >= FIND_PER_HOUR) fail("rate_limited", "too many searches", { retryAfter: Math.ceil((start2 + 36e5 - now4) / 1e3) });
+  a.env.sql.run(Q.ratePut, key, start2, count + 1);
+}
+function findable(a, w) {
+  if (a.org().kind === "personal" || w.person.role === "admin" || a.setting("spaces.membersSeeEachOther")) return null;
+  const out7 = /* @__PURE__ */ new Set();
+  for (const s of a.env.sql.all(Q.spacesLedBy, w.person.id)) {
+    for (const m of a.env.sql.all(Q.spaceMembers, s.space_id)) out7.add(m.person_id);
+  }
+  return out7;
+}
+var likeOf = (q2) => `%${q2.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+var masked = (email) => {
+  const at = email ? email.indexOf("@") : -1;
+  return email && at > 0 ? `${email[0]}***${email.slice(at)}` : null;
+};
+function alreadyIn(a, nb) {
+  return new Set(a.env.sql.all(Q.grantsOf, nb.id).map((g) => g.subject.replace(/^person:/, "")));
+}
+function peopleFind(a, call, id) {
+  const w = call.who;
+  const nb = managed(a, call, id);
+  const q2 = (call.url.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100);
+  if (q2.length < FIND_MIN) return json({ people: [] });
+  findRate(a, w.person.id);
+  const may = findable(a, w);
+  if (may && may.size === 0) return json({ people: [] });
+  const have = alreadyIn(a, nb);
+  const people2 = [];
+  for (const p of a.env.sql.all(Q.personFind, likeOf(q2), q2, q2)) {
+    if (p.id === w.person.id || have.has(p.id) || may && !may.has(p.id)) continue;
+    people2.push({ person: p.id, name: p.name, hint: masked(p.email) });
+    if (people2.length >= FIND_SHOWN) break;
+  }
+  return json({ people: people2 });
+}
+function personAdd(a, call, id) {
+  const w = call.who;
+  const nb = managed(a, call, id);
+  shareable(a, nb);
+  const b = call.json();
+  if (typeof b.person !== "string") fail("bad_request", "person is a person id", { field: "person" });
+  if (b.level !== "read" && b.level !== "write") fail("bad_request", "level is read or write", { field: "level" });
+  const p = a.env.sql.one(Q.personGet, b.person);
+  const may = findable(a, w);
+  if (!p || p.status !== "active" || p.id === w.person.id || may && !may.has(p.id)) fail("not_found");
+  const sql = a.env.sql;
+  if (!alreadyIn(a, nb).has(p.id)) {
+    sql.tx(() => {
+      sql.run(Q.grantPut, nb.id, `person:${p.id}`, b.level, w.person.id, a.env.clock.now());
+      touch(a, [nb.id]);
+    });
+    a.audit(w.person, w.device.id, "notebook.share.add", `notebook:${nb.id}`, { person: p.id, level: b.level });
+  }
+  return json({ people: peopleOf(a, nb) });
+}
 
 // packages/core/src/org/usage.ts
 function limitOf(a, person2) {
@@ -29861,6 +29935,8 @@ var routes2 = [
   { method: "PUT", path: "/api/v1/notebooks/:id/grants", auth: "session+signed", handle: (a, _r, p, c) => grantsPut(a, c, p.id) },
   { method: "GET", path: "/api/v1/notebooks/:id/sharing", auth: "session+signed", handle: (a, _r, p, c) => sharing(a, c, p.id) },
   { method: "POST", path: "/api/v1/notebooks/:id/codes", auth: "session+signed", handle: (a, _r, p, c) => shareCode(a, c, p.id) },
+  { method: "GET", path: "/api/v1/notebooks/:id/people/find", auth: "session+signed", handle: (a, _r, p, c) => peopleFind(a, c, p.id) },
+  { method: "POST", path: "/api/v1/notebooks/:id/people", auth: "session+signed", handle: (a, _r, p, c) => personAdd(a, c, p.id) },
   { method: "PATCH", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personPatch(a, c, p.id, p.person) },
   { method: "DELETE", path: "/api/v1/notebooks/:id/people/:person", auth: "session+signed", handle: (a, _r, p, c) => personRemove(a, c, p.id, p.person) },
   { method: "POST", path: "/api/v1/notebooks/:id/stop-sharing", auth: "session+signed", handle: (a, _r, p, c) => stopSharing(a, c, p.id) },

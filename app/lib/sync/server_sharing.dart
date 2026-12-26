@@ -3,6 +3,7 @@
 // call needs `manage` of the notebook, which only its owner has.
 import '../model/models.dart' show NotebookRef;
 import 'server_account.dart';
+import 'server_client.dart' show ServerProblem;
 
 class ShareCode {
   ShareCode.fromJson(Map j)
@@ -112,6 +113,21 @@ class ShareState {
       codes.where((c) => c.level == level).firstOrNull;
 }
 
+/// This server is too old to find people: it needs an update first.
+class ServerNeedsUpdate implements Exception {
+  const ServerNeedsUpdate();
+}
+
+/// Someone already on the server who matches what was typed.
+class FoundPerson {
+  const FoundPerson(this.id, this.name, this.hint);
+  final String id;
+  final String name;
+
+  /// Enough of their address to tell two people of one name apart (a***@x.org).
+  final String? hint;
+}
+
 /// What the Share dialog does: [NotebookSharing] in the app, a fake in tests.
 abstract interface class ShareActions {
   /// The server's address, which goes with a code when it is copied.
@@ -124,6 +140,13 @@ abstract interface class ShareActions {
   Future<ShareState> load();
   Future<ShareState> makeCode(String level, {bool open = false});
   Future<ShareState> setLevel(String person, String level);
+
+  /// People already on the server who match [text], among those this person
+  /// may find, not yet in the notebook.
+  Future<List<FoundPerson>> find(String text);
+
+  /// Gives [person] (from [find]) the notebook at once, at [level].
+  Future<ShareState> add(String person, String level);
   Future<ShareState> remove(String person);
   Future<ShareState> answer(String request, bool yes);
   Future<ShareState> stop();
@@ -173,6 +196,33 @@ class NotebookSharing implements ShareActions {
   Future<ShareState> setLevel(String person, String level) async {
     // stays-english: an HTTP method, never shown
     await account.manage('PATCH', '$_n/people/$person', body: {'level': level});
+    return load();
+  }
+
+  @override
+  Future<List<FoundPerson>> find(String text) async {
+    final Map<String, dynamic> r;
+    try {
+      r = await account.manage(
+          'GET', '$_n/people/find?q=${Uri.encodeQueryComponent(text)}');
+    } on ServerProblem catch (e) {
+      // This notebook was just read, so a 404 here is a route the server does
+      // not have yet.
+      if (e.status == 404) throw const ServerNeedsUpdate();
+      rethrow;
+    }
+    return [
+      for (final x in (r['people'] as List? ?? const []))
+        if (x is Map && x['person'] is String && x['name'] is String)
+          FoundPerson(
+              x['person'] as String, x['name'] as String, x['hint'] as String?)
+    ];
+  }
+
+  @override
+  Future<ShareState> add(String person, String level) async {
+    await account
+        .manage('POST', '$_n/people', body: {'person': person, 'level': level});
     return load();
   }
 

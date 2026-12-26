@@ -2805,5 +2805,19 @@
   "shareWebNoViewer": "Ce serveur n’a pas encore de visionneuse web, donc ces liens ne s’ouvrent que dans Openote.",
   "viewerOpenTitle": "Ouvrir « {what} »",
   "viewerOpen": "Ouvrir",
-  "shareWatching": "{count, plural, =1{1 personne l’a ouvert dans un navigateur} other{{count} personnes l’ont ouvert dans un navigateur}}"
+  "shareWatching": "{count, plural, =1{1 personne l’a ouvert dans un navigateur} other{{count} personnes l’ont ouvert dans un navigateur}}",
+  "shareNoLink": "Pas encore de lien",
+  "shareMakeLink": "Créer un lien",
+  "shareAnyoneWithLink": "Toute personne avec le lien peut",
+  "shareMoreOptions": "Plus d’options",
+  "shareFewerOptions": "Moins d’options",
+  "shareReadOut": "Code à lire à voix haute",
+  "shareAddPeople": "Ajouter des personnes par nom ou e-mail",
+  "shareFindNone": "Personne sur ce serveur ne correspond. Ils peuvent rejoindre avec le lien.",
+  "shareAdd": "Ajouter",
+  "shareAddedToast": "{name} ajouté(e)",
+  "serverNewShared": "Nouveau",
+  "serverSharedBy": "Partagé par {name}",
+  "shareFindOld": "Ce serveur doit être mis à jour pour trouver des personnes. Mets-le à jour dans Serveurs.",
+  "shareAddAs": "Ajouter comme"
 }

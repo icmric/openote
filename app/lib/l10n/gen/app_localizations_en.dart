@@ -10716,4 +10716,52 @@ class LEn extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get shareNoLink => 'No link yet';
+
+  @override
+  String get shareMakeLink => 'Make link';
+
+  @override
+  String get shareAnyoneWithLink => 'Anyone with the link can';
+
+  @override
+  String get shareMoreOptions => 'More options';
+
+  @override
+  String get shareFewerOptions => 'Fewer options';
+
+  @override
+  String get shareReadOut => 'Code to read out';
+
+  @override
+  String get shareAddPeople => 'Add people by name or email';
+
+  @override
+  String get shareFindNone =>
+      'No one on this server matches. They can join with the link.';
+
+  @override
+  String get shareAdd => 'Add';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name added';
+  }
+
+  @override
+  String get serverNewShared => 'New';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Shared by $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'This server needs an update before it can find people. Update it from Servers.';
+
+  @override
+  String get shareAddAs => 'Add as';
 }

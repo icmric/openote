@@ -2805,5 +2805,19 @@
   "shareWebNoViewer": "此服务器还没有网页查看器，所以这些链接只能在 Openote 中打开。",
   "viewerOpenTitle": "打开“{what}”",
   "viewerOpen": "打开",
-  "shareWatching": "{count, plural, other{{count} 人在浏览器中打开过}}"
+  "shareWatching": "{count, plural, other{{count} 人在浏览器中打开过}}",
+  "shareNoLink": "还没有链接",
+  "shareMakeLink": "创建链接",
+  "shareAnyoneWithLink": "拿到链接的人可以",
+  "shareMoreOptions": "更多选项",
+  "shareFewerOptions": "更少选项",
+  "shareReadOut": "可朗读的代码",
+  "shareAddPeople": "按姓名或邮箱添加人员",
+  "shareFindNone": "此服务器上没有匹配的人。他们可以通过链接加入。",
+  "shareAdd": "添加",
+  "shareAddedToast": "已添加{name}",
+  "serverNewShared": "新",
+  "serverSharedBy": "由{name}分享",
+  "shareFindOld": "此服务器需要先更新才能查找人员。请在“服务器”中更新。",
+  "shareAddAs": "添加为"
 }

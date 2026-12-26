@@ -10798,4 +10798,52 @@ class LPt extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get shareNoLink => 'Ainda não há link';
+
+  @override
+  String get shareMakeLink => 'Criar link';
+
+  @override
+  String get shareAnyoneWithLink => 'Qualquer pessoa com o link pode';
+
+  @override
+  String get shareMoreOptions => 'Mais opções';
+
+  @override
+  String get shareFewerOptions => 'Menos opções';
+
+  @override
+  String get shareReadOut => 'Código para ler em voz alta';
+
+  @override
+  String get shareAddPeople => 'Adicionar pessoas por nome ou e-mail';
+
+  @override
+  String get shareFindNone =>
+      'Ninguém neste servidor corresponde. Podem entrar com o link.';
+
+  @override
+  String get shareAdd => 'Adicionar';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name adicionado(a)';
+  }
+
+  @override
+  String get serverNewShared => 'Novo';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Compartilhado por $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Este servidor precisa de uma atualização para encontrar pessoas. Atualize-o em Servidores.';
+
+  @override
+  String get shareAddAs => 'Adicionar como';
 }

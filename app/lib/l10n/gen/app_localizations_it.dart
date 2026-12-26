@@ -10827,4 +10827,52 @@ class LIt extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get shareNoLink => 'Ancora nessun link';
+
+  @override
+  String get shareMakeLink => 'Crea link';
+
+  @override
+  String get shareAnyoneWithLink => 'Chiunque abbia il link può';
+
+  @override
+  String get shareMoreOptions => 'Altre opzioni';
+
+  @override
+  String get shareFewerOptions => 'Meno opzioni';
+
+  @override
+  String get shareReadOut => 'Codice da leggere ad alta voce';
+
+  @override
+  String get shareAddPeople => 'Aggiungi persone per nome o email';
+
+  @override
+  String get shareFindNone =>
+      'Nessuno su questo server corrisponde. Possono unirsi con il link.';
+
+  @override
+  String get shareAdd => 'Aggiungi';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name aggiunto/a';
+  }
+
+  @override
+  String get serverNewShared => 'Nuovo';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Condiviso da $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Questo server va aggiornato prima di poter cercare persone. Aggiornalo da Server.';
+
+  @override
+  String get shareAddAs => 'Aggiungi come';
 }
