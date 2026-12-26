@@ -60,6 +60,7 @@ import '../onenote/graph_client.dart';
 import '../onenote/graph_import.dart';
 import '../onenote/unfinished_import.dart';
 import '../onenote/graph_links.dart';
+import '../model/feedback_records.dart';
 import '../model/handin_diff.dart';
 import '../model/handin_view.dart';
 import '../model/models.dart';
@@ -141,6 +142,7 @@ import '../sync/version_choices.dart';
 
 part 'app_state/drive_folder.dart';
 part 'app_state/git.dart';
+part 'app_state/feedback.dart';
 part 'app_state/handouts.dart';
 part 'app_state/imports.dart';
 part 'app_state/page_tree.dart';
