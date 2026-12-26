@@ -10619,4 +10619,17 @@ class LDe extends L {
   @override
   String get cfErrNoBrowser =>
       'Openote konnte auf diesem Gerät keinen Browser öffnen. Richte Server auf einem Computer ein und aktualisiere sie dort.';
+
+  @override
+  String get serverErrBroken =>
+      'Der Server hatte ein Problem und hat nicht richtig geantwortet. Versuche es später noch einmal.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Details: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'Der Server konnte nicht nach einer neueren Version suchen.';
 }

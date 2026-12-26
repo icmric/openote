@@ -13911,5 +13911,20 @@
   "cfErrNoBrowser": "Openote could not open a browser on this device. Set up and update servers from a computer.",
   "@cfErrNoBrowser": {
     "description": "Shown when Cloudflare sign-in cannot open a browser on this device (a phone, or no browser installed)."
+  },
+  "serverErrBroken": "The server had a problem and did not answer properly. Try again later.",
+  "@serverErrBroken": {
+    "description": "Error: the server answered a request with a failure page or nothing readable (a crashed Worker, a Cloudflare limit), as opposed to asking the app to wait."
+  },
+  "serverErrDetails": "Details: {said}",
+  "@serverErrDetails": {
+    "description": "A small line under an error: what the server or Cloudflare said, for someone looking into it.",
+    "placeholders": {
+      "said": {"type": "String"}
+    }
+  },
+  "serverUpdatesCheckFailed": "The server could not check for a newer version.",
+  "@serverUpdatesCheckFailed": {
+    "description": "Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date."
   }
 }

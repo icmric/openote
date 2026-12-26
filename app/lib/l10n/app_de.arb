@@ -2734,5 +2734,8 @@
   "viewerMissingGoOn": "Ohne fortfahren",
   "cfSignOut": "Abmelden",
   "cfSignOut": "Abmelden",
-  "cfErrNoBrowser": "Openote konnte auf diesem Gerät keinen Browser öffnen. Richte Server auf einem Computer ein und aktualisiere sie dort."
+  "cfErrNoBrowser": "Openote konnte auf diesem Gerät keinen Browser öffnen. Richte Server auf einem Computer ein und aktualisiere sie dort.",
+  "serverErrBroken": "Der Server hatte ein Problem und hat nicht richtig geantwortet. Versuche es später noch einmal.",
+  "serverErrDetails": "Details: {said}",
+  "serverUpdatesCheckFailed": "Der Server konnte nicht nach einer neueren Version suchen."
 }

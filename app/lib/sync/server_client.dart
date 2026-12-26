@@ -45,6 +45,26 @@ class ServerProblem implements Exception {
 
   bool get offline => code == 'offline';
 
+  /// What the server (or Cloudflare in front of it) said, for a details line:
+  /// the status, the code, the reason and a Cloudflare error number when its
+  /// page carried one. Nothing secret is ever in these.
+  String get said => [
+        // stays-english: a details line for whoever looks into it
+        if (status > 0) 'status $status',
+        code,
+        if (extra['why'] is String) extra['why'] as String,
+        if (extra['reason'] is String) extra['reason'] as String,
+        if (extra['message'] is String &&
+            (extra['message'] as String).isNotEmpty)
+          extra['message'] as String,
+        // stays-english: a details line for whoever looks into it
+        if (extra['cf'] is String) 'Cloudflare error ${extra['cf']}',
+      ].join(', ');
+
+  /// A failure with no readable answer, as a crashed Worker or a Cloudflare
+  /// limit gives: not the server asking the app to wait.
+  bool get unreadable => extra['unreadable'] == true;
+
   @override
   // stays-english: a note for the log and Details, not a message
   String toString() => 'ServerProblem($code, $status)';
@@ -330,14 +350,28 @@ class ServerClient {
       if (j is Map<String, dynamic>) return j;
       throw ServerProblem('bad_answer', status: status);
     }
-    throw _problem(status, j);
+    throw _problem(status, j, body);
   }
 
-  static ServerProblem _problem(int status, Object? j) {
+  static ServerProblem _problem(int status, Object? j, [Uint8List? body]) {
     if (j is Map<String, dynamic> && j['error'] is String) {
       return ServerProblem(j['error'] as String, status: status, extra: j);
     }
-    return ServerProblem(status >= 500 ? 'busy' : 'bad_answer', status: status);
+    // Cloudflare's own error pages say "error code: 1101" and the like.
+    String? cf;
+    if (body != null && body.isNotEmpty) {
+      final head = utf8.decode(
+          body.length > 2000 ? body.sublist(0, 2000) : body,
+          allowMalformed: true);
+      cf = RegExp(r'error code:?\s*(\d{3,4})', caseSensitive: false)
+          .firstMatch(head)?[1];
+    }
+    return ServerProblem(status >= 500 ? 'busy' : 'bad_answer',
+        status: status,
+        extra: {
+          if (status >= 500) 'unreadable': true,
+          if (cf != null) 'cf': cf
+        });
   }
 
   // ── Discovery, joining and signing in (spec 15 §4, §5) ────────────────────
@@ -378,8 +412,8 @@ class ServerClient {
   /// that does not know `newRecoveryCode` makes its own and says so.
   Future<Map<String, dynamic>> recover(String recoveryCode, String next) async {
     final r = await _send('POST', '/recover',
-        body: utf8.encode(
-            jsonEncode({'recoveryCode': recoveryCode, 'newRecoveryCode': next})),
+        body: utf8.encode(jsonEncode(
+            {'recoveryCode': recoveryCode, 'newRecoveryCode': next})),
         contentType: 'application/json',
         session: false,
         // stays-english: an HTTP header, never shown

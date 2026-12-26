@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openote/sync/server_client.dart' show ServerProblem;
 import 'package:openote/ui/onote_dialog.dart' show InPage;
 
 import 'package:openote/l10n/l10n.dart';
@@ -18,11 +19,13 @@ Map<String, dynamic> answer(
         String phase = 'idle',
         String? blocked,
         bool auto = true,
-        String? released}) =>
+        String? released,
+        String version = '0.2.0',
+        int? checkedAt = 1}) =>
     {
       'auto': auto,
       'time': '03:00',
-      'version': '0.2.0',
+      'version': version,
       'available': ready == null
           ? null
           : {
@@ -32,7 +35,11 @@ Map<String, dynamic> answer(
               if (released != null) 'released': released,
             },
       'history': [],
-      'state': {'phase': phase, 'to': phase == 'idle' ? null : ready},
+      'state': {
+        'phase': phase,
+        'to': phase == 'idle' ? null : ready,
+        'checkedAt': checkedAt
+      },
       'canInstall': blocked,
     };
 
@@ -209,5 +216,69 @@ void main() {
         expect(pressed, 1);
       }
     }
+  });
+
+  Future<L> openCf(WidgetTester tester, String origin, VoidCallback again,
+      {Future<Map<String, dynamic>> Function(String, String, {Object? body})?
+          with_}) async {
+    await tester.pumpWidget(testApp(Scaffold(
+        body: InPage(
+            child: ServerUpdatesDialog(
+                key: UniqueKey(),
+                orgName: 'Eric',
+                origin: origin,
+                call: with_ ?? call,
+                onSetUpAgain: again,
+                debugViewer: true)))));
+    await tester.pumpAndSettle();
+    return L.of(tester.element(find.byType(ServerUpdatesDialog)));
+  }
+
+  testWidgets(
+      'a Cloudflare server behind the version this app carries is offered the '
+      'app\'s own, even when it says it is up to date', (tester) async {
+    // The app carries 1.1.2 (assets/server/openote-server.json).
+    answers = [answer(version: '1.1.1'), answer(version: '1.1.1')];
+    var pressed = 0;
+    final l =
+        await openCf(tester, 'https://notes.eric.workers.dev', () => pressed++);
+    expect(find.text(l.serverUpdatesUpToDate), findsNothing);
+    expect(find.text(l.serverUpdatesReady('1.1.2')), findsOneWidget);
+    await tester
+        .tap(find.widgetWithText(FilledButton, l.serverUpdateSignInButton));
+    expect(pressed, 1);
+  });
+
+  testWidgets('the same version or a newer one is never offered the app\'s',
+      (tester) async {
+    for (final v in ['1.1.2', '1.2.0']) {
+      answers = [answer(version: v), answer(version: v)];
+      final l = await openCf(tester, 'https://notes.eric.workers.dev', () {});
+      expect(find.widgetWithText(FilledButton, l.serverUpdateSignInButton),
+          findsNothing,
+          reason: v);
+      expect(find.text(l.serverUpdatesUpToDate), findsOneWidget, reason: v);
+    }
+  });
+
+  testWidgets(
+      'a server that could not check is not called up to date, and says what '
+      'it answered', (tester) async {
+    Future<Map<String, dynamic>> failing(String m, String p,
+        {Object? body}) async {
+      if (m == 'POST') {
+        throw ServerProblem('busy',
+            status: 429,
+            extra: {'retryAfter': 60, 'why': 'offline', 'error': 'busy'});
+      }
+      return answer(checkedAt: null);
+    }
+
+    final l = await openCf(tester, 'https://notes.school.example', () {},
+        with_: failing);
+    expect(find.text(l.serverUpdatesUpToDate), findsNothing);
+    expect(find.text(l.serverUpdatesCheckFailed), findsOneWidget);
+    expect(find.textContaining('status 429'), findsOneWidget);
+    expect(find.textContaining('offline'), findsOneWidget);
   });
 }

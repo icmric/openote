@@ -228,6 +228,7 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
         l.serverErrGuesses(((e.retryAfter ?? 3600) / 60).ceil()),
       'rate_limited' when e.extra['reason'] == 'device' =>
         l.serverErrGuessesDevice(((e.retryAfter ?? 86400) / 3600).ceil()),
+      'busy' when e.unreadable => l.serverErrBroken,
       'rate_limited' || 'busy' => l.serverErrBusy,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,

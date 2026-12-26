@@ -10488,4 +10488,17 @@ class LEn extends L {
   @override
   String get cfErrNoBrowser =>
       'Openote could not open a browser on this device. Set up and update servers from a computer.';
+
+  @override
+  String get serverErrBroken =>
+      'The server had a problem and did not answer properly. Try again later.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Details: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'The server could not check for a newer version.';
 }

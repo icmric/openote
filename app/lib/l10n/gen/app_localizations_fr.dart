@@ -10633,4 +10633,17 @@ class LFr extends L {
   @override
   String get cfErrNoBrowser =>
       'Openote n’a pas pu ouvrir de navigateur sur cet appareil. Configurez et mettez à jour les serveurs depuis un ordinateur.';
+
+  @override
+  String get serverErrBroken =>
+      'Le serveur a eu un problème et n’a pas répondu correctement. Réessayez plus tard.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Détails : $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'Le serveur n’a pas pu chercher une version plus récente.';
 }

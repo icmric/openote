@@ -10590,4 +10590,17 @@ class LEs extends L {
   @override
   String get cfErrNoBrowser =>
       'Openote no pudo abrir un navegador en este dispositivo. Configura y actualiza los servidores desde un ordenador.';
+
+  @override
+  String get serverErrBroken =>
+      'El servidor tuvo un problema y no respondió bien. Inténtalo más tarde.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Detalles: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'El servidor no pudo buscar una versión más reciente.';
 }
