@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../theme/tokens.dart';
@@ -14,7 +15,12 @@ import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
 
 class HandoutBoard extends StatefulWidget {
-  const HandoutBoard({super.key, required this.account, required this.spaceId});
+  const HandoutBoard(
+      {super.key,
+      required this.app,
+      required this.account,
+      required this.spaceId});
+  final AppState app;
   final ServerAccount account;
   final String spaceId;
 
@@ -59,6 +65,44 @@ class _HandoutBoardState extends State<HandoutBoard> {
     } on ServerProblem catch (e) {
       if (mounted) setState(() => _error = serverProblemText(l, e));
     }
+  }
+
+  /// What this member added or changed after handing in, read from their copy on this device.
+  Future<void> _review(Map<String, dynamic> p) async {
+    final l = L.of(context);
+    final key = '${widget.account.org}/${widget.spaceId}';
+    final nb = widget.app.memberNotebookOf(key, p['name'] as String);
+    final late = nb == null
+        ? null
+        : widget.app.lateWork(
+            nb, p['page'] as String, (p['snapshot'] as Map).cast<String, dynamic>());
+    await showOnoteDialog<void>(
+        context: context,
+        builder: (_) => AlertDialog(
+              title: Text('${p['name']}: ${l.handoutAfterHandIn}'),
+              content: DialogBody(width: 400, children: [
+                if (late == null)
+                  Text(l.handoutNotOnDevice, style: OnoteType.ui)
+                else if (late.isEmpty)
+                  Text(l.handoutNothingLater, style: OnoteType.ui)
+                else
+                  for (final w in late)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(w.added ? l.handoutAdded : l.handoutEdited,
+                            style: OnoteType.caption.quiet(context)),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(w.preview, style: OnoteType.ui)),
+                      ]),
+                    ),
+              ]),
+              actions: [
+                FilledButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(l.commonDone)),
+              ],
+            ));
   }
 
   String _label(L l, String state) => switch (state) {
@@ -118,6 +162,10 @@ class _HandoutBoardState extends State<HandoutBoard> {
                     Expanded(child: Text(p['name'] as String, style: OnoteType.ui)),
                     Text(_label(l, p['state'] as String),
                         style: OnoteType.caption.quiet(context)),
+                    if (p['snapshot'] is Map && p['page'] is String)
+                      TextButton(
+                          onPressed: () => _review(p),
+                          child: Text(l.handoutReview)),
                     if (p['state'] == 'handed_in' || p['state'] == 'changed')
                       TextButton(
                           onPressed: () => _do('PUT',

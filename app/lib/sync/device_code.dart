@@ -46,7 +46,8 @@ class DeviceCode9 {
   /// The code in [typed], or null when it is not a whole one.
   static DeviceCode9? parse(String typed) {
     final raw = strip(typed);
-    if (!looksWhole(typed) || _check(raw.substring(0, 8)) != raw[8]) return null;
+    if (!looksWhole(typed) || _check(raw.substring(0, 8)) != raw[8])
+      return null;
     return DeviceCode9._(raw.substring(0, 3), raw.substring(3, 8));
   }
 

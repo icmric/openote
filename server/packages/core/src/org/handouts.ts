@@ -14,7 +14,7 @@ type HandoutRow = {
   id: string; space_id: string; notebook_id: string; page_id: string; title: string; audience: string | null;
   hand_in: number; lock_on_hand_in: number; version: number; state: string; created_by: string; created_at: number; updated_at: number;
 };
-type CopyRow = { handout_id: string; person_id: string; state: 'collected' | 'working' | 'handed_in' | 'changed' | 'returned'; version: number; page_id: string | null; updated_at: number };
+type CopyRow = { handout_id: string; person_id: string; state: 'collected' | 'working' | 'handed_in' | 'changed' | 'returned'; version: number; page_id: string | null; updated_at: number; snapshot: string | null };
 
 const isAdmin = (w: Who) => w.person.role === 'admin';
 const roleIn = (a: OrgActor, spaceId: string, personId: string) =>
@@ -57,7 +57,7 @@ export function handoutsList(a: OrgActor, call: Call, spaceId: string): Response
           people: members.filter((m) => aimedAt(h, m.person_id)).map((m) => {
             const c = copies.get(m.person_id);
             // No report yet: the person's device has not collected it. Never shown as "not started".
-            return { person: m.person_id, name: m.name, state: c ? c.state : 'waiting', version: c?.version ?? null, page: c?.page_id ?? null };
+            return { person: m.person_id, name: m.name, state: c ? c.state : 'waiting', version: c?.version ?? null, page: c?.page_id ?? null, snapshot: c?.snapshot ? JSON.parse(c.snapshot) : null };
           }),
         };
       }),
@@ -122,11 +122,20 @@ export function copyReport(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const h = handoutOr404(a, id);
   if (roleIn(a, h.space_id, w.person.id) !== 'member' || !aimedAt(h, w.person.id)) fail('forbidden');
-  const b = call.json<{ state?: unknown; version?: unknown; page?: unknown }>();
+  const b = call.json<{ state?: unknown; version?: unknown; page?: unknown; snapshot?: unknown }>();
   if (!MEMBER_STATES.includes(b.state as never)) fail('bad_request', 'state is collected, working, handed_in or changed', { field: 'state' });
   if (b.state === 'handed_in' && h.hand_in !== 1) fail('bad_request', 'this hand-out is not handed in', { field: 'state' });
   const version = typeof b.version === 'number' && Number.isInteger(b.version) && b.version >= 1 && b.version <= h.version ? b.version : fail('bad_request', 'version', { field: 'version' });
   const page = typeof b.page === 'string' && b.page.length <= 100 ? b.page : null;
+  // What the page held at hand-in: block id -> short fingerprint. Small, and only kept at a hand-in.
+  let snapshot: string | null = null;
+  if (b.state === 'handed_in' && b.snapshot !== undefined && b.snapshot !== null) {
+    const snap = b.snapshot as Record<string, unknown>;
+    const ok = typeof snap === 'object' && !Array.isArray(snap) && Object.keys(snap).length <= 5000 &&
+      Object.entries(snap).every(([k, v]) => k.length <= 64 && typeof v === 'string' && v.length <= 64);
+    if (!ok) fail('bad_request', 'snapshot is block ids with short fingerprints', { field: 'snapshot' });
+    snapshot = JSON.stringify(snap);
+  }
   const had = a.env.sql.one<CopyRow>(Q.handoutCopyGet, id, w.person.id);
   // After a hand-in the page stays editable. What is done after it shows as "changed" (not "working"), and a hand-in
   // can be made again. "Changed" only follows a hand-in; a stale report cannot undo a hand-in, and nobody but the
@@ -134,7 +143,7 @@ export function copyReport(a: OrgActor, call: Call, id: string): Response {
   const handedIn = had?.state === 'handed_in' || had?.state === 'changed';
   if (b.state === 'changed' && !handedIn) fail('bad_request', 'nothing was handed in');
   if (handedIn && b.state !== 'handed_in' && b.state !== 'changed') fail('bad_request', 'already handed in');
-  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state as string, version, page, a.env.clock.now());
+  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state as string, version, page, a.env.clock.now(), snapshot);
   return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === 'handed_in' });
 }
 
@@ -144,6 +153,6 @@ export function copyReturn(a: OrgActor, call: Call, id: string, personId: string
   leadOf(a, call.who!, h.space_id);
   const had = a.env.sql.one<CopyRow>(Q.handoutCopyGet, id, personId);
   if (!had || (had.state !== 'handed_in' && had.state !== 'changed')) fail('bad_request', 'only a handed-in copy is returned');
-  a.env.sql.run(Q.handoutCopyPut, id, personId, 'returned', had!.version, null, a.env.clock.now());
+  a.env.sql.run(Q.handoutCopyPut, id, personId, 'returned', had!.version, null, a.env.clock.now(), null);
   return json({ state: 'returned' });
 }

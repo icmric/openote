@@ -387,6 +387,10 @@ class ServerClient {
     return _answer(r.status, r.body);
   }
 
+  /// Whether this server carries the web viewer: it answers `/web/` with the page, and a server without one with a 404.
+  Future<bool> hasViewer() async =>
+      (await _send('GET', '/web/', session: false)).status == 200;
+
   /// Whether the server offers sign-in with Google or Microsoft (`provider`
   /// is null when it does not), and whether new people must use it.
   Future<Map<String, dynamic>> signinOptions() =>

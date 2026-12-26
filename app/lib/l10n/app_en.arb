@@ -13745,6 +13745,36 @@
   "@serverSignInOrgsAsked": {
     "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
   },
+  "viewerOpenApp": "Open in Openote",
+  "@viewerOpenApp": {"description": "Web viewer: button that tries to open this link in the Openote app."},
+  "viewerGetApp": "Download Openote",
+  "@viewerGetApp": {"description": "Web viewer: button to the page where Openote is downloaded."},
+  "serverNoViewer": "This server cannot show notebooks in a web browser yet.",
+  "@serverNoViewer": {"description": "Server updates: this server cannot yet show notebooks in a web browser."},
+  "serverAddViewer": "Add web viewer",
+  "@serverAddViewer": {"description": "Server updates: button that puts the web viewer on a Cloudflare server."},
+  "serverAddViewerTip": "Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.",
+  "@serverAddViewerTip": {"description": "Tooltip on Add web viewer."},
+  "handoutReview": "Review",
+  "@handoutReview": {"description": "Hand-out review: handoutReview"},
+  "handoutAfterHandIn": "done after handing in",
+  "@handoutAfterHandIn": {"description": "Hand-out review: handoutAfterHandIn"},
+  "handoutNotOnDevice": "This copy is not on this device yet.",
+  "@handoutNotOnDevice": {"description": "Hand-out review: handoutNotOnDevice"},
+  "handoutNothingLater": "Nothing has been added or changed since it was handed in.",
+  "@handoutNothingLater": {"description": "Hand-out review: handoutNothingLater"},
+  "handoutAdded": "Added",
+  "@handoutAdded": {"description": "Hand-out review: handoutAdded"},
+  "handoutEdited": "Changed",
+  "@handoutEdited": {"description": "Hand-out review: handoutEdited"},
+  "handoutShowOnPage": "Show on the page",
+  "@handoutShowOnPage": {"description": "Hand-out review: handoutShowOnPage"},
+  "serverWaitingStrip": "{count, plural, =1{1 person is waiting to join} other{{count} people are waiting to join}}",
+  "@serverWaitingStrip": {"description": "People waiting to be let in","placeholders": {"count": {"type": "int"}}},
+  "serverWaitingOpen": "See who",
+  "@serverWaitingOpen": {"description": "Opens the People page"},
+  "handoutLateMark": "After hand-in",
+  "@handoutLateMark": {"description": "The label on a block done after a hand-in"},
   "serverSignInOrganisation": "Sign in with your organisation",
   "@serverSignInOrganisation": {
     "description": "Join: button for the sign-in of the server's organisation."
@@ -13777,7 +13807,7 @@
   "@serverRecoverUse": {
     "description": "Button and dialog title: get back into a server with its recovery code."
   },
-  "serverRecoverBody": "Get back into a server when none of your devices can. Openote signs this device in, and the server gives you a new recovery code. The old one stops working.",
+  "serverRecoverBody": "Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.",
   "@serverRecoverBody": {
     "description": "Prose in the dialog that uses a recovery code."
   },
@@ -13785,7 +13815,7 @@
   "@serverRecoverGo": {
     "description": "Button: uses the recovery code typed."
   },
-  "serverRecoveryNewBody": "This new recovery code replaces the old one, which no longer works. Keep it somewhere safe, away from this device.",
+  "serverRecoveryNewBody": "This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.",
   "@serverRecoveryNewBody": {
     "description": "Prose above a new recovery code that replaced the old one."
   },
@@ -13813,7 +13843,7 @@
   "@serverNotFinishedRemoveBody": {
     "description": "Body of that question."
   },
-  "serverNotFinishedLost": "This setup can’t carry on from this device, because its codes weren’t kept. Use the recovery code from the file you saved.",
+  "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
   "@serverNotFinishedLost": {
     "description": "Error when an unfinished server\u2019s codes are missing on this device."
   }

@@ -157,4 +157,23 @@ void main() {
     expect(find.text(l.serverUpdatesCannot), findsOneWidget);
     expect(find.widgetWithText(FilledButton, l.updateNow), findsNothing);
   });
+
+  testWidgets(
+      'a Cloudflare server with no web viewer offers to add it, and a server that has one does not',
+      (tester) async {
+    for (final has in [false, true]) {
+      await tester.pumpWidget(testApp(Scaffold(
+          body: ServerUpdatesDialog(
+              key: ValueKey(has),
+              orgName: 'Eric',
+              origin: 'https://notes.eric.workers.dev',
+              call: call,
+              onSetUpAgain: () {},
+              debugViewer: has))));
+      await tester.pumpAndSettle();
+      final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+      expect(find.text(l.serverNoViewer), has ? findsNothing : findsOneWidget);
+      expect(find.text(l.serverAddViewer), has ? findsNothing : findsOneWidget);
+    }
+  });
 }

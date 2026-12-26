@@ -60,6 +60,8 @@ export interface LocalActorsOptions {
   backups?: Backups;
   /** For a copy kept on this network (a MinIO or Nextcloud on http or a private address); off by default. */
   allowPrivateOffsite?: boolean;
+  /** This process serves the web viewer's files (`OPENOTE_WEB`). */
+  viewer?: boolean;
 }
 
 /** What the off-server copy reaches the network through: never a private place, however the name is written. */
@@ -112,6 +114,7 @@ export class LocalActors implements ActorHost {
       scheduler: this.scheduler(kind, id),
       actors: this.o.route(),
       live,
+      ...(this.o.viewer ? { viewer: true } : {}),
       ...(kind === 'org' && this.o.updater ? { updater: this.o.updater } : {}),
       ...(kind === 'org' && this.o.backups ? { backups: this.o.backups } : {}),
       ...(kind === 'org' && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut }),

@@ -10379,6 +10379,63 @@ class LPt extends L {
       'Enviado aos outros administradores para aprovação.';
 
   @override
+  String get viewerOpenApp => 'Abrir no Openote';
+
+  @override
+  String get viewerGetApp => 'Transferir o Openote';
+
+  @override
+  String get serverNoViewer =>
+      'Este servidor ainda não consegue mostrar cadernos no navegador.';
+
+  @override
+  String get serverAddViewer => 'Adicionar visualizador web';
+
+  @override
+  String get serverAddViewerTip =>
+      'Coloca o visualizador web neste servidor com a mesma conta Cloudflare. Os cadernos e as pessoas ficam.';
+
+  @override
+  String get handoutReview => 'Rever';
+
+  @override
+  String get handoutAfterHandIn => 'feito depois de entregar';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Esta cópia ainda não está neste dispositivo.';
+
+  @override
+  String get handoutNothingLater =>
+      'Nada foi adicionado ou alterado desde a entrega.';
+
+  @override
+  String get handoutAdded => 'Adicionado';
+
+  @override
+  String get handoutEdited => 'Alterado';
+
+  @override
+  String get handoutShowOnPage => 'Mostrar na página';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pessoas esperam para entrar',
+      one: '1 pessoa espera para entrar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ver quem';
+
+  @override
+  String get handoutLateMark => 'Depois de entregar';
+
+  @override
   String get serverSignInOrganisation => 'Iniciar sessão com a sua organização';
 
   @override
@@ -10414,7 +10471,7 @@ class LPt extends L {
 
   @override
   String get serverRecoveryNewBody =>
-      'Este novo código de recuperação substitui o antigo, que deixou de funcionar. Guarde-o num local seguro, longe deste dispositivo.';
+      'Este novo código de recuperação substitui o antigo. O antigo deixou de funcionar. Guarde-o num local seguro e longe deste dispositivo.';
 
   @override
   String get serverErrRecoveryCode =>
@@ -10438,5 +10495,5 @@ class LPt extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Esta configuração não pode continuar a partir deste dispositivo, porque os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
+      'Esta configuração não pode continuar a partir deste dispositivo. Os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
 }

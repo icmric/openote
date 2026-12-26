@@ -17,6 +17,8 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
+import '../sync/server_client.dart' show ServerProblem;
+import '../theme/section_palette.dart' show sectionColorIn;
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'server_calls.dart';
@@ -113,11 +115,21 @@ class _ServerWindowState extends State<ServerWindow>
       final v = (s['devices.selfAdd'] as Map?)?['value'];
       if (v is bool) selfAddSetting = v;
     }
+    int? waiting;
+    if (_a.isAdmin) {
+      try {
+        final r = await _a.manage('GET', '/api/v1/org/requests');
+        waiting = (r['items'] as List? ?? const []).length;
+      } on ServerProblem {
+        waiting = null; // not known is not "none": nothing is shown
+      }
+    }
     final mineDevices = await _a.manage('GET', '/api/v1/me/devices');
     final collections =
         _a.kind == 'personal' ? const <ServerCollection>[] : await readServerCollections(_a);
     return ServerListing(
         collections: collections,
+        waiting: waiting,
         mine: notebooks.mine,
         toJoin: notebooks.toJoin,
         othersMayAdd: othersMayAdd,
@@ -219,6 +231,13 @@ class _ServerWindowState extends State<ServerWindow>
                         color: on ? scheme.primary : null,
                         fontWeight: on ? FontWeight.w600 : null)),
               ),
+              if (p == ServerWindowPage.people && (_list?.waiting ?? 0) > 0)
+                Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                        color: sectionColorIn(context, 'brass'),
+                        shape: BoxShape.circle)),
             ]),
           ),
         ),
@@ -283,11 +302,31 @@ class _ServerWindowState extends State<ServerWindow>
         width: width,
         height: height,
         child: LayoutBuilder(builder: (context, box) {
+          final waiting = _list?.waiting ?? 0;
           final body = Padding(
             padding: const EdgeInsets.only(left: 4),
-            child: _list == null && error == null
-                ? const DialogLoading()
-                : _body(),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (waiting > 0 && _page != ServerWindowPage.people)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(children: [
+                    Expanded(
+                        child: Text(l.serverWaitingStrip(waiting),
+                            style: OnoteType.small.copyWith(color: s.textSecondary))),
+                    TextButton(
+                        onPressed: () => setState(() {
+                              _page = ServerWindowPage.people;
+                              error = null;
+                            }),
+                        child: Text(l.serverWaitingOpen)),
+                  ]),
+                ),
+              Expanded(
+                child: _list == null && error == null
+                    ? const DialogLoading()
+                    : _body(),
+              ),
+            ]),
           );
           if (box.maxWidth < 600) {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

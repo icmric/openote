@@ -157,7 +157,8 @@ class ServerLookup {
 
 /// What a server says it is, as the app names it. Servers made before the two became one
 /// still say 'school' or 'business', and a server that says nothing is not guessed to be personal.
-String serverKindOf(Object? raw) => raw == 'personal' ? 'personal' : 'organisation';
+String serverKindOf(Object? raw) =>
+    raw == 'personal' ? 'personal' : 'organisation';
 
 class ServerAccount {
   ServerAccount._(this.dir, Map<String, dynamic> j, {ServerClient? client})
@@ -868,10 +869,8 @@ class ServerAccount {
     final signature = await c.prove(n);
     bool proved;
     try {
-      proved = DeviceKey.verify(
-          unb64url(orgKey),
-          utf8.encode('openote-org-v1\n${c.origin}\n$n'),
-          unb64url(signature));
+      proved = DeviceKey.verify(unb64url(orgKey),
+          utf8.encode('openote-org-v1\n${c.origin}\n$n'), unb64url(signature));
     } on FormatException {
       proved = false;
     }

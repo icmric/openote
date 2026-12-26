@@ -36,9 +36,14 @@ class ViewerGate extends StatefulWidget {
       required this.code,
       required this.onOpen,
       this.returning,
-      this.goToProvider});
+      this.goToProvider,
+      this.onOpenApp,
+      this.onGetApp});
 
   final AppState app;
+
+  /// Try the link in the Openote app, and go to where it is downloaded. Left out, no buttons.
+  final VoidCallback? onOpenApp, onGetApp;
 
   /// The server's address: the page's own origin.
   final String address;
@@ -314,11 +319,27 @@ class _ViewerGateState extends State<ViewerGate> {
           ],
         ),
     };
+    final open = widget.onOpenApp, get = widget.onGetApp;
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: Padding(padding: const EdgeInsets.all(24), child: card),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              card,
+              // For someone who has the app, or wants it: the viewer is the way in for those who do not.
+              if (_step != _Step.loading && (open != null || get != null)) ...[
+                const SizedBox(height: 24),
+                Wrap(spacing: 8, children: [
+                  if (open != null)
+                    TextButton(onPressed: open, child: Text(l.viewerOpenApp)),
+                  if (get != null)
+                    TextButton(onPressed: get, child: Text(l.viewerGetApp)),
+                ]),
+              ],
+            ]),
+          ),
         ),
       ),
     );

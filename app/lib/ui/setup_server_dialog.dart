@@ -42,6 +42,7 @@ import 'keep_code.dart';
 import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
+import 'recover_server_dialog.dart' show showRecoverServerDialog;
 import 'restore_archive_dialog.dart';
 import 'servers_dialog.dart' show ServerErrorNote, shownAddress;
 
@@ -1396,6 +1397,16 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       Text(l.serverWhereNote, style: small),
     ];
     final actions = <Widget>[
+      // Where a person looks when they have lost every device: a server made
+      // before, got back into with its recovery code.
+      TextButton.icon(
+          onPressed: () {
+            final nav = Navigator.of(context);
+            nav.pop();
+            showRecoverServerDialog(nav.context, widget.app);
+          },
+          icon: const Icon(Icons.restore, size: OnoteIcon.sm),
+          label: Text(l.serverRecoverUse)),
       TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l.commonCancel)),

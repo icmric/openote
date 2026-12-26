@@ -10441,6 +10441,63 @@ class LFr extends L {
       'Envoyé aux autres administrateurs pour approbation.';
 
   @override
+  String get viewerOpenApp => 'Ouvrir dans Openote';
+
+  @override
+  String get viewerGetApp => 'Télécharger Openote';
+
+  @override
+  String get serverNoViewer =>
+      'Ce serveur ne peut pas encore afficher les carnets dans un navigateur.';
+
+  @override
+  String get serverAddViewer => 'Ajouter la vue web';
+
+  @override
+  String get serverAddViewerTip =>
+      'Met la vue web sur ce serveur avec le même compte Cloudflare. Les carnets et les personnes restent.';
+
+  @override
+  String get handoutReview => 'Examiner';
+
+  @override
+  String get handoutAfterHandIn => 'fait après le rendu';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Cette copie n\'est pas encore sur cet appareil.';
+
+  @override
+  String get handoutNothingLater =>
+      'Rien n\'a été ajouté ni modifié depuis le rendu.';
+
+  @override
+  String get handoutAdded => 'Ajouté';
+
+  @override
+  String get handoutEdited => 'Modifié';
+
+  @override
+  String get handoutShowOnPage => 'Afficher sur la page';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes attendent de rejoindre',
+      one: '1 personne attend de rejoindre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Voir qui';
+
+  @override
+  String get handoutLateMark => 'Après le rendu';
+
+  @override
   String get serverSignInOrganisation => 'Se connecter avec votre organisation';
 
   @override
@@ -10477,7 +10534,7 @@ class LFr extends L {
 
   @override
   String get serverRecoveryNewBody =>
-      'Ce nouveau code de récupération remplace l’ancien, qui ne fonctionne plus. Gardez-le en lieu sûr, loin de cet appareil.';
+      'Ce nouveau code de récupération remplace l’ancien. L’ancien ne fonctionne plus. Gardez-le en lieu sûr et loin de cet appareil.';
 
   @override
   String get serverErrRecoveryCode =>
@@ -10501,5 +10558,5 @@ class LFr extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Cette configuration ne peut pas continuer depuis cet appareil, car ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
+      'Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
 }
