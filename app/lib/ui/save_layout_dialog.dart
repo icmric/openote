@@ -60,7 +60,7 @@ class _SaveLayoutDialogState extends State<_SaveLayoutDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final mayShare = _targets.isNotEmpty && _targets.first.mayShare;
-    return AlertDialog(
+    return dialogOrPage(context,
       title: Text(l.layoutSaveTitle),
       content: DialogBody(width: 380, error: _error, children: [
         TextField(
@@ -68,7 +68,6 @@ class _SaveLayoutDialogState extends State<_SaveLayoutDialog> {
           autofocus: true,
           decoration: InputDecoration(hintText: l.layoutNameHint),
           onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _busy ? null : _save(),
         ),
         if (mayShare)
           DialogSwitch(

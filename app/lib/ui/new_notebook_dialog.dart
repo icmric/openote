@@ -100,7 +100,7 @@ class _NewNotebookDialogState extends State<_NewNotebookDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final layouts = _all(l);
-    return AlertDialog(
+    return dialogOrPage(context,
       title: Text(l.nbNewTitle),
       content: DialogBody(width: 380, children: [
         TextField(
@@ -108,7 +108,6 @@ class _NewNotebookDialogState extends State<_NewNotebookDialog> {
           autofocus: true,
           decoration: InputDecoration(hintText: l.nbNameHint),
           onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _done(layouts),
         ),
         const SizedBox(height: 14),
         detailsHeading(context, l.layoutStartWith),

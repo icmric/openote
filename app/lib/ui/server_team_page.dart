@@ -103,7 +103,7 @@ class _NewTeamDialogState extends State<_NewTeamDialog> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    return AlertDialog(
+    return dialogOrPage(context,
       title: Text(l.serverNewTeam),
       content: DialogBody(width: 380, error: _error, children: [
         TextField(
@@ -111,7 +111,6 @@ class _NewTeamDialogState extends State<_NewTeamDialog> {
           autofocus: true,
           decoration: InputDecoration(hintText: l.serverTeamNameHint),
           onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _busy ? null : _make(),
         ),
         const SizedBox(height: 10),
         detailsHeading(context, l.layoutStartWith),

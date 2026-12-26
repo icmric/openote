@@ -48,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // No name yet: Enter does nothing.
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('layout-class')), findsOneWidget);
     expect(got, isNull);
@@ -56,7 +56,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('layout-class')));
     await tester.enterText(find.byType(TextField), 'Physics');
     await tester.pump();
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(got?.title, 'Physics');
     expect(got?.layout.id, 'class');
