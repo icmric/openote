@@ -1780,6 +1780,10 @@ class _PageCanvasState extends State<PageCanvas> {
           // they are annotating. The slide itself does not join the
           // selection — see [BlockView._tap].
           app.select(null);
+        } else if (app.blockById(app.editingBlockId ?? '')?.type.isFlow ?? false) {
+          // Done with a shape's words, and nothing more: what comes after them
+          // is the rest of the diagram, not a paragraph beside it.
+          app.select(null);
         } else if (app.editingBlockId != null) {
           // **Writing somewhere, then clicking the page, means "and now
           // here".** The owner: *"If i am in a box and click out onto the
@@ -1887,6 +1891,42 @@ class _PageCanvasState extends State<PageCanvas> {
     return out;
   }
 
+  /// Where the bar for the shapes in [round] goes: over them, clear of the +
+  /// there, unless that hides another shape, which could then not be pressed.
+  Offset _barSpot(Rect round, Size bar, Size vp) {
+    double inside(double v, double most) => v.clamp(2.0, math.max(2.0, most - 2)).toDouble();
+    final others = [
+      for (final b in app.blocks)
+        if (b.type == BlockType.shape &&
+            !app.selectedIds.contains(b.id) &&
+            FlowShape.ofBlock(b) != FlowShape.frame)
+          if (_blockRect(b) case final r)
+            Rect.fromPoints(controller.pageToScreen(r.topLeft),
+                controller.pageToScreen(r.bottomRight))
+    ];
+    var best = Offset.zero, least = double.infinity;
+    for (final at in [
+      Offset(round.left, round.top - bar.height - kFlowBarGap),
+      Offset(round.right + kFlowBarGap, round.center.dy - bar.height / 2),
+      Offset(round.left, round.bottom + kFlowBarGap),
+      Offset(round.left - kFlowBarGap - bar.width, round.center.dy - bar.height / 2),
+    ]) {
+      final on = Offset(inside(at.dx, vp.width - bar.width), inside(at.dy, vp.height - bar.height)) & bar;
+      var hides = 0.0;
+      // Its own shape counts too, where the edge of the window pushed it back.
+      for (final r in [...others, round]) {
+        final o = on.intersect(r);
+        if (o.width > 0 && o.height > 0) hides += o.width * o.height;
+      }
+      if (hides < least) {
+        least = hides;
+        best = on.topLeft;
+      }
+      if (hides == 0) break;
+    }
+    return best;
+  }
+
   /// **A way to delete what is selected that is not a key on a keyboard.**
   ///
   /// The owner: *"With selected ink, there should be a button that comes up
@@ -1955,15 +1995,15 @@ class _PageCanvasState extends State<PageCanvas> {
       final wide = FlowBar.widthFor(flow, actions.length);
       const high = kFlowChoiceHeight + 8;
       // Clear of the + above the shape.
-      final bar = (at.dy - high - kFlowBarGap)
-          .clamp(2.0, math.max(2.0, vp.height - high - 2))
-          .toDouble();
+      final foot = controller.pageToScreen(rect.bottomRight);
+      final spot = _barSpot(Rect.fromPoints(at, foot), Size(wide, high), vp);
+      final bar = spot.dy;
       // Its lists open away from what they are about, where there is room.
       final up = bar > FlowBar.kListRoom;
       return [
         Positioned(
           key: const ValueKey('flow-bar'),
-          left: at.dx.clamp(2.0, math.max(2.0, vp.width - wide - 2)).toDouble(),
+          left: spot.dx,
           top: up ? null : bar,
           bottom: up ? vp.height - bar - high : null,
           child: Listener(
