@@ -2732,5 +2732,7 @@
   "viewerMissingTitle": "Die Browser-Ansicht konnte nicht geladen werden",
   "viewerMissingBody": "Ohne sie lassen sich Freigabe-Links nicht im Browser öffnen. Du kannst sie später unter Server hinzufügen. Ohne fortfahren?",
   "viewerMissingGoOn": "Ohne fortfahren",
-  "cfSignOut": "Abmelden"
+  "cfSignOut": "Abmelden",
+  "cfSignOut": "Abmelden",
+  "cfErrNoBrowser": "Openote konnte auf diesem Gerät keinen Browser öffnen. Richte Server auf einem Computer ein und aktualisiere sie dort."
 }

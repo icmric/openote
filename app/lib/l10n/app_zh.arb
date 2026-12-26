@@ -2732,5 +2732,7 @@
   "viewerMissingTitle": "无法获取网页查看器",
   "viewerMissingBody": "没有它，分享链接无法在浏览器中打开。你可以稍后在“服务器”中添加。要不带它继续吗？",
   "viewerMissingGoOn": "不带它继续",
-  "cfSignOut": "退出登录"
+  "cfSignOut": "退出登录",
+  "cfSignOut": "退出登录",
+  "cfErrNoBrowser": "Openote 无法在此设备上打开浏览器。请在电脑上设置和更新服务器。"
 }

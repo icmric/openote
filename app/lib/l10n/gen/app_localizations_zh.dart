@@ -10007,4 +10007,7 @@ class LZh extends L {
 
   @override
   String get cfSignOut => '退出登录';
+
+  @override
+  String get cfErrNoBrowser => 'Openote 无法在此设备上打开浏览器。请在电脑上设置和更新服务器。';
 }

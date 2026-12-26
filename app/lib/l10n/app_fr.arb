@@ -2732,5 +2732,7 @@
   "viewerMissingTitle": "La vue web n’a pas pu être récupérée",
   "viewerMissingBody": "Sans elle, les liens de partage ne peuvent pas s’ouvrir dans un navigateur. Vous pourrez l’ajouter plus tard depuis Serveur. Continuer sans elle ?",
   "viewerMissingGoOn": "Continuer sans elle",
-  "cfSignOut": "Se déconnecter"
+  "cfSignOut": "Se déconnecter",
+  "cfSignOut": "Se déconnecter",
+  "cfErrNoBrowser": "Openote n’a pas pu ouvrir de navigateur sur cet appareil. Configurez et mettez à jour les serveurs depuis un ordinateur."
 }

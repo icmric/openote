@@ -16505,6 +16505,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign out'**
   String get cfSignOut;
+
+  /// Shown when Cloudflare sign-in cannot open a browser on this device (a phone, or no browser installed).
+  ///
+  /// In en, this message translates to:
+  /// **'Openote could not open a browser on this device. Set up and update servers from a computer.'**
+  String get cfErrNoBrowser;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

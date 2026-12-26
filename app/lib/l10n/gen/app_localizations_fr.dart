@@ -10629,4 +10629,8 @@ class LFr extends L {
 
   @override
   String get cfSignOut => 'Se déconnecter';
+
+  @override
+  String get cfErrNoBrowser =>
+      'Openote n’a pas pu ouvrir de navigateur sur cet appareil. Configurez et mettez à jour les serveurs depuis un ordinateur.';
 }

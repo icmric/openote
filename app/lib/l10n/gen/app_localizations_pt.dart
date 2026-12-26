@@ -10566,4 +10566,8 @@ class LPt extends L {
 
   @override
   String get cfSignOut => 'Terminar sessão';
+
+  @override
+  String get cfErrNoBrowser =>
+      'O Openote não conseguiu abrir um navegador neste dispositivo. Configure e atualize os servidores a partir de um computador.';
 }

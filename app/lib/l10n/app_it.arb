@@ -2732,5 +2732,7 @@
   "viewerMissingTitle": "Non è stato possibile scaricare il visualizzatore web",
   "viewerMissingBody": "Senza, i link di condivisione non si aprono in un browser. Puoi aggiungerlo più tardi da Server. Continuare senza?",
   "viewerMissingGoOn": "Continua senza",
-  "cfSignOut": "Esci"
+  "cfSignOut": "Esci",
+  "cfSignOut": "Esci",
+  "cfErrNoBrowser": "Openote non è riuscito ad aprire un browser su questo dispositivo. Configura e aggiorna i server da un computer."
 }

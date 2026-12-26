@@ -2732,5 +2732,7 @@
   "viewerMissingTitle": "No se pudo obtener el visor web",
   "viewerMissingBody": "Sin él, los enlaces para compartir no se pueden abrir en un navegador. Puedes añadirlo más tarde desde Servidor. ¿Continuar sin él?",
   "viewerMissingGoOn": "Continuar sin él",
-  "cfSignOut": "Cerrar sesión"
+  "cfSignOut": "Cerrar sesión",
+  "cfSignOut": "Cerrar sesión",
+  "cfErrNoBrowser": "Openote no pudo abrir un navegador en este dispositivo. Configura y actualiza los servidores desde un ordenador."
 }
