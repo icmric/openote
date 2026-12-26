@@ -13781,5 +13781,19 @@
   "serverSignInCustomDomains": "Email domains that may join",
   "@serverSignInCustomDomains": {
     "description": "Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in."
-  }
+  },
+  "shareCopyCode": "Copy code",
+  "@shareCopyCode": {"description": "Share window: copies the join code only."},
+  "shareCopyLink": "Copy link",
+  "@shareCopyLink": {"description": "Share window: copies the join link only."},
+  "shareCopyInvite": "Copy invitation",
+  "@shareCopyInvite": {"description": "Share window: menu item that copies a whole invitation (a sentence with the link and the code)."},
+  "shareMoreTip": "More ways to share",
+  "@shareMoreTip": {"description": "Share window: tooltip on the button that opens more ways to copy."},
+  "shareCodeCopied": "Copied the code",
+  "@shareCodeCopied": {"description": "Share window: toast after the code was copied."},
+  "shareInviteCopied": "Copied the invitation",
+  "@shareInviteCopied": {"description": "Share window: toast after the invitation was copied."},
+  "shareWebOnOpen": "Anyone with the link can read it in a browser. They cannot change it.",
+  "@shareWebOnOpen": {"description": "Share window: hint under the web switch when anyone with the link is let in without asking."}
 }

@@ -10487,4 +10487,26 @@ class LDe extends L {
   @override
   String get serverSignInCustomDomains =>
       'E-Mail-Domains, die beitreten dürfen';
+
+  @override
+  String get shareCopyCode => 'Code kopieren';
+
+  @override
+  String get shareCopyLink => 'Link kopieren';
+
+  @override
+  String get shareCopyInvite => 'Einladung kopieren';
+
+  @override
+  String get shareMoreTip => 'Weitere Möglichkeiten zum Teilen';
+
+  @override
+  String get shareCodeCopied => 'Code kopiert';
+
+  @override
+  String get shareInviteCopied => 'Einladung kopiert';
+
+  @override
+  String get shareWebOnOpen =>
+      'Alle mit dem Link können es im Browser lesen. Ändern können sie es nicht.';
 }

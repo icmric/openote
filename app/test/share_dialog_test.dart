@@ -2,8 +2,10 @@
 // answer, each button sends one change and then shows the answer to it, and
 // Stop sharing asks first. A fake server; no network.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/l10n/l10n.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/sync/server_sharing.dart';
 import 'package:openote/ui/share_dialog.dart';
@@ -141,6 +143,42 @@ void main() {
     await t.tap(find.text('Can also share, rename and delete'));
     await t.pumpAndSettle();
     expect(f.calls.last, 'level p1 write');
+  });
+
+  testWidgets(
+      'Copy code puts only the code on the clipboard and Copy link only the link',
+      (t) async {
+    tall(t);
+    final copied = <String>[];
+    t.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    final f = _Fake()..next = _state(open: true);
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    final l = L.of(t.element(find.byType(ShareDialog)));
+    final code = ShareState.fromJson(f.next).codes.first;
+    await t.tap(find.text(l.shareCopyCode));
+    await t.pumpAndSettle();
+    expect(copied.last, code.short);
+    await t.tap(find.text(l.shareCopyLink));
+    await t.pumpAndSettle();
+    expect(copied.last,
+        'https://notes.example/j/${code.short.replaceAll(RegExp(r'[^0-9A-Z]'), '')}');
+    // The whole invitation is still there, one step further.
+    await t.tap(find.byTooltip(l.shareMoreTip));
+    await t.pumpAndSettle();
+    await t.tap(find.text(l.shareCopyInvite));
+    await t.pumpAndSettle();
+    expect(copied.last, contains('Recipes'));
+    expect(copied.last, contains(code.short));
   });
 
   testWidgets('someone who is in a web browser is tagged beside their name',

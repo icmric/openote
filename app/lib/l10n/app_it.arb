@@ -2696,5 +2696,12 @@
   "serverSignInIssuer": "Indirizzo di accesso",
   "serverSignInCustomSave": "Salva l'accesso dell'organizzazione",
   "serverSignInCustomClient": "ID client registrato per Openote",
-  "serverSignInCustomDomains": "Domini email che possono entrare"
+  "serverSignInCustomDomains": "Domini email che possono entrare",
+  "shareCopyCode": "Copia codice",
+  "shareCopyLink": "Copia link",
+  "shareCopyInvite": "Copia invito",
+  "shareMoreTip": "Altri modi per condividere",
+  "shareCodeCopied": "Codice copiato",
+  "shareInviteCopied": "Invito copiato",
+  "shareWebOnOpen": "Chiunque abbia il link può leggerlo in un browser. Non può modificarlo."
 }

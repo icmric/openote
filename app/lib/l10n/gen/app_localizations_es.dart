@@ -10458,4 +10458,26 @@ class LEs extends L {
   @override
   String get serverSignInCustomDomains =>
       'Dominios de correo que pueden unirse';
+
+  @override
+  String get shareCopyCode => 'Copiar código';
+
+  @override
+  String get shareCopyLink => 'Copiar enlace';
+
+  @override
+  String get shareCopyInvite => 'Copiar invitación';
+
+  @override
+  String get shareMoreTip => 'Más formas de compartir';
+
+  @override
+  String get shareCodeCopied => 'Código copiado';
+
+  @override
+  String get shareInviteCopied => 'Invitación copiada';
+
+  @override
+  String get shareWebOnOpen =>
+      'Cualquiera con el enlace puede leerlo en un navegador. No puede cambiarlo.';
 }

@@ -10467,4 +10467,26 @@ class LIt extends L {
 
   @override
   String get serverSignInCustomDomains => 'Domini email che possono entrare';
+
+  @override
+  String get shareCopyCode => 'Copia codice';
+
+  @override
+  String get shareCopyLink => 'Copia link';
+
+  @override
+  String get shareCopyInvite => 'Copia invito';
+
+  @override
+  String get shareMoreTip => 'Altri modi per condividere';
+
+  @override
+  String get shareCodeCopied => 'Codice copiato';
+
+  @override
+  String get shareInviteCopied => 'Invito copiato';
+
+  @override
+  String get shareWebOnOpen =>
+      'Chiunque abbia il link può leggerlo in un browser. Non può modificarlo.';
 }

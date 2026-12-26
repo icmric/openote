@@ -9890,4 +9890,25 @@ class LZh extends L {
 
   @override
   String get serverSignInCustomDomains => '可加入的邮箱域名';
+
+  @override
+  String get shareCopyCode => '复制代码';
+
+  @override
+  String get shareCopyLink => '复制链接';
+
+  @override
+  String get shareCopyInvite => '复制邀请';
+
+  @override
+  String get shareMoreTip => '更多分享方式';
+
+  @override
+  String get shareCodeCopied => '已复制代码';
+
+  @override
+  String get shareInviteCopied => '已复制邀请';
+
+  @override
+  String get shareWebOnOpen => '任何拥有链接的人都可以在浏览器中阅读，但不能修改。';
 }

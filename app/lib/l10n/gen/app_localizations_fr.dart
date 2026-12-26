@@ -10503,4 +10503,26 @@ class LFr extends L {
   @override
   String get serverSignInCustomDomains =>
       'Domaines de courriel autorisés à rejoindre';
+
+  @override
+  String get shareCopyCode => 'Copier le code';
+
+  @override
+  String get shareCopyLink => 'Copier le lien';
+
+  @override
+  String get shareCopyInvite => 'Copier l’invitation';
+
+  @override
+  String get shareMoreTip => 'Autres façons de partager';
+
+  @override
+  String get shareCodeCopied => 'Code copié';
+
+  @override
+  String get shareInviteCopied => 'Invitation copiée';
+
+  @override
+  String get shareWebOnOpen =>
+      'Toute personne ayant le lien peut le lire dans un navigateur. Elle ne peut pas le modifier.';
 }

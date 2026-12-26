@@ -2696,5 +2696,12 @@
   "serverSignInIssuer": "Dirección de inicio de sesión",
   "serverSignInCustomSave": "Guardar el inicio de sesión de la organización",
   "serverSignInCustomClient": "ID de cliente registrado para Openote",
-  "serverSignInCustomDomains": "Dominios de correo que pueden unirse"
+  "serverSignInCustomDomains": "Dominios de correo que pueden unirse",
+  "shareCopyCode": "Copiar código",
+  "shareCopyLink": "Copiar enlace",
+  "shareCopyInvite": "Copiar invitación",
+  "shareMoreTip": "Más formas de compartir",
+  "shareCodeCopied": "Código copiado",
+  "shareInviteCopied": "Invitación copiada",
+  "shareWebOnOpen": "Cualquiera con el enlace puede leerlo en un navegador. No puede cambiarlo."
 }

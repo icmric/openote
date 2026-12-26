@@ -10440,4 +10440,26 @@ class LPt extends L {
 
   @override
   String get serverSignInCustomDomains => 'Domínios de email que podem entrar';
+
+  @override
+  String get shareCopyCode => 'Copiar código';
+
+  @override
+  String get shareCopyLink => 'Copiar ligação';
+
+  @override
+  String get shareCopyInvite => 'Copiar convite';
+
+  @override
+  String get shareMoreTip => 'Mais formas de partilhar';
+
+  @override
+  String get shareCodeCopied => 'Código copiado';
+
+  @override
+  String get shareInviteCopied => 'Convite copiado';
+
+  @override
+  String get shareWebOnOpen =>
+      'Qualquer pessoa com a ligação pode lê-lo no navegador. Não pode alterá-lo.';
 }

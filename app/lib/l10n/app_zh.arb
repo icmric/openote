@@ -2696,5 +2696,12 @@
   "serverSignInIssuer": "登录地址",
   "serverSignInCustomSave": "保存组织登录",
   "serverSignInCustomClient": "为 Openote 注册的客户端 ID",
-  "serverSignInCustomDomains": "可加入的邮箱域名"
+  "serverSignInCustomDomains": "可加入的邮箱域名",
+  "shareCopyCode": "复制代码",
+  "shareCopyLink": "复制链接",
+  "shareCopyInvite": "复制邀请",
+  "shareMoreTip": "更多分享方式",
+  "shareCodeCopied": "已复制代码",
+  "shareInviteCopied": "已复制邀请",
+  "shareWebOnOpen": "任何拥有链接的人都可以在浏览器中阅读，但不能修改。"
 }

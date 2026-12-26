@@ -10357,4 +10357,26 @@ class LEn extends L {
 
   @override
   String get serverSignInCustomDomains => 'Email domains that may join';
+
+  @override
+  String get shareCopyCode => 'Copy code';
+
+  @override
+  String get shareCopyLink => 'Copy link';
+
+  @override
+  String get shareCopyInvite => 'Copy invitation';
+
+  @override
+  String get shareMoreTip => 'More ways to share';
+
+  @override
+  String get shareCodeCopied => 'Copied the code';
+
+  @override
+  String get shareInviteCopied => 'Copied the invitation';
+
+  @override
+  String get shareWebOnOpen =>
+      'Anyone with the link can read it in a browser. They cannot change it.';
 }

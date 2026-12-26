@@ -2696,5 +2696,12 @@
   "serverSignInIssuer": "Anmeldeadresse",
   "serverSignInCustomSave": "Anmeldung der Organisation speichern",
   "serverSignInCustomClient": "Für Openote registrierte Client-ID",
-  "serverSignInCustomDomains": "E-Mail-Domains, die beitreten dürfen"
+  "serverSignInCustomDomains": "E-Mail-Domains, die beitreten dürfen",
+  "shareCopyCode": "Code kopieren",
+  "shareCopyLink": "Link kopieren",
+  "shareCopyInvite": "Einladung kopieren",
+  "shareMoreTip": "Weitere Möglichkeiten zum Teilen",
+  "shareCodeCopied": "Code kopiert",
+  "shareInviteCopied": "Einladung kopiert",
+  "shareWebOnOpen": "Alle mit dem Link können es im Browser lesen. Ändern können sie es nicht."
 }

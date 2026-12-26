@@ -16289,6 +16289,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Email domains that may join'**
   String get serverSignInCustomDomains;
+
+  /// Share window: copies the join code only.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get shareCopyCode;
+
+  /// Share window: copies the join link only.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get shareCopyLink;
+
+  /// Share window: menu item that copies a whole invitation (a sentence with the link and the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invitation'**
+  String get shareCopyInvite;
+
+  /// Share window: tooltip on the button that opens more ways to copy.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways to share'**
+  String get shareMoreTip;
+
+  /// Share window: toast after the code was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the code'**
+  String get shareCodeCopied;
+
+  /// Share window: toast after the invitation was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the invitation'**
+  String get shareInviteCopied;
+
+  /// Share window: hint under the web switch when anyone with the link is let in without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can read it in a browser. They cannot change it.'**
+  String get shareWebOnOpen;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
