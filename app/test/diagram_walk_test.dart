@@ -1,12 +1,14 @@
 // Stepping through a diagram: which shapes it goes by, and the card that takes
 // somebody along.
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/canvas/diagram_walk_view.dart';
+import 'package:openote/canvas/flow_view.dart';
 import 'package:openote/canvas/page_canvas.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/diagram_walk.dart';
@@ -14,6 +16,8 @@ import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/state/flowchart_ops.dart';
 import 'package:openote/store/repository.dart';
+import 'package:openote/theme/onote_theme.dart';
+import 'package:openote/theme/tokens.dart';
 
 import 'support/sqlite.dart';
 
@@ -181,6 +185,46 @@ void main() {
       app.cancelPendingSave();
       await t.pump(const Duration(seconds: 1));
       app.cancelPendingSave();
+    });
+
+    testWidgets('each shape lights up in its own colour, and can be seen',
+        (t) async {
+      for (final dark in [false, true]) {
+        late BuildContext context;
+        await t.pumpWidget(MaterialApp(
+            theme: onoteTheme(dark ? Brightness.dark : Brightness.light),
+            home: Builder(builder: (c) {
+              context = c;
+              return const SizedBox();
+            })));
+        await t.pumpAndSettle();
+        final page = context.surfaces.canvas.computeLuminance();
+        Color? glow(Map<String, dynamic> c) =>
+            flowGlow(context, shape('a', 0, 0)..content.addAll(c));
+        for (final (look, hue) in [
+          ({'color': '6C8EBF', 'fill': 'DAE8FC'}, 215),
+          // Pale all through, nearly black, and coloured inside a black line.
+          ({'color': 'FFF2CC', 'fill': 'FFF2CC'}, 45),
+          ({'color': '001A33', 'fill': '001A33'}, 210),
+          ({'color': '000000', 'fill': 'D5E8D4'}, 117),
+          ({'color': 'FF0000', 'fill': 'none'}, 0),
+        ]) {
+          final c = glow(look)!;
+          expect((HSVColor.fromColor(c).hue - hue).abs(), lessThan(4),
+              reason: '$look, dark $dark');
+          final v = c.computeLuminance();
+          expect((math.max(v, page) + .05) / (math.min(v, page) + .05),
+              greaterThan(3),
+              reason: '$look, dark $dark');
+        }
+        for (final c in [
+          {'color': '000000', 'fill': 'FFFFFF'},
+          {'color': '888888', 'fill': 'none'},
+          <String, dynamic>{},
+        ]) {
+          expect(glow(c), isNull, reason: '$c');
+        }
+      }
     });
 
     testWidgets('one with sums in it is run', (t) async {

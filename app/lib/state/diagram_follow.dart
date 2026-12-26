@@ -20,6 +20,7 @@ import '../model/models.dart';
 import '../model/ray_optics.dart';
 import 'app_state.dart';
 import 'flowchart_ops.dart';
+import 'number_line_ops.dart';
 
 /// The colour of the way that takes longest.
 const kCriticalColour = 'coral';
@@ -29,20 +30,94 @@ extension DiagramFollow on AppState {
     if (diagramsHeld) return;
     var critical = false;
     Block? answer, axis;
+    final lines = <Block>[];
     for (final b in blocks) {
       if (!b.type.isFlow) continue;
       critical |= b.content['diagram'] == DiagramKind.criticalPath.name;
       if (b.content['ray'] == 'axis') axis = b;
+      if (b.content['line'] == 'axis') lines.add(b);
       if (b.content['auto'] != null) answer = b;
     }
     if (critical) _followTimes();
     if (answer != null) _followAnswers(strings);
+    lines.forEach(followNumberLine);
     if (axis != null) {
       for (final b in [...blocks]) {
         if (b.content['ray'] == 'axis' && b.type == BlockType.shape) {
           _followLight(b);
         }
       }
+    }
+  }
+
+  // ── Taken by one of its parts ──────────────────────────────────────────
+
+  /// What a part of [whole] is for, where the rest of it follows that.
+  static String? _roleOf(Block b) =>
+      b.content['ray'] as String? ?? lineRole(b);
+
+  static const _carriers = {'axis', 'number', 'value'};
+
+  /// What goes with [ids] when they are moved: everything on a line the rest
+  /// stands on, and with what joins two points, those.
+  Set<String> alongWith(Set<String> ids) {
+    final wholes = {
+      for (final b in blocks)
+        if (ids.contains(b.id) &&
+            _carriers.contains(_roleOf(b)) &&
+            b.content['whole'] != null)
+          b.content['whole']
+    };
+    return {
+      if (wholes.isNotEmpty)
+        for (final b in blocks)
+          if (wholes.contains(b.content['whole'])) b.id,
+      for (final b in blocks)
+        if (ids.contains(b.id) && _roleOf(b) == 'span')
+          for (final e in [flowFrom(b), flowTo(b)])
+            if (e.id case final id?) id,
+    };
+  }
+
+  /// Where the [carried] are, if they are parts of a diagram the rest of which
+  /// follows them, and not all of it. Null for anything else.
+  Map<String, Offset>? leadsDiagram(Set<String> carried) {
+    final mine = [
+      for (final b in blocks)
+        if (carried.contains(b.id) && !b.locked) b
+    ];
+    if (mine.isEmpty ||
+        mine.any((b) => _roleOf(b) == null || _carriers.contains(_roleOf(b)))) {
+      return null;
+    }
+    return {for (final b in mine) b.id: Offset(b.x, b.y)};
+  }
+
+  /// A drag of the parts that were at [from], now [by] from there: they go
+  /// along the line they are on, and the rest of the diagram with them.
+  void leadDiagram(Map<String, Offset> from, Offset by) {
+    for (final b in blocks) {
+      final at = from[b.id];
+      if (at == null || b.type != BlockType.shape) continue;
+      b.x = at.dx + by.dx;
+      if (!snapOverride && b.content['ray'] == 'object') _toFocus(b);
+      if (!snapOverride && lineRole(b) == 'point') snapToNumber(b);
+    }
+    followDiagrams();
+  }
+
+  /// A thing near a focus, or twice as far off, is put on it: that is where
+  /// what is seen changes, and no hand finds it to the pixel.
+  void _toFocus(Block b) {
+    Block? part(String r) => blocks
+        .where((o) => o.content['ray'] == r && o.content['whole'] == b.content['whole'])
+        .firstOrNull;
+    final optic = part('optic'), optics = part('axis')?.content['optics'];
+    final f = optics is Map ? optics['f'] : null;
+    if (optic == null || f is! num) return;
+    final x = blockRect(optic).center.dx;
+    for (final to in [x - f, x - 2 * f, x + f, x + 2 * f]) {
+      if ((b.x + b.w / 2 - to).abs() < 5 / canvas.scale) b.x = to - b.w / 2;
     }
   }
 

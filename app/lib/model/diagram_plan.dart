@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'arrow_sorts.dart';
 import 'diagram_kinds.dart';
 import 'diagram_layout.dart';
 import 'flow_parts.dart';
@@ -191,7 +192,9 @@ class DiagramPlan {
               words: kind.answers
                   ? i.isEven ? yes : no
                   : kind.said.elementAtOrNull(i) ?? '',
-              extra: kind.answers ? {'auto': i.isEven ? yes : no} : null,
+              extra: kind.answers
+                  ? {'auto': i.isEven ? yes : no}
+                  : _ownArrow(kind),
               route: kind.route,
               heads: kind.heads),
       ], layout: kind.layout, keep: kind != DiagramKind.flowchart, kind: kind);
@@ -240,6 +243,12 @@ class DiagramPlan {
               route: kind.route, heads: kind.heads),
     ], layout: kind.layout, kind: kind);
   }
+
+  /// How a new diagram's arrows look, where that is not a head or none.
+  static Map<String, dynamic>? _ownArrow(DiagramKind kind) =>
+      kind == DiagramKind.database || kind == DiagramKind.classes
+          ? arrowSortsFor(kind).first.fresh
+          : null;
 
   /// What [list] can be drawn as, the likeliest first.
   static List<DiagramKind> kindsFor(Outline list) => [

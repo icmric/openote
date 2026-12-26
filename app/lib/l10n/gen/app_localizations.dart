@@ -17021,6 +17021,144 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Add as'**
   String get shareAddAs;
+
+  /// Arrow in a diagram: a database relation, many on both ends
+  ///
+  /// In en, this message translates to:
+  /// **'Many to many'**
+  String get arrowManyToMany;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly one'**
+  String get arrowExactlyOne;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'Zero or one'**
+  String get arrowZeroOrOne;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'One or many'**
+  String get arrowOneOrMany;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'Zero or many'**
+  String get arrowZeroOrMany;
+
+  /// Arrow in a diagram: the end it starts from, where the table there has no name
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get arrowStart;
+
+  /// Arrow in a diagram: the end it goes to, where the table there has no name
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get arrowEnd;
+
+  /// Arrow in a diagram: put what is at one end at the other
+  ///
+  /// In en, this message translates to:
+  /// **'Swap ends'**
+  String get arrowSwap;
+
+  /// Arrow in a diagram: UML class diagram
+  ///
+  /// In en, this message translates to:
+  /// **'Inheritance'**
+  String get arrowInheritance;
+
+  /// Arrow in a diagram: UML class diagram, a class that carries out an interface
+  ///
+  /// In en, this message translates to:
+  /// **'Realisation'**
+  String get arrowRealisation;
+
+  /// Arrow in a diagram: UML class diagram or a process
+  ///
+  /// In en, this message translates to:
+  /// **'Association'**
+  String get arrowAssociation;
+
+  /// Arrow in a diagram: UML class diagram, an association that goes one way
+  ///
+  /// In en, this message translates to:
+  /// **'Directed association'**
+  String get arrowDirected;
+
+  /// Arrow in a diagram: UML class diagram
+  ///
+  /// In en, this message translates to:
+  /// **'Dependency'**
+  String get arrowDependency;
+
+  /// Arrow in a diagram: UML class diagram, a part that can be without the whole
+  ///
+  /// In en, this message translates to:
+  /// **'Aggregation'**
+  String get arrowAggregation;
+
+  /// Arrow in a diagram: UML class diagram, a part that cannot be without the whole
+  ///
+  /// In en, this message translates to:
+  /// **'Composition'**
+  String get arrowComposition;
+
+  /// Arrow in a diagram: UML sequence diagram, a message that waits for an answer
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get arrowCall;
+
+  /// Arrow in a diagram: UML sequence diagram, a message that does not wait
+  ///
+  /// In en, this message translates to:
+  /// **'Signal'**
+  String get arrowSignal;
+
+  /// Arrow in a diagram: UML sequence diagram
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get arrowReply;
+
+  /// Arrow in a diagram: UML sequence diagram, a message that never arrives
+  ///
+  /// In en, this message translates to:
+  /// **'Lost message'**
+  String get arrowLost;
+
+  /// Arrow in a diagram: a process diagram, a message from one lane to another
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get arrowMessage;
+
+  /// Arrow in a diagram: one that ends in a dot
+  ///
+  /// In en, this message translates to:
+  /// **'Dot'**
+  String get arrowDot;
+
+  /// A number line: the end of a part that goes on for ever
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on forever'**
+  String get partPointOn;
+
+  /// A number line: how far apart two numbers next to each other are
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get numberLineStep;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

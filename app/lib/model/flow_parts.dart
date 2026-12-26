@@ -79,8 +79,9 @@ enum FlowPart {
   femaleHas.symbol(_person, FlowShape.ellipse, 'ink'),
 
   // ── A number line's ends ──
-  pointIn.symbol(Size(14, 14), FlowShape.ellipse),
-  pointOut.symbol(Size(14, 14), FlowShape.ellipse),
+  pointIn.symbol(Size(24, 24), FlowShape.ellipse),
+  pointOut.symbol(Size(24, 24), FlowShape.ellipse),
+  pointOn.symbol(Size(24, 24), FlowShape.step),
 
   // ── A repository's ──
   commit.symbol(Size(24, 24), FlowShape.ellipse, 'ink'),
@@ -195,7 +196,7 @@ enum FlowPart {
           },
         convexLens || concaveLens => {'fill': color, 'fillAlpha': .2},
         male || female || pointOut || merge => const {'fill': 'page'},
-        maleCarrier || femaleCarrier || maleHas || femaleHas || pointIn => {
+        maleCarrier || femaleCarrier || maleHas || femaleHas || pointIn || pointOn => {
             'fill': color.isEmpty ? 'text' : color,
           },
         junction || commit || stateStart => {
@@ -463,6 +464,11 @@ enum FlowPart {
         mirror((t) => w / 2 - 14 * (2 * t - 1) * (2 * t - 1));
       case convexMirror:
         mirror((t) => w / 2 + 8 * (2 * t - 1) * (2 * t - 1));
+      // Smaller than what there is to take hold of.
+      case pointIn || pointOut:
+        p.addOval(Rect.fromCircle(center: Offset(w / 2, h / 2), radius: 7));
+      case pointOn:
+        line([w / 2 - 6, h / 2 - 9, w / 2 + 9, h / 2, w / 2 - 6, h / 2 + 9], close: true);
       case maleCarrier:
         line([0, 0, w / 2, 0, w / 2, h, 0, h], close: true);
         thin([Offset(w / 2, 0), Offset(w, 0), Offset(w, h), Offset(w / 2, h)]);
@@ -596,6 +602,9 @@ const _network = [
   FlowPart.words, FlowPart.frame,
 ];
 
+/// What can be on a number line.
+const kLinePoints = [FlowPart.pointIn, FlowPart.pointOut, FlowPart.pointOn];
+
 /// The kind of diagram [b] is part of. Null for a flowchart, or for one that
 /// came from somewhere else.
 DiagramKind? diagramKindOf(Block b) => DiagramKind.of(b.content['diagram']);
@@ -604,6 +613,8 @@ DiagramKind? diagramKindOf(Block b) => DiagramKind.of(b.content['diagram']);
 /// Empty where it is not one of several things it could be, such as the line
 /// of a timeline.
 List<FlowPart> partsFor(Block b) {
+  // The line and its numbers are not points on it.
+  if (b.content['line'] case final String r when r != 'point') return const [];
   final part = FlowPart.of(b), kind = diagramKindOf(b);
   if (kind == null) {
     return b.content['layout'] == null || part != null ? _flowParts : const [];
@@ -620,7 +631,7 @@ List<FlowPart> partsFor(Block b) {
         FlowPart.phone, FlowPart.computer, FlowPart.cloud, FlowPart.server,
         FlowPart.words, FlowPart.frame,
       ],
-    DiagramKind.numberLine => const [FlowPart.pointIn, FlowPart.pointOut],
+    DiagramKind.numberLine => kLinePoints,
     DiagramKind.git => const [
         FlowPart.commit, FlowPart.merge, FlowPart.start, FlowPart.words, //
       ],

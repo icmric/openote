@@ -10895,4 +10895,73 @@ class LDe extends L {
 
   @override
   String get shareAddAs => 'Hinzufügen als';
+
+  @override
+  String get arrowManyToMany => 'Viele zu viele';
+
+  @override
+  String get arrowExactlyOne => 'Genau eins';
+
+  @override
+  String get arrowZeroOrOne => 'Null oder eins';
+
+  @override
+  String get arrowOneOrMany => 'Eins oder viele';
+
+  @override
+  String get arrowZeroOrMany => 'Null oder viele';
+
+  @override
+  String get arrowStart => 'Anfang';
+
+  @override
+  String get arrowEnd => 'Ende';
+
+  @override
+  String get arrowSwap => 'Enden tauschen';
+
+  @override
+  String get arrowInheritance => 'Vererbung';
+
+  @override
+  String get arrowRealisation => 'Realisierung';
+
+  @override
+  String get arrowAssociation => 'Assoziation';
+
+  @override
+  String get arrowDirected => 'Gerichtete Assoziation';
+
+  @override
+  String get arrowDependency => 'Abhängigkeit';
+
+  @override
+  String get arrowAggregation => 'Aggregation';
+
+  @override
+  String get arrowComposition => 'Komposition';
+
+  @override
+  String get arrowCall => 'Aufruf';
+
+  @override
+  String get arrowSignal => 'Signal';
+
+  @override
+  String get arrowReply => 'Antwort';
+
+  @override
+  String get arrowLost => 'Verlorene Nachricht';
+
+  @override
+  String get arrowMessage => 'Nachricht';
+
+  @override
+  String get arrowDot => 'Punkt';
+
+  @override
+  String get partPointOn => 'Geht immer weiter';
+
+  @override
+  String get numberLineStep => 'Schritt';
 }

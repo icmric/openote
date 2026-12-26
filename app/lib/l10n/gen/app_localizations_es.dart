@@ -10866,4 +10866,73 @@ class LEs extends L {
 
   @override
   String get shareAddAs => 'Añadir como';
+
+  @override
+  String get arrowManyToMany => 'Muchos a muchos';
+
+  @override
+  String get arrowExactlyOne => 'Exactamente uno';
+
+  @override
+  String get arrowZeroOrOne => 'Cero o uno';
+
+  @override
+  String get arrowOneOrMany => 'Uno o muchos';
+
+  @override
+  String get arrowZeroOrMany => 'Cero o muchos';
+
+  @override
+  String get arrowStart => 'Inicio';
+
+  @override
+  String get arrowEnd => 'Fin';
+
+  @override
+  String get arrowSwap => 'Intercambiar extremos';
+
+  @override
+  String get arrowInheritance => 'Herencia';
+
+  @override
+  String get arrowRealisation => 'Realización';
+
+  @override
+  String get arrowAssociation => 'Asociación';
+
+  @override
+  String get arrowDirected => 'Asociación dirigida';
+
+  @override
+  String get arrowDependency => 'Dependencia';
+
+  @override
+  String get arrowAggregation => 'Agregación';
+
+  @override
+  String get arrowComposition => 'Composición';
+
+  @override
+  String get arrowCall => 'Llamada';
+
+  @override
+  String get arrowSignal => 'Señal';
+
+  @override
+  String get arrowReply => 'Respuesta';
+
+  @override
+  String get arrowLost => 'Mensaje perdido';
+
+  @override
+  String get arrowMessage => 'Mensaje';
+
+  @override
+  String get arrowDot => 'Punto';
+
+  @override
+  String get partPointOn => 'Sigue sin fin';
+
+  @override
+  String get numberLineStep => 'Paso';
 }

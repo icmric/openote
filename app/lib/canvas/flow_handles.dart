@@ -16,10 +16,12 @@ import '../model/flow_look.dart';
 import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../model/number_line.dart' show LineScale;
 import '../state/app_state.dart';
 import '../state/diagram_blocks.dart' show wholeIds;
 import '../state/flow_magnet.dart';
 import '../state/flowchart_ops.dart';
+import '../state/number_line_ops.dart';
 import '../theme/tokens.dart';
 import '../ui/flow_choices.dart';
 import '../ui/keyboard_map.dart' show keysIn;
@@ -375,6 +377,9 @@ class _FlowHandlesState extends State<FlowHandles>
         // Not under the menu the last one left open, nor behind its own arrow.
         if (_drop == null || _drop!.side == side)
           _plus(context, b, side, frame, primary, used: used.contains(side)),
+      if (lineRole(b) == 'axis') ..._lineEnds(b, frame, primary),
+      // One of these is as big as it is.
+      if (lineRole(b) == null)
       for (final (left, top) in const [
         (true, true),
         (false, true),
@@ -408,6 +413,45 @@ class _FlowHandlesState extends State<FlowHandles>
           ),
         ),
     ];
+  }
+
+  /// The two ends of a number line: taken along, it has more numbers or fewer.
+  List<Widget> _lineEnds(Block axis, Rect frame, Color primary) => [
+        for (final left in const [true, false])
+          Positioned(
+            key: ValueKey('line-end-${left ? 'left' : 'right'}'),
+            left: (left ? frame.left : frame.right) - 9,
+            top: frame.top,
+            width: 18,
+            height: frame.height,
+            child: Listener(
+              onPointerDown: (e) => app.claimedPointers.add(e.pointer),
+              child: ResizeHandle(
+                shape: HandleShape.pillTall,
+                color: primary,
+                cursor: SystemMouseCursors.resizeLeftRight,
+                onPanStart: (_) {
+                  app.pushUndo();
+                  app.setResizing(axis.id);
+                  _lineBy = 0;
+                },
+                onPanUpdate: (d) => _lineTo(axis.id, d.delta.dx / c.scale, left),
+                onPanEnd: () => app.setResizing(null),
+              ),
+            ),
+          ),
+      ];
+
+  double _lineBy = 0;
+
+  void _lineTo(String id, double by, bool left) {
+    final axis = app.blockById(id), scale = axis == null ? null : LineScale.of(axis);
+    if (scale == null) return;
+    _lineBy += left ? -by : by;
+    final gap = axis!.w / (scale.count + 1), more = (_lineBy / gap).round();
+    if (more == 0) return;
+    final (a, b) = app.growNumberLine(axis, left: left ? more : 0, right: left ? 0 : more);
+    _lineBy -= (a + b) * gap;
   }
 
   void _size(String id, Offset by, bool left, bool top) {

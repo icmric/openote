@@ -22,6 +22,7 @@ import '../model/flow_look.dart';
 import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../model/drawing.dart' show Tint;
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'drawing_view.dart' show dashed, tintsIn;
@@ -46,6 +47,46 @@ Color flowTint(BuildContext context, String tint, {bool exact = false}) {
   if (page > .4 || (c.computeLuminance() + .05) / (page + .05) >= 2.4) return c;
   final h = HSLColor.fromColor(c);
   return h.withLightness(math.max(.6, 1 - h.lightness)).toColor();
+}
+
+/// The colour that lights [b] up where a diagram is stepped through or run:
+/// its own, the more colourful of its outline and its filling, so a pale
+/// filling still counts and so does a coloured one with a black outline. Made
+/// darker or lighter until it stands out from the page. Null for one with no
+/// colour, only black, white or grey.
+Color? flowGlow(BuildContext context, Block b) {
+  final String? line, fill;
+  if (b.type == BlockType.connector) {
+    line = ArrowLook.of(b).line;
+    fill = null;
+  } else {
+    final look = FlowLook.of(b);
+    line = look.line;
+    fill = look.fill?.tint;
+  }
+  final tint = tintsIn(context);
+  HSVColor? best;
+  for (final t in [line, fill]) {
+    if (t == null || t == Tint.soft || t == Tint.page || t == Tint.text) continue;
+    final c = HSVColor.fromColor(tint(t).withValues(alpha: 1));
+    // How far it is from grey, and not only for its lightness.
+    if (c.saturation * c.value < .06) continue;
+    if (best == null || c.saturation > best.saturation) best = c;
+  }
+  if (best == null) return null;
+  final page = context.surfaces.canvas.computeLuminance();
+  final hsl = HSLColor.fromColor(best.toColor());
+  // Enough colour to be told apart as a line round it.
+  var c = hsl.withSaturation(math.max(hsl.saturation, .45));
+  bool clear() {
+    final v = c.toColor().computeLuminance();
+    return (math.max(v, page) + .05) / (math.min(v, page) + .05) >= 3.2;
+  }
+
+  while (!clear() && c.lightness > 0 && c.lightness < 1) {
+    c = c.withLightness((c.lightness + (page > .4 ? -.03 : .03)).clamp(0.0, 1.0));
+  }
+  return c.toColor();
 }
 
 /// The colour of the words in a shape or on an arrow.
@@ -415,7 +456,7 @@ class _PartIconPainter extends CustomPainter {
             center: p.getBounds().center, width: 40, height: 34))
         : p.getBounds();
     final small = const {
-      FlowPart.junction, FlowPart.pointIn, FlowPart.pointOut, //
+      FlowPart.junction, FlowPart.pointIn, FlowPart.pointOut, FlowPart.pointOn, //
     }.contains(part);
     final room = (Offset.zero & size).deflate(small ? size.height * .28 : 2);
     final by = math.min(room.width / of.width, room.height / of.height);
@@ -843,6 +884,7 @@ String flowPartName(L l, FlowPart part, [DiagramKind? kind]) {
     FlowPart.femaleHas => l.partFemaleHas,
     FlowPart.pointIn => l.partPointIn,
     FlowPart.pointOut => l.partPointOut,
+    FlowPart.pointOn => l.partPointOn,
     FlowPart.commit => l.partCommit,
     FlowPart.merge => l.partMerge,
     FlowPart.stateStart => l.partStateStart,

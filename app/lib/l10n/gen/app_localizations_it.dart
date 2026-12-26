@@ -10875,4 +10875,73 @@ class LIt extends L {
 
   @override
   String get shareAddAs => 'Aggiungi come';
+
+  @override
+  String get arrowManyToMany => 'Molti a molti';
+
+  @override
+  String get arrowExactlyOne => 'Esattamente uno';
+
+  @override
+  String get arrowZeroOrOne => 'Zero o uno';
+
+  @override
+  String get arrowOneOrMany => 'Uno o molti';
+
+  @override
+  String get arrowZeroOrMany => 'Zero o molti';
+
+  @override
+  String get arrowStart => 'Inizio';
+
+  @override
+  String get arrowEnd => 'Fine';
+
+  @override
+  String get arrowSwap => 'Scambia le estremità';
+
+  @override
+  String get arrowInheritance => 'Ereditarietà';
+
+  @override
+  String get arrowRealisation => 'Realizzazione';
+
+  @override
+  String get arrowAssociation => 'Associazione';
+
+  @override
+  String get arrowDirected => 'Associazione diretta';
+
+  @override
+  String get arrowDependency => 'Dipendenza';
+
+  @override
+  String get arrowAggregation => 'Aggregazione';
+
+  @override
+  String get arrowComposition => 'Composizione';
+
+  @override
+  String get arrowCall => 'Chiamata';
+
+  @override
+  String get arrowSignal => 'Segnale';
+
+  @override
+  String get arrowReply => 'Risposta';
+
+  @override
+  String get arrowLost => 'Messaggio perso';
+
+  @override
+  String get arrowMessage => 'Messaggio';
+
+  @override
+  String get arrowDot => 'Punto';
+
+  @override
+  String get partPointOn => 'Continua all’infinito';
+
+  @override
+  String get numberLineStep => 'Passo';
 }

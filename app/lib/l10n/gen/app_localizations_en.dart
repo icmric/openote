@@ -10764,4 +10764,73 @@ class LEn extends L {
 
   @override
   String get shareAddAs => 'Add as';
+
+  @override
+  String get arrowManyToMany => 'Many to many';
+
+  @override
+  String get arrowExactlyOne => 'Exactly one';
+
+  @override
+  String get arrowZeroOrOne => 'Zero or one';
+
+  @override
+  String get arrowOneOrMany => 'One or many';
+
+  @override
+  String get arrowZeroOrMany => 'Zero or many';
+
+  @override
+  String get arrowStart => 'Start';
+
+  @override
+  String get arrowEnd => 'End';
+
+  @override
+  String get arrowSwap => 'Swap ends';
+
+  @override
+  String get arrowInheritance => 'Inheritance';
+
+  @override
+  String get arrowRealisation => 'Realisation';
+
+  @override
+  String get arrowAssociation => 'Association';
+
+  @override
+  String get arrowDirected => 'Directed association';
+
+  @override
+  String get arrowDependency => 'Dependency';
+
+  @override
+  String get arrowAggregation => 'Aggregation';
+
+  @override
+  String get arrowComposition => 'Composition';
+
+  @override
+  String get arrowCall => 'Call';
+
+  @override
+  String get arrowSignal => 'Signal';
+
+  @override
+  String get arrowReply => 'Reply';
+
+  @override
+  String get arrowLost => 'Lost message';
+
+  @override
+  String get arrowMessage => 'Message';
+
+  @override
+  String get arrowDot => 'Dot';
+
+  @override
+  String get partPointOn => 'Goes on forever';
+
+  @override
+  String get numberLineStep => 'Step';
 }

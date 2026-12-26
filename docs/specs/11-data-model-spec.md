@@ -296,6 +296,9 @@ it keeps them:
 | both | `diagram` | The kind of diagram it was made for, by the name of the kind |
 | both | `whole` | The same for everything put on the page as one diagram. It moves together even where no arrow joins it. Copies get a new one |
 | both | `ray`, `optics` | Its part in a ray diagram (`object`, `image`, `optic`, `axis`, `in0`…), and on the axis, the numbers its rays were last worked out from |
+| both | `line` | Its part in a number line: `axis`, `number`, `point`, `value` (over a point between two numbers), or `span` for the arrow between two points. Where a point is is what it says |
+| shape | `scale` | On the `axis`: `{from, step, n}`, the first number, the step and how many there are. `comma` is there when numbers are written with one |
+| shape | `tick`, `said` | Which number along it is, from 0, and what Openote wrote on it. Where `text` says something else, somebody has written there |
 | both | `critical`, `plain`, `byHand` | On the critical path, the colour it had before, and that somebody picked its colour, so it is left alone |
 | connector | `auto` | The answer Openote wrote on it. While `text` says the same, it follows the other answer |
 
