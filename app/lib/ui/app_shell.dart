@@ -140,6 +140,9 @@ class _AppShellState extends State<AppShell> {
     // until this shell is mounted.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // The web viewer reads one notebook for someone who may never have used
+      // Openote: no tour, no tips, nothing to dismiss first.
+      if (inWebViewer) return;
       // The hand-off notice takes the slot when there is one. On a fresh
       // install whose shortcut points at a moved notebook BOTH would fire, and
       // two modal dialogs stacked on first run is a worse first minute than
