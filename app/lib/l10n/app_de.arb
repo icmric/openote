@@ -2253,6 +2253,7 @@
   "cfSignInBody": "Melde dich im Browser bei Cloudflare an. Openote richtet den Server für dich ein und speichert nichts.",
   "cfSignInOr": "Oder verwende stattdessen ein API-Token",
   "cfSignInSaid": "Cloudflare meldet: {said}",
+  "signInPageOpen": "Openote öffnen",
   "navIconAndColour": "Symbol und Farbe",
   "navAddDivider": "Trennlinie hinzufügen",
   "navDivider": "Trennlinie",

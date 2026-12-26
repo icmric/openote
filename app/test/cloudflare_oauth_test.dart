@@ -4,7 +4,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openote/sync/cloudflare_oauth.dart';
 
-const _words = (done: 'Signed in', failed: 'Failed', close: 'Close');
+const _words = (
+  done: 'Signed in',
+  failed: 'Failed',
+  doneBody: 'Back',
+  failedBody: 'Retry',
+  open: 'Open'
+);
 
 /// Plays the browser: opens the sign-in address's redirect with [answer].
 Future<bool> Function(String) _browser(

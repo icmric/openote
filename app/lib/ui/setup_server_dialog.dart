@@ -579,7 +579,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           words: (
             done: l.graphPageSignedIn,
             failed: l.graphPageFailed,
-            close: l.graphPageBack
+            doneBody: l.graphPageBack,
+            failedBody: l.graphPageClose,
+            open: l.signInPageOpen
           ));
       await _checkKey(grant.accessToken, oauth: true);
     } on CloudflareSignInException catch (e) {

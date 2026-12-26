@@ -8881,6 +8881,9 @@ class LIt extends L {
   }
 
   @override
+  String get signInPageOpen => 'Apri Openote';
+
+  @override
   String get navIconAndColour => 'Icona e colore';
 
   @override

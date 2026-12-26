@@ -8396,6 +8396,9 @@ class LZh extends L {
   }
 
   @override
+  String get signInPageOpen => '打开 Openote';
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override

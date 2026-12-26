@@ -11681,6 +11681,10 @@
     "description": "Cloudflare's own words when it refuses a sign-in, shown under the error.",
     "placeholders": {"said": {"type": "String"}}
   },
+  "signInPageOpen": "Open Openote",
+  "@signInPageOpen": {
+    "description": "Button on the page the browser ends on after signing in: brings the Openote window forward."
+  },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
     "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."

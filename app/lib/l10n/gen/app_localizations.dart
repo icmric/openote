@@ -13625,6 +13625,12 @@ abstract class L {
   /// **'Cloudflare said: {said}'**
   String cfSignInSaid(String said);
 
+  /// Button on the page the browser ends on after signing in: brings the Openote window forward.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Openote'**
+  String get signInPageOpen;
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:

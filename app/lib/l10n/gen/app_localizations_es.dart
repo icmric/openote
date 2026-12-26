@@ -8871,6 +8871,9 @@ class LEs extends L {
   }
 
   @override
+  String get signInPageOpen => 'Abrir Openote';
+
+  @override
   String get navIconAndColour => 'Icono y color';
 
   @override

@@ -8855,6 +8855,9 @@ class LPt extends L {
   }
 
   @override
+  String get signInPageOpen => 'Abrir o Openote';
+
+  @override
   String get navIconAndColour => 'Ícone e cor';
 
   @override

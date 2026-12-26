@@ -8894,6 +8894,9 @@ class LDe extends L {
   }
 
   @override
+  String get signInPageOpen => 'Openote öffnen';
+
+  @override
   String get navIconAndColour => 'Symbol und Farbe';
 
   @override

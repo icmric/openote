@@ -46,7 +46,8 @@ import '../core/bytes.dart';
 import '../core/platform_open.dart';
 import 'package:flutter/widgets.dart' show Locale;
 
-import '../core/escape_html.dart';
+import '../core/sign_in_page.dart';
+import '../core/window_focus.dart';
 import '../l10n/l10n.dart';
 import 'graph_problem.dart';
 import '../core/secret_store.dart';
@@ -348,8 +349,7 @@ class GraphAuth {
 
       String body;
       if (error != null) {
-        body = _page(_words.graphPageFailed,
-            '${_words.graphMicrosoftSaid(error)}\n\n${_words.graphPageClose}');
+        body = _signInPage(false, _words.graphPageClose, said: error);
       } else if (code == null) {
         // Browsers ask for /favicon.ico off their own bat; that is not the
         // redirect and must not end the wait.
@@ -359,9 +359,9 @@ class GraphAuth {
       } else if (gotState != state) {
         // The one check that makes the loopback safe against another program
         // on this machine firing a request at the port mid-flow.
-        body = _page(_words.graphPageFailed, _words.graphSignInMismatch);
+        body = _signInPage(false, _words.graphSignInMismatch);
       } else {
-        body = _page(_words.graphPageSignedIn, _words.graphPageBack);
+        body = _signInPage(true, _words.graphPageBack);
       }
 
       request.response
@@ -374,6 +374,7 @@ class GraphAuth {
         ..persistentConnection = false
         ..write(body);
       await request.response.close();
+      WindowFocus.raiseSelf();
 
       if (error != null) {
         throw GraphAuthException(GraphProblem.microsoftSaid, details: error);
@@ -495,12 +496,10 @@ class GraphAuth {
     return b64url(out);
   }
 
-  static String _page(String heading, String body) => '<!doctype html>'
-      '<html><head><meta charset="utf-8"><title>Openote</title></head>'
-      '<body style="font-family:system-ui,sans-serif;max-width:32rem;'
-      'margin:4rem auto;padding:0 1rem;line-height:1.5">'
-      '<h1 style="font-size:1.4rem">${_escape(heading)}</h1>'
-      '<p style="white-space:pre-wrap">${_escape(body)}</p></body></html>';
-
-  static String _escape(String s) => escapeHtml(s, quotes: false);
+  String _signInPage(bool ok, String text, {String? said}) => signInPage(
+      ok: ok,
+      heading: ok ? _words.graphPageSignedIn : _words.graphPageFailed,
+      body: text,
+      openLabel: _words.signInPageOpen,
+      said: said);
 }

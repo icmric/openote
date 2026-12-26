@@ -8909,6 +8909,9 @@ class LFr extends L {
   }
 
   @override
+  String get signInPageOpen => 'Ouvrir Openote';
+
+  @override
   String get navIconAndColour => 'Icône et couleur';
 
   @override

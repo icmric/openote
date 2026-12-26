@@ -2253,6 +2253,7 @@
   "cfSignInBody": "Inicia sesión en Cloudflare en el navegador. Openote configura el servidor por ti y no guarda nada.",
   "cfSignInOr": "O usa un token de API",
   "cfSignInSaid": "Cloudflare dijo: {said}",
+  "signInPageOpen": "Abrir Openote",
   "navIconAndColour": "Icono y color",
   "navAddDivider": "Añadir separador",
   "navDivider": "Separador",

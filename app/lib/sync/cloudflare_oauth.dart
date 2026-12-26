@@ -20,7 +20,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/bytes.dart';
-import '../core/escape_html.dart';
+import '../core/sign_in_page.dart';
+import '../core/window_focus.dart';
 import '../core/platform_open.dart';
 
 /// Openote's own registration with Cloudflare for setting up a server. A
@@ -142,9 +143,7 @@ class CloudflareOAuth {
     List<String> scopes = kCloudflareSetupScopes,
     Duration timeout = const Duration(minutes: 5),
     void Function(String url)? onPrompt,
-    // stays-english: the words on the page the browser shows afterwards,
-    // supplied by the screen in the person's language
-    required ({String done, String failed, String close}) words,
+    required SignInWords words,
   }) async {
     final verifier = _random(64);
     final state = _random(24);
@@ -200,7 +199,7 @@ class CloudflareOAuth {
   }
 
   Future<String> _awaitCode(HttpServer server, String state,
-      ({String done, String failed, String close}) words) async {
+      SignInWords words) async {
     await for (final request in server) {
       if (request.uri.path != '/callback') {
         request.response.statusCode = HttpStatus.notFound;
@@ -222,9 +221,16 @@ class CloudflareOAuth {
         ..headers.contentType = ContentType.html
         ..headers.set(HttpHeaders.connectionHeader, 'close')
         ..persistentConnection = false
-        ..write(_page(ok ? words.done : words.failed,
-            said == null ? words.close : '${words.close}\n\n$said'));
+        ..write(signInPage(
+            ok: ok,
+            heading: ok ? words.done : words.failed,
+            body: ok ? words.doneBody : words.failedBody,
+            openLabel: words.open,
+            said: said));
       await request.response.close();
+      // Bring Openote forward. Windows may only flash its taskbar button;
+      // the page has a button that does the rest.
+      WindowFocus.raiseSelf();
       if (error != null) {
         throw CloudflareSignInException(CloudflareSignInProblem.refused,
             details: said);
@@ -275,12 +281,4 @@ class CloudflareOAuth {
         idToken: j['id_token'] as String?,
         refreshToken: j['refresh_token'] as String?);
   }
-
-  static String _page(String heading, String body) => '<!doctype html>'
-      '<html><head><meta charset="utf-8"><title>Openote</title></head>'
-      '<body style="font-family:system-ui,sans-serif;max-width:32rem;'
-      'margin:4rem auto;padding:0 1rem;line-height:1.5">'
-      '<h1 style="font-size:1.4rem">${escapeHtml(heading, quotes: false)}</h1>'
-      '<p style="white-space:pre-wrap">${escapeHtml(body, quotes: false)}</p>'
-      '</body></html>';
 }
