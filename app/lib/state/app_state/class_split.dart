@@ -309,10 +309,14 @@ extension AppHeldWork on AppState {
 
 extension AppClassLook on AppState {
   /// What notebook [nb] is, when it is a class notebook from OneNote: the shape of its top-level groups.
-  ClassNotebookShape? classShapeOf(String nb) => detectClassNotebook([
-        for (final n in _repo.loadNodes(nb))
-          if (n.kind == NodeKind.sectionGroup && n.parentId == null) n.title
-      ]);
+  ClassNotebookShape? classShapeOf(String nb) {
+    final groups = _repo
+        .loadNodes(nb)
+        .where((n) => n.kind == NodeKind.sectionGroup && n.parentId == null)
+        .toList()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    return detectClassNotebook([for (final g in groups) g.title]);
+  }
 
   /// The teams this person leads whose notebooks are on this device, so a class can be sent to them.
   List<({ServerAccount account, String spaceId, String name})> leadTeams() => [

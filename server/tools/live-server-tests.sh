@@ -11,7 +11,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 server="$root/server/packages/host-node/dist/openote-server.mjs"
 [ -f "$server" ] || { echo "build the server first: (cd server && npm run bundle:node)"; exit 2; }
 port="${LIVE_TEST_PORT:-8791}"
-names=("set up, join" "moves to" "same box" "a cloud folder" "my other device" "your devices:" "discoverable:" "old log with holes" "hand-outs:")
+names=("set up, join" "moves to" "same box" "a cloud folder" "my other device" "your devices:" "discoverable:" "old log with holes" "hand-outs:" "class import:")
 [ $# -gt 0 ] && names=("$@")
 failed=0
 start() { # port, folder: a fresh server, its process id in $pid
