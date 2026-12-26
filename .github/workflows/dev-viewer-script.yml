@@ -5,7 +5,7 @@ name: dev viewer script
 on:
   workflow_dispatch:
   push:
-    paths: ['tools/dev.ps1', 'tools/build_viewer.sh', 'tools/viewer-fonts.txt', '.github/workflows/dev-viewer-script.yml']
+    paths: ['tools/dev.ps1', 'app/windows/**', 'app/pubspec.yaml', 'tools/build_viewer.sh', 'tools/viewer-fonts.txt', '.github/workflows/dev-viewer-script.yml']
 permissions:
   contents: read
 jobs:
@@ -38,3 +38,19 @@ jobs:
           Write-Host "$n files"
           if ($n -lt 300) { throw 'too few files' }
           if (-not (Select-String -Path "$d\flutter_bootstrap.js" -Pattern 'fontFallbackBaseUrl' -Quiet)) { throw 'fonts not pointed at the server' }
+      # What the script then runs: a full debug build of the app with the viewer's folder given to it.
+      - name: Debug build of the app, as the script runs it
+        shell: pwsh
+        working-directory: app
+        run: flutter build windows --debug "--dart-define=OPENOTE_DEV_VIEWER=$PWD\build\dev-viewer"
+      - name: The built app starts
+        shell: pwsh
+        working-directory: app
+        run: |
+          $exe = 'build\windows\x64\runner\Debug\openote.exe'
+          if (-not (Test-Path $exe)) { throw 'no openote.exe' }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) { throw "openote.exe stopped with code $($p.ExitCode)" }
+          Write-Host 'running'
+          Stop-Process -Id $p.Id

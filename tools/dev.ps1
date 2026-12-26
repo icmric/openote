@@ -23,6 +23,11 @@ $out = Join-Path $root 'app\build\dev-viewer'
 $fonts = Join-Path $root 'app\build\dev-viewer-fonts'
 $stamp = Join-Path $root 'app\build\dev-viewer.stamp'
 
+# A copy of Openote built from this folder that is still running holds its files, and the build then fails at
+# the last step. This only says so; it never stops a program (and an installed Openote is a different copy).
+$running = Get-Process -Name openote -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) }
+if ($running) { throw 'Quit Openote first. A copy built from this folder is still open (look in the tray beside the clock), and it blocks the new build.' }
+
 # Git for Windows brings the bash the viewer's build script is written for.
 $bash = (Get-Command bash.exe -ErrorAction SilentlyContinue | Where-Object { $_.Source -notmatch 'System32' } | Select-Object -First 1).Source
 if (-not $bash) {
