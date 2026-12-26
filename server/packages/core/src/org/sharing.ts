@@ -7,6 +7,7 @@ import type { OrgActor } from './actor.js';
 import { bodyOf, type Call } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, PersonRow } from './rows.js';
+import { webAllowed } from './settings.js';
 import { touch, type NotebookRow } from './access.js';
 import { makeCode } from './identity.js';
 import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
@@ -50,7 +51,7 @@ export function sharing(a: OrgActor, call: Call, id: string): Response {
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: a.setting<boolean>('web.allowed') },
+    web: { on: nb.web_view === 1, allowed: webAllowed(a) },
   });
 }
 
@@ -59,14 +60,14 @@ export function webPut(a: OrgActor, call: Call, id: string): Response {
   const nb = managed(a, call, id);
   const b = call.body.length ? call.json<{ on?: unknown }>() : {};
   if (typeof b.on !== 'boolean') fail('bad_request', 'on is true or false', { field: 'on' });
-  if (b.on && !a.setting<boolean>('web.allowed')) fail('forbidden', 'web viewing is off on this server', { reason: 'web_off' });
+  if (b.on && !webAllowed(a)) fail('forbidden', 'web viewing is off on this server', { reason: 'web_off' });
   const want = b.on ? 1 : 0;
   if (nb.web_view !== want) {
     a.env.sql.run(Q.notebookSetWeb, want, nb.id);
     touch(a, [nb.id]);
     a.audit(call.who!.person, call.who!.device.id, 'notebook.web', `notebook:${nb.id}`, { on: b.on });
   }
-  return json({ web: { on: b.on, allowed: a.setting<boolean>('web.allowed') } });
+  return json({ web: { on: b.on, allowed: webAllowed(a) } });
 }
 
 /** A share code for [level], replacing the one there was (the old one stops working). */

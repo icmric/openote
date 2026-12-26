@@ -717,8 +717,6 @@ class _AddNotebookButton extends StatelessWidget {
             () => closeThen((m, c) => showJoinServerDialog(c, app, messenger: m))),
         item(Icons.dns_outlined, l.serverSetupTitle,
             () => closeThen((m, c) => showSetupServerDialog(c, app, messenger: m))),
-        item(Icons.key_outlined, l.serverFinishTitle, () => closeThen(
-            (m, c) => showSetupServerDialog(c, app, messenger: m, finish: true))),
       ],
     );
   }

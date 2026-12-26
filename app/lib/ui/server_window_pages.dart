@@ -43,8 +43,12 @@ class ServerListing {
       this.maxDevices,
       this.maxEditable = false,
       this.selfAddSetting,
-      this.collections = const []});
+      this.collections = const [],
+      this.waiting});
   final List<ServerNotebook> mine;
+
+  /// How many people wait to be let in, for an admin; null when not known.
+  final int? waiting;
 
   /// The collections this person may see.
   final List<ServerCollection> collections;

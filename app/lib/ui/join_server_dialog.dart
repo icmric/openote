@@ -29,6 +29,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'device_line.dart';
 import 'onote_dialog.dart';
+import 'recover_server_dialog.dart' show showRecoverServerDialog;
 import 'server_window.dart' show showServerWindow;
 import 'server_notebooks.dart';
 import 'server_tile.dart';
@@ -943,6 +944,22 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       ],
     ];
     final actions = <Widget>[
+      // Getting back in when no device is left: its own small dialog.
+      if (_signedIn == null)
+        TextButton(
+            onPressed: _busy
+                ? null
+                : () {
+                    final nav = Navigator.of(context);
+                    final typed =
+                        _showAddress ? _address.text.trim() : (_server ?? '');
+                    nav.pop();
+                    showRecoverServerDialog(nav.context, widget.app,
+                        address: typed.isEmpty || typed == _another
+                            ? null
+                            : typed);
+                  },
+            child: Text(l.serverRecoverUse)),
       TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
           child: Text(_got ? l.commonClose : l.commonCancel)),

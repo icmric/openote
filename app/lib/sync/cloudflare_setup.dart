@@ -905,7 +905,10 @@ class CloudflareSetup {
           } else {
             final key = List<int>.generate(32, (_) => _random.nextInt(256));
             final setup = List<int>.generate(24, (_) => _random.nextInt(256));
-            setupCode = b64url(setup);
+            // A code made before the first change (and kept on this device)
+            // is the one the server gets, so a lost connection cannot leave
+            // a server whose setup code nobody has.
+            setupCode ??= b64url(setup);
             secrets = {
               'SESSION_KEY': 'k1:${b64url(key)}',
               'SETUP_TOKEN': setupCode!,

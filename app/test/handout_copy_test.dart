@@ -72,6 +72,13 @@ void main() {
     expect(after.where((n) => n.title == 'Lab 1'), hasLength(1));
     expect(after.where((n) => n.title == 'Handouts'), hasLength(1));
 
+    // Late work: a page that held nothing at hand-in shows its blocks as added; a page not here gives null.
+    final late = app.lateWork(to, id, {});
+    expect(late, hasLength(1));
+    expect(late!.single.added, isTrue);
+    expect(late.single.preview, 'Measure.');
+    expect(app.lateWork(to, 'nope', {}), isNull);
+
     // A page that is not on this device makes nothing.
     expect(
         await app.copyPageAcross(

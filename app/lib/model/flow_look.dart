@@ -23,7 +23,9 @@ const double kFlowLine = 1.6;
 const kFlowColourKeys = {
   'fill', 'fillAlpha', 'textColor', 'bandFill', 'lineWidth', //
 };
-const kFlowShapeKeys = {'path', 'radius', 'band', 'turn', 'pad', 'align', 'valign'};
+const kFlowShapeKeys = {
+  'path', 'radius', 'band', 'turn', 'pad', 'align', 'valign', 'symbol', 'quarter', //
+};
 
 final _hex = RegExp(r'^[0-9a-fA-F]{6}$');
 

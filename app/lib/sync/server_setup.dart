@@ -2,8 +2,13 @@
 // the one-time setup code, make the recovery code here so it is shown before
 // anything is sent, set the server up, and hand back the first admin's
 // sign-in code, which the app then joins with as any device does.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+
+import 'package:crypto/crypto.dart' as crypto;
+
+import '../core/secret_store.dart';
 
 import 'server_client.dart';
 import 'server_wire.dart' show serverOrigin;
@@ -147,5 +152,90 @@ class ServerSetup {
       throw ServerProblem('bad_answer');
     }
     return (address: address, code: short);
+  }
+
+  /// **Gets back into a server with its recovery code** (the recovery code
+  /// is the one way in when no device is left, and the way a half-made
+  /// setup is carried on when its first answer was lost). Returns a sign-in
+  /// code for this device and the NEW recovery code, which replaces the one
+  /// given at once: the caller keeps it before doing anything else.
+  /// Throws [ServerProblem]: `bad_recovery_code` for a code that is not one
+  /// or not this server's, `bad_address`, or the server's own.
+  static Future<({String address, String code, String recoveryCode})> recover(
+      String address, String recoveryCode,
+      {ServerClient Function(String origin)? clientFor}) async {
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final given = normaliseRecoveryCode(recoveryCode);
+    if (given == null) throw ServerProblem('bad_recovery_code');
+    final Map<String, dynamic> a;
+    try {
+      a = await (clientFor ?? ServerClient.new)(origin)
+          .recover(given, await RecoveryRetry.nextFor(given));
+    } on ServerProblem catch (e) {
+      if (e.code == 'forbidden') throw ServerProblem('bad_recovery_code');
+      rethrow;
+    }
+    final code = a['code'], fresh = a['recoveryCode'];
+    if (code is! String || fresh is! String) {
+      throw ServerProblem('bad_answer');
+    }
+    return (address: origin, code: code, recoveryCode: fresh);
+  }
+}
+
+/// A recovery code as typed (any case, with or without dashes or spaces) in
+/// its one true form, six groups of four; null when it cannot be one.
+String? normaliseRecoveryCode(String typed) {
+  final s = typed.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
+  if (!RegExp('^[$_alphabet]{24}\$').hasMatch(s)) return null;
+  return [for (var i = 0; i < 24; i += 4) s.substring(i, i + 4)].join('-');
+}
+
+/// **The new recovery code of a recovery in flight**, kept on this device
+/// before it is sent, so a retry (after a dropped connection, a closed
+/// window or a restart) sends the same pair and the server answers it again
+/// instead of finding the old code spent. Held in the device's password
+/// storage (memory only where it has none) and forgotten a day on, like the
+/// server forgets it, or when [done] is told the new code is kept.
+abstract final class RecoveryRetry {
+  static final Map<String, String> _memory = {};
+  static const _day = Duration(hours: 24);
+
+  // stays-english: the entry's name in the password storage
+  static String _name(String old) =>
+      'openote.recovery-next.${crypto.sha256.convert(utf8.encode(old)).toString().substring(0, 24)}';
+
+  /// The new code for a recovery with [old] (in its normal form): the one
+  /// already kept for it, or a new one, kept now.
+  static Future<String> nextFor(String old) async {
+    final name = _name(old);
+    final text = SecretStore.read(name) ?? _memory[name];
+    if (text != null) {
+      try {
+        final j = jsonDecode(text);
+        final at = DateTime.fromMillisecondsSinceEpoch(j['at'] as int);
+        if (j is Map &&
+            j['next'] is String &&
+            DateTime.now().difference(at) < _day) {
+          return j['next'] as String;
+        }
+      } on Object {
+        // An entry that cannot be read is no entry.
+      }
+    }
+    final next = newRecoveryCode();
+    final value = jsonEncode(
+        {'next': next, 'at': DateTime.now().millisecondsSinceEpoch});
+    _memory[name] = value;
+    await SecretStore.write(name, value);
+    return next;
+  }
+
+  /// The new code has been kept by the person or this device.
+  static void done(String old) {
+    final name = _name(normaliseRecoveryCode(old) ?? old);
+    _memory.remove(name);
+    SecretStore.delete(name);
   }
 }

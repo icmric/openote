@@ -274,120 +274,260 @@ Future<void> showPictureMenu(
   );
 }
 
+/// What is done with any box, as one row of icons over the rest of a menu:
+/// each says its name and its keys when it is pointed at. Words for all of
+/// them left the menu so long that what the box itself can do was lost in it.
+class _IconRow extends PopupMenuEntry<String> {
+  const _IconRow(this.items);
+  final List<({String value, IconData icon, String label, String? keys})> items;
+
+  @override
+  double get height => kFlowChoiceHeight + 4;
+
+  @override
+  bool represents(String? value) => false;
+
+  @override
+  State<_IconRow> createState() => _IconRowState();
+}
+
+class _IconRowState extends State<_IconRow> {
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          for (final i in widget.items)
+            FlowChoiceButton(
+              label: i.label,
+              keys: i.keys,
+              icon: Icon(i.icon, size: OnoteIcon.md),
+              focusable: true,
+              onPressed: () => Navigator.pop(context, i.value),
+            ),
+        ]),
+      );
+}
+
+/// *Save as*, with what it can be saved as opening under it, so that the menu
+/// it was chosen from stays where it was.
+class _SaveAsEntry extends PopupMenuEntry<String> {
+  const _SaveAsEntry(this.formats);
+
+  /// Asked for only once it is opened: finding them reads the whole diagram.
+  final List<DiagramFormat> Function() formats;
+
+  @override
+  double get height => 36;
+
+  @override
+  bool represents(String? value) => false;
+
+  @override
+  State<_SaveAsEntry> createState() => _SaveAsEntryState();
+}
+
+class _SaveAsEntryState extends State<_SaveAsEntry> {
+  /// As a [PopupMenuItem] writes its row.
+  static final _row = OnoteType.ui.copyWith(fontWeight: FontWeight.w500);
+  List<DiagramFormat>? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = _open;
+    return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            mouseCursor: WidgetStateMouseCursor.clickable,
+            onTap: () => setState(
+                () => _open = open == null ? widget.formats() : null),
+            child: Semantics(
+              expanded: open != null,
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(children: [
+                  const Icon(Icons.download_outlined, size: OnoteIcon.sm),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(L.of(context).expSave, style: _row)),
+                  Icon(open == null ? Icons.expand_more : Icons.expand_less,
+                      size: OnoteIcon.sm,
+                      color: context.surfaces.textSecondary),
+                ]),
+              ),
+            ),
+          ),
+          if (open != null)
+            for (final f in open)
+              InkWell(
+                mouseCursor: WidgetStateMouseCursor.clickable,
+                onTap: () => Navigator.pop(context, '$_kSaveAs${f.name}'),
+                child: Container(
+                  height: 32,
+                  alignment: AlignmentDirectional.centerStart,
+                  padding: const EdgeInsets.only(left: 38, right: 12),
+                  child: Text(f.label, style: _row),
+                ),
+              ),
+        ]);
+  }
+}
+
+const _kSaveAs = 'save-as ';
+
+/// The menu of a box. [writing] is the field in it that is being typed in,
+/// when that is what was clicked: copy, cut and paste are then about its words.
+/// [part] is the bar or slice of a chart that was, which the colours are for.
 Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
-    Offset globalPos) async {
+    Offset globalPos, {EditableTextState? writing, String? part}) async {
   if (!app.selectedIds.contains(b.id)) app.select(b.id);
   final l = L.of(context);
   final key = app.openKey;
-  final draw = diagramForBox(context, app, b, globalPos);
+  final draw = writing == null ? diagramForBox(context, app, b, globalPos) : null;
   final cards = app.cardShapes(app.flowSelection);
   final carded = cards.every((s) => s.content['card'] == true);
+  final words = writing != null &&
+      writing.textEditingValue.selection.isValid &&
+      !writing.textEditingValue.selection.isCollapsed;
+  final onlyFlow = app.blocks
+      .where((x) => app.selectedIds.contains(x.id))
+      .every((x) => x.type.isFlow);
+  // **No "Edit".** The owner: *"Please remove the edit button in the right
+  // click menu as thats accesable by left clicking the boxes."*
+  final rows = <PopupMenuEntry<String>>[
+    if (b.type == BlockType.shape && waysOn(app.blocks, b.id).isNotEmpty)
+      _item('walk', Icons.play_arrow_outlined,
+          app.canRun([b]) ? l.flowRun : l.flowStepThrough),
+    if (cards.isNotEmpty)
+      _item('cards', Icons.style_outlined,
+          carded ? l.flowNoCards : l.flowMakeCards),
+    if (draw != null) _item('diagram', Icons.schema_outlined, l.insertDiagram),
+    if (b.type == BlockType.ink && app.canMakeShapes)
+      _item('make-shapes', Icons.category_outlined, l.menuMakeShapes),
+    // **And the other thirty-nine pages of it.** A deck imported a page at
+    // a time is one object in the person's head, so unlocking it one slide
+    // at a time is forty right-clicks: *"if they want to make changes to
+    // every page that would quickly become annoying if they have to right
+    // click and unlock each page individually."* They are linked by the
+    // content hash they already share, so this needs nothing stored.
+    if (b.content['pdf'] is String)
+      _item('lock-all', b.locked ? Icons.lock_open_outlined : Icons.lock_outline,
+          b.locked ? l.menuUnpinAllPdf : l.menuPinAllPdf),
+    // The box itself gets attributes, starting with a fill. The picker
+    // returns RRGGBBAA, so transparency comes with it — a translucent
+    // highlight over a diagram is half of why anyone tints a box.
+    if (!b.type.isFlow)
+      _item('bg', Icons.format_color_fill, l.menuBackgroundColour),
+    if (b.content['bg'] != null)
+      _item('bg-clear', Icons.format_color_reset_outlined,
+          l.menuRemoveBackground),
+    // A slide is a page of a stored PDF; the viewer is where its text is
+    // selectable, which the raster on the canvas can never be.
+    if (b.content['pdf'] is String)
+      _item('open-pdf', Icons.picture_as_pdf_outlined, l.menuOpenPdf),
+    if (b.type.isFlow || b.type == BlockType.chart || b.type == BlockType.graph)
+      _SaveAsEntry(() => formatsFor(diagramOf(app))),
+    // **Get the picture back out.** Issue #10: *"There is the possibility
+    // that you need an image you imported into the note. It would be REALLY
+    // useful to have a save image button."* A note that can swallow a
+    // picture and never give it back is a one-way door. In the right-click
+    // menu because that is where every browser puts "Save image as…".
+    if (pictureIn(b) != null)
+      _item('save-image', Icons.download_outlined, l.menuSavePicture),
+    // **A window onto a page, or a line that points at one.** The owner
+    // asked for the window to be draggable out of the navigator *"(and
+    // right clicking this should provide the option to change this to a
+    // page link)"* — because the two are the same intention at different
+    // sizes, and which one you want is often clear only once you can see
+    // the window taking up a third of the page.
+    if (b.type == BlockType.embed && PortalRef.parse(b.content) != null)
+      _item('to-link', Icons.link, l.menuChangeToLink),
+    // **Joining handwriting.** A stroke is its own block, so the lasso is
+    // the only thing that gathers a written word — and until now that
+    // gathering lasted exactly as long as the selection. Offered only when
+    // there is something to do. A diagram's parts have it on their bar.
+    if (app.canGroup && !onlyFlow)
+      _item('group', Icons.group_work_outlined, l.menuGroup,
+          shortcut: 'Ctrl+G'),
+    if (app.canUngroup && !onlyFlow)
+      _item('ungroup', Icons.scatter_plot_outlined, l.menuUngroup,
+          shortcut: 'Ctrl+Shift+G'),
+  ];
   final action = await showMenu<String>(
     context: context,
     position: RelativeRect.fromLTRB(
         globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
+    constraints: const BoxConstraints(minWidth: 180, maxWidth: 360),
     items: [
-      if (b.type.isFlow && app.flowSelection.isNotEmpty) ...[
-        FlowMenuEntry(flowChoices(context, app, app.flowSelection)),
-        const PopupMenuDivider(),
-      ],
+      _IconRow([
+        (
+          value: 'copy',
+          icon: Icons.copy_outlined,
+          label: l.commonCopy,
+          keys: 'Ctrl+C'
+        ),
+        (value: 'cut', icon: Icons.cut_outlined, label: l.menuCut, keys: 'Ctrl+X'),
+        if (writing != null)
+          (
+            value: 'paste',
+            icon: Icons.content_paste_outlined,
+            label: l.menuPaste,
+            keys: 'Ctrl+V'
+          ),
+        // With words chosen, what is done with the box would be done to
+        // something other than what is lit.
+        if (!words) ...[
+          (
+            value: 'duplicate',
+            icon: Icons.copy_all_outlined,
+            label: l.navMenuDuplicate,
+            keys: 'Ctrl+D'
+          ),
+          (
+            value: 'front',
+            icon: Icons.flip_to_front,
+            label: l.menuBringToFront,
+            keys: null
+          ),
+          (
+            value: 'back',
+            icon: Icons.flip_to_back,
+            label: l.menuSendToBack,
+            keys: null
+          ),
+          // An imported PDF slide is locked so the pen can't shove it around.
+          // Without a way back out, "won't move" reads as a broken control
+          // rather than a state.
+          (
+            value: 'lock',
+            icon: b.locked ? Icons.lock_open_outlined : Icons.lock_outline,
+            label: b.locked ? l.menuUnpin : l.menuPin,
+            keys: null
+          ),
+          (
+            value: 'delete',
+            icon: Icons.delete_outline,
+            label: l.menuDelete,
+            keys: l.menuDeleteKey
+          ),
+        ],
+      ]),
       if (b.type == BlockType.chart) ...[
-        FlowMenuEntry([chartChoices(context, app, b).last]),
-        const PopupMenuDivider(),
+        if (part != null)
+          PopupMenuItem<String>(
+              enabled: false,
+              height: 26,
+              child: Text(part,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: OnoteType.caption
+                      .copyWith(color: context.surfaces.textSecondary))),
+        FlowMenuEntry([chartChoices(context, app, b, part: part).last]),
       ],
-      // **No "Edit".** The owner: *"Please remove the edit button in the
-      // right click menu as thats accesable by left clicking the boxes."*
-      // Quite so — a left click has opened a box for editing since the
-      // beginning, and a menu row that repeats the gesture you used to open
-      // the menu is a row everything else has to be read past. The same
-      // reasoning already kept "Text box" off this menu and, later, off the
-      // Insert ribbon.
-      _item('copy', Icons.copy_outlined, l.commonCopy, shortcut: 'Ctrl+C'),
-      _item('cut', Icons.cut_outlined, l.menuCut, shortcut: 'Ctrl+X'),
-      _item('duplicate', Icons.copy_all_outlined, l.navMenuDuplicate,
-          shortcut: 'Ctrl+D'),
-      if (draw != null)
-        _item('diagram', Icons.schema_outlined, l.insertDiagram),
-      if (b.type == BlockType.ink && app.canMakeShapes)
-        _item('make-shapes', Icons.category_outlined, l.menuMakeShapes),
-      // An imported PDF slide is locked so the pen can't shove it around.
-      // Without a way back out, "won't move" reads as a broken control rather
-      // than a state — and the slides now land on the user's own page.
-      _item(
-          'lock',
-          b.locked ? Icons.lock_open_outlined : Icons.lock_outline,
-          b.locked ? l.menuUnpin : l.menuPin),
-      // **And the other thirty-nine pages of it.** A deck imported a page at
-      // a time is one object in the person's head, so unlocking it one slide
-      // at a time is forty right-clicks: *"if they want to make changes to
-      // every page that would quickly become annoying if they have to right
-      // click and unlock each page individually."* They are linked by the
-      // content hash they already share, so this needs nothing stored.
-      if (b.content['pdf'] is String)
-        _item(
-            'lock-all',
-            b.locked ? Icons.lock_open_outlined : Icons.lock_outline,
-            b.locked ? l.menuUnpinAllPdf : l.menuPinAllPdf),
-      // The box itself gets attributes, starting with a fill. The picker
-      // returns RRGGBBAA, so transparency comes with it — a translucent
-      // highlight over a diagram is half of why anyone tints a box.
-      if (!b.type.isFlow)
-        _item('bg', Icons.format_color_fill, l.menuBackgroundColour),
-      if (b.content['bg'] != null)
-        _item('bg-clear', Icons.format_color_reset_outlined,
-            l.menuRemoveBackground),
-      // A slide is a page of a stored PDF; the viewer is where its text is
-      // selectable, which the raster on the canvas can never be.
-      if (b.content['pdf'] is String)
-        _item('open-pdf', Icons.picture_as_pdf_outlined, l.menuOpenPdf),
-      // **Get the picture back out.** Issue #10: *"There is the possibility
-      // that you need an image you imported into the note. It would be REALLY
-      // useful to have a save image button."* A note that can swallow a
-      // picture and never give it back is a one-way door, and an attachment
-      // and a video have had their own "Save a copy…" all along.
-      //
-      // In the right-click menu because that is where every browser and every
-      // document editor puts "Save image as…", so it is the first place
-      // anybody looks — and it costs the picture no chrome drawn over it.
-      if (b.type.isFlow ||
-          b.type == BlockType.chart ||
-          b.type == BlockType.graph)
-        _item('save-diagram', Icons.download_outlined, l.expSave),
-      if (pictureIn(b) != null)
-        _item('save-image', Icons.download_outlined, l.menuSavePicture),
-      // **A window onto a page, or a line that points at one.** The owner
-      // asked for the window to be draggable out of the navigator *"(and
-      // right clicking this should provide the option to change this to a
-      // page link)"* — because the two are the same intention at different
-      // sizes, and which one you want is often clear only once you can see
-      // the window taking up a third of the page.
-      if (b.type == BlockType.embed && PortalRef.parse(b.content) != null)
-        _item('to-link', Icons.link, l.menuChangeToLink),
-      const PopupMenuDivider(),
-      // **Joining handwriting.** A stroke is its own block, so the lasso is
-      // the only thing that gathers a written word — and until now that
-      // gathering lasted exactly as long as the selection. Offered only when
-      // there is something to do: with one whole group selected the answer is
-      // Ungroup, and neither row appears for a single loose block.
-      if (app.canGroup)
-        _item('group', Icons.group_work_outlined, l.menuGroup,
-            shortcut: 'Ctrl+G'),
-      if (b.type == BlockType.shape && waysOn(app.blocks, b.id).isNotEmpty)
-        _item('walk', Icons.play_arrow_outlined,
-            app.canRun([b]) ? l.flowRun : l.flowStepThrough),
-      if (b.type.isFlow && app.canTidy(app.flowSelection))
-        _item('tidy', Icons.account_tree_outlined, l.flowTidy),
-      if (cards.isNotEmpty)
-        _item('cards', Icons.style_outlined,
-            carded ? l.flowNoCards : l.flowMakeCards),
-      if (app.canUngroup)
-        _item('ungroup', Icons.scatter_plot_outlined, l.menuUngroup,
-            shortcut: 'Ctrl+Shift+G'),
-      _item('front', Icons.flip_to_front, l.menuBringToFront),
-      _item('back', Icons.flip_to_back, l.menuSendToBack),
-      const PopupMenuDivider(),
-      _item('delete', Icons.delete_outline, l.menuDelete,
-          shortcut: l.menuDeleteKey),
+      if (rows.isNotEmpty) const PopupMenuDivider(),
+      ...rows,
     ],
   );
   // **The block as it is now, by id.** The menu was open as long as the person
@@ -399,6 +539,13 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
   final now = live();
   if (now == null) return;
   b = now;
+  if (action.startsWith(_kSaveAs)) {
+    if (context.mounted) {
+      await saveDiagram(context, app,
+          DiagramFormat.values.byName(action.substring(_kSaveAs.length)));
+    }
+    return;
+  }
   switch (action) {
     case 'diagram':
       if (context.mounted) await draw!(context);
@@ -453,28 +600,19 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       }
     case 'save-image':
       if (context.mounted) await _saveImage(context, app, b);
-    case 'save-diagram':
-      if (!context.mounted) return;
-      final as = await showMenu<DiagramFormat>(
-        context: context,
-        position: RelativeRect.fromLTRB(
-            globalPos.dx, globalPos.dy, globalPos.dx, globalPos.dy),
-        items: [
-          for (final f in formatsFor(diagramOf(app)))
-            PopupMenuItem(
-                value: f,
-                height: 36,
-                child: Text(f.label, style: OnoteType.ui)),
-        ],
-      );
-      if (as != null && context.mounted && app.stillOpen(key)) {
-        await saveDiagram(context, app, as);
-      }
     case 'to-link':
       _turnIntoPageLink(app, b);
-    case 'copy':
+    case 'copy' when words && writing.mounted:
+      writing.copySelection(SelectionChangedCause.toolbar);
+    case 'cut' when words && writing.mounted:
+      writing.cutSelection(SelectionChangedCause.toolbar);
+    case 'paste':
+      if (writing != null && writing.mounted) {
+        await writing.pasteText(SelectionChangedCause.toolbar);
+      }
+    case 'copy' when !words:
       app.copySelectedBlocks();
-    case 'cut':
+    case 'cut' when !words:
       app.cutSelectedBlocks();
     case 'duplicate':
       app.duplicateBlock(b.id);
@@ -482,8 +620,6 @@ Future<void> showBlockMenu(BuildContext context, AppState app, Block b,
       app.walkDiagram([now], from: now);
     case 'make-shapes':
       app.makeShapes();
-    case 'tidy':
-      app.tidyDiagram(app.flowSelection);
     case 'cards':
       final of = app.cardShapes(app.flowSelection);
       app.setShapeCards(of, !carded);

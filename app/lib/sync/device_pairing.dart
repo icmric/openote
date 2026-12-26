@@ -46,13 +46,13 @@ class _Agreed {
       Hmac(sha256, _k['prove $side']!).convert(utf8.encode(side)).bytes;
 
   /// Padded, so its length says nothing about the names in it.
-  String seal(String side, Map<String, dynamic> what) => b64url(
-      SecretBox(_k['seal $side']!).encrypt(padded(what, 1024)).toList());
+  String seal(String side, Map<String, dynamic> what) =>
+      b64url(SecretBox(_k['seal $side']!).encrypt(padded(what, 1024)).toList());
 
   Map<String, dynamic> open(String side, Object? sealed) {
     try {
-      final clear = SecretBox(_k['seal $side']!).decrypt(
-          EncryptedMessage.fromList(unb64url(sealed as String)));
+      final clear = SecretBox(_k['seal $side']!)
+          .decrypt(EncryptedMessage.fromList(unb64url(sealed as String)));
       return jsonDecode(utf8.decode(clear)) as Map<String, dynamic>;
     } catch (_) {
       throw ServerProblem('bad_answer');
@@ -69,8 +69,8 @@ Uint8List padded(Map<String, dynamic> what, int block) {
 }
 
 /// A server that answers a long wait at once is not asked again at once.
-Future<void> _breathe() =>
-    Future<void>.delayed(const Duration(milliseconds: 250)); // sleep-ok: see above
+Future<void> _breathe() => Future<void>.delayed(
+    const Duration(milliseconds: 250)); // sleep-ok: see above
 
 String _pack(Map<String, dynamic> m) => b64url(utf8.encode(jsonEncode(m)));
 
@@ -78,7 +78,8 @@ String _pack(Map<String, dynamic> m) => b64url(utf8.encode(jsonEncode(m)));
 /// refused where its half, proof or sealed part is looked for.
 Map<String, dynamic> _unpack(Object? s) {
   try {
-    return jsonDecode(utf8.decode(unb64url(s as String))) as Map<String, dynamic>;
+    return jsonDecode(utf8.decode(unb64url(s as String)))
+        as Map<String, dynamic>;
   } catch (_) {
     return const {};
   }
@@ -123,8 +124,8 @@ typedef NewDevice = ({DeviceCard card, String? key});
 
 /// The side that is already here.
 class DevicePairing {
-  DevicePairing._(this.account, this.code, this._me, this._orgKey, this._pairing,
-      this.expires, this.replaces);
+  DevicePairing._(this.account, this.code, this._me, this._orgKey,
+      this._pairing, this.expires, this.replaces);
 
   final ServerAccount account;
   final DeviceCode9 code;
@@ -146,7 +147,8 @@ class DevicePairing {
   /// Makes a code on [account]'s server. Throws `not_found` where the server
   /// is too old for this, and `forbidden` (`devices_off`) where its admin has
   /// turned adding devices off.
-  static Future<DevicePairing> open(ServerAccount account, DeviceCard me) async {
+  static Future<DevicePairing> open(
+      ServerAccount account, DeviceCard me) async {
     await account.ensureSession();
     final orgKey = account.orgKey;
     if (orgKey == null) throw ServerProblem('no_server_key');
@@ -213,7 +215,10 @@ class DevicePairing {
       String t, List<({int n, Map<String, dynamic> body})> first) async {
     final mine = _side(true, code, account.org, _orgKey);
     final agreed = _Agreed(_finish(mine, first.first.body['p']));
-    await _send({'try': t, 'body': _pack({'p': b64url(mine.message)})});
+    await _send({
+      'try': t,
+      'body': _pack({'p': b64url(mine.message)})
+    });
     final proof = await _next(t, first.first.n);
     if (proof == null) return null;
     if (!_proves(proof.body['c'], agreed.proof('new'))) return null;
@@ -235,8 +240,7 @@ class DevicePairing {
     final key = j['key'];
     if (card == null ||
         key != null &&
-            (key is! String ||
-                !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(key))) {
+            (key is! String || !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(key))) {
       return null;
     }
     _try = t;
@@ -253,8 +257,12 @@ class DevicePairing {
     if (key != null) {
       await account.letIn(f.card.device, key, replaces: replaces?.device);
     }
-    await _send(
-        {'try': _try, 'body': _pack({'s': _agreed!.seal('old', {'yes': true})})});
+    await _send({
+      'try': _try,
+      'body': _pack({
+        's': _agreed!.seal('old', {'yes': true})
+      })
+    });
   }
 
   /// **Not mine**, Cancel, or done with: the code stops working.
@@ -290,7 +298,8 @@ class DevicePairing {
   }
 
   /// The new device's next message in try [t], or null when it has gone.
-  Future<({int n, Map<String, dynamic> body})?> _next(String t, int after) async {
+  Future<({int n, Map<String, dynamic> body})?> _next(
+      String t, int after) async {
     for (;;) {
       final r = await _read(try_: t, after: after);
       if (r == null || r.try_ != t) return null;
@@ -384,10 +393,8 @@ class DeviceAnswer {
   /// nothing to let in.
   Future<bool> ask(DeviceCard me, {bool already = false}) async {
     await _say(_client, _as, _id, {
-      's': _agreed.seal('new', {
-        'card': me.toJson(),
-        if (!already) 'key': b64url(_as.key.publicKey)
-      })
+      's': _agreed.seal('new',
+          {'card': me.toJson(), if (!already) 'key': b64url(_as.key.publicKey)})
     });
     try {
       final m = await _next(_client, _as, _id, _after, closed: 'code_closed');

@@ -10409,6 +10409,63 @@ class LDe extends L {
       'An die anderen Admins zur Freigabe gesendet.';
 
   @override
+  String get viewerOpenApp => 'In Openote öffnen';
+
+  @override
+  String get viewerGetApp => 'Openote herunterladen';
+
+  @override
+  String get serverNoViewer =>
+      'Dieser Server kann Notizbücher noch nicht im Browser anzeigen.';
+
+  @override
+  String get serverAddViewer => 'Browser-Ansicht hinzufügen';
+
+  @override
+  String get serverAddViewerTip =>
+      'Fügt dem Server mit demselben Cloudflare-Konto die Browser-Ansicht hinzu. Notizbücher und Personen bleiben.';
+
+  @override
+  String get handoutReview => 'Ansehen';
+
+  @override
+  String get handoutAfterHandIn => 'nach der Abgabe';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Diese Kopie ist noch nicht auf diesem Gerät.';
+
+  @override
+  String get handoutNothingLater =>
+      'Seit der Abgabe wurde nichts hinzugefügt oder geändert.';
+
+  @override
+  String get handoutAdded => 'Neu';
+
+  @override
+  String get handoutEdited => 'Geändert';
+
+  @override
+  String get handoutShowOnPage => 'Auf der Seite zeigen';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen warten auf Aufnahme',
+      one: '1 Person wartet auf Aufnahme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ansehen';
+
+  @override
+  String get handoutLateMark => 'Nach der Abgabe';
+
+  @override
   String get serverSignInOrganisation => 'Mit deiner Organisation anmelden';
 
   @override
@@ -10430,6 +10487,237 @@ class LDe extends L {
   @override
   String get serverSignInCustomDomains =>
       'E-Mail-Domains, die beitreten dürfen';
+
+  @override
+  String get partBox => 'Kasten';
+
+  @override
+  String get partRounded => 'Abgerundeter Kasten';
+
+  @override
+  String get partCircle => 'Kreis';
+
+  @override
+  String get partDiamond => 'Raute';
+
+  @override
+  String get partCell => 'Zelle';
+
+  @override
+  String get partBattery => 'Batterie';
+
+  @override
+  String get partAc => 'Wechselstromquelle';
+
+  @override
+  String get partSwitchOpen => 'Offener Schalter';
+
+  @override
+  String get partSwitchClosed => 'Geschlossener Schalter';
+
+  @override
+  String get partResistor => 'Widerstand';
+
+  @override
+  String get partResistorZigzag => 'Widerstand (Zickzack)';
+
+  @override
+  String get partVariableResistor => 'Regelbarer Widerstand';
+
+  @override
+  String get partThermistor => 'Thermistor';
+
+  @override
+  String get partLdr => 'Fotowiderstand';
+
+  @override
+  String get partLamp => 'Lampe';
+
+  @override
+  String get partDiode => 'Diode';
+
+  @override
+  String get partLed => 'LED';
+
+  @override
+  String get partCapacitor => 'Kondensator';
+
+  @override
+  String get partInductor => 'Spule';
+
+  @override
+  String get partFuse => 'Sicherung';
+
+  @override
+  String get partMotor => 'Motor';
+
+  @override
+  String get partAmmeter => 'Amperemeter';
+
+  @override
+  String get partVoltmeter => 'Voltmeter';
+
+  @override
+  String get partGround => 'Erdung';
+
+  @override
+  String get partJunction => 'Knotenpunkt';
+
+  @override
+  String get partAnd => 'UND';
+
+  @override
+  String get partOr => 'ODER';
+
+  @override
+  String get partNot => 'NICHT';
+
+  @override
+  String get partNand => 'NAND';
+
+  @override
+  String get partNor => 'NOR';
+
+  @override
+  String get partXor => 'XOR';
+
+  @override
+  String get partXnor => 'XNOR';
+
+  @override
+  String get partConvexLens => 'Sammellinse';
+
+  @override
+  String get partConcaveLens => 'Zerstreuungslinse';
+
+  @override
+  String get partConcaveMirror => 'Hohlspiegel';
+
+  @override
+  String get partConvexMirror => 'Wölbspiegel';
+
+  @override
+  String get partPlaneMirror => 'Ebener Spiegel';
+
+  @override
+  String get partMale => 'Männlich';
+
+  @override
+  String get partMaleCarrier => 'Männlich, Überträger';
+
+  @override
+  String get partMaleHas => 'Männlich, betroffen';
+
+  @override
+  String get partFemale => 'Weiblich';
+
+  @override
+  String get partFemaleCarrier => 'Weiblich, Überträgerin';
+
+  @override
+  String get partFemaleHas => 'Weiblich, betroffen';
+
+  @override
+  String get partPointIn => 'Eingeschlossen';
+
+  @override
+  String get partPointOut => 'Nicht eingeschlossen';
+
+  @override
+  String get partCommit => 'Commit';
+
+  @override
+  String get partMerge => 'Merge';
+
+  @override
+  String get partStateStart => 'Start';
+
+  @override
+  String get partStateEnd => 'Ende';
+
+  @override
+  String get partPerson => 'Person';
+
+  @override
+  String get partComputer => 'Desktop-PC';
+
+  @override
+  String get partLaptop => 'Laptop';
+
+  @override
+  String get partPhone => 'Telefon';
+
+  @override
+  String get partPrinter => 'Drucker';
+
+  @override
+  String get partServer => 'Server';
+
+  @override
+  String get partRouter => 'Router';
+
+  @override
+  String get partSwitch => 'Switch';
+
+  @override
+  String get partFirewall => 'Firewall';
+
+  @override
+  String get partCloud => 'Cloud';
+
+  @override
+  String get flowTurn => 'Drehen';
+
+  @override
+  String get flowMoveAll => 'Ganzes Diagramm verschieben';
+
+  @override
+  String get logicTable => 'Wahrheitstabelle';
+
+  @override
+  String get chartAxisUp => 'Vertikale Achse';
+
+  @override
+  String get chartAxisAcross => 'Horizontale Achse';
+
+  @override
+  String get serverRecoverUse => 'Wiederherstellungscode verwenden';
+
+  @override
+  String get serverRecoverBody =>
+      'Kommen Sie wieder auf einen Server, wenn kein Gerät mehr hineinkommt. Openote meldet dieses Gerät an und der Server gibt Ihnen einen neuen Wiederherstellungscode. Der alte funktioniert dann nicht mehr.';
+
+  @override
+  String get serverRecoverGo => 'Wieder hineinkommen';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'Dieser neue Wiederherstellungscode ersetzt den alten. Der alte funktioniert nicht mehr. Bewahren Sie ihn sicher und nicht auf diesem Gerät auf.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'Dieser Wiederherstellungscode stimmt nicht. Prüfen Sie jedes Zeichen.';
+
+  @override
+  String get serverNotFinished => 'Nicht fertig';
+
+  @override
+  String get serverContinue => 'Fortsetzen';
+
+  @override
+  String get serverNotFinishedRemove => 'Entfernen';
+
+  @override
+  String get serverNotFinishedRemoveTitle =>
+      'Diesen Server aus der Liste entfernen?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'Was in Ihrem Hosting-Konto schon angelegt wurde, bleibt dort. Openote vergisst nur, dass es diesen begonnen hat.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei.';
 
   @override
   String get layoutStartWith => 'Beginnen mit';

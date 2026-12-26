@@ -214,7 +214,8 @@ List<KeySection> keyboardMapIn(L l) {
     KeySection(l.insertFlowchart, [
       k('↑ ↓ ← →', l.kmFlowNext),
       k('Shift+↑↓←→', l.kmFlowLook),
-      k('Alt+↑↓←→', l.kmFlowGo),
+      k('Ctrl+↑↓←→', l.kmFlowGo),
+      k('Alt+↑↓←→', l.kmMoveBox(l.keyShift)),
       k('Enter', l.kmFlowWords), // stays-english: key name, swapped by keysIn
       k('Backspace', l.kmFlowBack),
       k('Ctrl+J', l.kmFlowJoin),

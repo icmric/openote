@@ -669,6 +669,11 @@ CREATE TABLE signin_custom (
   updated_by TEXT,
   updated_at INTEGER NOT NULL
 );
+`,  /* 22: what a copy looked like when it was handed in (Eric, 25 Dec 2026: what is done after hand-in shows
+     differently): each block's id with a short fingerprint, so a lead's review can mark what was added or changed. */
+`
+-- additive
+ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
 `,
   /* 24: held student work (Eric, 26 Dec 2026). A student's imported work waits in a leads-only group notebook until a
      lead confirms who they are. Positional: renumber when merged in order. */ `
