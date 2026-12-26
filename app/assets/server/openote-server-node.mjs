@@ -29552,7 +29552,11 @@ function out6(a) {
     }).filter((x) => x !== null),
     // Beyond the schema's required fields: where an install is, and whether this server can.
     state: { phase: r.phase, to: r.to_version, error: r.error, checkedAt: r.checked_at },
-    canInstall: a.env.updater ? null : "no_updater"
+    canInstall: a.env.updater ? null : "no_updater",
+    // For the admin only (this answer is): which kind of host this is, and whether it carries the web viewer, so the app
+    // offers the right way to update it and does not guess from the address.
+    platform: a.env.updater?.build ?? null,
+    viewer: a.env.viewer === true
   };
 }
 async function updatesGet(a, call) {
