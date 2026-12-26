@@ -10827,4 +10827,10 @@ class LFr extends L {
   @override
   String get sendClassNote =>
       'Seul cet élève et les responsables voient son travail.';
+
+  @override
+  String get layoutSaveTitle => 'Enregistrer comme modèle';
+
+  @override
+  String get layoutForEveryone => 'Pour tout le monde';
 }

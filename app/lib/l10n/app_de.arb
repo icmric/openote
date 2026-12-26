@@ -2798,5 +2798,7 @@
   "sendClassWorking": "Wird gesendet",
   "sendClassDone": "Gesendet",
   "sendClassStopped": "Gestoppt. Zum Fortfahren erneut senden.",
-  "sendClassNote": "Nur die Person selbst und die Leitung sehen ihre Arbeit."
+  "sendClassNote": "Nur die Person selbst und die Leitung sehen ihre Arbeit.",
+  "layoutSaveTitle": "Als Vorlage speichern",
+  "layoutForEveryone": "Für alle"
 }

@@ -10681,4 +10681,10 @@ class LEn extends L {
   @override
   String get sendClassNote =>
       'Only that student and team leads can see their work.';
+
+  @override
+  String get layoutSaveTitle => 'Save as layout';
+
+  @override
+  String get layoutForEveryone => 'For everyone';
 }

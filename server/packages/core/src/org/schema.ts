@@ -675,8 +675,8 @@ CREATE TABLE signin_custom (
 -- additive
 ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
 `,
-  /* 24: held student work (Eric, 26 Dec 2026). A student's imported work waits in a leads-only group notebook until a
-     lead confirms who they are. Positional: renumber when merged in order. */ `
+  /* 24: held student work, and ready-made layouts people add (Eric, 26 Dec 2026). A student's imported work waits in a
+     leads-only group notebook until a lead confirms who they are. A layout with no owner is for everybody. Positional: renumber when merged in order. */ `
 -- additive
 CREATE TABLE held_work (
   notebook_id TEXT PRIMARY KEY REFERENCES notebook(id),
@@ -691,5 +691,14 @@ CREATE TABLE held_work (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX held_work_space ON held_work(space_id);
+CREATE TABLE layout_preset (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('notebook','team')),
+  sections TEXT NOT NULL,
+  owner_id TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 `,
 ];

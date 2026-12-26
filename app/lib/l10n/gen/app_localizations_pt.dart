@@ -10764,4 +10764,10 @@ class LPt extends L {
   @override
   String get sendClassNote =>
       'Só esse aluno e os responsáveis veem o trabalho dele.';
+
+  @override
+  String get layoutSaveTitle => 'Salvar como modelo';
+
+  @override
+  String get layoutForEveryone => 'Para todos';
 }

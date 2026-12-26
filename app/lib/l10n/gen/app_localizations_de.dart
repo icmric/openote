@@ -10812,4 +10812,10 @@ class LDe extends L {
   @override
   String get sendClassNote =>
       'Nur die Person selbst und die Leitung sehen ihre Arbeit.';
+
+  @override
+  String get layoutSaveTitle => 'Als Vorlage speichern';
+
+  @override
+  String get layoutForEveryone => 'Für alle';
 }

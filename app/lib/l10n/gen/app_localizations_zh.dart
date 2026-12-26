@@ -10209,4 +10209,10 @@ class LZh extends L {
 
   @override
   String get sendClassNote => '只有该学生和负责人能看到其作业。';
+
+  @override
+  String get layoutSaveTitle => '保存为模板';
+
+  @override
+  String get layoutForEveryone => '对所有人';
 }

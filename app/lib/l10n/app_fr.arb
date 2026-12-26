@@ -2798,5 +2798,7 @@
   "sendClassWorking": "Envoi en cours",
   "sendClassDone": "Envoyé",
   "sendClassStopped": "Arrêté. Renvoyez pour continuer.",
-  "sendClassNote": "Seul cet élève et les responsables voient son travail."
+  "sendClassNote": "Seul cet élève et les responsables voient son travail.",
+  "layoutSaveTitle": "Enregistrer comme modèle",
+  "layoutForEveryone": "Pour tout le monde"
 }

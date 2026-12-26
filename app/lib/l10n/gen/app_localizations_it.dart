@@ -10791,4 +10791,10 @@ class LIt extends L {
   @override
   String get sendClassNote =>
       'Solo quello studente e i responsabili vedono il suo lavoro.';
+
+  @override
+  String get layoutSaveTitle => 'Salva come modello';
+
+  @override
+  String get layoutForEveryone => 'Per tutti';
 }

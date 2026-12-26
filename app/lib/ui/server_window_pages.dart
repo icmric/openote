@@ -173,7 +173,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
   Future<void> _newNotebook() async {
     final l = L.of(context);
     final m = ScaffoldMessenger.maybeOf(context);
-    final choice = await promptNewNotebook(context);
+    final choice = await promptNewNotebook(context, _h.app);
     if (choice == null || !mounted) return;
     await _h.act('new', () async {
       await _h.app.createNotebook(choice.title, sections: choice.layout.sections);

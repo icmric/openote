@@ -10782,4 +10782,10 @@ class LEs extends L {
   @override
   String get sendClassNote =>
       'Solo ese alumno y los responsables ven su trabajo.';
+
+  @override
+  String get layoutSaveTitle => 'Guardar como diseño';
+
+  @override
+  String get layoutForEveryone => 'Para todos';
 }

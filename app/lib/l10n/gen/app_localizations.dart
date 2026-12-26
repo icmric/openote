@@ -16901,6 +16901,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Only that student and team leads can see their work.'**
   String get sendClassNote;
+
+  /// Menu item and title: keep this notebook's sections as a layout for new notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as layout'**
+  String get layoutSaveTitle;
+
+  /// Switch: make the layout available to everyone on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'For everyone'**
+  String get layoutForEveryone;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

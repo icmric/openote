@@ -329,3 +329,58 @@ extension AppClassLook on AppState {
               (account: a, spaceId: s['id'] as String, name: '${s['name'] ?? ''}')
       ];
 }
+
+/// A layout an admin or team lead added on a server.
+class CustomLayout {
+  const CustomLayout(this.id, this.name, this.sections);
+  final String id;
+  final String name;
+  final List<String> sections;
+}
+
+extension AppLayouts on AppState {
+  /// The layouts for new notebooks that this person's servers offer: those made for everyone and their own. Quiet:
+  /// a server that does not answer offers none.
+  Future<List<CustomLayout>> customLayouts() async {
+    final out = <CustomLayout>[];
+    for (final a in serverAccounts()) {
+      if (a.state != JoinState.approved) continue;
+      try {
+        final r = await a.manage('GET', '/api/v1/layouts');
+        for (final raw in (r['items'] as List? ?? const [])) {
+          final m = (raw as Map).cast<String, dynamic>();
+          if (m['kind'] != 'notebook') continue;
+          out.add(CustomLayout('${a.org}:${m['id']}', '${m['name']}',
+              [for (final s in (m['sections'] as List)) '$s']));
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  /// The servers this person can save a layout to, and whether they may make one for everyone there.
+  List<({ServerAccount account, bool mayShare})> layoutTargets() => [
+        for (final a in serverAccounts())
+          if (a.state == JoinState.approved && (a.isAdmin || a.role == 'lead'))
+            (account: a, mayShare: a.isAdmin)
+      ];
+
+  /// The names of the sections at the top of notebook [nb], in order, for saving as a layout.
+  List<String> topSectionNames(String nb) {
+    final all = _repo.loadNodes(nb);
+    final s = all.where((n) => n.kind == NodeKind.section && n.parentId == null).toList()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    return [for (final x in s) x.title];
+  }
+
+  Future<bool> saveLayout(ServerAccount account,
+      {required String name, required List<String> sections, required bool shared}) async {
+    try {
+      await account.manage('POST', '/api/v1/layouts',
+          body: {'name': name, 'kind': 'notebook', 'sections': sections, 'shared': shared});
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+}

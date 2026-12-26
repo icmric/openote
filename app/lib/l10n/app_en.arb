@@ -14190,5 +14190,13 @@
   "sendClassNote": "Only that student and team leads can see their work.",
   "@sendClassNote": {
     "description": "Reassurance under the student list."
+  },
+  "layoutSaveTitle": "Save as layout",
+  "@layoutSaveTitle": {
+    "description": "Menu item and title: keep this notebook's sections as a layout for new notebooks."
+  },
+  "layoutForEveryone": "For everyone",
+  "@layoutForEveryone": {
+    "description": "Switch: make the layout available to everyone on the server."
   }
 }
