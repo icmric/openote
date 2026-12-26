@@ -5053,6 +5053,11 @@ class AppState extends ChangeNotifier
   /// false when there is nothing selected to move.
   bool Function(double dx, double dy, {required bool fine})? navigateNudge;
 
+  /// Out of the words of the shape being written in, to what is next to it.
+  /// An arrow key with no more words that way does this, so nothing has to be
+  /// pressed first to be done with them. Wired once by AppShell.
+  void Function(FlowSide way)? leaveWords;
+
   /// Bumped when block content changes from OUTSIDE its own editor widgets
   /// (undo/redo, page load) so views rebuild from model state. Every block
   /// widget is keyed by it, so a bump rebuilds them all: another device's
