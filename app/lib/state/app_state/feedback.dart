@@ -449,10 +449,14 @@ extension AppMarking on AppState {
   ({String nb, bool lead})? feedbackSourceFor(String page) {
     final t = _markingOf[this];
     if (t != null && t.page == page) return (nb: t.drafts, lead: true);
-    for (final n in _repo.notebooks) {
-      if (_repo.getSetting('${AppState._purposeKey}${n.id}') != 'feedback') continue;
-      final f = feedbackOf(n.id, page);
-      if (f.notes.isNotEmpty || f.results.isNotEmpty) return (nb: n.id, lead: false);
+    try {
+      for (final n in _repo.notebooks) {
+        if (_repo.getSetting('${AppState._purposeKey}${n.id}') != 'feedback') continue;
+        final f = feedbackOf(n.id, page);
+        if (f.notes.isNotEmpty || f.results.isNotEmpty) return (nb: n.id, lead: false);
+      }
+    } catch (_) {
+      // Not knowing is shown as no feedback, never a guess.
     }
     return null;
   }
