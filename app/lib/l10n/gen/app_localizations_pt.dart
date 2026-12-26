@@ -10682,4 +10682,40 @@ class LPt extends L {
   @override
   String get serverNotFinishedLost =>
       'Esta configuração não pode continuar a partir deste dispositivo. Os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
+
+  @override
+  String get markingTitle => 'Avaliação';
+
+  @override
+  String get markingFull => 'Tudo';
+
+  @override
+  String get markingHalf => 'Metade';
+
+  @override
+  String get markingNone => 'Nada';
+
+  @override
+  String get markingTotal => 'Total';
+
+  @override
+  String get markingSend => 'Enviar';
+
+  @override
+  String get markingSent => 'Enviado';
+
+  @override
+  String get markingDraft => 'Rascunho';
+
+  @override
+  String get markingEmpty => 'Nenhuma caixa desta página tem valor ainda.';
+
+  @override
+  String get markingQuestion => 'Pergunta';
+
+  @override
+  String get markingOutOf => 'de';
+
+  @override
+  String get markingMarks => 'Pontos';
 }

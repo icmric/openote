@@ -10131,4 +10131,40 @@ class LZh extends L {
   @override
   String get serverNotFinishedLost =>
       '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
+
+  @override
+  String get markingTitle => '评分';
+
+  @override
+  String get markingFull => '满分';
+
+  @override
+  String get markingHalf => '一半';
+
+  @override
+  String get markingNone => '零分';
+
+  @override
+  String get markingTotal => '总分';
+
+  @override
+  String get markingSend => '发送';
+
+  @override
+  String get markingSent => '已发送';
+
+  @override
+  String get markingDraft => '草稿';
+
+  @override
+  String get markingEmpty => '这一页还没有设置分值的框。';
+
+  @override
+  String get markingQuestion => '题目';
+
+  @override
+  String get markingOutOf => '满分';
+
+  @override
+  String get markingMarks => '分数';
 }

@@ -10730,4 +10730,41 @@ class LDe extends L {
   @override
   String get serverNotFinishedLost =>
       'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei.';
+
+  @override
+  String get markingTitle => 'Bewerten';
+
+  @override
+  String get markingFull => 'Voll';
+
+  @override
+  String get markingHalf => 'Halb';
+
+  @override
+  String get markingNone => 'Keine';
+
+  @override
+  String get markingTotal => 'Gesamt';
+
+  @override
+  String get markingSend => 'Senden';
+
+  @override
+  String get markingSent => 'Gesendet';
+
+  @override
+  String get markingDraft => 'Entwurf';
+
+  @override
+  String get markingEmpty =>
+      'Noch kein Feld auf dieser Seite hat eine Punktzahl.';
+
+  @override
+  String get markingQuestion => 'Frage';
+
+  @override
+  String get markingOutOf => 'von';
+
+  @override
+  String get markingMarks => 'Punkte';
 }

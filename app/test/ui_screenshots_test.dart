@@ -52,6 +52,7 @@ import 'package:openote/ui/recover_server_dialog.dart';
 import 'package:openote/core/onote_text.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
+import 'package:openote/model/feedback_records.dart';
 import 'package:openote/model/tags.dart';
 import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/export/import_job.dart';
@@ -541,6 +542,43 @@ void main() {
         await shot(t, app, b, 'class_sidebar_${who}_${b.name}');
       });
     }
+  }
+
+  // **Marking** (feedback design, 25 Dec 2026): a lead marks a member's handed-in page beside it.
+  for (final b in Brightness.values) {
+    testWidgets('marking ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t, more: ['Drafts', 'Feedback']);
+      await t.runAsync(() async {
+        final nbs = app.notebooks;
+        final home = nbs.firstWhere((n) => n.title == 'Discrete Maths').id;
+        final drafts = nbs.firstWhere((n) => n.title == 'Drafts').id;
+        final feedback = nbs.firstWhere((n) => n.title == 'Feedback').id;
+        final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+        final qs = [
+          Block(type: BlockType.text, x: 40, y: 60, w: 520, content: {
+            'text': '1. What is a tautology?\nA formula true under every valuation.'
+          })
+            ..worth = 4,
+          Block(type: BlockType.text, x: 40, y: 200, w: 520, content: {
+            'text': '2. Simplify p AND (p OR q).\nIt is p.'
+          })
+            ..worth = 2,
+          Block(type: BlockType.text, x: 40, y: 320, w: 520, content: {
+            'text': '3. State De Morgan\'s law.\nNot (p and q) is not p or not q.'
+          })
+            ..worth = 4,
+        ];
+        app.importPage(home, page, qs, PageProps());
+        app.markQuestion(drafts, page, 1, FeedbackMark.full(qs[0].id, 4));
+        app.markQuestion(drafts, page, 1, FeedbackMark.half(qs[2].id, 4));
+        await app.selectPage(page);
+        app.debugMarking(MarkingTarget(
+            nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback));
+      });
+      await shot(t, app, b, 'marking_${b.name}');
+    });
   }
 
   // **Icons, colours and search across notebooks** (issue #117, 23 December).

@@ -10710,4 +10710,41 @@ class LIt extends L {
   @override
   String get serverNotFinishedLost =>
       'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.';
+
+  @override
+  String get markingTitle => 'Valutazione';
+
+  @override
+  String get markingFull => 'Tutto';
+
+  @override
+  String get markingHalf => 'Metà';
+
+  @override
+  String get markingNone => 'Nessuno';
+
+  @override
+  String get markingTotal => 'Totale';
+
+  @override
+  String get markingSend => 'Invia';
+
+  @override
+  String get markingSent => 'Inviato';
+
+  @override
+  String get markingDraft => 'Bozza';
+
+  @override
+  String get markingEmpty =>
+      'Nessun riquadro di questa pagina ha ancora un valore.';
+
+  @override
+  String get markingQuestion => 'Domanda';
+
+  @override
+  String get markingOutOf => 'su';
+
+  @override
+  String get markingMarks => 'Punti';
 }

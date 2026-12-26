@@ -2775,5 +2775,17 @@
   "serverNotFinishedRemove": "Quitar",
   "serverNotFinishedRemoveTitle": "¿Quitar este servidor de la lista?",
   "serverNotFinishedRemoveBody": "Lo que ya se creó en tu cuenta de alojamiento se queda allí. Openote solo olvida que empezó este.",
-  "serverNotFinishedLost": "Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste."
+  "serverNotFinishedLost": "Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste.",
+  "markingTitle": "Calificar",
+  "markingFull": "Todo",
+  "markingHalf": "Mitad",
+  "markingNone": "Nada",
+  "markingTotal": "Total",
+  "markingSend": "Enviar",
+  "markingSent": "Enviado",
+  "markingDraft": "Borrador",
+  "markingEmpty": "Ningún cuadro de esta página tiene valor todavía.",
+  "markingQuestion": "Pregunta",
+  "markingOutOf": "de",
+  "markingMarks": "Puntos"
 }

@@ -10600,4 +10600,40 @@ class LEn extends L {
   @override
   String get serverNotFinishedLost =>
       'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.';
+
+  @override
+  String get markingTitle => 'Marking';
+
+  @override
+  String get markingFull => 'Full';
+
+  @override
+  String get markingHalf => 'Half';
+
+  @override
+  String get markingNone => 'None';
+
+  @override
+  String get markingTotal => 'Total';
+
+  @override
+  String get markingSend => 'Send';
+
+  @override
+  String get markingSent => 'Sent';
+
+  @override
+  String get markingDraft => 'Draft';
+
+  @override
+  String get markingEmpty => 'No box on this page has a worth yet.';
+
+  @override
+  String get markingQuestion => 'Question';
+
+  @override
+  String get markingOutOf => 'out of';
+
+  @override
+  String get markingMarks => 'Marks';
 }

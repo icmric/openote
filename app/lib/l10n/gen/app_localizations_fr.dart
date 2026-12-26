@@ -10745,4 +10745,40 @@ class LFr extends L {
   @override
   String get serverNotFinishedLost =>
       'Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
+
+  @override
+  String get markingTitle => 'Notation';
+
+  @override
+  String get markingFull => 'Tout';
+
+  @override
+  String get markingHalf => 'Moitié';
+
+  @override
+  String get markingNone => 'Aucun';
+
+  @override
+  String get markingTotal => 'Total';
+
+  @override
+  String get markingSend => 'Envoyer';
+
+  @override
+  String get markingSent => 'Envoyé';
+
+  @override
+  String get markingDraft => 'Brouillon';
+
+  @override
+  String get markingEmpty => 'Aucune zone de cette page n’a encore de valeur.';
+
+  @override
+  String get markingQuestion => 'Question';
+
+  @override
+  String get markingOutOf => 'sur';
+
+  @override
+  String get markingMarks => 'Points';
 }

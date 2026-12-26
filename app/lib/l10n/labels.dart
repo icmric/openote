@@ -71,6 +71,7 @@ extension SidePanelKindLabel on SidePanelKind {
         SidePanelKind.outline => l.panelOutline,
         SidePanelKind.links => l.panelLinks,
         SidePanelKind.review => l.reviewTitle,
+        SidePanelKind.marking => l.markingTitle,
       };
 }
 

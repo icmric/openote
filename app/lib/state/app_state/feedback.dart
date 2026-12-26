@@ -9,7 +9,7 @@ part of '../app_state.dart';
 const feedbackBlockType = 'feedback';
 
 /// The section feedback pages sit in, inside a Feedback notebook.
-const _feedbackSection = 'Feedback';
+const _feedbackSection = 'Feedback'; // stays-english: a stored name, never shown
 
 /// What is on file for one handed-in page.
 class FeedbackOf {
@@ -125,5 +125,134 @@ extension AppFeedback on AppState {
       fields: cur?.fields ?? const {},
     );
     return saveFeedback(nb, page, results: [next]);
+  }
+}
+
+/// What a lead is marking: whose page, which hand-in, and where the work waits and goes.
+class MarkingTarget {
+  const MarkingTarget({
+    required this.nb,
+    required this.page,
+    required this.handIn,
+    required this.drafts,
+    required this.feedback,
+  });
+
+  /// The member's notebook and the page in it.
+  final String nb;
+  final String page;
+  final int handIn;
+
+  /// This device's copy of the team's leads-only Drafts notebook, where marks wait, and of the member's Feedback
+  /// notebook, where they are sent.
+  final String drafts;
+  final String feedback;
+}
+
+MarkingTarget? _marking;
+
+extension AppMarking on AppState {
+  /// The page being marked, or null.
+  MarkingTarget? get markingTarget => _marking;
+
+  String? _localOfServerNotebook(String serverId) {
+    for (final n in _repo.notebooks) {
+      if (serverNotebookId(n.id) == serverId) return n.id;
+    }
+    return null;
+  }
+
+  /// Starts marking [page] of [nb] for member [person] of team [spaceId]: makes sure their Feedback notebook and
+  /// the team's Drafts notebook exist and are on this device, then opens the panel. False when it cannot be done,
+  /// so a lead is never shown a panel that would lose their marks.
+  Future<bool> openMarking(ServerAccount account, String spaceId, String person,
+      String nb, String page, int handIn) async {
+    try {
+      final r = await account.manage('POST', '/api/v1/spaces/$spaceId/feedback/$person');
+      final feedback = r['feedback'], drafts = r['drafts'];
+      if (feedback is! String || drafts is! String) return false;
+      if (!await addServerNotebook(account, feedback)) return false;
+      if (!await addServerNotebook(account, drafts)) return false;
+      final f = _localOfServerNotebook(feedback), d = _localOfServerNotebook(drafts);
+      if (f == null || d == null) return false;
+      _marking = MarkingTarget(
+          nb: nb, page: page, handIn: handIn, drafts: d, feedback: f);
+      showPanel(SidePanelKind.marking);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void closeMarking() {
+    _marking = null;
+    if (openPanel == SidePanelKind.marking) togglePanel(SidePanelKind.marking);
+  }
+
+  /// The boxes of the page being marked that carry a worth: the questions.
+  List<Block> markingQuestions() {
+    final t = _marking;
+    if (t == null) return const [];
+    try {
+      return [
+        for (final b in _repo.readPage(t.nb, t.page).blocks)
+          if ((b.worth ?? 0) > 0) b
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The marks as they stand in the drafts: not seen by the member until sent.
+  FeedbackResult? markingDraft() {
+    final t = _marking;
+    if (t == null) return null;
+    return feedbackOf(t.drafts, t.page)
+        .results
+        .where((r) => r.handIn == t.handIn)
+        .firstOrNull;
+  }
+
+  /// Whether what was marked has been sent. The member's own copy is the record of that.
+  bool markingSent() {
+    final t = _marking;
+    if (t == null) return false;
+    return feedbackOf(t.feedback, t.page)
+        .results
+        .any((r) => r.handIn == t.handIn && r.sent);
+  }
+
+  /// A lead gives [got] marks for question [block]. Kept in the drafts.
+  bool markingGive(String block, double got, double of) {
+    final t = _marking;
+    if (t == null) return false;
+    return markQuestion(t.drafts, t.page, t.handIn, FeedbackMark(block, got, of));
+  }
+
+  /// **Send**: what is in the drafts goes to the member's Feedback notebook, where they can read it. True when it
+  /// was written; marks are never dropped from the drafts, so a failed send can be tried again.
+  bool markingSend() {
+    final t = _marking;
+    final d = markingDraft();
+    if (t == null || d == null) return false;
+    final sent = FeedbackResult(
+        page: d.page,
+        handIn: d.handIn,
+        marks: d.marks,
+        decision: d.decision,
+        decisionWord: d.decisionWord,
+        sent: true,
+        fields: d.fields);
+    final notes = feedbackOf(t.drafts, t.page).notes;
+    return saveFeedback(t.feedback, t.page, results: [sent], notes: notes);
+  }
+}
+
+extension AppMarkingDebug on AppState {
+  /// For tests: marks [t] as the page being marked, without a server.
+  @visibleForTesting
+  void debugMarking(MarkingTarget t) {
+    _marking = t;
+    showPanel(SidePanelKind.marking);
   }
 }

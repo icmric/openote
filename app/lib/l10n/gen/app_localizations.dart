@@ -16763,6 +16763,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
   String get serverNotFinishedLost;
+
+  /// Marking panel: markingTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Marking'**
+  String get markingTitle;
+
+  /// Marking panel: markingFull
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get markingFull;
+
+  /// Marking panel: markingHalf
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get markingHalf;
+
+  /// Marking panel: markingNone
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get markingNone;
+
+  /// Marking panel: markingTotal
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get markingTotal;
+
+  /// Marking panel: markingSend
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get markingSend;
+
+  /// Marking panel: markingSent
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get markingSent;
+
+  /// Marking panel: markingDraft
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get markingDraft;
+
+  /// Marking panel: markingEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No box on this page has a worth yet.'**
+  String get markingEmpty;
+
+  /// Marking panel: markingQuestion
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get markingQuestion;
+
+  /// Marking panel: markingOutOf
+  ///
+  /// In en, this message translates to:
+  /// **'out of'**
+  String get markingOutOf;
+
+  /// Marking panel: markingMarks
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get markingMarks;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

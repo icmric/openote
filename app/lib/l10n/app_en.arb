@@ -14089,5 +14089,29 @@
   "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
   "@serverNotFinishedLost": {
     "description": "Error when an unfinished server\u2019s codes are missing on this device."
-  }
+  },
+  "markingTitle": "Marking",
+  "@markingTitle": {"description": "Marking panel: markingTitle"},
+  "markingFull": "Full",
+  "@markingFull": {"description": "Marking panel: markingFull"},
+  "markingHalf": "Half",
+  "@markingHalf": {"description": "Marking panel: markingHalf"},
+  "markingNone": "None",
+  "@markingNone": {"description": "Marking panel: markingNone"},
+  "markingTotal": "Total",
+  "@markingTotal": {"description": "Marking panel: markingTotal"},
+  "markingSend": "Send",
+  "@markingSend": {"description": "Marking panel: markingSend"},
+  "markingSent": "Sent",
+  "@markingSent": {"description": "Marking panel: markingSent"},
+  "markingDraft": "Draft",
+  "@markingDraft": {"description": "Marking panel: markingDraft"},
+  "markingEmpty": "No box on this page has a worth yet.",
+  "@markingEmpty": {"description": "Marking panel: markingEmpty"},
+  "markingQuestion": "Question",
+  "@markingQuestion": {"description": "Marking panel: markingQuestion"},
+  "markingOutOf": "out of",
+  "@markingOutOf": {"description": "Marking panel: markingOutOf"},
+  "markingMarks": "Marks",
+  "@markingMarks": {"description": "Marking panel: markingMarks"}
 }

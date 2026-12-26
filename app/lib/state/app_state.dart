@@ -22,7 +22,7 @@ import '../store/fs.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier, visibleForTesting;
 import 'package:flutter/material.dart'; // ThemeMode + widgets
 import 'package:path/path.dart' as p;
 import 'package:super_clipboard/super_clipboard.dart'
@@ -215,7 +215,9 @@ enum SidePanelKind {
   // Every spelling, grammar and punctuation suggestion on the page. Drawn as a
   // side panel on a wide window and as a sheet over the lower half of a narrow
   // one.
-  review;
+  review,
+  // A lead marking a member's handed-in page: a mark for each question, then Send.
+  marking;
 
   // The names, which the toggle's tooltip and the panel's header both say,
   // are in `lib/l10n/labels.dart` as `SidePanelKindLabel.label(L)`.

@@ -110,8 +110,17 @@ class _HandoutBoardState extends State<HandoutBoard> {
                       onPressed: () async {
                         // The window and this list close, so the page is what is left to look at.
                         final app = widget.app;
+                        final account = widget.account;
+                        final space = widget.spaceId;
+                        final subs = p['submissions'];
+                        final n = subs is List && subs.isNotEmpty && subs.last is Map
+                            ? ((subs.last as Map)['n'] as num?)?.toInt() ?? 1
+                            : 1;
                         Navigator.of(this.context).popUntil((r) => r.isFirst);
                         await app.showHandedInPage(nb!, page, view);
+                        // Marking sits beside the page. If it cannot be opened the page is still there to read.
+                        await app.openMarking(
+                            account, space, p['person'] as String, nb, page, n);
                       },
                       child: Text(l.handoutShowOnPage)),
                 FilledButton(

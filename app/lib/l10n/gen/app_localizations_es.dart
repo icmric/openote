@@ -10701,4 +10701,41 @@ class LEs extends L {
   @override
   String get serverNotFinishedLost =>
       'Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste.';
+
+  @override
+  String get markingTitle => 'Calificar';
+
+  @override
+  String get markingFull => 'Todo';
+
+  @override
+  String get markingHalf => 'Mitad';
+
+  @override
+  String get markingNone => 'Nada';
+
+  @override
+  String get markingTotal => 'Total';
+
+  @override
+  String get markingSend => 'Enviar';
+
+  @override
+  String get markingSent => 'Enviado';
+
+  @override
+  String get markingDraft => 'Borrador';
+
+  @override
+  String get markingEmpty =>
+      'Ningún cuadro de esta página tiene valor todavía.';
+
+  @override
+  String get markingQuestion => 'Pregunta';
+
+  @override
+  String get markingOutOf => 'de';
+
+  @override
+  String get markingMarks => 'Puntos';
 }

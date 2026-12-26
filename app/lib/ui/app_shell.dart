@@ -42,6 +42,7 @@ import 'open_notice_dialog.dart';
 import 'planner_panel.dart';
 import 'phone_shell.dart';
 import 'command_faces.dart' show WordCount;
+import 'marking_panel.dart';
 import 'review_panel.dart';
 import 'side_panel.dart';
 import 'protect_dialog.dart';
@@ -1287,6 +1288,8 @@ class _AppShellState extends State<AppShell> {
         // Gone for anyone not writing English.
         SidePanelKind.review =>
           !app.review.available ? null : ReviewPanel(app: app),
+        SidePanelKind.marking =>
+          app.markingTarget == null ? null : MarkingPanel(app: app),
         null => null,
       };
 
