@@ -239,3 +239,9 @@ a month, a sync conflict that needs two people and bad timing. Those are found
 by using the app, which is what [TESTING.md](../TESTING.md) tracks — the
 rolling list of what has and has not been touched by a human. This file is the
 floor; that one is the frontier.
+
+## Web viewer (docs/server/27)
+
+- The release must carry the signed viewer: `openote-viewer-<version>.zip` listed in the signed `SHA256SUMS` (the `release.yml` viewer job does this). A server set up or updated from a released app gets the viewer only from there.
+- Development builds use `.\tools\dev.ps1` instead (unsigned, built from the code in the folder). Released builds never look for it.
+- Record the server's fingerprint at release: `node tools/fingerprint.mjs --record`.
