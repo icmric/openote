@@ -10841,4 +10841,8 @@ class LFr extends L {
 
   @override
   String get decisionRejected => 'Refusé';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'Affichée telle que remise. Elle ne peut pas être modifiée ici.';
 }

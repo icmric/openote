@@ -14185,5 +14185,7 @@
   "decisionChanges": "Changes needed",
   "@decisionChanges": {"description": "Marking panel: decisionChanges"},
   "decisionRejected": "Rejected",
-  "@decisionRejected": {"description": "Marking panel: decisionRejected"}
+  "@decisionRejected": {"description": "Marking panel: decisionRejected"},
+  "handoutShownAsHandedIn": "Shown as it was handed in. It cannot be changed here.",
+  "@handoutShownAsHandedIn": {"description": "Marking panel: handoutShownAsHandedIn"}
 }

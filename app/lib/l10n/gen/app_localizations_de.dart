@@ -10827,4 +10827,8 @@ class LDe extends L {
 
   @override
   String get decisionRejected => 'Abgelehnt';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'So angezeigt, wie abgegeben. Hier nicht änderbar.';
 }

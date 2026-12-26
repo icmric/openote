@@ -10798,4 +10798,8 @@ class LEs extends L {
 
   @override
   String get decisionRejected => 'Rechazado';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'Se muestra como se entregó. No se puede cambiar aquí.';
 }

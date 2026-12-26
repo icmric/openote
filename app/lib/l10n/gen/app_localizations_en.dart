@@ -10696,4 +10696,8 @@ class LEn extends L {
 
   @override
   String get decisionRejected => 'Rejected';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'Shown as it was handed in. It cannot be changed here.';
 }

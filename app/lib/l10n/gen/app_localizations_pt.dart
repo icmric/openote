@@ -10778,4 +10778,8 @@ class LPt extends L {
 
   @override
   String get decisionRejected => 'Rejeitado';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'Mostrada como foi entregue. Não pode ser alterada aqui.';
 }

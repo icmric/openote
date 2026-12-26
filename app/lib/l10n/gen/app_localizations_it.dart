@@ -10807,4 +10807,8 @@ class LIt extends L {
 
   @override
   String get decisionRejected => 'Rifiutato';
+
+  @override
+  String get handoutShownAsHandedIn =>
+      'Mostrata come consegnata. Non si può modificare qui.';
 }

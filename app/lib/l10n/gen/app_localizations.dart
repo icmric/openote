@@ -16955,6 +16955,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Rejected'**
   String get decisionRejected;
+
+  /// Marking panel: handoutShownAsHandedIn
+  ///
+  /// In en, this message translates to:
+  /// **'Shown as it was handed in. It cannot be changed here.'**
+  String get handoutShownAsHandedIn;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

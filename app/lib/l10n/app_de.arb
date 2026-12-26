@@ -2823,5 +2823,6 @@
   "decisionPending": "Ausstehend",
   "decisionApproved": "Genehmigt",
   "decisionChanges": "Änderungen nötig",
-  "decisionRejected": "Abgelehnt"
+  "decisionRejected": "Abgelehnt",
+  "handoutShownAsHandedIn": "So angezeigt, wie abgegeben. Hier nicht änderbar."
 }

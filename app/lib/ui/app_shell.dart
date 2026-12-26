@@ -43,6 +43,7 @@ import 'planner_panel.dart';
 import 'phone_shell.dart';
 import 'command_faces.dart' show WordCount;
 import 'feedback_panel.dart';
+import 'hand_in_edit_dialog.dart';
 import 'marking_panel.dart';
 import 'review_panel.dart';
 import 'side_panel.dart';

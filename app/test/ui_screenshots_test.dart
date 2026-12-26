@@ -52,6 +52,7 @@ import 'package:openote/ui/recover_server_dialog.dart';
 import 'package:openote/core/onote_text.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
+import 'package:openote/model/handin_view.dart';
 import 'package:openote/model/feedback_records.dart';
 import 'package:openote/model/tags.dart';
 import 'package:openote/editor/text_block_view.dart';
@@ -622,6 +623,44 @@ void main() {
         await shot(t, app, b, 'feedback_${who}_${b.name}');
       });
     }
+  }
+
+  // **A page shown as it was handed in**, with the chip in the header (feedback design, 25 Dec 2026).
+  for (final b in Brightness.values) {
+    testWidgets('handed in ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      await t.runAsync(() async {
+        final nb = app.notebooks.first.id;
+        final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+        final one = Block(id: 'q1', type: BlockType.text, x: 40, y: 60, w: 520, content: {
+          'text': 'The pitch rises as the source moves closer.'
+        });
+        final two = Block(id: 'q2', type: BlockType.text, x: 40, y: 180, w: 520, content: {
+          'text': 'The wave speed is 340 m/s.'
+        });
+        app.importPage(nb, page, [one, two], PageProps());
+        final bytes = handedInPageBytes(page, app.readPageOf(nb, page));
+        // After hand-in: words added to one box, another box reworded, and a new box.
+        final added = Block.fromJson({
+          ...one.toJson(),
+          'content': {'text': 'The pitch rises as the source moves closer and the waves bunch up.'}
+        });
+        final reworded = Block.fromJson({
+          ...two.toJson(),
+          'content': {'text': 'The wave speed is 343 m/s.'}
+        });
+        final fresh = Block(id: 'q3', type: BlockType.text, x: 40, y: 300, w: 520, content: {
+          'text': 'Extra: this is the Doppler effect.'
+        });
+        app.importPage(nb, page, [added, reworded, fresh], PageProps());
+        await app.selectPage(page);
+        final view = readHandInView(bytes, app.readPageOf(nb, page).blocks)!;
+        await app.showHandedInPage(nb, page, view);
+      });
+      await shot(t, app, b, 'handed_in_${b.name}');
+    });
   }
 
   // **Icons, colours and search across notebooks** (issue #117, 23 December).

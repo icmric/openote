@@ -10227,4 +10227,7 @@ class LZh extends L {
 
   @override
   String get decisionRejected => '已拒绝';
+
+  @override
+  String get handoutShownAsHandedIn => '按提交时的样子显示，不能在这里修改。';
 }

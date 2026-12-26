@@ -2823,5 +2823,6 @@
   "decisionPending": "In attesa",
   "decisionApproved": "Approvato",
   "decisionChanges": "Servono modifiche",
-  "decisionRejected": "Rifiutato"
+  "decisionRejected": "Rifiutato",
+  "handoutShownAsHandedIn": "Mostrata come consegnata. Non si può modificare qui."
 }
