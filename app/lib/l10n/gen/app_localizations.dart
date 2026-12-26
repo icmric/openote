@@ -16914,7 +16914,7 @@ abstract class L {
   /// **'The server could not check for a newer version.'**
   String get serverUpdatesCheckFailed;
 
-  /// No description provided for @shareWebNoViewer.
+  /// Share window: said when the server has no web viewer yet, so links open only in the Openote app.
   ///
   /// In en, this message translates to:
   /// **'This server has no web viewer yet, so these links open only in Openote.'**
@@ -16926,7 +16926,7 @@ abstract class L {
   /// **'Open “{what}”'**
   String viewerOpenTitle(String what);
 
-  /// No description provided for @viewerOpen.
+  /// Web viewer: the button that opens a notebook when the link lets people in without asking.
   ///
   /// In en, this message translates to:
   /// **'Open'**
