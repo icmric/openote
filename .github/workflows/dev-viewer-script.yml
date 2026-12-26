@@ -26,7 +26,7 @@ jobs:
       - name: Second run builds nothing
         shell: pwsh
         run: |
-          $o = .\tools\dev.ps1 -BuildOnly | Out-String
+          $o = (.\tools\dev.ps1 -BuildOnly *>&1) | Out-String
           Write-Host $o
           if ($o -notmatch 'up to date') { throw 'the viewer was built again though nothing changed' }
       - name: The folder is what a server carries
