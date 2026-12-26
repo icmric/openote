@@ -603,7 +603,10 @@ class ServerPage extends StatelessWidget {
             origin: a.origin,
             call: a.manage,
             onSetUpAgain: () => showSetupServerDialog(context, app,
-                updateName: workerNameOfAddress(a.origin)))
+                updateName: workerNameOfAddress(a.origin),
+                updateHost: workerNameOfAddress(a.origin) == null
+                    ? Uri.tryParse(a.origin)?.host
+                    : null))
       ),
       (
         l.serverBackupsHeading,

@@ -29,8 +29,14 @@ class PageScrollBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final page = controller.pageSize, view = controller.viewport;
     if (page == null || view == Size.zero) return const SizedBox.shrink();
-    final down = _overflows(page.height * controller.scale, view.height);
-    final across = _overflows(page.width * controller.scale, view.width);
+    // Zoomed in on near its end, the page can be further along than its own
+    // size, and the bar still says so and leads back.
+    final tall = math.max(
+        page.height * controller.scale, view.height - controller.offset.dy);
+    final wide = math.max(
+        page.width * controller.scale, view.width - controller.offset.dx);
+    final down = _overflows(tall, view.height);
+    final across = _overflows(wide, view.width);
     // With both on show, each stops where the other starts.
     final corner = down && across ? _Bar.thickness : 0.0;
     return Stack(children: [
@@ -45,7 +51,7 @@ class PageScrollBars extends StatelessWidget {
             axis: Axis.vertical,
             length: view.height - corner,
             seen: view.height,
-            content: page.height * controller.scale,
+            content: tall,
             offset: -controller.offset.dy,
             onScroll: (d) => controller.panBy(Offset(0, -d)),
             onClaim: onClaim,
@@ -62,7 +68,7 @@ class PageScrollBars extends StatelessWidget {
             axis: Axis.horizontal,
             length: view.width - corner,
             seen: view.width,
-            content: page.width * controller.scale,
+            content: wide,
             offset: -controller.offset.dx,
             onScroll: (d) => controller.panBy(Offset(-d, 0)),
             onClaim: onClaim,

@@ -13601,6 +13601,90 @@ abstract class L {
   /// **'Forget the saved token'**
   String get cfForgetToken;
 
+  /// Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Cloudflare'**
+  String get cfSignIn;
+
+  /// Line above the Cloudflare sign-in button: what it does and that nothing is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.'**
+  String get cfSignInBody;
+
+  /// Small line between the sign-in button and the API token steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Or use an API token'**
+  String get cfSignInOr;
+
+  /// Cloudflare's own words when it refuses a sign-in, shown under the error.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare said: {said}'**
+  String cfSignInSaid(String said);
+
+  /// Button on the page the browser ends on after signing in: brings the Openote window forward.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Openote'**
+  String get signInPageOpen;
+
+  /// Under the address box: the name typed is already used in the Cloudflare account; suggestion is a free one to try.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is already used in this account. Nothing was changed. Try {suggestion}.'**
+  String addrNameTakenTry(String name, String suggestion);
+
+  /// Under the address box: the address and its nearby variants are all used in the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Every nearby address is already used in this account. Try a different name.'**
+  String get addrTakenNoneFree;
+
+  /// Updating a server from its page: the signed-in Cloudflare account has no server at its address.
+  ///
+  /// In en, this message translates to:
+  /// **'That server isn’t in this Cloudflare account. Sign in to the account it was set up in.'**
+  String get cfErrNotFoundHere;
+
+  /// Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.'**
+  String get cfErrNoRightsSignIn;
+
+  /// Error after signing in to Cloudflare: the sign-in is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cloudflare sign-in ran out. Sign in again.'**
+  String get cfErrSignInEnded;
+
+  /// Setup progress line: the first check, when the person signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked the sign-in and the account'**
+  String get cfStepCheckSignIn;
+
+  /// Server updates window: a Cloudflare server made by signing in holds no Cloudflare access, so it is updated from the app after signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.'**
+  String get serverUpdatesSignIn;
+
+  /// Main button in the server updates window for a Cloudflare server: signs in and updates it.
+  ///
+  /// In en, this message translates to:
+  /// **'Update with Cloudflare'**
+  String get serverUpdateSignInButton;
+
+  /// Said once on the Cloudflare step when a token saved by an earlier version was removed from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote no longer keeps a Cloudflare token. The one saved on this device was removed. You can also delete it in Cloudflare under My Profile and API Tokens.'**
+  String get cfTokenForgotten;
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:
@@ -16290,6 +16374,48 @@ abstract class L {
   /// **'Email domains that may join'**
   String get serverSignInCustomDomains;
 
+  /// Share window: copies the join code only.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get shareCopyCode;
+
+  /// Share window: copies the join link only.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get shareCopyLink;
+
+  /// Share window: menu item that copies a whole invitation (a sentence with the link and the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invitation'**
+  String get shareCopyInvite;
+
+  /// Share window: tooltip on the button that opens more ways to copy.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways to share'**
+  String get shareMoreTip;
+
+  /// Share window: toast after the code was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the code'**
+  String get shareCodeCopied;
+
+  /// Share window: toast after the invitation was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the invitation'**
+  String get shareInviteCopied;
+
+  /// Share window: hint under the web switch when anyone with the link is let in without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can read it in a browser. They cannot change it.'**
+  String get shareWebOnOpen;
+
   /// Name of a shape in a diagram.
   ///
   /// In en, this message translates to:
@@ -16739,6 +16865,300 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
   String get serverNotFinishedLost;
+
+  /// Server setup: the web viewer files could not be fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'The web viewer could not be fetched'**
+  String get viewerMissingTitle;
+
+  /// Server setup: what carrying on without the viewer means.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, share links cannot open in a web browser. You can add it later from Server. Carry on without it?'**
+  String get viewerMissingBody;
+
+  /// Server setup: button to carry on without the web viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on without it'**
+  String get viewerMissingGoOn;
+
+  /// Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get cfSignOut;
+
+  /// Shown when Cloudflare sign-in cannot open a browser on this device (a phone, or no browser installed).
+  ///
+  /// In en, this message translates to:
+  /// **'Openote could not open a browser on this device. Set up and update servers from a computer.'**
+  String get cfErrNoBrowser;
+
+  /// Error: the server answered a request with a failure page or nothing readable (a crashed Worker, a Cloudflare limit), as opposed to asking the app to wait.
+  ///
+  /// In en, this message translates to:
+  /// **'The server had a problem and did not answer properly. Try again later.'**
+  String get serverErrBroken;
+
+  /// A small line under an error: what the server or Cloudflare said, for someone looking into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Details: {said}'**
+  String serverErrDetails(String said);
+
+  /// Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not check for a newer version.'**
+  String get serverUpdatesCheckFailed;
+
+  /// Share window: said when the server has no web viewer yet, so links open only in the Openote app.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no web viewer yet, so these links open only in Openote.'**
+  String get shareWebNoViewer;
+
+  /// Web viewer: the title when a link lets people in without asking. what is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “{what}”'**
+  String viewerOpenTitle(String what);
+
+  /// Web viewer: the button that opens a notebook when the link lets people in without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get viewerOpen;
+
+  /// Share window: how many people have opened the link in a web browser, with no name and no asking.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}'**
+  String shareWatching(int count);
+
+  /// Share window: shown in place of the link before one has been made.
+  ///
+  /// In en, this message translates to:
+  /// **'No link yet'**
+  String get shareNoLink;
+
+  /// Share window: button that makes the link for a notebook that is not shared yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Make link'**
+  String get shareMakeLink;
+
+  /// Share window: heading over the View | Edit choice for what anyone with the link can do.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can'**
+  String get shareAnyoneWithLink;
+
+  /// Share window: quiet button that shows the less common settings.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get shareMoreOptions;
+
+  /// Share window: quiet button that hides the less common settings again.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer options'**
+  String get shareFewerOptions;
+
+  /// Share window: label over the short code, for reading out to someone.
+  ///
+  /// In en, this message translates to:
+  /// **'Code to read out'**
+  String get shareReadOut;
+
+  /// Share window: label of the box where a name or email is typed to find people on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add people by name or email'**
+  String get shareAddPeople;
+
+  /// Share window: nobody on the server matches what was typed; says they can join with the link.
+  ///
+  /// In en, this message translates to:
+  /// **'No one on this server matches. They can join with the link.'**
+  String get shareFindNone;
+
+  /// Share window: button that adds the found person to the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get shareAdd;
+
+  /// Toast after adding a person to a notebook. name is the person.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added'**
+  String shareAddedToast(String name);
+
+  /// Servers list: tag on a notebook someone shared that has not been opened yet.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get serverNewShared;
+
+  /// Under a notebook someone shared. name is who shared it.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by {name}'**
+  String serverSharedBy(String name);
+
+  /// Share window: the server is too old to search for people; tells the person to update it.
+  ///
+  /// In en, this message translates to:
+  /// **'This server needs an update before it can find people. Update it from Servers.'**
+  String get shareFindOld;
+
+  /// Share window: label over the Can view | Can edit choice used when adding a person.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as'**
+  String get shareAddAs;
+
+  /// Arrow in a diagram: a database relation, many on both ends
+  ///
+  /// In en, this message translates to:
+  /// **'Many to many'**
+  String get arrowManyToMany;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly one'**
+  String get arrowExactlyOne;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'Zero or one'**
+  String get arrowZeroOrOne;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'One or many'**
+  String get arrowOneOrMany;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'Zero or many'**
+  String get arrowZeroOrMany;
+
+  /// Arrow in a diagram: the end it starts from, where the table there has no name
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get arrowStart;
+
+  /// Arrow in a diagram: the end it goes to, where the table there has no name
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get arrowEnd;
+
+  /// Arrow in a diagram: put what is at one end at the other
+  ///
+  /// In en, this message translates to:
+  /// **'Swap ends'**
+  String get arrowSwap;
+
+  /// Arrow in a diagram: UML class diagram
+  ///
+  /// In en, this message translates to:
+  /// **'Inheritance'**
+  String get arrowInheritance;
+
+  /// Arrow in a diagram: UML class diagram, a class that carries out an interface
+  ///
+  /// In en, this message translates to:
+  /// **'Realisation'**
+  String get arrowRealisation;
+
+  /// Arrow in a diagram: UML class diagram or a process
+  ///
+  /// In en, this message translates to:
+  /// **'Association'**
+  String get arrowAssociation;
+
+  /// Arrow in a diagram: UML class diagram, an association that goes one way
+  ///
+  /// In en, this message translates to:
+  /// **'Directed association'**
+  String get arrowDirected;
+
+  /// Arrow in a diagram: UML class diagram
+  ///
+  /// In en, this message translates to:
+  /// **'Dependency'**
+  String get arrowDependency;
+
+  /// Arrow in a diagram: UML class diagram, a part that can be without the whole
+  ///
+  /// In en, this message translates to:
+  /// **'Aggregation'**
+  String get arrowAggregation;
+
+  /// Arrow in a diagram: UML class diagram, a part that cannot be without the whole
+  ///
+  /// In en, this message translates to:
+  /// **'Composition'**
+  String get arrowComposition;
+
+  /// Arrow in a diagram: UML sequence diagram, a message that waits for an answer
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get arrowCall;
+
+  /// Arrow in a diagram: UML sequence diagram, a message that does not wait
+  ///
+  /// In en, this message translates to:
+  /// **'Signal'**
+  String get arrowSignal;
+
+  /// Arrow in a diagram: UML sequence diagram
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get arrowReply;
+
+  /// Arrow in a diagram: UML sequence diagram, a message that never arrives
+  ///
+  /// In en, this message translates to:
+  /// **'Lost message'**
+  String get arrowLost;
+
+  /// Arrow in a diagram: a process diagram, a message from one lane to another
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get arrowMessage;
+
+  /// Arrow in a diagram: one that ends in a dot
+  ///
+  /// In en, this message translates to:
+  /// **'Dot'**
+  String get arrowDot;
+
+  /// A number line: the end of a part that goes on for ever
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on forever'**
+  String get partPointOn;
+
+  /// A number line: how far apart two numbers next to each other are
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get numberLineStep;
 
   /// Heading above the choice of ready-made layouts when making a notebook.
   ///

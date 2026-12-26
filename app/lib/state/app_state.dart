@@ -1194,9 +1194,13 @@ class AppState extends ChangeNotifier
 
   /// **What does [code] join** at the server at [address]? Only ever the
   /// server the code is for: see [ServerAccount.lookup].
-  Future<ServerLookup> lookupServerCode(String address, String code) =>
+  Future<ServerLookup> lookupServerCode(String address, String code,
+          {String? token}) =>
       ServerAccount.lookup(
-          address: address, code: code, device: localDeviceId());
+          address: address,
+          code: code,
+          token: token,
+          device: localDeviceId());
 
   final _serverJoinWatches = <String, Future<JoinState>>{};
 
@@ -1274,6 +1278,7 @@ class AppState extends ChangeNotifier
   Future<bool> addServerNotebook(ServerAccount account, String serverId) async {
     if (hasServerNotebook(account, serverId)) return true;
     final session = await account.ensureSession(again: true);
+    _keepClasses(account, session);
     final n = session.notebooks.firstWhere((x) => x['id'] == serverId,
         orElse: () => const <String, dynamic>{});
     if (n.isEmpty || n['state'] == 'deleted') return false;
@@ -4839,6 +4844,10 @@ class AppState extends ChangeNotifier
   /// kept. The editor base then moves to the incoming copy, and the page is
   /// dirty when the merge differs from it, so the save records that typing.
   void _releaseHeldRemote() {
+    if (waitingToFollow != null && waitingToFollow != editingBlockId) {
+      waitingToFollow = null;
+      markDirty();
+    }
     if (_parkedRemote.isEmpty) return;
     // The page before the first copy is taken, for the undo steps. Encoded
     // only once something is taken: this runs on every keystroke while a
@@ -5054,6 +5063,11 @@ class AppState extends ChangeNotifier
   /// Ctrl to distinguish "move" from). Wired once by AppShell; returns
   /// false when there is nothing selected to move.
   bool Function(double dx, double dy, {required bool fine})? navigateNudge;
+
+  /// Out of the words of the shape being written in, to what is next to it.
+  /// An arrow key with no more words that way does this, so nothing has to be
+  /// pressed first to be done with them. Wired once by AppShell.
+  void Function(FlowSide way)? leaveWords;
 
   /// Bumped when block content changes from OUTSIDE its own editor widgets
   /// (undo/redo, page load) so views rebuild from model state. Every block
@@ -6229,6 +6243,10 @@ class AppState extends ChangeNotifier
   /// ([followDiagrams]) once all of it is there.
   bool diagramsHeld = false;
 
+  /// What is being written in that a diagram is worked out from once it is
+  /// done ([followDiagrams]).
+  String? waitingToFollow;
+
   /// A diagram being gone through one shape at a time. Null when none is.
   final ValueNotifier<DiagramWalk?> diagramWalk = ValueNotifier(null);
 
@@ -6247,11 +6265,17 @@ class AppState extends ChangeNotifier
           if (f.type == BlockType.shape &&
               selectedIds.contains(f.id) &&
               FlowShape.ofBlock(f) == FlowShape.frame)
-            for (final b in inFrame(f, blocks)) b.id
+            for (final b in inFrame(f, blocks)) b.id,
+        ...alongWith(selectedIds),
       };
 
   /// [_carriedNow] as it was when the drag in progress began.
   Set<String> _carried = const {};
+
+  /// Where each of [_carried] was when a drag began that is worked out as it
+  /// goes ([leadDiagram]): part of a diagram that moves the rest of it. Null
+  /// for any other drag, which is written once at its end.
+  Map<String, Offset>? _leading;
 
   /// Where [b] is drawn: its position, plus whatever a drag in progress has
   /// carried it and not yet written.
@@ -6297,6 +6321,8 @@ class AppState extends ChangeNotifier
   /// Shapes come into line while they are dragged, not after: an arrow that is
   /// nearly straight is made straight. True when it is shapes being dragged.
   bool _pullShapes(double scale) {
+    // What it is part of says where it goes.
+    if (_leading != null) return true;
     if (!draggingBlock || selectedIds.isEmpty) return false;
     final mine = [for (final b in blocks) if (movesWithDrag(b)) b];
     if (!mine.any((b) => b.type == BlockType.shape) ||
@@ -6481,9 +6507,10 @@ class AppState extends ChangeNotifier
     // A drag that ends without being settled — a pointer cancel, a pinch
     // taking over — still leaves the selection where it was dragged to, as it
     // did when every sample was written straight into the blocks.
-    if (!v && _commitDrag()) markDirty();
+    if (!v && (_commitDrag() || _leading != null)) markDirty();
     draggingBlock = v;
     _carried = v ? _carriedNow() : const {};
+    _leading = v ? leadsDiagram(_carried) : null;
     _dragRaw = Offset.zero;
     if (v) _heldInLine = (x: false, y: false);
     if (!v) _releaseHeldRemote();
@@ -9523,7 +9550,7 @@ class AppState extends ChangeNotifier
 
   /// A server and code from an `openote://join` link, waiting for the shell
   /// to open Join with a code with them filled in. Taken by `app_shell.dart`.
-  ({String address, String code})? pendingJoinLink;
+  ({String address, String code, String? token})? pendingJoinLink;
 
   Future<OpenNotebookResult> openNotebookFile(String path) async {
     final link = joinLinkParts(path.trim());
@@ -13141,7 +13168,12 @@ class AppState extends ChangeNotifier
     // no drag in progress, writes straight away as it always has.
     if (draggingBlock) {
       _dragRaw += Offset(dx, dy);
-      dragOffset.value = _dragRaw;
+      if (_leading case final from?) {
+        leadDiagram(from, _dragRaw);
+        notifyListeners();
+      } else {
+        dragOffset.value = _dragRaw;
+      }
       return;
     }
     final carried = _carriedNow();
@@ -13158,7 +13190,8 @@ class AppState extends ChangeNotifier
     _commitDrag();
     _dragRaw = Offset.zero;
     // Never tucked to the margin, which would pull one out of its column.
-    _settleShapes();
+    if (_leading == null) _settleShapes();
+    _leading = null;
     _heldInLine = (x: false, y: false);
     for (final b in blocks.where((b) => selectedIds.contains(b.id))) {
       if (b.locked) continue; // never moved, so nothing to settle

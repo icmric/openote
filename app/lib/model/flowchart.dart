@@ -238,7 +238,12 @@ void relinkFlow(Iterable<Block> blocks, Map<String, String> oldToNew) {
     final whole = b.content['whole'];
     if (whole == null || !copies.contains(b.id)) continue;
     b.content = some.contains(whole)
-        ? ({...b.content}..remove('ray')..remove('optics'))
+        ? ({...b.content}
+          ..remove('ray')
+          ..remove('optics')
+          ..remove('scale')
+          ..removeWhere((k, v) =>
+              k == 'line' && v != 'point' && v != 'span' || k == 'tick' || k == 'said'))
         : {...b.content, 'whole': fresh[whole as Object] ??= newId()};
   }
   for (final b in blocks) {

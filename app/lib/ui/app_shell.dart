@@ -22,7 +22,7 @@ import '../canvas/media_drop.dart';
 import '../canvas/page_canvas.dart';
 import '../canvas/read_only_page.dart';
 import '../math/math_field.dart';
-import '../model/flowchart.dart' show FlowSide;
+import '../model/flowchart.dart' show FlowSide, flowFrom, flowTo;
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../core/onote_ffi.dart';
@@ -116,6 +116,7 @@ class _AppShellState extends State<AppShell> {
     // The OneNote-style pending caret's arrow keys (live_markdown_engine.dart)
     // reuse this same block-nudge rather than reimplementing it.
     app.navigateNudge = _nudge;
+    app.leaveWords = _leaveWords;
     // The app's own paste into writing, for a field that answers its own keys
     // (a card's side): see [AppState.pasteIntoWriting].
     app.pasteIntoWriting = _pasteIntoEditor;
@@ -140,6 +141,9 @@ class _AppShellState extends State<AppShell> {
     // until this shell is mounted.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // The web viewer reads one notebook for someone who may never have used
+      // Openote: no tour, no tips, nothing to dismiss first.
+      if (inWebViewer) return;
       // The hand-off notice takes the slot when there is one. On a fresh
       // install whose shortcut points at a moved notebook BOTH would fire, and
       // two modal dialogs stacked on first run is a worse first minute than
@@ -197,7 +201,7 @@ class _AppShellState extends State<AppShell> {
     if (link != null) {
       app.pendingJoinLink = null;
       await showJoinServerDialog(context, app,
-          address: link.address, code: link.code);
+          address: link.address, code: link.code, token: link.token);
       return;
     }
     // An Openote file handed over (a double-click on one): opened as a new
@@ -228,6 +232,7 @@ class _AppShellState extends State<AppShell> {
     _resumeTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_onKey);
     app.navigateNudge = null;
+    app.leaveWords = null;
     app.pasteIntoWriting = null;
     app.removeListener(_openNoticeChanged);
     for (final n in [
@@ -1082,7 +1087,20 @@ class _AppShellState extends State<AppShell> {
             } else if (_inWords(e.localPosition)) {
               // Pressed in the words: gone into them.
               app.flowThroughId = null;
+            } else {
+              _keysToPage = true;
             }
+          },
+          // Pressed somewhere else while writing: once the words are left, the
+          // keys are the page's again.
+          onPointerUp: (_) {
+            if (!_keysToPage) return;
+            _keysToPage = false;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && !_routeOnTop && app.editingBlockId == null && !_editableFocused()) {
+                _canvasFocus.requestFocus();
+              }
+            });
           },
           child: Focus(
             focusNode: _canvasFocus,
@@ -1388,6 +1406,9 @@ class _AppShellState extends State<AppShell> {
 
   // ── Drawing a diagram by keyboard (style guide §8.1) ───────────────────
 
+  /// The page was pressed, away from the words being written.
+  bool _keysToPage = false;
+
   /// Whether the key now being pressed is one held down.
   bool _held = false;
 
@@ -1446,6 +1467,21 @@ class _AppShellState extends State<AppShell> {
     }
     final to = app.flowStop(from, way);
     // With nothing that way it stays, out of the words.
+    app.select((to ?? from).id);
+    _canvasFocus.requestFocus();
+    _show(to);
+  }
+
+  /// Out of the words with an arrow key alone: to the next shape that way,
+  /// over the arrow between, since one press is one thing to write in.
+  void _leaveWords(FlowSide way) {
+    final from = _flowOne;
+    if (from == null) return;
+    var to = app.flowStop(from, way);
+    if (to != null && to.type == BlockType.connector) {
+      final start = flowFrom(to).id, end = flowTo(to).id;
+      to = app.blockById((start == from.id ? end : start) ?? '') ?? to;
+    }
     app.select((to ?? from).id);
     _canvasFocus.requestFocus();
     _show(to);

@@ -37,13 +37,17 @@ import 'servers_dialog.dart' show ServerErrorNote;
 import 'toast.dart';
 
 Future<void> showJoinServerDialog(BuildContext context, AppState app,
-    {ScaffoldMessengerState? messenger, String? address, String? code}) async {
+    {ScaffoldMessengerState? messenger,
+    String? address,
+    String? code,
+    String? token}) async {
   final m = messenger ?? ScaffoldMessenger.of(context);
   final l = L.of(context);
   final r = await showOnoteDialog<JoinServerResult>(
     context: context,
     builder: (_) =>
-        JoinServerDialog(app: app, startAddress: address, startCode: code),
+        JoinServerDialog(
+            app: app, startAddress: address, startCode: code, startToken: token),
   );
   if (r == null) return;
   void say(JoinState s) {
@@ -228,6 +232,7 @@ String serverProblemText(L l, ServerProblem e) => switch (e.code) {
         l.serverErrGuesses(((e.retryAfter ?? 3600) / 60).ceil()),
       'rate_limited' when e.extra['reason'] == 'device' =>
         l.serverErrGuessesDevice(((e.retryAfter ?? 86400) / 3600).ceil()),
+      'busy' when e.unreadable => l.serverErrBroken,
       'rate_limited' || 'busy' => l.serverErrBusy,
       'bad_setup_code' => l.serverErrSetupCode,
       'already_set_up' => l.serverErrAlreadySetUp,
@@ -272,6 +277,7 @@ class JoinServerDialog extends StatefulWidget {
       this.debugNotebooks,
       this.startAddress,
       this.startCode,
+      this.startToken,
       this.debugPerson});
   final AppState app;
 
@@ -282,6 +288,9 @@ class JoinServerDialog extends StatefulWidget {
   /// From a link that opened Openote: the server and code to start with.
   final String? startAddress;
   final String? startCode;
+
+  /// The secret of a view link, which lets people view without asking.
+  final String? startToken;
 
   /// For the screenshots: open on the second step with this answer, or on
   /// the third when [debugWaiting].
@@ -310,6 +319,17 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
   final _address = TextEditingController();
   final _addressFocus = FocusNode();
   final _code = TextEditingController();
+
+  /// The secret that came with a pasted view link, and the code it came
+  /// with: it counts only while the code box still says that.
+  String? _token;
+  String? _tokenFor;
+  void _setToken(String? t) {
+    _token = t;
+    _tokenFor = t == null ? null : _code.text;
+  }
+
+  String? get _tokenNow => _token != null && _tokenFor == _code.text ? _token : null;
   final _name = TextEditingController();
   final _member = TextEditingController();
   final _email = TextEditingController();
@@ -414,6 +434,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     if (widget.startAddress != null && widget.startCode != null) {
       _useAddress(widget.startAddress!);
       _code.text = widget.startCode!;
+      _setToken(widget.startToken);
       // Once drawn, look it up: the link already said everything.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _ready) unawaited(_next());
@@ -444,6 +465,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
       // A link or invite names its server, so that one is used.
       _useAddress(got.address);
       _code.text = got.code;
+      _setToken(got.token);
     }
     // The Next button follows the code as it is typed.
     setState(() {});
@@ -710,7 +732,8 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
     var joinAtOnce = false;
     await _run(() async {
       final found =
-          await widget.app.lookupServerCode(_address.text, _code.text);
+          await widget.app.lookupServerCode(_address.text, _code.text,
+              token: _tokenNow);
       if (!mounted) return;
       // Already on this server and given a notebook: it just appears, with
       // no more questions (owner, 20 Dec 2026).
@@ -731,6 +754,7 @@ class _JoinServerDialogState extends State<JoinServerDialog> {
         final a = await widget.app.joinServer(
             address: found.origin,
             code: _code.text,
+            token: _tokenNow,
             // A device code joins as its maker; the server needs some name
             // and keeps the maker's, so this device's own name goes.
             name: found.isDevice

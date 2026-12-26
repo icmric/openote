@@ -5,9 +5,12 @@
 // Settling is a fixed number of frames: the shell never goes idle.
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:openote/canvas/page_canvas.dart';
+import 'package:openote/model/arrow_sorts.dart';
 import 'package:openote/model/chart.dart';
 import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/flow_look.dart';
@@ -112,6 +115,61 @@ void main() {
     expect(of(BlockType.shape), hasLength(3));
     expect(of(BlockType.connector).map((c) => flowFrom(c).id),
         [first.id, second.id]);
+    app.cancelPendingSave();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('a double click to write, then the arrow keys go on', (t) async {
+    final first = await start(t);
+    await type(t, 'One two');
+    await press(t, LogicalKeyboardKey.arrowDown);
+    await type(t, 'Three');
+    await press(t, LogicalKeyboardKey.escape);
+    app.select(null);
+    await settle(t);
+    final second = of(BlockType.shape).last;
+    final o = t.getTopLeft(find.byType(PageCanvas));
+    Offset mid(Block b) =>
+        app.canvas.pageToScreen(app.blockRect(b).center) + o;
+    Future<void> open() async {
+      for (var i = 0; i < 2; i++) {
+        await t.tapAt(mid(first), kind: PointerDeviceKind.mouse);
+        await t.pump(const Duration(milliseconds: 80));
+      }
+      await settle(t, frames: 10);
+      expect(app.editingBlockId, first.id);
+    }
+
+    // Down from its only line: to the shape under it, with nothing pressed
+    // first, and nothing new drawn.
+    await open();
+    await press(t, LogicalKeyboardKey.arrowDown);
+    expect(app.editingBlockId, isNull);
+    expect(app.selectedIds, {second.id});
+
+    // Across, it goes letter by letter until there are no more.
+    await open();
+    app.activeEditor!.controller.selection =
+        const TextSelection.collapsed(offset: 6);
+    await press(t, LogicalKeyboardKey.arrowRight);
+    expect(app.editingBlockId, first.id);
+    expect(app.activeEditor!.controller.selection.start, 7);
+    await press(t, LogicalKeyboardKey.arrowRight);
+    expect(app.editingBlockId, isNull);
+    expect(app.selectedIds, {first.id}, reason: 'nothing that way');
+    expect(of(BlockType.shape), hasLength(2));
+
+    // A press on another shape, or on the page, ends the writing and no more.
+    await open();
+    await t.tapAt(mid(second), kind: PointerDeviceKind.mouse);
+    await settle(t);
+    expect(app.editingBlockId, isNull);
+    expect(app.selectedIds, {second.id});
+    await open();
+    await t.tapAt(o + const Offset(900, 600), kind: PointerDeviceKind.mouse);
+    await settle(t);
+    expect(app.editingBlockId, isNull);
+    expect(app.selectedIds, isEmpty);
+    expect(of(BlockType.text), isEmpty);
     app.cancelPendingSave();
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
@@ -284,13 +342,22 @@ void main() {
     app.cancelPendingSave();
   }, variant: windows);
 
-  testWidgets('a table\'s arrow also says one or many', (t) async {
+  testWidgets('a table\'s arrow says how many, and only that', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t, DiagramKind.database);
     await ctrl(t, right);
-    expect(ArrowStyle.of(ArrowLook.of(one())), ArrowStyle.many);
-    await shift(t, left);
-    expect(ArrowStyle.of(ArrowLook.of(one())), ArrowStyle.one);
+    ArrowSort? now() => ArrowSort.values
+        .where((s) => s.isOf(ArrowLook.of(one())))
+        .firstOrNull;
+    expect(now(), ArrowSort.oneToMany);
+    final seen = <ArrowSort?>[];
+    for (var i = 0; i < 3; i++) {
+      await shift(t, right);
+      seen.add(now());
+    }
+    expect(seen, [
+      ArrowSort.oneToOne, ArrowSort.manyToMany, ArrowSort.oneToMany, //
+    ]);
     app.cancelPendingSave();
   }, variant: windows);
 

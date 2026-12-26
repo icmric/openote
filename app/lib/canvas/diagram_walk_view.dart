@@ -159,7 +159,10 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       });
 
   _VeilPainter _veil(BuildContext context, DiagramWalk walk) {
-    final primary = Theme.of(context).colorScheme.primary;
+    // Each lights up in its own colour, and an arrow without one in that of the
+    // shape it goes to.
+    final plain = context.surfaces.textPrimary;
+    Color lit(Block b) => flowGlow(context, b) ?? plain;
     final been = Path();
     for (final id in {for (final s in walk.steps) s.$2}) {
       final b = app.blockById(id)!;
@@ -168,10 +171,11 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
           Offset.zero);
     }
     final at = app.blockById(walk.at)!;
-    final went = [
-      for (final id in {for (final s in walk.steps) s.$1})
-        if (id != null) app.blockById(id)!
-    ];
+    final to = {
+      for (final (arrow, shape) in walk.steps)
+        if (arrow != null) arrow: app.blockById(shape)!
+    };
+    final went = [for (final id in to.keys) app.blockById(id)!];
     // The words on an arrow gone along are part of the way, and its line stops
     // for them.
     final words = Path();
@@ -189,7 +193,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       been: been,
       words: words,
       at: FlowLook.of(at).outline(app.blockRect(at)),
-      ring: primary,
+      ring: lit(at),
       arrows: [
         for (final a in went)
           () {
@@ -198,7 +202,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
               path: v.path,
               tips: v.tips,
               dash: v.dash,
-              color: primary,
+              color: flowGlow(context, a) ?? lit(to[a.id]!),
               under: v.under,
               width: math.max(2.4, v.width),
               radius: v.radius,
@@ -667,7 +671,7 @@ class _VeilPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 20
             ..strokeJoin = StrokeJoin.round
-            ..color = ring.withValues(alpha: .24))
+            ..color = ring.withValues(alpha: .34))
       ..drawPath(at, Paint()..color = ring.withValues(alpha: .12))
       ..save()
       ..clipPath(Path.combine(

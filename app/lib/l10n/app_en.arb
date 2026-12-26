@@ -11664,6 +11664,64 @@
   "@cfForgetToken": {
     "description": "Quiet button under the API token field when one is saved on this device: forgets it."
   },
+  "cfSignIn": "Sign in with Cloudflare",
+  "@cfSignIn": {
+    "description": "Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token."
+  },
+  "cfSignInBody": "Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.",
+  "@cfSignInBody": {
+    "description": "Line above the Cloudflare sign-in button: what it does and that nothing is kept."
+  },
+  "cfSignInOr": "Or use an API token",
+  "@cfSignInOr": {
+    "description": "Small line between the sign-in button and the API token steps."
+  },
+  "cfSignInSaid": "Cloudflare said: {said}",
+  "@cfSignInSaid": {
+    "description": "Cloudflare's own words when it refuses a sign-in, shown under the error.",
+    "placeholders": {"said": {"type": "String"}}
+  },
+  "signInPageOpen": "Open Openote",
+  "@signInPageOpen": {
+    "description": "Button on the page the browser ends on after signing in: brings the Openote window forward."
+  },
+  "addrNameTakenTry": "“{name}” is already used in this account. Nothing was changed. Try {suggestion}.",
+  "@addrNameTakenTry": {
+    "description": "Under the address box: the name typed is already used in the Cloudflare account; suggestion is a free one to try.",
+    "placeholders": {"name": {"type": "String"}, "suggestion": {"type": "String"}}
+  },
+  "addrTakenNoneFree": "Every nearby address is already used in this account. Try a different name.",
+  "@addrTakenNoneFree": {
+    "description": "Under the address box: the address and its nearby variants are all used in the account."
+  },
+  "cfErrNotFoundHere": "That server isn’t in this Cloudflare account. Sign in to the account it was set up in.",
+  "@cfErrNotFoundHere": {
+    "description": "Updating a server from its page: the signed-in Cloudflare account has no server at its address."
+  },
+  "cfErrNoRightsSignIn": "Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.",
+  "@cfErrNoRightsSignIn": {
+    "description": "Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs."
+  },
+  "cfErrSignInEnded": "Your Cloudflare sign-in ran out. Sign in again.",
+  "@cfErrSignInEnded": {
+    "description": "Error after signing in to Cloudflare: the sign-in is no longer valid."
+  },
+  "cfStepCheckSignIn": "Checked the sign-in and the account",
+  "@cfStepCheckSignIn": {
+    "description": "Setup progress line: the first check, when the person signed in."
+  },
+  "serverUpdatesSignIn": "To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.",
+  "@serverUpdatesSignIn": {
+    "description": "Server updates window: a Cloudflare server made by signing in holds no Cloudflare access, so it is updated from the app after signing in."
+  },
+  "serverUpdateSignInButton": "Update with Cloudflare",
+  "@serverUpdateSignInButton": {
+    "description": "Main button in the server updates window for a Cloudflare server: signs in and updates it."
+  },
+  "cfTokenForgotten": "Openote no longer keeps a Cloudflare token. The one saved on this device was removed. You can also delete it in Cloudflare under My Profile and API Tokens.",
+  "@cfTokenForgotten": {
+    "description": "Said once on the Cloudflare step when a token saved by an earlier version was removed from this device."
+  },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
     "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."
@@ -13782,6 +13840,20 @@
   "@serverSignInCustomDomains": {
     "description": "Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in."
   },
+  "shareCopyCode": "Copy code",
+  "@shareCopyCode": {"description": "Share window: copies the join code only."},
+  "shareCopyLink": "Copy link",
+  "@shareCopyLink": {"description": "Share window: copies the join link only."},
+  "shareCopyInvite": "Copy invitation",
+  "@shareCopyInvite": {"description": "Share window: menu item that copies a whole invitation (a sentence with the link and the code)."},
+  "shareMoreTip": "More ways to share",
+  "@shareMoreTip": {"description": "Share window: tooltip on the button that opens more ways to copy."},
+  "shareCodeCopied": "Copied the code",
+  "@shareCodeCopied": {"description": "Share window: toast after the code was copied."},
+  "shareInviteCopied": "Copied the invitation",
+  "@shareInviteCopied": {"description": "Share window: toast after the invitation was copied."},
+  "shareWebOnOpen": "Anyone with the link can read it in a browser. They cannot change it.",
+  "@shareWebOnOpen": {"description": "Share window: hint under the web switch when anyone with the link is let in without asking."},
   "partBox": "Box",
   "@partBox": {
     "description": "Name of a shape in a diagram."
@@ -14081,6 +14153,191 @@
   "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
   "@serverNotFinishedLost": {
     "description": "Error when an unfinished server\u2019s codes are missing on this device."
+  },
+  "viewerMissingTitle": "The web viewer could not be fetched",
+  "@viewerMissingTitle": {"description": "Server setup: the web viewer files could not be fetched."},
+  "viewerMissingBody": "Without it, share links cannot open in a web browser. You can add it later from Server. Carry on without it?",
+  "@viewerMissingBody": {"description": "Server setup: what carrying on without the viewer means."},
+  "viewerMissingGoOn": "Carry on without it",
+  "@viewerMissingGoOn": {"description": "Server setup: button to carry on without the web viewer."},
+  "cfSignOut": "Sign out",
+  "@cfSignOut": {
+    "description": "Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare."
+  },
+  "cfErrNoBrowser": "Openote could not open a browser on this device. Set up and update servers from a computer.",
+  "@cfErrNoBrowser": {
+    "description": "Shown when Cloudflare sign-in cannot open a browser on this device (a phone, or no browser installed)."
+  },
+  "serverErrBroken": "The server had a problem and did not answer properly. Try again later.",
+  "@serverErrBroken": {
+    "description": "Error: the server answered a request with a failure page or nothing readable (a crashed Worker, a Cloudflare limit), as opposed to asking the app to wait."
+  },
+  "serverErrDetails": "Details: {said}",
+  "@serverErrDetails": {
+    "description": "A small line under an error: what the server or Cloudflare said, for someone looking into it.",
+    "placeholders": {
+      "said": {"type": "String"}
+    }
+  },
+  "serverUpdatesCheckFailed": "The server could not check for a newer version.",
+  "@serverUpdatesCheckFailed": {
+    "description": "Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date."
+  },
+  "shareWebNoViewer": "This server has no web viewer yet, so these links open only in Openote.",
+  "@shareWebNoViewer": {"description": "Share window: said when the server has no web viewer yet, so links open only in the Openote app."},
+  "viewerOpenTitle": "Open “{what}”",
+  "@viewerOpenTitle": {
+    "description": "Web viewer: the title when a link lets people in without asking. what is the notebook.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerOpen": "Open",
+  "@viewerOpen": {"description": "Web viewer: the button that opens a notebook when the link lets people in without asking."},
+  "shareWatching": "{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}",
+  "@shareWatching": {
+    "description": "Share window: how many people have opened the link in a web browser, with no name and no asking.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareNoLink": "No link yet",
+  "@shareNoLink": {"description": "Share window: shown in place of the link before one has been made."},
+  "shareMakeLink": "Make link",
+  "@shareMakeLink": {"description": "Share window: button that makes the link for a notebook that is not shared yet."},
+  "shareAnyoneWithLink": "Anyone with the link can",
+  "@shareAnyoneWithLink": {"description": "Share window: heading over the View | Edit choice for what anyone with the link can do."},
+  "shareMoreOptions": "More options",
+  "@shareMoreOptions": {"description": "Share window: quiet button that shows the less common settings."},
+  "shareFewerOptions": "Fewer options",
+  "@shareFewerOptions": {"description": "Share window: quiet button that hides the less common settings again."},
+  "shareReadOut": "Code to read out",
+  "@shareReadOut": {"description": "Share window: label over the short code, for reading out to someone."},
+  "shareAddPeople": "Add people by name or email",
+  "@shareAddPeople": {"description": "Share window: label of the box where a name or email is typed to find people on the server."},
+  "shareFindNone": "No one on this server matches. They can join with the link.",
+  "@shareFindNone": {"description": "Share window: nobody on the server matches what was typed; says they can join with the link."},
+  "shareAdd": "Add",
+  "@shareAdd": {"description": "Share window: button that adds the found person to the notebook."},
+  "shareAddedToast": "{name} added",
+  "@shareAddedToast": {
+    "description": "Toast after adding a person to a notebook. name is the person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverNewShared": "New",
+  "@serverNewShared": {"description": "Servers list: tag on a notebook someone shared that has not been opened yet."},
+  "serverSharedBy": "Shared by {name}",
+  "@serverSharedBy": {
+    "description": "Under a notebook someone shared. name is who shared it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFindOld": "This server needs an update before it can find people. Update it from Servers.",
+  "@shareFindOld": {"description": "Share window: the server is too old to search for people; tells the person to update it."},
+  "shareAddAs": "Add as",
+  "@shareAddAs": {"description": "Share window: label over the Can view | Can edit choice used when adding a person."},
+  "arrowManyToMany": "Many to many",
+  "@arrowManyToMany": {
+    "description": "Arrow in a diagram: a database relation, many on both ends"
+  },
+  "arrowExactlyOne": "Exactly one",
+  "@arrowExactlyOne": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowZeroOrOne": "Zero or one",
+  "@arrowZeroOrOne": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowOneOrMany": "One or many",
+  "@arrowOneOrMany": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowZeroOrMany": "Zero or many",
+  "@arrowZeroOrMany": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowStart": "Start",
+  "@arrowStart": {
+    "description": "Arrow in a diagram: the end it starts from, where the table there has no name"
+  },
+  "arrowEnd": "End",
+  "@arrowEnd": {
+    "description": "Arrow in a diagram: the end it goes to, where the table there has no name"
+  },
+  "arrowSwap": "Swap ends",
+  "@arrowSwap": {
+    "description": "Arrow in a diagram: put what is at one end at the other"
+  },
+  "arrowInheritance": "Inheritance",
+  "@arrowInheritance": {
+    "description": "Arrow in a diagram: UML class diagram"
+  },
+  "arrowRealisation": "Realisation",
+  "@arrowRealisation": {
+    "description": "Arrow in a diagram: UML class diagram, a class that carries out an interface"
+  },
+  "arrowAssociation": "Association",
+  "@arrowAssociation": {
+    "description": "Arrow in a diagram: UML class diagram or a process"
+  },
+  "arrowDirected": "Directed association",
+  "@arrowDirected": {
+    "description": "Arrow in a diagram: UML class diagram, an association that goes one way"
+  },
+  "arrowDependency": "Dependency",
+  "@arrowDependency": {
+    "description": "Arrow in a diagram: UML class diagram"
+  },
+  "arrowAggregation": "Aggregation",
+  "@arrowAggregation": {
+    "description": "Arrow in a diagram: UML class diagram, a part that can be without the whole"
+  },
+  "arrowComposition": "Composition",
+  "@arrowComposition": {
+    "description": "Arrow in a diagram: UML class diagram, a part that cannot be without the whole"
+  },
+  "arrowCall": "Call",
+  "@arrowCall": {
+    "description": "Arrow in a diagram: UML sequence diagram, a message that waits for an answer"
+  },
+  "arrowSignal": "Signal",
+  "@arrowSignal": {
+    "description": "Arrow in a diagram: UML sequence diagram, a message that does not wait"
+  },
+  "arrowReply": "Reply",
+  "@arrowReply": {
+    "description": "Arrow in a diagram: UML sequence diagram"
+  },
+  "arrowLost": "Lost message",
+  "@arrowLost": {
+    "description": "Arrow in a diagram: UML sequence diagram, a message that never arrives"
+  },
+  "arrowMessage": "Message",
+  "@arrowMessage": {
+    "description": "Arrow in a diagram: a process diagram, a message from one lane to another"
+  },
+  "arrowDot": "Dot",
+  "@arrowDot": {
+    "description": "Arrow in a diagram: one that ends in a dot"
+  },
+  "partPointOn": "Goes on forever",
+  "@partPointOn": {
+    "description": "A number line: the end of a part that goes on for ever"
+  },
+  "numberLineStep": "Step",
+  "@numberLineStep": {
+    "description": "A number line: how far apart two numbers next to each other are"
   },
   "layoutStartWith": "Start with",
   "@layoutStartWith": {

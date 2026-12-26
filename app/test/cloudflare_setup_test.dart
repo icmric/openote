@@ -28,6 +28,9 @@ class _FakeCloudflare {
   final secrets = <String, String>{};
   int failUploadTimes = 0;
 
+  /// Answers the upload as not allowed (the sign-in lacks the permission).
+  bool forbidUpload = false;
+
   /// The account's own domains, the DNS names already in use in them, and the
   /// addresses given to Workers (host to Worker name).
   final zones = <String, String>{'z1': 'example.com'};
@@ -84,6 +87,13 @@ class _FakeCloudflare {
     final body =
         await r.fold<BytesBuilder>(BytesBuilder(), (b, c) => b..add(c));
     final bytes = body.takeBytes();
+    if (forbidUpload &&
+        r.method == 'PUT' &&
+        RegExp('^/accounts/$_acct/workers/scripts/[^/]+\$').hasMatch(path)) {
+      return _reply(r, 403, null, errors: [
+        {'code': 10023, 'message': 'Forbidden'}
+      ]);
+    }
     final other = RegExp('^/accounts/$_acct/workers/(?:scripts|services)/'
             r'([^/]+)(/.*)?$')
         .firstMatch(path);
@@ -372,8 +382,9 @@ void main() {
         isTrue);
     // No R2 anywhere: the No card store (Eric's cost rule).
     expect(jsonEncode(md), isNot(contains('r2')));
-    expect(cf.secrets.keys.toSet(), {'SESSION_KEY', 'SETUP_TOKEN', 'CF_TOKEN'});
-    expect(cf.secrets['CF_TOKEN'], 'good-key');
+    // The server is given no Cloudflare access: it is updated from the app.
+    expect(cf.secrets.keys.toSet(), {'SESSION_KEY', 'SETUP_TOKEN'});
+    expect(jsonEncode(md), isNot(contains('good-key')));
     // Which account and Worker it is, so the server can update itself.
     String? text(String name) => bindings.firstWhere((b) => b['name'] == name,
         orElse: () => const {})['text'];
@@ -438,7 +449,8 @@ void main() {
     expect(cf.domains, {'notes.example.com': 'someone-else'});
   });
 
-  test('an address is looked at before setup: free, an Openote server, or taken',
+  test(
+      'an address is looked at before setup: free, an Openote server, or taken',
       () async {
     final s = setupWith(_Api('good-key', base: cf.base));
     await s.checkKey();
@@ -507,6 +519,32 @@ void main() {
     await again.run();
     expect(cf.lastMetadata!['keep_assets'], isTrue);
     expect(cf.lastMetadata!.containsKey('assets'), isFalse);
+  });
+
+  test(
+      'a server made without a viewer is given one by updating it: the files '
+      'go up as assets, and nothing says to keep ones that were never there',
+      () async {
+    final plain = setupWith(_Api('good-key', base: cf.base));
+    await plain.checkKey();
+    await plain.run();
+    expect(cf.lastMetadata!.containsKey('assets'), isFalse);
+    final viewer = {
+      '/index.html': Uint8List.fromList(utf8.encode('<html></html>')),
+      '/boot.js': Uint8List.fromList(utf8.encode('boot();')),
+    };
+    final again = CloudflareSetup(
+        api: _Api('good-key', base: cf.base),
+        module: module,
+        viewer: viewer,
+        random: Random(7),
+        readyWait: const Duration(seconds: 2),
+        readyEvery: const Duration(milliseconds: 10));
+    await again.checkKey();
+    await again.run();
+    expect(cf.assetManifest!.keys.toSet(), viewer.keys.toSet());
+    expect(cf.lastMetadata!.containsKey('assets'), isTrue);
+    expect(cf.lastMetadata!['keep_assets'], isNot(true));
   });
 
   test('without a viewer a server is made as before: no assets anywhere',
@@ -605,6 +643,174 @@ void main() {
     expect(s.waitingForSetup, isTrue);
   });
 
+  group('the whole setup, from the address typed to what is created', () {
+    Future<CloudflareSetup> signedIn() async {
+      final s = setupWith(_Api('good-key', base: cf.base));
+      await s.checkKey();
+      await s.findServers();
+      return s;
+    }
+
+    test(
+        'a name typed on workers.dev is the Worker\'s name and the address, '
+        'beside a server already there that is not touched', () async {
+      final first = setupWith(_Api('good-key', base: cf.base));
+      await first.checkKey();
+      await first.run();
+      final before = cf.lastModule;
+      final s = await signedIn();
+      final plan = await s.planNew('north-high-school');
+      s
+        ..name = plan.name
+        ..hostname = plan.hostname
+        ..zoneId = plan.zoneId
+        ..mustBeNew = true;
+      await s.run();
+      expect(plan.name, 'north-high-school');
+      expect(cf.others['north-high-school'], isNotNull);
+      expect(s.origin, 'https://north-high-school.${cf.subdomain}.workers.dev');
+      // The first server's code was not replaced, and nothing was deleted.
+      expect(cf.lastModule, before);
+      expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+    });
+
+    test('a name already used is refused with a free one, nothing is made',
+        () async {
+      cf.others['north-high-school'] = {'bindings': const []};
+      final s = await signedIn();
+      await expectLater(
+          s.planNew('north-high-school'),
+          throwsA(isA<CloudflareProblem>()
+              .having((e) => e.code, 'code', 'name_taken')
+              .having(
+                  (e) => e.suggestion, 'suggestion', 'north-high-school-2')));
+      expect(cf.calls.where((c) => c.startsWith('PUT')), isEmpty);
+    });
+
+    test(
+        'an own address typed is used exactly, the Worker is named after it, '
+        'and one in use is refused with a free one', () async {
+      final s = await signedIn();
+      final plan =
+          await s.planNew('school', zone: (id: 'z1', name: 'example.com'));
+      expect(plan.hostname, 'school.example.com');
+      expect(plan.name, 'school');
+      s
+        ..name = plan.name
+        ..hostname = plan.hostname
+        ..zoneId = plan.zoneId
+        ..mustBeNew = true;
+      await s.run();
+      expect(s.origin, 'https://school.example.com');
+      expect(cf.domains, {'school.example.com': 'school'});
+
+      cf.dnsNames.add('notes.example.com');
+      final t = await signedIn();
+      await expectLater(
+          t.planNew('notes', zone: (id: 'z1', name: 'example.com')),
+          throwsA(isA<CloudflareProblem>()
+              .having((e) => e.code, 'code', 'address_taken')
+              .having(
+                  (e) => e.suggestion, 'suggestion', 'notes-2.example.com')));
+    });
+  });
+
+  Future<void> planned(CloudflareSetup s, String prefix) async {
+    final plan = await s.planNew(prefix);
+    s
+      ..name = plan.name
+      ..hostname = plan.hostname
+      ..zoneId = plan.zoneId
+      ..mustBeNew = true;
+  }
+
+  test(
+      'a sign-in without the permission is said so, with Cloudflare\'s words, '
+      'and nothing is left half made', () async {
+    cf.forbidUpload = true;
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    await s.findServers();
+    await planned(s, 'notes');
+    await expectLater(
+        s.run(),
+        throwsA(isA<CloudflareProblem>()
+            .having((e) => e.code, 'code', 'no_rights')
+            .having((e) => e.said, 'said', contains('403'))
+            .having((e) => e.said, 'said', isNot(contains(_acct)))));
+    expect(cf.secrets, isEmpty);
+    expect(cf.domains, isEmpty);
+  });
+
+  test(
+      'a sign-in that ends part way is said to have ended, and signing in '
+      'again finishes the same server', () async {
+    final first = setupWith(_Api('good-key', base: cf.base));
+    await first.checkKey();
+    await first.findServers();
+    await planned(first, 'notes');
+    cf.key = 'new-token'; // the old sign-in no longer works
+    await expectLater(
+        first.run(),
+        throwsA(
+            isA<CloudflareProblem>().having((e) => e.code, 'code', 'bad_key')));
+    final again = setupWith(_Api('new-token', base: cf.base));
+    await again.checkKey();
+    await again.findServers();
+    await planned(again, 'notes');
+    await again.run();
+    expect(again.origin, startsWith('https://notes.'));
+  });
+
+  test('several accounts are listed and none is picked for the person',
+      () async {
+    cf.accountList = [
+      {'id': _acct, 'name': 'Work'},
+      {'id': 'fedcba9876543210fedcba9876543210', 'name': 'Home'},
+    ];
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    expect(s.accounts.map((a) => a.name), ['Work', 'Home']);
+    expect(s.account, isNull);
+    await expectLater(
+        s.findServers(),
+        throwsA(isA<CloudflareProblem>()
+            .having((e) => e.code, 'code', 'no_account')));
+  });
+
+  test(
+      'a server on an own address is updated from its address: found by the '
+      'address, keeps its session key and its domain', () async {
+    final first = setupWith(_Api('good-key', base: cf.base));
+    await first.checkKey();
+    await first.findServers();
+    final plan =
+        await first.planNew('notes', zone: (id: 'z1', name: 'example.com'));
+    first
+      ..name = plan.name
+      ..hostname = plan.hostname
+      ..zoneId = plan.zoneId
+      ..mustBeNew = true;
+    await first.run();
+    final key = cf.secrets['SESSION_KEY'];
+    expect(cf.domains['notes.example.com'], isNotNull);
+
+    // Later, from the server's own page: sign in, find the Worker by address.
+    final s = setupWith(_Api('good-key', base: cf.base));
+    await s.checkKey();
+    await s.findServers();
+    final found = await s.checkAddress('z1', 'notes.example.com');
+    expect(found.state, AddressState.existing);
+    s
+      ..name = found.owner!
+      ..hostname = 'notes.example.com'
+      ..zoneId = 'z1';
+    await s.run();
+    expect(cf.secrets['SESSION_KEY'], key, reason: 'nobody is signed out');
+    expect(cf.domains['notes.example.com'], found.owner);
+    expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+  });
+
   test('Update on one server finds only that Worker, by its address', () {
     expect(
         workerNameOfAddress('https://openote-2.eric.workers.dev'), 'openote-2');
@@ -677,9 +883,8 @@ void main() {
     expect(
         kept.where((b) => b['type'] == 'inherit').map((b) => b['name']).toSet(),
         {'SESSION_KEY', 'SETUP_TOKEN'});
-    // The key is sent again on every run, so a server set up before the
-    // server could update itself gets it now.
-    expect(kept.any((b) => b['name'] == 'CF_TOKEN'), isTrue);
+    // No Cloudflare access is sent, so an old server that had one loses it.
+    expect(kept.any((b) => b['name'] == 'CF_TOKEN'), isFalse);
     expect(cf.lastMetadata!.containsKey('migrations'), isFalse);
     expect(cf.secrets['SESSION_KEY'], key);
     // Still waiting to be set up, and this device has lost the first code.

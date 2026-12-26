@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 
+import '../model/arrow_sorts.dart';
 import '../model/diagram_kinds.dart';
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
@@ -22,6 +23,7 @@ import '../model/models.dart';
 import '../store/repository.dart' show Repository;
 import '../study/flashcards.dart' show shapeAnswer;
 import 'app_state.dart';
+import 'number_line_ops.dart';
 import 'diagram_blocks.dart';
 
 /// Between a shape and the next one made from it.
@@ -307,6 +309,7 @@ extension FlowchartOps on AppState {
   /// One more in a diagram whose places mean something: made just as [from]
   /// is, where the next of its kind goes.
   Block? _onePlaced(Block from, FlowSide side) {
+    if (numberLineOf(from) != null) return addToNumberLine(from, side);
     final across = side.out.dx != 0;
     if (from.content['layout'] == kLifelineLayout) {
       final all = _lifelinesWith(from), i = all.indexOf(from);
@@ -361,6 +364,7 @@ extension FlowchartOps on AppState {
       for (final e in (c ?? const <String, dynamic>{}).entries)
         if (!const {
               'card', 'ray', 'optics', 'critical', 'plain', 'byHand', 'auto', //
+              'line', 'scale', 'tick', 'said',
             }.contains(e.key) &&
             !(long && const {'color', 'lineWidth'}.contains(e.key)))
           e.key: e.value,
@@ -507,7 +511,7 @@ extension FlowchartOps on AppState {
       'to': on(b).toJson(),
       'text': '',
       'route': 'straight',
-      'heads': 'end',
+      ...ArrowSort.call.fresh,
     });
     return addBlock(framedArrow(c, flow.pathOf(c)), recordUndo: false, exact: true);
   }
@@ -731,18 +735,39 @@ extension FlowchartOps on AppState {
   }
 
   Block _join(Block from, FlowSide? side, Block to) {
-    final like = _plainOf(_arrowLike(from.id)?.content), says = _answerOf(from);
-    return addBlock(
-        _arrow(from, side, to, {
-          'text': says,
-          if (says.isNotEmpty) 'auto': says,
-          if (from.content['whole'] case final w?) 'whole': w,
-          if (like['radius'] case final r?) 'radius': r,
-          if (like['route'] case final r?) 'route': r,
-          if (like['heads'] case final h?) 'heads': h,
-        }),
-        recordUndo: false,
-        exact: true);
+    final near = _arrowLike(from.id);
+    final like = _plainOf(near?.content), says = _answerOf(from);
+    final c = _arrow(from, side, to, {
+      'text': says,
+      if (says.isNotEmpty) 'auto': says,
+      if (from.content['whole'] case final w?) 'whole': w,
+      if (like['radius'] case final r?) 'radius': r,
+      if (like['route'] case final r?) 'route': r,
+    });
+    c.content = {...c.content, ..._endsLike(near, c)};
+    return addBlock(framedArrow(c, flow.pathOf(c)),
+        recordUndo: false, exact: true);
+  }
+
+  /// What a new arrow [c] says at its ends: what the one beside it says, and in
+  /// a kind of diagram with arrows of its own never another's.
+  Map<String, dynamic> _endsLike(Block? near, Block c) {
+    final nearKind = near == null ? null : arrowKind(near, blockById);
+    final kind = near != null && flowTouches(near, flowFrom(c).id!)
+        ? nearKind
+        : arrowKind(c, blockById);
+    final sorts = arrowSortsFor(kind);
+    // Of what is said in turn, the next is said and not answered.
+    if (near == null || nearKind != kind || kind == DiagramKind.sequence) {
+      return sorts.first.fresh;
+    }
+    return {
+      for (final k in [
+        'heads', 'tips', 'tipSize', //
+        if (sorts.first.dash != null) ...['dash', 'dashes'],
+      ])
+        if (near.content[k] case final v?) k: v
+    };
   }
 
   Block _arrow(
@@ -783,6 +808,13 @@ extension FlowchartOps on AppState {
 
   /// The sides of [b] that something can be added on.
   Set<FlowSide> sidesOf(Block b) {
+    if (numberLineOf(b) != null) {
+      return switch (lineRole(b)) {
+        'axis' => const {FlowSide.left, FlowSide.top, FlowSide.right},
+        'point' => const {FlowSide.left, FlowSide.right},
+        _ => const {},
+      };
+    }
     final ports = FlowPart.of(b)?.ports(FlowPart.turnOf(b));
     // What holds a drawing together, such as the line of a timeline, has
     // nothing out of it.

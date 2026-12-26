@@ -8866,6 +8866,59 @@ class LIt extends L {
   String get cfForgetToken => 'Dimentica il token salvato';
 
   @override
+  String get cfSignIn => 'Accedi con Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Accedi a Cloudflare nel browser. Openote configura il server per te e non conserva nulla.';
+
+  @override
+  String get cfSignInOr => 'Oppure usa un token API';
+
+  @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare ha risposto: $said';
+  }
+
+  @override
+  String get signInPageOpen => 'Apri Openote';
+
+  @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '«$name» è già usato in questo account. Non è stato cambiato nulla. Prova $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Tutti gli indirizzi simili sono già usati in questo account. Prova un altro nome.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Quel server non è in questo account Cloudflare. Accedi all’account in cui è stato configurato.';
+
+  @override
+  String get cfErrNoRightsSignIn =>
+      'Il tuo accesso a Cloudflare non include un permesso che serve a Openote. Non è stato cambiato nulla.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Il tuo accesso a Cloudflare è scaduto. Accedi di nuovo.';
+
+  @override
+  String get cfStepCheckSignIn => 'Accesso e account controllati';
+
+  @override
+  String get serverUpdatesSignIn =>
+      'Per aggiornare questo server, accedi a Cloudflare. Non viene conservato nulla sul server né su questo dispositivo.';
+
+  @override
+  String get serverUpdateSignInButton => 'Aggiorna con Cloudflare';
+
+  @override
+  String get cfTokenForgotten =>
+      'Openote non conserva più un token di Cloudflare. Quello salvato su questo dispositivo è stato rimosso. Puoi eliminarlo anche in Cloudflare, in Il mio profilo e Token API.';
+
+  @override
   String get navIconAndColour => 'Icona e colore';
 
   @override
@@ -10469,6 +10522,28 @@ class LIt extends L {
   String get serverSignInCustomDomains => 'Domini email che possono entrare';
 
   @override
+  String get shareCopyCode => 'Copia codice';
+
+  @override
+  String get shareCopyLink => 'Copia link';
+
+  @override
+  String get shareCopyInvite => 'Copia invito';
+
+  @override
+  String get shareMoreTip => 'Altri modi per condividere';
+
+  @override
+  String get shareCodeCopied => 'Codice copiato';
+
+  @override
+  String get shareInviteCopied => 'Invito copiato';
+
+  @override
+  String get shareWebOnOpen =>
+      'Chiunque abbia il link può leggerlo in un browser. Non può modificarlo.';
+
+  @override
   String get partBox => 'Casella';
 
   @override
@@ -10698,6 +10773,177 @@ class LIt extends L {
   @override
   String get serverNotFinishedLost =>
       'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.';
+
+  @override
+  String get viewerMissingTitle =>
+      'Non è stato possibile scaricare il visualizzatore web';
+
+  @override
+  String get viewerMissingBody =>
+      'Senza, i link di condivisione non si aprono in un browser. Puoi aggiungerlo più tardi da Server. Continuare senza?';
+
+  @override
+  String get viewerMissingGoOn => 'Continua senza';
+
+  @override
+  String get cfSignOut => 'Esci';
+
+  @override
+  String get cfErrNoBrowser =>
+      'Openote non è riuscito ad aprire un browser su questo dispositivo. Configura e aggiorna i server da un computer.';
+
+  @override
+  String get serverErrBroken =>
+      'Il server ha avuto un problema e non ha risposto correttamente. Riprova più tardi.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Dettagli: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'Il server non ha potuto cercare una versione più recente.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Questo server non ha ancora il visualizzatore web, quindi questi link si aprono solo in Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return 'Apri «$what»';
+  }
+
+  @override
+  String get viewerOpen => 'Apri';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count persone l’hanno aperto in un browser',
+      one: '1 persona l’ha aperto in un browser',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareNoLink => 'Ancora nessun link';
+
+  @override
+  String get shareMakeLink => 'Crea link';
+
+  @override
+  String get shareAnyoneWithLink => 'Chiunque abbia il link può';
+
+  @override
+  String get shareMoreOptions => 'Altre opzioni';
+
+  @override
+  String get shareFewerOptions => 'Meno opzioni';
+
+  @override
+  String get shareReadOut => 'Codice da leggere ad alta voce';
+
+  @override
+  String get shareAddPeople => 'Aggiungi persone per nome o email';
+
+  @override
+  String get shareFindNone =>
+      'Nessuno su questo server corrisponde. Possono unirsi con il link.';
+
+  @override
+  String get shareAdd => 'Aggiungi';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name aggiunto/a';
+  }
+
+  @override
+  String get serverNewShared => 'Nuovo';
+
+  @override
+  String serverSharedBy(String name) {
+    return 'Condiviso da $name';
+  }
+
+  @override
+  String get shareFindOld =>
+      'Questo server va aggiornato prima di poter cercare persone. Aggiornalo da Server.';
+
+  @override
+  String get shareAddAs => 'Aggiungi come';
+
+  @override
+  String get arrowManyToMany => 'Molti a molti';
+
+  @override
+  String get arrowExactlyOne => 'Esattamente uno';
+
+  @override
+  String get arrowZeroOrOne => 'Zero o uno';
+
+  @override
+  String get arrowOneOrMany => 'Uno o molti';
+
+  @override
+  String get arrowZeroOrMany => 'Zero o molti';
+
+  @override
+  String get arrowStart => 'Inizio';
+
+  @override
+  String get arrowEnd => 'Fine';
+
+  @override
+  String get arrowSwap => 'Scambia le estremità';
+
+  @override
+  String get arrowInheritance => 'Ereditarietà';
+
+  @override
+  String get arrowRealisation => 'Realizzazione';
+
+  @override
+  String get arrowAssociation => 'Associazione';
+
+  @override
+  String get arrowDirected => 'Associazione diretta';
+
+  @override
+  String get arrowDependency => 'Dipendenza';
+
+  @override
+  String get arrowAggregation => 'Aggregazione';
+
+  @override
+  String get arrowComposition => 'Composizione';
+
+  @override
+  String get arrowCall => 'Chiamata';
+
+  @override
+  String get arrowSignal => 'Segnale';
+
+  @override
+  String get arrowReply => 'Risposta';
+
+  @override
+  String get arrowLost => 'Messaggio perso';
+
+  @override
+  String get arrowMessage => 'Messaggio';
+
+  @override
+  String get arrowDot => 'Punto';
+
+  @override
+  String get partPointOn => 'Continua all’infinito';
+
+  @override
+  String get numberLineStep => 'Passo';
 
   @override
   String get layoutStartWith => 'Inizia con';

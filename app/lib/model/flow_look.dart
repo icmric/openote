@@ -531,34 +531,24 @@ enum FlowLine {
   }
 }
 
-/// A line and its ends together: what Shift with left and right goes through.
-/// [forData] ones are only for tables and classes: how many there are at the
-/// far end.
+/// A line and its ends together: what Shift with left and right goes through
+/// in a flowchart. Other kinds have their own (`arrow_sorts.dart`).
 enum ArrowStyle {
   solid(FlowLine.solid),
   thick(FlowLine.thick),
   dashed(FlowLine.dashed),
   dotted(FlowLine.dotted),
   plain(FlowLine.solid, heads: 'none', ends: FlowTips(FlowTip.none, FlowTip.none)),
-  both(FlowLine.solid, heads: 'both', ends: FlowTips(FlowTip.arrow, FlowTip.arrow)),
-  one(FlowLine.solid, tips: ['none', 'one'], forData: true,
-      ends: FlowTips(FlowTip.none, FlowTip.one)),
-  many(FlowLine.solid, heads: 'many', forData: true,
-      ends: FlowTips(FlowTip.none, FlowTip.many));
+  both(FlowLine.solid, heads: 'both', ends: FlowTips(FlowTip.arrow, FlowTip.arrow));
 
   const ArrowStyle(this.line,
-      {this.heads,
-      this.tips,
-      this.ends = const FlowTips(FlowTip.none, FlowTip.arrow),
-      this.forData = false});
+      {this.heads, this.ends = const FlowTips(FlowTip.none, FlowTip.arrow)});
   final FlowLine line;
   final String? heads;
-  final List<String>? tips;
   final FlowTips ends;
-  final bool forData;
 
   Map<String, Object?> get content =>
-      {...line.content, 'heads': heads, 'tips': tips, 'tipSize': null};
+      {...line.content, 'heads': heads, 'tips': null, 'tipSize': null};
 
   /// The one [a] has, or null for none of them.
   static ArrowStyle? of(ArrowLook a) {
