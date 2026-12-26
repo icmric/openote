@@ -615,6 +615,16 @@ extension AppMarking on AppState {
     return out;
   }
 
+  /// Whether a note is about the whole of box [blockId] and not words in it. Such a note tints the box's edge.
+  bool notedWholeBox(String? page, String blockId) {
+    if (page == null) return false;
+    for (final n in feedbackShown(page).notes) {
+      final q = n.anchor.quote;
+      if (n.anchor.block == blockId && (q == null || q.isEmpty)) return true;
+    }
+    return false;
+  }
+
   /// Scrolls to and selects the box a note is on.
   void feedbackShow(FeedbackNote n) {
     final id = n.anchor.block;

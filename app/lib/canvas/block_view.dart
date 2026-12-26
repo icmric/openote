@@ -1026,7 +1026,7 @@ class _BlockViewState extends State<BlockView> {
         (_hover || selected || editing);
 
     // The frame, shared by the box and its bar so the two are one outline.
-    final frameWidth = primary && !editing ? 2.0 : 1.0;
+    final frameWidth = primary && !editing || widget.app.notedWholeBox(widget.app.pageId, b.id) ? 2.0 : 1.0;
     // A lead looking at a handed-in copy sees what came after the hand-in in one colour, added or changed alike
     // (Eric, 25 Dec); it is read from the hand-out's own record, never stored on the page.
     final late = lateMarkOf(app.pageId, b.id);
@@ -1041,7 +1041,10 @@ class _BlockViewState extends State<BlockView> {
             ? primaryColor
             : _hover
                 ? (context.surfaces.borderStrong)
-                : lateColor ?? Colors.transparent;
+                : lateColor ??
+                    (widget.app.notedWholeBox(widget.app.pageId, b.id)
+                        ? primaryColor.withValues(alpha: .5)
+                        : Colors.transparent);
     final boxFill = dark ? OnoteColors.night50 : OnoteColors.paper0;
     // The resize handles: the accent when the box is chosen, the hover
     // frame's own colour when it is only pointed at, so they belong to the

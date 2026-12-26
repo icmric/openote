@@ -144,6 +144,10 @@ void main() {
     expect(app.markingDecide(FeedbackDecision.changesNeeded), isTrue);
     final notes = app.feedbackOf(drafts, page.id).notes;
     expect(notes.map((n) => n.kind), ['note', 'suggest']);
+    // A note with no words is about the whole box; one with words is not.
+    expect(app.notedWholeBox(page.id, box.id), isTrue);
+    expect(app.notedWholeBox(page.id, 'nope'), isFalse);
+    expect(app.notedWholeBox(null, box.id), isFalse);
     expect(app.markingDraft()!.decision, FeedbackDecision.changesNeeded);
 
     // Nothing reaches the member until Send, and Send carries notes and the decision.

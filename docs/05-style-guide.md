@@ -236,7 +236,7 @@ colour: ask first and add it here.
 |---|---|---|
 | **Ink** (`primary`) | the one primary action in a view, every button's text and icon, links, focus rings, the selected row's tint, the "on" state of a toggle, the active tab | decoration, large panels, data other than "the main part" |
 | **Ink tint** (`primary` at 13% light / 26% dark) | secondary (tonal) buttons, selected rows, an "on" toggle's fill | text on its own; anything that must be noticed first |
-| **Brass** (`secondary`) | the accent: a tool switched on (pen, highlighter), a highlight, one data series, a small celebration | **buttons**, backgrounds, text, status |
+| **Brass** (`secondary`) | the accent: a tool switched on (pen, highlighter), a highlight, one data series, a small celebration, words added after a hand-in and the "Edited after hand-in" chip (§7o) | **buttons**, backgrounds, text, status |
 | **Danger red** | destructive actions and the confirmation of one, errors, the *Delete* row at the end of a menu | decoration, "important", anything that is not about loss or failure |
 | **Success green** | saved, synced, a tick that something worked | buttons, decoration |
 | **Warning** / **Info** | reversible caution / neutral information. Warning is `context.surfaces.warning` (1 Dec); Info is not yet in code: add to `tokens.dart` at first use | buttons |
@@ -1787,6 +1787,50 @@ same words, colours and arrows on Obsidian's own cards. All three come back into
 Openote exactly as they went unless somebody changed them in between.
 
 A maths graph has *Save as* too, with the formats that suit it: *PNG*, *SVG* and *PDF*.
+
+## 7o. Feedback on handed-in work *(added 26 December — normative)*
+
+Feedback is a layer beside the page, never on it. A lead's notes, marks and
+decisions live in a Feedback panel and on a few marks in the page's margin. The
+member's own page is never changed by them.
+
+**The panels.** *Marking* is the lead's panel and *Feedback* is the member's. Both
+are ordinary side panels (§7a) with their own saved width. Marking opens only
+while a page is being marked: *Next* moves on to the next hand-in, *Send* gives
+this person their marks and *Send all* gives everyone's. Neither button shows a
+count. A draft says **Draft** in `caption` and nothing else. A decision uses a
+word and a tick or cross, never red or green: *Approved* ✓, *Rejected* ✗,
+*Changes needed*, *Pending*.
+
+**Marks.** A box a lead gives a worth shows its mark beside it, in one column
+down the page margin. *Full*, *Half* and *None* are Standard buttons and a custom
+number sits beside them. Keys **1**, **2** and **3** do the same. The total adds
+itself. A page with no worth on any box is decided on, not marked.
+
+**What a page looks like after hand-in.** The page shows what was handed in.
+- Words added inside a box that was there are the only thing in **brass** (the
+  accent of §3.9, as a text wash). The rest of the box is unchanged.
+- A new box gets a brass edge and the **After hand-in** tag.
+- Edited or deleted text stays as it was handed in and carries the **Edited after
+  hand-in** tag. Clicking it shows *Handed in* and *Now*.
+- Moving or resizing is not a change.
+- One small brass chip in the header, **Edited after hand-in**, opens the list of
+  changes. There are no tabs and no numbered dots.
+
+The tag is a 4 px rounded rectangle in `caption` on the brass tint with a brass
+edge (`HandInTag`). It is a label, not a button, so it has no cursor of its own
+unless it opens the change.
+
+**Notes.** A note is shown by tinting the words it is about with the ink tint
+(`primary` at 28%). The highlight is the note, so nothing else marks the place. A
+note on a whole box tints that box's edge instead. In the Feedback list, a click
+scrolls to the note and flashes it. A suggestion says *Use this* (Secondary) and
+later *Used* or *Open* to the lead. *Done* ticks only on the member's own device.
+
+**Permission.** Leads read members' pages and cannot edit them. The permission
+*Edit members' pages* is off by default and is the only way a lead can.
+
+---
 
 ## 8. Canvas interaction guidelines
 

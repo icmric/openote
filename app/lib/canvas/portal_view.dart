@@ -364,6 +364,17 @@ class PortalContent extends StatelessWidget {
   /// A box done after hand-in gets the brass frame and its label, as on the editing page.
   Widget _withLateMark(BuildContext context, Block b, Widget child, bool dark) {
     final page = _handInPage;
+    if (chain.length == 1 && app.notedWholeBox(chain.first, _rawId(b))) {
+      // A note on the whole box: the highlight is the note, so the box's edge takes the note's tint.
+      child = DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: .5), width: 2),
+        ),
+        child: child,
+      );
+    }
     if (page == null) return child;
     final added = lateMarkOf(page, _rawId(b));
     if (added == null) return child;
