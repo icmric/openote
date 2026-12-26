@@ -61,6 +61,7 @@ typedef ServerNotebooks = ({
 Future<ServerNotebooks> readServerNotebooks(
     AppState app, ServerAccount a) async {
   final session = await a.ensureSession(again: true);
+  app.rememberClasses(a, session);
   final found = await a.discoverable();
   final mine = <ServerNotebook>[];
   for (final n in session.notebooks) {
