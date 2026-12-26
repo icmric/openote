@@ -10396,7 +10396,7 @@ class LPt extends L {
 
   @override
   String get serverRecoveryNewBody =>
-      'Este novo código de recuperação substitui o antigo, que deixou de funcionar. Guarde-o num local seguro, longe deste dispositivo.';
+      'Este novo código de recuperação substitui o antigo. O antigo deixou de funcionar. Guarde-o num local seguro e longe deste dispositivo.';
 
   @override
   String get serverErrRecoveryCode =>
@@ -10420,5 +10420,5 @@ class LPt extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Esta configuração não pode continuar a partir deste dispositivo, porque os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
+      'Esta configuração não pode continuar a partir deste dispositivo. Os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
 }

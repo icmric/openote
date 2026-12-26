@@ -10307,14 +10307,14 @@ class LEn extends L {
 
   @override
   String get serverRecoverBody =>
-      'Get back into a server when none of your devices can. Openote signs this device in, and the server gives you a new recovery code. The old one stops working.';
+      'Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.';
 
   @override
   String get serverRecoverGo => 'Get back in';
 
   @override
   String get serverRecoveryNewBody =>
-      'This new recovery code replaces the old one, which no longer works. Keep it somewhere safe, away from this device.';
+      'This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.';
 
   @override
   String get serverErrRecoveryCode =>
@@ -10339,5 +10339,5 @@ class LEn extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'This setup can’t carry on from this device, because its codes weren’t kept. Use the recovery code from the file you saved.';
+      'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.';
 }

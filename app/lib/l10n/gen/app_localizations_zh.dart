@@ -9850,7 +9850,7 @@ class LZh extends L {
 
   @override
   String get serverRecoveryNewBody =>
-      '这个新的恢复码取代了旧的，旧的已不能使用。请把它放在安全的地方，不要放在这台设备上。';
+      '这个新的恢复码取代了旧的。旧的已不能使用。请把它放在安全的地方，不要放在这台设备上。';
 
   @override
   String get serverErrRecoveryCode => '这个恢复码不对。请检查每个字符。';
@@ -9873,5 +9873,5 @@ class LZh extends L {
 
   @override
   String get serverNotFinishedLost =>
-      '这个设置无法在这台设备上继续，因为它的代码没有被保存。请使用你保存的文件中的恢复码。';
+      '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
 }

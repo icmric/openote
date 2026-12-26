@@ -2685,12 +2685,12 @@
   "serverRecoverUse": "Usa un codice di ripristino",
   "serverRecoverBody": "Rientra in un server quando nessuno dei tuoi dispositivi ci riesce. Openote accede da questo dispositivo e il server ti dà un nuovo codice di ripristino. Quello vecchio smette di funzionare.",
   "serverRecoverGo": "Rientra",
-  "serverRecoveryNewBody": "Questo nuovo codice di ripristino sostituisce il vecchio, che non funziona più. Conservalo in un posto sicuro, lontano da questo dispositivo.",
+  "serverRecoveryNewBody": "Questo nuovo codice di ripristino sostituisce il vecchio. Quello vecchio non funziona più. Conservalo in un posto sicuro e lontano da questo dispositivo.",
   "serverErrRecoveryCode": "Quel codice di ripristino non è corretto. Controlla ogni carattere.",
   "serverNotFinished": "Non terminato",
   "serverContinue": "Continua",
   "serverNotFinishedRemove": "Rimuovi",
   "serverNotFinishedRemoveTitle": "Rimuovere questo server dall’elenco?",
   "serverNotFinishedRemoveBody": "Quello che è già stato creato nel tuo account di hosting resta lì. Openote dimentica solo di aver avviato questo.",
-  "serverNotFinishedLost": "Questa configurazione non può proseguire da questo dispositivo, perché i suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato."
+  "serverNotFinishedLost": "Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato."
 }

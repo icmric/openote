@@ -13756,7 +13756,7 @@
   "@serverRecoverUse": {
     "description": "Button and dialog title: get back into a server with its recovery code."
   },
-  "serverRecoverBody": "Get back into a server when none of your devices can. Openote signs this device in, and the server gives you a new recovery code. The old one stops working.",
+  "serverRecoverBody": "Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.",
   "@serverRecoverBody": {
     "description": "Prose in the dialog that uses a recovery code."
   },
@@ -13764,7 +13764,7 @@
   "@serverRecoverGo": {
     "description": "Button: uses the recovery code typed."
   },
-  "serverRecoveryNewBody": "This new recovery code replaces the old one, which no longer works. Keep it somewhere safe, away from this device.",
+  "serverRecoveryNewBody": "This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.",
   "@serverRecoveryNewBody": {
     "description": "Prose above a new recovery code that replaced the old one."
   },
@@ -13792,7 +13792,7 @@
   "@serverNotFinishedRemoveBody": {
     "description": "Body of that question."
   },
-  "serverNotFinishedLost": "This setup can’t carry on from this device, because its codes weren’t kept. Use the recovery code from the file you saved.",
+  "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
   "@serverNotFinishedLost": {
     "description": "Error when an unfinished server\u2019s codes are missing on this device."
   }

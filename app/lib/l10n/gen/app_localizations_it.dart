@@ -10423,7 +10423,7 @@ class LIt extends L {
 
   @override
   String get serverRecoveryNewBody =>
-      'Questo nuovo codice di ripristino sostituisce il vecchio, che non funziona più. Conservalo in un posto sicuro, lontano da questo dispositivo.';
+      'Questo nuovo codice di ripristino sostituisce il vecchio. Quello vecchio non funziona più. Conservalo in un posto sicuro e lontano da questo dispositivo.';
 
   @override
   String get serverErrRecoveryCode =>
@@ -10448,5 +10448,5 @@ class LIt extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Questa configurazione non può proseguire da questo dispositivo, perché i suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.';
+      'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.';
 }

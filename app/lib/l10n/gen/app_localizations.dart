@@ -16209,7 +16209,7 @@ abstract class L {
   /// Prose in the dialog that uses a recovery code.
   ///
   /// In en, this message translates to:
-  /// **'Get back into a server when none of your devices can. Openote signs this device in, and the server gives you a new recovery code. The old one stops working.'**
+  /// **'Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.'**
   String get serverRecoverBody;
 
   /// Button: uses the recovery code typed.
@@ -16221,7 +16221,7 @@ abstract class L {
   /// Prose above a new recovery code that replaced the old one.
   ///
   /// In en, this message translates to:
-  /// **'This new recovery code replaces the old one, which no longer works. Keep it somewhere safe, away from this device.'**
+  /// **'This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.'**
   String get serverRecoveryNewBody;
 
   /// Error: the recovery code is not this server’s.
@@ -16263,7 +16263,7 @@ abstract class L {
   /// Error when an unfinished server’s codes are missing on this device.
   ///
   /// In en, this message translates to:
-  /// **'This setup can’t carry on from this device, because its codes weren’t kept. Use the recovery code from the file you saved.'**
+  /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
   String get serverNotFinishedLost;
 }
 

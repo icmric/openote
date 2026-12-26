@@ -10459,7 +10459,7 @@ class LFr extends L {
 
   @override
   String get serverRecoveryNewBody =>
-      'Ce nouveau code de récupération remplace l’ancien, qui ne fonctionne plus. Gardez-le en lieu sûr, loin de cet appareil.';
+      'Ce nouveau code de récupération remplace l’ancien. L’ancien ne fonctionne plus. Gardez-le en lieu sûr et loin de cet appareil.';
 
   @override
   String get serverErrRecoveryCode =>
@@ -10483,5 +10483,5 @@ class LFr extends L {
 
   @override
   String get serverNotFinishedLost =>
-      'Cette configuration ne peut pas continuer depuis cet appareil, car ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
+      'Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
 }

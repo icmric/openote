@@ -2683,14 +2683,14 @@
   "serverSignInCustomClient": "Für Openote registrierte Client-ID",
   "serverSignInCustomDomains": "E-Mail-Domains, die beitreten dürfen",
   "serverRecoverUse": "Wiederherstellungscode verwenden",
-  "serverRecoverBody": "Kommen Sie wieder auf einen Server, wenn kein Gerät mehr hineinkommt. Openote meldet dieses Gerät an, und der Server gibt Ihnen einen neuen Wiederherstellungscode. Der alte funktioniert dann nicht mehr.",
+  "serverRecoverBody": "Kommen Sie wieder auf einen Server, wenn kein Gerät mehr hineinkommt. Openote meldet dieses Gerät an und der Server gibt Ihnen einen neuen Wiederherstellungscode. Der alte funktioniert dann nicht mehr.",
   "serverRecoverGo": "Wieder hineinkommen",
-  "serverRecoveryNewBody": "Dieser neue Wiederherstellungscode ersetzt den alten, der nicht mehr funktioniert. Bewahren Sie ihn sicher auf, nicht auf diesem Gerät.",
+  "serverRecoveryNewBody": "Dieser neue Wiederherstellungscode ersetzt den alten. Der alte funktioniert nicht mehr. Bewahren Sie ihn sicher und nicht auf diesem Gerät auf.",
   "serverErrRecoveryCode": "Dieser Wiederherstellungscode stimmt nicht. Prüfen Sie jedes Zeichen.",
   "serverNotFinished": "Nicht fertig",
   "serverContinue": "Fortsetzen",
   "serverNotFinishedRemove": "Entfernen",
   "serverNotFinishedRemoveTitle": "Diesen Server aus der Liste entfernen?",
   "serverNotFinishedRemoveBody": "Was in Ihrem Hosting-Konto schon angelegt wurde, bleibt dort. Openote vergisst nur, dass es diesen begonnen hat.",
-  "serverNotFinishedLost": "Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen, weil ihre Codes nicht gespeichert wurden. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei."
+  "serverNotFinishedLost": "Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei."
 }
