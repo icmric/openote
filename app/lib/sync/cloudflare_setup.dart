@@ -24,10 +24,20 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../core/bytes.dart';
 import '../core/secret_store.dart';
 import '../update/app_update.dart' show compareVersions;
+import 'server_address.dart' show addressHost, workerNameForPrefix;
 
 /// A refusal or failure from Cloudflare, or a check that did not pass.
 class CloudflareProblem implements Exception {
-  CloudflareProblem(this.code, {this.status = 0, this.cfCode});
+  CloudflareProblem(this.code,
+      {this.status = 0, this.cfCode, this.suggestion, this.said});
+
+  /// Which call Cloudflare answered and what it said, for showing beside the
+  /// error so a refusal can be told apart: `PUT /workers/scripts/x: 403, code
+  /// 10000, Authentication error`. Never holds a key or an account number.
+  final String? said;
+
+  /// For `address_taken` and `name_taken`: a free one to offer instead.
+  final String? suggestion;
 
   /// `offline`, `bad_key` (not a working key), `no_rights` (the key lacks a
   /// permission), `no_account`, `taken` (the name belongs to something else
@@ -57,7 +67,8 @@ class CloudflareAccount {
 /// Calls to Cloudflare's API with one key.
 class CloudflareApi {
   CloudflareApi(this.key,
-      {HttpClient? http,
+      {this.oauth = false,
+      HttpClient? http,
       this.base = 'https://api.cloudflare.com/client/v4',
       this.dns = 'https://cloudflare-dns.com/dns-query'})
       : _http = http ?? HttpClient() {
@@ -65,6 +76,11 @@ class CloudflareApi {
   }
 
   final String key;
+
+  /// Whether [key] came from signing in to Cloudflare rather than from a
+  /// pasted API token. Such a grant lasts for this setup only: it is not
+  /// checked as a token and never given to the server.
+  final bool oauth;
   final String base;
 
   /// Where [addressKnown] asks (DNS over HTTPS).
@@ -122,6 +138,12 @@ class CloudflareApi {
         ? errors.first as Map
         : const {};
     final cf = first['code'] is int ? first['code'] as int : null;
+    final scrubbed = path
+        .replaceFirst(RegExp(r'^/accounts/[^/]+'), '/accounts/…')
+        .replaceFirst(RegExp(r'\?.*$'), '');
+    final msg = first['message'] is String ? first['message'] as String : '';
+    final said =
+        '$method $scrubbed: ${r.status}${cf == null ? '' : ', code $cf'}${msg.isEmpty ? '' : ', $msg'}';
     throw CloudflareProblem(
         switch (r.status) {
           401 => 'bad_key',
@@ -130,7 +152,8 @@ class CloudflareApi {
           _ => r.status >= 500 ? 'offline' : 'refused',
         },
         status: r.status,
-        cfCode: cf);
+        cfCode: cf,
+        said: said);
   }
 
   /// The accounts this key can use.
@@ -147,6 +170,8 @@ class CloudflareApi {
   /// Whether the key is active: an account key is checked against its
   /// account, a user key against the user.
   Future<bool> keyIsActive(String account) async {
+    // Listing the accounts has already shown a grant from signing in works.
+    if (oauth) return true;
     for (final path in [
       '/accounts/$account/tokens/verify',
       '/user/tokens/verify'
@@ -850,6 +875,47 @@ class CloudflareSetup {
     subdomain = await api.subdomain(a.id);
   }
 
+  /// What a new server will be called and where, for the address the person
+  /// typed: [prefix] (finished) in the domain [zone], or on workers.dev when
+  /// there is none. The typed address is used exactly or refused with a
+  /// reason and a free one to offer, never swapped for another. Needs
+  /// [findServers] first. Reads only.
+  ///
+  /// The Worker is named after the address, so it is recognisable in the
+  /// person's Cloudflare account. Only the Worker's name, which the person
+  /// never types, may get a number when another Worker already has it.
+  Future<({String name, String? hostname, String? zoneId})> planNew(
+      String prefix,
+      {({String id, String name})? zone}) async {
+    final a = account;
+    if (a == null) throw CloudflareProblem('no_account');
+    if (zone == null) {
+      if (!validWorkerName(prefix)) throw CloudflareProblem('bad_name');
+      if (workerNames.contains(prefix)) {
+        throw CloudflareProblem('name_taken',
+            suggestion: nextFreeWorkerName(workerNames, base: prefix));
+      }
+      return (name: prefix, hostname: null, zoneId: null);
+    }
+    final host = addressHost(prefix, zone.name);
+    if (host == null) throw CloudflareProblem('bad_name');
+    Future<bool> free(String h) async =>
+        (await checkAddress(zone.id, h)).state == AddressState.free;
+    if (!await free(host)) {
+      String? other;
+      for (var n = 2; n <= 9 && other == null; n++) {
+        final h = addressHost('$prefix-$n', zone.name);
+        if (h != null && await free(h)) other = h;
+      }
+      throw CloudflareProblem('address_taken', suggestion: other);
+    }
+    return (
+      name: nextFreeWorkerName(workerNames, base: workerNameForPrefix(prefix)),
+      hostname: host,
+      zoneId: zone.id
+    );
+  }
+
   /// Looks at an own address before anything is set up: `free`, an Openote
   /// server of this account already there (`existing`, with its Worker in
   /// [owner]), or something else (`taken`: another Worker, or a record in
@@ -905,7 +971,10 @@ class CloudflareSetup {
           } else {
             final key = List<int>.generate(32, (_) => _random.nextInt(256));
             final setup = List<int>.generate(24, (_) => _random.nextInt(256));
-            setupCode = b64url(setup);
+            // A code made before the first change (and kept on this device)
+            // is the one the server gets, so a lost connection cannot leave
+            // a server whose setup code nobody has.
+            setupCode ??= b64url(setup);
             secrets = {
               'SESSION_KEY': 'k1:${b64url(key)}',
               'SETUP_TOKEN': setupCode!,
@@ -925,7 +994,7 @@ class CloudflareSetup {
                     oldTag: _migrationTag,
                     account: a.id,
                     script: name,
-                    token: api.key,
+                    token: api.oauth ? null : api.key,
                     secrets: secrets,
                     assetsJwt: assets,
                     keepAssets: assets == null && _hasViewer));

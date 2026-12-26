@@ -47,6 +47,8 @@ import 'package:openote/ui/onenote_cloud_dialog.dart';
 import 'package:openote/ui/merge_dialog.dart';
 import 'package:openote/ui/two_versions_dialog.dart';
 import 'package:openote/sync/version_choices.dart';
+import 'package:openote/sync/pending_server.dart';
+import 'package:openote/ui/recover_server_dialog.dart';
 import 'package:openote/core/onote_text.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
@@ -1794,9 +1796,6 @@ void main() {
     'server-setup-cf-key': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 6))),
-    'server-setup-cf-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
-        context: c,
-        builder: (_) => SetupServerDialog(app: app, debugStep: 9))),
     'server-setup-cf-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 7))),
@@ -1831,6 +1830,25 @@ void main() {
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 4))),
     'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
+    // A setup that stopped part way, listed beside a finished server.
+    'servers-not-finished': (t, app, c) async {
+      _twoServers(app);
+      await t.runAsync(() => app.savePendingServer(PendingServer(
+          id: 'abc',
+          worker: 'notes',
+          serverName: 'Eric’s notebooks',
+          adminName: 'Eric',
+          personal: false,
+          together: false,
+          origin: 'https://notes.example.org')));
+      unawaited(showServersDialog(c, app));
+    },
+    'server-recover': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c, builder: (_) => RecoverServerDialog(app: app))),
+    'server-recover-new': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => RecoverServerDialog(
+            app: app, debugNew: 'K7QM-2XPA-9RTB-4WCE-H8NV-3JDF'))),
     // Two servers joined: one approved, one still waiting for an answer.
     'servers-joined': (t, app, c) async {
       _twoServers(app);

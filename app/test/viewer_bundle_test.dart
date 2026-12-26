@@ -2,6 +2,7 @@
 // (docs/server/27): a zip that is not listed in the signed sums, or does not
 // match, is never put on a server.
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -47,6 +48,25 @@ void main() {
     });
   });
 
+  group('a viewer built on this device (development builds only)', () {
+    test('its folder reads like a zip, and one without index.html is none', () {
+      final d = Directory.systemTemp.createTempSync('openote-devviewer-');
+      addTearDown(() => d.deleteSync(recursive: true));
+      expect(viewerFilesFromFolder(d.path), isNull);
+      File('${d.path}/index.html').writeAsStringSync('<html>');
+      Directory('${d.path}/fonts/a').createSync(recursive: true);
+      File('${d.path}/fonts/a/f.woff2').writeAsStringSync('x');
+      expect(viewerFilesFromFolder(d.path)!.keys.toSet(),
+          {'/index.html', '/fonts/a/f.woff2'});
+      expect(viewerFilesFromFolder('${d.path}/nothing'), isNull);
+    });
+
+    test('a test run has no such folder, and fetching is not changed by it',
+        () {
+      expect(devViewerFolder(), isNull);
+    });
+  });
+
   group('fetching', () {
     final signer = SigningKey.generate();
     final keys = [Uint8List.fromList(signer.verifyKey)];
@@ -54,17 +74,23 @@ void main() {
     const name = 'openote-viewer-1.0.5.zip';
 
     Future<Uint8List?> Function(String, int) release(
-        {Uint8List? zipBytes, String? sumsFor, bool badSig = false}) {
+        {Uint8List? zipBytes,
+        String? sumsFor,
+        bool badSig = false,
+        bool pre = false}) {
       final sums = Uint8List.fromList(utf8.encode(
           '${crypto.sha256.convert(sumsFor == null ? zip : utf8.encode(sumsFor))}  $name\n'));
       return (url, max) async {
-        if (url.contains('releases/latest')) {
-          return Uint8List.fromList(utf8.encode(jsonEncode({
-            'assets': [
-              for (final n in [name, 'SHA256SUMS', 'SHA256SUMS.sig'])
-                {'name': n, 'browser_download_url': 'https://x.test/$n'}
-            ]
-          })));
+        if (url.contains('/releases')) {
+          return Uint8List.fromList(utf8.encode(jsonEncode([
+            {
+              'prerelease': pre,
+              'assets': [
+                for (final n in [name, 'SHA256SUMS', 'SHA256SUMS.sig'])
+                  {'name': n, 'browser_download_url': 'https://x.test/$n'}
+              ]
+            }
+          ])));
         }
         if (url.endsWith('/SHA256SUMS')) return sums;
         if (url.endsWith('.sig')) {
@@ -90,6 +116,13 @@ void main() {
               fetch: release(zipBytes: zipOf({'index.html': 'swapped'})),
               keys: keys),
           isNull);
+    });
+
+    test(
+        'a development pre-release with a signed viewer is used when no release has one',
+        () async {
+      final f = await fetchViewerFiles(fetch: release(pre: true), keys: keys);
+      expect(f!.keys, ['/index.html']);
     });
 
     test('only the release signing keys are trusted', () async {

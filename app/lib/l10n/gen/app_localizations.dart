@@ -13601,6 +13601,84 @@ abstract class L {
   /// **'Forget the saved token'**
   String get cfForgetToken;
 
+  /// Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Cloudflare'**
+  String get cfSignIn;
+
+  /// Line above the Cloudflare sign-in button: what it does and that nothing is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.'**
+  String get cfSignInBody;
+
+  /// Small line between the sign-in button and the API token steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Or use an API token'**
+  String get cfSignInOr;
+
+  /// Cloudflare's own words when it refuses a sign-in, shown under the error.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare said: {said}'**
+  String cfSignInSaid(String said);
+
+  /// Button on the page the browser ends on after signing in: brings the Openote window forward.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Openote'**
+  String get signInPageOpen;
+
+  /// Under the address box: the name typed is already used in the Cloudflare account; suggestion is a free one to try.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is already used in this account. Nothing was changed. Try {suggestion}.'**
+  String addrNameTakenTry(String name, String suggestion);
+
+  /// Under the address box: the address and its nearby variants are all used in the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Every nearby address is already used in this account. Try a different name.'**
+  String get addrTakenNoneFree;
+
+  /// Updating a server from its page: the signed-in Cloudflare account has no server at its address.
+  ///
+  /// In en, this message translates to:
+  /// **'That server isn’t in this Cloudflare account. Sign in to the account it was set up in.'**
+  String get cfErrNotFoundHere;
+
+  /// Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.'**
+  String get cfErrNoRightsSignIn;
+
+  /// Error after signing in to Cloudflare: the sign-in is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cloudflare sign-in ran out. Sign in again.'**
+  String get cfErrSignInEnded;
+
+  /// Setup progress line: the first check, when the person signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked the sign-in and the account'**
+  String get cfStepCheckSignIn;
+
+  /// Server updates window: a Cloudflare server made by signing in holds no Cloudflare access, so it is updated from the app after signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.'**
+  String get serverUpdatesSignIn;
+
+  /// Main button in the server updates window for a Cloudflare server: signs in and updates it.
+  ///
+  /// In en, this message translates to:
+  /// **'Update with Cloudflare'**
+  String get serverUpdateSignInButton;
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:
@@ -16331,6 +16409,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Anyone with the link can read it in a browser. They cannot change it.'**
   String get shareWebOnOpen;
+
+  /// Button and dialog title: get back into a server with its recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a recovery code'**
+  String get serverRecoverUse;
+
+  /// Prose in the dialog that uses a recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.'**
+  String get serverRecoverBody;
+
+  /// Button: uses the recovery code typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back in'**
+  String get serverRecoverGo;
+
+  /// Prose above a new recovery code that replaced the old one.
+  ///
+  /// In en, this message translates to:
+  /// **'This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.'**
+  String get serverRecoveryNewBody;
+
+  /// Error: the recovery code is not this server’s.
+  ///
+  /// In en, this message translates to:
+  /// **'That recovery code isn’t right. Check each character.'**
+  String get serverErrRecoveryCode;
+
+  /// Label on a server whose setup stopped part way.
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished'**
+  String get serverNotFinished;
+
+  /// Button: carries on a setup that stopped part way.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get serverContinue;
+
+  /// Button: takes an unfinished server off the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get serverNotFinishedRemove;
+
+  /// Title of the question before an unfinished server is removed from the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this server from the list?'**
+  String get serverNotFinishedRemoveTitle;
+
+  /// Body of that question.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything already made in your hosting account stays there. Openote only forgets it started this one.'**
+  String get serverNotFinishedRemoveBody;
+
+  /// Error when an unfinished server’s codes are missing on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
+  String get serverNotFinishedLost;
+
+  /// Server setup: the web viewer files could not be fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'The web viewer could not be fetched'**
+  String get viewerMissingTitle;
+
+  /// Server setup: what carrying on without the viewer means.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, share links cannot open in a web browser. You can add it later from Server. Carry on without it?'**
+  String get viewerMissingBody;
+
+  /// Server setup: button to carry on without the web viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on without it'**
+  String get viewerMissingGoOn;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -67,11 +67,14 @@ export const Q = {
   rateClear: 'DELETE FROM rate_limit WHERE key = ?',
   ratePrune: 'DELETE FROM rate_limit WHERE window_start < ?',
   secretHashGet: 'SELECT hash FROM secret_hash WHERE name = ?',
+  secretHashGetAt: 'SELECT hash, updated_at FROM secret_hash WHERE name = ?',
+  secretHashDelete: 'DELETE FROM secret_hash WHERE name = ?',
   secretHashPut: 'INSERT INTO secret_hash (name, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at',
 
   personFirstAdmin: "SELECT * FROM person WHERE role = 'admin' AND status = 'active' ORDER BY created_at LIMIT 1",
 
   // Codes
+  codeAnyForNotebook: 'SELECT id FROM code WHERE notebook_id = ? LIMIT 1',
   codeInsert: "INSERT INTO code (id, scope, space_id, person_id, replaces_device, notebook_id, level, mode, short, token_hash, state, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
   codeActiveForNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND level = ? AND state IN ('active','paused') ORDER BY created_at DESC LIMIT 1",
   codesOfNotebook: "SELECT * FROM code WHERE scope = 'notebook' AND discover = 0 AND notebook_id = ? AND state IN ('active','paused') ORDER BY level",

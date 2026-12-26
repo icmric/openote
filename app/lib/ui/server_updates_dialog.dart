@@ -17,6 +17,7 @@ import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerClient, ServerProblem;
+import '../sync/viewer_bundle.dart' show devViewerCommand;
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 import 'server_calls.dart';
@@ -172,8 +173,23 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
         }));
   }
 
+  /// A Cloudflare server that holds no Cloudflare access, so it is updated
+  /// from here by signing in (a server made by sign-in never holds any).
+  bool get _bySignIn =>
+      widget.onSetUpAgain != null &&
+      (_blocked == 'no_key' || _blocked == 'set_up_again');
+
+  /// Whether this is a Cloudflare server: on workers.dev, or one the server
+  /// itself says is updated by signing in.
+  bool get _cloudflare =>
+      _bySignIn ||
+      (Uri.tryParse(widget.origin)?.host ?? '').endsWith('.workers.dev');
+
   String? _blockedText(L l) => switch (_blocked) {
         null => null,
+        'no_key' ||
+        'set_up_again' when widget.onSetUpAgain != null =>
+          l.serverUpdatesSignIn,
         'set_up_again' => l.serverUpdatesSetUpAgain,
         _ => l.serverUpdatesCannot,
       };
@@ -262,10 +278,13 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
           ),
           if (_viewer == false &&
               widget.onSetUpAgain != null &&
-              (Uri.tryParse(widget.origin)?.host ?? '')
-                  .endsWith('.workers.dev')) ...[
+              _cloudflare) ...[
             const SizedBox(height: 8),
             Text(l.serverNoViewer, style: body),
+            if (devViewerCommand() != null)
+              Text(
+                  'Development build: run ${devViewerCommand()} to build the viewer.', // stays-english: for developers, never translated
+                  style: body),
             Tooltip(
               message: l.serverAddViewerTip,
               child: TextButton.icon(
@@ -279,9 +298,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                   label: Text(l.serverAddViewer)),
             ),
           ],
-          if (widget.onSetUpAgain != null &&
-              (Uri.tryParse(widget.origin)?.host ?? '')
-                  .endsWith('.workers.dev'))
+          if (widget.onSetUpAgain != null && _cloudflare && !_bySignIn)
             Tooltip(
               message: l.serverSetUpAgainTip,
               child: TextButton.icon(
@@ -297,7 +314,20 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
         ],
       ),
       actions: [
-        if (canInstall) ...[
+        if (_bySignIn) ...[
+          if (!page)
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.updateNotNow)),
+          FilledButton(
+              onPressed: _installing
+                  ? null
+                  : () {
+                      if (!page) Navigator.pop(context);
+                      widget.onSetUpAgain!();
+                    },
+              child: Text(l.serverUpdateSignInButton)),
+        ] else if (canInstall) ...[
           if (!page)
             TextButton(
                 onPressed: () => Navigator.pop(context),

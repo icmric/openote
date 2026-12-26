@@ -8772,6 +8772,55 @@ class LEn extends L {
   String get cfForgetToken => 'Forget the saved token';
 
   @override
+  String get cfSignIn => 'Sign in with Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.';
+
+  @override
+  String get cfSignInOr => 'Or use an API token';
+
+  @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare said: $said';
+  }
+
+  @override
+  String get signInPageOpen => 'Open Openote';
+
+  @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '“$name” is already used in this account. Nothing was changed. Try $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Every nearby address is already used in this account. Try a different name.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'That server isn’t in this Cloudflare account. Sign in to the account it was set up in.';
+
+  @override
+  String get cfErrNoRightsSignIn =>
+      'Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Your Cloudflare sign-in ran out. Sign in again.';
+
+  @override
+  String get cfStepCheckSignIn => 'Checked the sign-in and the account';
+
+  @override
+  String get serverUpdatesSignIn =>
+      'To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.';
+
+  @override
+  String get serverUpdateSignInButton => 'Update with Cloudflare';
+
+  @override
   String get navIconAndColour => 'Icon and colour';
 
   @override
@@ -10379,4 +10428,53 @@ class LEn extends L {
   @override
   String get shareWebOnOpen =>
       'Anyone with the link can read it in a browser. They cannot change it.';
+
+  @override
+  String get serverRecoverUse => 'Use a recovery code';
+
+  @override
+  String get serverRecoverBody =>
+      'Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.';
+
+  @override
+  String get serverRecoverGo => 'Get back in';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'That recovery code isn’t right. Check each character.';
+
+  @override
+  String get serverNotFinished => 'Not finished';
+
+  @override
+  String get serverContinue => 'Continue';
+
+  @override
+  String get serverNotFinishedRemove => 'Remove';
+
+  @override
+  String get serverNotFinishedRemoveTitle =>
+      'Remove this server from the list?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'Anything already made in your hosting account stays there. Openote only forgets it started this one.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.';
+
+  @override
+  String get viewerMissingTitle => 'The web viewer could not be fetched';
+
+  @override
+  String get viewerMissingBody =>
+      'Without it, share links cannot open in a web browser. You can add it later from Server. Carry on without it?';
+
+  @override
+  String get viewerMissingGoOn => 'Carry on without it';
 }

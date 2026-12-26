@@ -80,6 +80,13 @@ export async function shareCode(a: OrgActor, call: Call, id: string): Promise<Re
   const sql = a.env.sql;
   const old = sql.one<CodeRow>(Q.codeActiveForNotebook, nb.id, b.level);
   if (old) sql.run(Q.codeSetState, 'replaced', old.id);
+  // The first time a notebook is shared, reading it in a browser is switched on too (owner, 26 Dec), where this
+  // server allows it. The owner can turn it off at any time; later codes never switch it back on.
+  if (nb.web_view === 0 && webAllowed(a) && !sql.one(Q.codeAnyForNotebook, nb.id)) {
+    sql.run(Q.notebookSetWeb, 1, nb.id);
+    touch(a, [nb.id]);
+    a.audit(w.person, w.device.id, 'notebook.web', `notebook:${nb.id}`, { on: true, first: true });
+  }
   // Each person is approved by the owner unless the owner says otherwise (owner, 4 Dec).
   const m = await makeCode(a, call.origin, { scope: 'notebook', notebookId: nb.id, level: b.level, mode: b.mode ?? 'approve', by: w.person.id });
   a.audit(w.person, w.device.id, 'code.make', `code:${m.row.id}`, { scope: 'notebook', notebook: nb.id, level: b.level, mode: b.mode ?? 'approve' });

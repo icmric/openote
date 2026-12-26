@@ -11664,6 +11664,60 @@
   "@cfForgetToken": {
     "description": "Quiet button under the API token field when one is saved on this device: forgets it."
   },
+  "cfSignIn": "Sign in with Cloudflare",
+  "@cfSignIn": {
+    "description": "Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token."
+  },
+  "cfSignInBody": "Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.",
+  "@cfSignInBody": {
+    "description": "Line above the Cloudflare sign-in button: what it does and that nothing is kept."
+  },
+  "cfSignInOr": "Or use an API token",
+  "@cfSignInOr": {
+    "description": "Small line between the sign-in button and the API token steps."
+  },
+  "cfSignInSaid": "Cloudflare said: {said}",
+  "@cfSignInSaid": {
+    "description": "Cloudflare's own words when it refuses a sign-in, shown under the error.",
+    "placeholders": {"said": {"type": "String"}}
+  },
+  "signInPageOpen": "Open Openote",
+  "@signInPageOpen": {
+    "description": "Button on the page the browser ends on after signing in: brings the Openote window forward."
+  },
+  "addrNameTakenTry": "“{name}” is already used in this account. Nothing was changed. Try {suggestion}.",
+  "@addrNameTakenTry": {
+    "description": "Under the address box: the name typed is already used in the Cloudflare account; suggestion is a free one to try.",
+    "placeholders": {"name": {"type": "String"}, "suggestion": {"type": "String"}}
+  },
+  "addrTakenNoneFree": "Every nearby address is already used in this account. Try a different name.",
+  "@addrTakenNoneFree": {
+    "description": "Under the address box: the address and its nearby variants are all used in the account."
+  },
+  "cfErrNotFoundHere": "That server isn’t in this Cloudflare account. Sign in to the account it was set up in.",
+  "@cfErrNotFoundHere": {
+    "description": "Updating a server from its page: the signed-in Cloudflare account has no server at its address."
+  },
+  "cfErrNoRightsSignIn": "Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.",
+  "@cfErrNoRightsSignIn": {
+    "description": "Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs."
+  },
+  "cfErrSignInEnded": "Your Cloudflare sign-in ran out. Sign in again.",
+  "@cfErrSignInEnded": {
+    "description": "Error after signing in to Cloudflare: the sign-in is no longer valid."
+  },
+  "cfStepCheckSignIn": "Checked the sign-in and the account",
+  "@cfStepCheckSignIn": {
+    "description": "Setup progress line: the first check, when the person signed in."
+  },
+  "serverUpdatesSignIn": "To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.",
+  "@serverUpdatesSignIn": {
+    "description": "Server updates window: a Cloudflare server made by signing in holds no Cloudflare access, so it is updated from the app after signing in."
+  },
+  "serverUpdateSignInButton": "Update with Cloudflare",
+  "@serverUpdateSignInButton": {
+    "description": "Main button in the server updates window for a Cloudflare server: signs in and updates it."
+  },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
     "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."
@@ -13795,5 +13849,55 @@
   "shareInviteCopied": "Copied the invitation",
   "@shareInviteCopied": {"description": "Share window: toast after the invitation was copied."},
   "shareWebOnOpen": "Anyone with the link can read it in a browser. They cannot change it.",
-  "@shareWebOnOpen": {"description": "Share window: hint under the web switch when anyone with the link is let in without asking."}
+  "@shareWebOnOpen": {"description": "Share window: hint under the web switch when anyone with the link is let in without asking."},
+  "serverRecoverUse": "Use a recovery code",
+  "@serverRecoverUse": {
+    "description": "Button and dialog title: get back into a server with its recovery code."
+  },
+  "serverRecoverBody": "Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.",
+  "@serverRecoverBody": {
+    "description": "Prose in the dialog that uses a recovery code."
+  },
+  "serverRecoverGo": "Get back in",
+  "@serverRecoverGo": {
+    "description": "Button: uses the recovery code typed."
+  },
+  "serverRecoveryNewBody": "This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.",
+  "@serverRecoveryNewBody": {
+    "description": "Prose above a new recovery code that replaced the old one."
+  },
+  "serverErrRecoveryCode": "That recovery code isn’t right. Check each character.",
+  "@serverErrRecoveryCode": {
+    "description": "Error: the recovery code is not this server\u2019s."
+  },
+  "serverNotFinished": "Not finished",
+  "@serverNotFinished": {
+    "description": "Label on a server whose setup stopped part way."
+  },
+  "serverContinue": "Continue",
+  "@serverContinue": {
+    "description": "Button: carries on a setup that stopped part way."
+  },
+  "serverNotFinishedRemove": "Remove",
+  "@serverNotFinishedRemove": {
+    "description": "Button: takes an unfinished server off the list."
+  },
+  "serverNotFinishedRemoveTitle": "Remove this server from the list?",
+  "@serverNotFinishedRemoveTitle": {
+    "description": "Title of the question before an unfinished server is removed from the list."
+  },
+  "serverNotFinishedRemoveBody": "Anything already made in your hosting account stays there. Openote only forgets it started this one.",
+  "@serverNotFinishedRemoveBody": {
+    "description": "Body of that question."
+  },
+  "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
+  "@serverNotFinishedLost": {
+    "description": "Error when an unfinished server\u2019s codes are missing on this device."
+  },
+  "viewerMissingTitle": "The web viewer could not be fetched",
+  "@viewerMissingTitle": {"description": "Server setup: the web viewer files could not be fetched."},
+  "viewerMissingBody": "Without it, share links cannot open in a web browser. You can add it later from Server. Carry on without it?",
+  "@viewerMissingBody": {"description": "Server setup: what carrying on without the viewer means."},
+  "viewerMissingGoOn": "Carry on without it",
+  "@viewerMissingGoOn": {"description": "Server setup: button to carry on without the web viewer."}
 }

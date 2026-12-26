@@ -25,14 +25,40 @@ async function eric(viewer = true) {
 
 const body = new TextEncoder().encode('{"a":1}\n');
 
-describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', () => {
+describe('web viewing is on at a notebook\'s first share, and the owner can turn it off (Eric, 26 Dec 2026)', () => {
+  it('the first code switches it on; after the owner turns it off, a new code leaves it off', async () => {
+    const { s, admin, nb, code, setWeb } = await eric();
+    const shown = async () => (s.clock.advance(1), await j(await admin.req('GET', `/api/v1/notebooks/${nb}/sharing`))).body.web;
+    expect((await shown()).on).toBe(false);
+    await code('read');
+    expect((await shown()).on).toBe(true);
+    expect((await setWeb(false)).status).toBe(200);
+    await code('write');
+    expect((await shown()).on).toBe(false);
+  });
+
+  it('stays off where the server does not allow it, or has no viewer', async () => {
+    const a = await eric(false);
+    await a.code('read');
+    a.s.clock.advance(1);
+    expect((await j(await a.admin.req('GET', `/api/v1/notebooks/${a.nb}/sharing`))).body.web.on).toBe(false);
+    const b = await eric();
+    expect((await b.admin.req('PATCH', '/api/v1/org/settings', { 'web.allowed': false })).status).toBe(200);
+    await b.code('read');
+    b.s.clock.advance(1);
+    expect((await j(await b.admin.req('GET', `/api/v1/notebooks/${b.nb}/sharing`))).body.web.on).toBe(false);
+  });
+});
+
+describe('web viewing can be off, and a browser then reads nothing (Eric, 24 Dec 2026)', () => {
   it('defaults: the notebook is off, and the server allows it only on "Personal"', () => {
     expect(SETTINGS['web.allowed']).toEqual({ school: false, business: false, personal: true });
   });
 
   it('a browser cannot ask for a notebook that has web viewing off', async () => {
-    const { code, browser } = await eric();
+    const { code, browser, setWeb } = await eric();
     const c = await code('read');
+    expect((await setWeb(false)).status).toBe(200);
     const { r } = await browser(c.short);
     expect(r.status).toBe(403);
     expect(r.body.reason ?? r.body.details?.reason).toBe('web_off');
@@ -148,6 +174,7 @@ describe('web viewing is off until a manager turns it on (Eric, 24 Dec 2026)', (
     const { s, code, setWeb } = await eric();
     const viewer = await s.device();
     const c = await code('read');
+    expect((await setWeb(false)).status).toBe(200);
     const link = `/j/${c.short.replace(/[^0-9A-Z]/g, '')}`;
     const html = async () => (await viewer.fetchFn(link)).text();
     expect(await html()).not.toContain('/web/#');

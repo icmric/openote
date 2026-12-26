@@ -19,13 +19,17 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/bytes.dart' show b64url;
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/viewer_bundle.dart';
+import '../sync/cloudflare_oauth.dart';
 import '../sync/cloudflare_setup.dart';
 import '../sync/docker_setup.dart';
+import '../sync/pending_server.dart';
 import '../sync/server_account.dart' show JoinState, ServerAccount;
+import '../sync/server_carry_on.dart';
 import '../sync/server_address.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart';
@@ -38,19 +42,29 @@ import 'keep_code.dart';
 import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
+import 'submit_on_enter.dart';
+import 'recover_server_dialog.dart' show showRecoverServerDialog;
 import 'restore_archive_dialog.dart';
 import 'servers_dialog.dart' show ServerErrorNote, shownAddress;
 
 /// [updateName]: Set up again from a server's own window: the Worker of that
 /// server (its name, from its address) is updated, and nothing else.
+/// [updateHost]: the same for a server on its own domain, whose Worker is
+/// found by its address after signing in.
 Future<void> showSetupServerDialog(BuildContext context, AppState app,
     {ScaffoldMessengerState? messenger,
     String? updateName,
+    String? updateHost,
+    PendingServer? resume,
     bool finish = false}) async {
   await showOnoteDialog<void>(
     context: context,
-    builder: (_) =>
-        SetupServerDialog(app: app, updateName: updateName, finish: finish),
+    builder: (_) => SetupServerDialog(
+        app: app,
+        updateName: updateName,
+        updateHost: updateHost,
+        finish: finish,
+        resume: resume),
   );
 }
 
@@ -60,7 +74,6 @@ Future<void> showSetupServerDialog(BuildContext context, AppState app,
 enum _Step {
   where,
   cfKey,
-  cfServer,
   cfWorking,
   code,
   about,
@@ -82,7 +95,9 @@ class SetupServerDialog extends StatefulWidget {
       {super.key,
       required this.app,
       this.updateName,
+      this.updateHost,
       this.finish = false,
+      this.resume,
       this.debugStep,
       this.debugRecovery});
   final AppState app;
@@ -90,10 +105,14 @@ class SetupServerDialog extends StatefulWidget {
   /// The Worker to update (Set up again on one server); null for a setup that
   /// may make a new one.
   final String? updateName;
+  final String? updateHost;
 
   /// Finish a server that is running and waiting for its setup code (one a
   /// helper started): opens on the address and code, makes nothing new.
   final bool finish;
+
+  /// A setup that stopped part way, carried on from where it stopped.
+  final PendingServer? resume;
 
   /// For the screenshots: open on this step (2, 3 or 4; 5 where, 6 the key
   /// checked, 7 setting up), with this code.
@@ -109,6 +128,24 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   final _code = TextEditingController();
   final _name = TextEditingController();
   final _you = TextEditingController();
+
+  /// The server's name box: it keeps the caret when the kind is chosen.
+  final _nameFocus = FocusNode();
+
+  /// Whether the person has typed in the address box themselves. Until they
+  /// have, it follows the server's name; once they have, it is theirs.
+  bool _prefixEdited = false;
+
+  /// The first part of the address, from the server's name: cleaned for use
+  /// in an address and kept short. Left as it was when the name has nothing
+  /// an address can hold, or when the person has typed their own.
+  void _followName() {
+    if (_prefixEdited) return;
+    final s = addressPrefixFromName(_name.text);
+    if (s != null) _prefix.text = s;
+    _addrProblem = null;
+  }
+
   var _step = _Step.code;
   var _kind = ServerKind.personal;
 
@@ -120,7 +157,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   /// after the slow part. One that already exists (Finish a server) asks
   /// after the address and code, as before.
   bool _aboutFirst = false;
-  late final String _recovery = widget.debugRecovery ?? newRecoveryCode();
+  late String _recovery = widget.debugRecovery ?? newRecoveryCode();
   ServerSetup? _setup;
 
   /// The new server, once this device has joined it (no account only in the
@@ -138,10 +175,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
   final _key = TextEditingController();
   var _where = _Where.cloudflare;
 
-  /// Which server a Cloudflare setup is for, once the account has some:
-  /// the name of one to update, or empty for a new one (with [_cfName]).
-  String _serverChoice = '';
-  final _cfName = TextEditingController();
   ({Uint8List module, String version})? _built;
   bool _builtLoaded = false;
   CloudflareSetup? _cf;
@@ -177,7 +210,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       5 || 6 => _Step.values[widget.debugStep! - 5],
       7 => _Step.cfWorking,
       8 => _Step.updated,
-      9 => _Step.cfServer,
       10 || 13 => _Step.dkCheck,
       11 => _Step.dkKey,
       12 => _Step.dkWorking,
@@ -193,6 +225,18 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         origin: 'https://notes.example.workers.dev',
         account: null,
       );
+    }
+    final back = widget.resume;
+    if (back != null) {
+      _pendingRec = back;
+      _aboutFirst = true;
+      _kind = back.personal ? ServerKind.personal : ServerKind.organisation;
+      _together = back.together;
+      _name.text = back.serverName;
+      _you.text = back.adminName;
+      _recovery = back.recoveryCode ?? '';
+      _saved = back.recoverySaved;
+      _step = _Step.cfWorking;
     }
     if (widget.debugStep != null && widget.debugStep! >= 5) {
       // stays-english: a made-up version for the screenshots
@@ -220,6 +264,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           _where = _Where.docker;
         }
       });
+      if (_pendingRec != null) {
+        unawaited(_resume());
+        return;
+      }
       // The token pasted earlier in this session: checked again, not asked.
       final kept = CloudflareTokenStore.token;
       if (b != null && kept != null) {
@@ -272,22 +320,17 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     if (widget.debugStep == 8) {
       _cf!.origin = 'https://openote.alex.workers.dev';
     }
-    if (widget.debugStep == 9) {
-      _cf!
-        ..servers = const ['openote']
-        ..workerNames = const ['openote', 'blog']
-        ..subdomain = 'alex';
-      _cfName.text = 'openote-2';
-    }
   }
 
   @override
   void dispose() {
+    _oauth?.cancel();
     _keyWait?.cancel();
     _dkPoll?.cancel();
-    for (final c in [_address, _code, _name, _you, _key, _cfName, _prefix]) {
+    for (final c in [_address, _code, _name, _you, _key, _prefix]) {
       c.dispose();
     }
+    _nameFocus.dispose();
     super.dispose();
   }
 
@@ -336,44 +379,255 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         : 'en-AU';
   }
 
+  // ---- A setup that can be carried on (docs/server/16): the record is kept
+  // on this device before the first change is made in the hosting account.
+
+  /// This setup's record, once made (or the one being carried on).
+  PendingServer? _pendingRec;
+  CarryOn? _carry;
+  ServerAccount? _account;
+
+  /// A recovery code that replaced the one made here: shown again, to be
+  /// kept, once the device is in.
+  bool _afterJoin = false;
+
+  Future<void> _keepPending() async {
+    final p = _pendingRec;
+    if (p != null) await widget.app.savePendingServer(p);
+  }
+
+  /// Makes the record the first time, before Cloudflare is touched.
+  Future<void> _startPending(CloudflareSetup cf) async {
+    if (_pendingRec != null || _updating || !_aboutFirst) {
+      return;
+    }
+    final setup = b64url(
+        List<int>.generate(24, (_) => math.Random.secure().nextInt(256)));
+    cf.setupCode = setup;
+    await _makePending(
+        via: 'cloudflare',
+        worker: cf.name,
+        accountId: cf.account?.id,
+        hostname: cf.hostname,
+        zoneId: cf.zoneId,
+        setupCode: setup);
+  }
+
+  Future<void> _makePending(
+      {required String via,
+      required String worker,
+      String? accountId,
+      String? hostname,
+      String? zoneId,
+      String? origin,
+      String? setupCode}) async {
+    _pendingRec = PendingServer(
+        id: b64url(
+            List<int>.generate(9, (_) => math.Random.secure().nextInt(256))),
+        via: via,
+        worker: worker,
+        accountId: accountId,
+        serverName: _name.text.trim(),
+        adminName: _you.text.trim(),
+        personal: _kind == ServerKind.personal,
+        together: _kind == ServerKind.organisation && _together,
+        origin: origin,
+        hostname: hostname,
+        zoneId: zoneId,
+        setupCode: setupCode,
+        recoveryCode: _recovery);
+    await _keepPending();
+  }
+
+  Future<void> _keepRecovery(String code) async {
+    _recovery = code;
+    final p = _pendingRec;
+    if (p != null) {
+      p.recoveryCode = code;
+      p.recoverySaved = false;
+      await _keepPending();
+    }
+    if (mounted) setState(() => _saved = false);
+  }
+
   Future<void> _finish() => _run(() async {
-        final s = _setup!;
-        final done = await s.finish(
-            code: _code.text,
-            kind: _kind,
-            name: _name.text,
-            adminName: _you.text,
-            recoveryCode: _recovery,
-            locale: _locale(),
-            together: _kind == ServerKind.organisation && _together,
-            autoUpdate: true);
-        // This device is the server's first admin: it joins as any device
-        // does, with the sign-in code the server made for it.
-        final a = await widget.app.joinServer(
-            address: done.address, code: done.code, name: _you.text.trim());
-        await widget.app.addServerNotebooks(a, joined: true);
-        if (mounted) {
-          setState(() {
-            _joined = (origin: a.origin, account: a);
-            _step = _Step.ready;
-          });
+        final p = _pendingRec;
+        if (p != null && !p.recoverySaved) {
+          p.recoverySaved = true;
+          await _keepPending();
+        }
+        try {
+          if (_account == null) {
+            final c = _carry ??= CarryOn(
+                address: _address.text,
+                setupCode: _code.text.trim().isEmpty ? null : _code.text.trim(),
+                recoveryCode: _recovery,
+                kind: _kind,
+                name: _name.text,
+                adminName: _you.text,
+                locale: _locale(),
+                together: _kind == ServerKind.organisation && _together)
+              ..kept = _keepRecovery;
+            // This device is the server's first admin: it joins as any device
+            // does, with the sign-in code the server made for it.
+            final r = await c.run((address, code) => widget.app.joinServer(
+                address: address, code: code, name: _you.text.trim()));
+            _account = r.joined;
+            if (r.newRecoveryCode != null) _afterJoin = true;
+          }
+          await widget.app.addServerNotebooks(_account!, joined: true);
+          if (_afterJoin && !_saved) {
+            // The recovery code made here was replaced to get in: the new one
+            // is the only way back, so it is shown and kept first.
+            if (mounted) setState(() => _step = _Step.recovery);
+            return;
+          }
+          await _complete();
+        } on ServerProblem {
+          rethrow;
+        } on Object catch (e) {
+          // A slow or dropped connection: said as that, and trying again
+          // carries on from where this stopped.
+          debugPrint('[openote/setup] finishing failed: $e');
+          throw ServerProblem('offline');
         }
       });
 
-  String _cfText(L l, CloudflareProblem e) => switch (e.code) {
-        'bad_name' => l.cfErrNameBad,
-        'bad_key' => l.cfErrBadKey,
-        'no_rights' => l.cfErrNoRights,
-        'no_account' => l.cfErrNoAccount,
-        'taken' => l.cfErrTaken(_cf?.name ?? 'openote'),
-        'address_taken' => l.addrTakenTry(addressHost(
-                '${finishAddressPrefix(_prefix.text)}-2', _zone?.name) ??
-            ''),
-        'not_ready' => l.cfErrNotReady,
-        'offline' => l.cfErrOffline,
-        'newer' => l.cfErrNewer,
-        _ => l.cfErrRefused,
-      };
+  /// The last step: the server is set up and this device is in.
+  Future<void> _complete() async {
+    final p = _pendingRec;
+    if (p != null) await widget.app.removePendingServer(p.id);
+    _pendingRec = null;
+    if (!mounted) return;
+    setState(() {
+      _joined = (origin: _account!.origin, account: _account);
+      _step = _Step.ready;
+    });
+  }
+
+  /// Carries on a setup that stopped: if the server already answers it needs
+  /// nothing from Cloudflare; otherwise Cloudflare's key is asked for again.
+  Future<void> _resume() async {
+    final p = _pendingRec!;
+    setState(() {
+      _busy = false;
+      _error = null;
+      _cfFailed = null;
+    });
+    final origin = p.origin;
+    if (origin != null) {
+      final probe = CloudflareApi('');
+      Map? about;
+      try {
+        about = await probe.discover(origin);
+      } finally {
+        probe.close();
+      }
+      if (about != null && about['state'] is String) {
+        _address.text = origin;
+        _code.text = p.setupCode ?? '';
+        if (p.recoveryCode == null) {
+          // Nothing to carry on with, said plainly.
+          if (mounted) {
+            setState(() {
+              _step = _Step.where;
+              _error = L.of(context).serverNotFinishedLost;
+            });
+          }
+          return;
+        }
+        await _afterCloudflare(p);
+        return;
+      }
+    }
+    if (p.via == 'docker') {
+      await _resumeDocker(p);
+      return;
+    }
+    final kept = CloudflareTokenStore.token;
+    if (kept == null) {
+      if (mounted) setState(() => _step = _Step.cfKey);
+      return;
+    }
+    _key.text = kept;
+    await _checkKey(kept);
+  }
+
+  /// On to the recovery code if it is not yet kept, or straight to joining.
+  Future<void> _afterCloudflare(PendingServer p) async {
+    if (!mounted) return;
+    if (p.recoverySaved) {
+      setState(() => _step = _Step.cfWorking);
+      await _finish();
+    } else {
+      setState(() => _step = _Step.recovery);
+    }
+  }
+
+  String _cfText(L l, CloudflareProblem e) {
+    final signedIn = _cf?.api.oauth ?? false;
+    final text = switch (e.code) {
+      'bad_name' => l.cfErrNameBad,
+      'bad_key' => signedIn ? l.cfErrSignInEnded : l.cfErrBadKey,
+      'no_rights' => signedIn ? l.cfErrNoRightsSignIn : l.cfErrNoRights,
+      'no_account' => l.cfErrNoAccount,
+      'taken' => l.cfErrTaken(_cf?.name ?? 'openote'),
+      'address_taken' => l.addrTakenTry(
+          addressHost('${finishAddressPrefix(_prefix.text)}-2', _zone?.name) ??
+              ''),
+      'not_ready' => l.cfErrNotReady,
+      'offline' => l.cfErrOffline,
+      'newer' => l.cfErrNewer,
+      _ => l.cfErrRefused,
+    };
+    // Cloudflare's own words, so a refusal can be told from another.
+    final said = e.said;
+    return said == null ? text : '$text\n${l.cfSignInSaid(said)}';
+  }
+
+  CloudflareOAuth? _oauth;
+
+  /// Sign in to Cloudflare in the browser, then carry on as with a key.
+  Future<void> _signInCloudflare() async {
+    final l = L.of(context);
+    final oauth = _oauth = CloudflareOAuth();
+    setState(() {
+      _error = null;
+      _checking = true;
+    });
+    try {
+      final grant = await oauth.signIn(
+          scopes: _updating ? kCloudflareUpdateScopes : kCloudflareSetupScopes,
+          words: (
+            done: l.graphPageSignedIn,
+            failed: l.graphPageFailed,
+            doneBody: l.graphPageBack,
+            failedBody: l.graphPageClose,
+            open: l.signInPageOpen
+          ));
+      await _checkKey(grant.accessToken, oauth: true);
+      // An update has nothing more to ask when the account is plain: it goes
+      // on by itself.
+      if (mounted &&
+          _updating &&
+          _cf?.account != null &&
+          _step == _Step.cfKey) {
+        unawaited(_afterKey());
+      }
+    } on CloudflareSignInException catch (e) {
+      if (mounted && e.problem != CloudflareSignInProblem.unfinished) {
+        final said = e.details;
+        setState(() => _error = e.problem == CloudflareSignInProblem.offline
+            ? l.cfErrOffline
+            : said == null || said.isEmpty
+                ? l.cfErrRefused
+                : '${l.cfErrRefused}\n${l.cfSignInSaid(said)}');
+      }
+    } finally {
+      if (identical(_oauth, oauth)) _oauth = null;
+      if (mounted) setState(() => _checking = false);
+    }
+  }
 
   /// Checks a pasted key a moment after the typing stops, so the person
   /// sees straight away which account it works with, or what is wrong.
@@ -388,25 +642,44 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     _keyWait = Timer(const Duration(milliseconds: 500), () => _checkKey(key));
   }
 
-  Future<void> _checkKey(String key) async {
+  Future<void> _checkKey(String key, {bool oauth = false}) async {
     final cf = CloudflareSetup(
-        api: CloudflareApi(key),
+        api: CloudflareApi(key, oauth: oauth),
         module: _built!.module,
         name: widget.updateName ?? 'openote',
         version: _built!.version);
     setState(() => _checking = true);
     try {
       await cf.checkKey();
-      await CloudflareTokenStore.save(key);
-      if (mounted && _key.text.trim() == key) {
+      // A pasted token is kept in the device's password storage; a sign-in
+      // is used for this setup and thrown away.
+      if (!oauth) await CloudflareTokenStore.save(key);
+      if (mounted && (oauth || _key.text.trim() == key)) {
         setState(() => _cf = cf);
+        final back = _pendingRec;
+        if (back != null && widget.resume != null) {
+          // Carrying a setup on: the same Worker, address and codes as before.
+          cf
+            ..name = back.worker
+            ..hostname = back.hostname
+            ..zoneId = back.zoneId
+            ..mustBeNew = false
+            ..setupCode = back.setupCode;
+          if (back.accountId != null) {
+            for (final a in cf.accounts) {
+              if (a.id == back.accountId) cf.account = a;
+            }
+          }
+          unawaited(_runCloudflare());
+          return;
+        }
         if (cf.account != null) _loadZones(cloudflare: true);
       }
     } on CloudflareProblem catch (e) {
-      if (e.code == 'bad_key' || e.code == 'no_rights') {
+      if (!oauth && (e.code == 'bad_key' || e.code == 'no_rights')) {
         CloudflareTokenStore.forget();
       }
-      if (mounted && _key.text.trim() == key) {
+      if (mounted && (oauth || _key.text.trim() == key)) {
         setState(() => _error = _cfText(L.of(context), e));
       }
     } finally {
@@ -414,10 +687,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     }
   }
 
-  /// After the token: an account with Openote servers already is asked which
-  /// to update, or to make another (the address name chosen); one without, or
-  /// Set up again on one server, goes straight on.
-  String? _existingNote;
+  /// Whether this is an update of a server that is there, not a new one.
+  bool get _updating => widget.updateName != null || widget.updateHost != null;
+
+  /// After the token: the address is checked and the server made.
+  String? _addrProblem;
 
   Future<void> _afterKey() async {
     final cf = _cf!;
@@ -439,67 +713,55 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    final a = _cfAddress!;
-    // An own address is looked at before anything is set up: one in use by
-    // something else stops here, and one that is already an Openote server of
-    // this account is offered as an update instead.
-    String? existing;
-    if (a.host != null) {
+    // Updating a server from its own page: the Worker is the one at its
+    // address, found here, and nothing new is made.
+    final host = widget.updateHost;
+    if (host != null) {
+      String? owner;
       try {
-        final r = await cf.checkAddress(a.zoneId!, a.host!);
-        if (r.state == AddressState.taken) {
-          if (mounted) {
-            setState(() => _error = _cfText(L.of(context),
-                CloudflareProblem('address_taken')));
-          }
-          return;
-        }
-        existing = r.owner;
-      } on CloudflareProblem {
-        // The key may not see domains: the run itself still never overwrites.
+        owner = await cf.api.workerOfHost(cf.account!.id, host);
+      } on CloudflareProblem catch (e) {
+        if (mounted) setState(() => _error = _cfText(L.of(context), e));
+        return;
       }
-    }
-    if (!mounted) return;
-    if (cf.servers.isEmpty) {
+      if (!mounted) return;
+      if (owner == null || !cf.servers.contains(owner)) {
+        setState(() => _error = L.of(context).cfErrNotFoundHere);
+        return;
+      }
       cf
-        ..name = a.name
-        ..hostname = a.host
-        ..zoneId = a.zoneId;
-      return _runCloudflare();
-    }
-    setState(() {
-      _serverChoice = existing ?? '';
-      _existingNote = existing != null && a.host != null
-          ? L.of(context).addrExistingServer(a.host!)
-          : null;
-      _cfName.text = nextFreeWorkerName(cf.workerNames);
-      _step = _Step.cfServer;
-    });
-  }
-
-  /// The problem with the address name typed for a new server, or null.
-  String? _cfNameProblem(L l) {
-    final n = _cfName.text.trim();
-    if (!validWorkerName(n)) return l.cfErrNameBad;
-    if (_cf!.workerNames.contains(n)) return l.cfErrNameTaken(n);
-    return null;
-  }
-
-  Future<void> _runChosen() {
-    final cf = _cf!;
-    if (_serverChoice.isEmpty) {
-      final a = _cfAddress!;
-      cf
-        ..name = a.host == null ? _cfName.text.trim() : a.name
-        ..hostname = a.host
-        ..zoneId = a.zoneId
-        ..mustBeNew = true;
-    } else {
-      cf
-        ..name = _serverChoice
+        ..name = owner
         ..hostname = null
         ..zoneId = null
         ..mustBeNew = false;
+      return _runCloudflare();
+    }
+    // Setup always makes a new server, at the address typed: used exactly, or
+    // refused here beside the box with a free one to try. Nothing in the
+    // account is ever replaced.
+    final prefix = finishAddressPrefix(_prefix.text);
+    try {
+      final plan = await cf.planNew(prefix, zone: _zone);
+      cf
+        ..name = plan.name
+        ..hostname = plan.hostname
+        ..zoneId = plan.zoneId
+        ..mustBeNew = true;
+    } on CloudflareProblem catch (e) {
+      if (!mounted) return;
+      final l = L.of(context);
+      setState(() {
+        if (e.code == 'name_taken') {
+          _addrProblem = l.addrNameTakenTry(prefix, e.suggestion ?? '');
+        } else if (e.code == 'address_taken') {
+          _addrProblem = e.suggestion == null
+              ? l.addrTakenNoneFree
+              : l.addrTakenTry(e.suggestion!);
+        } else {
+          _error = _cfText(l, e);
+        }
+      });
+      return;
     }
     return _runCloudflare();
   }
@@ -519,10 +781,52 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       // without it) the server is made as it was and works without a viewer.
       if (cf.viewer == null && !cf.done.contains(CloudflareStep.upload)) {
         cf.viewer = await fetchViewerFiles();
+        // Never finish without it quietly: the person chooses to go on, or
+        // tries again (the setup stops here before anything is uploaded).
+        if (cf.viewer == null) {
+          final l = L.of(context);
+          final goOn = await confirmAction(context,
+              title: l.viewerMissingTitle,
+              body: devViewerCommand() == null
+                  ? l.viewerMissingBody
+                  // stays-english: for developers, never translated
+                  : '${l.viewerMissingBody}\n\nThis is a development build. In the Openote folder, run ${devViewerCommand()} to build the viewer and start the app again.',
+              confirm: l.viewerMissingGoOn);
+          if (!goOn) {
+            if (mounted) {
+              setState(() {
+                _cfFailed = CloudflareStep.ready;
+                _error = l.viewerMissingTitle;
+              });
+            }
+            return;
+          }
+        }
       }
+      // Kept on this device before the first change in the account, so
+      // nothing that goes wrong after this can lose the server.
+      await _startPending(cf);
       await cf.run(onStep: (_) {
+        final p = _pendingRec;
+        if (cf.origin != null && p != null && p.origin != cf.origin) {
+          p.origin = cf.origin;
+          unawaited(_keepPending());
+        }
         if (mounted) setState(() {});
       });
+      final rec = _pendingRec;
+      if (rec != null && cf.origin != null && rec.origin != cf.origin) {
+        rec.origin = cf.origin;
+        await _keepPending();
+      }
+      if (rec != null && !cf.waitingForSetup) {
+        // Already set up: by an earlier try of this very setup, whose
+        // answer was lost. Carried on with the recovery code.
+        _address.text = cf.origin!;
+        _code.text = cf.setupCode ?? rec.setupCode ?? '';
+        await _afterCloudflare(rec);
+        return;
+      }
       if (!cf.waitingForSetup) {
         // Set up already: the Worker was updated in place, keeping its data
         // and everyone's sign-in. Said as what it is, not as a failure.
@@ -699,11 +1003,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     );
   }
 
-  /// Runs (or carries on) the setup on Docker, then goes on to the steps
-  /// every server has, with the address and setup code filled in.
-  Future<void> _runDocker() async {
+  Future<DockerSetup> _newDocker() async {
     final cf = _cf!;
-    final dk = _dk ??= DockerSetup(
+    return DockerSetup(
         runner: const SystemRunner(),
         module: _dkBuilt!.module,
         version: _dkBuilt!.version,
@@ -712,6 +1014,42 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         account: cf.account!.id,
         zoneId: _zone!.id,
         hostname: _host);
+  }
+
+  /// Carries a Docker setup on: the same container, tunnel and address, with
+  /// the key if this device still has it (without one, only what is already
+  /// made is used again).
+  Future<void> _resumeDocker(PendingServer p) async {
+    if (mounted) setState(() => _step = _Step.dkWorking);
+    final kept = CloudflareTokenStore.token;
+    final api = kept == null ? null : CloudflareApi(kept);
+    _dk = DockerSetup(
+        runner: const SystemRunner(),
+        module: _dkBuilt!.module,
+        version: _dkBuilt!.version,
+        directory: await _dkFolder(),
+        name: p.worker,
+        api: api,
+        account: p.accountId,
+        zoneId: p.zoneId,
+        hostname: p.hostname,
+        discover: api != null
+            ? null
+            : (o) async {
+                final probe = CloudflareApi('');
+                try {
+                  return await probe.discover(o);
+                } finally {
+                  probe.close();
+                }
+              });
+    await _runDocker();
+  }
+
+  /// Runs (or carries on) the setup on Docker, then goes on to the steps
+  /// every server has, with the address and setup code filled in.
+  Future<void> _runDocker() async {
+    final dk = _dk ??= await _newDocker();
     if (!mounted) return;
     setState(() {
       _step = _Step.dkWorking;
@@ -719,9 +1057,42 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _error = null;
     });
     try {
-      await dk.run(onStep: (_) {
-        if (mounted) setState(() {});
-      });
+      // Kept on this device before the first change (the address is known
+      // up front on Docker), like the Cloudflare setup.
+      if (_pendingRec == null && !_updating && _aboutFirst) {
+        await _makePending(
+            via: 'docker',
+            worker: dk.name,
+            accountId: dk.account,
+            hostname: dk.hostname,
+            zoneId: dk.zoneId,
+            origin: dk.hostname == null ? null : 'https://${dk.hostname}');
+      }
+      Future<void> keepCode() async {
+        final p = _pendingRec;
+        if (p != null && dk.setupCode != null && p.setupCode != dk.setupCode) {
+          p.setupCode = dk.setupCode;
+          await _keepPending();
+        }
+      }
+
+      try {
+        await dk.run(onStep: (_) {
+          unawaited(keepCode());
+          if (mounted) setState(() {});
+        });
+      } finally {
+        await keepCode();
+      }
+      final rec = _pendingRec;
+      if (rec != null && !dk.waitingForSetup) {
+        // Already set up: by an earlier try of this very setup. Carried on
+        // with the recovery code.
+        _address.text = dk.origin!;
+        _code.text = dk.setupCode ?? rec.setupCode ?? '';
+        await _afterCloudflare(rec);
+        return;
+      }
       if (!dk.waitingForSetup) {
         if (mounted) setState(() => _step = _Step.updated);
         return;
@@ -799,8 +1170,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         decoration: InputDecoration(
             isDense: true,
             labelText: l.dkAddressName,
-            errorText: prefix.isEmpty || ok ? null : l.addrErrBad),
-        onChanged: (_) => setState(() {}),
+            errorText: prefix.isEmpty || ok ? _addrProblem : l.addrErrBad),
+        onChanged: (_) => setState(() {
+          _prefixEdited = true;
+          _addrProblem = null;
+        }),
       ),
       const SizedBox(height: 10),
       DropdownButtonFormField<({String id, String name})?>(
@@ -875,10 +1249,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                style: OnoteType.uiStrong),
-            Text(body,
-                style: OnoteType.small.copyWith(color: s.textSecondary)),
+            Text(title, style: OnoteType.uiStrong),
+            Text(body, style: OnoteType.small.copyWith(color: s.textSecondary)),
           ]),
         ),
         const SizedBox(width: 8),
@@ -906,8 +1278,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(heading,
-                style: OnoteType.uiStrong),
+            Text(heading, style: OnoteType.uiStrong),
             const SizedBox(height: 6),
             ...body,
           ]),
@@ -958,9 +1329,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         Expanded(
           child: Text(text,
               style: OnoteType.ui.copyWith(
-                      color: done || running || failed
-                          ? s.textPrimary
-                          : s.textSecondary)),
+                  color: done || running || failed
+                      ? s.textPrimary
+                      : s.textSecondary)),
         ),
       ]),
     );
@@ -1065,9 +1436,18 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       Text(l.serverWhereNote, style: small),
     ];
     final actions = <Widget>[
+      // Where a person looks when they have lost every device: a server made
+      // before, got back into with its recovery code.
+      TextButton.icon(
+          onPressed: () {
+            final nav = Navigator.of(context);
+            nav.pop();
+            showRecoverServerDialog(nav.context, widget.app);
+          },
+          icon: const Icon(Icons.restore, size: OnoteIcon.sm),
+          label: Text(l.serverRecoverUse)),
       TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.commonCancel)),
+          onPressed: () => Navigator.pop(context), child: Text(l.commonCancel)),
       FilledButton(
           onPressed: !_builtLoaded
               ? null
@@ -1093,12 +1473,22 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final cf = _cf;
     final title = l.cfConnectTitle;
     final body = <Widget>[
+      Text(l.cfSignInBody, style: prose),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: FilledButton.tonal(
+            onPressed: _checking ? null : _signInCloudflare,
+            child: Text(l.cfSignIn)),
+      ),
+      const SizedBox(height: 16),
+      Text(l.cfSignInOr, style: small),
+      const SizedBox(height: 8),
       _numbered(1, l.cfMakeKey, [
         Text(l.cfMakeKeyBody, style: prose),
         const SizedBox(height: 8),
         OutlinedButton.icon(
-            onPressed: () =>
-                PlatformOpen.url(cloudflareKeyLink().toString()),
+            onPressed: () => PlatformOpen.url(cloudflareKeyLink().toString()),
             icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
             label: Text(l.cfOpen)),
       ]),
@@ -1126,16 +1516,15 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(l.cfKeyWorks(cf!.account!.name),
-                    style: OnoteType.small.copyWith(
-                            color: context.surfaces.success)),
+                    style: OnoteType.small
+                        .copyWith(color: context.surfaces.success)),
               ),
             ]),
           ),
         _errorNote(),
       ]),
-      if (cf?.account != null && _zonesLoaded && widget.updateName == null)
-        _numbered(
-            3, l.dkPickAddress, [_addressPicker(l, cloudflare: true)]),
+      if (cf?.account != null && _zonesLoaded && !_updating)
+        _numbered(3, l.dkPickAddress, [_addressPicker(l, cloudflare: true)]),
       Text(l.cfFree, style: small),
       const SizedBox(height: 6),
       Text(l.cfKeyNote, style: small),
@@ -1148,100 +1537,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               }),
           child: Text(l.commonBack)),
       FilledButton(
-          onPressed: cf?.account == null ||
-                  _busy ||
-                  (widget.updateName == null && _cfAddress == null)
-              ? null
-              : _afterKey,
-          child: Text(l.serverSetupFinish)),
-    ];
-    return (title: title, body: body, actions: actions);
-  }
-
-  /// Cloudflare: a new server, or updating one that is there.
-  _StepParts _cfServerStep(L l) {
-    final prose = _prose(context);
-    final small = _small(context);
-    final cf = _cf!;
-    final choosingNew = _serverChoice.isEmpty;
-    final custom = _zone != null;
-    final problem = choosingNew && !custom ? _cfNameProblem(l) : null;
-    String addressOf(String n) =>
-        cf.subdomain == null ? n : 'https://$n.${cf.subdomain}.workers.dev';
-    final title = l.cfServerTitle;
-    final body = <Widget>[
-      Text(l.cfServerBody, style: prose),
-      if (_existingNote != null) ...[
-        const SizedBox(height: 8),
-        Text(_existingNote!, style: prose),
-      ],
-      const SizedBox(height: 16),
-      RadioGroup<String>(
-        groupValue: _serverChoice,
-        onChanged: (v) {
-          if (v != null) setState(() => _serverChoice = v);
-        },
-        child: Column(children: [
-          ChoiceCard<String>(
-              value: '',
-              selected: choosingNew,
-              title: l.cfMakeNewServer,
-              line: l.cfMakeNewHint),
-          for (final n in cf.servers)
-            ChoiceCard<String>(
-                value: n,
-                selected: _serverChoice == n,
-                title: l.cfUpdateServer(n),
-                line: addressOf(n)),
-        ]),
-      ),
-      if (choosingNew) ...[
-        const SizedBox(height: 8),
-        if (!custom)
-          TextField(
-            controller: _cfName,
-            autocorrect: false,
-            enableSuggestions: false,
-            style: OnoteType.mono.copyWith(fontSize: 13),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9-]')),
-              TextInputFormatter.withFunction(
-                  (o, n) => n.copyWith(text: n.text.toLowerCase())),
-            ],
-            decoration: InputDecoration(
-                isDense: true,
-                labelText: l.cfAddressName,
-                errorText: problem,
-                helperText: problem == null
-                    ? l.cfAddressIs(addressOf(_cfName.text.trim()))
-                    : null),
-            onChanged: (_) => setState(() {}),
-          ),
-        const SizedBox(height: 12),
-        Text(l.cfSameTokenNote, style: small),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-              onPressed: () => setState(() {
-                    CloudflareTokenStore.forget();
-                    _key.clear();
-                    _cf = null;
-                    _step = _Step.cfKey;
-                  }),
-              child: Text(l.cfDifferentToken)),
-        ),
-      ],
-      _errorNote(),
-    ];
-    final actions = <Widget>[
-      TextButton(
-          onPressed: () => setState(() {
-                _step = _Step.cfKey;
-                _error = null;
-              }),
-          child: Text(l.commonBack)),
-      FilledButton(
-          onPressed: problem != null ? null : _runChosen,
+          onPressed:
+              cf?.account == null || _busy || (!_updating && _cfAddress == null)
+                  ? null
+                  : _afterKey,
           child: Text(l.serverSetupFinish)),
     ];
     return (title: title, body: body, actions: actions);
@@ -1253,7 +1552,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final failed = _cfFailed != null;
     final title = l.cfWorkingTitle;
     final body = <Widget>[
-      _cfLine(CloudflareStep.check, l.cfStepCheck),
+      _cfLine(CloudflareStep.check,
+          _cf?.api.oauth ?? false ? l.cfStepCheckSignIn : l.cfStepCheck),
       _cfLine(CloudflareStep.name, l.cfStepName),
       _cfLine(CloudflareStep.upload, l.cfStepUpload(_built!.version)),
       _cfLine(CloudflareStep.address, l.cfStepAddress),
@@ -1290,8 +1590,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   : l.dkLooking,
           style: prose),
       const SizedBox(height: 12),
-      _progressLine(found, false, state == null,
-          found ? l.dkFoundLine : l.dkLookingLine),
+      _progressLine(
+          found, false, state == null, found ? l.dkFoundLine : l.dkLookingLine),
       _progressLine(false, false, found, l.dkRunningLine),
     ];
     final actions = <Widget>[
@@ -1413,8 +1713,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         enabled: !_busy,
         autofocus: true,
         style: OnoteType.mono.copyWith(fontSize: 13),
-        decoration:
-            InputDecoration(isDense: true, labelText: l.serverAddress),
+        decoration: InputDecoration(isDense: true, labelText: l.serverAddress),
         onChanged: (_) => setState(() {}),
       ),
       const SizedBox(height: 16),
@@ -1444,11 +1743,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             onPressed: _busy ? null : () => Navigator.pop(context),
             child: Text(l.commonCancel)),
       FilledButton(
-          onPressed: _busy ||
-                  _address.text.trim().isEmpty ||
-                  _code.text.trim().isEmpty
-              ? null
-              : _check,
+          onPressed:
+              _busy || _address.text.trim().isEmpty || _code.text.trim().isEmpty
+                  ? null
+                  : _check,
           child: Text(l.commonNext)),
     ];
     return (title: title, body: body, actions: actions);
@@ -1461,7 +1759,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       RadioGroup<ServerKind>(
         groupValue: _kind,
         onChanged: (v) {
-          if (v != null && !_busy) setState(() => _kind = v);
+          if (v == null || _busy) return;
+          setState(() => _kind = v);
+          // The choice takes the focus; the caret goes back to the name.
+          _nameFocus.requestFocus();
         },
         child: Column(children: [
           for (final (k, name, line) in [
@@ -1483,6 +1784,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       const SizedBox(height: 12),
       TextField(
         controller: _name,
+        focusNode: _nameFocus,
         enabled: !_busy,
         autofocus: true,
         decoration: InputDecoration(
@@ -1490,20 +1792,18 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             labelText: l.serverSetupName,
             helperText: l.serverSetupNameHelp,
             helperMaxLines: 3),
-        onChanged: (_) => setState(() {}),
+        onChanged: (_) => setState(_followName),
       ),
       const SizedBox(height: 16),
       TextField(
         controller: _you,
         enabled: !_busy,
-        decoration:
-            InputDecoration(isDense: true, labelText: l.serverYourName),
+        decoration: InputDecoration(isDense: true, labelText: l.serverYourName),
         onChanged: (_) => setState(() {}),
       ),
       if (_kind == ServerKind.organisation) ...[
         const SizedBox(height: 16),
-        Text(l.serverTogetherTitle,
-            style: OnoteType.uiStrong),
+        Text(l.serverTogetherTitle, style: OnoteType.uiStrong),
         const SizedBox(height: 8),
         RadioGroup<bool>(
           groupValue: _together,
@@ -1560,12 +1860,27 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     return (title: title, body: body, actions: actions);
   }
 
+  /// The recovery file's suggested name: the server's name, then
+  /// `-openote-recovery-code`, with anything a file name may not hold taken
+  /// out. Without a usable server name, the plain name.
+  String _recoveryFileName(L l) {
+    final n = _name.text
+        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), ' ')
+        .replaceAll(RegExp(r'\s+'), '-')
+        .replaceAll(RegExp(r'^[-.]+|[-.]+$'), '');
+    if (n.isEmpty) return l.serverRecoveryFile;
+    final cut = n.length > 60 ? n.substring(0, 60) : n;
+    // stays-english: the suggested name of a file
+    return '$cut-openote-recovery-code';
+  }
+
   /// The recovery code, shown once.
   _StepParts _recoveryStep(L l) {
     final prose = _prose(context);
     final title = l.serverRecoveryTitle;
     final body = <Widget>[
-      Text(l.serverRecoveryBody, style: prose),
+      Text(_afterJoin ? l.serverRecoveryNewBody : l.serverRecoveryBody,
+          style: prose),
       const SizedBox(height: 16),
       // In its own panel, as on the server's page (mockup S1): the one
       // thing on this step that must not be missed.
@@ -1579,15 +1894,13 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         child: SelectableText(_recovery,
             textAlign: TextAlign.center,
             style: OnoteType.mono.copyWith(
-                fontSize: 17,
-                letterSpacing: 1.5,
-                fontWeight: FontWeight.w600)),
+                fontSize: 17, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
       ),
       const SizedBox(height: 10),
       Center(
         child: KeepCodeButtons(
             code: _recovery,
-            fileName: l.serverRecoveryFile,
+            fileName: _recoveryFileName(l),
             // As the server's own page writes it (`recoveryPanel`).
             text: '${l.serverRecoveryFile}: $_recovery\r\n'
                 '${l.serverAddress}: ${_setup?.origin ?? _address.text}\r\n',
@@ -1599,8 +1912,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         dense: true,
         contentPadding: EdgeInsets.zero,
         controlAffinity: ListTileControlAffinity.leading,
-        title: Text(l.serverRecoverySaved,
-            style: OnoteType.ui),
+        title: Text(l.serverRecoverySaved, style: OnoteType.ui),
         onChanged: _busy ? null : (v) => setState(() => _saved = v == true),
       ),
       // The server is made by now, so an archive can still go onto it.
@@ -1622,7 +1934,11 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                     }),
             child: Text(l.commonBack)),
       FilledButton(
-          onPressed: _busy || !_saved ? null : _finish,
+          onPressed: _busy || !_saved
+              ? null
+              : _afterJoin
+                  ? () => _run(_complete)
+                  : _finish,
           child: Text(l.serverSetupFinish)),
     ];
     return (title: title, body: body, actions: actions);
@@ -1683,14 +1999,12 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       if (joined != null)
         _next(Icons.devices_outlined, l.serverReadyDeviceTitle,
             l.serverReadyDeviceBody, l.serversAddDevice, () {
-          showAddDeviceDialog(context, widget.app,
-              account: joined.account);
+          showAddDeviceDialog(context, widget.app, account: joined.account);
         }),
     ];
     final actions = <Widget>[
       FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.commonDone)),
+          onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
     ];
     return (title: title, body: body, actions: actions);
   }
@@ -1731,8 +2045,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     ];
     final actions = <Widget>[
       FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.commonDone)),
+          onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
     ];
 
     return (title: title, body: body, actions: actions);
@@ -1744,7 +2057,6 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final (:title, :body, :actions) = switch (_step) {
       _Step.where => _whereStep(l),
       _Step.cfKey => _cfKeyStep(l),
-      _Step.cfServer => _cfServerStep(l),
       _Step.cfWorking => _cfWorkingStep(l),
       _Step.dkCheck => _dkCheckStep(l),
       _Step.dkKey => _dkKeyStep(l),
@@ -1755,13 +2067,16 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _Step.ready => _readyStep(l),
       _Step.updated => _updatedStep(l),
     };
-    return AlertDialog(
-      title: Text(title),
-      content: DialogBody(
-        width: 440,
-        children: body,
+    return SubmitOnEnter(
+      onSubmit: SubmitOnEnter.mainOf(context, actions),
+      child: AlertDialog(
+        title: Text(title),
+        content: DialogBody(
+          width: 440,
+          children: body,
+        ),
+        actions: actions,
       ),
-      actions: actions,
     );
   }
 }

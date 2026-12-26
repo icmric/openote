@@ -8866,6 +8866,55 @@ class LIt extends L {
   String get cfForgetToken => 'Dimentica il token salvato';
 
   @override
+  String get cfSignIn => 'Accedi con Cloudflare';
+
+  @override
+  String get cfSignInBody =>
+      'Accedi a Cloudflare nel browser. Openote configura il server per te e non conserva nulla.';
+
+  @override
+  String get cfSignInOr => 'Oppure usa un token API';
+
+  @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare ha risposto: $said';
+  }
+
+  @override
+  String get signInPageOpen => 'Apri Openote';
+
+  @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '«$name» è già usato in questo account. Non è stato cambiato nulla. Prova $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Tutti gli indirizzi simili sono già usati in questo account. Prova un altro nome.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Quel server non è in questo account Cloudflare. Accedi all’account in cui è stato configurato.';
+
+  @override
+  String get cfErrNoRightsSignIn =>
+      'Il tuo accesso a Cloudflare non include un permesso che serve a Openote. Non è stato cambiato nulla.';
+
+  @override
+  String get cfErrSignInEnded =>
+      'Il tuo accesso a Cloudflare è scaduto. Accedi di nuovo.';
+
+  @override
+  String get cfStepCheckSignIn => 'Accesso e account controllati';
+
+  @override
+  String get serverUpdatesSignIn =>
+      'Per aggiornare questo server, accedi a Cloudflare. Non viene conservato nulla sul server né su questo dispositivo.';
+
+  @override
+  String get serverUpdateSignInButton => 'Aggiorna con Cloudflare';
+
+  @override
   String get navIconAndColour => 'Icona e colore';
 
   @override
@@ -10489,4 +10538,54 @@ class LIt extends L {
   @override
   String get shareWebOnOpen =>
       'Chiunque abbia il link può leggerlo in un browser. Non può modificarlo.';
+
+  @override
+  String get serverRecoverUse => 'Usa un codice di ripristino';
+
+  @override
+  String get serverRecoverBody =>
+      'Rientra in un server quando nessuno dei tuoi dispositivi ci riesce. Openote accede da questo dispositivo e il server ti dà un nuovo codice di ripristino. Quello vecchio smette di funzionare.';
+
+  @override
+  String get serverRecoverGo => 'Rientra';
+
+  @override
+  String get serverRecoveryNewBody =>
+      'Questo nuovo codice di ripristino sostituisce il vecchio. Quello vecchio non funziona più. Conservalo in un posto sicuro e lontano da questo dispositivo.';
+
+  @override
+  String get serverErrRecoveryCode =>
+      'Quel codice di ripristino non è corretto. Controlla ogni carattere.';
+
+  @override
+  String get serverNotFinished => 'Non terminato';
+
+  @override
+  String get serverContinue => 'Continua';
+
+  @override
+  String get serverNotFinishedRemove => 'Rimuovi';
+
+  @override
+  String get serverNotFinishedRemoveTitle =>
+      'Rimuovere questo server dall’elenco?';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      'Quello che è già stato creato nel tuo account di hosting resta lì. Openote dimentica solo di aver avviato questo.';
+
+  @override
+  String get serverNotFinishedLost =>
+      'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.';
+
+  @override
+  String get viewerMissingTitle =>
+      'Non è stato possibile scaricare il visualizzatore web';
+
+  @override
+  String get viewerMissingBody =>
+      'Senza, i link di condivisione non si aprono in un browser. Puoi aggiungerlo più tardi da Server. Continuare senza?';
+
+  @override
+  String get viewerMissingGoOn => 'Continua senza';
 }

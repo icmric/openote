@@ -605,6 +605,78 @@ void main() {
     expect(s.waitingForSetup, isTrue);
   });
 
+  group('the whole setup, from the address typed to what is created', () {
+    Future<CloudflareSetup> signedIn() async {
+      final s = setupWith(_Api('good-key', base: cf.base));
+      await s.checkKey();
+      await s.findServers();
+      return s;
+    }
+
+    test(
+        'a name typed on workers.dev is the Worker\'s name and the address, '
+        'beside a server already there that is not touched', () async {
+      final first = setupWith(_Api('good-key', base: cf.base));
+      await first.checkKey();
+      await first.run();
+      final before = cf.lastModule;
+      final s = await signedIn();
+      final plan = await s.planNew('north-high-school');
+      s
+        ..name = plan.name
+        ..hostname = plan.hostname
+        ..zoneId = plan.zoneId
+        ..mustBeNew = true;
+      await s.run();
+      expect(plan.name, 'north-high-school');
+      expect(cf.others['north-high-school'], isNotNull);
+      expect(s.origin,
+          'https://north-high-school.${cf.subdomain}.workers.dev');
+      // The first server's code was not replaced, and nothing was deleted.
+      expect(cf.lastModule, before);
+      expect(cf.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+    });
+
+    test('a name already used is refused with a free one, nothing is made',
+        () async {
+      cf.others['north-high-school'] = {'bindings': const []};
+      final s = await signedIn();
+      await expectLater(
+          s.planNew('north-high-school'),
+          throwsA(isA<CloudflareProblem>()
+              .having((e) => e.code, 'code', 'name_taken')
+              .having((e) => e.suggestion, 'suggestion',
+                  'north-high-school-2')));
+      expect(cf.calls.where((c) => c.startsWith('PUT')), isEmpty);
+    });
+
+    test(
+        'an own address typed is used exactly, the Worker is named after it, '
+        'and one in use is refused with a free one', () async {
+      final s = await signedIn();
+      final plan = await s.planNew('school', zone: (id: 'z1', name: 'example.com'));
+      expect(plan.hostname, 'school.example.com');
+      expect(plan.name, 'school');
+      s
+        ..name = plan.name
+        ..hostname = plan.hostname
+        ..zoneId = plan.zoneId
+        ..mustBeNew = true;
+      await s.run();
+      expect(s.origin, 'https://school.example.com');
+      expect(cf.domains, {'school.example.com': 'school'});
+
+      cf.dnsNames.add('notes.example.com');
+      final t = await signedIn();
+      await expectLater(
+          t.planNew('notes', zone: (id: 'z1', name: 'example.com')),
+          throwsA(isA<CloudflareProblem>()
+              .having((e) => e.code, 'code', 'address_taken')
+              .having((e) => e.suggestion, 'suggestion',
+                  'notes-2.example.com')));
+    });
+  });
+
   test('Update on one server finds only that Worker, by its address', () {
     expect(
         workerNameOfAddress('https://openote-2.eric.workers.dev'), 'openote-2');

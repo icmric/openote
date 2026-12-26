@@ -8382,6 +8382,49 @@ class LZh extends L {
   String get cfForgetToken => '忘记已保存的令牌';
 
   @override
+  String get cfSignIn => '使用 Cloudflare 登录';
+
+  @override
+  String get cfSignInBody => '在浏览器中登录 Cloudflare。Openote 会为你设置服务器，不会保存任何内容。';
+
+  @override
+  String get cfSignInOr => '或者改用 API 令牌';
+
+  @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare 的回复：$said';
+  }
+
+  @override
+  String get signInPageOpen => '打开 Openote';
+
+  @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '此账户已在使用“$name”。未做任何更改。请试试 $suggestion。';
+  }
+
+  @override
+  String get addrTakenNoneFree => '此账户已在使用所有相近的地址。请换一个名称。';
+
+  @override
+  String get cfErrNotFoundHere => '该服务器不在此 Cloudflare 账户中。请登录设置它时使用的账户。';
+
+  @override
+  String get cfErrNoRightsSignIn => '你的 Cloudflare 登录不包含 Openote 需要的权限。未做任何更改。';
+
+  @override
+  String get cfErrSignInEnded => '你的 Cloudflare 登录已过期。请重新登录。';
+
+  @override
+  String get cfStepCheckSignIn => '已检查登录和账户';
+
+  @override
+  String get serverUpdatesSignIn => '要更新此服务器，请登录 Cloudflare。服务器和此设备上都不会保存任何内容。';
+
+  @override
+  String get serverUpdateSignInButton => '使用 Cloudflare 更新';
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override
@@ -9911,4 +9954,50 @@ class LZh extends L {
 
   @override
   String get shareWebOnOpen => '任何拥有链接的人都可以在浏览器中阅读，但不能修改。';
+
+  @override
+  String get serverRecoverUse => '使用恢复码';
+
+  @override
+  String get serverRecoverBody =>
+      '当你的所有设备都无法进入服务器时，用它重新进入。Openote 会让这台设备登录，服务器会给你一个新的恢复码，旧的随即失效。';
+
+  @override
+  String get serverRecoverGo => '重新进入';
+
+  @override
+  String get serverRecoveryNewBody =>
+      '这个新的恢复码取代了旧的。旧的已不能使用。请把它放在安全的地方，不要放在这台设备上。';
+
+  @override
+  String get serverErrRecoveryCode => '这个恢复码不对。请检查每个字符。';
+
+  @override
+  String get serverNotFinished => '未完成';
+
+  @override
+  String get serverContinue => '继续';
+
+  @override
+  String get serverNotFinishedRemove => '移除';
+
+  @override
+  String get serverNotFinishedRemoveTitle => '从列表中移除这个服务器？';
+
+  @override
+  String get serverNotFinishedRemoveBody =>
+      '托管账户里已经创建的内容会保留。Openote 只是不再记得它开始过这个服务器。';
+
+  @override
+  String get serverNotFinishedLost =>
+      '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
+
+  @override
+  String get viewerMissingTitle => '无法获取网页查看器';
+
+  @override
+  String get viewerMissingBody => '没有它，分享链接无法在浏览器中打开。你可以稍后在“服务器”中添加。要不带它继续吗？';
+
+  @override
+  String get viewerMissingGoOn => '不带它继续';
 }

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../state/app_state.dart';
+import '../sync/pending_server.dart';
 import '../sync/server_account.dart';
 import '../sync/server_bridge.dart' show ServerLinkState;
 import '../theme/tokens.dart';
@@ -17,6 +18,7 @@ import 'join_server_dialog.dart' show showJoinServerDialog;
 import 'onote_dialog.dart';
 import 'change_address_dialog.dart';
 import 'server_window.dart' show showServerWindow;
+import 'recover_server_dialog.dart' show showRecoverServerDialog;
 import 'setup_server_dialog.dart' show showSetupServerDialog;
 import 'sync_dot.dart';
 import 'toast.dart';
@@ -243,6 +245,91 @@ class _ServersDialogState extends State<ServersDialog> {
     );
   }
 
+  /// A setup that stopped part way: kept on this device, and carried on from
+  /// where it stopped with one press.
+  Widget _notFinished(PendingServer p) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final nav = Navigator.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: s.chrome2,
+        border: Border.all(color: s.border),
+        borderRadius: OnoteRadius.lgAll,
+      ),
+      child: LayoutBuilder(builder: (context, box) {
+        final narrow = box.maxWidth < 440;
+        final buttons = <Widget>[
+          OutlinedButton(
+              onPressed: () {
+                nav.pop();
+                showSetupServerDialog(nav.context, widget.app, resume: p);
+              },
+              child: Text(l.serverContinue)),
+          TextButton(
+              onPressed: () => _removeNotFinished(p),
+              child: Text(l.serverNotFinishedRemove)),
+        ];
+        final words = Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(p.serverName,
+                overflow: TextOverflow.ellipsis, style: OnoteType.uiStrong),
+            Text(
+                [
+                  l.serverNotFinished,
+                  if (p.origin != null) shownAddress(p.origin!),
+                ].join(' · '),
+                style: OnoteType.caption.copyWith(color: s.textSecondary)),
+          ]),
+        );
+        final icon = Icon(Icons.dns_outlined,
+            size: OnoteIcon.md, color: s.textSecondary);
+        if (narrow) {
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [icon, const SizedBox(width: 10), words]),
+                const SizedBox(height: 6),
+                Wrap(spacing: 4, runSpacing: 4, children: buttons),
+              ]);
+        }
+        return Row(children: [
+          icon,
+          const SizedBox(width: 10),
+          words,
+          for (final b in buttons) ...[const SizedBox(width: 4), b],
+        ]);
+      }),
+    );
+  }
+
+  /// Takes it off the list only; anything made in the hosting account stays.
+  Future<void> _removeNotFinished(PendingServer p) async {
+    final l = L.of(context);
+    final ok = await showOnoteDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.serverNotFinishedRemoveTitle),
+        content: Text(l.serverNotFinishedRemoveBody),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(l.commonCancel)),
+          OutlinedButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(l.serverNotFinishedRemove)),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await widget.app.removePendingServer(p.id);
+      if (mounted) setState(() {});
+    }
+  }
+
   /// No server yet: say so, and offer the two ways to get one right here
   /// rather than naming a menu to find them in.
   Widget _empty(L l) {
@@ -286,11 +373,18 @@ class _ServersDialogState extends State<ServersDialog> {
                   label: Text(l.serverSetupTitle)),
             ]),
         const SizedBox(height: 8),
-        TextButton.icon(
-            onPressed: () =>
-                then((c) => showSetupServerDialog(c, app, finish: true)),
-            icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
-            label: Text(l.serverFinishTitle)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 4, alignment: WrapAlignment.center, children: [
+          TextButton.icon(
+              onPressed: () =>
+                  then((c) => showSetupServerDialog(c, app, finish: true)),
+              icon: const Icon(Icons.key_outlined, size: OnoteIcon.sm),
+              label: Text(l.serverFinishTitle)),
+          TextButton.icon(
+              onPressed: () => then((c) => showRecoverServerDialog(c, app)),
+              icon: const Icon(Icons.restore, size: OnoteIcon.sm),
+              label: Text(l.serverRecoverUse)),
+        ]),
       ]),
     );
   }
@@ -300,14 +394,30 @@ class _ServersDialogState extends State<ServersDialog> {
     final l = L.of(context);
     final servers = widget.app.serverAccounts()
       ..sort((a, b) => a.orgName.compareTo(b.orgName));
+    final pending = widget.app.pendingServers();
     return AlertDialog(
       title: Text(l.settingsServers),
       content: DialogBody(
         width: 520,
         stretch: true,
-        children: servers.isEmpty ? [_empty(l)] : servers.map(_server).toList(),
+        children: [
+          ...pending.map(_notFinished),
+          if (servers.isEmpty && pending.isEmpty)
+            _empty(l)
+          else
+            ...servers.map(_server),
+        ],
       ),
       actions: [
+        if (servers.isNotEmpty || pending.isNotEmpty)
+          TextButton.icon(
+              onPressed: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                showRecoverServerDialog(nav.context, widget.app);
+              },
+              icon: const Icon(Icons.restore, size: OnoteIcon.sm),
+              label: Text(l.serverRecoverUse)),
         if (servers.isNotEmpty)
           TextButton.icon(
               onPressed: () {

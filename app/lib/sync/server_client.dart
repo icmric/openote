@@ -370,6 +370,23 @@ class ServerClient {
     return _answer(r.status, r.body);
   }
 
+  /// Uses the server's recovery code (`POST /recover`, the server's own page
+  /// for it, asked for as data). The answer has a sign-in code for this
+  /// device, and a NEW recovery code: the one given stops working. The new
+  /// one is made here and sent along ([next]), so asking again with the same
+  /// two codes gets the same answer when the first answer was lost. A server
+  /// that does not know `newRecoveryCode` makes its own and says so.
+  Future<Map<String, dynamic>> recover(String recoveryCode, String next) async {
+    final r = await _send('POST', '/recover',
+        body: utf8.encode(
+            jsonEncode({'recoveryCode': recoveryCode, 'newRecoveryCode': next})),
+        contentType: 'application/json',
+        session: false,
+        // stays-english: an HTTP header, never shown
+        headers: {'Accept': 'application/json'});
+    return _answer(r.status, r.body);
+  }
+
   /// Whether this server carries the web viewer: it answers `/web/` with the page, and a server without one with a 404.
   Future<bool> hasViewer() async =>
       (await _send('GET', '/web/', session: false)).status == 200;

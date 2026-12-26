@@ -19,18 +19,21 @@ rm -rf "$out/canvaskit/skwasm"* "$out/canvaskit/wimp"* "$out/canvaskit/experimen
 # missing there (a box instead of the character), never fetched elsewhere. Chinese (simplified, traditional,
 # Hong Kong), Japanese and Korean come as about 100 small slices each (about 12 MB in all); a visitor's browser
 # fetches only the slices its text needs.
+# OPENOTE_FONT_CACHE (optional): a folder that keeps the checked fonts between builds, so a second build downloads none.
+cache="${OPENOTE_FONT_CACHE:-}"
 while read -r sum path; do
   [ -n "$sum" ] || continue
   mkdir -p "$out/fonts/$(dirname "$path")"
+  if [ -n "$cache" ] && [ -f "$cache/$path" ] && echo "$sum  $cache/$path" | sha256sum -c --quiet - 2>/dev/null; then
+    cp "$cache/$path" "$out/fonts/$path"
+    continue
+  fi
   curl -fsS --retry 3 -o "$out/fonts/$path" "https://fonts.gstatic.com/s/$path"
   echo "$sum  $out/fonts/$path" | sha256sum -c --quiet - || { echo "font $path is not the one listed"; exit 1; }
+  if [ -n "$cache" ]; then mkdir -p "$cache/$(dirname "$path")"; cp "$out/fonts/$path" "$cache/$path"; fi
 done < "$here/tools/viewer-fonts.txt"
-python3 - "$out/flutter_bootstrap.js" <<'PY'
-import sys
-p = sys.argv[1]
-s = open(p).read()
-needle = "_flutter.loader.load({"
-assert s.count(needle) == 1
-open(p, "w").write(s.replace(needle, needle + "\n  config: {fontFallbackBaseUrl: \"/web/fonts/\"},"))
-PY
+# Point the engine at the server's own fonts (one place to put it; sed, so no Python is needed).
+boot="$out/flutter_bootstrap.js"
+[ "$(grep -c '_flutter.loader.load({' "$boot")" = 1 ] || { echo "flutter_bootstrap.js changed shape"; exit 1; }
+sed -i 's|_flutter.loader.load({|_flutter.loader.load({\n  config: {fontFallbackBaseUrl: "/web/fonts/"},|' "$boot"
 du -sh "$out"
