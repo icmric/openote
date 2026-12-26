@@ -10119,4 +10119,67 @@ class LZh extends L {
   @override
   String get serverNotFinishedLost =>
       '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
+
+  @override
+  String get arrowManyToMany => '多对多';
+
+  @override
+  String get arrowExactlyOne => '恰好一个';
+
+  @override
+  String get arrowZeroOrOne => '零或一个';
+
+  @override
+  String get arrowOneOrMany => '一个或多个';
+
+  @override
+  String get arrowZeroOrMany => '零个或多个';
+
+  @override
+  String get arrowStart => '起点';
+
+  @override
+  String get arrowEnd => '终点';
+
+  @override
+  String get arrowSwap => '交换两端';
+
+  @override
+  String get arrowInheritance => '继承';
+
+  @override
+  String get arrowRealisation => '实现';
+
+  @override
+  String get arrowAssociation => '关联';
+
+  @override
+  String get arrowDirected => '单向关联';
+
+  @override
+  String get arrowDependency => '依赖';
+
+  @override
+  String get arrowAggregation => '聚合';
+
+  @override
+  String get arrowComposition => '组合';
+
+  @override
+  String get arrowCall => '调用';
+
+  @override
+  String get arrowSignal => '信号';
+
+  @override
+  String get arrowReply => '返回';
+
+  @override
+  String get arrowLost => '丢失的消息';
+
+  @override
+  String get arrowMessage => '消息';
+
+  @override
+  String get arrowDot => '圆点';
 }

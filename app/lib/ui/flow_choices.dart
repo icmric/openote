@@ -12,12 +12,15 @@ import 'package:flutter/material.dart';
 
 import '../canvas/flow_view.dart';
 import '../l10n/l10n.dart';
+import '../model/arrow_sorts.dart';
 import '../model/chart.dart';
+import '../model/diagram_kinds.dart' show DiagramKind;
 import '../model/flow_look.dart';
 import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/inline_atom.dart' show TableData;
 import '../model/models.dart';
+import '../model/page_stats.dart' show plainTextOf;
 import '../state/app_state.dart';
 import '../state/chart_ops.dart';
 import '../state/flowchart_ops.dart';
@@ -31,7 +34,7 @@ import 'notebook_details.dart' show colourName;
 const double kFlowChoiceWidth = 42, kFlowChoiceHeight = 38;
 
 /// One of the bar's lists, with the arrow that says there is one.
-const double _kListWidth = 58;
+const double _kListWidth = 64;
 
 /// One icon and what it does.
 class FlowChoice {
@@ -44,7 +47,8 @@ class FlowChoice {
 
 /// A row of choices about one thing.
 class FlowChoices {
-  const FlowChoices(this.id, this.label, this.items, {this.columns = 1});
+  const FlowChoices(this.id, this.label, this.items,
+      {this.columns = 1, this.shown});
   final String id;
   final String label;
   final List<FlowChoice> items;
@@ -52,6 +56,9 @@ class FlowChoices {
 
   /// What the bar's button shows: the choice in force.
   FlowChoice get now => items.where((i) => i.on).firstOrNull ?? items.first;
+
+  /// What the button shows instead, for something that can be none of these.
+  final Widget? shown;
 }
 
 /// What every one of [shapes] could be instead. Empty where one of them is not
@@ -112,13 +119,10 @@ List<FlowChoices> flowChoices(
           LineGlyph.routeStraight),
         (FlowRoute.curve, 'curve', l.flowRouteCurve, LineGlyph.routeCurve),
       ]),
-      arrow('heads', l.flowHeads, (b) => FlowHeads.of(b.content['heads']), [
-        (FlowHeads.end, null, l.flowHeadsEnd, LineGlyph.headEnd),
-        (FlowHeads.both, 'both', l.flowHeadsBoth, LineGlyph.headBoth),
-        (FlowHeads.none, 'none', l.flowHeadsNone, LineGlyph.lineSolid),
-        (FlowHeads.many, 'many', l.flowHeadsMany, LineGlyph.headMany),
-      ]),
-      FlowChoices('line', l.flowLine, [
+      if (_hasEnds(app, arrows)) _ends(l, app, arrows, live, undo),
+      if (_kindOf(app, arrows) == DiagramKind.database)
+        for (final i in _leftFirst(app, arrows)) _howMany(l, app, arrows, live, i, undo),
+      if (arrowSortsFor(_kindOf(app, arrows)).first.dash == null) FlowChoices('line', l.flowLine, [
         for (final v in FlowLine.values)
           FlowChoice(flowLineName(l, v), FlowLineIcon(v),
               () => app.setFlowLook(live(arrows), v.content, undo: undo),
@@ -151,6 +155,136 @@ List<FlowChoices> flowChoices(
   ];
 }
 
+/// The kind of diagram all of [arrows] are in, or null.
+DiagramKind? _kindOf(AppState app, List<Block> arrows) {
+  final kinds = {for (final a in arrows) arrowKind(a, app.blockById)};
+  return kinds.length == 1 ? kinds.single : null;
+}
+
+/// Whether there is anything to choose about the ends of [arrows]: more than
+/// one thing they can be, or one that is not what it would be here.
+bool _hasEnds(AppState app, List<Block> arrows) {
+  final sorts = arrowSortsFor(_kindOf(app, arrows));
+  return sorts.length > 1 ||
+      arrows.any((a) => !sorts.single.isOf(ArrowLook.of(a)));
+}
+
+/// Whether [arrows] all run from right to left: their pictures then do too.
+bool _backwards(AppState app, List<Block> arrows) => arrows.every((a) {
+      final p = app.flow.pathOf(a);
+      return p.start.dx > p.end.dx;
+    });
+
+/// The ends of [arrows], 0 for the start, the one on the left first.
+List<int> _leftFirst(AppState app, List<Block> arrows) =>
+    _backwards(app, arrows) ? const [1, 0] : const [0, 1];
+
+FlowTips _swapped(FlowTips t) => FlowTips(t.end, t.start, t.size);
+
+String arrowSortName(L l, ArrowSort s) => switch (s) {
+      ArrowSort.end || ArrowSort.sequenceFlow => l.flowHeadsEnd,
+      ArrowSort.both => l.flowHeadsBoth,
+      ArrowSort.none => l.flowHeadsNone,
+      ArrowSort.oneToOne => l.flowHeadsOne,
+      ArrowSort.oneToMany => l.flowHeadsMany,
+      ArrowSort.manyToMany => l.arrowManyToMany,
+      ArrowSort.inheritance => l.arrowInheritance,
+      ArrowSort.realisation => l.arrowRealisation,
+      ArrowSort.association => l.arrowAssociation,
+      ArrowSort.directed => l.arrowDirected,
+      ArrowSort.dependency => l.arrowDependency,
+      ArrowSort.aggregation => l.arrowAggregation,
+      ArrowSort.composition => l.arrowComposition,
+      ArrowSort.call => l.arrowCall,
+      ArrowSort.signal => l.arrowSignal,
+      ArrowSort.reply => l.arrowReply,
+      ArrowSort.lost => l.arrowLost,
+      ArrowSort.message => l.arrowMessage,
+      ArrowSort.dot => l.arrowDot,
+    };
+
+FlowLine _lineOf(ArrowSort s) => s.dash == true ? FlowLine.dashed : FlowLine.solid;
+
+/// What the arrows of this kind of diagram can say.
+FlowChoices _ends(L l, AppState app, List<Block> arrows,
+    List<Block> Function(List<Block>) live, bool undo) {
+  final kind = _kindOf(app, arrows), sorts = arrowSortsFor(kind);
+  final looks = [for (final a in arrows) ArrowLook.of(a)];
+  final back = kind == DiagramKind.database && _backwards(app, arrows);
+  FlowTips drawn(FlowTips t) => back ? _swapped(t) : t;
+  final same = looks.every((a) =>
+      a.tips.start == looks.first.tips.start &&
+      a.tips.end == looks.first.tips.end &&
+      FlowLine.of(a) == FlowLine.of(looks.first));
+  final lopsided = looks.any((a) => a.tips.start != a.tips.end);
+  return FlowChoices('heads', l.flowHeads,
+      columns: flowColumns(sorts.length + (lopsided ? 1 : 0)),
+      shown: same
+          ? FlowLineIcon(FlowLine.of(looks.first), ends: drawn(looks.first.tips))
+          : null,
+      [
+        for (final s in sorts)
+          FlowChoice(arrowSortName(l, s), FlowLineIcon(_lineOf(s), ends: drawn(s.tips)),
+              () => app.setFlowLook(live(arrows), s.content, undo: undo),
+              on: looks.every(s.isOf)),
+        if (lopsided)
+          FlowChoice(l.arrowSwap, const Icon(Icons.swap_horiz, size: OnoteIcon.lg),
+              () {
+            for (final (i, a) in live(arrows).indexed) {
+              final t = ArrowLook.of(a).tips;
+              app.setFlowLook([a], tipsSaid(t.end, t.start), undo: undo && i == 0);
+            }
+          }),
+      ]);
+}
+
+/// How many there are at one end of a database's arrow, 0 for its start. Its
+/// name is that of the table there.
+FlowChoices _howMany(L l, AppState app, List<Block> arrows,
+    List<Block> Function(List<Block>) live, int which, bool undo) {
+  FlowTip at(Block a) {
+    final t = ArrowLook.of(a).tips;
+    return which == 0 ? t.start : t.end;
+  }
+
+  final left = _leftFirst(app, arrows).first == which;
+  Widget icon(FlowTip t) => FlowLineIcon(FlowLine.solid,
+      ends: left ? FlowTips(t, FlowTip.none) : FlowTips(FlowTip.none, t));
+  final tables = {
+    for (final a in arrows)
+      if (app.blockById((which == 0 ? flowFrom(a) : flowTo(a)).id ?? '') case final b?)
+        plainTextOf('${b.content['text'] ?? ''}').split('\n').first.trim()
+  };
+  final now = {for (final a in arrows) at(a)};
+  return FlowChoices(
+      which == 0 ? 'start' : 'end',
+      tables.length == 1 && tables.single.isNotEmpty
+          ? tables.single
+          : which == 0
+              ? l.arrowStart
+              : l.arrowEnd,
+      columns: 2,
+      shown: now.length == 1 ? icon(now.single) : null,
+      [
+        for (final t in kHowMany)
+          FlowChoice(
+              switch (t) {
+                FlowTip.onlyOne => l.arrowExactlyOne,
+                FlowTip.zeroOne => l.arrowZeroOrOne,
+                FlowTip.oneMany => l.arrowOneOrMany,
+                _ => l.arrowZeroOrMany,
+              },
+              icon(t), () {
+            for (final (i, a) in live(arrows).indexed) {
+              final was = ArrowLook.of(a).tips;
+              app.setFlowLook([a],
+                  which == 0 ? tipsSaid(t, was.end) : tipsSaid(was.start, t),
+                  undo: undo && i == 0);
+            }
+          }, on: now.length == 1 && now.single == t),
+      ]);
+}
+
 /// How many icons go in a row, for a list with nothing left over where it can.
 int flowColumns(int n) => n <= 4 ? n : n <= 10 ? (n / 2).ceil() : n % 7 == 0 ? 7 : 6;
 
@@ -175,23 +309,30 @@ int flowColumns(int n) => n <= 4 ? n : n <= 10 ? (n / 2).ceil() : n % 7 == 0 ? 7
   if (blocks.any((b) => b.type == BlockType.shape)) {
     return (across: null, down: down);
   }
-  final styles = {for (final b in blocks) ArrowStyle.of(ArrowLook.of(b))};
-  bool table(String? id) {
-    final b = app.blockById(id ?? '');
-    return b != null && FlowShape.ofBlock(b) == FlowShape.entity;
+  final kind = _kindOf(app, blocks), sorts = arrowSortsFor(kind);
+  if (!identical(sorts, arrowSortsFor(null))) {
+    final ends = _ends(l, app, blocks, (of) => [
+          for (final b in of)
+            if (app.blockById(b.id) case final now?) now
+        ], undo);
+    // What it can say, without turning it round; and where the line says
+    // nothing, that.
+    final lines = all.where((c) => c.id == 'line').firstOrNull;
+    return (
+      across: sorts.length > 1
+          ? FlowChoices('style', ends.label, ends.items.sublist(0, sorts.length))
+          : lines,
+      down: down
+    );
   }
-
-  final data = blocks.any((c) => table(flowFrom(c).id) || table(flowTo(c).id));
+  final styles = {for (final b in blocks) ArrowStyle.of(ArrowLook.of(b))};
   return (
     across: FlowChoices('style', l.flowLine, [
       for (final s in ArrowStyle.values)
-        if (data || !s.forData)
           FlowChoice(
               switch (s) {
                 ArrowStyle.plain => l.flowHeadsNone,
                 ArrowStyle.both => l.flowHeadsBoth,
-                ArrowStyle.one => l.flowHeadsOne,
-                ArrowStyle.many => l.flowHeadsMany,
                 _ => flowLineName(l, s.line),
               },
               FlowLineIcon(s.line, ends: s.ends),
@@ -257,8 +398,9 @@ class FlowLineIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = ArrowLook.of(
         Block(type: BlockType.connector, x: 0, y: 0, content: {...line.content}));
-    final size = Size(ends == null ? 28 : 34, 22), y = size.height / 2;
-    return CustomPaint(
+    // Room for what both ends can say, drawn a little smaller for it.
+    final size = Size(ends == null ? 28 : 46, 22), y = size.height / 2;
+    final picture = CustomPaint(
       size: size,
       painter: FlowArrowPainter([
         (
@@ -280,6 +422,9 @@ class FlowLineIcon extends StatelessWidget {
         )
       ]),
     );
+    return ends == null
+        ? picture
+        : SizedBox(width: 36, height: 22, child: FittedBox(child: picture));
   }
 }
 
@@ -439,10 +584,14 @@ class FlowBar extends StatefulWidget {
   static const double kListRoom = 3 * kFlowChoiceHeight + 14;
 
   /// How wide the bar for [blocks] is, so the canvas can keep it in view.
-  static double widthFor(List<Block> blocks, int actions) {
+  static double widthFor(AppState app, List<Block> blocks, int actions) {
     final shapes = blocks.where((b) => b.type == BlockType.shape);
+    final kind = shapes.isEmpty ? _kindOf(app, blocks) : null;
     final lists = shapes.isEmpty
-        ? 4
+        ? 2 +
+            (_hasEnds(app, blocks) ? 1 : 0) +
+            (kind == DiagramKind.database ? 2 : 0) +
+            (arrowSortsFor(kind).first.dash == null ? 1 : 0)
         : partsForAll(shapes).isEmpty
             ? 1
             : 2;
@@ -499,7 +648,7 @@ class _FlowBarState extends State<FlowBar> {
                   width: _kListWidth,
                   child: FlowChoiceButton(
                     label: c.label,
-                    icon: c.now.icon,
+                    icon: c.shown ?? c.now.icon,
                     caret: true,
                     on: _open == c.id,
                     onPressed: () => setState(

@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 
+import '../model/arrow_sorts.dart';
 import '../model/diagram_kinds.dart';
 import '../model/diagram_layout.dart';
 import '../model/diagram_plan.dart';
@@ -507,7 +508,7 @@ extension FlowchartOps on AppState {
       'to': on(b).toJson(),
       'text': '',
       'route': 'straight',
-      'heads': 'end',
+      ...ArrowSort.call.fresh,
     });
     return addBlock(framedArrow(c, flow.pathOf(c)), recordUndo: false, exact: true);
   }
@@ -731,18 +732,39 @@ extension FlowchartOps on AppState {
   }
 
   Block _join(Block from, FlowSide? side, Block to) {
-    final like = _plainOf(_arrowLike(from.id)?.content), says = _answerOf(from);
-    return addBlock(
-        _arrow(from, side, to, {
-          'text': says,
-          if (says.isNotEmpty) 'auto': says,
-          if (from.content['whole'] case final w?) 'whole': w,
-          if (like['radius'] case final r?) 'radius': r,
-          if (like['route'] case final r?) 'route': r,
-          if (like['heads'] case final h?) 'heads': h,
-        }),
-        recordUndo: false,
-        exact: true);
+    final near = _arrowLike(from.id);
+    final like = _plainOf(near?.content), says = _answerOf(from);
+    final c = _arrow(from, side, to, {
+      'text': says,
+      if (says.isNotEmpty) 'auto': says,
+      if (from.content['whole'] case final w?) 'whole': w,
+      if (like['radius'] case final r?) 'radius': r,
+      if (like['route'] case final r?) 'route': r,
+    });
+    c.content = {...c.content, ..._endsLike(near, c)};
+    return addBlock(framedArrow(c, flow.pathOf(c)),
+        recordUndo: false, exact: true);
+  }
+
+  /// What a new arrow [c] says at its ends: what the one beside it says, and in
+  /// a kind of diagram with arrows of its own never another's.
+  Map<String, dynamic> _endsLike(Block? near, Block c) {
+    final nearKind = near == null ? null : arrowKind(near, blockById);
+    final kind = near != null && flowTouches(near, flowFrom(c).id!)
+        ? nearKind
+        : arrowKind(c, blockById);
+    final sorts = arrowSortsFor(kind);
+    // Of what is said in turn, the next is said and not answered.
+    if (near == null || nearKind != kind || kind == DiagramKind.sequence) {
+      return sorts.first.fresh;
+    }
+    return {
+      for (final k in [
+        'heads', 'tips', 'tipSize', //
+        if (sorts.first.dash != null) ...['dash', 'dashes'],
+      ])
+        if (near.content[k] case final v?) k: v
+    };
   }
 
   Block _arrow(

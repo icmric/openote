@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/canvas/page_canvas.dart';
+import 'package:openote/model/arrow_sorts.dart';
 import 'package:openote/model/chart.dart';
 import 'package:openote/model/diagram_kinds.dart';
 import 'package:openote/model/flow_look.dart';
@@ -341,13 +342,22 @@ void main() {
     app.cancelPendingSave();
   }, variant: windows);
 
-  testWidgets('a table\'s arrow also says one or many', (t) async {
+  testWidgets('a table\'s arrow says how many, and only that', (t) async {
     if (!haveSqlite) return markTestSkipped('sqlite unavailable');
     await start(t, DiagramKind.database);
     await ctrl(t, right);
-    expect(ArrowStyle.of(ArrowLook.of(one())), ArrowStyle.many);
-    await shift(t, left);
-    expect(ArrowStyle.of(ArrowLook.of(one())), ArrowStyle.one);
+    ArrowSort? now() => ArrowSort.values
+        .where((s) => s.isOf(ArrowLook.of(one())))
+        .firstOrNull;
+    expect(now(), ArrowSort.oneToMany);
+    final seen = <ArrowSort?>[];
+    for (var i = 0; i < 3; i++) {
+      await shift(t, right);
+      seen.add(now());
+    }
+    expect(seen, [
+      ArrowSort.oneToOne, ArrowSort.manyToMany, ArrowSort.oneToMany, //
+    ]);
     app.cancelPendingSave();
   }, variant: windows);
 

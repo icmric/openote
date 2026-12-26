@@ -1992,7 +1992,7 @@ class _PageCanvasState extends State<PageCanvas> {
         .toDouble();
     final left = at.dx.clamp(2.0, math.max(2.0, vp.width - w - 2)).toDouble();
     if (flow.isNotEmpty) {
-      final wide = FlowBar.widthFor(flow, actions.length);
+      final wide = FlowBar.widthFor(app, flow, actions.length);
       const high = kFlowChoiceHeight + 8;
       // Clear of the + above the shape.
       final foot = controller.pageToScreen(rect.bottomRight);

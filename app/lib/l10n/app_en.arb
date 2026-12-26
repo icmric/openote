@@ -14081,5 +14081,89 @@
   "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
   "@serverNotFinishedLost": {
     "description": "Error when an unfinished server\u2019s codes are missing on this device."
+  },
+  "arrowManyToMany": "Many to many",
+  "@arrowManyToMany": {
+    "description": "Arrow in a diagram: a database relation, many on both ends"
+  },
+  "arrowExactlyOne": "Exactly one",
+  "@arrowExactlyOne": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowZeroOrOne": "Zero or one",
+  "@arrowZeroOrOne": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowOneOrMany": "One or many",
+  "@arrowOneOrMany": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowZeroOrMany": "Zero or many",
+  "@arrowZeroOrMany": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowStart": "Start",
+  "@arrowStart": {
+    "description": "Arrow in a diagram: the end it starts from, where the table there has no name"
+  },
+  "arrowEnd": "End",
+  "@arrowEnd": {
+    "description": "Arrow in a diagram: the end it goes to, where the table there has no name"
+  },
+  "arrowSwap": "Swap ends",
+  "@arrowSwap": {
+    "description": "Arrow in a diagram: put what is at one end at the other"
+  },
+  "arrowInheritance": "Inheritance",
+  "@arrowInheritance": {
+    "description": "Arrow in a diagram: UML class diagram"
+  },
+  "arrowRealisation": "Realisation",
+  "@arrowRealisation": {
+    "description": "Arrow in a diagram: UML class diagram, a class that carries out an interface"
+  },
+  "arrowAssociation": "Association",
+  "@arrowAssociation": {
+    "description": "Arrow in a diagram: UML class diagram or a process"
+  },
+  "arrowDirected": "Directed association",
+  "@arrowDirected": {
+    "description": "Arrow in a diagram: UML class diagram, an association that goes one way"
+  },
+  "arrowDependency": "Dependency",
+  "@arrowDependency": {
+    "description": "Arrow in a diagram: UML class diagram"
+  },
+  "arrowAggregation": "Aggregation",
+  "@arrowAggregation": {
+    "description": "Arrow in a diagram: UML class diagram, a part that can be without the whole"
+  },
+  "arrowComposition": "Composition",
+  "@arrowComposition": {
+    "description": "Arrow in a diagram: UML class diagram, a part that cannot be without the whole"
+  },
+  "arrowCall": "Call",
+  "@arrowCall": {
+    "description": "Arrow in a diagram: UML sequence diagram, a message that waits for an answer"
+  },
+  "arrowSignal": "Signal",
+  "@arrowSignal": {
+    "description": "Arrow in a diagram: UML sequence diagram, a message that does not wait"
+  },
+  "arrowReply": "Reply",
+  "@arrowReply": {
+    "description": "Arrow in a diagram: UML sequence diagram"
+  },
+  "arrowLost": "Lost message",
+  "@arrowLost": {
+    "description": "Arrow in a diagram: UML sequence diagram, a message that never arrives"
+  },
+  "arrowMessage": "Message",
+  "@arrowMessage": {
+    "description": "Arrow in a diagram: a process diagram, a message from one lane to another"
+  },
+  "arrowDot": "Dot",
+  "@arrowDot": {
+    "description": "Arrow in a diagram: one that ends in a dot"
   }
 }

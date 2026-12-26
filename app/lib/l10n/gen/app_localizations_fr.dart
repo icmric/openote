@@ -10733,4 +10733,67 @@ class LFr extends L {
   @override
   String get serverNotFinishedLost =>
       'Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
+
+  @override
+  String get arrowManyToMany => 'Plusieurs à plusieurs';
+
+  @override
+  String get arrowExactlyOne => 'Exactement un';
+
+  @override
+  String get arrowZeroOrOne => 'Zéro ou un';
+
+  @override
+  String get arrowOneOrMany => 'Un ou plusieurs';
+
+  @override
+  String get arrowZeroOrMany => 'Zéro ou plusieurs';
+
+  @override
+  String get arrowStart => 'Début';
+
+  @override
+  String get arrowEnd => 'Fin';
+
+  @override
+  String get arrowSwap => 'Inverser les bouts';
+
+  @override
+  String get arrowInheritance => 'Héritage';
+
+  @override
+  String get arrowRealisation => 'Réalisation';
+
+  @override
+  String get arrowAssociation => 'Association';
+
+  @override
+  String get arrowDirected => 'Association dirigée';
+
+  @override
+  String get arrowDependency => 'Dépendance';
+
+  @override
+  String get arrowAggregation => 'Agrégation';
+
+  @override
+  String get arrowComposition => 'Composition';
+
+  @override
+  String get arrowCall => 'Appel';
+
+  @override
+  String get arrowSignal => 'Signal';
+
+  @override
+  String get arrowReply => 'Réponse';
+
+  @override
+  String get arrowLost => 'Message perdu';
+
+  @override
+  String get arrowMessage => 'Message';
+
+  @override
+  String get arrowDot => 'Point';
 }

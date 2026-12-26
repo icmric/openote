@@ -10670,4 +10670,67 @@ class LPt extends L {
   @override
   String get serverNotFinishedLost =>
       'Esta configuração não pode continuar a partir deste dispositivo. Os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
+
+  @override
+  String get arrowManyToMany => 'Muitos para muitos';
+
+  @override
+  String get arrowExactlyOne => 'Exatamente um';
+
+  @override
+  String get arrowZeroOrOne => 'Zero ou um';
+
+  @override
+  String get arrowOneOrMany => 'Um ou muitos';
+
+  @override
+  String get arrowZeroOrMany => 'Zero ou muitos';
+
+  @override
+  String get arrowStart => 'Início';
+
+  @override
+  String get arrowEnd => 'Fim';
+
+  @override
+  String get arrowSwap => 'Trocar as pontas';
+
+  @override
+  String get arrowInheritance => 'Herança';
+
+  @override
+  String get arrowRealisation => 'Realização';
+
+  @override
+  String get arrowAssociation => 'Associação';
+
+  @override
+  String get arrowDirected => 'Associação dirigida';
+
+  @override
+  String get arrowDependency => 'Dependência';
+
+  @override
+  String get arrowAggregation => 'Agregação';
+
+  @override
+  String get arrowComposition => 'Composição';
+
+  @override
+  String get arrowCall => 'Chamada';
+
+  @override
+  String get arrowSignal => 'Sinal';
+
+  @override
+  String get arrowReply => 'Resposta';
+
+  @override
+  String get arrowLost => 'Mensagem perdida';
+
+  @override
+  String get arrowMessage => 'Mensagem';
+
+  @override
+  String get arrowDot => 'Ponto';
 }

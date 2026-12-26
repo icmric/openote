@@ -10,6 +10,7 @@ library;
 
 import 'dart:ui';
 
+import 'arrow_sorts.dart';
 import 'diagram_kinds.dart';
 import 'diagram_plan.dart';
 import 'flow_look.dart' show flowPathIn;
@@ -254,7 +255,8 @@ DiagramPlan sequenceStarter() {
   ];
   void say(int a, int b, double y, {bool back = false}) =>
       p.join(who[a], who[b],
-          out: Offset(.5, y / tall), into: Offset(.5, y / tall), heads: 'end', dashed: back);
+          out: Offset(.5, y / tall), into: Offset(.5, y / tall),
+          heads: 'end', look: back ? ArrowSort.reply.fresh : null);
   say(0, 1, 96);
   say(1, 2, 141);
   say(2, 1, 186, back: true);
