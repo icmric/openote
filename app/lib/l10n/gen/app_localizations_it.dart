@@ -10612,4 +10612,8 @@ class LIt extends L {
   @override
   String get serverUpdatesCheckFailed =>
       'Il server non ha potuto cercare una versione più recente.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Questo server non ha ancora il visualizzatore web, quindi questi link si aprono solo in Openote.';
 }

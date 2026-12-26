@@ -167,7 +167,7 @@ describe('web viewing can be off, and a browser then reads nothing (Eric, 24 Dec
     const off = await j(await admin.req('PUT', `/api/v1/notebooks/${nb}/web`, { on: true }));
     expect(off.status).toBe(403);
     const shown = await j(await admin.req('GET', `/api/v1/notebooks/${nb}/sharing`));
-    expect(shown.body.web).toEqual({ on: true, allowed: false });
+    expect(shown.body.web).toEqual({ on: true, allowed: false, viewer: true });
   });
 
   it('the link page offers "View on the web" only once the notebook is open to browsers', async () => {
@@ -210,6 +210,8 @@ describe('web viewing can be off, and a browser then reads nothing (Eric, 24 Dec
     const { admin, nb, setWeb, code } = await eric(false);
     const shown = (await j(await admin.req('GET', `/api/v1/notebooks/${nb}/sharing`))).body;
     expect(shown.web.allowed).toBe(false);
+    // The app is told it is the viewer that is missing, so it can say so.
+    expect(shown.web.viewer).toBe(false);
     const on = await setWeb(true);
     expect(on.status).toBe(403);
     expect((await j(on)).body.reason).toBe('web_off');

@@ -10501,4 +10501,8 @@ class LEn extends L {
   @override
   String get serverUpdatesCheckFailed =>
       'The server could not check for a newer version.';
+
+  @override
+  String get shareWebNoViewer =>
+      'This server has no web viewer yet, so these links open only in Openote.';
 }

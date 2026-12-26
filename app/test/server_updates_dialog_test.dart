@@ -186,6 +186,28 @@ void main() {
   });
 
   testWidgets(
+      'a server made by sign-in on its own domain, already on the app\'s version '
+      'and with no web viewer, offers to add it, and the button starts that',
+      (tester) async {
+    var pressed = 0;
+    answers = [answer(blocked: 'no_key', version: '1.1.2')];
+    await tester.pumpWidget(testApp(Scaffold(
+        body: InPage(
+            child: ServerUpdatesDialog(
+                orgName: 'Eric',
+                origin: 'https://signin-test.example.com',
+                call: call,
+                onSetUpAgain: () => pressed++,
+                debugViewer: false)))));
+    await tester.pumpAndSettle();
+    final l = L.of(tester.element(find.byType(ServerUpdatesDialog)));
+    expect(find.text(l.serverNoViewer), findsOneWidget);
+    await tester.tap(find.text(l.serverAddViewer));
+    await tester.pumpAndSettle();
+    expect(pressed, 1);
+  });
+
+  testWidgets(
       'a Cloudflare server that holds no access is updated by signing in, on '
       'its own domain too, and a Docker server is not offered that',
       (tester) async {

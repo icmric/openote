@@ -2737,5 +2737,6 @@
   "cfErrNoBrowser": "Openote n’a pas pu ouvrir de navigateur sur cet appareil. Configurez et mettez à jour les serveurs depuis un ordinateur.",
   "serverErrBroken": "Le serveur a eu un problème et n’a pas répondu correctement. Réessayez plus tard.",
   "serverErrDetails": "Détails : {said}",
-  "serverUpdatesCheckFailed": "Le serveur n’a pas pu chercher une version plus récente."
+  "serverUpdatesCheckFailed": "Le serveur n’a pas pu chercher une version plus récente.",
+  "shareWebNoViewer": "Ce serveur n’a pas encore de visionneuse web, donc ces liens ne s’ouvrent que dans Openote."
 }

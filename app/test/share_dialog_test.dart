@@ -337,6 +337,52 @@ void main() {
     expect(f.calls, contains('web on'));
   });
 
+  testWidgets(
+      'a server with no web viewer says so, and an admin is taken to add it',
+      (t) async {
+    tall(t);
+    for (final admin in [true, false]) {
+      final f = _Fake()
+        ..next = ({
+          ..._state(),
+          'web': {'on': false, 'allowed': false, 'viewer': false}
+        });
+      await t.pumpWidget(testApp(Scaffold(
+          body: ShareDialog(
+              key: ValueKey(admin),
+              sharing: f,
+              title: 'Recipes',
+              onAddViewer: admin ? () {} : null))));
+      await t.pumpAndSettle();
+      expect(find.textContaining('has no web viewer yet'), findsOneWidget);
+      expect(
+          find.text('Add web viewer'), admin ? findsOneWidget : findsNothing);
+      expect(find.text('Also open in a web browser'), findsNothing);
+    }
+  });
+
+  testWidgets('Add web viewer closes Share and goes where it is added',
+      (t) async {
+    tall(t);
+    var added = 0;
+    final f = _Fake()
+      ..next = ({
+        ..._state(),
+        'web': {'on': false, 'allowed': false, 'viewer': false}
+      });
+    await t.pumpWidget(testApp(Builder(
+        builder: (c) => TextButton(
+            onPressed: () =>
+                showShareDialog(c, f, 'Recipes', onAddViewer: () => added++),
+            child: const Text('open')))));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add web viewer'));
+    await t.pumpAndSettle();
+    expect(added, 1);
+    expect(find.byType(ShareDialog), findsNothing);
+  });
+
   testWidgets('no web switch when the server does not allow it', (t) async {
     tall(t);
     final f = _Fake()

@@ -33,10 +33,11 @@ export 'server_window_pages.dart' show ServerListing;
 enum ServerWindowPage { notebooks, account, people, signIn, server, advanced }
 
 Future<void> showServerWindow(
-        BuildContext context, AppState app, ServerAccount account) =>
+        BuildContext context, AppState app, ServerAccount account,
+        {ServerWindowPage page = ServerWindowPage.notebooks}) =>
     showOnoteDialog<void>(
       context: context,
-      builder: (_) => ServerWindow(app: app, account: account),
+      builder: (_) => ServerWindow(app: app, account: account, page: page),
     );
 
 class ServerWindow extends StatefulWidget {

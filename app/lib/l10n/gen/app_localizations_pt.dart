@@ -10583,4 +10583,8 @@ class LPt extends L {
   @override
   String get serverUpdatesCheckFailed =>
       'O servidor não conseguiu procurar uma versão mais recente.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Este servidor ainda não tem o visualizador web, então estes links só abrem no Openote.';
 }

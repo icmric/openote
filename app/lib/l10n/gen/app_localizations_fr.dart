@@ -10646,4 +10646,8 @@ class LFr extends L {
   @override
   String get serverUpdatesCheckFailed =>
       'Le serveur n’a pas pu chercher une version plus récente.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Ce serveur n’a pas encore de visionneuse web, donc ces liens ne s’ouvrent que dans Openote.';
 }

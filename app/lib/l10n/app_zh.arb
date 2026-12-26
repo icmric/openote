@@ -2737,5 +2737,6 @@
   "cfErrNoBrowser": "Openote 无法在此设备上打开浏览器。请在电脑上设置和更新服务器。",
   "serverErrBroken": "服务器出了问题，没有正常回应。请稍后再试。",
   "serverErrDetails": "详情：{said}",
-  "serverUpdatesCheckFailed": "服务器无法检查是否有更新版本。"
+  "serverUpdatesCheckFailed": "服务器无法检查是否有更新版本。",
+  "shareWebNoViewer": "此服务器还没有网页查看器，所以这些链接只能在 Openote 中打开。"
 }

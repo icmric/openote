@@ -10632,4 +10632,8 @@ class LDe extends L {
   @override
   String get serverUpdatesCheckFailed =>
       'Der Server konnte nicht nach einer neueren Version suchen.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Dieser Server hat noch keinen Web-Viewer, daher öffnen sich diese Links nur in Openote.';
 }

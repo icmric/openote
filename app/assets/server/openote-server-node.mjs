@@ -27326,7 +27326,7 @@ function sharing(a, call, id) {
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: webAllowed(a) }
+    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true }
   });
 }
 function webPut(a, call, id) {

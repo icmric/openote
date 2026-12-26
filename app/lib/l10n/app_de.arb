@@ -2737,5 +2737,6 @@
   "cfErrNoBrowser": "Openote konnte auf diesem Gerät keinen Browser öffnen. Richte Server auf einem Computer ein und aktualisiere sie dort.",
   "serverErrBroken": "Der Server hatte ein Problem und hat nicht richtig geantwortet. Versuche es später noch einmal.",
   "serverErrDetails": "Details: {said}",
-  "serverUpdatesCheckFailed": "Der Server konnte nicht nach einer neueren Version suchen."
+  "serverUpdatesCheckFailed": "Der Server konnte nicht nach einer neueren Version suchen.",
+  "shareWebNoViewer": "Dieser Server hat noch keinen Web-Viewer, daher öffnen sich diese Links nur in Openote."
 }

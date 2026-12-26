@@ -16529,6 +16529,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The server could not check for a newer version.'**
   String get serverUpdatesCheckFailed;
+
+  /// No description provided for @shareWebNoViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no web viewer yet, so these links open only in Openote.'**
+  String get shareWebNoViewer;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -10603,4 +10603,8 @@ class LEs extends L {
   @override
   String get serverUpdatesCheckFailed =>
       'El servidor no pudo buscar una versión más reciente.';
+
+  @override
+  String get shareWebNoViewer =>
+      'Este servidor aún no tiene visor web, así que estos enlaces solo se abren en Openote.';
 }

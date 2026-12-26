@@ -13926,5 +13926,6 @@
   "serverUpdatesCheckFailed": "The server could not check for a newer version.",
   "@serverUpdatesCheckFailed": {
     "description": "Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date."
-  }
+  },
+  "shareWebNoViewer": "This server has no web viewer yet, so these links open only in Openote."
 }
