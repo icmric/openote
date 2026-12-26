@@ -66,7 +66,13 @@ extension AppFeedback on AppState {
   /// Everything on file for [page] in the Feedback notebook [nb]. Records this build cannot read are skipped here
   /// and kept in the notebook as they are.
   FeedbackOf feedbackOf(String nb, String page) {
-    final id = _feedbackPageId(nb, page);
+    final String? id;
+    try {
+      id = _feedbackPageId(nb, page);
+    } catch (_) {
+      // A notebook still being brought onto this device has nothing to read yet.
+      return const FeedbackOf([], []);
+    }
     if (id == null) return const FeedbackOf([], []);
     final notes = <FeedbackNote>[];
     final results = <FeedbackResult>[];
@@ -141,7 +147,6 @@ class MarkingTarget {
     this.tell,
     this.account,
     this.who = '',
-    this.kind,
   });
 
   /// The member's notebook and the page in it.
@@ -161,14 +166,11 @@ class MarkingTarget {
   /// The server this team is on, and the member's name, kept with a draft so Send all can send it from any page.
   final ServerAccount? account;
   final String who;
-
-  /// The kind of server ('school', 'business', 'personal'). A business has decisions where a school has marks.
-  final String? kind;
-
-  bool get business => (kind ?? account?.kind) == 'business';
 }
 
-MarkingTarget? _marking;
+/// What each app is marking. Per app, never shared: two apps in one process (a test, or later two windows) must
+/// never see each other's marking.
+final _markingOf = Expando<MarkingTarget>('marking');
 
 extension AppMarking on AppState {
   /// Whether [nb] is a member's Feedback notebook or a team's Drafts notebook. They are kept out of the sidebar and
@@ -179,7 +181,7 @@ extension AppMarking on AppState {
   }
 
   /// The page being marked, or null.
-  MarkingTarget? get markingTarget => _marking;
+  MarkingTarget? get markingTarget => _markingOf[this];
 
   String? _localOfServerNotebook(String serverId) {
     for (final n in _repo.notebooks) {
@@ -203,7 +205,7 @@ extension AppMarking on AppState {
       if (f == null || d == null) return false;
       _repo.setSetting('${AppState._purposeKey}$f', 'feedback');
       _repo.setSetting('${AppState._purposeKey}$d', 'drafts');
-      _marking = MarkingTarget(
+      _markingOf[this] = MarkingTarget(
           nb: nb,
           page: page,
           handIn: handIn,
@@ -211,7 +213,6 @@ extension AppMarking on AppState {
           feedback: f,
           account: account,
           who: who,
-          kind: account.kind,
           tell: handout == null
               ? null
               : () async {
@@ -234,13 +235,13 @@ extension AppMarking on AppState {
   void showFeedbackPanel() => showPanel(SidePanelKind.feedback);
 
   void closeMarking() {
-    _marking = null;
+    _markingOf[this] = null;
     if (openPanel == SidePanelKind.marking) togglePanel(SidePanelKind.marking);
   }
 
   /// The boxes of the page being marked that carry a worth: the questions.
   List<Block> markingQuestions() {
-    final t = _marking;
+    final t = _markingOf[this];
     if (t == null) return const [];
     try {
       return [
@@ -254,7 +255,7 @@ extension AppMarking on AppState {
 
   /// The marks as they stand in the drafts: not seen by the member until sent.
   FeedbackResult? markingDraft() {
-    final t = _marking;
+    final t = _markingOf[this];
     if (t == null) return null;
     return feedbackOf(t.drafts, t.page)
         .results
@@ -264,7 +265,7 @@ extension AppMarking on AppState {
 
   /// A lead gives [got] marks for question [block]. Kept in the drafts.
   bool markingGive(String block, double got, double of) {
-    final t = _marking;
+    final t = _markingOf[this];
     if (t == null) return false;
     // `to` is where Send puts it: the member's Feedback notebook, by its id on the server, so Send all can find it
     // again from any page.
@@ -279,7 +280,7 @@ extension AppMarking on AppState {
   /// **Send**: what is in the drafts goes to the member's Feedback notebook, where they can read it. True when it
   /// was written; marks are never dropped from the drafts, so a failed send can be tried again.
   bool markingSend() {
-    final t = _marking;
+    final t = _markingOf[this];
     if (t == null) return false;
     // Notes alone, with no marks or decision, are sent too.
     final d = markingDraft() ??
@@ -313,7 +314,7 @@ extension AppMarking on AppState {
   /// notebook that is not on this device yet is fetched first. Whatever cannot be sent stays a draft, and is
   /// returned by name so the lead is told who is waiting, never left to think everything went.
   Future<({int sent, List<String> waiting})> markingSendAll() async {
-    final t = _marking;
+    final t = _markingOf[this];
     if (t == null) return (sent: 0, waiting: const <String>[]);
     var sent = 0;
     final waiting = <String>[];
@@ -348,7 +349,7 @@ extension AppMarking on AppState {
   /// Where the feedback for [page] is read from: the lead's drafts while they are marking it, else the member's own
   /// Feedback notebook, found by what is on file for the page. Null when there is none.
   ({String nb, bool lead})? feedbackSourceFor(String page) {
-    final t = _marking;
+    final t = _markingOf[this];
     if (t != null && t.page == page) return (nb: t.drafts, lead: true);
     for (final n in _repo.notebooks) {
       if (_repo.getSetting('${AppState._purposeKey}${n.id}') != 'feedback') continue;
@@ -368,7 +369,7 @@ extension AppMarking on AppState {
   /// A lead adds a note to the page being marked, on the selected box when one is, else on the page. With [words]
   /// and [instead] it is a suggestion: the member can press Use this. Kept in the drafts until Send.
   bool feedbackAddNote(String text, {String words = '', String instead = ''}) {
-    final t = _marking;
+    final t = _markingOf[this];
     if (t == null || (text.trim().isEmpty && instead.isEmpty)) return false;
     final box = selectedBlockId;
     final suggest = words.isNotEmpty && instead.isNotEmpty && box != null;
@@ -400,13 +401,13 @@ extension AppMarking on AppState {
   }
 
   bool feedbackRemoveNote(String id) {
-    final t = _marking;
+    final t = _markingOf[this];
     return t != null && saveFeedback(t.drafts, t.page, removeNotes: [id]);
   }
 
   /// A lead's decision on the page being marked (business: Approved, Changes needed, Rejected, or back to Pending).
   bool markingDecide(FeedbackDecision d) {
-    final t = _marking;
+    final t = _markingOf[this];
     if (t == null) return false;
     final cur = markingDraft();
     final to = serverNotebookId(t.feedback);
@@ -462,12 +463,15 @@ extension AppMarking on AppState {
 extension AppMarkingDebug on AppState {
   /// For tests: marks [t] as the page being marked, without a server.
   @visibleForTesting
+  void debugResetMarking() => _markingOf[this] = null;
+
+  @visibleForTesting
   void debugPurpose(String nb, String purpose) =>
       _repo.setSetting('${AppState._purposeKey}$nb', purpose);
 
   @visibleForTesting
   void debugMarking(MarkingTarget t) {
-    _marking = t;
+    _markingOf[this] = t;
     showPanel(SidePanelKind.marking);
   }
 }

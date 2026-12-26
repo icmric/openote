@@ -115,17 +115,12 @@ class _AppShellState extends State<AppShell> {
   void _marksBackSays() {
     if (!mounted || !app.takeMarksBack()) return;
     final l = L.of(context);
-    final page = app.marksBackPage;
+    final shown = app.hasMarksBackPage;
     ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
         content: Text(l.markingBack),
-        action: page == null
+        action: !shown
             ? null
-            : SnackBarAction(
-                label: l.markingShow,
-                onPressed: () async {
-                  await app.selectPage(page);
-                  app.showFeedbackPanel();
-                })));
+            : SnackBarAction(label: l.markingShow, onPressed: app.showMarksBack)));
   }
 
   @override

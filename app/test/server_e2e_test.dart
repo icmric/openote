@@ -79,12 +79,12 @@ Future<Map<String, dynamic>> _post(String path, Object body) async {
   }
 }
 
-Future<void> _until(bool Function() ok, {int seconds = 30}) async {
+Future<void> _until(bool Function() ok, {int seconds = 30, String what = ''}) async {
   for (var i = 0; i < seconds * 10 && !ok(); i++) {
     // sleep-ok: waiting on a real server
     await Future<void>.delayed(const Duration(milliseconds: 100));
   }
-  expect(ok(), isTrue);
+  expect(ok(), isTrue, reason: what);
 }
 
 // The same four minutes as the library annotation above, for a runner that
@@ -1298,6 +1298,183 @@ void main() {
     final snap = ((board['people'] as List).single as Map)['snapshot'] as Map<String, dynamic>;
     final late = b.lateWork(mine, copy.id, snap)!;
     expect(late.map((w) => (w.added, w.preview)).toList(), [(true, 'A late thought.')]);
+  }, skip: skip, timeout: _long);
+  test(
+      'feedback: marks, a note and a suggestion go from the lead to the member and back, '
+      'and a draft or another person\'s feedback is never seen', () async {
+    final setup = await _post('/setup', {
+      'code': _setup,
+      'kind': 'school',
+      'name': 'Riverside',
+      'timeZone': 'Australia/Sydney',
+      'updatesTime': '00:00',
+      'adminName': 'Alex',
+      'recoveryCode': 'ABCDEFGHJKMNPQRSTUVWXYZ2',
+      'saved': true,
+    });
+    final a = await device('A');
+    final accA = await a.joinServer(
+        address: _server!, code: setup['code'] as String, name: 'Alex');
+    final space = await accA.manage('POST', '/api/v1/spaces',
+        body: {'name': 'Physics', 'color': 'teal', 'layout': 'class'});
+    final spaceId = space['id'] as String;
+    final code = (space['code'] as Map)['short'] as String;
+    final b = await device('B');
+    final accB = await b.joinServer(address: _server!, code: code, name: 'Sam');
+    final req = ((await accA.manage('GET', '/api/v1/org/requests'))['items'] as List).single as Map;
+    await accA.manage('POST', '/api/v1/org/requests/${req['id']}/approve', body: {});
+    expect(await accB.waitForAnswer(), JoinState.approved);
+    await a.addServerNotebooks(accA);
+    await b.addServerNotebooks(accB);
+    String nbOf(String who, AppState app, String kind) => repos[who]!
+        .notebooks
+        .firstWhere((n) =>
+            app.isServerNotebook(n.id) &&
+            ServerNotebookState.load(n.logDir!).kind == kind)
+        .id;
+    final material = nbOf('A', a, 'material');
+
+    // The lead writes a page in the team's material.
+    await a.selectNotebook(material);
+    await a.addSection(nameIt: false);
+    final pageId = a.pageId!;
+    a.renameNode(pageId, 'Lab 1');
+    a.blocks = [
+      Block(id: 't1', type: BlockType.text, x: 0, y: 0, content: {'text': 'Measure the swing.'})..worth = 4,
+    ];
+    a.markDirty();
+    await a.flushSave();
+    await _until(() => a.serverLinkState(material) == ServerLinkState.connected);
+    await a.pushFolderNow(material);
+    final bMaterial = nbOf('B', b, 'material');
+    await b.selectNotebook(bMaterial);
+    await _until(() {
+      b.reloadNodes();
+      return repos['B']!.loadNodes(bMaterial).any((n) => n.id == pageId);
+    });
+
+    // Hand it out to everyone.
+    final h = await accA.manage('POST', '/api/v1/spaces/$spaceId/handouts', body: {
+      'notebook': a.serverNotebookIdOf(material),
+      'page': pageId,
+      'title': 'Lab 1',
+    });
+
+    // Before B's device collects it, the lead sees "waiting", never "not started".
+    var board = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+    expect(((board['people'] as List).single as Map)['state'], 'waiting');
+
+    // B's own device makes the copy in its own My work, and says so.
+    await _until(() => b.sidebarLayout.classes.isNotEmpty);
+    expect(await b.collectHandouts(), 1);
+    final mine = nbOf('B', b, 'part');
+    final copy = repos['B']!
+        .loadNodes(mine)
+        .firstWhere((n) => n.kind == NodeKind.page && n.title == 'Lab 1');
+    expect(repos['B']!.readPage(mine, copy.id).blocks.single.content['text'],
+        'Measure the swing.');
+    board = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+    expect(((board['people'] as List).single as Map)['state'], 'collected');
+    // A second pass makes nothing more.
+    expect(await b.collectHandouts(), 0);
+
+    // The member works on it, then hands it in.
+    await b.selectNotebook(mine);
+    await b.selectPage(copy.id);
+    b.blocks = [
+      ...b.blocks,
+      Block(id: 'w1', type: BlockType.text, x: 0, y: 100, content: {'text': 'My answer.'}),
+    ];
+    b.markDirty();
+    await b.flushSave();
+    await b.collectHandouts();
+    Future<String> stateOf() async {
+      final r = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+      return ((r['people'] as List).single as Map)['state'] as String;
+    }
+    expect(await stateOf(), 'working');
+    expect(b.handoutOfPage(copy.id)?.id, h['id']);
+    expect(await b.handInPage(mine, copy.id), isTrue);
+    expect(await stateOf(), 'handed_in');
+
+    // ── Marking: the lead's device ──────────────────────────────────────────
+    await a.addServerNotebooks(accA);
+    final key = '${accA.org}/$spaceId';
+    await _until(() => a.memberNotebookOf(key, 'Sam') != null, what: 'step 1');
+    final samNb = a.memberNotebookOf(key, 'Sam')!;
+    await a.selectNotebook(samNb);
+    await _until(() {
+      a.reloadNodes();
+      return repos['A']!.loadNodes(samNb).any((n) => n.id == copy.id);
+    }, what: 'step 2');
+    await _until(() => repos['A']!.readPage(samNb, copy.id).blocks.any((x) => x.worth == 4), what: 'step 3');
+    board = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+    var person = ((board['people'] as List).single as Map).cast<String, dynamic>();
+    expect((person['submissions'] as List), hasLength(1));
+    expect(await a.openMarking(accA, spaceId, person['person'] as String, samNb, copy.id, 1,
+        handout: h['id'] as String, who: 'Sam'), isTrue);
+    final target = a.markingTarget!;
+    final question = a.markingQuestions().single;
+    expect(a.markingGive(question.id, 3, 4), isTrue);
+    a.selectedBlockId = question.id;
+    expect(a.feedbackAddNote('Be exact.'), isTrue);
+    expect(a.feedbackAddNote('Name it.', words: 'swing', instead: 'pendulum swing'), isTrue);
+    final suggestion = a.feedbackOf(target.drafts, copy.id).notes.last;
+
+    // The marking notebooks are not in the lead's sidebar, and the member has no way to see a draft.
+    expect(a.notebooks.any((n) => n.id == target.drafts || n.id == target.feedback), isFalse);
+    await a.selectNotebook(target.drafts);
+    await a.pushFolderNow(target.drafts);
+    await b.addServerNotebooks(accB);
+    final bTitles = repos['B']!.notebooks.map((n) => n.title).toList();
+    expect(bTitles.contains('Drafts'), isFalse);
+    expect(b.feedbackShown(copy.id).notes, isEmpty);
+
+    // ── Send: written here first, and only reaches the member once it syncs ──
+    expect(a.markingSend(), isTrue);
+    await b.collectHandouts();
+    expect(b.feedbackShown(copy.id).notes, isEmpty, reason: 'nothing before it syncs');
+    await a.selectNotebook(target.feedback);
+    await _until(() => a.serverLinkState(target.feedback) == ServerLinkState.connected, what: 'step 4');
+    await a.pushFolderNow(target.feedback);
+    await b.addServerNotebooks(accB);
+    final bFeedback = repos['B']!
+        .notebooks
+        .firstWhere((n) => n.title == 'Feedback' || b.isFeedbackNotebook(n.id))
+        .id;
+    await b.selectNotebook(bFeedback);
+    await _until(() => b.feedbackShown(copy.id).notes.length == 2, what: 'step 5',
+        seconds: 15);
+    final seen = b.feedbackShown(copy.id);
+    expect(seen.latest!.sent, isTrue);
+    expect(seen.latest!.total, (got: 3.0, of: 4.0));
+    expect(await stateOf(), 'returned');
+    await b.collectHandouts();
+    // The notice came when the copy came back marked.
+    expect(b.takeMarksBack() || b.hasMarksBackPage, isTrue);
+
+    // ── The member uses the suggestion as their own edit, then resubmits ────
+    await b.selectNotebook(mine);
+    await b.selectPage(copy.id);
+    final note = b.feedbackShown(copy.id).notes.firstWhere((n) => n.kind == 'suggest');
+    expect(b.feedbackUse(note), isTrue);
+    await b.flushSave();
+    expect(b.blocks.firstWhere((x) => x.id == question.id).content['text'], 'Measure the pendulum swing.');
+    expect(await b.handInPage(mine, copy.id), isTrue);
+    await b.pushFolderNow(mine);
+    board = ((await accA.manage('GET', '/api/v1/spaces/$spaceId/handouts'))['items'] as List).single as Map;
+    person = ((board['people'] as List).single as Map).cast<String, dynamic>();
+    expect((person['submissions'] as List), hasLength(2));
+    await a.selectNotebook(samNb);
+    await _until(() => a.suggestionUsed(samNb, suggestion), what: 'step 6');
+
+    // The second hand-in is marked on its own, and the first mark stays what it was.
+    a.debugResetMarking();
+    expect(await a.openMarking(accA, spaceId, person['person'] as String, samNb, copy.id, 2,
+        handout: h['id'] as String, who: 'Sam'), isTrue);
+    expect(a.markingGive(question.id, 4, 4), isTrue);
+    expect(a.markingSend(), isTrue);
+    expect(a.feedbackOf(target.drafts, copy.id).results.map((r) => r.handIn).toList(), [1, 2]);
   }, skip: skip, timeout: _long);
 
 }

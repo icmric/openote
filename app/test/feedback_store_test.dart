@@ -136,8 +136,7 @@ void main() {
     final box = Block(type: BlockType.text, x: 0, y: 0, w: 300, content: {'text': 'We will start in teh spring.'});
     app.importPage(work, page.id, [box], PageProps());
     await app.selectPage(page.id);
-    app.debugMarking(MarkingTarget(nb: work, page: page.id, handIn: 1, drafts: drafts, feedback: feedback, kind: 'business'));
-    expect(app.markingTarget!.business, isTrue);
+    app.debugMarking(MarkingTarget(nb: work, page: page.id, handIn: 1, drafts: drafts, feedback: feedback));
 
     app.selectedBlockId = box.id;
     expect(app.feedbackAddNote('Say when.'), isTrue);

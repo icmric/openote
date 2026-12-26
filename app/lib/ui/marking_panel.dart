@@ -36,7 +36,9 @@ class MarkingPanel extends StatelessWidget {
         final marks = {for (final m in draft?.marks ?? const <FeedbackMark>[]) m.block: m};
         final total = draft?.total;
         final notes = app.feedbackOf(target.drafts, target.page).notes;
-        final business = target.business;
+        // What is asked is the hand-out's choice, never the server's kind: questions with a worth give marks, and a
+        // page with none is decided on.
+        final business = questions.isEmpty;
         final s = context.surfaces;
         return SidePanel(
           title: l.markingTitle,
@@ -90,12 +92,6 @@ class MarkingPanel extends StatelessWidget {
                       number: i + 1,
                       block: questions[i],
                       mark: marks[questions[i].id]),
-                if (questions.isEmpty && !business)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: OnoteSpace.x5),
-                    child: Text(l.markingEmpty,
-                        style: OnoteType.small.copyWith(color: s.textSecondary)),
-                  ),
                 PanelLabel(l.feedbackTitle),
                 NotesList(app: app, notes: notes, nb: target.drafts, lead: true),
                 _AddNote(app: app),

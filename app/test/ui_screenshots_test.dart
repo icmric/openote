@@ -606,8 +606,7 @@ void main() {
           await app.selectPage(page);
           app.selectedBlockId = box.id;
           final target = MarkingTarget(
-              nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback,
-              kind: who == 'business' ? 'business' : 'school');
+              nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback,);
           app.debugMarking(target);
           app.feedbackAddNote('Say which June.');
           app.feedbackAddNote('Spelling.', words: 'teh', instead: 'the');
