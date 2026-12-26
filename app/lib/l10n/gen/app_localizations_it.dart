@@ -10624,4 +10624,15 @@ class LIt extends L {
 
   @override
   String get viewerOpen => 'Apri';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count persone l’hanno aperto in un browser',
+      one: '1 persona l’ha aperto in un browser',
+    );
+    return '$_temp0';
+  }
 }

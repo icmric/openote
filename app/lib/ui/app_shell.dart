@@ -197,7 +197,7 @@ class _AppShellState extends State<AppShell> {
     if (link != null) {
       app.pendingJoinLink = null;
       await showJoinServerDialog(context, app,
-          address: link.address, code: link.code);
+          address: link.address, code: link.code, token: link.token);
       return;
     }
     // An Openote file handed over (a double-click on one): opened as a new

@@ -337,6 +337,24 @@ void main() {
     expect(f.calls, contains('web on'));
   });
 
+  testWidgets('the owner sees how many opened the link, never who', (t) async {
+    tall(t);
+    for (final n in [0, 1, 3]) {
+      final f = _Fake()
+        ..next = ({
+          ..._state(),
+          'web': {'on': true, 'allowed': true, 'viewer': true, 'watching': n}
+        });
+      await t.pumpWidget(testApp(Scaffold(
+          body: ShareDialog(
+              key: ValueKey(n), sharing: f, title: 'Recipes'))));
+      await t.pumpAndSettle();
+      expect(find.textContaining('opened it in a browser'),
+          n == 0 ? findsNothing : findsOneWidget);
+    }
+    expect(find.text('3 people have opened it in a browser'), findsOneWidget);
+  });
+
   testWidgets(
       'a server with no web viewer says so, and an admin is taken to add it',
       (t) async {

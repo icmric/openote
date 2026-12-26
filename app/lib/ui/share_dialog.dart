@@ -82,6 +82,7 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
       };
 
   String _linkOf(ShareCode c) =>
+      c.link ??
       '${widget.sharing.address.replaceFirst(RegExp(r'/+$'), '')}/j/${c.short.replaceAll(RegExp(r'[^0-9A-Z]'), '')}';
 
   /// Puts [text] on the clipboard and says what was copied: the code alone,
@@ -232,13 +233,22 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
       ]);
     }
     if (w == null || !w.allowed) return const SizedBox.shrink();
-    return DialogSwitch(
-      title: l.shareWebTitle,
-      hint: w.on ? (_open ? l.shareWebOnOpen : l.shareWebOn) : l.shareWebOff,
-      value: w.on,
-      onChanged:
-          isBusy() ? null : (on) => _run(() => widget.sharing.setWeb(on)),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      DialogSwitch(
+        title: l.shareWebTitle,
+        hint: w.on ? (_open ? l.shareWebOnOpen : l.shareWebOn) : l.shareWebOff,
+        value: w.on,
+        onChanged:
+            isBusy() ? null : (on) => _run(() => widget.sharing.setWeb(on)),
+      ),
+      // Only a count: people who open a view link give no name.
+      if (w.on && w.watching > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(l.shareWatching(w.watching),
+              style: OnoteType.small.quiet(context)),
+        ),
+    ]);
   }
 
   /// **Who can find it**: private (only a code lets people in) or

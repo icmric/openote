@@ -399,6 +399,7 @@ extension AppServers on AppState {
   Future<ServerAccount> joinServer(
       {required String address,
       required String? code,
+      String? token,
       required String name,
       String? memberId,
       String? email,
@@ -409,6 +410,7 @@ extension AppServers on AppState {
         workspace: _repo.workspaceDir.path,
         address: address,
         code: code,
+        token: token,
         name: name,
         memberId: memberId,
         email: email,

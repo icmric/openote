@@ -16547,6 +16547,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Open'**
   String get viewerOpen;
+
+  /// Share window: how many people have opened the link in a web browser, with no name and no asking.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}'**
+  String shareWatching(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -512,10 +512,14 @@ class ServerClient {
   /// wrong codes over and over is stopped by itself and not the network it
   /// shares (docs/server/10 §3.4). Only the key and platform go with it: the
   /// device's name is sent when it joins, not before.
-  Future<Map<String, dynamic>> lookup(String code, {ServerIdentity? as}) =>
+  ///
+  /// A [token] is the secret at the end of a view link: it stands for the
+  /// code, and a view link lets people in without asking.
+  Future<Map<String, dynamic>> lookup(String? code,
+          {ServerIdentity? as, String? token}) =>
       _json('POST', '/api/v1/join/lookup',
           body: {
-            'code': code,
+            if (token != null) 'token': token else 'code': code,
             if (as != null) 'publicKey': b64url(as.key.publicKey),
             if (as != null) 'platform': platform,
           },
@@ -534,10 +538,16 @@ class ServerClient {
           String? memberId,
           String? email,
           String? label,
+          String? token,
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
-            if (code != null) 'code': code else 'grant': true,
+            if (token != null)
+              'token': token
+            else if (code != null)
+              'code': code
+            else
+              'grant': true,
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'boxKey': null,

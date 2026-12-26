@@ -13937,5 +13937,14 @@
       }
     }
   },
-  "viewerOpen": "Open"
+  "viewerOpen": "Open",
+  "shareWatching": "{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}",
+  "@shareWatching": {
+    "description": "Share window: how many people have opened the link in a web browser, with no name and no asking.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

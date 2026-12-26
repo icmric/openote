@@ -49,14 +49,17 @@ JoinState _joinState(String s) => switch (s) {
 /// words, so it works in every language: one web address, and one code of
 /// two groups of four from the code alphabet (spec 15 §5.1). Anything else,
 /// or more than one of either, is left as typed: null.
-({String address, String code})? splitInvite(String text) {
-  // A join link carries both: `https://<server address>/j/4829167`.
-  final onlyLink = RegExp(r'^https?://[^\s/]+/j/(\d{3})(\d{3,4})/?$')
+({String address, String code, String? token})? splitInvite(String text) {
+  // A join link carries both: `https://<server address>/j/4829167`, and a view
+  // link also the secret after a `#`.
+  final onlyLink = RegExp(
+          r'^https?://[^\s/]+/j/(\d{3})(\d{3,4})/?(?:#([A-Za-z0-9_-]{43}))?$')
       .firstMatch(text.trim());
   if (onlyLink != null) {
     return (
       address: _originOf(text.trim()),
-      code: '${onlyLink.group(1)} ${onlyLink.group(2)}'
+      code: '${onlyLink.group(1)} ${onlyLink.group(2)}',
+      token: onlyLink.group(3)
     );
   }
   if (!text.contains(RegExp(r'\s'))) return null;
@@ -69,13 +72,20 @@ JoinState _joinState(String s) => switch (s) {
           r'(?<![A-Za-z0-9])(?:\d{3} \d{3,4}|[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4})(?![A-Za-z0-9])')
       .allMatches(rest)
       .toList();
-  final inLink = RegExp(r'/j/(\d{3})(\d{3,4})/?$').firstMatch(address);
+  final token =
+      RegExp(r'#([A-Za-z0-9_-]{43})$').firstMatch(address)?.group(1);
+  final inLink =
+      RegExp(r'/j/(\d{3})(\d{3,4})/?(?:#[A-Za-z0-9_-]{43})?$').firstMatch(address);
   if (inLink != null) address = _originOf(address);
   if (codes.length == 1) {
-    return (address: address, code: codes.single.group(0)!);
+    return (address: address, code: codes.single.group(0)!, token: token);
   }
   if (codes.isEmpty && inLink != null) {
-    return (address: address, code: '${inLink.group(1)} ${inLink.group(2)}');
+    return (
+      address: address,
+      code: '${inLink.group(1)} ${inLink.group(2)}',
+      token: token
+    );
   }
   return null;
 }
@@ -333,22 +343,23 @@ class ServerAccount {
   static Future<ServerLookup> lookup({
     required String address,
     required String code,
+    String? token,
     String? device,
     ServerClient Function(String origin)? clientFor,
   }) async {
     final origin = serverOrigin(address);
     if (origin == null) throw ServerProblem('bad_address');
-    final c = normaliseCode(code);
+    final c = token != null ? '' : normaliseCode(code);
     if (c == null) throw ServerProblem('bad_code');
     final client = (clientFor ?? ServerClient.new)(origin);
     final as = device == null ? null : await _lookupIdentity(client, device);
     Map<String, dynamic> answer;
     try {
-      answer = await client.lookup(c, as: as);
+      answer = await client.lookup(c, as: as, token: token);
     } on ServerProblem catch (e) {
       // The server knows this device by another key: the code still works.
       if (as == null || e.code != 'bad_signature') rethrow;
-      answer = await client.lookup(c);
+      answer = await client.lookup(c, token: token);
     }
     if (answer['open'] != true) throw ServerProblem('code_closed');
     return ServerLookup.fromAnswer(origin, answer);
@@ -641,6 +652,7 @@ class ServerAccount {
     required String workspace,
     required String address,
     required String? code,
+    String? token,
     String? orgKey,
     String? onlyOrg,
     required String name,
@@ -653,8 +665,10 @@ class ServerAccount {
   }) async {
     final origin = serverOrigin(address);
     if (origin == null) throw ServerProblem('bad_address');
-    final c = code == null ? null : normaliseCode(code);
-    if (code != null && c == null) throw ServerProblem('bad_code');
+    final c = code == null || token != null ? null : normaliseCode(code);
+    if (code != null && token == null && c == null) {
+      throw ServerProblem('bad_code');
+    }
     final client = (clientFor ?? ServerClient.new)(origin);
     final about = await client.discover();
     final org = about['org'];
@@ -700,6 +714,7 @@ class ServerAccount {
     if (again) await account.ensureSession();
     Future<Map<String, dynamic>> ask() => account.client.join(
         code: c,
+        token: token,
         as: id,
         name: name,
         memberId: memberId,

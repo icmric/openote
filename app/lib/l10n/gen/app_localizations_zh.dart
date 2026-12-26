@@ -10032,4 +10032,14 @@ class LZh extends L {
 
   @override
   String get viewerOpen => '打开';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 人在浏览器中打开过',
+    );
+    return '$_temp0';
+  }
 }

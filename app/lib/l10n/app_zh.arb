@@ -2740,5 +2740,6 @@
   "serverUpdatesCheckFailed": "服务器无法检查是否有更新版本。",
   "shareWebNoViewer": "此服务器还没有网页查看器，所以这些链接只能在 Openote 中打开。",
   "viewerOpenTitle": "打开“{what}”",
-  "viewerOpen": "打开"
+  "viewerOpen": "打开",
+  "shareWatching": "{count, plural, other{{count} 人在浏览器中打开过}}"
 }

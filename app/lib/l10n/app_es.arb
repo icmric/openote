@@ -2740,5 +2740,6 @@
   "serverUpdatesCheckFailed": "El servidor no pudo buscar una versión más reciente.",
   "shareWebNoViewer": "Este servidor aún no tiene visor web, así que estos enlaces solo se abren en Openote.",
   "viewerOpenTitle": "Abrir «{what}»",
-  "viewerOpen": "Abrir"
+  "viewerOpen": "Abrir",
+  "shareWatching": "{count, plural, =1{1 persona lo ha abierto en un navegador} other{{count} personas lo han abierto en un navegador}}"
 }

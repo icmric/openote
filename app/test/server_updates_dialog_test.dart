@@ -259,13 +259,13 @@ void main() {
   testWidgets(
       'a Cloudflare server behind the version this app carries is offered the '
       'app\'s own, even when it says it is up to date', (tester) async {
-    // The app carries 1.1.2 (assets/server/openote-server.json).
-    answers = [answer(version: '1.1.1'), answer(version: '1.1.1')];
+    // The app carries 1.1.3 (assets/server/openote-server.json).
+    answers = [answer(version: '1.1.2'), answer(version: '1.1.2')];
     var pressed = 0;
     final l =
         await openCf(tester, 'https://notes.eric.workers.dev', () => pressed++);
     expect(find.text(l.serverUpdatesUpToDate), findsNothing);
-    expect(find.text(l.serverUpdatesReady('1.1.2')), findsOneWidget);
+    expect(find.text(l.serverUpdatesReady('1.1.3')), findsOneWidget);
     await tester
         .tap(find.widgetWithText(FilledButton, l.serverUpdateSignInButton));
     expect(pressed, 1);
@@ -273,7 +273,7 @@ void main() {
 
   testWidgets('the same version or a newer one is never offered the app\'s',
       (tester) async {
-    for (final v in ['1.1.2', '1.2.0']) {
+    for (final v in ['1.1.3', '1.2.0']) {
       answers = [answer(version: v), answer(version: v)];
       final l = await openCf(tester, 'https://notes.eric.workers.dev', () {});
       expect(find.widgetWithText(FilledButton, l.serverUpdateSignInButton),

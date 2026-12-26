@@ -1189,9 +1189,13 @@ class AppState extends ChangeNotifier
 
   /// **What does [code] join** at the server at [address]? Only ever the
   /// server the code is for: see [ServerAccount.lookup].
-  Future<ServerLookup> lookupServerCode(String address, String code) =>
+  Future<ServerLookup> lookupServerCode(String address, String code,
+          {String? token}) =>
       ServerAccount.lookup(
-          address: address, code: code, device: localDeviceId());
+          address: address,
+          code: code,
+          token: token,
+          device: localDeviceId());
 
   final _serverJoinWatches = <String, Future<JoinState>>{};
 
@@ -9413,7 +9417,7 @@ class AppState extends ChangeNotifier
 
   /// A server and code from an `openote://join` link, waiting for the shell
   /// to open Join with a code with them filled in. Taken by `app_shell.dart`.
-  ({String address, String code})? pendingJoinLink;
+  ({String address, String code, String? token})? pendingJoinLink;
 
   Future<OpenNotebookResult> openNotebookFile(String path) async {
     final link = joinLinkParts(path.trim());

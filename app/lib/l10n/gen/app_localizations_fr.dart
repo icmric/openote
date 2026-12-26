@@ -10658,4 +10658,15 @@ class LFr extends L {
 
   @override
   String get viewerOpen => 'Ouvrir';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes l’ont ouvert dans un navigateur',
+      one: '1 personne l’a ouvert dans un navigateur',
+    );
+    return '$_temp0';
+  }
 }

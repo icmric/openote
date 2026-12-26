@@ -385,6 +385,19 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                   icon: const Icon(Icons.dns_outlined, size: OnoteIcon.sm),
                   label: Text(l.serverSetUpAgain)),
             ),
+          // Development builds only: put this app's own server version and
+          // viewer on the server again, even when it is not newer.
+          if (widget.onSetUpAgain != null && devViewerCommand() != null)
+            TextButton.icon(
+                onPressed: _installing
+                    ? null
+                    : () {
+                        if (!page) Navigator.pop(context);
+                        widget.onSetUpAgain!();
+                      },
+                icon: const Icon(Icons.build_outlined, size: OnoteIcon.sm),
+                label: const Text(
+                    'Reinstall this version (development build)')), // stays-english: for developers, never translated
         ],
       ),
       actions: [

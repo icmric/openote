@@ -26403,8 +26403,8 @@ function codePanel(steps, w, origin, code, copy = false) {
 }
 var MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
 var COPY_SCRIPT = `for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent=b.dataset.done})})`;
-var LINK_SCRIPT = '(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web,h=location.hash.slice(1),k=/^[A-Za-z0-9_-]{43}$/.test(h)?h:"",n=document.getElementById("nt");if(k){if(a)a+="&token="+k;if(w)w=w.split("#")[0]+"#"+k;var l=document.querySelectorAll("a[data-k]");for(var i=0;i<l.length;i++)l[i].href=l[i].dataset.k=="a"?a:w}else if(n&&w)n.hidden=false;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener("blur",stop);addEventListener("pagehide",stop);document.addEventListener("visibilitychange",function(){if(document.hidden)stop()});location.href=a})();';
-var LINK_SCRIPT_HASH = "sha256-7PU6m8BCgqpYNbNPB8bx6uc9bkP1cZlwCwuX2EtBfME=";
+var LINK_SCRIPT = '(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web,h=location.hash.slice(1),k=/^[A-Za-z0-9_-]{43}$/.test(h)?h:"",n=document.getElementById("nt");if(k){if(a)a+="&token="+k;if(w)w+="."+k;var l=document.querySelectorAll("a[data-k]");for(var i=0;i<l.length;i++)l[i].href=l[i].dataset.k=="a"?a:w}else if(n&&w)n.hidden=false;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener("blur",stop);addEventListener("pagehide",stop);document.addEventListener("visibilitychange",function(){if(document.hidden)stop()});location.href=a})();';
+var LINK_SCRIPT_HASH = "sha256-P5wcpnheedWJC/Xcz9cv0hrKUQ1fIQ30Vv/BTjYwnBA=";
 function page(lang, title, heading, body, status2 = 200, centre = false, attrs = "", script = false, withCopy = false) {
   let nonce = "";
   if (withCopy) {
@@ -26636,7 +26636,7 @@ async function joinLink(a, req, call, token) {
     "Openote",
     `<h1>${esc(w.joinTitle.replace("{what}", what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ""}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" data-k="a" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" data-k="w" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ""}</p><p class="hint">${esc(w.getFirst)}</p>${onWeb ? `<p class="hint" id="nt" hidden>${esc(w.incomplete)}</p>` : ""}`,
+<div class="stack"><a class="button" data-k="a" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" data-k="w" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ""}</p><p class="hint">${esc(w.getFirst)}</p>${onWeb && row3.level === "read" ? `<p class="hint" id="nt" hidden>${esc(w.incomplete)}</p>` : ""}`,
     200,
     true,
     ` data-app="${esc(openLink)}"${onWeb ? ` data-web="${esc(webLink)}"` : ""}`,

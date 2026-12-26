@@ -10644,4 +10644,15 @@ class LDe extends L {
 
   @override
   String get viewerOpen => 'Öffnen';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen haben es im Browser geöffnet',
+      one: '1 Person hat es im Browser geöffnet',
+    );
+    return '$_temp0';
+  }
 }

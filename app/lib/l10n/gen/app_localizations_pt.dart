@@ -10595,4 +10595,15 @@ class LPt extends L {
 
   @override
   String get viewerOpen => 'Abrir';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pessoas abriram no navegador',
+      one: '1 pessoa abriu no navegador',
+    );
+    return '$_temp0';
+  }
 }

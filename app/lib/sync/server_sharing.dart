@@ -9,8 +9,13 @@ class ShareCode {
       : id = j['id'] as String? ?? '',
         short = j['short'] as String? ?? '',
         level = j['level'] as String? ?? 'read',
-        open = j['mode'] == 'open';
+        open = j['mode'] == 'open',
+        link = j['link'] as String?;
   final String id;
+
+  /// The link with its secret, as the server gives it to the notebook's
+  /// managers: null for a code made before links had one.
+  final String? link;
 
   /// As the server shows it (`ABCD-EFGH`).
   final String short;
@@ -85,14 +90,15 @@ class ShareState {
                 on: (j['web'] as Map)['on'] == true,
                 allowed: (j['web'] as Map)['allowed'] == true,
                 // A server that does not say is taken to have one.
-                viewer: (j['web'] as Map)['viewer'] != false
+                viewer: (j['web'] as Map)['viewer'] != false,
+                watching: ((j['web'] as Map)['watching'] as num?)?.toInt() ?? 0
               )
             : null;
 
   /// Whether browsers may read this notebook, and whether the server lets
   /// anything be opened that way at all. Null from a server that has no web
   /// viewing, which hides the switch.
-  final ({bool on, bool allowed, bool viewer})? web;
+  final ({bool on, bool allowed, bool viewer, int watching})? web;
 
   /// Null when the notebook is private (only its codes let people in);
   /// otherwise how anyone already on the server joins it (14 §3.6).

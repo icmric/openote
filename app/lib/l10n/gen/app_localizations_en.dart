@@ -10513,4 +10513,15 @@ class LEn extends L {
 
   @override
   String get viewerOpen => 'Open';
+
+  @override
+  String shareWatching(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people have opened it in a browser',
+      one: '1 person has opened it in a browser',
+    );
+    return '$_temp0';
+  }
 }
