@@ -281,4 +281,28 @@ void main() {
     expect(find.textContaining('status 429'), findsOneWidget);
     expect(find.textContaining('offline'), findsOneWidget);
   });
+
+  testWidgets(
+      'a server that says it is Cloudflare is offered the app\'s version on any '
+      'address, and one that says it has no viewer is offered to add it',
+      (tester) async {
+    Map<String, dynamic> mine() => {
+          ...answer(version: '1.1.1'),
+          'platform': 'cloudflare',
+          'viewer': false,
+        };
+    answers = [mine(), mine()];
+    final l = await openCf(tester, 'https://notes.school.example', () {});
+    expect(find.widgetWithText(FilledButton, l.serverUpdateSignInButton),
+        findsOneWidget);
+    expect(find.text(l.serverNoViewer), findsOneWidget);
+    // A Docker server is never offered Cloudflare.
+    answers = [
+      {...answer(version: '1.1.1'), 'platform': 'docker', 'viewer': true},
+      {...answer(version: '1.1.1'), 'platform': 'docker', 'viewer': true},
+    ];
+    await openCf(tester, 'https://notes.school.example', () {});
+    expect(find.widgetWithText(FilledButton, l.serverUpdateSignInButton),
+        findsNothing);
+  });
 }

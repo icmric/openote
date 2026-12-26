@@ -153,6 +153,11 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
   bool get _installing => _running.contains(_phase);
   Map? get _available => _a?['available'] as Map?;
   String? get _blocked => _a?['canInstall'] as String?;
+
+  /// Whether the server carries the web viewer: what it says, else what asking
+  /// its web address found, else not known.
+  bool? get _hasViewer =>
+      _a?['viewer'] is bool ? _a!['viewer'] as bool : _viewer;
   String? get _checkedAt => ((_a?['state'] as Map?)?['checkedAt'])?.toString();
 
   /// The version this server runs, as it said.
@@ -234,6 +239,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
   /// Whether this is a Cloudflare server: on workers.dev, or one the server
   /// itself says is updated by signing in.
   bool get _cloudflare =>
+      _a?['platform'] == 'cloudflare' ||
       _bySignIn ||
       (Uri.tryParse(widget.origin)?.host ?? '').endsWith('.workers.dev');
 
@@ -343,7 +349,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                 icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
                 label: Text(l.serverPage)),
           ),
-          if (_viewer == false &&
+          if (_hasViewer == false &&
               widget.onSetUpAgain != null &&
               _cloudflare) ...[
             const SizedBox(height: 8),

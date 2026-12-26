@@ -162,6 +162,7 @@ to prove the machinery; a real cloud folder is Pass 3.
 | K1 | Settings ▸ About ▸ **Check for updates** on the *previous* release | It finds the new version and offers it. |
 | K2 | Read the notes in that dialog | Markdown is *rendered* — bold is bold, headings are headings. No stray `##` or `**`. The first screen is the overview bullets, not the download table. |
 | K3 | Let it update | It downloads, installs, and relaunches on the new version. Settings and notebooks are intact. |
+| K4 | The release has **signed `SHA256SUMS` and `SHA256SUMS.sig`** among its files | Without them no *server* can check for updates: it looks for them at `releases/latest/download/` and finds none. Every server then says it could not check (the v1.0.3 release has neither). Make sure the release workflow signs and attaches both before publishing, then open a server's Updates page and see a real answer. |
 
 ---
 
