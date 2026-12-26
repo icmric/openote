@@ -7,6 +7,8 @@
 /// and the dialog then shows what the server says, never a guess.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -48,6 +50,80 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
   /// The teams that may be named as who finds a notebook (none on a server
   /// without teams, or when the server would not say).
   List<({String id, String name})> _teams = const [];
+
+  final _findCtl = TextEditingController();
+  Timer? _findTimer;
+
+  /// What the last search found; null until something of two letters or more
+  /// is typed.
+  List<FoundPerson>? _found;
+
+  @override
+  void dispose() {
+    _findTimer?.cancel();
+    _findCtl.dispose();
+    super.dispose();
+  }
+
+  /// A search a moment after the typing stops, so each letter is not a call.
+  void _typed(String text) {
+    _findTimer?.cancel();
+    final q = text.trim();
+    if (q.length < 2) {
+      setState(() => _found = null);
+      return;
+    }
+    _findTimer = Timer(const Duration(milliseconds: 300), () async {
+      List<FoundPerson> r;
+      try {
+        r = await widget.sharing.find(q);
+      } catch (_) {
+        r = const [];
+      }
+      if (mounted && _findCtl.text.trim() == q) setState(() => _found = r);
+    });
+  }
+
+  Future<void> _add(FoundPerson p) async {
+    final l = L.of(context);
+    final m = ScaffoldMessenger.maybeOf(context);
+    final ok = await _run(() => widget.sharing.add(p.id, 'read'));
+    if (!ok || !mounted) return;
+    _findCtl.clear();
+    setState(() => _found = null);
+    m?.showToast(SnackBar(content: Text(l.shareAddedToast(p.name))));
+  }
+
+  /// **Add people**: type a name (or a whole email address or member id) and
+  /// whoever is already on this server and matches can be added at once.
+  Widget _addBox() {
+    final l = L.of(context);
+    final found = _found;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextField(
+        controller: _findCtl,
+        onChanged: _typed,
+        decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search, size: OnoteIcon.sm),
+            hintText: l.shareAddPeople),
+      ),
+      if (found != null && found.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(l.shareFindNone, style: OnoteType.small.quiet(context)),
+        ),
+      if (found != null)
+        for (final p in found)
+          DialogRow(p.name, lines: [
+            if (p.hint != null) p.hint!
+          ], actions: [
+            OutlinedButton(
+                onPressed: isBusy() ? null : () => _add(p),
+                child: Text(l.shareAdd)),
+          ]),
+      const SizedBox(height: 12),
+    ]);
+  }
 
   @override
   void initState() {
@@ -492,6 +568,7 @@ class _ShareDialogState extends State<ShareDialog> with ServerCalls {
         error: error,
         children: [
           if (st != null) ...[
+            _addBox(),
             _linkBlock(),
             if (st.requests.isNotEmpty) ...[
               DialogHeading(l.shareWaiting),

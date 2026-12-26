@@ -4,7 +4,7 @@
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import type { OrgActor } from './actor.js';
-import { bodyOf, type Call } from './gate.js';
+import { bodyOf, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, PersonRow } from './rows.js';
 import { webAllowed } from './settings.js';
@@ -151,5 +151,92 @@ export function stopSharing(a: OrgActor, call: Call, id: string): Response {
   });
   for (const r of waiting) a.wake(r.id);
   a.audit(w.person, w.device.id, 'notebook.share.stop', `notebook:${nb.id}`, { declined: waiting.length });
+  return json({ people: peopleOf(a, nb) });
+}
+
+// ---- Adding someone who is already on the server (owner, 26 Dec 2026) ----
+
+/** Searches one person may make in an hour: enough to type a name, not enough to read the whole list. */
+const FIND_PER_HOUR = 120;
+const FIND_SHOWN = 8;
+const FIND_MIN = 2;
+
+function findRate(a: OrgActor, person: string): void {
+  const key = `find:${person}`;
+  const now = a.env.clock.now();
+  const row = a.env.sql.one<{ window_start: number; count: number }>(Q.rateGet, key);
+  const fresh = !row || now - row.window_start >= 3_600_000;
+  const count = fresh ? 0 : row!.count;
+  const start = fresh ? now : row!.window_start;
+  if (count >= FIND_PER_HOUR) fail('rate_limited', 'too many searches', { retryAfter: Math.ceil((start + 3_600_000 - now) / 1000) });
+  a.env.sql.run(Q.ratePut, key, start, count + 1);
+}
+
+/** Whom [w] may find: everyone on a personal server (the owner let each one in) and for an admin;
+ * everyone where members may see each other; a team lead only the people in the teams they lead; a
+ * member on a server that keeps members apart, no one. Null means everyone. */
+export function findable(a: OrgActor, w: Who): Set<string> | null {
+  if (a.org().kind === 'personal' || w.person.role === 'admin' || a.setting<boolean>('spaces.membersSeeEachOther')) return null;
+  const out = new Set<string>();
+  for (const s of a.env.sql.all<{ space_id: string }>(Q.spacesLedBy, w.person.id)) {
+    for (const m of a.env.sql.all<{ person_id: string }>(Q.spaceMembers, s.space_id)) out.add(m.person_id);
+  }
+  return out;
+}
+
+const likeOf = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+/** a***@school.example: enough to tell two people of one name apart, not enough to learn the address. */
+const masked = (email: string | null): string | null => {
+  const at = email ? email.indexOf('@') : -1;
+  return email && at > 0 ? `${email[0]}***${email.slice(at)}` : null;
+};
+
+function alreadyIn(a: OrgActor, nb: NotebookRow): Set<string> {
+  return new Set(a.env.sql.all<{ subject: string }>(Q.grantsOf, nb.id).map((g) => g.subject.replace(/^person:/, '')));
+}
+
+/** `GET /notebooks/:id/people/find?q=`: people already on this server who match what was typed, among
+ * those the caller may find, not yet in the notebook. A name matches in any part (two letters or more);
+ * an email address or member id only when typed in full, so the list cannot be read by guessing. */
+export function peopleFind(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const nb = managed(a, call, id);
+  const q = (call.url.searchParams.get('q') ?? '').trim().toLowerCase().slice(0, 100);
+  if (q.length < FIND_MIN) return json({ people: [] });
+  findRate(a, w.person.id);
+  const may = findable(a, w);
+  if (may && may.size === 0) return json({ people: [] });
+  const have = alreadyIn(a, nb);
+  const people = [];
+  for (const p of a.env.sql.all<PersonRow>(Q.personFind, likeOf(q), q, q)) {
+    if (p.id === w.person.id || have.has(p.id) || (may && !may.has(p.id))) continue;
+    people.push({ person: p.id, name: p.name, hint: masked(p.email as string | null) });
+    if (people.length >= FIND_SHOWN) break;
+  }
+  return json({ people });
+}
+
+/** `POST /notebooks/:id/people`: gives someone who is already on the server a notebook at once, to view
+ * or to edit. Only a person the caller may find; to anyone else, not_found, as if they were not there.
+ * Giving the right to share too stays with the owner (the tick on the person). */
+export function personAdd(a: OrgActor, call: Call, id: string): Response {
+  const w = call.who!;
+  const nb = managed(a, call, id);
+  shareable(a, nb);
+  const b = call.json<{ person?: unknown; level?: unknown }>();
+  if (typeof b.person !== 'string') fail('bad_request', 'person is a person id', { field: 'person' });
+  if (b.level !== 'read' && b.level !== 'write') fail('bad_request', 'level is read or write', { field: 'level' });
+  findRate(a, w.person.id);
+  const p = a.env.sql.one<PersonRow>(Q.personGet, b.person as string);
+  const may = findable(a, w);
+  if (!p || p.status !== 'active' || p.id === w.person.id || (may && !may.has(p.id))) fail('not_found');
+  const sql = a.env.sql;
+  if (!alreadyIn(a, nb).has(p!.id)) {
+    sql.tx(() => {
+      sql.run(Q.grantPut, nb.id, `person:${p!.id}`, b.level as string, w.person.id, a.env.clock.now());
+      touch(a, [nb.id]);
+    });
+    a.audit(w.person, w.device.id, 'notebook.share.add', `notebook:${nb.id}`, { person: p!.id, level: b.level });
+  }
   return json({ people: peopleOf(a, nb) });
 }

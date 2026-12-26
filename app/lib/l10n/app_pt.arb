@@ -2738,5 +2738,9 @@
   "shareAnyoneWithLink": "Qualquer pessoa com o link pode",
   "shareMoreOptions": "Mais opções",
   "shareFewerOptions": "Menos opções",
-  "shareReadOut": "Código para ler em voz alta"
+  "shareReadOut": "Código para ler em voz alta",
+  "shareAddPeople": "Adicionar pessoas por nome ou e-mail",
+  "shareFindNone": "Ninguém neste servidor corresponde. Podem entrar com o link.",
+  "shareAdd": "Adicionar",
+  "shareAddedToast": "{name} adicionado(a)"
 }

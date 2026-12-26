@@ -33,6 +33,9 @@ export const Q = {
   personSetName: 'UPDATE person SET name = ?, updated_at = ? WHERE id = ?',
   personSetStatus: 'UPDATE person SET status = ?, updated_at = ? WHERE id = ?',
   personSeen: 'UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
+  // Who a person leads (as a team lead), and finding people by what they typed: a name (any part) or an exact email or member id.
+  spacesLedBy: "SELECT space_id FROM space_member WHERE person_id = ? AND space_role = 'lead' AND ended_at IS NULL",
+  personFind: "SELECT * FROM person WHERE status = 'active' AND (lower(name) LIKE ? ESCAPE '\\' OR lower(email) = ? OR lower(member_id) = ?) ORDER BY name LIMIT 40",
   personList: 'SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?',
   countActiveAdmins: "SELECT COUNT(*) AS n FROM person WHERE role = 'admin' AND status = 'active'",
 

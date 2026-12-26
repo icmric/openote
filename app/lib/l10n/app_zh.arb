@@ -2738,5 +2738,9 @@
   "shareAnyoneWithLink": "拿到链接的人可以",
   "shareMoreOptions": "更多选项",
   "shareFewerOptions": "更少选项",
-  "shareReadOut": "可朗读的代码"
+  "shareReadOut": "可朗读的代码",
+  "shareAddPeople": "按姓名或邮箱添加人员",
+  "shareFindNone": "此服务器上没有匹配的人。他们可以通过链接加入。",
+  "shareAdd": "添加",
+  "shareAddedToast": "已添加{name}"
 }

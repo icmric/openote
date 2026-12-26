@@ -10604,4 +10604,19 @@ class LEs extends L {
 
   @override
   String get shareReadOut => 'Código para leer en voz alta';
+
+  @override
+  String get shareAddPeople => 'Añadir personas por nombre o correo';
+
+  @override
+  String get shareFindNone =>
+      'Nadie en este servidor coincide. Pueden unirse con el enlace.';
+
+  @override
+  String get shareAdd => 'Añadir';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name añadido/a';
+  }
 }

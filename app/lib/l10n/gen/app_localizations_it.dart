@@ -10613,4 +10613,19 @@ class LIt extends L {
 
   @override
   String get shareReadOut => 'Codice da leggere ad alta voce';
+
+  @override
+  String get shareAddPeople => 'Aggiungi persone per nome o email';
+
+  @override
+  String get shareFindNone =>
+      'Nessuno su questo server corrisponde. Possono unirsi con il link.';
+
+  @override
+  String get shareAdd => 'Aggiungi';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name aggiunto/a';
+  }
 }

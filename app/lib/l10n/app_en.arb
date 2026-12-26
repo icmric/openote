@@ -13913,5 +13913,17 @@
   "shareAnyoneWithLink": "Anyone with the link can",
   "shareMoreOptions": "More options",
   "shareFewerOptions": "Fewer options",
-  "shareReadOut": "Code to read out"
+  "shareReadOut": "Code to read out",
+  "shareAddPeople": "Add people by name or email",
+  "shareFindNone": "No one on this server matches. They can join with the link.",
+  "shareAdd": "Add",
+  "shareAddedToast": "{name} added",
+  "@shareAddedToast": {
+    "description": "Toast after adding a person to a notebook. name is the person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

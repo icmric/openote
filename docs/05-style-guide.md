@@ -1255,6 +1255,29 @@ the card away, and there is none while somebody is waiting on an answer. The
 border is red only when something is wrong. A new kind of card uses this
 widget, never its own box.
 
+## 7k-1. The simpler Share window *(added 26 December — normative, replaces the layout below)*
+
+Built for a teacher who is not good with computers. The window shows only what
+is needed, top to bottom: **Add people** (a search box: *Add people by name or
+email*), then one link with **Copy link** (Secondary), then *Anyone with the
+link can* with **Can view** | **Can edit**, then *Waiting* (only when someone
+is), then *People*. The footer has **More options** (Quiet) on the left and
+**Done** (Primary) on the right.
+
+- **Add people.** Two letters or more search the people already on the
+  server after a short pause. Each result has a name, a masked address
+  (`s***@school.example`) to tell two of one name apart, and an **Add**
+  (Standard). Add gives **Can view**; the person's row has the menu to change
+  it. Nobody found says so and that they can join with the link. A server
+  that keeps members apart shows a team lead only their own people (§ docs/server/14).
+- **More options** opens in the same window: *Code to read out* (large, with
+  **Copy code** and a refresh), **Copy invitation**, *Let people in without
+  asking*, *Also open in a web browser*, *Who can find it*, and **Stop
+  sharing** (Quiet, danger) beside More options in the footer. Nothing here is
+  needed to share.
+- No control is shown that does nothing. The directory and email-invitation rows wait until
+  they work.
+
 ## 7k. Sharing a notebook *(added 5 December — normative)*
 
 A notebook on a Personal server can be shared with other people, a whole

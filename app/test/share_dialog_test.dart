@@ -60,6 +60,16 @@ class _Fake implements ShareActions {
       _say('level $person $level');
   @override
   Future<ShareState> remove(String person) => _say('remove $person');
+  List<FoundPerson> found = const [];
+  @override
+  Future<List<FoundPerson>> find(String text) async {
+    calls.add('find $text');
+    return found;
+  }
+
+  @override
+  Future<ShareState> add(String person, String level) =>
+      _say('add $person $level');
   @override
   Future<ShareState> answer(String request, bool yes) =>
       _say('${yes ? 'let in' : 'decline'} $request');
@@ -357,6 +367,47 @@ void main() {
     await t.tap(find.text('Also open in a web browser'));
     await t.pumpAndSettle();
     expect(f.calls, contains('web on'));
+  });
+
+  testWidgets(
+      'typing a name finds people already on the server, and Add adds them',
+      (t) async {
+    tall(t);
+    final f = _Fake()
+      ..found = const [FoundPerson('p9', 'Sam Nguyen', 's***@school.example')];
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    // One letter is not a search.
+    await t.enterText(find.byType(TextField), 's');
+    await t.pump(const Duration(milliseconds: 400));
+    expect(f.calls, ['load']);
+    await t.enterText(find.byType(TextField), 'sam');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    expect(f.calls.last, 'find sam');
+    expect(find.text('Sam Nguyen'), findsOneWidget);
+    expect(find.text('s***@school.example'), findsOneWidget);
+    await t.tap(find.widgetWithText(OutlinedButton, 'Add'));
+    await t.pumpAndSettle();
+    expect(f.calls.last, 'add p9 read');
+    // The box is empty again and the toast says who was added.
+    expect(find.text('Sam Nguyen'), findsNothing);
+    expect(find.text('Sam Nguyen added'), findsOneWidget);
+  });
+
+  testWidgets('nobody found says so, and that the link is how they join',
+      (t) async {
+    tall(t);
+    final f = _Fake();
+    await t.pumpWidget(
+        testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'zed');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    expect(
+        find.textContaining('No one on this server matches'), findsOneWidget);
   });
 
   testWidgets('no web switch when the server does not allow it', (t) async {

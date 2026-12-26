@@ -10647,4 +10647,19 @@ class LFr extends L {
 
   @override
   String get shareReadOut => 'Code à lire à voix haute';
+
+  @override
+  String get shareAddPeople => 'Ajouter des personnes par nom ou e-mail';
+
+  @override
+  String get shareFindNone =>
+      'Personne sur ce serveur ne correspond. Ils peuvent rejoindre avec le lien.';
+
+  @override
+  String get shareAdd => 'Ajouter';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name ajouté(e)';
+  }
 }

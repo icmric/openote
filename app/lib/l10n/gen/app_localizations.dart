@@ -16541,6 +16541,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Code to read out'**
   String get shareReadOut;
+
+  /// No description provided for @shareAddPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Add people by name or email'**
+  String get shareAddPeople;
+
+  /// No description provided for @shareFindNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No one on this server matches. They can join with the link.'**
+  String get shareFindNone;
+
+  /// No description provided for @shareAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get shareAdd;
+
+  /// Toast after adding a person to a notebook. name is the person.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added'**
+  String shareAddedToast(String name);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

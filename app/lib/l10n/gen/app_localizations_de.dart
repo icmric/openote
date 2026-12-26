@@ -10633,4 +10633,19 @@ class LDe extends L {
 
   @override
   String get shareReadOut => 'Code zum Vorlesen';
+
+  @override
+  String get shareAddPeople => 'Personen nach Name oder E-Mail hinzufügen';
+
+  @override
+  String get shareFindNone =>
+      'Niemand auf diesem Server passt. Mit dem Link können sie beitreten.';
+
+  @override
+  String get shareAdd => 'Hinzufügen';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name hinzugefügt';
+  }
 }

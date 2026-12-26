@@ -10502,4 +10502,19 @@ class LEn extends L {
 
   @override
   String get shareReadOut => 'Code to read out';
+
+  @override
+  String get shareAddPeople => 'Add people by name or email';
+
+  @override
+  String get shareFindNone =>
+      'No one on this server matches. They can join with the link.';
+
+  @override
+  String get shareAdd => 'Add';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name added';
+  }
 }

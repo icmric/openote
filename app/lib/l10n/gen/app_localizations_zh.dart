@@ -10025,4 +10025,18 @@ class LZh extends L {
 
   @override
   String get shareReadOut => '可朗读的代码';
+
+  @override
+  String get shareAddPeople => '按姓名或邮箱添加人员';
+
+  @override
+  String get shareFindNone => '此服务器上没有匹配的人。他们可以通过链接加入。';
+
+  @override
+  String get shareAdd => '添加';
+
+  @override
+  String shareAddedToast(String name) {
+    return '已添加$name';
+  }
 }

@@ -10584,4 +10584,19 @@ class LPt extends L {
 
   @override
   String get shareReadOut => 'Código para ler em voz alta';
+
+  @override
+  String get shareAddPeople => 'Adicionar pessoas por nome ou e-mail';
+
+  @override
+  String get shareFindNone =>
+      'Ninguém neste servidor corresponde. Podem entrar com o link.';
+
+  @override
+  String get shareAdd => 'Adicionar';
+
+  @override
+  String shareAddedToast(String name) {
+    return '$name adicionado(a)';
+  }
 }
