@@ -456,7 +456,7 @@ class _PartIconPainter extends CustomPainter {
             center: p.getBounds().center, width: 40, height: 34))
         : p.getBounds();
     final small = const {
-      FlowPart.junction, FlowPart.pointIn, FlowPart.pointOut, //
+      FlowPart.junction, FlowPart.pointIn, FlowPart.pointOut, FlowPart.pointOn, //
     }.contains(part);
     final room = (Offset.zero & size).deflate(small ? size.height * .28 : 2);
     final by = math.min(room.width / of.width, room.height / of.height);
@@ -884,6 +884,7 @@ String flowPartName(L l, FlowPart part, [DiagramKind? kind]) {
     FlowPart.femaleHas => l.partFemaleHas,
     FlowPart.pointIn => l.partPointIn,
     FlowPart.pointOut => l.partPointOut,
+    FlowPart.pointOn => l.partPointOn,
     FlowPart.commit => l.partCommit,
     FlowPart.merge => l.partMerge,
     FlowPart.stateStart => l.partStateStart,

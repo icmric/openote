@@ -10761,4 +10761,10 @@ class LIt extends L {
 
   @override
   String get arrowDot => 'Punto';
+
+  @override
+  String get partPointOn => 'Continua all’infinito';
+
+  @override
+  String get numberLineStep => 'Passo';
 }

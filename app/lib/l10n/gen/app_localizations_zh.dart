@@ -10182,4 +10182,10 @@ class LZh extends L {
 
   @override
   String get arrowDot => '圆点';
+
+  @override
+  String get partPointOn => '无限延伸';
+
+  @override
+  String get numberLineStep => '间隔';
 }

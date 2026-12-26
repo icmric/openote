@@ -10796,4 +10796,10 @@ class LFr extends L {
 
   @override
   String get arrowDot => 'Point';
+
+  @override
+  String get partPointOn => 'Continue sans fin';
+
+  @override
+  String get numberLineStep => 'Pas';
 }

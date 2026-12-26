@@ -10752,4 +10752,10 @@ class LEs extends L {
 
   @override
   String get arrowDot => 'Punto';
+
+  @override
+  String get partPointOn => 'Sigue sin fin';
+
+  @override
+  String get numberLineStep => 'Paso';
 }

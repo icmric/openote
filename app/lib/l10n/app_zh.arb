@@ -2792,5 +2792,7 @@
   "arrowReply": "返回",
   "arrowLost": "丢失的消息",
   "arrowMessage": "消息",
-  "arrowDot": "圆点"
+  "arrowDot": "圆点",
+  "partPointOn": "无限延伸",
+  "numberLineStep": "间隔"
 }

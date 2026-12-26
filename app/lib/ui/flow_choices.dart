@@ -20,10 +20,12 @@ import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/inline_atom.dart' show TableData;
 import '../model/models.dart';
+import '../model/number_line.dart';
 import '../model/page_stats.dart' show plainTextOf;
 import '../state/app_state.dart';
 import '../state/chart_ops.dart';
 import '../state/flowchart_ops.dart';
+import '../state/number_line_ops.dart';
 import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'color_picker.dart';
@@ -112,6 +114,14 @@ List<FlowChoices> flowChoices(
                 () => app.setFlowPart(live(shapes), p, undo: undo),
                 on: shared(shapes, FlowPart.of) == p),
         ]),
+      if (_scaleOf(app, shapes) case (final axis, final scale)?)
+        FlowChoices('scale', l.numberLineStep, columns: 4,
+            shown: _stepName(scale, scale.step), [
+              for (final s in kLineSteps)
+                FlowChoice(scale.say(s), _stepName(scale, s), () {
+                  if (app.blockById(axis.id) case final now?) app.setNumberStep(now, s);
+                }, on: s == scale.step),
+            ]),
     ] else ...[
       arrow('route', l.flowRoute, (b) => FlowRoute.of(b.content['route']), [
         (FlowRoute.elbow, null, l.flowRouteElbow, LineGlyph.routeElbow),
@@ -154,6 +164,17 @@ List<FlowChoices> flowChoices(
     ]),
   ];
 }
+
+/// The number line [shapes] are a line of, or numbers on one.
+(Block, LineScale)? _scaleOf(AppState app, List<Block> shapes) {
+  if (shapes.any((b) => !const {'axis', 'number'}.contains(lineRole(b)))) return null;
+  final axis = app.numberLineOf(shapes.first);
+  final scale = axis == null ? null : LineScale.of(axis);
+  return scale == null ? null : (axis!, scale);
+}
+
+Widget _stepName(LineScale scale, double step) =>
+    Text(scale.say(step), maxLines: 1, softWrap: false);
 
 /// The kind of diagram all of [arrows] are in, or null.
 DiagramKind? _kindOf(AppState app, List<Block> arrows) {
@@ -305,7 +326,7 @@ int flowColumns(int n) => n <= 4 ? n : n <= 10 ? (n / 2).ceil() : n % 7 == 0 ? 7
   // Without the last, which opens a window.
   final down = FlowChoices(colours.id, colours.label,
       colours.items.sublist(0, colours.items.length - 1));
-  if (all.first.id == 'shape') return (across: all.first, down: down);
+  if (const {'shape', 'scale'}.contains(all.first.id)) return (across: all.first, down: down);
   if (blocks.any((b) => b.type == BlockType.shape)) {
     return (across: null, down: down);
   }
@@ -592,7 +613,7 @@ class FlowBar extends StatefulWidget {
             (_hasEnds(app, blocks) ? 1 : 0) +
             (kind == DiagramKind.database ? 2 : 0) +
             (arrowSortsFor(kind).first.dash == null ? 1 : 0)
-        : partsForAll(shapes).isEmpty
+        : partsForAll(shapes).isEmpty && _scaleOf(app, blocks) == null
             ? 1
             : 2;
     return 8 +

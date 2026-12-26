@@ -2792,5 +2792,7 @@
   "arrowReply": "Risposta",
   "arrowLost": "Messaggio perso",
   "arrowMessage": "Messaggio",
-  "arrowDot": "Punto"
+  "arrowDot": "Punto",
+  "partPointOn": "Continua all’infinito",
+  "numberLineStep": "Passo"
 }

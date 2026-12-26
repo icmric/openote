@@ -4837,6 +4837,10 @@ class AppState extends ChangeNotifier
   /// kept. The editor base then moves to the incoming copy, and the page is
   /// dirty when the merge differs from it, so the save records that typing.
   void _releaseHeldRemote() {
+    if (waitingToFollow != null && waitingToFollow != editingBlockId) {
+      waitingToFollow = null;
+      markDirty();
+    }
     if (_parkedRemote.isEmpty) return;
     // The page before the first copy is taken, for the undo steps. Encoded
     // only once something is taken: this runs on every keystroke while a
@@ -6231,6 +6235,10 @@ class AppState extends ChangeNotifier
   /// While a diagram is being put on the page a box at a time: it is worked out
   /// ([followDiagrams]) once all of it is there.
   bool diagramsHeld = false;
+
+  /// What is being written in that a diagram is worked out from once it is
+  /// done ([followDiagrams]).
+  String? waitingToFollow;
 
   /// A diagram being gone through one shape at a time. Null when none is.
   final ValueNotifier<DiagramWalk?> diagramWalk = ValueNotifier(null);

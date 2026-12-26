@@ -20,6 +20,7 @@ import '../model/models.dart';
 import '../model/ray_optics.dart';
 import 'app_state.dart';
 import 'flowchart_ops.dart';
+import 'number_line_ops.dart';
 
 /// The colour of the way that takes longest.
 const kCriticalColour = 'coral';
@@ -29,14 +30,17 @@ extension DiagramFollow on AppState {
     if (diagramsHeld) return;
     var critical = false;
     Block? answer, axis;
+    final lines = <Block>[];
     for (final b in blocks) {
       if (!b.type.isFlow) continue;
       critical |= b.content['diagram'] == DiagramKind.criticalPath.name;
       if (b.content['ray'] == 'axis') axis = b;
+      if (b.content['line'] == 'axis') lines.add(b);
       if (b.content['auto'] != null) answer = b;
     }
     if (critical) _followTimes();
     if (answer != null) _followAnswers(strings);
+    lines.forEach(followNumberLine);
     if (axis != null) {
       for (final b in [...blocks]) {
         if (b.content['ray'] == 'axis' && b.type == BlockType.shape) {
@@ -49,22 +53,29 @@ extension DiagramFollow on AppState {
   // ── Taken by one of its parts ──────────────────────────────────────────
 
   /// What a part of [whole] is for, where the rest of it follows that.
-  static String? _roleOf(Block b) => b.content['ray'] as String?;
+  static String? _roleOf(Block b) =>
+      b.content['ray'] as String? ?? lineRole(b);
+
+  static const _carriers = {'axis', 'number', 'value'};
 
   /// What goes with [ids] when they are moved: everything on a line the rest
-  /// stands on.
+  /// stands on, and with what joins two points, those.
   Set<String> alongWith(Set<String> ids) {
     final wholes = {
       for (final b in blocks)
         if (ids.contains(b.id) &&
-            _roleOf(b) == 'axis' &&
+            _carriers.contains(_roleOf(b)) &&
             b.content['whole'] != null)
           b.content['whole']
     };
     return {
       if (wholes.isNotEmpty)
         for (final b in blocks)
-          if (wholes.contains(b.content['whole'])) b.id
+          if (wholes.contains(b.content['whole'])) b.id,
+      for (final b in blocks)
+        if (ids.contains(b.id) && _roleOf(b) == 'span')
+          for (final e in [flowFrom(b), flowTo(b)])
+            if (e.id case final id?) id,
     };
   }
 
@@ -76,7 +87,7 @@ extension DiagramFollow on AppState {
         if (carried.contains(b.id) && !b.locked) b
     ];
     if (mine.isEmpty ||
-        mine.any((b) => _roleOf(b) == null || _roleOf(b) == 'axis')) {
+        mine.any((b) => _roleOf(b) == null || _carriers.contains(_roleOf(b)))) {
       return null;
     }
     return {for (final b in mine) b.id: Offset(b.x, b.y)};
@@ -90,6 +101,7 @@ extension DiagramFollow on AppState {
       if (at == null || b.type != BlockType.shape) continue;
       b.x = at.dx + by.dx;
       if (!snapOverride && b.content['ray'] == 'object') _toFocus(b);
+      if (!snapOverride && lineRole(b) == 'point') snapToNumber(b);
     }
     followDiagrams();
   }

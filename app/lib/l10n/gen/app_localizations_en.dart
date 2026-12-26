@@ -10651,4 +10651,10 @@ class LEn extends L {
 
   @override
   String get arrowDot => 'Dot';
+
+  @override
+  String get partPointOn => 'Goes on forever';
+
+  @override
+  String get numberLineStep => 'Step';
 }

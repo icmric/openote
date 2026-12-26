@@ -10781,4 +10781,10 @@ class LDe extends L {
 
   @override
   String get arrowDot => 'Punkt';
+
+  @override
+  String get partPointOn => 'Geht immer weiter';
+
+  @override
+  String get numberLineStep => 'Schritt';
 }

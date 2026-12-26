@@ -2792,5 +2792,7 @@
   "arrowReply": "Antwort",
   "arrowLost": "Verlorene Nachricht",
   "arrowMessage": "Nachricht",
-  "arrowDot": "Punkt"
+  "arrowDot": "Punkt",
+  "partPointOn": "Geht immer weiter",
+  "numberLineStep": "Schritt"
 }

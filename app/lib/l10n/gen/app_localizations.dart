@@ -16865,6 +16865,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Dot'**
   String get arrowDot;
+
+  /// A number line: the end of a part that goes on for ever
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on forever'**
+  String get partPointOn;
+
+  /// A number line: how far apart two numbers next to each other are
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get numberLineStep;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

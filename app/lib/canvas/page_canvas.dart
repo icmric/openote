@@ -50,6 +50,7 @@ import 'ink_shapes.dart';
 import 'media_drop.dart';
 import '../ink/sketch.dart';
 import '../state/sketch_ops.dart';
+import '../state/number_line_ops.dart';
 import 'ink_painter.dart';
 import 'page_scroll_bars.dart';
 import 'page_title_view.dart';
@@ -2551,9 +2552,10 @@ class _PageCanvasState extends State<PageCanvas> {
                                   app.editingBlockId == b.id))
                         ]..sort((a, b) {
                             // Not a filled frame, which would hide what is
-                            // in it.
+                            // in it, nor a line with points on it.
                             int lift(Block x) => (app.selectedIds.contains(x.id) ||
                                         app.editingBlockId == x.id) &&
+                                    lineRole(x) != 'axis' &&
                                     !(isFrame(x) &&
                                         FlowLook.of(x).fill != null)
                                 ? 1

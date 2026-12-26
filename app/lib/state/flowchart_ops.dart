@@ -23,6 +23,7 @@ import '../model/models.dart';
 import '../store/repository.dart' show Repository;
 import '../study/flashcards.dart' show shapeAnswer;
 import 'app_state.dart';
+import 'number_line_ops.dart';
 import 'diagram_blocks.dart';
 
 /// Between a shape and the next one made from it.
@@ -308,6 +309,7 @@ extension FlowchartOps on AppState {
   /// One more in a diagram whose places mean something: made just as [from]
   /// is, where the next of its kind goes.
   Block? _onePlaced(Block from, FlowSide side) {
+    if (numberLineOf(from) != null) return addToNumberLine(from, side);
     final across = side.out.dx != 0;
     if (from.content['layout'] == kLifelineLayout) {
       final all = _lifelinesWith(from), i = all.indexOf(from);
@@ -362,6 +364,7 @@ extension FlowchartOps on AppState {
       for (final e in (c ?? const <String, dynamic>{}).entries)
         if (!const {
               'card', 'ray', 'optics', 'critical', 'plain', 'byHand', 'auto', //
+              'line', 'scale', 'tick', 'said',
             }.contains(e.key) &&
             !(long && const {'color', 'lineWidth'}.contains(e.key)))
           e.key: e.value,
@@ -805,6 +808,13 @@ extension FlowchartOps on AppState {
 
   /// The sides of [b] that something can be added on.
   Set<FlowSide> sidesOf(Block b) {
+    if (numberLineOf(b) != null) {
+      return switch (lineRole(b)) {
+        'axis' => const {FlowSide.left, FlowSide.top, FlowSide.right},
+        'point' => const {FlowSide.left, FlowSide.right},
+        _ => const {},
+      };
+    }
     final ports = FlowPart.of(b)?.ports(FlowPart.turnOf(b));
     // What holds a drawing together, such as the line of a timeline, has
     // nothing out of it.

@@ -10733,4 +10733,10 @@ class LPt extends L {
 
   @override
   String get arrowDot => 'Ponto';
+
+  @override
+  String get partPointOn => 'Continua sem fim';
+
+  @override
+  String get numberLineStep => 'Passo';
 }
