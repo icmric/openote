@@ -16938,55 +16938,55 @@ abstract class L {
   /// **'{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}'**
   String shareWatching(int count);
 
-  /// No description provided for @shareNoLink.
+  /// Share window: shown in place of the link before one has been made.
   ///
   /// In en, this message translates to:
   /// **'No link yet'**
   String get shareNoLink;
 
-  /// No description provided for @shareMakeLink.
+  /// Share window: button that makes the link for a notebook that is not shared yet.
   ///
   /// In en, this message translates to:
   /// **'Make link'**
   String get shareMakeLink;
 
-  /// No description provided for @shareAnyoneWithLink.
+  /// Share window: heading over the View | Edit choice for what anyone with the link can do.
   ///
   /// In en, this message translates to:
   /// **'Anyone with the link can'**
   String get shareAnyoneWithLink;
 
-  /// No description provided for @shareMoreOptions.
+  /// Share window: quiet button that shows the less common settings.
   ///
   /// In en, this message translates to:
   /// **'More options'**
   String get shareMoreOptions;
 
-  /// No description provided for @shareFewerOptions.
+  /// Share window: quiet button that hides the less common settings again.
   ///
   /// In en, this message translates to:
   /// **'Fewer options'**
   String get shareFewerOptions;
 
-  /// No description provided for @shareReadOut.
+  /// Share window: label over the short code, for reading out to someone.
   ///
   /// In en, this message translates to:
   /// **'Code to read out'**
   String get shareReadOut;
 
-  /// No description provided for @shareAddPeople.
+  /// Share window: label of the box where a name or email is typed to find people on the server.
   ///
   /// In en, this message translates to:
   /// **'Add people by name or email'**
   String get shareAddPeople;
 
-  /// No description provided for @shareFindNone.
+  /// Share window: nobody on the server matches what was typed; says they can join with the link.
   ///
   /// In en, this message translates to:
   /// **'No one on this server matches. They can join with the link.'**
   String get shareFindNone;
 
-  /// No description provided for @shareAdd.
+  /// Share window: button that adds the found person to the notebook.
   ///
   /// In en, this message translates to:
   /// **'Add'**
@@ -16998,7 +16998,7 @@ abstract class L {
   /// **'{name} added'**
   String shareAddedToast(String name);
 
-  /// No description provided for @serverNewShared.
+  /// Servers list: tag on a notebook someone shared that has not been opened yet.
   ///
   /// In en, this message translates to:
   /// **'New'**
@@ -17010,13 +17010,13 @@ abstract class L {
   /// **'Shared by {name}'**
   String serverSharedBy(String name);
 
-  /// No description provided for @shareFindOld.
+  /// Share window: the server is too old to search for people; tells the person to update it.
   ///
   /// In en, this message translates to:
   /// **'This server needs an update before it can find people. Update it from Servers.'**
   String get shareFindOld;
 
-  /// No description provided for @shareAddAs.
+  /// Share window: label over the Can view | Can edit choice used when adding a person.
   ///
   /// In en, this message translates to:
   /// **'Add as'**

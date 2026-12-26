@@ -14206,14 +14206,23 @@
     }
   },
   "shareNoLink": "No link yet",
+  "@shareNoLink": {"description": "Share window: shown in place of the link before one has been made."},
   "shareMakeLink": "Make link",
+  "@shareMakeLink": {"description": "Share window: button that makes the link for a notebook that is not shared yet."},
   "shareAnyoneWithLink": "Anyone with the link can",
+  "@shareAnyoneWithLink": {"description": "Share window: heading over the View | Edit choice for what anyone with the link can do."},
   "shareMoreOptions": "More options",
+  "@shareMoreOptions": {"description": "Share window: quiet button that shows the less common settings."},
   "shareFewerOptions": "Fewer options",
+  "@shareFewerOptions": {"description": "Share window: quiet button that hides the less common settings again."},
   "shareReadOut": "Code to read out",
+  "@shareReadOut": {"description": "Share window: label over the short code, for reading out to someone."},
   "shareAddPeople": "Add people by name or email",
+  "@shareAddPeople": {"description": "Share window: label of the box where a name or email is typed to find people on the server."},
   "shareFindNone": "No one on this server matches. They can join with the link.",
+  "@shareFindNone": {"description": "Share window: nobody on the server matches what was typed; says they can join with the link."},
   "shareAdd": "Add",
+  "@shareAdd": {"description": "Share window: button that adds the found person to the notebook."},
   "shareAddedToast": "{name} added",
   "@shareAddedToast": {
     "description": "Toast after adding a person to a notebook. name is the person.",
@@ -14224,6 +14233,7 @@
     }
   },
   "serverNewShared": "New",
+  "@serverNewShared": {"description": "Servers list: tag on a notebook someone shared that has not been opened yet."},
   "serverSharedBy": "Shared by {name}",
   "@serverSharedBy": {
     "description": "Under a notebook someone shared. name is who shared it.",
@@ -14234,5 +14244,7 @@
     }
   },
   "shareFindOld": "This server needs an update before it can find people. Update it from Servers.",
-  "shareAddAs": "Add as"
+  "@shareFindOld": {"description": "Share window: the server is too old to search for people; tells the person to update it."},
+  "shareAddAs": "Add as",
+  "@shareAddAs": {"description": "Share window: label over the Can view | Can edit choice used when adding a person."}
 }
