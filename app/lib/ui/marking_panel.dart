@@ -14,7 +14,9 @@ import '../model/feedback_records.dart';
 import '../model/models.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import 'feedback_panel.dart';
 import 'side_panel.dart';
+import 'toast.dart';
 
 class MarkingPanel extends StatelessWidget {
   const MarkingPanel({super.key, required this.app});
@@ -26,59 +28,80 @@ class MarkingPanel extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
+        final target = app.markingTarget;
+        if (target == null) return const SizedBox.shrink();
         final questions = app.markingQuestions();
         final draft = app.markingDraft();
         final sent = app.markingSent();
         final marks = {for (final m in draft?.marks ?? const <FeedbackMark>[]) m.block: m};
         final total = draft?.total;
+        final notes = app.feedbackOf(target.drafts, target.page).notes;
+        final business = target.business;
         final s = context.surfaces;
         return SidePanel(
           title: l.markingTitle,
           icon: Icons.rule,
           onClose: app.closeMarking,
-          footer: questions.isEmpty
-              ? null
-              : Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Expanded(
-                        child: Text(
-                            '${l.markingTotal}  ${_n(total?.got ?? 0)} / ${_n(questions.fold<double>(0, (a, b) => a + (b.worth ?? 0)))}',
-                            style: OnoteType.uiStrong.copyWith(color: s.textPrimary)),
-                      ),
-                      Text(sent ? l.markingSent : l.markingDraft,
-                          style: OnoteType.caption.copyWith(color: s.textSecondary)),
-                    ]),
-                    const SizedBox(height: OnoteSpace.x3),
-                    Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                      OutlinedButton(
-                          onPressed: () => app.markingSendAll(),
-                          child: Text(l.markingSendAll)),
-                      const SizedBox(width: OnoteSpace.x3),
-                      FilledButton(
-                          onPressed: marks.isEmpty || sent ? null : () => app.markingSend(),
-                          child: Text(l.markingSend)),
-                    ]),
-                  ]),
+          footer: Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                  child: questions.isEmpty
+                      ? const SizedBox.shrink()
+                      : Text(
+                          '${l.markingTotal}  ${_n(total?.got ?? 0)} / ${_n(questions.fold<double>(0, (a, b) => a + (b.worth ?? 0)))}',
+                          style: OnoteType.uiStrong.copyWith(color: s.textPrimary)),
                 ),
-          child: questions.isEmpty
-              ? PanelEmpty(headline: l.markingTitle, body: l.markingEmpty)
-              : Focus(
-                  autofocus: true,
-                  onKeyEvent: (_, e) => _key(e, questions, marks),
-                  child: ListView(
-                  padding: const EdgeInsets.symmetric(vertical: OnoteSpace.x3),
-                  children: [
-                    for (var i = 0; i < questions.length; i++)
-                      _Question(
-                          app: app,
-                          number: i + 1,
-                          block: questions[i],
-                          mark: marks[questions[i].id]),
-                  ],
-                )),
+                Text(sent ? l.markingSent : l.markingDraft,
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
+              ]),
+              const SizedBox(height: OnoteSpace.x3),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                OutlinedButton(
+                    onPressed: () async {
+                      final r = await app.markingSendAll();
+                      if (r.waiting.isNotEmpty && context.mounted) {
+                        ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
+                            content: Text('${l.markingNotSent}: ${r.waiting.join(', ')}')));
+                      }
+                    },
+                    child: Text(l.markingSendAll)),
+                const SizedBox(width: OnoteSpace.x3),
+                FilledButton(
+                    onPressed: (marks.isEmpty && draft?.decision == null && notes.isEmpty) || sent
+                        ? null
+                        : () => app.markingSend(),
+                    child: Text(l.markingSend)),
+              ]),
+            ]),
+          ),
+          child: Focus(
+            autofocus: true,
+            onKeyEvent: (_, e) => _key(e, questions, marks),
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: OnoteSpace.x3),
+              children: [
+                if (business) _DecisionRow(app: app, current: draft?.decision),
+                for (var i = 0; i < questions.length; i++)
+                  _Question(
+                      app: app,
+                      number: i + 1,
+                      block: questions[i],
+                      mark: marks[questions[i].id]),
+                if (questions.isEmpty && !business)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: OnoteSpace.x5),
+                    child: Text(l.markingEmpty,
+                        style: OnoteType.small.copyWith(color: s.textSecondary)),
+                  ),
+                PanelLabel(l.feedbackTitle),
+                NotesList(app: app, notes: notes, nb: target.drafts, lead: true),
+                _AddNote(app: app),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -202,6 +225,101 @@ class _QuestionState extends State<_Question> {
             ),
           ),
         ]),
+      ]),
+    );
+  }
+}
+
+/// The decision for a business page: one word each, with a mark where there is one. Not colours.
+class _DecisionRow extends StatelessWidget {
+  const _DecisionRow({required this.app, required this.current});
+  final AppState app;
+  final FeedbackDecision? current;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    Widget one(FeedbackDecision d) {
+      final on = (current ?? FeedbackDecision.pending) == d;
+      void press() => app.markingDecide(d);
+      final label = Text(decisionWord(l, d), textAlign: TextAlign.center);
+      return on
+          ? FilledButton.tonal(onPressed: press, child: label)
+          : OutlinedButton(onPressed: press, child: label);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
+      child: Wrap(spacing: OnoteSpace.x2, runSpacing: OnoteSpace.x2, children: [
+        for (final d in [
+          FeedbackDecision.pending,
+          FeedbackDecision.approved,
+          FeedbackDecision.changesNeeded,
+          FeedbackDecision.rejected,
+        ])
+          one(d),
+      ]),
+    );
+  }
+}
+
+/// A note for the box that is selected, or the page. With words and what to use instead it is a suggestion.
+class _AddNote extends StatefulWidget {
+  const _AddNote({required this.app});
+  final AppState app;
+
+  @override
+  State<_AddNote> createState() => _AddNoteState();
+}
+
+class _AddNoteState extends State<_AddNote> {
+  final _text = TextEditingController();
+  final _words = TextEditingController();
+  final _instead = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _words.dispose();
+    _instead.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    if (widget.app.feedbackAddNote(_text.text, words: _words.text, instead: _instead.text)) {
+      _text.clear();
+      _words.clear();
+      _instead.clear();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        TextField(
+            controller: _text,
+            minLines: 1,
+            maxLines: 4,
+            decoration: InputDecoration(isDense: true, hintText: l.feedbackNote)),
+        const SizedBox(height: OnoteSpace.x2),
+        Row(children: [
+          Expanded(
+              child: TextField(
+                  controller: _words,
+                  decoration: InputDecoration(isDense: true, hintText: l.feedbackWords))),
+          const SizedBox(width: OnoteSpace.x2),
+          Expanded(
+              child: TextField(
+                  controller: _instead,
+                  decoration: InputDecoration(isDense: true, hintText: l.feedbackInstead))),
+        ]),
+        const SizedBox(height: OnoteSpace.x3),
+        Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonal(onPressed: _add, child: Text(l.feedbackAdd))),
       ]),
     );
   }

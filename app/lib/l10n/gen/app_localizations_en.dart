@@ -10648,4 +10648,52 @@ class LEn extends L {
 
   @override
   String get markingBack => 'Your marks and feedback are back';
+
+  @override
+  String get markingNotSent => 'Not sent yet';
+
+  @override
+  String get markingShow => 'Show';
+
+  @override
+  String get feedbackTitle => 'Feedback';
+
+  @override
+  String get feedbackEmpty => 'No feedback on this page yet.';
+
+  @override
+  String get feedbackNote => 'Note';
+
+  @override
+  String get feedbackAdd => 'Add';
+
+  @override
+  String get feedbackWords => 'Words';
+
+  @override
+  String get feedbackInstead => 'Use instead';
+
+  @override
+  String get feedbackUse => 'Use this';
+
+  @override
+  String get feedbackUsed => 'Used';
+
+  @override
+  String get feedbackOpen => 'Open';
+
+  @override
+  String get feedbackResubmit => 'Resubmit';
+
+  @override
+  String get decisionPending => 'Pending';
+
+  @override
+  String get decisionApproved => 'Approved';
+
+  @override
+  String get decisionChanges => 'Changes needed';
+
+  @override
+  String get decisionRejected => 'Rejected';
 }

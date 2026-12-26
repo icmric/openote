@@ -10759,4 +10759,52 @@ class LIt extends L {
 
   @override
   String get markingBack => 'Voti e commenti sono arrivati';
+
+  @override
+  String get markingNotSent => 'Non ancora inviato';
+
+  @override
+  String get markingShow => 'Mostra';
+
+  @override
+  String get feedbackTitle => 'Commenti';
+
+  @override
+  String get feedbackEmpty => 'Questa pagina non ha ancora commenti.';
+
+  @override
+  String get feedbackNote => 'Nota';
+
+  @override
+  String get feedbackAdd => 'Aggiungi';
+
+  @override
+  String get feedbackWords => 'Parole';
+
+  @override
+  String get feedbackInstead => 'Al suo posto';
+
+  @override
+  String get feedbackUse => 'Usa questo';
+
+  @override
+  String get feedbackUsed => 'Usato';
+
+  @override
+  String get feedbackOpen => 'Aperto';
+
+  @override
+  String get feedbackResubmit => 'Invia di nuovo';
+
+  @override
+  String get decisionPending => 'In attesa';
+
+  @override
+  String get decisionApproved => 'Approvato';
+
+  @override
+  String get decisionChanges => 'Servono modifiche';
+
+  @override
+  String get decisionRejected => 'Rifiutato';
 }

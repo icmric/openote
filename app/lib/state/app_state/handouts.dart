@@ -119,6 +119,7 @@ class HandoutForMe {
 
 bool _collectingHandouts = false;
 bool _marksBack = false;
+String? _marksBackPage;
 
 /// The page exactly as it is handed in, as the bytes kept for the hand-in (feedback design, 25 Dec 2026). Versioned,
 /// so a later build can still read one made now.
@@ -138,6 +139,9 @@ extension AppHandouts on AppState {
         ? raw['notebook'] as String
         : null;
   }
+
+  /// The page whose marks have just come back, for the message's Show.
+  String? get marksBackPage => _marksBackPage;
 
   /// True once after marks come back, for the one message that says so.
   bool takeMarksBack() {
@@ -442,6 +446,7 @@ extension AppHandouts on AppState {
     _repo.setSetting(key, now);
     if (before != null && now == 'returned') {
       _marksBack = true;
+      _marksBackPage = h.minePage;
       _changed();
     }
   }

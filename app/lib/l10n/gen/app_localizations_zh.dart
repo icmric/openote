@@ -10179,4 +10179,52 @@ class LZh extends L {
 
   @override
   String get markingBack => '你的分数和反馈已送达';
+
+  @override
+  String get markingNotSent => '尚未发送';
+
+  @override
+  String get markingShow => '查看';
+
+  @override
+  String get feedbackTitle => '反馈';
+
+  @override
+  String get feedbackEmpty => '这一页还没有反馈。';
+
+  @override
+  String get feedbackNote => '备注';
+
+  @override
+  String get feedbackAdd => '添加';
+
+  @override
+  String get feedbackWords => '文字';
+
+  @override
+  String get feedbackInstead => '改为';
+
+  @override
+  String get feedbackUse => '采用';
+
+  @override
+  String get feedbackUsed => '已采用';
+
+  @override
+  String get feedbackOpen => '待处理';
+
+  @override
+  String get feedbackResubmit => '重新提交';
+
+  @override
+  String get decisionPending => '待审';
+
+  @override
+  String get decisionApproved => '已批准';
+
+  @override
+  String get decisionChanges => '需要修改';
+
+  @override
+  String get decisionRejected => '已拒绝';
 }

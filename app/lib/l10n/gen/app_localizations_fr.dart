@@ -10793,4 +10793,52 @@ class LFr extends L {
 
   @override
   String get markingBack => 'Vos notes et commentaires sont arrivés';
+
+  @override
+  String get markingNotSent => 'Pas encore envoyé';
+
+  @override
+  String get markingShow => 'Afficher';
+
+  @override
+  String get feedbackTitle => 'Commentaires';
+
+  @override
+  String get feedbackEmpty => 'Pas encore de commentaires sur cette page.';
+
+  @override
+  String get feedbackNote => 'Note';
+
+  @override
+  String get feedbackAdd => 'Ajouter';
+
+  @override
+  String get feedbackWords => 'Mots';
+
+  @override
+  String get feedbackInstead => 'À la place';
+
+  @override
+  String get feedbackUse => 'Utiliser';
+
+  @override
+  String get feedbackUsed => 'Utilisé';
+
+  @override
+  String get feedbackOpen => 'Ouvert';
+
+  @override
+  String get feedbackResubmit => 'Soumettre à nouveau';
+
+  @override
+  String get decisionPending => 'En attente';
+
+  @override
+  String get decisionApproved => 'Approuvé';
+
+  @override
+  String get decisionChanges => 'Modifications requises';
+
+  @override
+  String get decisionRejected => 'Refusé';
 }

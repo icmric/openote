@@ -10750,4 +10750,52 @@ class LEs extends L {
 
   @override
   String get markingBack => 'Tus notas y comentarios ya están aquí';
+
+  @override
+  String get markingNotSent => 'Aún sin enviar';
+
+  @override
+  String get markingShow => 'Mostrar';
+
+  @override
+  String get feedbackTitle => 'Comentarios';
+
+  @override
+  String get feedbackEmpty => 'Esta página aún no tiene comentarios.';
+
+  @override
+  String get feedbackNote => 'Nota';
+
+  @override
+  String get feedbackAdd => 'Añadir';
+
+  @override
+  String get feedbackWords => 'Palabras';
+
+  @override
+  String get feedbackInstead => 'Usar en su lugar';
+
+  @override
+  String get feedbackUse => 'Usar esto';
+
+  @override
+  String get feedbackUsed => 'Usado';
+
+  @override
+  String get feedbackOpen => 'Abierto';
+
+  @override
+  String get feedbackResubmit => 'Volver a enviar';
+
+  @override
+  String get decisionPending => 'Pendiente';
+
+  @override
+  String get decisionApproved => 'Aprobado';
+
+  @override
+  String get decisionChanges => 'Hacen falta cambios';
+
+  @override
+  String get decisionRejected => 'Rechazado';
 }

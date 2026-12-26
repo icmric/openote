@@ -16859,6 +16859,102 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your marks and feedback are back'**
   String get markingBack;
+
+  /// Marking panel: markingNotSent
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent yet'**
+  String get markingNotSent;
+
+  /// Marking panel: markingShow
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get markingShow;
+
+  /// Marking panel: feedbackTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get feedbackTitle;
+
+  /// Marking panel: feedbackEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No feedback on this page yet.'**
+  String get feedbackEmpty;
+
+  /// Marking panel: feedbackNote
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get feedbackNote;
+
+  /// Marking panel: feedbackAdd
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get feedbackAdd;
+
+  /// Marking panel: feedbackWords
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get feedbackWords;
+
+  /// Marking panel: feedbackInstead
+  ///
+  /// In en, this message translates to:
+  /// **'Use instead'**
+  String get feedbackInstead;
+
+  /// Marking panel: feedbackUse
+  ///
+  /// In en, this message translates to:
+  /// **'Use this'**
+  String get feedbackUse;
+
+  /// Marking panel: feedbackUsed
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get feedbackUsed;
+
+  /// Marking panel: feedbackOpen
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get feedbackOpen;
+
+  /// Marking panel: feedbackResubmit
+  ///
+  /// In en, this message translates to:
+  /// **'Resubmit'**
+  String get feedbackResubmit;
+
+  /// Marking panel: decisionPending
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get decisionPending;
+
+  /// Marking panel: decisionApproved
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get decisionApproved;
+
+  /// Marking panel: decisionChanges
+  ///
+  /// In en, this message translates to:
+  /// **'Changes needed'**
+  String get decisionChanges;
+
+  /// Marking panel: decisionRejected
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get decisionRejected;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

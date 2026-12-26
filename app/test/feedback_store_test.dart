@@ -110,4 +110,56 @@ void main() {
     expect(app.markingSend(), isTrue);
     expect(app.feedbackOf(feedback, page.id).results.single.total.got, 4.0);
   });
+
+  test('notes, suggestions, a decision, and Use this', () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    AppState.syncLogEnabled = false;
+    final tmp = Directory.systemTemp.createTempSync('onote_notes_');
+    final repo = await Repository.openAt(tmp);
+    addTearDown(() {
+      AppState.syncLogEnabled = true;
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final work = (await repo.createNotebook('Work')).id;
+    final drafts = (await repo.createNotebook('Drafts')).id;
+    final feedback = (await repo.createNotebook('Feedback')).id;
+    final app = AppState(repo)
+      ..notebookId = work
+      ..spellCheckEnabled = false;
+    app.reloadNodes();
+    addTearDown(app.cancelPendingSave);
+    final section = repo.loadNodes(work).firstWhere((n) => n.kind == NodeKind.section);
+    final page = app.importNode(work, TreeNode(kind: NodeKind.page, parentId: section.id, title: 'Plan', position: 'a1'));
+    final box = Block(type: BlockType.text, x: 0, y: 0, w: 300, content: {'text': 'We will start in teh spring.'});
+    app.importPage(work, page.id, [box], PageProps());
+    await app.selectPage(page.id);
+    app.debugMarking(MarkingTarget(nb: work, page: page.id, handIn: 1, drafts: drafts, feedback: feedback, kind: 'business'));
+    expect(app.markingTarget!.business, isTrue);
+
+    app.selectedBlockId = box.id;
+    expect(app.feedbackAddNote('Say when.'), isTrue);
+    expect(app.feedbackAddNote('Spelling.', words: 'teh', instead: 'the'), isTrue);
+    expect(app.markingDecide(FeedbackDecision.changesNeeded), isTrue);
+    final notes = app.feedbackOf(drafts, page.id).notes;
+    expect(notes.map((n) => n.kind), ['note', 'suggest']);
+    expect(app.markingDraft()!.decision, FeedbackDecision.changesNeeded);
+
+    // Nothing reaches the member until Send, and Send carries notes and the decision.
+    expect(app.feedbackOf(feedback, page.id).notes, isEmpty);
+    expect(app.markingSend(), isTrue);
+    expect(app.feedbackOf(feedback, page.id).notes, hasLength(2));
+    expect(app.feedbackOf(feedback, page.id).latest!.decision, FeedbackDecision.changesNeeded);
+
+    // The member takes the suggestion as their own edit; the lead then reads Used.
+    final suggest = notes.last;
+    expect(app.suggestionUsed(work, suggest), isFalse);
+    expect(app.feedbackUse(suggest), isTrue);
+    app.cancelPendingSave();
+    await app.flushSave();
+    expect(app.suggestionUsed(work, suggest), isTrue);
+    expect(app.blocks.single.content['text'], 'We will start in the spring.');
+  });
 }

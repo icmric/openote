@@ -217,7 +217,9 @@ enum SidePanelKind {
   // one.
   review,
   // A lead marking a member's handed-in page: a mark for each question, then Send.
-  marking;
+  marking,
+  // What a lead said about a page of the member's, read by the member.
+  feedback;
 
   // The names, which the toggle's tooltip and the panel's header both say,
   // are in `lib/l10n/labels.dart` as `SidePanelKindLabel.label(L)`.

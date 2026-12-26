@@ -583,6 +583,48 @@ void main() {
     });
   }
 
+  // **Notes, decisions and the member's own Feedback panel** (feedback design, 25 Dec 2026).
+  for (final b in Brightness.values) {
+    for (final who in ['lead', 'business', 'member']) {
+      testWidgets('feedback $who ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t, more: ['Drafts', 'Feedback']);
+        await t.runAsync(() async {
+          final nbs = app.notebooks;
+          final home = nbs.firstWhere((n) => n.title == 'Discrete Maths').id;
+          final drafts = nbs.firstWhere((n) => n.title == 'Drafts').id;
+          final feedback = nbs.firstWhere((n) => n.title == 'Feedback').id;
+          app.debugPurpose(drafts, 'drafts');
+          app.debugPurpose(feedback, 'feedback');
+          final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+          final box = Block(type: BlockType.text, x: 40, y: 60, w: 520, content: {
+            'text': 'We will start in teh spring and finish by June.'
+          })
+            ..worth = who == 'business' ? null : 4;
+          app.importPage(home, page, [box], PageProps());
+          await app.selectPage(page);
+          app.selectedBlockId = box.id;
+          final target = MarkingTarget(
+              nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback,
+              kind: who == 'business' ? 'business' : 'school');
+          app.debugMarking(target);
+          app.feedbackAddNote('Say which June.');
+          app.feedbackAddNote('Spelling.', words: 'teh', instead: 'the');
+          if (who == 'business') app.markingDecide(FeedbackDecision.changesNeeded);
+          if (who == 'lead') app.markingGive(box.id, 3, 4);
+          if (who == 'member') {
+            app.markingGive(box.id, 3, 4);
+            app.markingSend();
+            app.closeMarking();
+            app.showFeedbackPanel();
+          }
+        });
+        await shot(t, app, b, 'feedback_${who}_${b.name}');
+      });
+    }
+  }
+
   // **Icons, colours and search across notebooks** (issue #117, 23 December).
   for (final b in Brightness.values) {
     for (final what in

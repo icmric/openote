@@ -120,7 +120,7 @@ class _HandoutBoardState extends State<HandoutBoard> {
                         await app.showHandedInPage(nb!, page, view);
                         // Marking sits beside the page. If it cannot be opened the page is still there to read.
                         await app.openMarking(
-                            account, space, p['person'] as String, nb, page, n, handout: handout);
+                            account, space, p['person'] as String, nb, page, n, handout: handout, who: p['name'] as String);
                       },
                       child: Text(l.handoutShowOnPage)),
                 FilledButton(

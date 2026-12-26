@@ -139,6 +139,9 @@ class MarkingTarget {
     required this.drafts,
     required this.feedback,
     this.tell,
+    this.account,
+    this.who = '',
+    this.kind,
   });
 
   /// The member's notebook and the page in it.
@@ -154,6 +157,15 @@ class MarkingTarget {
   /// How to tell the member their marks are back: the server call that hands the copy back. Null when there is
   /// nobody to tell (a test).
   final Future<void> Function()? tell;
+
+  /// The server this team is on, and the member's name, kept with a draft so Send all can send it from any page.
+  final ServerAccount? account;
+  final String who;
+
+  /// The kind of server ('school', 'business', 'personal'). A business has decisions where a school has marks.
+  final String? kind;
+
+  bool get business => (kind ?? account?.kind) == 'business';
 }
 
 MarkingTarget? _marking;
@@ -180,7 +192,7 @@ extension AppMarking on AppState {
   /// the team's Drafts notebook exist and are on this device, then opens the panel. False when it cannot be done,
   /// so a lead is never shown a panel that would lose their marks.
   Future<bool> openMarking(ServerAccount account, String spaceId, String person,
-      String nb, String page, int handIn, {String? handout}) async {
+      String nb, String page, int handIn, {String? handout, String who = ''}) async {
     try {
       final r = await account.manage('POST', '/api/v1/spaces/$spaceId/feedback/$person');
       final feedback = r['feedback'], drafts = r['drafts'];
@@ -197,6 +209,9 @@ extension AppMarking on AppState {
           handIn: handIn,
           drafts: d,
           feedback: f,
+          account: account,
+          who: who,
+          kind: account.kind,
           tell: handout == null
               ? null
               : () async {
@@ -214,6 +229,9 @@ extension AppMarking on AppState {
       return false;
     }
   }
+
+  /// Opens the member's Feedback panel for the page they are on.
+  void showFeedbackPanel() => showPanel(SidePanelKind.feedback);
 
   void closeMarking() {
     _marking = null;
@@ -252,7 +270,7 @@ extension AppMarking on AppState {
     // again from any page.
     final to = serverNotebookId(t.feedback);
     return markQuestion(t.drafts, t.page, t.handIn, FeedbackMark(block, got, of),
-        extra: {if (to != null) 'to': to});
+        extra: {if (to != null) 'to': to, if (t.who.isNotEmpty) 'who': t.who});
   }
 
   /// Whether what is in the drafts has been sent: false again as soon as another mark is given.
@@ -262,8 +280,13 @@ extension AppMarking on AppState {
   /// was written; marks are never dropped from the drafts, so a failed send can be tried again.
   bool markingSend() {
     final t = _marking;
-    final d = markingDraft();
-    if (t == null || d == null) return false;
+    if (t == null) return false;
+    // Notes alone, with no marks or decision, are sent too.
+    final d = markingDraft() ??
+        FeedbackResult(
+            page: t.page,
+            handIn: t.handIn,
+            fields: {if (serverNotebookId(t.feedback) case final to?) 'to': to});
     final ok = _sendDraft(t.drafts, t.feedback, d);
     if (ok) unawaited(t.tell?.call());
     return ok;
@@ -286,24 +309,154 @@ extension AppMarking on AppState {
     return saveFeedback(drafts, d.page, results: [sent]);
   }
 
-  /// **Send all**: every draft in the team's Drafts notebook that has not been sent goes to its member. Drafts whose
-  /// member's notebook is not on this device are left where they are. Returns how many went.
-  int markingSendAll() {
+  /// **Send all**: every draft in the team's Drafts notebook that has not been sent goes to its member. A member's
+  /// notebook that is not on this device yet is fetched first. Whatever cannot be sent stays a draft, and is
+  /// returned by name so the lead is told who is waiting, never left to think everything went.
+  Future<({int sent, List<String> waiting})> markingSendAll() async {
     final t = _marking;
-    if (t == null) return 0;
+    if (t == null) return (sent: 0, waiting: const <String>[]);
     var sent = 0;
+    final waiting = <String>[];
     for (final n in _repo.loadNodes(t.drafts)) {
       if (n.kind != NodeKind.page || !n.title.startsWith('for ')) continue;
       final page = n.title.substring(4);
       for (final d in feedbackOf(t.drafts, page).results) {
         if (d.sent || d.marks.isEmpty) continue;
         final to = d.fields['to'];
-        final local = to is String ? _localOfServerNotebook(to) : null;
-        if (local != null && _sendDraft(t.drafts, local, d)) sent++;
+        var local = to is String ? _localOfServerNotebook(to) : null;
+        if (local == null && to is String && t.account != null) {
+          try {
+            if (await addServerNotebook(t.account!, to)) {
+              local = _localOfServerNotebook(to);
+              if (local != null) _repo.setSetting('${AppState._purposeKey}$local', 'feedback');
+            }
+          } catch (_) {}
+        }
+        if (local != null && _sendDraft(t.drafts, local, d)) {
+          sent++;
+        } else {
+          final who = d.fields['who'];
+          waiting.add(who is String && who.isNotEmpty ? who : d.page);
+        }
       }
     }
-    return sent;
+    return (sent: sent, waiting: waiting);
   }
+
+  // ── What is on a page, for the person reading it ─────────────────────────
+
+  /// Where the feedback for [page] is read from: the lead's drafts while they are marking it, else the member's own
+  /// Feedback notebook, found by what is on file for the page. Null when there is none.
+  ({String nb, bool lead})? feedbackSourceFor(String page) {
+    final t = _marking;
+    if (t != null && t.page == page) return (nb: t.drafts, lead: true);
+    for (final n in _repo.notebooks) {
+      if (_repo.getSetting('${AppState._purposeKey}${n.id}') != 'feedback') continue;
+      final f = feedbackOf(n.id, page);
+      if (f.notes.isNotEmpty || f.results.isNotEmpty) return (nb: n.id, lead: false);
+    }
+    return null;
+  }
+
+  /// A member only sees what was sent. A lead sees their drafts.
+  FeedbackOf feedbackShown(String page) {
+    final src = feedbackSourceFor(page);
+    if (src == null) return const FeedbackOf([], []);
+    return feedbackOf(src.nb, page);
+  }
+
+  /// A lead adds a note to the page being marked, on the selected box when one is, else on the page. With [words]
+  /// and [instead] it is a suggestion: the member can press Use this. Kept in the drafts until Send.
+  bool feedbackAddNote(String text, {String words = '', String instead = ''}) {
+    final t = _marking;
+    if (t == null || (text.trim().isEmpty && instead.isEmpty)) return false;
+    final box = selectedBlockId;
+    final suggest = words.isNotEmpty && instead.isNotEmpty && box != null;
+    final to = serverNotebookId(t.feedback);
+    final note = FeedbackNote(
+      id: newId(),
+      kind: suggest ? 'suggest' : 'note',
+      page: t.page,
+      anchor: box == null
+          ? const FeedbackAnchor('page')
+          : FeedbackAnchor(suggest ? 'text' : 'block', block: box, quote: suggest ? words : null),
+      by: '',
+      at: nowMs(),
+      text: text.trim(),
+      replace: suggest ? instead : null,
+      fields: {if (to != null) 'to': to},
+    );
+    final ok = saveFeedback(t.drafts, t.page, notes: [note]);
+    // A new note means what was sent is out of date.
+    final cur = markingDraft();
+    if (ok && cur != null && cur.sent) {
+      saveFeedback(t.drafts, t.page, results: [
+        FeedbackResult(
+            page: cur.page, handIn: cur.handIn, marks: cur.marks, decision: cur.decision,
+            decisionWord: cur.decisionWord, sent: false, fields: cur.fields)
+      ]);
+    }
+    return ok;
+  }
+
+  bool feedbackRemoveNote(String id) {
+    final t = _marking;
+    return t != null && saveFeedback(t.drafts, t.page, removeNotes: [id]);
+  }
+
+  /// A lead's decision on the page being marked (business: Approved, Changes needed, Rejected, or back to Pending).
+  bool markingDecide(FeedbackDecision d) {
+    final t = _marking;
+    if (t == null) return false;
+    final cur = markingDraft();
+    final to = serverNotebookId(t.feedback);
+    final next = FeedbackResult(
+      page: t.page,
+      handIn: t.handIn,
+      marks: cur?.marks ?? const [],
+      decision: d,
+      sent: false,
+      fields: {...?cur?.fields, if (to != null) 'to': to, if (t.who.isNotEmpty) 'who': t.who},
+    );
+    return saveFeedback(t.drafts, t.page, results: [next]);
+  }
+
+  /// Whether a suggestion has been taken: the box now says what was suggested. Read from the page, so the lead sees
+  /// Used or Open after a resubmit without the member having to write anywhere the lead can read.
+  bool suggestionUsed(String nb, FeedbackNote n) {
+    final id = n.anchor.block, r = n.replace;
+    if (id == null || r == null) return false;
+    try {
+      final b = _repo.readPage(nb, n.page).blocks.where((b) => b.id == id).firstOrNull;
+      return b != null && '${b.content['text'] ?? ''}'.contains(r);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// **Use this**: the suggestion is made on the member's own page, as their own edit. It can be undone like one.
+  bool feedbackUse(FeedbackNote n) {
+    final q = n.anchor.quote, r = n.replace, id = n.anchor.block;
+    if (q == null || r == null || id == null) return false;
+    final b = blocks.where((b) => b.id == id).firstOrNull;
+    final text = b?.content['text'];
+    if (b == null || text is! String || !text.contains(q) || notebookIsReadOnly(notebookId ?? '')) {
+      return false;
+    }
+    pushUndo();
+    b.content['text'] = text.replaceFirst(q, r);
+    updateBlock(b);
+    return true;
+  }
+
+  /// Scrolls to and selects the box a note is on.
+  void feedbackShow(FeedbackNote n) {
+    final id = n.anchor.block;
+    if (id != null) jumpToBlock(id, smooth: true);
+  }
+
+  /// **Resubmit**: the member hands the page in again. Their copy is the page they are looking at.
+  Future<bool> feedbackResubmit(String nb, String page) => handInPage(nb, page);
 }
 
 extension AppMarkingDebug on AppState {

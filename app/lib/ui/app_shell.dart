@@ -42,6 +42,7 @@ import 'open_notice_dialog.dart';
 import 'planner_panel.dart';
 import 'phone_shell.dart';
 import 'command_faces.dart' show WordCount;
+import 'feedback_panel.dart';
 import 'marking_panel.dart';
 import 'review_panel.dart';
 import 'side_panel.dart';
@@ -113,8 +114,18 @@ class _AppShellState extends State<AppShell> {
   /// Marks the lead sent have arrived: said once, as a message.
   void _marksBackSays() {
     if (!mounted || !app.takeMarksBack()) return;
-    ScaffoldMessenger.maybeOf(context)
-        ?.showToast(SnackBar(content: Text(L.of(context).markingBack)));
+    final l = L.of(context);
+    final page = app.marksBackPage;
+    ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
+        content: Text(l.markingBack),
+        action: page == null
+            ? null
+            : SnackBarAction(
+                label: l.markingShow,
+                onPressed: () async {
+                  await app.selectPage(page);
+                  app.showFeedbackPanel();
+                })));
   }
 
   @override
@@ -1299,6 +1310,7 @@ class _AppShellState extends State<AppShell> {
           !app.review.available ? null : ReviewPanel(app: app),
         SidePanelKind.marking =>
           app.markingTarget == null ? null : MarkingPanel(app: app),
+        SidePanelKind.feedback => page == null ? null : FeedbackPanel(app: app),
         null => null,
       };
 

@@ -10779,4 +10779,52 @@ class LDe extends L {
 
   @override
   String get markingBack => 'Ihre Punkte und Rückmeldungen sind da';
+
+  @override
+  String get markingNotSent => 'Noch nicht gesendet';
+
+  @override
+  String get markingShow => 'Anzeigen';
+
+  @override
+  String get feedbackTitle => 'Rückmeldung';
+
+  @override
+  String get feedbackEmpty => 'Noch keine Rückmeldung auf dieser Seite.';
+
+  @override
+  String get feedbackNote => 'Notiz';
+
+  @override
+  String get feedbackAdd => 'Hinzufügen';
+
+  @override
+  String get feedbackWords => 'Wörter';
+
+  @override
+  String get feedbackInstead => 'Stattdessen';
+
+  @override
+  String get feedbackUse => 'Übernehmen';
+
+  @override
+  String get feedbackUsed => 'Übernommen';
+
+  @override
+  String get feedbackOpen => 'Offen';
+
+  @override
+  String get feedbackResubmit => 'Erneut einreichen';
+
+  @override
+  String get decisionPending => 'Ausstehend';
+
+  @override
+  String get decisionApproved => 'Genehmigt';
+
+  @override
+  String get decisionChanges => 'Änderungen nötig';
+
+  @override
+  String get decisionRejected => 'Abgelehnt';
 }

@@ -10730,4 +10730,52 @@ class LPt extends L {
 
   @override
   String get markingBack => 'Suas notas e comentários chegaram';
+
+  @override
+  String get markingNotSent => 'Ainda não enviado';
+
+  @override
+  String get markingShow => 'Mostrar';
+
+  @override
+  String get feedbackTitle => 'Comentários';
+
+  @override
+  String get feedbackEmpty => 'Esta página ainda não tem comentários.';
+
+  @override
+  String get feedbackNote => 'Nota';
+
+  @override
+  String get feedbackAdd => 'Adicionar';
+
+  @override
+  String get feedbackWords => 'Palavras';
+
+  @override
+  String get feedbackInstead => 'Usar no lugar';
+
+  @override
+  String get feedbackUse => 'Usar isto';
+
+  @override
+  String get feedbackUsed => 'Usado';
+
+  @override
+  String get feedbackOpen => 'Aberto';
+
+  @override
+  String get feedbackResubmit => 'Reenviar';
+
+  @override
+  String get decisionPending => 'Pendente';
+
+  @override
+  String get decisionApproved => 'Aprovado';
+
+  @override
+  String get decisionChanges => 'Mudanças necessárias';
+
+  @override
+  String get decisionRejected => 'Rejeitado';
 }
