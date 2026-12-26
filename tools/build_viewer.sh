@@ -7,7 +7,8 @@ set -euo pipefail
 out="${1:?usage: build_viewer.sh <output folder>}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$here/app"
-flutter build web --release -t lib/main_viewer.dart --base-href /web/ --no-web-resources-cdn --output "$out"
+# Git Bash on Windows would turn /web/ into a Windows path; this keeps that one argument as written.
+MSYS2_ARG_CONV_EXCL='--base-href=' flutter build web --release -t lib/main_viewer.dart --base-href=/web/ --no-web-resources-cdn --output "$out"
 cp web_viewer/index.html "$out/index.html"
 cp web_viewer/boot.js "$out/boot.js"
 # Not used without cross-origin isolation (which the server does not ask for), and the largest files.
