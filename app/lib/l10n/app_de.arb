@@ -2931,13 +2931,6 @@
   "layoutForEveryone": "Für alle",
   "layoutNameHint": "Name der Vorlage",
   "layoutSaveButton": "Speichern",
-  "navMenuSendForReview": "Zur Prüfung senden",
-  "reviewTitle": "Zur Prüfung senden",
-  "reviewWho": "Wer prüft die Seite",
-  "reviewNoOne": "Noch niemand in diesem Team kann prüfen.",
-  "reviewSend": "Senden",
-  "reviewDone": "Zur Prüfung gesendet",
-  "reviewFailed": "Das Senden hat nicht geklappt. Versuche es noch einmal.",
   "rayMeasures": "Maße",
   "rayReal": "Reell",
   "rayVirtual": "Virtuell"

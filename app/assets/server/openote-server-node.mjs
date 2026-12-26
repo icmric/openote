@@ -4910,13 +4910,6 @@ CREATE TABLE handout_submission (
   at INTEGER NOT NULL,
   PRIMARY KEY (handout_id, person_id, n)
 );
-`,
-  /* 27: a person sends a page of their own to a reviewer (Eric, 25 Dec 2026: the same system for a business as for a class).
-     It is a hand-out for one person with no template behind it: `reviewer` is the lead who may see and decide it.
-     Null for every ordinary hand-out. */
-  `
--- additive
-ALTER TABLE handout ADD COLUMN reviewer TEXT;
 `
 ];
 
@@ -5067,8 +5060,6 @@ var Q = {
   heldCollect: "UPDATE held_work SET collected_at = ?, collected_part = ? WHERE notebook_id = ?",
   usageOfNotebook: "SELECT COALESCE(SUM(log_bytes + file_bytes), 0) AS n FROM usage WHERE notebook_id = ?",
   handoutInsert: "INSERT INTO handout (id, space_id, notebook_id, page_id, title, audience, hand_in, lock_on_hand_in, version, state, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'active', ?, ?, ?)",
-  handoutReviewInsert: "INSERT INTO handout (id, space_id, notebook_id, page_id, title, audience, hand_in, lock_on_hand_in, version, state, created_by, created_at, updated_at, reviewer) VALUES (?, ?, ?, ?, ?, ?, 1, 0, 1, 'active', ?, ?, ?, ?)",
-  handoutReviewsOpenBy: "SELECT COUNT(*) AS n FROM handout WHERE space_id = ? AND created_by = ? AND reviewer IS NOT NULL AND state = 'active'",
   handoutGet: "SELECT * FROM handout WHERE id = ?",
   handoutsOfSpace: "SELECT * FROM handout WHERE space_id = ? AND state = 'active' ORDER BY created_at",
   handoutBump: "UPDATE handout SET version = version + 1, updated_at = ? WHERE id = ?",
@@ -27398,10 +27389,6 @@ function leadOf2(a, w, spaceId) {
   if (!a.env.sql.one(Q.spaceGet, spaceId)) fail("not_found");
   if (!isAdmin4(w) && roleIn3(a, spaceId, w.person.id) !== "lead") fail("forbidden");
 }
-function leadOfHandout(a, w, h) {
-  leadOf2(a, w, h.space_id);
-  if (h.reviewer !== null && h.reviewer !== w.person.id) fail("forbidden");
-}
 function handoutOr404(a, id) {
   const h = a.env.sql.one(Q.handoutGet, id);
   if (!h || h.state !== "active") fail("not_found");
@@ -27417,8 +27404,7 @@ var out4 = (h) => ({
   audience: h.audience === null ? null : JSON.parse(h.audience),
   handIn: h.hand_in === 1,
   lock: h.lock_on_hand_in === 1,
-  version: h.version,
-  ...h.reviewer === null ? {} : { reviewer: h.reviewer }
+  version: h.version
 });
 function handoutsList(a, call, spaceId) {
   const w = call.who;
@@ -27429,8 +27415,7 @@ function handoutsList(a, call, spaceId) {
   if (isAdmin4(w) || role === "lead") {
     const members2 = sql.all(Q.spaceMembers, spaceId).filter((m) => m.space_role === "member");
     return json({
-      // A request sent to a reviewer is seen by that reviewer only.
-      items: all.filter((h) => h.reviewer === null || h.reviewer === w.person.id).map((h) => {
+      items: all.map((h) => {
         const copies = new Map(sql.all(Q.handoutCopiesOf, h.id).map((c) => [c.person_id, c]));
         const subs = sql.all(Q.handoutSubmissionsOf, h.id);
         return {
@@ -27483,34 +27468,15 @@ function handoutCreate(a, call, spaceId) {
   a.audit(w.person, w.device.id, "handout.create", `handout:${id}`, { space: spaceId });
   return json(out4(handoutOr404(a, id)), 201);
 }
-function reviewCreate(a, call, spaceId) {
-  const w = call.who;
-  if (!a.env.sql.one(Q.spaceGet, spaceId)) fail("not_found");
-  if (roleIn3(a, spaceId, w.person.id) !== "member") fail("forbidden");
-  const b = call.json();
-  if (typeof b.page !== "string" || !b.page || b.page.length > 100) fail("bad_request", "page is required", { field: "page" });
-  const title = typeof b.title === "string" ? b.title.trim() : "";
-  if (!title || title.length > 200) fail("bad_request", "title is 1 to 200 characters", { field: "title" });
-  if (typeof b.reviewer !== "string" || b.reviewer === w.person.id || roleIn3(a, spaceId, b.reviewer) !== "lead") fail("bad_request", "the reviewer is a lead of your team", { field: "reviewer" });
-  const part2 = a.env.sql.one(Q.partOf, spaceId, w.person.id);
-  if (!part2) fail("bad_request", "no notebook of yours in this team");
-  if ((a.env.sql.one(Q.handoutReviewsOpenBy, spaceId, w.person.id)?.n ?? 0) >= 200) fail("bad_request", "too many open requests");
-  const id = crypto.randomUUID();
-  const t = a.env.clock.now();
-  a.env.sql.run(Q.handoutReviewInsert, id, spaceId, part2.id, b.page, title, JSON.stringify([w.person.id]), w.person.id, t, t, b.reviewer);
-  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, "collected", 1, b.page, t, null);
-  a.audit(w.person, w.device.id, "review.create", `handout:${id}`, { space: spaceId });
-  return json(out4(handoutOr404(a, id)), 201);
-}
 function handoutUpdate(a, call, id) {
   const h = handoutOr404(a, id);
-  leadOfHandout(a, call.who, h);
+  leadOf2(a, call.who, h.space_id);
   a.env.sql.run(Q.handoutBump, a.env.clock.now(), id);
   return json(out4(handoutOr404(a, id)));
 }
 function handoutWithdraw(a, call, id) {
   const h = handoutOr404(a, id);
-  if (h.reviewer === null || h.created_by !== call.who.person.id) leadOfHandout(a, call.who, h);
+  leadOf2(a, call.who, h.space_id);
   a.env.sql.run(Q.handoutWithdraw, a.env.clock.now(), id);
   a.audit(call.who.person, call.who.device.id, "handout.withdraw", `handout:${id}`, {});
   return json({ ok: true });
@@ -27567,7 +27533,7 @@ async function copyReport(a, call, id) {
 }
 function copyReturn(a, call, id, personId) {
   const h = handoutOr404(a, id);
-  leadOfHandout(a, call.who, h);
+  leadOf2(a, call.who, h.space_id);
   const had = a.env.sql.one(Q.handoutCopyGet, id, personId);
   if (!had || had.state !== "handed_in" && had.state !== "changed") fail("bad_request", "only a handed-in copy is returned");
   a.env.sql.run(Q.handoutCopyPut, id, personId, "returned", had.version, null, a.env.clock.now(), null);
@@ -30275,7 +30241,6 @@ var routes2 = [
   { method: "PUT", path: "/api/v1/notebooks/:id/held/collected", auth: "session+signed", handle: (a, _r, p, c) => heldCollected(a, c, p.id) },
   { method: "GET", path: "/api/v1/spaces/:id/handouts", auth: "session+signed", handle: (a, _r, p, c) => handoutsList(a, c, p.id) },
   { method: "POST", path: "/api/v1/spaces/:id/handouts", auth: "session+signed", handle: (a, _r, p, c) => handoutCreate(a, c, p.id) },
-  { method: "POST", path: "/api/v1/spaces/:id/reviews", auth: "session+signed", handle: (a, _r, p, c) => reviewCreate(a, c, p.id) },
   { method: "POST", path: "/api/v1/handouts/:id/update", auth: "session+signed", handle: (a, _r, p, c) => handoutUpdate(a, c, p.id) },
   { method: "DELETE", path: "/api/v1/handouts/:id", auth: "session+signed", handle: (a, _r, p, c) => handoutWithdraw(a, c, p.id) },
   { method: "POST", path: "/api/v1/spaces/:id/feedback/:person", auth: "session+signed", handle: (a, _r, p, c) => feedbackEnsure(a, c, p.id, p.person) },

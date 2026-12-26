@@ -2931,13 +2931,6 @@
   "layoutForEveryone": "Para todos",
   "layoutNameHint": "Nombre del diseño",
   "layoutSaveButton": "Guardar",
-  "navMenuSendForReview": "Enviar a revisión",
-  "reviewTitle": "Enviar a revisión",
-  "reviewWho": "Quién la revisa",
-  "reviewNoOne": "Nadie de este equipo puede revisar todavía.",
-  "reviewSend": "Enviar",
-  "reviewDone": "Enviada a revisión",
-  "reviewFailed": "No se pudo enviar. Inténtalo de nuevo.",
   "rayMeasures": "Medidas",
   "rayReal": "Real",
   "rayVirtual": "Virtual"

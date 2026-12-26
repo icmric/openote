@@ -635,7 +635,7 @@ class LIt extends L {
   }
 
   @override
-  String get reviewTitle => 'Invia per la revisione';
+  String get reviewTitle => 'Rivedi';
 
   @override
   String reviewChip(int count) {
@@ -11174,24 +11174,6 @@ class LIt extends L {
 
   @override
   String get layoutSaveButton => 'Salva';
-
-  @override
-  String get navMenuSendForReview => 'Invia per la revisione';
-
-  @override
-  String get reviewWho => 'Chi la rivede';
-
-  @override
-  String get reviewNoOne => 'Nessuno di questo team può ancora rivedere.';
-
-  @override
-  String get reviewSend => 'Invia';
-
-  @override
-  String get reviewDone => 'Inviata per la revisione';
-
-  @override
-  String get reviewFailed => 'Non è stato possibile inviarla. Riprova.';
 
   @override
   String get rayMeasures => 'Misure';

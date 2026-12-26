@@ -84,7 +84,6 @@ import 'package:openote/state/flowchart_ops.dart';
 import 'package:openote/ui/diagram_picker.dart';
 import 'package:openote/ui/flow_choices.dart';
 import 'package:openote/ui/app_shell.dart';
-import 'package:openote/ui/review_dialog.dart';
 import 'package:openote/ui/device_class.dart' show debugTouchPlatform;
 import 'package:openote/ui/earlier_versions_dialog.dart';
 import 'package:openote/ui/onote_dialog.dart';
@@ -593,51 +592,6 @@ void main() {
             nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback));
       });
       await shot(t, app, b, 'marking${tag}_${b.name}', size: size);
-    });
-  }
-
-  // **Send for review**: a member picks which lead of their team looks at a page of their own.
-  for (final b in Brightness.values) {
-    testWidgets('send for review ${b.name}', (t) async {
-      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
-      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
-      final app = await seed(t);
-      t.view.physicalSize = const Size(900, 640);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      final key = GlobalKey();
-      await t.pumpWidget(MaterialApp(
-        localizationsDelegates: kOnoteLocalizations,
-        supportedLocales: kOnoteLocales,
-        locale: app.uiLocale,
-        theme: onoteTheme(Brightness.light),
-        darkTheme: onoteTheme(Brightness.dark),
-        themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
-        debugShowCheckedModeBanner: false,
-        builder: (_, child) => RepaintBoundary(key: key, child: child),
-        home: Builder(
-            builder: (c) => Scaffold(
-                body: Center(
-                    child: TextButton(
-                        onPressed: () => showSendForReview(c,
-                            app: app,
-                            account: null,
-                            spaceId: 's',
-                            nb: 'n',
-                            page: 'p',
-                            title: 'My plan',
-                            leads: const [
-                              (id: 'a', name: 'Alex Ng'),
-                              (id: 'b', name: 'Priya Rao'),
-                            ]),
-                        child: const Text('open'))))),
-      ));
-      await t.tap(find.text('open'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Priya Rao'));
-      await t.pumpAndSettle();
-      await expectLater(
-          find.byKey(key), matchesGoldenFile('goldens/send_for_review_${b.name}.png'));
     });
   }
 

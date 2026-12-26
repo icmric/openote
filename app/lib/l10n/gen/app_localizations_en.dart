@@ -632,7 +632,7 @@ class LEn extends L {
   }
 
   @override
-  String get reviewTitle => 'Send for review';
+  String get reviewTitle => 'Review';
 
   @override
   String reviewChip(int count) {
@@ -11062,24 +11062,6 @@ class LEn extends L {
 
   @override
   String get layoutSaveButton => 'Save';
-
-  @override
-  String get navMenuSendForReview => 'Send for review';
-
-  @override
-  String get reviewWho => 'Who reviews it';
-
-  @override
-  String get reviewNoOne => 'No one in this team can review yet.';
-
-  @override
-  String get reviewSend => 'Send';
-
-  @override
-  String get reviewDone => 'Sent for review';
-
-  @override
-  String get reviewFailed => 'It could not be sent. Try again.';
 
   @override
   String get rayMeasures => 'Measurements';

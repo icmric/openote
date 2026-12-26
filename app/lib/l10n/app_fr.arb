@@ -2931,13 +2931,6 @@
   "layoutForEveryone": "Pour tout le monde",
   "layoutNameHint": "Nom du modèle",
   "layoutSaveButton": "Enregistrer",
-  "navMenuSendForReview": "Envoyer pour relecture",
-  "reviewTitle": "Envoyer pour relecture",
-  "reviewWho": "Qui la relit",
-  "reviewNoOne": "Personne dans cette équipe ne peut encore relire.",
-  "reviewSend": "Envoyer",
-  "reviewDone": "Envoyée pour relecture",
-  "reviewFailed": "L’envoi a échoué. Réessaie.",
   "rayMeasures": "Mesures",
   "rayReal": "Réelle",
   "rayVirtual": "Virtuelle"

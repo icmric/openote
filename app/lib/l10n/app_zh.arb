@@ -2931,13 +2931,6 @@
   "layoutForEveryone": "对所有人",
   "layoutNameHint": "模板名称",
   "layoutSaveButton": "保存",
-  "navMenuSendForReview": "提交审核",
-  "reviewTitle": "提交审核",
-  "reviewWho": "由谁审核",
-  "reviewNoOne": "这个团队里还没有人可以审核。",
-  "reviewSend": "发送",
-  "reviewDone": "已提交审核",
-  "reviewFailed": "发送失败。请再试一次。",
   "rayMeasures": "测量",
   "rayReal": "实像",
   "rayVirtual": "虚像"
