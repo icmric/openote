@@ -2262,6 +2262,7 @@
   "cfStepCheckSignIn": "Connexion et compte vérifiés",
   "serverUpdatesSignIn": "Pour mettre à jour ce serveur, connectez-vous à Cloudflare. Rien n’est conservé sur le serveur ni sur cet appareil.",
   "serverUpdateSignInButton": "Mettre à jour avec Cloudflare",
+  "cfTokenForgotten": "Openote ne garde plus de jeton Cloudflare. Celui enregistré sur cet appareil a été supprimé. Vous pouvez aussi le supprimer dans Cloudflare, sous Mon profil et Jetons d’API.",
   "navIconAndColour": "Icône et couleur",
   "navAddDivider": "Ajouter un séparateur",
   "navDivider": "Séparateur",

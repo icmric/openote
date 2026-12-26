@@ -2262,6 +2262,7 @@
   "cfStepCheckSignIn": "Se comprobaron el inicio de sesión y la cuenta",
   "serverUpdatesSignIn": "Para actualizar este servidor, inicia sesión en Cloudflare. No se guarda nada en el servidor ni en este dispositivo.",
   "serverUpdateSignInButton": "Actualizar con Cloudflare",
+  "cfTokenForgotten": "Openote ya no guarda un token de Cloudflare. Se quitó el que estaba guardado en este dispositivo. También puedes borrarlo en Cloudflare, en Mi perfil y Tokens de API.",
   "navIconAndColour": "Icono y color",
   "navAddDivider": "Añadir separador",
   "navDivider": "Separador",

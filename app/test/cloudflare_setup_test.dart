@@ -372,8 +372,9 @@ void main() {
         isTrue);
     // No R2 anywhere: the No card store (Eric's cost rule).
     expect(jsonEncode(md), isNot(contains('r2')));
-    expect(cf.secrets.keys.toSet(), {'SESSION_KEY', 'SETUP_TOKEN', 'CF_TOKEN'});
-    expect(cf.secrets['CF_TOKEN'], 'good-key');
+    // The server is given no Cloudflare access: it is updated from the app.
+    expect(cf.secrets.keys.toSet(), {'SESSION_KEY', 'SETUP_TOKEN'});
+    expect(jsonEncode(md), isNot(contains('good-key')));
     // Which account and Worker it is, so the server can update itself.
     String? text(String name) => bindings.firstWhere((b) => b['name'] == name,
         orElse: () => const {})['text'];
@@ -749,9 +750,8 @@ void main() {
     expect(
         kept.where((b) => b['type'] == 'inherit').map((b) => b['name']).toSet(),
         {'SESSION_KEY', 'SETUP_TOKEN'});
-    // The key is sent again on every run, so a server set up before the
-    // server could update itself gets it now.
-    expect(kept.any((b) => b['name'] == 'CF_TOKEN'), isTrue);
+    // No Cloudflare access is sent, so an old server that had one loses it.
+    expect(kept.any((b) => b['name'] == 'CF_TOKEN'), isFalse);
     expect(cf.lastMetadata!.containsKey('migrations'), isFalse);
     expect(cf.secrets['SESSION_KEY'], key);
     // Still waiting to be set up, and this device has lost the first code.

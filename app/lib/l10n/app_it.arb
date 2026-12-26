@@ -2262,6 +2262,7 @@
   "cfStepCheckSignIn": "Accesso e account controllati",
   "serverUpdatesSignIn": "Per aggiornare questo server, accedi a Cloudflare. Non viene conservato nulla sul server né su questo dispositivo.",
   "serverUpdateSignInButton": "Aggiorna con Cloudflare",
+  "cfTokenForgotten": "Openote non conserva più un token di Cloudflare. Quello salvato su questo dispositivo è stato rimosso. Puoi eliminarlo anche in Cloudflare, in Il mio profilo e Token API.",
   "navIconAndColour": "Icona e colore",
   "navAddDivider": "Aggiungi separatore",
   "navDivider": "Separatore",

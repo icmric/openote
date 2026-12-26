@@ -13679,6 +13679,12 @@ abstract class L {
   /// **'Update with Cloudflare'**
   String get serverUpdateSignInButton;
 
+  /// Said once on the Cloudflare step when a token saved by an earlier version was removed from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote no longer keeps a Cloudflare token. The one saved on this device was removed. You can also delete it in Cloudflare under My Profile and API Tokens.'**
+  String get cfTokenForgotten;
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:

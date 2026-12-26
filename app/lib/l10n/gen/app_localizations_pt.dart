@@ -8889,6 +8889,10 @@ class LPt extends L {
   String get serverUpdateSignInButton => 'Atualizar com a Cloudflare';
 
   @override
+  String get cfTokenForgotten =>
+      'O Openote já não guarda um token da Cloudflare. O que estava guardado neste dispositivo foi removido. Também pode apagá-lo na Cloudflare, em Meu perfil e Tokens de API.';
+
+  @override
   String get navIconAndColour => 'Ícone e cor';
 
   @override
