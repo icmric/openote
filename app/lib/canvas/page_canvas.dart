@@ -36,6 +36,7 @@ import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
 import 'flow_handles.dart';
 import 'diagram_walk_view.dart';
+import 'logic_play_view.dart';
 import 'flow_view.dart';
 import 'ink_handles.dart';
 import 'ink_transform.dart' show OrientedFrame;
@@ -1930,6 +1931,9 @@ class _PageCanvasState extends State<PageCanvas> {
           () => app.walkDiagram(flow)),
       if (app.canTidy(flow))
         (Icons.account_tree_outlined, l.flowTidy, () => app.tidyDiagram(flow)),
+      if (app.canTurn(flow))
+        (Icons.rotate_90_degrees_cw_outlined, l.flowTurn,
+          () => app.turnFlowParts(flow)),
       if (app.canGroup)
         (Icons.group_work_outlined, l.canvasGroupSelection(keysIn(l, 'Ctrl+G')), app.groupSelected),
       if (app.canUngroup)
@@ -1947,24 +1951,33 @@ class _PageCanvasState extends State<PageCanvas> {
     final left = at.dx.clamp(2.0, math.max(2.0, vp.width - w - 2)).toDouble();
     if (flow.isNotEmpty) {
       final wide = FlowBar.widthFor(flow, actions.length);
+      const high = kFlowChoiceHeight + 8;
+      // Clear of the + above the shape.
+      final bar = (at.dy - high - kFlowBarGap)
+          .clamp(2.0, math.max(2.0, vp.height - high - 2))
+          .toDouble();
+      // Its lists open away from what they are about, where there is room.
+      final up = bar > FlowBar.kListRoom;
       return [
         Positioned(
           key: const ValueKey('flow-bar'),
           left: at.dx.clamp(2.0, math.max(2.0, vp.width - wide - 2)).toDouble(),
-          // Clear of the + above the shape.
-          top: (at.dy - 40 - kFlowBarGap)
-              .clamp(2.0, math.max(2.0, vp.height - 42))
-              .toDouble(),
+          top: up ? null : bar,
+          bottom: up ? vp.height - bar - high : null,
           child: Listener(
             onPointerDown: (e) => app.claimedPointers.add(e.pointer),
             // Out of the way of the strips that come out in its place.
             child: ValueListenableBuilder(
               valueListenable: app.lookKeys,
-              child: FlowBar(app: app, blocks: flow, actions: actions),
-              builder: (context, look, bar) => Visibility(
-                  visible: look == null,
-                  maintainState: true,
-                  child: bar!),
+              child: FlowBar(app: app, blocks: flow, actions: actions, up: up),
+              builder: (context, look, bar) => IgnorePointer(
+                ignoring: look != null,
+                child: AnimatedOpacity(
+                    opacity: look == null ? 1 : 0,
+                    duration: OnoteMotion.of(context, OnoteMotion.standard),
+                    curve: OnoteMotion.curve,
+                    child: bar!),
+              ),
             ),
           ),
         ),
@@ -2646,6 +2659,8 @@ class _PageCanvasState extends State<PageCanvas> {
                   ),
                 Positioned.fill(
                     child: DiagramWalkView(app: app, controller: controller)),
+                Positioned.fill(
+                    child: LogicPlayView(app: app, controller: controller)),
                 // Over a shape's handles, as a list it opens falls across them,
                 // and under a drawing's, whose turning handle can sit on it.
                 ..._selectionActions(context),

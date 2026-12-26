@@ -463,6 +463,8 @@ These standardise what every menu, button, and click does, so the UI stays consi
 ### 7a.1 Menus (dropdown & context)
 - **Anatomy:** rows are 36px tall; a 16px leading icon; 13px label; right-aligned shortcut hint in `caption` size/`graphite-400` where a shortcut exists; `PopupMenuDivider`/thin divider between logical groups; max ~9 items per group before a submenu or dialog is preferred.
 - **Context menus** open at the pointer, never centered. Every context-menu action must also be reachable from the command bar or a dialog (menus are accelerators, not sole homes).
+  - **A box's menu starts with one row of icons** for what every box has: copy, cut, duplicate, bring to front, send to back, pin and delete, with the name and keys of each when pointed at. Rows with words are only for what that box alone can do. What its own bar has is not said again. *(Owner, 26 December: "super busy and has too much going on".)*
+  - **Right-clicking a shape being written in** gives the same menu with paste in the row. With words chosen, the row is copy, cut and paste, for those words. A misspelt word still gets the writing menu.
 - **Dismissal:** Esc, click-away, or action. Menus never nest more than one level.
 - **Destructive items** (Move to recycle bin, Delete permanently) sit last, coloured `danger`, separated by a divider.
 
@@ -548,7 +550,7 @@ sure", as its confirm. Red is for loss and failure; it is never decoration.
 - Dialogs are for **choices too rich for a menu** (colour wheel, font list, recycle bin, version history). `radius-xl`, max-height 60% of window, content scrolls — never the chrome.
 - **Pickers over ~10 options are searchable** (font picker). Lists render each option in its own value where meaningful (fonts in their face, colours as swatches).
 - **Code language picker** (built 16 Dec; `editor/code_language_picker.dart`): the grouped list stays (*Runs on this device*, the C family, common languages, web pages, *Maths and statistics*, *Hardware*, *Functional and logic*, data files, terminal, then *Pseudocode* and *Plain text*), with a search box on top that has the keyboard from the start, and **Recent** (the last four languages picked, newest first) above the groups. Typing turns the list into one list, best match first (a name, id or alias, exact before a start before a later word before anywhere), with the top row tinted; **Enter takes the top row**. Down from the search box, and Tab, walk the rows; Up from the first row goes back to the search box; Enter or Space picks a row. *No matching languages.* when a search finds nothing.
-- **One window for choosing from a long list** *(25 December; `ui/search_list.dart`)*: a search box over a list under headings, for a code language, a diagram (tiles), a font (each in its own face, a sample under it) and a page. The box has the keyboard, typing narrows the list with the row Enter would take tinted, the arrow keys and Tab walk it, and the one in use has a tick. 360 px wide, 60% of the window high, *Cancel* under it.
+- **One window for choosing from a long list** *(25 December; `ui/search_list.dart`)*: a search box over a list under headings, for a code language, a diagram (tiles), a font (each in its own face, a sample under it) and a page. The box has the keyboard, typing narrows the list with the row Enter would take tinted, the arrow keys and Tab walk it, and the one in use has a tick. 420 px wide (a grid of diagrams up to 560), 70% of the window high and never over 640, *Cancel* under it.
 - **Choosing a page** (`ui/page_list.dart`): that list, with the pages under their sections in the sidebar's order, subpages indented, a lock on one with a passcode, and *(this page)* on the open one. The same in Link, Insert ▸ Link and Insert ▸ Window.
 - Enter = confirm/primary, Esc = cancel, focus starts in the search field where present.
 - **Colour picker standard** (built 30 Nov; `ui/color_picker.dart`, board *Colour picker*): a **panel that drops under the button** that opened it (a sheet from the bottom under 600 px wide), not a dialog. Top to bottom: the way back (*Automatic* for text and pen, *No highlight*, *No background*), **Suggested** (Openote's own colours for the job: the pen colours, or the highlighter's), one grid of ten hues in a pale, full and dark shade plus six greys, **My colours** (made on the wheel, newest first, sixteen at most, each with a × on hover and *Remove* on right-click or long press, Undo in the panel, ending in a dashed + that opens the wheel), and **More colours**: a wheel, one Brightness slider, the colour shown as it will look, the hex code, and one primary button, **Use**, which applies the colour and keeps it in My colours. One click on a swatch applies and closes; with the wheel open a swatch loads it and a second click uses it. No RGB or transparency sliders; a stored `RRGGBBAA` colour still reads and writes.
@@ -1524,16 +1526,31 @@ mouse as it was, where a pen changes what the mouse does.
   own behind a **+**. A hue is saved by name, so each theme shows its own.
 - **Chosen**: a frame in the primary colour 6 px outside the shape with four
   square corner handles, and a round **+** on each side that has no arrow yet.
-  A side that has one shows its + when pointed at. An arrow turns the primary
-  colour and gets a ring at each end to pull.
+  A side that has one shows its + when pointed at. An arrow keeps its colour
+  and line, so that a change to them is seen, with a halo of the primary colour
+  round it and a ring at each end to pull.
+- **While an end is pulled, or a new arrow is**, shapes near it show a dot at
+  each place it can go. A dot grows as the pointer comes closer and is gone by
+  about three shapes away.
+- **The whole diagram moves by its grip**, the four-way arrow at its top left
+  corner. A frame goes round all of it.
+- **Pulled near to being in line, a shape goes into line**: with what its arrow
+  goes to first, so that the arrow is straight. A corner pulled near the slant
+  its box had keeps its proportions, and is free anywhere else. Circles, ovals
+  and diamonds keep theirs when words make them grow.
 - **The + is a handle, not a button** (§7a.2b), which is why it is round.
   Pressing it adds the next shape. Pulling it joins another shape, or asks
   which shape goes where it was let go.
 - **The bar** above what is chosen holds icons only, on `raised` with a border:
   shape, colour, then Step through, Tidy and delete; or path, arrowheads, line
   (solid, thick, dashed or dotted), colour, then delete.
-  Its lists are grids of the choices themselves. The right-click menu has the
-  same choices with their names.
+  Its buttons are 42 by 38 px. Its lists are grids of the choices themselves,
+  over the bar where there is room, so that they never cover the shape. They
+  hold **the parts of that kind of diagram**: a circuit offers components, a
+  gate other gates, a ray diagram its lenses and mirrors.
+- **The kinds of shape are near enough one size**, so that going through them
+  does not jump about. The top left corner stays, one outline becomes the next,
+  and coming back round gives exactly what was there.
 - **Defaults**: a new shape is a Step. Each kind of shape has its own colour
   (owner, 23 December), and any shape can be given another, or none: start or
   end *fern*, step *ink*, decision *brass*, input or output *lime*, document
@@ -1541,6 +1558,8 @@ mouse as it was, where a pen changes what the mouse does.
   a shape's kind changes its colour too, unless somebody picked it. A new arrow has one head, is
   solid, and takes its path from the newest arrow on the shape it leaves, or
   else on the page. The first two arrows out of a Decision say *Yes* and *No*.
+  Write another answer on one and the other says its opposite, written the same
+  way (*y* and *n*, *true* and *false*), until somebody writes on that one too.
 - **Twelve shapes**: the eight that other apps call basic, and an *oval*, a
   *list with a heading* (a database table or a class), *text* with no outline,
   and a *frame*. A comment is a text shape or a text box. Don't add specialist
@@ -1562,7 +1581,10 @@ mouse as it was, where a pen changes what the mouse does.
   apart for them, and two arrows between the same shapes run side by side.
 - **One to many** ends in three prongs in place of an arrowhead.
 - **Tidy** lines the whole diagram up and keeps to the way it already goes. It
-  leaves pinned shapes where they are. One undo takes it all back.
+  leaves pinned shapes where they are. One undo takes it all back. Pressed
+  again on a diagram that is tidy, it turns it on its side.
+- **A critical path is worked out**, from the times on its arrows, and is
+  *coral* with thicker arrows. A colour somebody picks stays.
 - Handles and the bar are screen-sized at any zoom, and are not drawn while
   a shape is being dragged.
 
@@ -1570,7 +1592,8 @@ mouse as it was, where a pen changes what the mouse does.
 
 Approved by the owner from a drawing, 24 December. The mouse is never needed.
 
-- **The arrow keys add, Alt moves, Shift changes how it looks.** These act on
+- **The arrow keys add, Ctrl goes round, Alt moves the shape, Shift changes how
+  it looks** (⌘ for Ctrl on a Mac; the owner swapped Ctrl and Alt, 26 December). These act on
   what is chosen, and go on doing so while it is typed over, as in a
   spreadsheet's cell. **Enter** goes into the words, where the keys move the
   cursor as anywhere else, and **Esc** comes back out. While letters are being
@@ -1578,7 +1601,7 @@ Approved by the owner from a drawing, 24 December. The mouse is never needed.
 - **An arrow key** adds the next shape that way, joined and ready to type in.
   Holding it down adds one, never a row of them. In a mind map or a tree the
   key across adds one more beside this one, and the key back goes back.
-- **Alt with an arrow key** stops on arrows as well as shapes. Typing there
+- **Ctrl with an arrow key** stops on arrows as well as shapes. Typing there
   writes on the arrow.
 - **Shift with an arrow key**: left and right change the shape, or an arrow's
   line and ends, or a chart's kind. Up and down change the colour.
@@ -1637,6 +1660,18 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   Primary: Openote never suggests an answer (owner, 24 December).
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
+- **Where it is now cannot be missed**: a 3 px frame in the primary colour with
+  a halo, and its fill deeper. The ones gone through are paler than it.
+
+### 7n.3c Logic gates
+
+- The same button plays them. **Press an input to turn it on or off**, or press
+  its number. What is on is lit all the way along: wires, gates and outputs in
+  the primary colour and thicker, each input and output with a 1 or a 0. What
+  is off is grey, because here it is not part of the answer.
+- The card at the foot has the inputs, the outputs and, behind an icon, the
+  truth table with the row in force tinted. A gate with nothing on one of its
+  inputs has no answer, and shows none.
 
 ### 7n.3a Run
 
@@ -1677,6 +1712,17 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   somebody who does not see every colour. Don't reorder it. One set of numbers
   in a bar chart gives each bar its own colour. A chart can start further along
   the list (right-click, or Shift with up and down) and the rest follow on.
+  Right-click **one bar, slice or line** and the colours are for that alone.
+  It keeps its colour when it is given another name.
+- **A chosen chart has a dot on everything that can be pulled**: the end of a
+  bar, a point, the edge between two slices, an end of a piece of work. Pulling
+  it writes the number, in the table too when it follows one. The scale stays
+  still while it is pulled. Only a press and a pull does it, never scrolling.
+  A chart that is not chosen has none, so moving it changes nothing.
+- **Its axes say what they are**: the headings of the table, or the words typed
+  in the two boxes under the title.
+- **The same name twice in a Gantt chart is one line with a break in it.** A
+  name with no days yet never repaints the others.
 - **Touching fills stand 2 px apart** (§3.9): no outline round them. Bars have
   3 px corners at the end that shows the number, and square ones on the axis.
 - Lines in the grid are hairlines in `border`, the axis is `textSecondary`, and words
@@ -1688,14 +1734,15 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
 
 ### 7n.5 Save as
 
-*Save as* on the right-click menu opens a second menu of format names alone:
-*PNG, SVG, draw.io, Excalidraw, Obsidian, Mermaid*. A format that cannot hold the diagram
-is not in it. A PNG and an SVG are drawn as on paper, whatever the theme.
+*Save as* on the right-click menu opens under its own row, and the menu stays:
+*PNG, SVG, PDF, draw.io, Excalidraw, Obsidian, Mermaid*, format names alone. A
+format that cannot hold the diagram is not in it. A PNG, an SVG and a PDF are
+drawn as on paper, whatever the theme. A PDF is one sheet the size of the diagram.
 A saved draw.io or Excalidraw file looks the same there. An Obsidian one has the
 same words, colours and arrows on Obsidian's own cards. All three come back into
 Openote exactly as they went unless somebody changed them in between.
 
-A maths graph has *Save as* too, with the formats that suit it: *PNG* and *SVG*.
+A maths graph has *Save as* too, with the formats that suit it: *PNG*, *SVG* and *PDF*.
 
 ## 8. Canvas interaction guidelines
 
@@ -1707,7 +1754,7 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 - **Text**: click empty canvas to create a text container and start typing (CANVAS-3). Double-click empty space also creates text (familiar OneNote behavior).
 - **Pen / Highlighter / Eraser**: ink tools; while active, single-finger/pen draws and palm is rejected (INK-4). Two-finger gesture still pans/zooms.
 - **Lasso**: freehand-select ink and mixed content. A stroke is caught when most of its points are inside the loop; anything else — a box, a picture, a graph — when at least half of its area is, which is the rule the marquee uses, so the two gestures agree. Neither catches a locked block: that is the page the rest is drawn on. It **selects and nothing else** — a selection must never rearrange storage, so making a lasting group is the group command.
-- **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, an **arrow key** adds the next shape that way, **Alt+arrow** goes to the next one, **Shift+arrow** changes how it looks, and **Esc** from writing leaves it chosen (§7n.2b).
+- **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, an **arrow key** adds the next shape that way, **Ctrl+arrow** goes to the next one, **Alt+arrow** moves it, **Shift+arrow** changes how it looks, and **Esc** from writing leaves it chosen (§7n.2b).
 
 ### 8.2 Pan & zoom (CANVAS-2)
 - **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); middle-drag optional. **Two scroll bars** (`canvas/page_scroll_bars.dart`), down the right edge and along the bottom, each only while the page is larger than the window that way: click the track to jump, drag to scroll, brighter under the mouse, `primary` while held.

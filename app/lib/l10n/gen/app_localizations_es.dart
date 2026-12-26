@@ -10536,6 +10536,198 @@ class LEs extends L {
       'Cualquiera con el enlace puede leerlo en un navegador. No puede cambiarlo.';
 
   @override
+  String get partBox => 'Caja';
+
+  @override
+  String get partRounded => 'Caja redondeada';
+
+  @override
+  String get partCircle => 'Círculo';
+
+  @override
+  String get partDiamond => 'Rombo';
+
+  @override
+  String get partCell => 'Pila';
+
+  @override
+  String get partBattery => 'Batería';
+
+  @override
+  String get partAc => 'Fuente de corriente alterna';
+
+  @override
+  String get partSwitchOpen => 'Interruptor abierto';
+
+  @override
+  String get partSwitchClosed => 'Interruptor cerrado';
+
+  @override
+  String get partResistor => 'Resistencia';
+
+  @override
+  String get partResistorZigzag => 'Resistencia (zigzag)';
+
+  @override
+  String get partVariableResistor => 'Resistencia variable';
+
+  @override
+  String get partThermistor => 'Termistor';
+
+  @override
+  String get partLdr => 'Fotorresistencia';
+
+  @override
+  String get partLamp => 'Lámpara';
+
+  @override
+  String get partDiode => 'Diodo';
+
+  @override
+  String get partLed => 'LED';
+
+  @override
+  String get partCapacitor => 'Condensador';
+
+  @override
+  String get partInductor => 'Inductor';
+
+  @override
+  String get partFuse => 'Fusible';
+
+  @override
+  String get partMotor => 'Motor';
+
+  @override
+  String get partAmmeter => 'Amperímetro';
+
+  @override
+  String get partVoltmeter => 'Voltímetro';
+
+  @override
+  String get partGround => 'Tierra';
+
+  @override
+  String get partJunction => 'Nodo';
+
+  @override
+  String get partAnd => 'AND';
+
+  @override
+  String get partOr => 'OR';
+
+  @override
+  String get partNot => 'NOT';
+
+  @override
+  String get partNand => 'NAND';
+
+  @override
+  String get partNor => 'NOR';
+
+  @override
+  String get partXor => 'XOR';
+
+  @override
+  String get partXnor => 'XNOR';
+
+  @override
+  String get partConvexLens => 'Lente convexa';
+
+  @override
+  String get partConcaveLens => 'Lente cóncava';
+
+  @override
+  String get partConcaveMirror => 'Espejo cóncavo';
+
+  @override
+  String get partConvexMirror => 'Espejo convexo';
+
+  @override
+  String get partPlaneMirror => 'Espejo plano';
+
+  @override
+  String get partMale => 'Varón';
+
+  @override
+  String get partMaleCarrier => 'Varón, portador';
+
+  @override
+  String get partMaleHas => 'Varón, afectado';
+
+  @override
+  String get partFemale => 'Mujer';
+
+  @override
+  String get partFemaleCarrier => 'Mujer, portadora';
+
+  @override
+  String get partFemaleHas => 'Mujer, afectada';
+
+  @override
+  String get partPointIn => 'Incluido';
+
+  @override
+  String get partPointOut => 'No incluido';
+
+  @override
+  String get partCommit => 'Commit';
+
+  @override
+  String get partMerge => 'Fusión';
+
+  @override
+  String get partStateStart => 'Inicio';
+
+  @override
+  String get partStateEnd => 'Fin';
+
+  @override
+  String get partPerson => 'Persona';
+
+  @override
+  String get partComputer => 'Equipo de escritorio';
+
+  @override
+  String get partLaptop => 'Portátil';
+
+  @override
+  String get partPhone => 'Teléfono';
+
+  @override
+  String get partPrinter => 'Impresora';
+
+  @override
+  String get partServer => 'Servidor';
+
+  @override
+  String get partRouter => 'Router';
+
+  @override
+  String get partSwitch => 'Switch';
+
+  @override
+  String get partFirewall => 'Cortafuegos';
+
+  @override
+  String get partCloud => 'Nube';
+
+  @override
+  String get flowTurn => 'Girar';
+
+  @override
+  String get flowMoveAll => 'Mover todo el diagrama';
+
+  @override
+  String get logicTable => 'Tabla de verdad';
+
+  @override
+  String get chartAxisUp => 'Eje vertical';
+
+  @override
+  String get chartAxisAcross => 'Eje horizontal';
+
+  @override
   String get serverRecoverUse => 'Usar un código de recuperación';
 
   @override

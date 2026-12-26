@@ -165,11 +165,67 @@ void main() {
         ['Done', '2026-03-05', '0'],
       ]);
       expect(dated, isTrue);
-      expect(tasks.first, (name: 'Design', start: null, end: null));
+      expect(tasks.first, (name: 'Design', start: null, end: null, row: 1));
       expect(tasks[1].end! - tasks[1].start!, 3);
       expect(tasks[2].end! - tasks[2].start!, 3, reason: 'the last day is in it');
       expect(tasks[3].end, tasks[3].start);
       expect(tasksIn([['A', '0', '3'], ['B', '2.5', '4']]).tasks[1].end, 6.5);
+    });
+
+    String fillAt(Drawing d, String name) {
+      final area = d.parts.firstWhere((p) => p.name == name).area.getBounds();
+      return d.marks
+          .whereType<PathMark>()
+          .firstWhere((m) => m.fill != null && area.contains(m.path.getBounds().center))
+          .fill!;
+    }
+
+    test('the same thing done twice is one line, and keeps its colour', () {
+      const plan = [['Plan', '0', '3'], ['Build', '3', '2'], ['Test', '5', '1'], ['Build', '6', '2']];
+      final d = draw(plan);
+      expect(d.marks.whereType<WordMark>().where((m) => m.words == 'Build'), hasLength(1));
+      final of = [for (final p in d.parts) if (p.name == 'Build') p.area.getBounds()];
+      expect(of, hasLength(2));
+      expect(of[0].center.dy, of[1].center.dy);
+      // Two at once are two lines.
+      expect(
+          draw(const [['A', '0', '3'], ['A', '2', '3']]).marks.whereType<WordMark>()
+              .where((m) => m.words == 'A'),
+          hasLength(2));
+    });
+
+    test('a name being added does not repaint the rest', () {
+      const plan = [['Plan', '0', '3'], ['Build', '3', '2'], ['Test', '5', '1']];
+      final was = draw(plan);
+      for (final now in [
+        draw([...plan, ['New', '', '']]),
+        draw([plan[0], ['New', '', ''], ...plan.skip(1)]),
+      ]) {
+        for (final n in ['Plan', 'Build', 'Test']) {
+          expect(fillAt(now, n), fillAt(was, n), reason: n);
+        }
+      }
+    });
+
+    test('a bar has the colour it was given', () {
+      final d = drawChart(ChartKind.gantt, const [['A', '0', '3'], ['B', '3', '2']],
+          const Size(400, 240),
+          own: const {'B': 'rose'},
+          measure: (t, size, bold) => t.length * size * .55,
+          format: (v) => '${v.round()}');
+      expect(fillAt(d, 'B'), 'rose');
+      expect(fillAt(d, 'A'), 'ink');
+    });
+
+    test('pulled by its middle it moves, by its end it grows', () {
+      final d = draw(const [['A', '2026-02-27', '3'], ['B', '2026-03-02', '2026-03-04']]);
+      final px = d.grips[2].at.dx - d.grips[1].at.dx; // Three days.
+      expect(d.grips[0].pull(Offset(px, 40)), {(0, 1): '2026-03-02'});
+      expect(d.grips[2].pull(Offset(px / 3, 0)), {(0, 2): '4'});
+      expect(d.grips[3].pull(Offset(px, 0)),
+          {(1, 1): '2026-03-05', (1, 2): '2026-03-07'});
+      expect(d.grips[5].pull(Offset(-px * 9, 0)), {(1, 2): '2026-03-02'},
+          reason: 'never before it starts');
     });
 
     test('does not guess at a day, or mix days and numbers', () {

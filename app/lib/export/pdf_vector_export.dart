@@ -130,6 +130,20 @@ Future<Uint8List> buildPagePdf(AppState app, String pageId,
   return doc.save();
 }
 
+/// [d] as a PDF of one sheet, just as big as it is.
+Future<Uint8List> buildDrawingPdf(Drawing d, {required String title}) async {
+  final doc = pw.Document(title: title, creator: 'Openote');
+  final theme = await _theme();
+  final whole = _drawingWidget(d);
+  doc.addPage(pw.Page(
+      theme: theme,
+      margin: pw.EdgeInsets.zero,
+      pageFormat: PdfPageFormat(
+          d.size.width / _basePxPerPoint, d.size.height / _basePxPerPoint),
+      build: (_) => whole));
+  return doc.save();
+}
+
 /// Build one PDF from every page of a section, in navigator order.
 Future<Uint8List> buildDeckPdf(AppState app, String sectionId,
     {required String title}) async {
@@ -1630,6 +1644,14 @@ pw.Widget _drawingWidget(Drawing drawn) {
         painter: (canvas, size) =>
             _paintMarks(canvas, drawn.marks, ui.Offset.zero, size.y, ppp),
       ),
+      for (final m in drawn.marks.whereType<PictureMark>())
+        pw.Positioned(
+            left: m.at.left / ppp,
+            top: m.at.top / ppp,
+            child: pw.Image(pw.MemoryImage(m.png),
+                width: m.at.width / ppp,
+                height: m.at.height / ppp,
+                fit: pw.BoxFit.fill)),
       for (final m in drawn.marks.whereType<WordMark>()) _drawnWords(m, ppp),
     ]),
   );

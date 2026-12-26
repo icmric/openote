@@ -66,7 +66,7 @@ void main() {
 
   test('it saves as a picture, and not as a diagram app\'s file', () {
     final g = _graph('y=x^2');
-    expect(formatsFor([g]), [DiagramFormat.png, DiagramFormat.svg]);
+    expect(formatsFor([g]), [DiagramFormat.png, DiagramFormat.svg, DiagramFormat.pdf]);
     final svg = drawingToSvg(draw('y=x^2'));
     expect(svg, contains('<text'));
     if (Platform.environment['ONOTE_LOOK'] case final to?) {

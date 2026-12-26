@@ -2155,6 +2155,18 @@ class _LiveMarkdownSession extends OnoteEditSession {
         if (inlineChildFocused) return const SizedBox.shrink();
         final items = [...editable.contextMenuButtonItems];
         final extra = _spellMenuItems(context, editable);
+        // A shape is written in most of the time it is chosen: what a right
+        // click is for there is the diagram, unless a word needs mending.
+        final box = app.blockById(blockId);
+        if (box != null && box.type.isFlow && extra.isEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!editable.mounted) return;
+            final at = editable.contextMenuAnchors.primaryAnchor;
+            editable.hideToolbar();
+            showBlockMenu(editable.context, app, box, at, writing: editable);
+          });
+          return const SizedBox.shrink();
+        }
         final picture = _pictureMenuItems(context, editable);
         final link = _linkMenuItems(context, editable);
         // The block menu's clothes, so the two menus a right-click can
