@@ -11,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../model/feedback_records.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import 'icon_tap.dart';
 import 'side_panel.dart';
 
 /// A decision's word. A mark and a word, never a colour alone (style guide §3.9).
@@ -71,6 +72,30 @@ class FeedbackPanel extends StatelessWidget {
                               style: OnoteType.uiStrong
                                   .copyWith(color: s.textPrimary)),
                         ),
+                      if (result != null && nb != null && page != null)
+                        for (final q in app.questionMarks(nb, page, result))
+                          if (q.mark != null)
+                            InkWell(
+                              mouseCursor: SystemMouseCursors.click,
+                              onTap: () =>
+                                  app.jumpToBlock(q.block.id, smooth: true),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: OnoteSpace.x5,
+                                    vertical: OnoteSpace.x2),
+                                child: Row(children: [
+                                  Expanded(
+                                      child: Text(
+                                          '${l.markingQuestion} ${q.number}',
+                                          style: OnoteType.ui.copyWith(
+                                              color: s.textPrimary))),
+                                  Text(
+                                      '${_n(q.mark!.got)} / ${_n(q.mark!.of)}',
+                                      style: OnoteType.ui
+                                          .copyWith(color: s.textPrimary)),
+                                ]),
+                              ),
+                            ),
                       if (result != null && result.marks.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(
@@ -124,9 +149,30 @@ class NotesList extends StatelessWidget {
                 horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (n.by.isNotEmpty)
+                Text(n.by,
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
               if (n.text.isNotEmpty)
-                Text(n.text,
-                    style: OnoteType.ui.copyWith(color: s.textPrimary)),
+                Row(children: [
+                  Expanded(
+                      child: Text(n.text,
+                          style: OnoteType.ui.copyWith(
+                              color: s.textPrimary,
+                              decoration: !lead && app.feedbackDone(n.id)
+                                  ? TextDecoration.lineThrough
+                                  : null))),
+                  // Done is the reader's own tick, kept on their device.
+                  if (!lead)
+                    IconTap(
+                      icon: app.feedbackDone(n.id)
+                          ? Icons.check_circle
+                          : Icons.check_circle_outline,
+                      label: l.feedbackDone,
+                      selected: app.feedbackDone(n.id),
+                      onPressed: () =>
+                          app.feedbackSetDone(n.id, !app.feedbackDone(n.id)),
+                    ),
+                ]),
               if (n.kind == 'suggest' && n.replace != null)
                 Padding(
                   padding: const EdgeInsets.only(top: OnoteSpace.x1),

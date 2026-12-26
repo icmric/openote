@@ -44,6 +44,7 @@ class MarkingPanel extends StatelessWidget {
           title: l.markingTitle,
           icon: Icons.rule,
           onClose: app.closeMarking,
+          banner: _Who(target: target),
           footer: Padding(
             padding: const EdgeInsets.symmetric(
                 horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
@@ -286,12 +287,20 @@ class _AddNoteState extends State<_AddNote> {
       _text.clear();
       _words.clear();
       _instead.clear();
+      widget.app.setPageSelection('');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    // Words selected on the page fill in the Words field, so a note starts from the words themselves.
+    final picked = widget.app.pageSelection;
+    if (picked.isNotEmpty && _words.text != picked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.app.pageSelection.isNotEmpty) _words.text = widget.app.pageSelection;
+      });
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -318,5 +327,64 @@ class _AddNoteState extends State<_AddNote> {
             child: FilledButton.tonal(onPressed: _add, child: Text(l.feedbackAdd))),
       ]),
     );
+  }
+}
+
+/// Whose page this is and where they are in the list: "Ana Silva, 3 of 28", with a way on to the next.
+class _Who extends StatelessWidget {
+  const _Who({required this.target});
+  final MarkingTarget target;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    if (target.who.isEmpty) return const SizedBox.shrink();
+    final place = target.place;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
+      child: Row(children: [
+        Expanded(
+          child: Text(place == null ? target.who : '${target.who}, ${place.at} ${l.markingOf} ${place.of}',
+              style: OnoteType.uiStrong.copyWith(color: s.textPrimary)),
+        ),
+        if (target.next != null)
+          OutlinedButton(onPressed: () => target.next!(), child: Text(l.markingNext)),
+      ]),
+    );
+  }
+}
+
+/// **Marks beside a question, on the page** (feedback design, 25 Dec 2026). A lead gives them here as well as in the
+/// panel: Full, Half and None with the mark so far. A member sees the mark given and nothing to press.
+class PageMark extends StatelessWidget {
+  const PageMark({super.key, required this.app, required this.block, required this.page});
+  final AppState app;
+
+  /// The box as it is on the page (its own id, never a copy's).
+  final Block block;
+  final String page;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final s = context.surfaces;
+    final target = app.markingTarget;
+    final lead = target != null && target.page == page;
+    final of = block.worth ?? 0;
+    final result = lead ? app.markingDraft() : app.feedbackShown(page).latest;
+    final got = result?.marks.where((m) => m.block == block.id).lastOrNull?.got;
+    final value = Text('${got == null ? '–' : _n(got)} / ${_n(of)}',
+        style: OnoteType.uiStrong.copyWith(color: s.textPrimary));
+    if (!lead) return value;
+    Widget one(String label, double v) => TextButton(
+        onPressed: () => app.markingGive(block.id, v, of), child: Text(label));
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      value,
+      const SizedBox(width: OnoteSpace.x2),
+      one(l.markingFull, of),
+      one(l.markingHalf, of / 2),
+      one(l.markingNone, 0),
+    ]);
   }
 }

@@ -2824,5 +2824,8 @@
   "decisionApproved": "已批准",
   "decisionChanges": "需要修改",
   "decisionRejected": "已拒绝",
-  "handoutShownAsHandedIn": "按提交时的样子显示，不能在这里修改。"
+  "handoutShownAsHandedIn": "按提交时的样子显示，不能在这里修改。",
+  "markingNext": "下一个",
+  "markingOf": "/",
+  "feedbackDone": "完成"
 }

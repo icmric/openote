@@ -2824,5 +2824,8 @@
   "decisionApproved": "Aprovado",
   "decisionChanges": "Mudanças necessárias",
   "decisionRejected": "Rejeitado",
-  "handoutShownAsHandedIn": "Mostrada como foi entregue. Não pode ser alterada aqui."
+  "handoutShownAsHandedIn": "Mostrada como foi entregue. Não pode ser alterada aqui.",
+  "markingNext": "Próximo",
+  "markingOf": "de",
+  "feedbackDone": "Feito"
 }

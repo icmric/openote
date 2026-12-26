@@ -2824,5 +2824,8 @@
   "decisionApproved": "Genehmigt",
   "decisionChanges": "Änderungen nötig",
   "decisionRejected": "Abgelehnt",
-  "handoutShownAsHandedIn": "So angezeigt, wie abgegeben. Hier nicht änderbar."
+  "handoutShownAsHandedIn": "So angezeigt, wie abgegeben. Hier nicht änderbar.",
+  "markingNext": "Weiter",
+  "markingOf": "von",
+  "feedbackDone": "Erledigt"
 }

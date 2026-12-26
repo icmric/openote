@@ -10831,4 +10831,13 @@ class LDe extends L {
   @override
   String get handoutShownAsHandedIn =>
       'So angezeigt, wie abgegeben. Hier nicht änderbar.';
+
+  @override
+  String get markingNext => 'Weiter';
+
+  @override
+  String get markingOf => 'von';
+
+  @override
+  String get feedbackDone => 'Erledigt';
 }

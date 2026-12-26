@@ -29,6 +29,7 @@ import '../theme/tokens.dart';
 import '../ui/color_picker.dart';
 import '../ui/context_menus.dart';
 import '../ui/hand_in_edit_dialog.dart';
+import '../ui/marking_panel.dart' show PageMark;
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'canvas_controller.dart';
 import 'flow_handles.dart' show flowFreeHeld;
@@ -1023,6 +1024,10 @@ class _BlockViewState extends State<BlockView> {
     // (Eric, 25 Dec); it is read from the hand-out's own record, never stored on the page.
     final late = lateMarkOf(app.pageId, b.id);
     final lateColor = late == null ? null : sectionColorIn(context, 'brass');
+    final questionMark = (widget.block.worth ?? 0) > 0 &&
+        widget.app.pageId != null &&
+        (widget.app.markingTarget?.page == widget.app.pageId ||
+            widget.app.feedbackShown(widget.app.pageId!).latest != null);
     final frameColor = editing
         ? primaryColor.withValues(alpha: .55)
         : selected
@@ -1145,11 +1150,22 @@ class _BlockViewState extends State<BlockView> {
               // OneNote-style: no visible box at all until the first
               // keystroke — not even the faint hover/selection tint.
               : const BoxDecoration(),
-          child: late == null
+          child: (late == null && !questionMark)
               ? labelled
               : Stack(clipBehavior: Clip.none, children: [
                   labelled,
-                  // The word as well as the colour, so the mark never rests on colour alone.
+                  // The mark for a question, beside it, once marks are being given or have been sent.
+                  if (questionMark)
+                    Positioned(
+                      left: widget.block.w + 12,
+                      top: 0,
+                      child: PageMark(
+                          app: widget.app,
+                          block: widget.block,
+                          page: widget.app.pageId!),
+                    ),
+                  if (late != null)
+                    // The word as well as the colour, so the mark never rests on colour alone.
                   Positioned(
                     top: -11,
                     right: 8,

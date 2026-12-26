@@ -42,7 +42,12 @@ class ReadOnlyPage extends StatelessWidget {
     final source = handInShownFor(pageId) != null
         ? PortalSource.ofBlocks(app.blocks)
         : PortalSource.of(app, pageId);
-    final rect = portalExtentOf(app, source.blocks);
+    var rect = portalExtentOf(app, source.blocks);
+    // Room to the right of the questions for their marks.
+    if ((app.markingTarget?.page == pageId || app.feedbackShown(pageId).latest != null) &&
+        source.blocks.any((b) => (b.worth ?? 0) > 0)) {
+      rect = Rect.fromLTRB(rect.left, rect.top, rect.right + 280, rect.bottom);
+    }
     final width = math.max(rect.width, _minWidth);
     return PageZoomScroll(
       key: ValueKey('read-only-$pageId'),
@@ -53,6 +58,7 @@ class ReadOnlyPage extends StatelessWidget {
         borderRadius: OnoteRadius.lgAll,
       ),
       child: SelectionArea(
+        onSelectionChanged: (c) => app.setPageSelection(c?.plainText),
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: 0,

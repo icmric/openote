@@ -87,6 +87,8 @@ class LiveMarkdownEngine extends OnoteTextEditor {
         // The word Review writing is on, lit up in the page.
         mark: app.reviewMarkFor(block.id),
         // What was added after a hand-in, when a lead is looking at the page as it was handed in.
+        noted: app.notedRangesFor(app.pageId, block.id),
+        notedColor: Theme.of(context).colorScheme.primary.withValues(alpha: .28),
         late: lateRangesFor(app.pageId, block.id),
         lateColor: lateRangesFor(app.pageId, block.id).isEmpty
             ? null

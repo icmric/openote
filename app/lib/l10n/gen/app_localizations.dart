@@ -16961,6 +16961,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Shown as it was handed in. It cannot be changed here.'**
   String get handoutShownAsHandedIn;
+
+  /// Marking panel: markingNext
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get markingNext;
+
+  /// Marking panel: markingOf
+  ///
+  /// In en, this message translates to:
+  /// **'of'**
+  String get markingOf;
+
+  /// Marking panel: feedbackDone
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get feedbackDone;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

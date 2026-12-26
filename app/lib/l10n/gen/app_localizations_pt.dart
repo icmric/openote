@@ -10782,4 +10782,13 @@ class LPt extends L {
   @override
   String get handoutShownAsHandedIn =>
       'Mostrada como foi entregue. Não pode ser alterada aqui.';
+
+  @override
+  String get markingNext => 'Próximo';
+
+  @override
+  String get markingOf => 'de';
+
+  @override
+  String get feedbackDone => 'Feito';
 }

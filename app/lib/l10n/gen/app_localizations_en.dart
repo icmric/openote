@@ -10700,4 +10700,13 @@ class LEn extends L {
   @override
   String get handoutShownAsHandedIn =>
       'Shown as it was handed in. It cannot be changed here.';
+
+  @override
+  String get markingNext => 'Next';
+
+  @override
+  String get markingOf => 'of';
+
+  @override
+  String get feedbackDone => 'Done';
 }

@@ -10811,4 +10811,13 @@ class LIt extends L {
   @override
   String get handoutShownAsHandedIn =>
       'Mostrata come consegnata. Non si può modificare qui.';
+
+  @override
+  String get markingNext => 'Avanti';
+
+  @override
+  String get markingOf => 'di';
+
+  @override
+  String get feedbackDone => 'Fatto';
 }

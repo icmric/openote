@@ -584,7 +584,8 @@ void main() {
     });
   }
 
-  // **Notes, decisions and the member's own Feedback panel** (feedback design, 25 Dec 2026).
+  // **Notes, decisions and the member's own Feedback panel** on a worksheet of three questions (feedback design,
+  // 25 Dec 2026).
   for (final b in Brightness.values) {
     for (final who in ['lead', 'business', 'member']) {
       testWidgets('feedback $who ${b.name}', (t) async {
@@ -599,24 +600,62 @@ void main() {
           app.debugPurpose(drafts, 'drafts');
           app.debugPurpose(feedback, 'feedback');
           final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
-          final box = Block(type: BlockType.text, x: 40, y: 60, w: 520, content: {
-            'text': 'We will start in teh spring and finish by June.'
-          })
-            ..worth = who == 'business' ? null : 4;
-          app.importPage(home, page, [box], PageProps());
+          app.renameNode(page, who == 'business' ? 'Launch plan' : 'Doppler worksheet');
+          Block q(String id, double y, String text, double? worth) => Block(
+              id: id, type: BlockType.text, x: 60, y: y, w: 520, content: {'text': text})
+            ..worth = worth;
+          final handedIn = who == 'business'
+              ? [q('p1', 120, 'We will launch in the spring and finish the pilot by June.', null)]
+              : [
+                  q('q1', 110, 'Q1. Why does the pitch rise as an ambulance comes closer?\nThe waves bunch up, so the frequency is higher.', 4),
+                  q('q2', 250, 'Q2. What is the speed of sound in air?\nAbout 340 m/s.', 2),
+                  q('q3', 390, 'Q3. Name the effect.\nThe Doppler effect.', 4),
+                ];
+          app.importPage(home, page, handedIn, PageProps());
           await app.selectPage(page);
-          app.selectedBlockId = box.id;
+          final bytes = handedInPageBytes(page, app.readPageOf(home, page));
           final target = MarkingTarget(
-              nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback,);
-          app.debugMarking(target);
-          app.feedbackAddNote('Say which June.');
-          app.feedbackAddNote('Spelling.', words: 'teh', instead: 'the');
-          if (who == 'business') app.markingDecide(FeedbackDecision.changesNeeded);
-          if (who == 'lead') app.markingGive(box.id, 3, 4);
-          if (who == 'member') {
-            app.markingGive(box.id, 3, 4);
+              nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback,
+              who: 'Ana Silva', place: (at: 3, of: 28), next: () async {});
+          if (who == 'lead') {
+            // After hand-in the student added a line to question 1.
+            final now = [
+              Block.fromJson({
+                ...handedIn[0].toJson(),
+                'content': {'text': '${handedIn[0].content['text']} It also gets quieter once it has passed.'}
+              }),
+              handedIn[1],
+              handedIn[2],
+            ];
+            app.importPage(home, page, now, PageProps());
+            await app.showHandedInPage(
+                home, page, readHandInView(bytes, app.readPageOf(home, page).blocks)!);
+            app.debugMarking(target);
+            app.markingGive('q1', 4, 4);
+            app.markingGive('q2', 1, 2);
+            app.setPageSelection('About 340 m/s');
+            app.feedbackAddNote('Say what temperature.');
+            app.setPageSelection('');
+            app.selectedBlockId = 'q3';
+            app.feedbackAddNote('Good. Say who found it.');
+          } else if (who == 'business') {
+            app.debugMarking(target);
+            app.selectedBlockId = 'p1';
+            app.setPageSelection('in the spring');
+            app.feedbackAddNote('Which spring?', instead: 'in September');
+            app.setPageSelection('');
+            app.markingDecide(FeedbackDecision.changesNeeded);
+          } else {
+            app.debugMarking(target);
+            app.markingGive('q1', 4, 4);
+            app.markingGive('q2', 1, 2);
+            app.markingGive('q3', 3, 4);
+            app.setPageSelection('About 340 m/s');
+            app.feedbackAddNote('Say what temperature.', instead: 'About 343 m/s at 20 degrees');
+            app.setPageSelection('');
             app.markingSend();
             app.closeMarking();
+            await app.selectPage(page);
             app.showFeedbackPanel();
           }
         });
@@ -634,7 +673,7 @@ void main() {
       await t.runAsync(() async {
         final nb = app.notebooks.first.id;
         final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
-        final one = Block(id: 'q1', type: BlockType.text, x: 40, y: 60, w: 520, content: {
+        final one = Block(id: 'q1', type: BlockType.text, x: 40, y: 120, w: 520, content: {
           'text': 'The pitch rises as the source moves closer.'
         });
         final two = Block(id: 'q2', type: BlockType.text, x: 40, y: 180, w: 520, content: {

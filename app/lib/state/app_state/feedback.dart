@@ -147,6 +147,8 @@ class MarkingTarget {
     this.tell,
     this.account,
     this.who = '',
+    this.place,
+    this.next,
   });
 
   /// The member's notebook and the page in it.
@@ -166,11 +168,16 @@ class MarkingTarget {
   /// The server this team is on, and the member's name, kept with a draft so Send all can send it from any page.
   final ServerAccount? account;
   final String who;
+
+  /// Where this member is in the hand-in list (1-based) and how many there are, and a way to open the next.
+  final ({int at, int of})? place;
+  final Future<void> Function()? next;
 }
 
 /// What each app is marking. Per app, never shared: two apps in one process (a test, or later two windows) must
 /// never see each other's marking.
 final _markingOf = Expando<MarkingTarget>('marking');
+final _selectionOf = Expando<String>('selection');
 
 extension AppMarking on AppState {
   /// Whether [nb] is a member's Feedback notebook or a team's Drafts notebook. They are kept out of the sidebar and
@@ -194,7 +201,11 @@ extension AppMarking on AppState {
   /// the team's Drafts notebook exist and are on this device, then opens the panel. False when it cannot be done,
   /// so a lead is never shown a panel that would lose their marks.
   Future<bool> openMarking(ServerAccount account, String spaceId, String person,
-      String nb, String page, int handIn, {String? handout, String who = ''}) async {
+      String nb, String page, int handIn,
+      {String? handout,
+      String who = '',
+      ({int at, int of})? place,
+      Future<void> Function()? next}) async {
     try {
       final r = await account.manage('POST', '/api/v1/spaces/$spaceId/feedback/$person');
       final feedback = r['feedback'], drafts = r['drafts'];
@@ -213,6 +224,8 @@ extension AppMarking on AppState {
           feedback: f,
           account: account,
           who: who,
+          place: place,
+          next: next,
           tell: handout == null
               ? null
               : () async {
@@ -371,7 +384,20 @@ extension AppMarking on AppState {
   bool feedbackAddNote(String text, {String words = '', String instead = ''}) {
     final t = _markingOf[this];
     if (t == null || (text.trim().isEmpty && instead.isEmpty)) return false;
-    final box = selectedBlockId;
+    // Words selected on the page are the words, unless others were typed.
+    if (words.isEmpty) words = pageSelection;
+    var box = selectedBlockId;
+    if (words.isNotEmpty) {
+      try {
+        box = _repo
+                .readPage(t.nb, t.page)
+                .blocks
+                .where((b) => '${b.content['text'] ?? ''}'.contains(words))
+                .firstOrNull
+                ?.id ??
+            box;
+      } catch (_) {}
+    }
     final suggest = words.isNotEmpty && instead.isNotEmpty && box != null;
     final to = serverNotebookId(t.feedback);
     final note = FeedbackNote(
@@ -380,8 +406,10 @@ extension AppMarking on AppState {
       page: t.page,
       anchor: box == null
           ? const FeedbackAnchor('page')
-          : FeedbackAnchor(suggest ? 'text' : 'block', block: box, quote: suggest ? words : null),
-      by: '',
+          : words.isNotEmpty
+              ? FeedbackAnchor('text', block: box, quote: words)
+              : FeedbackAnchor('block', block: box),
+      by: t.account?.name ?? '',
       at: nowMs(),
       text: text.trim(),
       replace: suggest ? instead : null,
@@ -448,6 +476,54 @@ extension AppMarking on AppState {
     b.content['text'] = text.replaceFirst(q, r);
     updateBlock(b);
     return true;
+  }
+
+  /// A note the member has ticked off. Theirs alone: kept on their device, never sent, so the lead's record of what
+  /// they said is never changed by the person reading it.
+  bool feedbackDone(String noteId) => _repo.getSetting('feedbackDone:$noteId') == true;
+
+  void feedbackSetDone(String noteId, bool done) {
+    _repo.setSetting('feedbackDone:$noteId', done ? true : null);
+    _changed();
+  }
+
+  /// The questions of a page with what each got, in page order: what the member reads as "Question 1: 3 of 4".
+  List<({int number, Block block, FeedbackMark? mark})> questionMarks(String nb, String page, FeedbackResult? r) {
+    try {
+      final byBlock = {for (final m in r?.marks ?? const <FeedbackMark>[]) m.block: m};
+      final qs = [for (final b in _repo.readPage(nb, page).blocks) if ((b.worth ?? 0) > 0) b];
+      return [for (var i = 0; i < qs.length; i++) (number: i + 1, block: qs[i], mark: byBlock[qs[i].id])];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The words selected on the page being marked, for a note or suggestion on them.
+  String get pageSelection => _selectionOf[this] ?? '';
+
+  void setPageSelection(String? text) {
+    final v = (text ?? '').trim();
+    if (v == pageSelection || _markingOf[this] == null) return;
+    _selectionOf[this] = v;
+    _changed();
+  }
+
+  /// The stretches of box [blockId] that notes on this page are about, found in the words as they are on the page
+  /// now. A note whose words are no longer there marks nothing and is never moved to somewhere else.
+  List<TextRange> notedRangesFor(String? page, String blockId) {
+    if (page == null) return const [];
+    final notes = feedbackShown(page).notes;
+    if (notes.isEmpty) return const [];
+    final text = blocks.where((b) => b.id == blockId).firstOrNull?.content['text'];
+    if (text is! String) return const [];
+    final out = <TextRange>[];
+    for (final n in notes) {
+      final q = n.anchor.quote;
+      if (n.anchor.block != blockId || q == null || q.isEmpty) continue;
+      final at = text.indexOf(q);
+      if (at >= 0) out.add(TextRange(start: at, end: at + q.length));
+    }
+    return out;
   }
 
   /// Scrolls to and selects the box a note is on.

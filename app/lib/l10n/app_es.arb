@@ -2824,5 +2824,8 @@
   "decisionApproved": "Aprobado",
   "decisionChanges": "Hacen falta cambios",
   "decisionRejected": "Rechazado",
-  "handoutShownAsHandedIn": "Se muestra como se entregó. No se puede cambiar aquí."
+  "handoutShownAsHandedIn": "Se muestra como se entregó. No se puede cambiar aquí.",
+  "markingNext": "Siguiente",
+  "markingOf": "de",
+  "feedbackDone": "Hecho"
 }

@@ -10845,4 +10845,13 @@ class LFr extends L {
   @override
   String get handoutShownAsHandedIn =>
       'Affichée telle que remise. Elle ne peut pas être modifiée ici.';
+
+  @override
+  String get markingNext => 'Suivant';
+
+  @override
+  String get markingOf => 'sur';
+
+  @override
+  String get feedbackDone => 'Fait';
 }

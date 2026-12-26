@@ -68,6 +68,39 @@ class _HandoutBoardState extends State<HandoutBoard> {
     }
   }
 
+  /// Everyone who has handed this hand-out in, in the order the lead sees them.
+  List<Map<String, dynamic>> _handedIn(String handout) {
+    final h = (_items ?? const []).where((x) => x['id'] == handout).firstOrNull;
+    return [
+      for (final x in (h?['people'] as List? ?? const []))
+        if (x is Map && x['submissions'] is List && (x['submissions'] as List).isNotEmpty)
+          x.cast<String, dynamic>()
+    ];
+  }
+
+  /// Opens one member's hand-in as it was handed in, with marking beside it, and a way on to the next member. If
+  /// marking cannot be opened the page is still there to read.
+  Future<void> _markPage(Map<String, dynamic> p, String handout, List<Map<String, dynamic>> queue) async {
+    final app = widget.app;
+    final key = '${widget.account.org}/${widget.spaceId}';
+    final nb = app.memberNotebookOf(key, p['name'] as String);
+    final page = p['page'];
+    if (nb == null || page is! String) return;
+    final view = await app.handedInViewOf(nb, page, widget.account, p);
+    if (view == null) return;
+    final subs = p['submissions'] as List;
+    final n = subs.last is Map ? ((subs.last as Map)['n'] as num?)?.toInt() ?? 1 : 1;
+    await app.showHandedInPage(nb, page, view);
+    final i = queue.indexWhere((x) => x['person'] == p['person']);
+    await app.openMarking(widget.account, widget.spaceId, p['person'] as String, nb, page, n,
+        handout: handout,
+        who: p['name'] as String,
+        place: i < 0 ? null : (at: i + 1, of: queue.length),
+        next: i >= 0 && i + 1 < queue.length
+            ? () => _markPage(queue[i + 1], handout, queue)
+            : null);
+  }
+
   /// What this member added or changed after handing in, set against the kept copy of the page as handed in.
   Future<void> _review(Map<String, dynamic> p, String handout) async {
     final l = L.of(context);
@@ -109,18 +142,8 @@ class _HandoutBoardState extends State<HandoutBoard> {
                   OutlinedButton(
                       onPressed: () async {
                         // The window and this list close, so the page is what is left to look at.
-                        final app = widget.app;
-                        final account = widget.account;
-                        final space = widget.spaceId;
-                        final subs = p['submissions'];
-                        final n = subs is List && subs.isNotEmpty && subs.last is Map
-                            ? ((subs.last as Map)['n'] as num?)?.toInt() ?? 1
-                            : 1;
                         Navigator.of(this.context).popUntil((r) => r.isFirst);
-                        await app.showHandedInPage(nb!, page, view);
-                        // Marking sits beside the page. If it cannot be opened the page is still there to read.
-                        await app.openMarking(
-                            account, space, p['person'] as String, nb, page, n, handout: handout, who: p['name'] as String);
+                        await _markPage(p, handout, _handedIn(handout));
                       },
                       child: Text(l.handoutShowOnPage)),
                 FilledButton(

@@ -14187,5 +14187,11 @@
   "decisionRejected": "Rejected",
   "@decisionRejected": {"description": "Marking panel: decisionRejected"},
   "handoutShownAsHandedIn": "Shown as it was handed in. It cannot be changed here.",
-  "@handoutShownAsHandedIn": {"description": "Marking panel: handoutShownAsHandedIn"}
+  "@handoutShownAsHandedIn": {"description": "Marking panel: handoutShownAsHandedIn"},
+  "markingNext": "Next",
+  "@markingNext": {"description": "Marking panel: markingNext"},
+  "markingOf": "of",
+  "@markingOf": {"description": "Marking panel: markingOf"},
+  "feedbackDone": "Done",
+  "@feedbackDone": {"description": "Marking panel: feedbackDone"}
 }

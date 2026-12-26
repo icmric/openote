@@ -10802,4 +10802,13 @@ class LEs extends L {
   @override
   String get handoutShownAsHandedIn =>
       'Se muestra como se entregó. No se puede cambiar aquí.';
+
+  @override
+  String get markingNext => 'Siguiente';
+
+  @override
+  String get markingOf => 'de';
+
+  @override
+  String get feedbackDone => 'Hecho';
 }

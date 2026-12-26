@@ -10230,4 +10230,13 @@ class LZh extends L {
 
   @override
   String get handoutShownAsHandedIn => '按提交时的样子显示，不能在这里修改。';
+
+  @override
+  String get markingNext => '下一个';
+
+  @override
+  String get markingOf => '/';
+
+  @override
+  String get feedbackDone => '完成';
 }
