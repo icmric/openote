@@ -2721,5 +2721,6 @@
   "serverNotFinishedRemove": "Entfernen",
   "serverNotFinishedRemoveTitle": "Diesen Server aus der Liste entfernen?",
   "serverNotFinishedRemoveBody": "Was in Ihrem Hosting-Konto schon angelegt wurde, bleibt dort. Openote vergisst nur, dass es diesen begonnen hat.",
-  "serverNotFinishedLost": "Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei."
+  "serverNotFinishedLost": "Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei.",
+  "cfSignOut": "Abmelden"
 }

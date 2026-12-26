@@ -10559,4 +10559,7 @@ class LIt extends L {
   @override
   String get serverNotFinishedLost =>
       'Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.';
+
+  @override
+  String get cfSignOut => 'Esci';
 }

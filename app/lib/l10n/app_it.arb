@@ -2721,5 +2721,6 @@
   "serverNotFinishedRemove": "Rimuovi",
   "serverNotFinishedRemoveTitle": "Rimuovere questo server dall’elenco?",
   "serverNotFinishedRemoveBody": "Quello che è già stato creato nel tuo account di hosting resta lì. Openote dimentica solo di aver avviato questo.",
-  "serverNotFinishedLost": "Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato."
+  "serverNotFinishedLost": "Questa configurazione non può proseguire da questo dispositivo. I suoi codici non sono stati conservati. Usa il codice di ripristino del file che hai salvato.",
+  "cfSignOut": "Esci"
 }

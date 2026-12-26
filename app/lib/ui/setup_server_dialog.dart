@@ -145,6 +145,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     if (s != null) _prefix.text = s;
     _addrProblem = null;
   }
+
   var _step = _Step.code;
   var _kind = ServerKind.personal;
 
@@ -389,7 +390,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     if (_pendingRec != null || _updating || !_aboutFirst) {
       return;
     }
-    final setup = b64url(List<int>.generate(24, (_) => math.Random.secure().nextInt(256)));
+    final setup = b64url(
+        List<int>.generate(24, (_) => math.Random.secure().nextInt(256)));
     cf.setupCode = setup;
     await _makePending(
         via: 'cloudflare',
@@ -409,7 +411,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       String? origin,
       String? setupCode}) async {
     _pendingRec = PendingServer(
-        id: b64url(List<int>.generate(9, (_) => math.Random.secure().nextInt(256))),
+        id: b64url(
+            List<int>.generate(9, (_) => math.Random.secure().nextInt(256))),
         via: via,
         worker: worker,
         accountId: accountId,
@@ -557,9 +560,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       'no_rights' => l.cfErrNoRightsSignIn,
       'no_account' => l.cfErrNoAccount,
       'taken' => l.cfErrTaken(_cf?.name ?? 'openote'),
-      'address_taken' => l.addrTakenTry(addressHost(
-              '${finishAddressPrefix(_prefix.text)}-2', _zone?.name) ??
-          ''),
+      'address_taken' => l.addrTakenTry(
+          addressHost('${finishAddressPrefix(_prefix.text)}-2', _zone?.name) ??
+              ''),
       'not_ready' => l.cfErrNotReady,
       'offline' => l.cfErrOffline,
       'newer' => l.cfErrNewer,
@@ -584,19 +587,31 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _checking = true;
     });
     try {
-      final grant = await oauth.signIn(
-          scopes: docker
-              ? kCloudflareDockerScopes
-              : _updating
-                  ? kCloudflareUpdateScopes
-                  : kCloudflareSetupScopes,
-          words: (
-            done: l.graphPageSignedIn,
-            failed: l.graphPageFailed,
-            doneBody: l.graphPageBack,
-            failedBody: l.graphPageClose,
-            open: l.signInPageOpen
-          ));
+      final need = docker
+          ? kCloudflareDockerScopes
+          : _updating
+              ? kCloudflareUpdateScopes
+              : kCloudflareSetupScopes;
+      // A sign-in kept on this device is used without asking; an ended one
+      // is simply asked for again.
+      CloudflareGrant? grant;
+      try {
+        grant = await CloudflareSession(oauth: oauth).quiet(need);
+      } on CloudflareSignInException {
+        grant = null;
+      }
+      if (grant == null) {
+        grant = await oauth.signIn(scopes: need, words: (
+          done: l.graphPageSignedIn,
+          failed: l.graphPageFailed,
+          doneBody: l.graphPageBack,
+          failedBody: l.graphPageClose,
+          open: l.signInPageOpen
+        ));
+        // Only the operating system's password storage; none, none kept.
+        await CloudflareSession.remember(grant);
+        if (mounted) setState(() {});
+      }
       if (docker) {
         await _dkCheckKey(grant.accessToken);
       } else {
@@ -624,6 +639,18 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       if (identical(_oauth, oauth)) _oauth = null;
       if (mounted) setState(() => _checking = false);
     }
+  }
+
+  /// Forget the sign-in here and end it at Cloudflare; the next one asks again.
+  Future<void> _signOutCloudflare() async {
+    setState(() => _checking = true);
+    await CloudflareSession().signOut();
+    if (!mounted) return;
+    setState(() {
+      _cf = null;
+      _error = null;
+      _checking = false;
+    });
   }
 
   Future<void> _checkKey(String key) async {
@@ -1186,10 +1213,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                style: OnoteType.uiStrong),
-            Text(body,
-                style: OnoteType.small.copyWith(color: s.textSecondary)),
+            Text(title, style: OnoteType.uiStrong),
+            Text(body, style: OnoteType.small.copyWith(color: s.textSecondary)),
           ]),
         ),
         const SizedBox(width: 8),
@@ -1217,8 +1242,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(heading,
-                style: OnoteType.uiStrong),
+            Text(heading, style: OnoteType.uiStrong),
             const SizedBox(height: 6),
             ...body,
           ]),
@@ -1269,9 +1293,9 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         Expanded(
           child: Text(text,
               style: OnoteType.ui.copyWith(
-                      color: done || running || failed
-                          ? s.textPrimary
-                          : s.textSecondary)),
+                  color: done || running || failed
+                      ? s.textPrimary
+                      : s.textSecondary)),
         ),
       ]),
     );
@@ -1369,8 +1393,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           icon: const Icon(Icons.restore, size: OnoteIcon.sm),
           label: Text(l.serverRecoverUse)),
       TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.commonCancel)),
+          onPressed: () => Navigator.pop(context), child: Text(l.commonCancel)),
       FilledButton(
           onPressed: !_builtLoaded
               ? null
@@ -1421,6 +1444,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   style: OnoteType.small
                       .copyWith(color: context.surfaces.success)),
             ),
+            if (CloudflareSession.remembered)
+              TextButton(
+                  onPressed: _checking ? null : _signOutCloudflare,
+                  child: Text(l.cfSignOut)),
           ]),
         ),
       if (_checking) ...[
@@ -1431,8 +1458,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _errorNote(),
       const SizedBox(height: 12),
       if (cf?.account != null && _zonesLoaded && !_updating)
-        _numbered(
-            1, l.dkPickAddress, [_addressPicker(l, cloudflare: true)]),
+        _numbered(1, l.dkPickAddress, [_addressPicker(l, cloudflare: true)]),
       Text(l.cfFree, style: small),
     ];
     final actions = <Widget>[
@@ -1443,11 +1469,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
               }),
           child: Text(l.commonBack)),
       FilledButton(
-          onPressed: cf?.account == null ||
-                  _busy ||
-                  (!_updating && _cfAddress == null)
-              ? null
-              : _afterKey,
+          onPressed:
+              cf?.account == null || _busy || (!_updating && _cfAddress == null)
+                  ? null
+                  : _afterKey,
           child: Text(l.serverSetupFinish)),
     ];
     return (title: title, body: body, actions: actions);
@@ -1459,8 +1484,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     final failed = _cfFailed != null;
     final title = l.cfWorkingTitle;
     final body = <Widget>[
-      _cfLine(CloudflareStep.check,
-          l.cfStepCheckSignIn),
+      _cfLine(CloudflareStep.check, l.cfStepCheckSignIn),
       _cfLine(CloudflareStep.name, l.cfStepName),
       _cfLine(CloudflareStep.upload, l.cfStepUpload(_built!.version)),
       _cfLine(CloudflareStep.address, l.cfStepAddress),
@@ -1497,8 +1521,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
                   : l.dkLooking,
           style: prose),
       const SizedBox(height: 12),
-      _progressLine(found, false, state == null,
-          found ? l.dkFoundLine : l.dkLookingLine),
+      _progressLine(
+          found, false, state == null, found ? l.dkFoundLine : l.dkLookingLine),
       _progressLine(false, false, found, l.dkRunningLine),
     ];
     final actions = <Widget>[
@@ -1536,7 +1560,8 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         Align(
           alignment: Alignment.centerLeft,
           child: FilledButton(
-              onPressed: _checking ? null : () => _signInCloudflare(docker: true),
+              onPressed:
+                  _checking ? null : () => _signInCloudflare(docker: true),
               child: Text(l.cfSignIn)),
         )
       else
@@ -1546,9 +1571,13 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
           const SizedBox(width: 6),
           Expanded(
             child: Text(l.cfKeyWorks(cf!.account!.name),
-                style: OnoteType.small
-                    .copyWith(color: context.surfaces.success)),
+                style:
+                    OnoteType.small.copyWith(color: context.surfaces.success)),
           ),
+          if (CloudflareSession.remembered)
+            TextButton(
+                onPressed: _checking ? null : _signOutCloudflare,
+                child: Text(l.cfSignOut)),
         ]),
       if (_checking) ...[
         const SizedBox(height: 8),
@@ -1637,8 +1666,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         enabled: !_busy,
         autofocus: true,
         style: OnoteType.mono.copyWith(fontSize: 13),
-        decoration:
-            InputDecoration(isDense: true, labelText: l.serverAddress),
+        decoration: InputDecoration(isDense: true, labelText: l.serverAddress),
         onChanged: (_) => setState(() {}),
       ),
       const SizedBox(height: 16),
@@ -1668,11 +1696,10 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             onPressed: _busy ? null : () => Navigator.pop(context),
             child: Text(l.commonCancel)),
       FilledButton(
-          onPressed: _busy ||
-                  _address.text.trim().isEmpty ||
-                  _code.text.trim().isEmpty
-              ? null
-              : _check,
+          onPressed:
+              _busy || _address.text.trim().isEmpty || _code.text.trim().isEmpty
+                  ? null
+                  : _check,
           child: Text(l.commonNext)),
     ];
     return (title: title, body: body, actions: actions);
@@ -1724,14 +1751,12 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       TextField(
         controller: _you,
         enabled: !_busy,
-        decoration:
-            InputDecoration(isDense: true, labelText: l.serverYourName),
+        decoration: InputDecoration(isDense: true, labelText: l.serverYourName),
         onChanged: (_) => setState(() {}),
       ),
       if (_kind == ServerKind.organisation) ...[
         const SizedBox(height: 16),
-        Text(l.serverTogetherTitle,
-            style: OnoteType.uiStrong),
+        Text(l.serverTogetherTitle, style: OnoteType.uiStrong),
         const SizedBox(height: 8),
         RadioGroup<bool>(
           groupValue: _together,
@@ -1822,9 +1847,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         child: SelectableText(_recovery,
             textAlign: TextAlign.center,
             style: OnoteType.mono.copyWith(
-                fontSize: 17,
-                letterSpacing: 1.5,
-                fontWeight: FontWeight.w600)),
+                fontSize: 17, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
       ),
       const SizedBox(height: 10),
       Center(
@@ -1842,8 +1865,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
         dense: true,
         contentPadding: EdgeInsets.zero,
         controlAffinity: ListTileControlAffinity.leading,
-        title: Text(l.serverRecoverySaved,
-            style: OnoteType.ui),
+        title: Text(l.serverRecoverySaved, style: OnoteType.ui),
         onChanged: _busy ? null : (v) => setState(() => _saved = v == true),
       ),
       // The server is made by now, so an archive can still go onto it.
@@ -1930,14 +1952,12 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       if (joined != null)
         _next(Icons.devices_outlined, l.serverReadyDeviceTitle,
             l.serverReadyDeviceBody, l.serversAddDevice, () {
-          showAddDeviceDialog(context, widget.app,
-              account: joined.account);
+          showAddDeviceDialog(context, widget.app, account: joined.account);
         }),
     ];
     final actions = <Widget>[
       FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.commonDone)),
+          onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
     ];
     return (title: title, body: body, actions: actions);
   }
@@ -1978,8 +1998,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
     ];
     final actions = <Widget>[
       FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.commonDone)),
+          onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
     ];
 
     return (title: title, body: body, actions: actions);

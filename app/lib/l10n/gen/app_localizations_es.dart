@@ -10551,4 +10551,7 @@ class LEs extends L {
   @override
   String get serverNotFinishedLost =>
       'Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste.';
+
+  @override
+  String get cfSignOut => 'Cerrar sesión';
 }

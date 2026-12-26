@@ -10594,4 +10594,7 @@ class LFr extends L {
   @override
   String get serverNotFinishedLost =>
       'Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.';
+
+  @override
+  String get cfSignOut => 'Se déconnecter';
 }

@@ -10579,4 +10579,7 @@ class LDe extends L {
   @override
   String get serverNotFinishedLost =>
       'Diese Einrichtung lässt sich von diesem Gerät aus nicht fortsetzen. Ihre Codes wurden nicht gespeichert. Verwenden Sie den Wiederherstellungscode aus der gespeicherten Datei.';
+
+  @override
+  String get cfSignOut => 'Abmelden';
 }

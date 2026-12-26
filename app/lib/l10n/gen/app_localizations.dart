@@ -16439,6 +16439,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
   String get serverNotFinishedLost;
+
+  /// Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get cfSignOut;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

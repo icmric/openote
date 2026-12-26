@@ -10449,4 +10449,7 @@ class LEn extends L {
   @override
   String get serverNotFinishedLost =>
       'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.';
+
+  @override
+  String get cfSignOut => 'Sign out';
 }

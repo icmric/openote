@@ -10531,4 +10531,7 @@ class LPt extends L {
   @override
   String get serverNotFinishedLost =>
       'Esta configuração não pode continuar a partir deste dispositivo. Os seus códigos não foram guardados. Use o código de recuperação do ficheiro que guardou.';
+
+  @override
+  String get cfSignOut => 'Terminar sessão';
 }

@@ -9974,4 +9974,7 @@ class LZh extends L {
   @override
   String get serverNotFinishedLost =>
       '这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。';
+
+  @override
+  String get cfSignOut => '退出登录';
 }
