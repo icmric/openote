@@ -10554,4 +10554,8 @@ class LEs extends L {
 
   @override
   String get cfSignOut => 'Cerrar sesión';
+
+  @override
+  String get cfErrNoBrowser =>
+      'Openote no pudo abrir un navegador en este dispositivo. Configura y actualiza los servidores desde un ordenador.';
 }

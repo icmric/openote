@@ -10452,4 +10452,8 @@ class LEn extends L {
 
   @override
   String get cfSignOut => 'Sign out';
+
+  @override
+  String get cfErrNoBrowser =>
+      'Openote could not open a browser on this device. Set up and update servers from a computer.';
 }

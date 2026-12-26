@@ -13887,5 +13887,9 @@
   "cfSignOut": "Sign out",
   "@cfSignOut": {
     "description": "Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare."
+  },
+  "cfErrNoBrowser": "Openote could not open a browser on this device. Set up and update servers from a computer.",
+  "@cfErrNoBrowser": {
+    "description": "Shown when Cloudflare sign-in cannot open a browser on this device (a phone, or no browser installed)."
   }
 }

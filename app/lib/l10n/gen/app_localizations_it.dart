@@ -10562,4 +10562,8 @@ class LIt extends L {
 
   @override
   String get cfSignOut => 'Esci';
+
+  @override
+  String get cfErrNoBrowser =>
+      'Openote non è riuscito ad aprire un browser su questo dispositivo. Configura e aggiorna i server da un computer.';
 }

@@ -10582,4 +10582,8 @@ class LDe extends L {
 
   @override
   String get cfSignOut => 'Abmelden';
+
+  @override
+  String get cfErrNoBrowser =>
+      'Openote konnte auf diesem Gerät keinen Browser öffnen. Richte Server auf einem Computer ein und aktualisiere sie dort.';
 }
