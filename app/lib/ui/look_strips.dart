@@ -22,7 +22,7 @@ const Duration kLookStay = Duration(milliseconds: 1400);
 /// What the strips are about, as [LookKeys.on] says it.
 String lookKey(Iterable<String> ids) => (ids.toList()..sort()).join(' ');
 
-const double _across = 44, _down = 30, _thick = 40;
+const double _across = 52, _down = 36, _thick = 48;
 
 class LookStrips extends StatefulWidget {
   const LookStrips({super.key, required this.app, required this.controller});
@@ -135,7 +135,9 @@ class _LookStripsState extends State<LookStrips> {
         Positioned(
           left: start,
           top: top,
-          child: _Strip(looks.across, last.across, axis: Axis.horizontal),
+          child: looks.across == null
+              ? const SizedBox.shrink()
+              : _Strip(looks.across!, last.across, axis: Axis.horizontal),
         ),
         Positioned(
           left: within(left, _thick, vp.width),
@@ -228,12 +230,12 @@ class _Strip extends StatelessWidget {
           child: Center(
             child: IconTheme(
               data: IconThemeData(
-                  size: 20,
+                  size: 24,
                   color: Color.lerp(
                       context.surfaces.textSecondary, scheme.primary, near)),
               child: SizedBox(
-                  width: across ? 32 : 20,
-                  height: 22,
+                  width: across ? 40 : 26,
+                  height: 28,
                   child: Center(child: c.icon)),
             ),
           ),

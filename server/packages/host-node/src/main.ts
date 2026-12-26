@@ -27,6 +27,7 @@ import { applyPendingRestore, backUpNow, backupSettings, backupsFor, inline, lis
 import { supervise } from './supervisor.js';
 import { markHealthy, NodeUpdater, RESTART } from './update.js';
 
+/** A setting that cannot be used, in words for the person who set it. */
 export class SettingError extends Error {}
 
 function whole(name: string, v: string | undefined, fallback: number, min: number, max: number): number {
@@ -51,6 +52,7 @@ export interface Settings {
   processes: number;
 }
 
+/** The settings, from environment variables. */
 export function settingsFrom(env: Record<string, string | undefined>): Settings {
   const raw = env.OPENOTE_ADDRESS;
   if (!raw) throw new SettingError('Set OPENOTE_ADDRESS to the address people will use, e.g. https://notes.example.org.');
@@ -238,6 +240,7 @@ function backupCommand(args: string[], env: Record<string, string | undefined>):
   return false;
 }
 
+/** What the container runs. */
 export async function main(env = process.env): Promise<void> {
   if (process.argv[2] === 'backup-job' && process.send) return runJob(env);
   if (!env.OPENOTE_PROCESS && ['backup', 'restore'].includes(process.argv[2] ?? '')) backupCommand(process.argv.slice(2), env);

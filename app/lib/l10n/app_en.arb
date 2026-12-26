@@ -193,20 +193,6 @@
   "@barPageOverview": {
     "description": "Tooltip on the one button that opens the outline, tags and links views of the current page."
   },
-  "barPenSize": "Pen size {size}",
-  "@barPenSize": {
-    "description": "Tooltip on one of the preset pen-thickness buttons. {size} is the thickness in pixels.",
-    "placeholders": {
-      "size": {
-        "type": "String",
-        "example": "2.5"
-      }
-    }
-  },
-  "barPenSizeExact": "Exact size",
-  "@barPenSizeExact": {
-    "description": "Tooltip on the button that opens a slider for a thickness none of the presets cover."
-  },
   "barPlanner": "Planner",
   "@barPlanner": {
     "description": "Opens the panel listing every date in the notebook."
@@ -276,7 +262,7 @@
   },
   "barStudyDue": "{due} of {total, plural, =1{1 flashcard} other{{total} flashcards}} due in this section{countdown}",
   "@barStudyDue": {
-    "description": "Tooltip on the study badge. {countdown} is either empty or barStudyExamCountdown.",
+    "description": "Tooltip on the study badge. {countdown} is either empty or barStudyDeadlineCountdown.",
     "placeholders": {
       "due": {
         "type": "int"
@@ -294,8 +280,8 @@
   "@barStudyEmpty": {
     "description": "Tooltip on the study badge when the section has no cards. 'Question' and 'Definition' are the names of two tags and should match barQuestionCard/barDefinitionCard."
   },
-  "barStudyExamCountdown": " · deadline {when}",
-  "@barStudyExamCountdown": {
+  "barStudyDeadlineCountdown": " · deadline {when}",
+  "@barStudyDeadlineCountdown": {
     "description": "Appended to barStudyDue when the section has an exam date. Keep the leading space and the separator.",
     "placeholders": {
       "when": {
@@ -639,8 +625,8 @@
   "@insertFlashcardItem": {
     "description": "Insert item: a revision card with a question on one side."
   },
-  "insertGroupBringIn": "Bring in",
-  "@insertGroupBringIn": {
+  "insertGroupImport": "Import",
+  "@insertGroupImport": {
     "description": "Heading over the Insert items that bring something in from elsewhere — a picture, a video, a file."
   },
   "insertGroupLinkUp": "Links",
@@ -675,7 +661,7 @@
   "@insertPdfFailed": {
     "description": "A PDF could not be imported. The reason is under Details."
   },
-  "insertPdfImported": "{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where}. Write on them with the pen, and search their text.",
+  "insertPdfImported": "{count, plural, =1{Imported 1 page} other{Imported {count} pages}}{where}. Write on them with the pen, and search their text.",
   "@insertPdfImported": {
     "description": "Confirmation after importing a PDF. {where} is either empty or insertPdfOntoThisPage.",
     "placeholders": {
@@ -691,9 +677,9 @@
   "@insertPdfOntoThisPage": {
     "description": "Appended when the slides landed on the page already open rather than on new pages. Keep the leading space."
   },
-  "insertPdfPerSlide": "One page per slide",
-  "@insertPdfPerSlide": {
-    "description": "Insert choice: give each slide a page of its own."
+  "insertPdfPerPage": "Each on its own page",
+  "@insertPdfPerPage": {
+    "description": "PDF insert choice: each page of the PDF becomes a page of its own. Beside \"Printout on this page\"."
   },
   "insertPdfPrintout": "Printout on this page",
   "@insertPdfPrintout": {
@@ -739,7 +725,7 @@
   "@insertVideo": {
     "description": "Insert item: a video or audio recording."
   },
-  "insertVideoTip": "A lecture recording, or any web link",
+  "insertVideoTip": "A recording, or any web link",
   "@insertVideoTip": {
     "description": "Tooltip: it takes a file from this computer or a link to one online."
   },
@@ -1053,8 +1039,8 @@
   "@navMenuPrintSection": {
     "description": "Context-menu item."
   },
-  "navMenuRemoveExam": "Remove deadline",
-  "@navMenuRemoveExam": {
+  "navMenuRemoveDeadline": "Remove deadline",
+  "@navMenuRemoveDeadline": {
     "description": "Context-menu item."
   },
   "navMenuRemoveFavourite": "Remove from favourites",
@@ -1069,8 +1055,8 @@
   "@navMenuRename": {
     "description": "Context-menu item. Renames a page, section or section group; the row turns into a field in place."
   },
-  "navMenuSetExam": "Set deadline",
-  "@navMenuSetExam": {
+  "navMenuSetDeadline": "Set deadline",
+  "@navMenuSetDeadline": {
     "description": "Context-menu item."
   },
   "navMenuSortAZ": "Sort by name",
@@ -1253,10 +1239,6 @@
         "example": "Biology"
       }
     }
-  },
-  "nbCoreMissing": "OneNote import needs the Rust core — build onote_core.dll (see rust/onote_core/INTEGRATION.md).",
-  "@nbCoreMissing": {
-    "description": "Error for a build without the native library. The file name and the path are literal and must not be translated."
   },
   "nbCreate": "Create",
   "@nbCreate": {
@@ -1676,7 +1658,7 @@
   "@oneNoteCloudSigningIn": {
     "description": "Shown while the browser sign-in is open."
   },
-  "oneNoteCloudTitle": "Bring a notebook over from OneNote",
+  "oneNoteCloudTitle": "Import from OneNote",
   "@oneNoteCloudTitle": {
     "description": "Dialog title for importing from OneNote over the internet."
   },
@@ -2656,7 +2638,7 @@
   "@alertsIntro": {
     "description": "Explains that event types are guessed from event names."
   },
-  "alertsPreset": "Alert me 10 minutes before classes",
+  "alertsPreset": "Alert me 10 minutes before events",
   "@alertsPreset": {
     "description": "Button that turns on a reminder 10 minutes before classes."
   },
@@ -3144,16 +3126,16 @@
   "@studyExportAnki": {
     "description": "Menu item: export cards for Anki."
   },
-  "studySetExam": "Set deadline",
-  "@studySetExam": {
+  "studySetDeadline": "Set deadline",
+  "@studySetDeadline": {
     "description": "Menu item: set the exam date."
   },
-  "studyChangeExam": "Change deadline",
-  "@studyChangeExam": {
+  "studyChangeDeadline": "Change deadline",
+  "@studyChangeDeadline": {
     "description": "Menu item: change the exam date."
   },
-  "studyRemoveExam": "Remove deadline",
-  "@studyRemoveExam": {
+  "studyRemoveDeadline": "Remove deadline",
+  "@studyRemoveDeadline": {
     "description": "Menu item and tooltip: remove the exam date."
   },
   "studyForgetSchedule": "Reset schedule",
@@ -3211,8 +3193,8 @@
   "@studyThisSection": {
     "description": "Banner action: study the section with the next exam."
   },
-  "studyExamWhen": "Deadline {when}",
-  "@studyExamWhen": {
+  "studyDeadlineWhen": "Deadline {when}",
+  "@studyDeadlineWhen": {
     "description": "Banner title: the exam, then when it is (a date or a countdown).",
     "placeholders": {
       "when": {
@@ -3224,12 +3206,12 @@
   "@studyKeepSchedule": {
     "description": "After the exam has passed."
   },
-  "studyExamGoodLuck": "All flashcards seen. Good luck.",
-  "@studyExamGoodLuck": {
+  "studyDeadlineGoodLuck": "All flashcards seen. Good luck.",
+  "@studyDeadlineGoodLuck": {
     "description": "Exam is today and every card has been seen."
   },
-  "studyExamUnseenToday": "{count, plural, other{{count} you haven't seen yet.}}",
-  "@studyExamUnseenToday": {
+  "studyDeadlineUnseenToday": "{count, plural, other{{count} you haven't seen yet.}}",
+  "@studyDeadlineUnseenToday": {
     "description": "Exam is today; how many cards were never seen.",
     "placeholders": {
       "count": {
@@ -3258,8 +3240,8 @@
       }
     }
   },
-  "studyExamToday": "Deadline today",
-  "@studyExamToday": {
+  "studyDeadlineToday": "Deadline today",
+  "@studyDeadlineToday": {
     "description": "Banner title: the exam is today."
   },
   "studySeen": "Seen",
@@ -3278,8 +3260,8 @@
       }
     }
   },
-  "studyAddExam": "Add deadline",
-  "@studyAddExam": {
+  "studyAddDeadline": "Add deadline",
+  "@studyAddDeadline": {
     "description": "Button: add an exam date."
   },
   "studyReviewedToday": "{count, plural, other{{count} studied today}}",
@@ -3389,12 +3371,12 @@
       }
     }
   },
-  "studyExamTodayDot": "Deadline today.",
-  "@studyExamTodayDot": {
+  "studyDeadlineTodayDot": "Deadline today.",
+  "@studyDeadlineTodayDot": {
     "description": "Session summary: the exam is today."
   },
-  "studyUntilExam": "{countdown} until the deadline.",
-  "@studyUntilExam": {
+  "studyUntilDeadline": "{countdown} until the deadline.",
+  "@studyUntilDeadline": {
     "description": "Session summary: time left before the exam.",
     "placeholders": {
       "countdown": {
@@ -3402,8 +3384,8 @@
       }
     }
   },
-  "studyUntilExamUnseen": "{countdown} until the deadline · {count} still unseen.",
-  "@studyUntilExamUnseen": {
+  "studyUntilDeadlineUnseen": "{countdown} until the deadline · {count} still unseen.",
+  "@studyUntilDeadlineUnseen": {
     "description": "Session summary: time left and cards never seen.",
     "placeholders": {
       "countdown": {
@@ -3479,8 +3461,8 @@
   "@studyFillBlank": {
     "description": "Heading over a fill-in-the-blank flashcard, shown in capitals."
   },
-  "studyExamMenu": "Deadline {when} · {countdown}",
-  "@studyExamMenu": {
+  "studyDeadlineMenu": "Deadline {when} · {countdown}",
+  "@studyDeadlineMenu": {
     "description": "Section menu row: the exam date and countdown.",
     "placeholders": {
       "when": {
@@ -3491,12 +3473,12 @@
       }
     }
   },
-  "examDateTitle": "Deadline",
-  "@examDateTitle": {
+  "deadlineTitle": "Deadline",
+  "@deadlineTitle": {
     "description": "Title of the exam date dialog and the date picker."
   },
-  "examTitleFor": "Deadline: {section}",
-  "@examTitleFor": {
+  "deadlineTitleFor": "Deadline: {section}",
+  "@deadlineTitleFor": {
     "description": "Title of the exam date dialog for a named section.",
     "placeholders": {
       "section": {
@@ -3504,8 +3486,8 @@
       }
     }
   },
-  "examRemoved": "Removed the deadline ({date}).",
-  "@examRemoved": {
+  "deadlineRemoved": "Removed the deadline ({date}).",
+  "@deadlineRemoved": {
     "description": "Toast after removing an exam date.",
     "placeholders": {
       "date": {
@@ -3701,8 +3683,8 @@
   "@planMenuReminder": {
     "description": "A reminder: the menu item, and a reminder row’s name when it has no words."
   },
-  "planMenuExam": "Deadline",
-  "@planMenuExam": {
+  "planMenuDeadline": "Deadline",
+  "@planMenuDeadline": {
     "description": "Add menu item."
   },
   "planMenuTask": "Due date on this page",
@@ -3851,8 +3833,8 @@
   "@planSnoozeHour": {
     "description": "Snooze choice."
   },
-  "planSnoozeEvening": "3 hours",
-  "@planSnoozeEvening": {
+  "planSnooze3Hours": "3 hours",
+  "@planSnooze3Hours": {
     "description": "Snooze choice."
   },
   "planSnoozeTomorrow": "Tomorrow",
@@ -3887,7 +3869,7 @@
   "@planNudgeNote": {
     "description": "Reminders only interrupt while the app is open."
   },
-  "planSubscribeBody": "Paste your calendar’s private address, from your timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics. No sign-in needed.",
+  "planSubscribeBody": "Paste your calendar’s private address, from Google Calendar, Outlook, Apple Calendar or anywhere else. It usually ends in .ics. No sign-in needed.",
   "@planSubscribeBody": {
     "description": "Where to find a calendar address."
   },
@@ -4157,10 +4139,6 @@
   "syncOpenFolder": "Open folder",
   "@syncOpenFolder": {
     "description": "Button: open the folder in the computer's file manager."
-  },
-  "syncGotIt": "Got it",
-  "@syncGotIt": {
-    "description": "Button closing an explanation the person has read."
   },
   "syncCouldNotOpen": "Couldn’t open {path}.",
   "@syncCouldNotOpen": {
@@ -5190,10 +5168,6 @@
   "@nbmNewEmpty": {
     "description": "Menu item: make a new, empty notebook."
   },
-  "nbmImportFrom": "Import from",
-  "@nbmImportFrom": {
-    "description": "Small label in that menu over the import choices."
-  },
   "nbmKeepLargest": "Largest",
   "@nbmKeepLargest": {
     "description": "Label beside the largest of a set of copies."
@@ -5309,10 +5283,6 @@
   "nbdTidyUp": "Tidy up",
   "@nbdTidyUp": {
     "description": "Small heading over the tools that make a notebook smaller."
-  },
-  "nbdBackupsIntro": "Openote never reads these back.",
-  "@nbdBackupsIntro": {
-    "description": "Short explanation under the Backup copies heading in a notebook's details."
   },
   "nbdServerHeading": "Your own server",
   "@nbdServerHeading": {
@@ -6248,10 +6218,6 @@
   "colourHighlightTitle": "Highlight colour",
   "@colourHighlightTitle": {
     "description": "Title of the colour window when choosing a highlight colour."
-  },
-  "commonApply": "Apply",
-  "@commonApply": {
-    "description": "Button: use the colour or setting chosen in this window."
   },
   "fontSearch": "Search fonts",
   "@fontSearch": {
@@ -7927,7 +7893,7 @@
   "@mediaLinkTitle": {
     "description": "The window for adding a video or web link."
   },
-  "mediaLinkBody": "A link opens in your browser. Use it for a lecture on Panopto or YouTube.",
+  "mediaLinkBody": "A link opens in your browser. Use it for a video on YouTube or anywhere else online.",
   "@mediaLinkBody": {
     "description": "The window for adding a video or web link."
   },
@@ -8707,8 +8673,8 @@
   "@mergeTitle": {
     "description": "Title of the merge dialog."
   },
-  "mergeBringIn": "Bring in",
-  "@mergeBringIn": {
+  "mergeAction": "Merge",
+  "@mergeAction": {
     "description": "Merge dialog: heading over the notebooks to tick."
   },
   "mergeInto": "Into",
@@ -8747,7 +8713,7 @@
   "@mergeIntoThis": {
     "description": "Merge dialog: under the notebook chosen in Into, which cannot also be ticked."
   },
-  "mergeWhyImporting": "Finish bringing it in from OneNote first",
+  "mergeWhyImporting": "Finish importing it from OneNote first",
   "@mergeWhyImporting": {
     "description": "Merge dialog: why a notebook cannot be ticked."
   },
@@ -8913,7 +8879,7 @@
   "@oneNoteClearAll": {
     "description": "OneNote list: replaces Select all once everything is ticked."
   },
-  "oneNoteBringAs": "Bring them in as",
+  "oneNoteBringAs": "Import as",
   "@oneNoteBringAs": {
     "description": "OneNote list, with two or more ticked: heading over the two choices."
   },
@@ -9217,10 +9183,10 @@
   },
   "serverOwnNotebookHint": "Your own notebook? On a device that already has it, choose Add device instead.",
   "@serverOwnNotebookHint": {
-    "description": "Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code."
+    "description": "Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add device, not a share code."
   },
-  "serverStudentId": "Member ID",
-  "@serverStudentId": {
+  "serverMemberId": "Member ID",
+  "@serverMemberId": {
     "description": "Field label: the student ID the school asks for."
   },
   "serverEmail": "Email",
@@ -9470,7 +9436,7 @@
   },
   "serverMoveButton": "Move to my server",
   "@serverMoveButton": {
-    "description": "Button in Notebook details: move this notebook onto your own \"Just me\" server."
+    "description": "Button in Notebook details: move this notebook onto your own personal server."
   },
   "serverMoveTitle": "Move “{name}” to your server?",
   "@serverMoveTitle": {
@@ -9537,10 +9503,6 @@
   "@shareAskEach": {
     "description": "Caption under a share code that needs the owner to let each person in."
   },
-  "shareOpen": "Anyone with the code gets in",
-  "@shareOpen": {
-    "description": "Caption under a share code that lets anyone with it straight in."
-  },
   "shareMakeCode": "Make code",
   "@shareMakeCode": {
     "description": "Button: make a share code for this level."
@@ -9556,10 +9518,6 @@
   "shareNewCodeTip": "Makes a new code. The old one stops working",
   "@shareNewCodeTip": {
     "description": "Tooltip on the share code menu."
-  },
-  "shareMore": "More",
-  "@shareMore": {
-    "description": "Tooltip on a share code's menu button."
   },
   "shareCopyLinkText": "Join “{name}” in Openote: {link} Or type the code {code}.",
   "@shareCopyLinkText": {
@@ -9718,13 +9676,13 @@
   "@serverSetupAbout": {
     "description": "Title of the second step of setting up a server."
   },
-  "serverKindJustMe": "Personal",
-  "@serverKindJustMe": {
+  "serverKindPersonal": "Personal",
+  "@serverKindPersonal": {
     "description": "A kind of server: one person's own."
   },
-  "serverKindJustMeHint": "Your own notebooks on all your devices, and the people you share them with",
-  "@serverKindJustMeHint": {
-    "description": "Caption under the Just me choice."
+  "serverKindPersonalHint": "Your own notebooks on all your devices, and the people you share them with",
+  "@serverKindPersonalHint": {
+    "description": "Caption under the Personal choice."
   },
   "serverKindOrganisation": "Organisation",
   "@serverKindOrganisation": {
@@ -9832,15 +9790,15 @@
   },
   "addDeviceBody": "On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.",
   "@addDeviceBody": {
-    "description": "Add a device: how to use the code on the other device."
+    "description": "Add device: how to use the code on the other device."
   },
   "addDeviceExpiry": "Works once, for 15 minutes.",
   "@addDeviceExpiry": {
-    "description": "Add a device: how long the code lasts."
+    "description": "Add device: how long the code lasts."
   },
   "addDeviceReplaces": "You’re at your device limit, so “{device}” will be signed out when the new one joins.",
   "@addDeviceReplaces": {
-    "description": "Add a device: this person is at their device limit.",
+    "description": "Add device: this person is at their device limit.",
     "placeholders": {
       "device": {
         "type": "String"
@@ -9999,32 +9957,32 @@
   "@cfErrRefused": {
     "description": "Error: Cloudflare refused a step."
   },
-  "classMaterial": "Team material",
-  "@classMaterial": {
+  "teamMaterial": "Team material",
+  "@teamMaterial": {
     "description": "Sidebar: a class's notebook of the teacher's material."
   },
-  "classMyWork": "My work",
-  "@classMyWork": {
+  "teamMyWork": "My work",
+  "@teamMyWork": {
     "description": "Sidebar: a student's own notebook in a class."
   },
-  "classShared": "Shared",
-  "@classShared": {
+  "teamShared": "Shared",
+  "@teamShared": {
     "description": "Sidebar: the notebook everyone in a class can edit."
   },
-  "classStudents": "Members",
-  "@classStudents": {
+  "teamMembers": "Members",
+  "@teamMembers": {
     "description": "Sidebar: the folding row that holds every student's work (teachers)."
   },
-  "classGroups": "Groups",
-  "@classGroups": {
+  "teamGroups": "Groups",
+  "@teamGroups": {
     "description": "Sidebar: the folding row that holds a class's groups (teachers)."
   },
-  "classFind": "Find",
-  "@classFind": {
+  "teamFind": "Find",
+  "@teamFind": {
     "description": "Sidebar: field that filters the students by name."
   },
-  "classWaitingFor": "Waiting for {name}",
-  "@classWaitingFor": {
+  "teamWaitingFor": "Waiting for {name}",
+  "@teamWaitingFor": {
     "description": "Sidebar: under a class the person asked to join; name is the teacher.",
     "placeholders": {
       "name": {
@@ -10032,36 +9990,36 @@
       }
     }
   },
-  "classWaiting": "Waiting to join",
-  "@classWaiting": {
+  "teamWaiting": "Waiting to join",
+  "@teamWaiting": {
     "description": "Sidebar: under a class the person asked to join, when the teacher is not known."
   },
-  "classEnded": "Ended. You can still read it.",
-  "@classEnded": {
+  "teamEnded": "Ended. You can still read it.",
+  "@teamEnded": {
     "description": "Sidebar: under a class that ended or that the person was removed from. Nothing is deleted."
   },
-  "classViewOnly": "You can view this. Only a team lead can change it.",
-  "@classViewOnly": {
+  "teamViewOnly": "You can view this. Only a team lead can change it.",
+  "@teamViewOnly": {
     "description": "Tooltip on the lock: this class notebook can be read but not changed."
   },
-  "classMenu": "Class menu",
-  "@classMenu": {
-    "description": "Tooltip on the ⋮ of a class heading."
+  "teamMenu": "Team menu",
+  "@teamMenu": {
+    "description": "Tooltip on the menu button of a team’s heading in the sidebar."
   },
-  "classFoldAll": "Fold all",
-  "@classFoldAll": {
+  "teamFoldAll": "Fold all",
+  "@teamFoldAll": {
     "description": "Class heading menu: fold every notebook in the class."
   },
-  "classPrevStudent": "Previous member, same page",
-  "@classPrevStudent": {
+  "teamPrevMember": "Previous member, same page",
+  "@teamPrevMember": {
     "description": "Tooltip: open the previous student's work at the same page (teachers)."
   },
-  "classNextStudent": "Next member, same page",
-  "@classNextStudent": {
+  "teamNextMember": "Next member, same page",
+  "@teamNextMember": {
     "description": "Tooltip: open the next student's work at the same page (teachers)."
   },
-  "classStudentOf": "{n} of {total}",
-  "@classStudentOf": {
+  "teamMemberOf": "{n} of {total}",
+  "@teamMemberOf": {
     "description": "Strip above a student's work: which student of how many, e.g. '14 of 28'.",
     "placeholders": {
       "n": {
@@ -10106,7 +10064,7 @@
   },
   "serverReadyDeviceBody": "The other device gets a code that works once. No approval is needed.",
   "@serverReadyDeviceBody": {
-    "description": "Under serverReadyDeviceTitle, beside the Add a device button."
+    "description": "Under serverReadyDeviceTitle, beside the Add device button."
   },
   "serverUpdatesButton": "Updates",
   "@serverUpdatesButton": {
@@ -10160,7 +10118,15 @@
   },
   "serverBackupsHeading": "Backups",
   "@serverBackupsHeading": {
-    "description": "Server updates window: heading of the backups part."
+    "description": "Button in a server's window that opens Server backups, and the heading of the nightly backups there."
+  },
+  "serverBackupsTitle": "Server backups",
+  "@serverBackupsTitle": {
+    "description": "Title of the window where an admin keeps copies of the server and goes back to one."
+  },
+  "serverBackupsTip": "Keep copies of the server, or go back to one",
+  "@serverBackupsTip": {
+    "description": "Tooltip on the Backups button in a server's window."
   },
   "serverBackupNightly": "Every night at {time}",
   "@serverBackupNightly": {
@@ -10739,6 +10705,87 @@
     "description": "Server window: heading over notebooks anyone on the server can find and join."
   },
   "serverNoNotebooks": "None yet.",
+  "serverRailAdmins": "For admins",
+  "@serverRailAdmins": {
+    "description": "Small heading over the pages only a server's admins see, in the server window."
+  },
+  "serverPageSignIn": "Sign-in",
+  "@serverPageSignIn": {
+    "description": "Name of the server window page where admins choose the ways people sign in."
+  },
+  "serverPageAccount": "Account",
+  "@serverPageAccount": {
+    "description": "Name of the server window page with the person's own name, devices and sign-in."
+  },
+  "serverSearchNotebooks": "Search notebooks",
+  "@serverSearchNotebooks": {
+    "description": "Hint in the search box above a server's notebooks."
+  },
+  "serverSearchNone": "No notebooks match.",
+  "@serverSearchNone": {
+    "description": "Said under the search box when no notebook on the server matches."
+  },
+  "serverAddMenu": "Add",
+  "@serverAddMenu": {
+    "description": "Button in the server window opening the menu to start or join a notebook."
+  },
+  "serverAdvancedLead": "Settings most servers never change.",
+  "serverDevicesMaxTitle": "Devices each person may use",
+  "serverNewTeam": "New team",
+  "@serverNewTeam": {
+    "description": "Title of the window and menu item that makes a team on a server."
+  },
+  "serverTeamNameHint": "Team name",
+  "@serverTeamNameHint": {
+    "description": "Hint in the box for a new team's name."
+  },
+  "serverTeamMade": "Made “{name}”",
+  "@serverTeamMade": {
+    "description": "Note after a team was made.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverTeamJoinCodeHint": "People use it to ask to join",
+  "serverNewCollection": "New collection",
+  "@serverNewCollection": {
+    "description": "Menu item and window title that make a collection (a named group of notebooks and teams) on a server."
+  },
+  "serverCollectionNameHint": "Collection name",
+  "@serverCollectionNameHint": {
+    "description": "Hint in the box for a collection's name."
+  },
+  "serverMoveTo": "Move to",
+  "@serverMoveTo": {
+    "description": "Title of the window that chooses a collection for a notebook or team, and its menu item."
+  },
+  "serverNoCollection": "No collection",
+  "@serverNoCollection": {
+    "description": "Choice in Move to: take it out of any collection."
+  },
+  "serverCollectionDelete": "Delete collection",
+  "@serverCollectionDelete": {
+    "description": "Menu item that deletes a collection; what is inside moves up and nothing is deleted."
+  },
+  "@serverTeamJoinCodeHint": {
+    "description": "Line under a team's join code."
+  },
+  "@serverDevicesMaxTitle": {
+    "description": "Name of the setting for how many devices one person may sign in on a server."
+  },
+  "@serverAdvancedLead": {
+    "description": "One line under the Advanced page title in the server window."
+  },
+  "shareFoundBy": "Found by",
+  "@shareFoundBy": {
+    "description": "Label of the choice of who may find a notebook that is open to be found, in Share."
+  },
+  "shareFoundByAll": "Everyone",
+  "@shareFoundByAll": {
+    "description": "Choice meaning everyone the server allows to see it, in Share."
+  },
   "@serverNoNotebooks": {
     "description": "Server window: the person has no notebooks on this server yet."
   },
@@ -10756,7 +10803,7 @@
   },
   "serverOthersMayAdd": "Let others add their own notebooks",
   "@serverOthersMayAdd": {
-    "description": "Server window, owner of a Just me server: switch letting people they share with add their own notebooks."
+    "description": "Server window, owner of a Personal server: switch letting people they share with add their own notebooks."
   },
   "serverOthersMayAddHint": "People you share a notebook with can keep their own notebooks here too.",
   "@serverOthersMayAddHint": {
@@ -10791,14 +10838,6 @@
   "shareDiscoverableHint": "Everyone on this server can see it and join",
   "@shareDiscoverableHint": {
     "description": "Share dialog: what Discoverable means."
-  },
-  "shareDiscoverOpen": "Anyone on this server gets in",
-  "@shareDiscoverOpen": {
-    "description": "Share dialog, discoverable notebook: anyone on the server gets in without being let in."
-  },
-  "shareDiscoverTip": "Change how people join",
-  "@shareDiscoverTip": {
-    "description": "Tooltip on the menu that changes the level and asking for a discoverable notebook."
   },
   "serverSetupUpdatedTitle": "Your server is updated",
   "@serverSetupUpdatedTitle": {
@@ -10852,11 +10891,11 @@
   },
   "serverRoleOwner": "Owner",
   "@serverRoleOwner": {
-    "description": "On a Just me server: the person whose server it is."
+    "description": "On a Personal server: the person whose server it is."
   },
   "serverRoleGuest": "Shared with you",
   "@serverRoleGuest": {
-    "description": "On a Just me server: someone the owner shared a notebook with."
+    "description": "On a Personal server: someone the owner shared a notebook with."
   },
   "serverYourDevices": "Your devices",
   "@serverYourDevices": {
@@ -10879,16 +10918,6 @@
   "serverSignOut": "Sign out",
   "@serverSignOut": {
     "description": "Server window: sign one of your devices out of this server."
-  },
-  "serverSignOutTitle": "Sign out “{device}”?",
-  "@serverSignOutTitle": {
-    "description": "Confirm: sign a device out of a server.",
-    "placeholders": {
-      "device": {
-        "type": "String",
-        "example": "Windows device"
-      }
-    }
   },
   "serverSignOutBody": "It stops syncing with this server until it joins again with a code. Nothing on the server is deleted.",
   "@serverSignOutBody": {
@@ -10927,8 +10956,8 @@
   "@serverAskedStaff": {
     "description": "People, a request: someone asked to join as staff."
   },
-  "serverAskedClass": "Asked to join a team",
-  "@serverAskedClass": {
+  "serverAskedTeam": "Asked to join a team",
+  "@serverAskedTeam": {
     "description": "People, a request: someone asked to join a class or team."
   },
   "serverStaffCode": "Join code for staff",
@@ -11211,7 +11240,7 @@
   },
   "serverShareSpace": "Space for each person",
   "@serverShareSpace": {
-    "description": "Server window, admin of a Just me server: label of the choice for how much space each person shared with may use."
+    "description": "Server window, admin of a Personal server: label of the choice for how much space each person shared with may use."
   },
   "serverShareSpaceTip": "How much space each person you share with can use. Lowering it deletes nothing.",
   "@serverShareSpaceTip": {
@@ -11629,11 +11658,69 @@
   },
   "serverMoveChoose": "Choose which server to put it on.",
   "@serverMoveChoose": {
-    "description": "Move to my server: shown above the list when this person has more than one Just me server."
+    "description": "Move to my server: shown above the list when this person has more than one Personal server."
   },
   "cfForgetToken": "Forget the saved token",
   "@cfForgetToken": {
     "description": "Quiet button under the API token field when one is saved on this device: forgets it."
+  },
+  "cfSignIn": "Sign in with Cloudflare",
+  "@cfSignIn": {
+    "description": "Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token."
+  },
+  "cfSignInBody": "Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.",
+  "@cfSignInBody": {
+    "description": "Line above the Cloudflare sign-in button: what it does and that nothing is kept."
+  },
+  "cfSignInOr": "Or use an API token",
+  "@cfSignInOr": {
+    "description": "Small line between the sign-in button and the API token steps."
+  },
+  "cfSignInSaid": "Cloudflare said: {said}",
+  "@cfSignInSaid": {
+    "description": "Cloudflare's own words when it refuses a sign-in, shown under the error.",
+    "placeholders": {"said": {"type": "String"}}
+  },
+  "signInPageOpen": "Open Openote",
+  "@signInPageOpen": {
+    "description": "Button on the page the browser ends on after signing in: brings the Openote window forward."
+  },
+  "addrNameTakenTry": "“{name}” is already used in this account. Nothing was changed. Try {suggestion}.",
+  "@addrNameTakenTry": {
+    "description": "Under the address box: the name typed is already used in the Cloudflare account; suggestion is a free one to try.",
+    "placeholders": {"name": {"type": "String"}, "suggestion": {"type": "String"}}
+  },
+  "addrTakenNoneFree": "Every nearby address is already used in this account. Try a different name.",
+  "@addrTakenNoneFree": {
+    "description": "Under the address box: the address and its nearby variants are all used in the account."
+  },
+  "cfErrNotFoundHere": "That server isn’t in this Cloudflare account. Sign in to the account it was set up in.",
+  "@cfErrNotFoundHere": {
+    "description": "Updating a server from its page: the signed-in Cloudflare account has no server at its address."
+  },
+  "cfErrNoRightsSignIn": "Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.",
+  "@cfErrNoRightsSignIn": {
+    "description": "Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs."
+  },
+  "cfErrSignInEnded": "Your Cloudflare sign-in ran out. Sign in again.",
+  "@cfErrSignInEnded": {
+    "description": "Error after signing in to Cloudflare: the sign-in is no longer valid."
+  },
+  "cfStepCheckSignIn": "Checked the sign-in and the account",
+  "@cfStepCheckSignIn": {
+    "description": "Setup progress line: the first check, when the person signed in."
+  },
+  "serverUpdatesSignIn": "To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.",
+  "@serverUpdatesSignIn": {
+    "description": "Server updates window: a Cloudflare server made by signing in holds no Cloudflare access, so it is updated from the app after signing in."
+  },
+  "serverUpdateSignInButton": "Update with Cloudflare",
+  "@serverUpdateSignInButton": {
+    "description": "Main button in the server updates window for a Cloudflare server: signs in and updates it."
+  },
+  "cfTokenForgotten": "Openote no longer keeps a Cloudflare token. The one saved on this device was removed. You can also delete it in Cloudflare under My Profile and API Tokens.",
+  "@cfTokenForgotten": {
+    "description": "Said once on the Cloudflare step when a token saved by an earlier version was removed from this device."
   },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
@@ -13030,7 +13117,7 @@
   },
   "addDeviceAccount": "Or, once your account is linked, choose {signIn} there instead of typing the code.",
   "@addDeviceAccount": {
-    "description": "Add a device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.",
+    "description": "Add device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.",
     "placeholders": {
       "signIn": {
         "type": "String"
@@ -13095,15 +13182,6 @@
   "viewerTryAgain": "Try again",
   "@viewerTryAgain": {
     "description": "Web viewer: button to try again."
-  },
-  "viewerReadingBanner": "You are reading {what}. To edit, open it in Openote.",
-  "@viewerReadingBanner": {
-    "description": "Web viewer: the line across the top. {what} is the notebook.",
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
   },
   "shareWebTitle": "Also open in a web browser",
   "@shareWebTitle": {
@@ -13193,27 +13271,27 @@
   },
   "addDeviceHow": "On the new device, choose Add notebook, then Join with a code, and type this.",
   "@addDeviceHow": {
-    "description": "Add a device: what to do on the other device with the code below it."
+    "description": "Add device: what to do on the other device with the code below it."
   },
   "addDeviceOnlyYours": "Only for a device of yours. Never read it out or send it to anyone.",
   "@addDeviceOnlyYours": {
-    "description": "Add a device: warning under the code."
+    "description": "Add device: warning under the code."
   },
   "addDeviceWaiting": "Waiting for the device",
   "@addDeviceWaiting": {
-    "description": "Add a device: beside a small spinner, under the code."
+    "description": "Add device: beside a small spinner, under the code."
   },
   "addDeviceGone": "That code has stopped working. It ran out, or was typed wrong three times.",
   "@addDeviceGone": {
-    "description": "Add a device: the code no longer works."
+    "description": "Add device: the code no longer works."
   },
   "addDeviceIsYours": "Is this your device?",
   "@addDeviceIsYours": {
-    "description": "Add a device: title once a device has typed the code."
+    "description": "Add device: title once a device has typed the code."
   },
   "addDeviceActs": "It will act as you on “{server}”.",
   "@addDeviceActs": {
-    "description": "Add a device: what saying yes does. {server} is a server's name.",
+    "description": "Add device: what saying yes does. {server} is a server's name.",
     "placeholders": {
       "server": {
         "type": "String"
@@ -13231,7 +13309,7 @@
   },
   "addDeviceAsked": "Did someone ask you for the code? Choose Not mine.",
   "@addDeviceAsked": {
-    "description": "Add a device: a warning about being talked into it. Not mine is the button addDeviceNotMine."
+    "description": "Add device: a warning about being talked into it. Not mine is the button addDeviceNotMine."
   },
   "addDeviceMine": "It’s mine",
   "@addDeviceMine": {
@@ -13243,7 +13321,7 @@
   },
   "addDeviceDone": "“{device}” is yours",
   "@addDeviceDone": {
-    "description": "Add a device: title once it is added.",
+    "description": "Add device: title once it is added.",
     "placeholders": {
       "device": {
         "type": "String"
@@ -13252,7 +13330,7 @@
   },
   "addDeviceDoneBody": "Your notebooks on “{server}” are on their way to it.",
   "@addDeviceDoneBody": {
-    "description": "Add a device: under the title once it is added.",
+    "description": "Add device: under the title once it is added.",
     "placeholders": {
       "server": {
         "type": "String"
@@ -13438,6 +13516,30 @@
       }
     }
   },
+  "yourDevicesSignOut": "Sign out of “{server}”",
+  "@yourDevicesSignOut": {
+    "description": "Menu item on one of your devices: sign it out of one server and leave it on the others.",
+    "placeholders": {
+      "server": {
+        "type": "String",
+        "example": "Home"
+      }
+    }
+  },
+  "yourDevicesSignOutTitle": "Sign “{device}” out of “{server}”?",
+  "@yourDevicesSignOutTitle": {
+    "description": "Asks before signing one of your devices out of one server.",
+    "placeholders": {
+      "device": {
+        "type": "String",
+        "example": "Ideapad"
+      },
+      "server": {
+        "type": "String",
+        "example": "Home"
+      }
+    }
+  },
   "yourDevicesMenu": "More for “{device}”",
   "@yourDevicesMenu": {
     "description": "Screen reader label of the menu button on a device.",
@@ -13537,6 +13639,15 @@
       }
     }
   },
+  "ownAskAway": "Openote has to check with {servers} first, and can’t reach it. Try again later.",
+  "@ownAskAway": {
+    "description": "Under it, after Allow, when a server the device is on could not be reached. {servers} is one or more server names.",
+    "placeholders": {
+      "servers": {
+        "type": "String"
+      }
+    }
+  },
   "ownAllow": "Allow",
   "@ownAllow": {
     "description": "Button: let the person's own device join."
@@ -13606,5 +13717,877 @@
   "yourDevice": "Your device",
   "@yourDevice": {
     "description": "Under a device's picture: it belongs to this person."
+  },
+  "handoutSectionName": "Handouts",
+  "@handoutSectionName": {"description": "The section of My work that handed-out pages are copied into"},
+  "navMenuHandOut": "Hand out",
+  "@navMenuHandOut": {"description": "Hand-out: navMenuHandOut"},
+  "handoutTitle": "Hand out this page",
+  "@handoutTitle": {"description": "Hand-out: handoutTitle"},
+  "handoutWho": "Who gets a copy",
+  "@handoutWho": {"description": "Hand-out: handoutWho"},
+  "handoutEveryone": "Everyone in the team",
+  "@handoutEveryone": {"description": "Hand-out: handoutEveryone"},
+  "handoutChosen": "Chosen members",
+  "@handoutChosen": {"description": "Hand-out: handoutChosen"},
+  "handoutHandIn": "Members can hand it in",
+  "@handoutHandIn": {"description": "Hand-out: handoutHandIn"},
+  "handoutLock": "Lock a copy once it is handed in",
+  "@handoutLock": {"description": "Hand-out: handoutLock"},
+  "handoutDone": "Handed out. Each member's device collects its own copy.",
+  "@handoutDone": {"description": "Hand-out: handoutDone"},
+  "navMenuHandIn": "Hand in",
+  "@navMenuHandIn": {"description": "Hand-out: navMenuHandIn"},
+  "handoutsHeading": "Hand-outs",
+  "@handoutsHeading": {"description": "Hand-out: handoutsHeading"},
+  "handoutStateWaiting": "Waiting for their device",
+  "@handoutStateWaiting": {"description": "Hand-out: handoutStateWaiting"},
+  "handoutStateNotStarted": "Not started",
+  "@handoutStateNotStarted": {"description": "Hand-out: handoutStateNotStarted"},
+  "handoutStateWorking": "Working",
+  "@handoutStateWorking": {"description": "Hand-out: handoutStateWorking"},
+  "handoutStateHandedIn": "Handed in",
+  "@handoutStateHandedIn": {"description": "Hand-out: handoutStateHandedIn"},
+  "handoutStateChanged": "Changed since handed in",
+  "@handoutStateChanged": {"description": "Hand-out: handoutStateChanged"},
+  "handoutStateReturned": "Returned",
+  "@handoutStateReturned": {"description": "Hand-out: handoutStateReturned"},
+  "handoutReturn": "Return",
+  "@handoutReturn": {"description": "Hand-out: handoutReturn"},
+  "handoutUpdateCopies": "Update copies",
+  "@handoutUpdateCopies": {"description": "Hand-out: handoutUpdateCopies"},
+  "handoutStop": "Stop handing out",
+  "@handoutStop": {"description": "Hand-out: handoutStop"},
+  "handoutUpdateNote": "Only members who have not started get the new version.",
+  "@handoutUpdateNote": {"description": "Hand-out: handoutUpdateNote"},
+  "handoutProgress": "{done} of {total} handed in",
+  "@handoutProgress": {"description": "How many have handed a hand-out in","placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "serverSignInOrgs": "Organisations that join by signing in",
+  "@serverSignInOrgs": {
+    "description": "Server sign-in page, admin: heading of the list of organisations that join by signing in."
+  },
+  "serverSignInOrgsHelp": "Sign in with Microsoft to add your own organisation, or type directory IDs, one per line with a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.",
+  "@serverSignInOrgsHelp": {
+    "description": "Server sign-in page, admin: how to fill in the organisations list."
+  },
+  "serverSignInOrgsSave": "Save organisations",
+  "@serverSignInOrgsSave": {
+    "description": "Server sign-in page, admin: saves the organisations list."
+  },
+  "serverSignInOrgsAdd": "Add my organisation",
+  "@serverSignInOrgsAdd": {
+    "description": "Server sign-in page, admin: signs in at Microsoft and adds that organisation to the list."
+  },
+  "serverSignInOrgsAsked": "Sent to the other admins to approve.",
+  "@serverSignInOrgsAsked": {
+    "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
+  },
+  "viewerOpenApp": "Open in Openote",
+  "@viewerOpenApp": {"description": "Web viewer: button that tries to open this link in the Openote app."},
+  "viewerGetApp": "Download Openote",
+  "@viewerGetApp": {"description": "Web viewer: button to the page where Openote is downloaded."},
+  "serverNoViewer": "This server cannot show notebooks in a web browser yet.",
+  "@serverNoViewer": {"description": "Server updates: this server cannot yet show notebooks in a web browser."},
+  "serverAddViewer": "Add web viewer",
+  "@serverAddViewer": {"description": "Server updates: button that puts the web viewer on a Cloudflare server."},
+  "serverAddViewerTip": "Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.",
+  "@serverAddViewerTip": {"description": "Tooltip on Add web viewer."},
+  "handoutReview": "Review",
+  "@handoutReview": {"description": "Hand-out review: handoutReview"},
+  "handoutAfterHandIn": "done after handing in",
+  "@handoutAfterHandIn": {"description": "Hand-out review: handoutAfterHandIn"},
+  "handoutNotOnDevice": "This copy is not on this device yet.",
+  "@handoutNotOnDevice": {"description": "Hand-out review: handoutNotOnDevice"},
+  "handoutNothingLater": "Nothing has been added or changed since it was handed in.",
+  "@handoutNothingLater": {"description": "Hand-out review: handoutNothingLater"},
+  "handoutAdded": "Added",
+  "@handoutAdded": {"description": "Hand-out review: handoutAdded"},
+  "handoutEdited": "Changed",
+  "@handoutEdited": {"description": "Hand-out review: handoutEdited"},
+  "handoutShowOnPage": "Show on the page",
+  "@handoutShowOnPage": {"description": "Hand-out review: handoutShowOnPage"},
+  "serverWaitingStrip": "{count, plural, =1{1 person is waiting to join} other{{count} people are waiting to join}}",
+  "@serverWaitingStrip": {"description": "People waiting to be let in","placeholders": {"count": {"type": "int"}}},
+  "serverWaitingOpen": "See who",
+  "@serverWaitingOpen": {"description": "Opens the People page"},
+  "handoutLateMark": "After hand-in",
+  "@handoutLateMark": {"description": "The label on a block done after a hand-in"},
+  "handoutEditedLate": "Edited after hand-in",
+  "@handoutEditedLate": {"description": "The label on a box whose text was changed after a hand-in"},
+  "handoutWasLabel": "Handed in",
+  "@handoutWasLabel": {"description": "A copy of the page as it was handed in"},
+  "handoutNowLabel": "Now",
+  "@handoutNowLabel": {"description": "A copy of the page as it is now"},
+  "handoutNowGone": "Not on the page now",
+  "@handoutNowGone": {"description": "A box that was handed in and is no longer on the page"},
+  "serverSignInOrganisation": "Sign in with your organisation",
+  "@serverSignInOrganisation": {
+    "description": "Join: button for the sign-in of the server's organisation."
+  },
+  "serverSignInCustomTitle": "Your organisation's own sign-in",
+  "@serverSignInCustomTitle": {
+    "description": "Server sign-in page, admin: heading for an organisation's own sign-in (Okta, Keycloak, a university's)."
+  },
+  "serverSignInCustomHelp": "For Okta, Keycloak, a university or any other OpenID Connect sign-in. Whoever looks after it registers Openote there as a public client with PKCE and the redirect address http://localhost (any port). People at the domains below join as members as soon as they sign in.",
+  "@serverSignInCustomHelp": {
+    "description": "Server sign-in page, admin: how to set up an organisation's own sign-in."
+  },
+  "serverSignInIssuer": "Sign-in address",
+  "@serverSignInIssuer": {
+    "description": "Server sign-in page, admin: field for the provider's address (issuer)."
+  },
+  "serverSignInCustomSave": "Save organisation sign-in",
+  "@serverSignInCustomSave": {
+    "description": "Server sign-in page, admin: saves the organisation's own sign-in."
+  },
+  "serverSignInCustomClient": "Client ID registered for Openote",
+  "@serverSignInCustomClient": {
+    "description": "Server sign-in page, admin: field for the client id registered for Openote at the organisation's own sign-in."
+  },
+  "serverSignInCustomDomains": "Email domains that may join",
+  "@serverSignInCustomDomains": {
+    "description": "Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in."
+  },
+  "shareCopyCode": "Copy code",
+  "@shareCopyCode": {"description": "Share window: copies the join code only."},
+  "shareCopyLink": "Copy link",
+  "@shareCopyLink": {"description": "Share window: copies the join link only."},
+  "shareCopyInvite": "Copy invitation",
+  "@shareCopyInvite": {"description": "Share window: menu item that copies a whole invitation (a sentence with the link and the code)."},
+  "shareMoreTip": "More ways to share",
+  "@shareMoreTip": {"description": "Share window: tooltip on the button that opens more ways to copy."},
+  "shareCodeCopied": "Copied the code",
+  "@shareCodeCopied": {"description": "Share window: toast after the code was copied."},
+  "shareInviteCopied": "Copied the invitation",
+  "@shareInviteCopied": {"description": "Share window: toast after the invitation was copied."},
+  "shareWebOnOpen": "Anyone with the link can read it in a browser. They cannot change it.",
+  "@shareWebOnOpen": {"description": "Share window: hint under the web switch when anyone with the link is let in without asking."},
+  "partBox": "Box",
+  "@partBox": {
+    "description": "Name of a shape in a diagram."
+  },
+  "partRounded": "Rounded box",
+  "@partRounded": {
+    "description": "Name of a shape in a diagram."
+  },
+  "partCircle": "Circle",
+  "@partCircle": {
+    "description": "Name of a shape in a diagram."
+  },
+  "partDiamond": "Diamond",
+  "@partDiamond": {
+    "description": "Name of a shape in a diagram."
+  },
+  "partCell": "Cell",
+  "@partCell": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partBattery": "Battery",
+  "@partBattery": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partAc": "AC supply",
+  "@partAc": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partSwitchOpen": "Open switch",
+  "@partSwitchOpen": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partSwitchClosed": "Closed switch",
+  "@partSwitchClosed": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partResistor": "Resistor",
+  "@partResistor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partResistorZigzag": "Resistor (zigzag)",
+  "@partResistorZigzag": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partVariableResistor": "Variable resistor",
+  "@partVariableResistor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partThermistor": "Thermistor",
+  "@partThermistor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partLdr": "Light-dependent resistor",
+  "@partLdr": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partLamp": "Lamp",
+  "@partLamp": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partDiode": "Diode",
+  "@partDiode": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partLed": "LED",
+  "@partLed": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partCapacitor": "Capacitor",
+  "@partCapacitor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partInductor": "Inductor",
+  "@partInductor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partFuse": "Fuse",
+  "@partFuse": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partMotor": "Motor",
+  "@partMotor": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partAmmeter": "Ammeter",
+  "@partAmmeter": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partVoltmeter": "Voltmeter",
+  "@partVoltmeter": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partGround": "Earth",
+  "@partGround": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partJunction": "Junction",
+  "@partJunction": {
+    "description": "Name of a symbol in a circuit diagram."
+  },
+  "partAnd": "AND",
+  "@partAnd": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partOr": "OR",
+  "@partOr": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partNot": "NOT",
+  "@partNot": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partNand": "NAND",
+  "@partNand": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partNor": "NOR",
+  "@partNor": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partXor": "XOR",
+  "@partXor": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partXnor": "XNOR",
+  "@partXnor": {
+    "description": "Name of a logic gate in a logic diagram."
+  },
+  "partConvexLens": "Convex lens",
+  "@partConvexLens": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partConcaveLens": "Concave lens",
+  "@partConcaveLens": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partConcaveMirror": "Concave mirror",
+  "@partConcaveMirror": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partConvexMirror": "Convex mirror",
+  "@partConvexMirror": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partPlaneMirror": "Flat mirror",
+  "@partPlaneMirror": {
+    "description": "Name of what light meets in a ray diagram."
+  },
+  "partMale": "Male",
+  "@partMale": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partMaleCarrier": "Male, carrier",
+  "@partMaleCarrier": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partMaleHas": "Male, affected",
+  "@partMaleHas": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partFemale": "Female",
+  "@partFemale": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partFemaleCarrier": "Female, carrier",
+  "@partFemaleCarrier": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partFemaleHas": "Female, affected",
+  "@partFemaleHas": {
+    "description": "Name of a person’s symbol in a family pedigree."
+  },
+  "partPointIn": "Included",
+  "@partPointIn": {
+    "description": "A filled dot on a number line: that number counts."
+  },
+  "partPointOut": "Not included",
+  "@partPointOut": {
+    "description": "A hollow dot on a number line: that number does not count."
+  },
+  "partCommit": "Commit",
+  "@partCommit": {
+    "description": "A point in a diagram of code history. A word from Git."
+  },
+  "partMerge": "Merge",
+  "@partMerge": {
+    "description": "Where two branches meet in a diagram of code history. A word from Git."
+  },
+  "partStateStart": "Start",
+  "@partStateStart": {
+    "description": "Where a state diagram begins."
+  },
+  "partStateEnd": "End",
+  "@partStateEnd": {
+    "description": "Where a state diagram ends."
+  },
+  "partPerson": "Person",
+  "@partPerson": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partComputer": "Desktop",
+  "@partComputer": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partLaptop": "Laptop",
+  "@partLaptop": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partPhone": "Phone",
+  "@partPhone": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partPrinter": "Printer",
+  "@partPrinter": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partServer": "Server",
+  "@partServer": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partRouter": "Router",
+  "@partRouter": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partSwitch": "Switch",
+  "@partSwitch": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partFirewall": "Firewall",
+  "@partFirewall": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "partCloud": "Cloud",
+  "@partCloud": {
+    "description": "Name of a thing on a network diagram."
+  },
+  "flowTurn": "Turn",
+  "@flowTurn": {
+    "description": "Button: turns a symbol in a circuit a quarter round."
+  },
+  "flowMoveAll": "Move the whole diagram",
+  "@flowMoveAll": {
+    "description": "Tooltip of the grip that chooses and moves a whole diagram."
+  },
+  "logicTable": "Truth table",
+  "@logicTable": {
+    "description": "Tooltip: shows every answer a diagram of logic gates can give, as a table of noughts and ones."
+  },
+  "chartAxisUp": "Vertical axis",
+  "@chartAxisUp": {
+    "description": "Hint in the empty box for the words up the side of a chart"
+  },
+  "chartAxisAcross": "Horizontal axis",
+  "@chartAxisAcross": {
+    "description": "Hint in the empty box for the words along the bottom of a chart"
+  },
+  "serverRecoverUse": "Use a recovery code",
+  "@serverRecoverUse": {
+    "description": "Button and dialog title: get back into a server with its recovery code."
+  },
+  "serverRecoverBody": "Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.",
+  "@serverRecoverBody": {
+    "description": "Prose in the dialog that uses a recovery code."
+  },
+  "serverRecoverGo": "Get back in",
+  "@serverRecoverGo": {
+    "description": "Button: uses the recovery code typed."
+  },
+  "serverRecoveryNewBody": "This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.",
+  "@serverRecoveryNewBody": {
+    "description": "Prose above a new recovery code that replaced the old one."
+  },
+  "serverErrRecoveryCode": "That recovery code isn’t right. Check each character.",
+  "@serverErrRecoveryCode": {
+    "description": "Error: the recovery code is not this server\u2019s."
+  },
+  "serverNotFinished": "Not finished",
+  "@serverNotFinished": {
+    "description": "Label on a server whose setup stopped part way."
+  },
+  "serverContinue": "Continue",
+  "@serverContinue": {
+    "description": "Button: carries on a setup that stopped part way."
+  },
+  "serverNotFinishedRemove": "Remove",
+  "@serverNotFinishedRemove": {
+    "description": "Button: takes an unfinished server off the list."
+  },
+  "serverNotFinishedRemoveTitle": "Remove this server from the list?",
+  "@serverNotFinishedRemoveTitle": {
+    "description": "Title of the question before an unfinished server is removed from the list."
+  },
+  "serverNotFinishedRemoveBody": "Anything already made in your hosting account stays there. Openote only forgets it started this one.",
+  "@serverNotFinishedRemoveBody": {
+    "description": "Body of that question."
+  },
+  "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
+  "@serverNotFinishedLost": {
+    "description": "Error when an unfinished server\u2019s codes are missing on this device."
+  },
+  "markingTitle": "Marking",
+  "@markingTitle": {"description": "Marking panel: markingTitle"},
+  "markingFull": "Full",
+  "@markingFull": {"description": "Marking panel: markingFull"},
+  "markingHalf": "Half",
+  "@markingHalf": {"description": "Marking panel: markingHalf"},
+  "markingNone": "None",
+  "@markingNone": {"description": "Marking panel: markingNone"},
+  "markingTotal": "Total",
+  "@markingTotal": {"description": "Marking panel: markingTotal"},
+  "markingSend": "Send",
+  "@markingSend": {"description": "Marking panel: markingSend"},
+  "markingSent": "Sent",
+  "@markingSent": {"description": "Marking panel: markingSent"},
+  "markingDraft": "Draft",
+  "@markingDraft": {"description": "Marking panel: markingDraft"},
+  "markingEmpty": "No box on this page has a worth yet.",
+  "@markingEmpty": {"description": "Marking panel: markingEmpty"},
+  "markingQuestion": "Question",
+  "@markingQuestion": {"description": "Marking panel: markingQuestion"},
+  "markingOutOf": "out of",
+  "@markingOutOf": {"description": "Marking panel: markingOutOf"},
+  "markingMarks": "Marks",
+  "@markingMarks": {"description": "Marking panel: markingMarks"},
+  "markingWorth": "Worth",
+  "@markingWorth": {"description": "Marking panel: markingWorth"},
+  "markingWorthRemove": "Remove worth",
+  "@markingWorthRemove": {"description": "Marking panel: markingWorthRemove"},
+  "markingSendAll": "Send all",
+  "@markingSendAll": {"description": "Marking panel: markingSendAll"},
+  "markingBack": "Your marks and feedback are back",
+  "@markingBack": {"description": "Marking panel: markingBack"},
+  "markingNotSent": "Not sent yet",
+  "@markingNotSent": {"description": "Marking panel: markingNotSent"},
+  "markingShow": "Show",
+  "@markingShow": {"description": "Marking panel: markingShow"},
+  "feedbackTitle": "Feedback",
+  "@feedbackTitle": {"description": "Marking panel: feedbackTitle"},
+  "feedbackEmpty": "No feedback on this page yet.",
+  "@feedbackEmpty": {"description": "Marking panel: feedbackEmpty"},
+  "feedbackNote": "Note",
+  "@feedbackNote": {"description": "Marking panel: feedbackNote"},
+  "feedbackAdd": "Add",
+  "@feedbackAdd": {"description": "Marking panel: feedbackAdd"},
+  "feedbackWords": "Words",
+  "@feedbackWords": {"description": "Marking panel: feedbackWords"},
+  "feedbackInstead": "Use instead",
+  "@feedbackInstead": {"description": "Marking panel: feedbackInstead"},
+  "feedbackUse": "Use this",
+  "@feedbackUse": {"description": "Marking panel: feedbackUse"},
+  "feedbackUsed": "Used",
+  "@feedbackUsed": {"description": "Marking panel: feedbackUsed"},
+  "feedbackOpen": "Open",
+  "@feedbackOpen": {"description": "Marking panel: feedbackOpen"},
+  "feedbackResubmit": "Resubmit",
+  "@feedbackResubmit": {"description": "Marking panel: feedbackResubmit"},
+  "decisionPending": "Pending",
+  "@decisionPending": {"description": "Marking panel: decisionPending"},
+  "decisionApproved": "Approved",
+  "@decisionApproved": {"description": "Marking panel: decisionApproved"},
+  "decisionChanges": "Changes needed",
+  "@decisionChanges": {"description": "Marking panel: decisionChanges"},
+  "decisionRejected": "Rejected",
+  "@decisionRejected": {"description": "Marking panel: decisionRejected"},
+  "markingNotSent": "Not sent yet",
+  "@markingNotSent": {"description": "Marking panel: markingNotSent"},
+  "markingShow": "Show",
+  "@markingShow": {"description": "Marking panel: markingShow"},
+  "feedbackTitle": "Feedback",
+  "@feedbackTitle": {"description": "Marking panel: feedbackTitle"},
+  "feedbackEmpty": "No feedback on this page yet.",
+  "@feedbackEmpty": {"description": "Marking panel: feedbackEmpty"},
+  "feedbackNote": "Note",
+  "@feedbackNote": {"description": "Marking panel: feedbackNote"},
+  "feedbackAdd": "Add",
+  "@feedbackAdd": {"description": "Marking panel: feedbackAdd"},
+  "feedbackWords": "Words",
+  "@feedbackWords": {"description": "Marking panel: feedbackWords"},
+  "feedbackInstead": "Use instead",
+  "@feedbackInstead": {"description": "Marking panel: feedbackInstead"},
+  "feedbackUse": "Use this",
+  "@feedbackUse": {"description": "Marking panel: feedbackUse"},
+  "feedbackUsed": "Used",
+  "@feedbackUsed": {"description": "Marking panel: feedbackUsed"},
+  "feedbackOpen": "Open",
+  "@feedbackOpen": {"description": "Marking panel: feedbackOpen"},
+  "feedbackResubmit": "Resubmit",
+  "@feedbackResubmit": {"description": "Marking panel: feedbackResubmit"},
+  "decisionPending": "Pending",
+  "@decisionPending": {"description": "Marking panel: decisionPending"},
+  "decisionApproved": "Approved",
+  "@decisionApproved": {"description": "Marking panel: decisionApproved"},
+  "decisionChanges": "Changes needed",
+  "@decisionChanges": {"description": "Marking panel: decisionChanges"},
+  "decisionRejected": "Rejected",
+  "@decisionRejected": {"description": "Marking panel: decisionRejected"},
+  "handoutShownAsHandedIn": "Shown as it was handed in. It cannot be changed here.",
+  "@handoutShownAsHandedIn": {"description": "Marking panel: handoutShownAsHandedIn"},
+  "markingNext": "Next",
+  "@markingNext": {"description": "Marking panel: markingNext"},
+  "markingOf": "of",
+  "@markingOf": {"description": "Marking panel: markingOf"},
+  "feedbackDone": "Done",
+  "@feedbackDone": {"description": "Marking panel: feedbackDone"},
+  "markingWaiting": "Waiting to send",
+  "@markingWaiting": {"description": "Marking panel: markingWaiting"},
+  "viewerMissingTitle": "The web viewer could not be fetched",
+  "@viewerMissingTitle": {"description": "Server setup: the web viewer files could not be fetched."},
+  "viewerMissingBody": "Without it, share links cannot open in a web browser. You can add it later from Server. Carry on without it?",
+  "@viewerMissingBody": {"description": "Server setup: what carrying on without the viewer means."},
+  "viewerMissingGoOn": "Carry on without it",
+  "@viewerMissingGoOn": {"description": "Server setup: button to carry on without the web viewer."},
+  "cfSignOut": "Sign out",
+  "@cfSignOut": {
+    "description": "Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare."
+  },
+  "cfErrNoBrowser": "Openote could not open a browser on this device. Set up and update servers from a computer.",
+  "@cfErrNoBrowser": {
+    "description": "Shown when Cloudflare sign-in cannot open a browser on this device (a phone, or no browser installed)."
+  },
+  "serverErrBroken": "The server had a problem and did not answer properly. Try again later.",
+  "@serverErrBroken": {
+    "description": "Error: the server answered a request with a failure page or nothing readable (a crashed Worker, a Cloudflare limit), as opposed to asking the app to wait."
+  },
+  "serverErrDetails": "Details: {said}",
+  "@serverErrDetails": {
+    "description": "A small line under an error: what the server or Cloudflare said, for someone looking into it.",
+    "placeholders": {
+      "said": {"type": "String"}
+    }
+  },
+  "serverUpdatesCheckFailed": "The server could not check for a newer version.",
+  "@serverUpdatesCheckFailed": {
+    "description": "Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date."
+  },
+  "shareWebNoViewer": "This server has no web viewer yet, so these links open only in Openote.",
+  "@shareWebNoViewer": {"description": "Share window: said when the server has no web viewer yet, so links open only in the Openote app."},
+  "viewerOpenTitle": "Open “{what}”",
+  "@viewerOpenTitle": {
+    "description": "Web viewer: the title when a link lets people in without asking. what is the notebook.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerOpen": "Open",
+  "@viewerOpen": {"description": "Web viewer: the button that opens a notebook when the link lets people in without asking."},
+  "shareWatching": "{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}",
+  "@shareWatching": {
+    "description": "Share window: how many people have opened the link in a web browser, with no name and no asking.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareNoLink": "No link yet",
+  "@shareNoLink": {"description": "Share window: shown in place of the link before one has been made."},
+  "shareMakeLink": "Make link",
+  "@shareMakeLink": {"description": "Share window: button that makes the link for a notebook that is not shared yet."},
+  "shareAnyoneWithLink": "Anyone with the link can",
+  "@shareAnyoneWithLink": {"description": "Share window: heading over the View | Edit choice for what anyone with the link can do."},
+  "shareMoreOptions": "More options",
+  "@shareMoreOptions": {"description": "Share window: quiet button that shows the less common settings."},
+  "shareFewerOptions": "Fewer options",
+  "@shareFewerOptions": {"description": "Share window: quiet button that hides the less common settings again."},
+  "shareReadOut": "Code to read out",
+  "@shareReadOut": {"description": "Share window: label over the short code, for reading out to someone."},
+  "shareAddPeople": "Add people by name or email",
+  "@shareAddPeople": {"description": "Share window: label of the box where a name or email is typed to find people on the server."},
+  "shareFindNone": "No one on this server matches. They can join with the link.",
+  "@shareFindNone": {"description": "Share window: nobody on the server matches what was typed; says they can join with the link."},
+  "shareAdd": "Add",
+  "@shareAdd": {"description": "Share window: button that adds the found person to the notebook."},
+  "shareAddedToast": "{name} added",
+  "@shareAddedToast": {
+    "description": "Toast after adding a person to a notebook. name is the person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serverNewShared": "New",
+  "@serverNewShared": {"description": "Servers list: tag on a notebook someone shared that has not been opened yet."},
+  "serverSharedBy": "Shared by {name}",
+  "@serverSharedBy": {
+    "description": "Under a notebook someone shared. name is who shared it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFindOld": "This server needs an update before it can find people. Update it from Servers.",
+  "@shareFindOld": {"description": "Share window: the server is too old to search for people; tells the person to update it."},
+  "shareAddAs": "Add as",
+  "@shareAddAs": {"description": "Share window: label over the Can view | Can edit choice used when adding a person."},
+  "arrowManyToMany": "Many to many",
+  "@arrowManyToMany": {
+    "description": "Arrow in a diagram: a database relation, many on both ends"
+  },
+  "arrowExactlyOne": "Exactly one",
+  "@arrowExactlyOne": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowZeroOrOne": "Zero or one",
+  "@arrowZeroOrOne": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowOneOrMany": "One or many",
+  "@arrowOneOrMany": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowZeroOrMany": "Zero or many",
+  "@arrowZeroOrMany": {
+    "description": "Arrow in a diagram: how many there are at one end"
+  },
+  "arrowStart": "Start",
+  "@arrowStart": {
+    "description": "Arrow in a diagram: the end it starts from, where the table there has no name"
+  },
+  "arrowEnd": "End",
+  "@arrowEnd": {
+    "description": "Arrow in a diagram: the end it goes to, where the table there has no name"
+  },
+  "arrowSwap": "Swap ends",
+  "@arrowSwap": {
+    "description": "Arrow in a diagram: put what is at one end at the other"
+  },
+  "arrowInheritance": "Inheritance",
+  "@arrowInheritance": {
+    "description": "Arrow in a diagram: UML class diagram"
+  },
+  "arrowRealisation": "Realisation",
+  "@arrowRealisation": {
+    "description": "Arrow in a diagram: UML class diagram, a class that carries out an interface"
+  },
+  "arrowAssociation": "Association",
+  "@arrowAssociation": {
+    "description": "Arrow in a diagram: UML class diagram or a process"
+  },
+  "arrowDirected": "Directed association",
+  "@arrowDirected": {
+    "description": "Arrow in a diagram: UML class diagram, an association that goes one way"
+  },
+  "arrowDependency": "Dependency",
+  "@arrowDependency": {
+    "description": "Arrow in a diagram: UML class diagram"
+  },
+  "arrowAggregation": "Aggregation",
+  "@arrowAggregation": {
+    "description": "Arrow in a diagram: UML class diagram, a part that can be without the whole"
+  },
+  "arrowComposition": "Composition",
+  "@arrowComposition": {
+    "description": "Arrow in a diagram: UML class diagram, a part that cannot be without the whole"
+  },
+  "arrowCall": "Call",
+  "@arrowCall": {
+    "description": "Arrow in a diagram: UML sequence diagram, a message that waits for an answer"
+  },
+  "arrowSignal": "Signal",
+  "@arrowSignal": {
+    "description": "Arrow in a diagram: UML sequence diagram, a message that does not wait"
+  },
+  "arrowReply": "Reply",
+  "@arrowReply": {
+    "description": "Arrow in a diagram: UML sequence diagram"
+  },
+  "arrowLost": "Lost message",
+  "@arrowLost": {
+    "description": "Arrow in a diagram: UML sequence diagram, a message that never arrives"
+  },
+  "arrowMessage": "Message",
+  "@arrowMessage": {
+    "description": "Arrow in a diagram: a process diagram, a message from one lane to another"
+  },
+  "arrowDot": "Dot",
+  "@arrowDot": {
+    "description": "Arrow in a diagram: one that ends in a dot"
+  },
+  "partPointOn": "Goes on forever",
+  "@partPointOn": {
+    "description": "A number line: the end of a part that goes on for ever"
+  },
+  "numberLineStep": "Step",
+  "@numberLineStep": {
+    "description": "A number line: how far apart two numbers next to each other are"
+  },
+  "layoutStartWith": "Start with",
+  "@layoutStartWith": {
+    "description": "Heading above the choice of ready-made layouts when making a notebook."
+  },
+  "layoutBlank": "Blank",
+  "@layoutBlank": {
+    "description": "Layout: no ready-made sections."
+  },
+  "layoutBlankLine": "One empty section",
+  "@layoutBlankLine": {
+    "description": "Line under the Blank layout."
+  },
+  "layoutClass": "Class",
+  "@layoutClass": {
+    "description": "Layout of a new notebook for school work."
+  },
+  "layoutProject": "Project",
+  "@layoutProject": {
+    "description": "Layout of a new notebook for a project."
+  },
+  "layoutSecLessons": "Lessons",
+  "@layoutSecLessons": {
+    "description": "Section name in the Class layout."
+  },
+  "layoutSecHomework": "Homework",
+  "@layoutSecHomework": {
+    "description": "Section name in the Class layout."
+  },
+  "layoutSecRevision": "Revision",
+  "@layoutSecRevision": {
+    "description": "Section name in the Class layout."
+  },
+  "layoutSecNotes": "Notes",
+  "@layoutSecNotes": {
+    "description": "Section name in the Project layout."
+  },
+  "layoutSecTasks": "Tasks",
+  "@layoutSecTasks": {
+    "description": "Section name in the Project layout."
+  },
+  "layoutSecDecisions": "Decisions",
+  "@layoutSecDecisions": {
+    "description": "Section name in the Project layout."
+  },
+  "layoutClassTeamLine": "Each member gets their own My work",
+  "@layoutClassTeamLine": {
+    "description": "Line under Class when making a team."
+  },
+  "layoutProjectTeamLine": "Everyone works together",
+  "@layoutProjectTeamLine": {
+    "description": "Line under Project when making a team."
+  },
+  "layoutBlankTeamLine": "As this server usually does",
+  "@layoutBlankTeamLine": {
+    "description": "Line under Blank when making a team."
+  },
+  "classFoundTitle": "Class notebook",
+  "@classFoundTitle": {
+    "description": "Title of the window shown when an imported OneNote notebook is a class notebook."
+  },
+  "classFoundParts": "Found: content library · collaboration space · teacher only",
+  "@classFoundParts": {
+    "description": "Line listing the three parts of a class notebook that were found."
+  },
+  "classFoundStudents": "{count, plural, =0{No student folders} =1{1 student folder} other{{count} student folders}}",
+  "@classFoundStudents": {
+    "description": "How many student folders were found.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "classFoundNote": "It comes in as one notebook. Student folders stay as groups.",
+  "@classFoundNote": {
+    "description": "What happens to a class notebook when it is imported."
+  },
+  "teamLeadsOnly": "Team leads only",
+  "@teamLeadsOnly": {
+    "description": "Name of the notebook only team leads can see, made when a class notebook is imported."
+  },
+  "sendClassTitle": "Send to a team",
+  "@sendClassTitle": {
+    "description": "Menu item and title: send an imported class notebook to a team."
+  },
+  "sendClassTeam": "Team",
+  "@sendClassTeam": {
+    "description": "Label of the team choice."
+  },
+  "sendClassNotJoined": "Not joined yet",
+  "@sendClassNotJoined": {
+    "description": "Choice for a student who has not joined the server yet."
+  },
+  "sendClassSend": "Send",
+  "@sendClassSend": {
+    "description": "Button that sends the class notebook."
+  },
+  "sendClassWorking": "Sending",
+  "@sendClassWorking": {
+    "description": "Shown while sending."
+  },
+  "sendClassDone": "Sent",
+  "@sendClassDone": {
+    "description": "Shown when sending finished."
+  },
+  "sendClassStopped": "Stopped. Send again to carry on.",
+  "@sendClassStopped": {
+    "description": "Shown when sending stopped part way."
+  },
+  "sendClassNote": "Only that student and team leads can see their work.",
+  "@sendClassNote": {
+    "description": "Reassurance under the student list."
+  },
+  "layoutSaveTitle": "Save as layout",
+  "@layoutSaveTitle": {
+    "description": "Menu item and title: keep this notebook's sections as a layout for new notebooks."
+  },
+  "layoutForEveryone": "For everyone",
+  "@layoutForEveryone": {
+    "description": "Switch: make the layout available to everyone on the server."
+  },
+  "layoutNameHint": "Layout name",
+  "@layoutNameHint": {
+    "description": "Field hint: the name of a layout being saved."
+  },
+  "layoutSaveButton": "Save",
+  "@layoutSaveButton": {
+    "description": "Button that saves a layout."
+  },
+  "rayMeasures": "Measurements",
+  "@rayMeasures": {
+    "description": "Turns distances and angles on a ray diagram on or off"
+  },
+  "rayReal": "Real",
+  "@rayReal": {
+    "description": "Physics: a real image, one light goes through"
+  },
+  "rayVirtual": "Virtual",
+  "@rayVirtual": {
+    "description": "Physics: a virtual image, one light only seems to come from"
   }
 }

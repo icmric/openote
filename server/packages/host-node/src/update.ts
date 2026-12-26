@@ -35,6 +35,7 @@ export const serverDir = (data: string) => path.join(data, 'server');
 export const backupsDir = (data: string) => path.join(data, 'backups');
 const stateFile = (data: string) => path.join(serverDir(data), 'state.json');
 
+/** How far an update has got; kept in a file, as the server restarts in the middle. */
 export function readState(data: string): UpdateState {
   try {
     const s = JSON.parse(fs.readFileSync(stateFile(data), 'utf8')) as UpdateState;
@@ -46,6 +47,7 @@ export function readState(data: string): UpdateState {
   return { current: null, trial: null, tries: 0 };
 }
 
+/** Stores it. */
 export function writeState(data: string, s: UpdateState): void {
   fs.mkdirSync(serverDir(data), { recursive: true, mode: 0o700 });
   const tmp = stateFile(data) + '.tmp';
@@ -74,6 +76,7 @@ export interface NodeUpdaterOptions {
   fetch?: (url: string) => Promise<Response>;
 }
 
+/** Updates a server on a person's own machine: fetch, check, back up, restart. */
 export class NodeUpdater implements Updater {
   readonly build = 'docker' as const;
   constructor(private readonly o: NodeUpdaterOptions) {}

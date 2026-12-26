@@ -9,6 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Thrown before the file system is touched when an id is not one the core makes. */
 export class BadId extends Error {}
 
+/** Where an actor's database is. */
 export function actorFile(data: string, kind: ActorKind, id: string): string {
   if (kind === 'org') {
     if (id !== 'org') throw new BadId(`org id ${JSON.stringify(id)}`);

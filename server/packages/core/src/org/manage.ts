@@ -2,13 +2,12 @@
 // checks its own role rule here, next to the action, and writes an audit row.
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import { validate } from '@openote/protocol';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
+import { bodyOf, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { endDevice } from './devices.js';
-import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
+import { approve, DEVICE_CODE_MS, endLinkViewers, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
 import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { defaultFor, EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
@@ -19,13 +18,6 @@ export const requireAdmin = (w: Who) => {
   if (!isAdmin(w)) fail('forbidden', 'admins only');
 };
 const now = (a: OrgActor) => a.env.clock.now();
-
-function parsed<T>(call: Call, def: string): T {
-  const value = call.body.length ? call.json() : {};
-  const errors = validate('management', def, value);
-  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
-  return value as T;
-}
 
 /** Confirmed actions (spec §12) carry the target's name exactly as shown. */
 function confirmed(call: Call, name: string): void {
@@ -68,11 +60,12 @@ export const requestOut = (r: PendingRow) => ({
   rosterMatch: null,
 });
 
+/** `GET /org/requests`: the people waiting to be let in. */
 export function requests(a: OrgActor, call: Call): Response {
   const w = call.who!;
   const rows = a.env.sql.all<PendingRow>(Q.joinPendingList, now(a) - 14 * 86_400_000);
   // A share code's requests go to whoever manages that notebook, and to them only: an admin of a
-  // "Just me" server is its owner anyway (14 §3.2).
+  // personal server is its owner anyway (14 §3.2).
   const visible = rows.filter((r) =>
     r.code_scope === 'notebook' ? managesNotebook(a, w, r.code_notebook) : isAdmin(w) || (r.code_scope === 'space' && leadsSpace(a, w, r.code_space)),
   );
@@ -82,6 +75,7 @@ export function requests(a: OrgActor, call: Call): Response {
   });
 }
 
+/** `POST /org/requests/:id/approve` and `POST /org/requests/:id/decline`: lets someone in, or doesn't. */
 export function decide(a: OrgActor, call: Call, id: string, yes: boolean): Response {
   const w = call.who!;
   const sql = a.env.sql;
@@ -109,6 +103,7 @@ export function decide(a: OrgActor, call: Call, id: string, yes: boolean): Respo
 
 // ---------------------------------------------------------------- codes
 
+/** A code as the app sees it. */
 export function codeOut(_a: OrgActor, c: CodeRow, link: string | null) {
   return {
     id: c.id,
@@ -122,6 +117,7 @@ export function codeOut(_a: OrgActor, c: CodeRow, link: string | null) {
   };
 }
 
+/** `GET /org/codes`: the codes this person may see. */
 export function codes(a: OrgActor, call: Call): Response {
   const w = call.who!;
   const rows = a.env.sql.all<CodeRow>(Q.codesVisible).filter((c) => isAdmin(w) || (c.scope === 'space' && leadsSpace(a, w, c.space_id)));
@@ -129,6 +125,7 @@ export function codes(a: OrgActor, call: Call): Response {
   return json({ items: rows.map((c) => codeOut(a, c, null)), next: null });
 }
 
+/** `POST /org/codes`: a new join code. */
 export async function makeCode(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
   const b = call.json<{ scope?: unknown; space?: unknown }>();
@@ -155,6 +152,10 @@ async function makeCode2(a: OrgActor, call: Call, scope: 'staff' | 'space', spac
   return codeOut(a, m.row, m.link);
 }
 
+/**
+ * `POST /org/codes/:id/pause` and `POST /org/codes/:id/resume` and `POST /org/codes/:id/replace`: stops a
+ * code for now, starts it again, or swaps it for a new one.
+ */
 export async function codeState(a: OrgActor, call: Call, id: string, action: 'pause' | 'resume' | 'replace'): Promise<Response> {
   const w = call.who!;
   const sql = a.env.sql;
@@ -167,6 +168,7 @@ export async function codeState(a: OrgActor, call: Call, id: string, action: 'pa
   if (action === 'replace') {
     sql.run(Q.codeSetState, 'replaced', c!.id);
     if (c!.scope === 'notebook') {
+      endLinkViewers(a, c!.notebook_id!, c!.id);
       const m = await newCode(a, call.origin, { scope: 'notebook', notebookId: c!.notebook_id, level: c!.level, mode: c!.mode, by: w.person.id });
       a.audit(w.person, w.device.id, 'code.make', `code:${m.row.id}`, { scope: 'notebook', notebook: c!.notebook_id, level: c!.level });
       return json(codeOut(a, m.row, m.link), 201);
@@ -197,6 +199,7 @@ function personOut(a: OrgActor, p: PersonRow, full: boolean, at?: number) {
   };
 }
 
+/** `GET /org/people`: everyone on the server. */
 export function people(a: OrgActor, call: Call): Response {
   requireAdmin(call.who!);
   const after = call.url.searchParams.get('after') ?? '';
@@ -206,6 +209,7 @@ export function people(a: OrgActor, call: Call): Response {
   return json({ items, next: rows.length > limit ? rows[limit - 1]!.id : null });
 }
 
+/** `GET /org/people/:id`: one person, with their devices. */
 export function person(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const p = personOr404(a, id);
@@ -238,10 +242,11 @@ function applyRole(a: OrgActor, by: { person: PersonRow; deviceId: string }, p: 
   a.audit(by.person, by.deviceId, 'person.role', `person:${p.id}`, { from: p.role, to: role, ...(via ? { agreedProposal: via } : {}) });
 }
 
+/** `PATCH /org/people/:id`: their name, role or limits. */
 export function patchPerson(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   requireAdmin(w);
-  const b = parsed<{ role?: PersonRow['role'] }>(call, 'personPatch');
+  const b = bodyOf<{ role?: PersonRow['role'] }>(call, 'management', 'personPatch');
   const p = personOr404(a, id);
   if (b.role && b.role !== p.role) {
     if (p.id === w.person.id) fail('forbidden', 'not your own role');
@@ -268,7 +273,7 @@ export function patchPerson(a: OrgActor, call: Call, id: string): Response {
  *  name, only their own; everything shown from the person row follows at once. */
 export function renameMe(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const b = parsed<{ name?: string }>(call, 'personPatch');
+  const b = bodyOf<{ name?: string }>(call, 'management', 'personPatch');
   const name = typeof b.name === 'string' ? b.name.trim() : '';
   if (!name) fail('bad_request', 'name');
   if (name !== w.person.name) {
@@ -351,6 +356,10 @@ export function declineProposal(a: OrgActor, call: Call, id: string): Response {
   return json({ id: r.id, state: r.proposed_by === w.person.id ? 'withdrawn' : 'declined' });
 }
 
+/**
+ * `POST /org/people/:id/suspend` and `POST /org/people/:id/resume`: keeps someone out, or lets them back;
+ * suspending an admin may need a second one to agree.
+ */
 export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspended' | 'active'): Response {
   const w = call.who!;
   requireAdmin(w);
@@ -369,6 +378,7 @@ export function setStatus(a: OrgActor, call: Call, id: string, status: 'suspende
 
 // ---------------------------------------------------------------- devices
 
+/** `DELETE /org/people/:id/devices/:device` and `DELETE /me/devices/:device`: signs one device out for good. */
 export function revoke(a: OrgActor, call: Call, personId: string, deviceId: string): Response {
   const w = call.who!;
   const sql = a.env.sql;
@@ -392,6 +402,7 @@ export function revoke(a: OrgActor, call: Call, personId: string, deviceId: stri
   return json({ revoked: deviceId });
 }
 
+/** `GET /me/devices`: this person's own devices. */
 export function myDevices(a: OrgActor, call: Call): Response {
   const w = call.who!;
   return json({
@@ -401,7 +412,7 @@ export function myDevices(a: OrgActor, call: Call): Response {
   });
 }
 
-/** Add a device (05 §6): a 15-minute one-time code for the person's own next device, no approval. */
+/** Add device (05 §6): a 15-minute one-time code for the person's own next device, no approval. */
 export async function addDevice(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
   maySelfAdd(a, w);
@@ -453,6 +464,7 @@ async function deviceCode(a: OrgActor, call: Call, p: PersonRow, ttl: number) {
 
 // ---------------------------------------------------------------- organisation
 
+/** `POST /org/sessions/end-all`: signs everyone out, everywhere. */
 export function endAll(a: OrgActor, call: Call): Response {
   const w = call.who!;
   requireAdmin(w);
@@ -466,6 +478,7 @@ export function endAll(a: OrgActor, call: Call): Response {
   return json({ generation: a.org().generation });
 }
 
+/** `GET /org/audit`: the log of what admins did, newest first. */
 export function audit(a: OrgActor, call: Call): Response {
   requireAdmin(call.who!);
   const before = Number(call.url.searchParams.get('after') ?? Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
@@ -495,7 +508,7 @@ export function settingsGet(a: OrgActor, call: Call): Response {
 export function settingsPatch(a: OrgActor, call: Call): Response {
   const w = call.who!;
   requireAdmin(w);
-  const b = parsed<Record<string, unknown>>(call, 'settingsPatch');
+  const b = bodyOf<Record<string, unknown>>(call, 'management', 'settingsPatch');
   const changes = Object.entries(b).filter(([k]) => k !== 'confirm');
   if (!changes.length) fail('bad_request', 'nothing to change');
   for (const [k, v] of changes) {
@@ -507,8 +520,9 @@ export function settingsPatch(a: OrgActor, call: Call): Response {
   a.env.sql.tx(() => {
     for (const [k, v] of changes) putSetting(a.env.sql, k, v as boolean | number, w.person.id, t);
   });
-  // Browsers are let in or out of every notebook at once (docs/server/27).
-  if (changes.some(([k]) => k === 'web.allowed')) touch(a, a.env.sql.all<{ id: string }>(Q.notebooksAll).map((r) => r.id));
+  // Browsers are let in or out of every notebook at once (docs/server/27); whether leads may write to members' pages
+  // changes every member's own notebook.
+  if (changes.some(([k]) => k === 'web.allowed' || k === 'permissions.lead.editMemberPages')) touch(a, a.env.sql.all<{ id: string }>(Q.notebooksAll).map((r) => r.id));
   a.audit(w.person, w.device.id, 'org.settings', `org:${a.org().id}`, Object.fromEntries(changes));
   return settingsGet(a, call);
 }

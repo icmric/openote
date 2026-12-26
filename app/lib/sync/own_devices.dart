@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:pinenacl/x25519.dart' show PrivateKey;
 
+import '../core/bytes.dart';
 import '../core/secret_store.dart';
 import '../store/atomic_write.dart';
 import '../store/fs.dart';
@@ -52,11 +53,13 @@ class DeviceCard {
     if (j is! Map) return null;
     final name = j['name'], platform = j['platform'], device = j['device'];
     final link = j['link'], box = j['box'];
-    if (name is! String || platform is! String || device is! String) return null;
+    if (name is! String || platform is! String || device is! String)
+      return null;
     if (link is! String || box is! String) return null;
     final shown = cleanName(name);
     final key = RegExp(r'^[A-Za-z0-9_-]{43}$');
-    if (shown.isEmpty || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(device)) return null;
+    if (shown.isEmpty || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(device))
+      return null;
     if (!key.hasMatch(link) || !key.hasMatch(box)) return null;
     if (!const ['windows', 'macos', 'linux', 'android', 'ios']
         .contains(platform)) {
@@ -71,7 +74,8 @@ class DeviceCard {
   static String cleanName(String s) {
     final t = s
         .replaceAll(
-            RegExp(r'[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]'),
+            RegExp(
+                r'[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]'),
             ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
@@ -274,14 +278,18 @@ class OwnDevices {
     signOuts.removeWhere((o) => o.device == d.card.device);
     told.remove(d.id);
     // One entry for one device: the same id with a new key is the same device
-    // set up again.
+    // set up again and added with a code. (Another device's word for it is not
+    // enough: see `OwnDevicesState._act`.)
     all.removeWhere((x) => x.id == d.id || x.card.device == d.card.device);
     all.add(d);
     save();
     return true;
   }
 
+  /// Forgets [link], removed at [at]. One added again after that stays, as
+  /// word of a removal can come late.
   void remove(String link, {required int at}) {
+    if ((byLink(link)?.addedAt ?? -1) > at) return;
     all.removeWhere((d) => d.id == link);
     removed[link] = at;
     outbox.removeWhere((m) => m['to'] == link);

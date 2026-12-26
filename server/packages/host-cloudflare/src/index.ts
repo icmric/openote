@@ -177,6 +177,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
       actors: actorsOf(this.env),
       live: this.hasLive ? liveOf(this.ctx) : null,
       history: historyOf(this.ctx),
+      ...(this.env.ASSETS ? { viewer: true } : {}),
       ...(this.kind === 'org' ? { dial: cloudflareDial, outgoing: OUTGOING, driveApps: driveAppsFrom(this.env.GOOGLE_DRIVE_APP, this.env.ONEDRIVE_APP) } : {}),
       ...(this.updater() ? { updater: this.updater()! } : {}),
     });
@@ -200,6 +201,7 @@ abstract class ActorObject<A extends { fetch(r: Request): Promise<Response> }> e
   }
 }
 
+/** The organisation, as a Durable Object. */
 export class OrgObject extends ActorObject<OrgActor> {
   protected readonly kind = 'org';
   protected override updater(): Updater {
@@ -210,6 +212,7 @@ export class OrgObject extends ActorObject<OrgActor> {
   }
 }
 
+/** A notebook, as a Durable Object. */
 export class NotebookObject extends ActorObject<NotebookActor> {
   protected override readonly hasLive = true;
   protected readonly kind = 'notebook';

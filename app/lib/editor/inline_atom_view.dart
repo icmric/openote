@@ -9,6 +9,7 @@ import 'flashcard_view.dart';
 import 'inline_table.dart';
 import 'live_markdown_controller.dart' show kEditorCaretMargin;
 import 'nested_field.dart';
+import '../ui/page_list.dart';
 
 /// **Everything an inline atom needs from the note it is sitting in.**
 ///
@@ -217,7 +218,7 @@ class InlineAtomHost {
   /// Every other page in the notebook, for the link dialog's "or link to a
   /// page" half. Null on a surface with no notebook behind it — a preview, a
   /// test — and the dialog simply does not offer that half.
-  final List<({String id, String title})> Function()? linkPages;
+  final List<PageChoice> Function()? linkPages;
 
   /// **Where the caret was, said on the way out.**
   ///
@@ -462,7 +463,7 @@ class _NewerVersion extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border.all(
             color: context.surfaces.borderStrong),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: OnoteRadius.smAll,
         color: context.surfaces.chrome2,
       ),
       child: Column(

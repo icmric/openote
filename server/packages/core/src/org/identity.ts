@@ -2,10 +2,10 @@
 import { orgPublicKey } from './orgkey.js';
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import { validate } from '@openote/protocol';
 import { b64url, fromB64url, randomBytes, sameBytes, sha256, utf8 } from '../auth/bytes.js';
 import { sessionText, verifyEd25519 } from '../auth/sign.js';
 import { makeToken, parseSessionKeys, TOKEN_LIFETIME_MS } from '../auth/token.js';
+import { linkToken } from './orgkey.js';
 import { newLinkToken, newLongCode, newShortCode, normaliseShortCode, showShortCode } from '../auth/codes.js';
 import { PROTOCOL_MAX } from '../version.js';
 import { notebooksFor, notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
@@ -13,28 +13,29 @@ import { memberAdded } from './spaces.js';
 import type { OrgActor } from './actor.js';
 import { grantFor } from './devices.js';
 import { deviceCheck, deviceHit, guesser } from './guessers.js';
-import { gate, type Call, type Who } from './gate.js';
+import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
 import { Q } from './queries.js';
+import { webAllowed } from './settings.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-export const DEVICE_CODE_MS = 15 * 60_000; // Add a device (05 §6)
+export const DEVICE_CODE_MS = 15 * 60_000; // Add device (05 §6)
 /** How many browsers one person may have signed in at once. */
 export const WEB_DEVICES_MAX = 3;
+/** The browsers that have opened one view link, at most; past it the one unused longest is let go. */
+export const LINK_VIEWERS_MAX = 300;
+/** New browsers one network may bring in through view links in an hour. */
+const LINK_JOINS_PER_NETWORK_HOUR = 300;
+/** What names the stand-in for everyone who opened one link: not a person, so it is never listed. */
+export const GUEST_PREFIX = 'link:';
+export const isGuest = (p: { member_id: string | null }): boolean => p.member_id?.startsWith(GUEST_PREFIX) === true;
 export const SIGN_IN_CODE_MS = DAY; // sign-in code, and the first admin's code from setup
 export const RECOVERY_CODE_MS = HOUR; // 05 §7
 const PENDING_MS = 14 * DAY;
 
 const roundHour = (t: number) => t - (t % HOUR);
-
-function body<T>(call: Call, schema: 'http' | 'management', def: string): T {
-  const value = call.json();
-  const errors = validate(schema, def, value);
-  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
-  return value as T;
-}
 
 // ---------------------------------------------------------------- codes
 
@@ -52,18 +53,21 @@ export async function makeCode(
 ): Promise<MadeCode> {
   const sql = a.env.sql;
   const now = a.env.clock.now();
-  const token = newLinkToken();
-  const tokenHash = await sha256(token);
   for (let tries = 0; ; tries++) {
+    const id = crypto.randomUUID();
+    // A notebook's link carries a secret the owner's app can show again, so it comes from the organisation key.
+    const token = opts.scope === 'notebook' ? await linkToken(a, id) : newLinkToken();
+    const tokenHash = await sha256(token);
     // Device and admin codes sign in with no approval, so they are the long kind (22 Dec).
     const short = opts.scope === 'device' || opts.scope === 'admin' ? newLongCode() : newShortCode();
     if (sql.one(Q.codeByShort, short)) {
       if (tries > 10) throw new Error('could not make a unique code');
       continue;
     }
-    const id = crypto.randomUUID();
     sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now + opts.ttl : null, opts.by, now);
-    return { row: sql.one<CodeRow>(Q.codeGet, id)!, link: `${origin}/j/${token}`, shown: showShortCode(short) };
+    // A notebook's secret goes after the #, which a browser never sends: it is not in anyone's logs.
+    const link = opts.scope === 'notebook' ? `${origin}/j/${short}#${token}` : `${origin}/j/${token}`;
+    return { row: sql.one<CodeRow>(Q.codeGet, id)!, link, shown: showShortCode(short) };
   }
 }
 
@@ -139,9 +143,10 @@ async function findCode(a: OrgActor, call: Call, req: { code?: string; token?: s
 const CHALLENGES_PER_NETWORK_HOUR = 6000;
 const CHALLENGES_OPEN_MAX = 20_000;
 
+/** `POST /session/challenge`: something new for a device to sign. */
 export function challenge(a: OrgActor, call: Call): Response {
   a.requireActive();
-  const { device } = body<{ device: string }>(call, 'http', 'challengeRequest');
+  const { device } = bodyOf<{ device: string }>(call, 'http', 'challengeRequest');
   const now = a.env.clock.now();
   // Anyone may ask, so each network and the whole server have a ceiling: a flood must not fill the
   // database (a challenge lasts a minute; the daily clean-up alone is far too slow for that).
@@ -154,9 +159,10 @@ export function challenge(a: OrgActor, call: Call): Response {
   return json({ nonce, expires: now + 60_000 });
 }
 
+/** `POST /session`: a signed challenge for a session token. */
 export async function session(a: OrgActor, call: Call): Promise<Response> {
   a.requireActive();
-  const req = body<{ device: string; nonce: string; signature: string }>(call, 'http', 'sessionRequest');
+  const req = bodyOf<{ device: string; nonce: string; signature: string }>(call, 'http', 'sessionRequest');
   const sql = a.env.sql;
   const now = a.env.clock.now();
   const taken = sql.one(Q.challengeTake, req.nonce, req.device, now);
@@ -174,6 +180,7 @@ export async function session(a: OrgActor, call: Call): Promise<Response> {
   return json(await sessionAnswer(a, person, device!));
 }
 
+/** What a device is told when it signs in: its token, who it is, and the notebooks it may open. */
 export async function sessionAnswer(a: OrgActor, person: PersonRow, device: DeviceRow) {
   const keys = parseSessionKeys(await a.env.secrets.get('SESSION_KEY'));
   if (!keys) throw new Error('SESSION_KEY is not set');
@@ -215,9 +222,10 @@ async function optionalSession(a: OrgActor, req: Request): Promise<Who | null> {
 
 // ---------------------------------------------------------------- joining
 
+/** `POST /join/lookup`: what a code is for, before anyone joins with it. */
 export async function lookup(a: OrgActor, call: Call): Promise<Response> {
   a.requireActive();
-  const req = body<{ code?: string; token?: string }>(call, 'http', 'lookupRequest');
+  const req = bodyOf<{ code?: string; token?: string }>(call, 'http', 'lookupRequest');
   const code = await findCode(a, call, req);
   const org = a.org();
   const reason = closedReason(a, code);
@@ -232,12 +240,13 @@ export async function lookup(a: OrgActor, call: Call): Promise<Response> {
     const owner = nb?.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
     out.notebook = { title: nb?.title ?? '', owner: owner?.name ?? org.name };
     out.level = code.level;
-    out.mode = code.mode ?? 'approve';
+    // The long secret in a view link lets people view without asking; a typed code asks unless the owner said not to.
+    out.mode = req.token !== undefined && code.level === 'read' ? 'open' : (code.mode ?? 'approve');
   } else if (code.scope === 'staff') {
     out.mode = a.setting<boolean>('join.staffApproval') ? 'approve' : 'open';
   } else {
     out.mode = 'open';
-    // A code from Add a device joins as the person who made it, so the app has no name to ask
+    // A code from Add device joins as the person who made it, so the app has no name to ask
     // for. A recovery code makes a new admin and has no one yet.
     const p = code.person_id ? a.env.sql.one<PersonRow>(Q.personGet, code.person_id) : undefined;
     if (p) out.as = p.name;
@@ -267,9 +276,10 @@ interface JoinBody {
   label?: string;
 }
 
+/** `POST /join`: joins with a code, or asks to. */
 export async function join(a: OrgActor, req: Request, call: Call): Promise<Response> {
   a.requireActive();
-  const b = body<JoinBody>(call, 'http', 'joinRequest');
+  const b = bodyOf<JoinBody>(call, 'http', 'joinRequest');
   const publicKey = fromB64url(b.publicKey)!;
   // The request is signed with the key it brings (spec §3.2); a known device must bring its own key.
   if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, publicKey)) fail('bad_signature', 'signed with another key');
@@ -283,10 +293,13 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const ssoBrowser = code.scope === 'device' && code.created_by === 'sso';
   if (b.platform === 'web' && !ssoBrowser) {
     const nb = code.scope === 'notebook' && code.notebook_id ? a.env.sql.one<NotebookRow>(Q.notebookGet, code.notebook_id) : undefined;
-    if (!nb || nb.state === 'deleted' || nb.web_view !== 1 || !a.setting<boolean>('web.allowed')) fail('forbidden', 'web viewing is off', { reason: 'web_off' });
+    if (!nb || nb.state === 'deleted' || nb.web_view !== 1 || !webAllowed(a)) fail('forbidden', 'web viewing is off', { reason: 'web_off' });
   }
   // Where the organisation asks for Google or Microsoft sign-in, a new person comes in that way first.
   if (!who && code.scope !== 'admin' && code.scope !== 'device' && signinRequired(a)) fail('forbidden', 'sign in with the organisation account first', { reason: 'sign_in_required' });
+  // A browser that opens a view link (the long secret, not the typed code) reads that one notebook, with no name
+  // and no one to approve it, and is not a person on the server (owner, 26 Dec 2026).
+  if (b.platform === 'web' && b.token !== undefined && !who && !b.grant && code.scope === 'notebook' && code.level === 'read') return linkViewer(a, call, b, code, publicKey);
 
   const sql = a.env.sql;
   const now = a.env.clock.now();
@@ -375,14 +388,75 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
     (code.scope === 'device' && !replaces) ||
     // The person was shown which device is signed out before they let this one in.
     (code.bound_key !== null && replaces?.id === code.replaces_device) ||
-    // The recovery code on a "Just me" server: its owner lost every device, so nobody is left to
+    // The recovery code on a personal server: its owner lost every device, so nobody is left to
     // approve the one this replaces (pages.ts recoverFinish).
     (code.scope === 'device' && code.created_by === 'recovery') ||
     (code.scope === 'staff' && !a.setting<boolean>('join.staffApproval')) ||
     (code.scope === 'space' && sql.one<SpaceRow>(Q.spaceGet, code.space_id!)!.join_mode === 'open') ||
-    (code.scope === 'notebook' && code.mode === 'open');
+    (code.scope === 'notebook' && code.mode === 'open') ||
+    // The secret in a view link is the approval to view (an edit link still asks).
+    (code.scope === 'notebook' && b.token !== undefined && code.level === 'read');
   if (autoApprove) approve(a, id, null);
   return json(joinAnswer(a, sql.one<JoinRow>(Q.joinGet, id)!));
+}
+
+/** The browser of someone who opened a view link: one stand-in for all of them on this link (never listed,
+ * never a member of anything), who may read this one notebook. Each browser is a device of the stand-in,
+ * so it signs in as every device does; there are only so many, and the one unused longest makes way. A new
+ * link or stopping sharing ends them all (endLinkViewers). */
+async function linkViewer(a: OrgActor, call: Call, b: JoinBody, code: CodeRow, publicKey: Uint8Array): Promise<Response> {
+  const sql = a.env.sql;
+  const now = a.env.clock.now();
+  const memberId = GUEST_PREFIX + code.id;
+  const known = sql.one<DeviceRow>(Q.deviceGet, b.device);
+  let guest = sql.one<PersonRow>(Q.personByMemberId, memberId);
+  if (known && known.revoked_at === null) {
+    // This browser came before, with this link: nothing new.
+    if (guest && known.person_id === guest.id && sameBytes(known.public_key, publicKey)) return json({ request: crypto.randomUUID(), state: 'approved' });
+    fail('forbidden', 'device already signed in; sign in first');
+  }
+  a.rate('link-viewer', call.ip, 'hit', LINK_JOINS_PER_NETWORK_HOUR);
+  sql.tx(() => {
+    if (!guest) {
+      const id = crypto.randomUUID();
+      sql.run(Q.personInsert, id, 'Web viewers', 'member', 'active', memberId, null, now, null, now, now);
+      guest = sql.one<PersonRow>(Q.personGet, id)!;
+      a.audit(null, null, 'link.viewers.start', `code:${code.id}`, { notebook: code.notebook_id });
+    }
+    const subject = `person:${guest.id}`;
+    if (!sql.one(Q.grantGet, code.notebook_id!, subject)) sql.run(Q.grantPut, code.notebook_id!, subject, 'read', `code:${code.id}`, now);
+    const active = sql.all<DeviceRow>(Q.devicesOfPersonWeb, guest.id);
+    if (active.length >= LINK_VIEWERS_MAX) sql.run(Q.deviceRevoke, now, guest.id, now, active[0]!.id);
+    const label = 'Browser';
+    if (known) sql.run(Q.deviceReinstate, guest.id, publicKey, null, label, 'web', b.appVersion, PROTOCOL_MAX, roundHour(now), now, b.device);
+    else sql.run(Q.deviceInsert, b.device, guest.id, publicKey, null, label, 'web', b.appVersion, PROTOCOL_MAX, now, roundHour(now), now);
+    touch(a, [code.notebook_id!]);
+  });
+  return json({ request: crypto.randomUUID(), state: 'approved' });
+}
+
+/** Ends everyone who opened code [codeId]'s view link: their browsers are signed out and their access goes. */
+export function endLinkViewers(a: OrgActor, notebookId: string, codeId: string): void {
+  const sql = a.env.sql;
+  const guest = sql.one<PersonRow>(Q.personByMemberId, GUEST_PREFIX + codeId);
+  if (!guest) return;
+  const now = a.env.clock.now();
+  sql.tx(() => {
+    for (const d of sql.all<DeviceRow>(Q.devicesOfPersonWeb, guest.id)) sql.run(Q.deviceRevoke, now, guest.id, now, d.id);
+    sql.run(Q.grantDelete, notebookId, `person:${guest.id}`);
+    sql.run(Q.personSetStatus, 'suspended', now, guest.id);
+    touch(a, [notebookId]);
+  });
+}
+
+/** How many browsers have opened the notebook's view links and are still signed in. */
+export function linkViewerCount(a: OrgActor, codeIds: string[]): number {
+  let n = 0;
+  for (const id of codeIds) {
+    const g = a.env.sql.one<PersonRow>(Q.personByMemberId, GUEST_PREFIX + id);
+    if (g && g.status === 'active') n += a.env.sql.all(Q.devicesOfPersonWeb, g.id).length;
+  }
+  return n;
 }
 
 function safeTest(pattern: string, value: string): boolean {
@@ -484,12 +558,14 @@ function ownRequest(a: OrgActor, call: Call, id: string): JoinRow {
   return r!;
 }
 
+/** `GET /join/:id`: waits for the answer to a request to join. */
 export async function wait(a: OrgActor, call: Call, id: string): Promise<Response> {
   let r = ownRequest(a, call, id);
   if (r.state === 'pending' && (await a.waitFor(id, call))) r = a.env.sql.one<JoinRow>(Q.joinGet, id)!;
   return json({ state: r.state });
 }
 
+/** `DELETE /join/:id`: takes the request back. */
 export function withdraw(a: OrgActor, call: Call, id: string): Response {
   const r = ownRequest(a, call, id);
   if (r.state === 'pending') {
@@ -499,6 +575,7 @@ export function withdraw(a: OrgActor, call: Call, id: string): Response {
   return json({ state: r.state === 'pending' ? 'withdrawn' : r.state });
 }
 
+/** `POST /join/:id/confirm`: yes, though it signs another device out. */
 export function confirm(a: OrgActor, call: Call, id: string): Response {
   const r = ownRequest(a, call, id);
   if (r.state !== 'pending' || !r.replaces_device) fail('not_found', 'nothing to confirm');
@@ -506,3 +583,16 @@ export function confirm(a: OrgActor, call: Call, id: string): Response {
   return json({ request: id, state: 'approved', as: person.name });
 }
 
+
+/** The link to a notebook's code as its managers see it: the short code, and the secret after the `#`. Null for
+ * a code made before links carried one, which can be replaced to get one. */
+export async function notebookLink(a: OrgActor, c: CodeRow, origin: string): Promise<string | null> {
+  if (c.scope !== 'notebook' || !c.token_hash) return null;
+  const token = await linkToken(a, c.id);
+  const want = await sha256(token);
+  const have = c.token_hash as Uint8Array;
+  if (want.length !== have.length) return null;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want[i]! ^ have[i]!;
+  return diff === 0 ? `${origin}/j/${c.short}#${token}` : null;
+}

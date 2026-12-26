@@ -26,7 +26,7 @@ Future<PagePicture?> captureOpenPage(AppState app) async {
 
   // **Put the selection back afterwards.** The view was restored and the
   // selection was not, so exporting a PDF quietly threw away whatever the
-  // student had picked out — they asked for a file, not to be deselected.
+  // person had picked out — they asked for a file, not to be deselected.
   final wasSelected = app.selectedIds.toList();
   app.select(null);
   final c = app.canvas;

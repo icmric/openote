@@ -39,7 +39,7 @@ enum MdInline {
   /// for the same reason (v0.20 $.5).
   mathPadded,
 
-  /// `$$` with nothing between: an equation the student has started
+  /// `$$` with nothing between: an equation the person has started
   /// but not yet written into. Drawn as the same empty box they already
   /// see inside a half-filled fraction.
   mathEmpty,
@@ -173,7 +173,7 @@ const String _under = r'(\+\+(.+?)\+\+)';
 //    flanked by digits on both sides) and eats half the sentence. Forbidding
 //    the space kills that, and with it "~5 to ~10", "a ~ b" and `~/Documents
 //    ~/Downloads`. A lone `~` or `^` with no partner on its own side of a
-//    space is simply a tilde or a caret, which is what students type.
+//    space is simply a tilde or a caret, which is what people type.
 // A sub- or superscript is one token — no spaces — EXCEPT that it may hold a
 // coloured run, whose syntax has a space in it: colouring a superscript 2
 // gives `^{{#e53935 2}}^`, and without this the `^` were left as text.
@@ -189,19 +189,19 @@ const String _sup = r'(\^((?:' + _colourToken + r'|[^\s^])+)\^)';
 // non-space, the closing one preceded by a non-space and NOT followed by a
 // digit. Without those three guards the pattern eats money: measured against
 // the old `(\$([^$\n]+?)\$)`, "coffee is $5 and lunch is $10 today" matched
-// `$5 and lunch is $` and set a student's lunch order as an equation. Every
+// `$5 and lunch is $` and set a person's lunch order as an equation. Every
 // guard earns its place — the trailing `(?!\d)` is the one that rejects the
 // price pair specifically, since "5 and lunch is" ends in a non-space and
 // would otherwise satisfy the rest.
 const String _math = r'(\$([^\s$\n](?:[^$\n]*[^\s$\n])?)\$(?!\d))';
 
 // An equation that is EMPTY — the two dollars Alt+= writes at the caret before
-// the student has typed anything into it.
+// the person has typed anything into it.
 //
 // It has to be part of the grammar, because the live editor draws whatever the
 // grammar finds and shows anything it does not find as literal source: two
 // dollar signs appearing mid-sentence, which is exactly the "random things
-// popup" a student who has never heard of Markdown should never meet.
+// popup" a person who has never heard of Markdown should never meet.
 //
 // The trailing guard keeps it off a display equation — in `$$x$$` the pair at
 // index 0 is followed by `x`, so this declines and `_math` takes `$x$` as
@@ -264,7 +264,7 @@ const String _wiki = r'(\[\[([^\]|]+)(?:\|([^\]]+))?\]\])';
 /// `onote://` is already ours — `md_common.markdownInline` exports wiki-links
 /// as `[title](onote://page/id)` — and `_link` below matches only `https?:`,
 /// `mailto:` and `file:`, so nothing else can claim this.
-final String _atom =
+const String _atom =
     r'(!\[([^\]]*)\]\(onote://atom/(' + atomIdPattern + r')\))';
 
 /// What an atom id may look like, in ONE place.

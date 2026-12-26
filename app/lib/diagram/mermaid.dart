@@ -893,7 +893,7 @@ extension<T> on T {
 
 DiagramPlan _entities(List<String> lines) {
   final made = _Made();
-  final name = r'("[^"]+"|[^\s\[\]{}:|"]+)';
+  const name = r'("[^"]+"|[^\s\[\]{}:|"]+)';
   var way = '';
   int? open;
   int entity(String id, [String? alias]) => made.shape(_said(id),
@@ -1154,13 +1154,17 @@ PlanChart _sankey(List<String> lines) {
 }
 
 PlanChart _xy(List<String> lines) {
-  var title = '', across = '';
+  var title = '', across = '', up = '';
   List<String>? labels;
   (double, double)? range;
   final series = <(String, String, List<String>)>[];
   for (final raw in lines) {
     final s = raw.trim();
-    if (s.isEmpty || RegExp(r'^(y-axis|acc(Title|Descr))\b').hasMatch(s)) continue;
+    if (s.isEmpty || RegExp(r'^acc(Title|Descr)\b').hasMatch(s)) continue;
+    if (RegExp(r'^y-axis\b\s*("[^"]*"|[^\d\s-]\S*)?').firstMatch(s) case final m?) {
+      up = _said(m.group(1) ?? '');
+      continue;
+    }
     if (RegExp(r'^title\s+(.*)$').firstMatch(s) case final m?) {
       title = _said(m.group(1)!);
       continue;
@@ -1195,7 +1199,7 @@ PlanChart _xy(List<String> lines) {
       [
         across,
         for (final (i, s) in series.indexed)
-          s.$2.isNotEmpty ? s.$2 : series.length == 1 ? title : '${i + 1}.'
+          s.$2.isNotEmpty ? s.$2 : series.length == 1 ? (up.isEmpty ? title : up) : '${i + 1}.'
       ],
       for (var i = 0; i < n; i++)
         [label(i), for (final s in series) i < s.$3.length ? s.$3[i] : ''],
@@ -1281,10 +1285,12 @@ String? chartToMermaid(Block chart) {
     case ChartKind.bar || ChartKind.line || ChartKind.area:
       // A gap has no way to be written, and is not a zero.
       if (data.series.any((s) => s.values.contains(null))) return null;
+      final (:across, :up) = axisTitles(chart.content, data);
       return [
         'xychart-beta',
         if (title.isNotEmpty) '  title ${q(title)}',
-        '  x-axis [${data.labels.map(q).join(', ')}]',
+        '  x-axis ${across.isEmpty ? '' : '${q(across)} '}[${data.labels.map(q).join(', ')}]',
+        if (up.isNotEmpty) '  y-axis ${q(up)}',
         for (final s in data.series)
           '  ${kind == ChartKind.bar ? 'bar' : 'line'} '
               '[${s.values.map((v) => n(v!)).join(', ')}]',

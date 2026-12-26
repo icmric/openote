@@ -203,7 +203,7 @@ void main() {
     await t.tap(find.text(l.insertPdfSlides));
     await settle(t);
     expect(find.text(l.insertPdfPrintout), findsOneWidget);
-    expect(find.text(l.insertPdfPerSlide), findsOneWidget);
+    expect(find.text(l.insertPdfPerPage), findsOneWidget);
     expect(find.text(l.insertPdfAsCard), findsOneWidget);
     expect(find.text(l.insertPdfSlides), findsOneWidget,
         reason: 'the button, not a fourth entry repeating the printout');

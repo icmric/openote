@@ -22,6 +22,7 @@ import '../core/focus_claim.dart';
 import '../core/key_alone.dart';
 import '../editor/key_chords.dart';
 import '../l10n/l10n.dart';
+import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'answer_menu.dart';
 import 'math_editor.dart';
@@ -162,7 +163,7 @@ class MathFieldState extends State<MathField> {
   ///
   /// [_answerGap] is the wait. Long enough that a burst of typing re-works
   /// the sum once rather than once per keystroke — and long enough that the
-  /// answer does not flicker away and back while a student is halfway
+  /// answer does not flicker away and back while a person is halfway
   /// through deleting a number.
   static const Duration _answerGap = Duration(milliseconds: 400);
   Timer? _answerTimer;
@@ -431,7 +432,7 @@ class MathFieldState extends State<MathField> {
     final hits = MathHitTable(_e.root, bounds);
     _hits = hits;
     // **The right button asks, it does not move.** An answer has a handful of
-    // choices about how it is written, and a menu is where a student expects
+    // choices about how it is written, and a menu is where a person expects
     // to find the choices something offers. Anywhere else in the equation the
     // right button does nothing at all — deliberately, because moving the
     // caret on a press that was going to open a menu is the worst of both.
@@ -557,7 +558,7 @@ class MathFieldState extends State<MathField> {
     // **The clipboard belongs to the equation while the equation has the
     // keyboard.** Letting these fall through to the canvas meant Ctrl+C copied
     // the whole BLOCK and — much worse — Ctrl+X *cut the block*, destroying the
-    // equation the student was in the middle of writing. That is the only
+    // equation the person was in the middle of writing. That is the only
     // keystroke in the editor that could still lose work.
     //
     // Both act on the HIGHLIGHT when there is one and on the whole equation
@@ -697,7 +698,7 @@ class MathFieldState extends State<MathField> {
           _changed();
         } else {
           // Nothing left to delete: back out the left-hand side, which is
-          // where the student was heading.
+          // where the person was heading.
           widget.onExit?.call(MathExit.left);
         }
         return KeyEventResult.handled;
@@ -771,8 +772,8 @@ class MathFieldState extends State<MathField> {
     // is mixed against the surface HERE. Doing it any later would mean a
     // second rendering path for dark mode.
     final ctx = MathTexCtx(
-      accent: _hex(accent),
-      tint: _hex(Color.alphaBlend(
+      accent: inkHexOf(accent),
+      tint: inkHexOf(Color.alphaBlend(
         accent.withValues(alpha: dark ? 0.34 : 0.18),
         surfaces.chrome,
       )),
@@ -780,11 +781,11 @@ class MathFieldState extends State<MathField> {
       // 1.34:1 against the block's white editing fill — a one-atom highlight
       // in it was invisible, reported as "i cant highlight anything". This is
       // the same weight every text editor gives its selection.
-      selectionTint: _hex(Color.alphaBlend(
+      selectionTint: inkHexOf(Color.alphaBlend(
         accent.withValues(alpha: dark ? 0.55 : 0.38),
         surfaces.chrome,
       )),
-      dim: _hex(surfaces.textSecondary),
+      dim: inkHexOf(surfaces.textSecondary),
       display: !widget.compact,
     );
 
@@ -863,7 +864,7 @@ class MathFieldState extends State<MathField> {
                 child: OnoteMath(
                   // **An empty INLINE equation shows the tint chip, not
                   // nothing.** An empty equation nobody is in renders as
-                  // nothing at all, and mid-sentence that leaves the student
+                  // nothing at all, and mid-sentence that leaves the person
                   // with no idea where their equation went. The chip is the
                   // same affordance a half-filled fraction already taught
                   // them (v0.20 C.1).
@@ -936,8 +937,3 @@ class MathFieldState extends State<MathField> {
 /// fboxrule 0.4pt). Pinned in a test so a flutter_math upgrade that changes
 /// it fails loudly instead of quietly reintroducing the selection jump.
 const double kSelectionBoxEm = 0.68;
-
-String _hex(Color c) {
-  final v = c.toARGB32() & 0xFFFFFF;
-  return '#${v.toRadixString(16).padLeft(6, '0').toUpperCase()}';
-}

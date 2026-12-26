@@ -14,7 +14,7 @@
 /// timezone database, so `DTSTART;TZID=Australia/Sydney:20260805T093000` is
 /// read as a *floating* wall-clock time and materialised in the device's local
 /// zone. On a device in the feed's own zone that is exactly right, which is the
-/// overwhelmingly common case for a student's own timetable. On a device
+/// overwhelmingly common case for a person's own timetable. On a device
 /// elsewhere every time is wrong by the offset difference. Inventing a
 /// conversion from a zone name we cannot resolve would produce confidently
 /// wrong lecture times, which is worse than a documented limitation, so the
@@ -97,7 +97,7 @@ class IcsEvent {
   /// Unescaped `URL`. Empty when absent.
   ///
   /// Read because it is where a timetable system usually puts the thing a
-  /// student actually needs at 9am: the meeting link. Note it is *not* the only
+  /// person actually needs at 9am: the meeting link. Note it is *not* the only
   /// place — Zoom and Teams invitations routinely put the join link in
   /// `DESCRIPTION` or even `LOCATION` instead — so `joinLink` in
   /// `event_kinds.dart` searches all three rather than trusting this one.
@@ -525,7 +525,7 @@ Duration? _parseDuration(String raw) {
 /// about.
 ///
 /// Warning about *every* repeated name instead is how a perfectly conformant
-/// feed ends up shouting at the student: `ATTENDEE`, `CATEGORIES`, `COMMENT`,
+/// feed ends up shouting at the person: `ATTENDEE`, `CATEGORIES`, `COMMENT`,
 /// `RELATED-TO`, `ATTACH`, `RDATE` and friends may legally occur many times,
 /// and any invitation-style feed has one `ATTENDEE` line per person. Four false
 /// "the feed is broken" lines — each of them asserting something untrue about

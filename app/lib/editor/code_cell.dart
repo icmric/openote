@@ -219,7 +219,7 @@ class _CodeCellState extends State<CodeCell> {
     //
     // **Text blocks too**, not only table blocks: a table now lives inside a
     // paragraph, and a query over "the tables on this page" that only looked
-    // at table blocks would quietly return fewer tables than the student can
+    // at table blocks would quietly return fewer tables than the person can
     // see. Reading order is the block's, then the order the tables appear
     // within it, so t1…tn still means what it looks like it means.
     final tableBlocks = [
@@ -264,13 +264,11 @@ class _CodeCellState extends State<CodeCell> {
     if (_wasEditing && !widget.editing) _undoPushed = false;
     _wasEditing = widget.editing;
     final dark = codeIsDark(context);
-    final mono = TextStyle(
-      fontFamily: 'JetBrains Mono',
-      fontFamilyFallback: onoteFontFallback,
-      fontSize: 13,
-      height: 1.45,
-      color: context.surfaces.textPrimary,
-    );
+    final mono = OnoteType.mono.copyWith(
+        fontFamilyFallback: onoteFontFallback,
+        height: 1.45,
+        color: context.surfaces.textPrimary,
+        fontSize: 13);
     final lang = _language;
     final source = _source;
     // Follow a change made elsewhere (undo, a sync) unless it is being typed
@@ -284,7 +282,7 @@ class _CodeCellState extends State<CodeCell> {
         color: dark
             ? (widget.raised ? OnoteColors.night200 : OnoteColors.night100)
             : OnoteColors.paper100,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: OnoteRadius.xlAll,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,7 +298,7 @@ class _CodeCellState extends State<CodeCell> {
                  child: InkWell(
                   mouseCursor: WidgetStateMouseCursor.clickable,
                   onTap: widget.editing ? _pickLanguage : null,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: OnoteRadius.smAll,
                   // Scaled down together rather than overflowing at the very
                   // narrowest, where even the arrow (a fixed 14px) has no
                   // room left; at any ordinary width it is its own size.
@@ -310,19 +308,18 @@ class _CodeCellState extends State<CodeCell> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // The display name, not the id: a student reads
+                        // The display name, not the id: a person reads
                         // "C++", never "cpp".
                         Text(codeLanguageNameIn(L.of(context), lang),
                             maxLines: 1,
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: context.surfaces.textDisabled)),
+                            style: OnoteType.caption.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: context.surfaces.textDisabled)),
                         // Only while editing, because only then is it a
                         // button.
                         if (widget.editing)
                           Icon(Icons.arrow_drop_down,
-                              size: 14, color: context.surfaces.textDisabled),
+                              size: OnoteIcon.sm, color: context.surfaces.textDisabled),
                       ],
                     ),
                   ),
@@ -340,7 +337,7 @@ class _CodeCellState extends State<CodeCell> {
                                   CircularProgressIndicator(strokeWidth: 2)),
                         )
                       : IconButton(
-                          icon: const Icon(Icons.play_arrow, size: 16),
+                          icon: const Icon(Icons.play_arrow, size: OnoteIcon.sm),
                           visualDensity: VisualDensity.compact,
                           color: Theme.of(context).colorScheme.primary,
                           tooltip: L.of(context).codeRunTip(
@@ -348,7 +345,7 @@ class _CodeCellState extends State<CodeCell> {
                           onPressed: _run,
                         ),
                 IconButton(
-                  icon: const Icon(Icons.copy, size: 14),
+                  icon: const Icon(Icons.copy, size: OnoteIcon.sm),
                   visualDensity: VisualDensity.compact,
                   tooltip: L.of(context).codeCopy,
                   onPressed: () =>
@@ -462,15 +459,14 @@ class _CodeCellState extends State<CodeCell> {
                   out.kind == 'error'
                       ? L.of(context).codeError
                       : L.of(context).codeOutput,
-                  style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: out.kind == 'error'
-                          ? OnoteColors.danger
-                          : context.surfaces.textDisabled)),
+                  style: OnoteType.caption.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: out.kind == 'error'
+                              ? context.surfaces.danger
+                              : context.surfaces.textDisabled)),
               const Spacer(),
               IconButton(
-                icon: const Icon(Icons.close, size: 12),
+                icon: const Icon(Icons.close, size: OnoteIcon.mark),
                 visualDensity: VisualDensity.compact,
                 tooltip: L.of(context).codeClearOutput,
                 onPressed: _clearOutput,
@@ -501,14 +497,14 @@ class _CodeCellState extends State<CodeCell> {
             else
               SelectableText(out.text ?? '',
                   style: out.kind == 'error'
-                      ? cellStyle.copyWith(color: OnoteColors.danger)
+                      ? cellStyle.copyWith(color: context.surfaces.danger)
                       : cellStyle),
             if (out.truncated)
               Padding(
-                padding: EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(L.of(context).codeShowingFirst(kMaxOutputRows),
-                    style:
-                        TextStyle(fontSize: 10, color: context.surfaces.textDisabled)),
+                    style: OnoteType.caption.copyWith(
+                            color: context.surfaces.textDisabled)),
               ),
           ],
         ),

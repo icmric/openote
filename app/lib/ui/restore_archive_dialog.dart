@@ -17,7 +17,6 @@ import '../l10n/l10n.dart';
 import '../sync/server_archive.dart';
 import '../sync/server_client.dart' show ServerProblem;
 import '../sync/server_setup.dart' show ServerSetup;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'code_from_file.dart';
 import 'join_server_dialog.dart' show serverProblemText;
@@ -126,71 +125,60 @@ class _RestoreArchiveDialogState extends State<RestoreArchiveDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     final done = _done;
     return AlertDialog(
       title: Text(l.serverRestoreTitle),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: done != null
-              ? [Text(l.serverRestoreDone(done), style: prose)]
-              : [
-                  Text(l.serverRestoreBody, style: prose),
-                  const SizedBox(height: 16),
-                  Row(children: [
-                    OutlinedButton(
-                        onPressed: _busy ? null : _choose,
-                        child: Text(l.serverRestoreChoose)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(_files.map((f) => f.name).join(', '),
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13)),
-                    ),
-                  ]),
+        error: _error,
+        children: done != null
+            ? [Text(l.serverRestoreDone(done), style: prose)]
+            : [
+                Text(l.serverRestoreBody, style: prose),
+                const SizedBox(height: 16),
+                Row(children: [
+                  OutlinedButton(
+                      onPressed: _busy ? null : _choose,
+                      child: Text(l.serverRestoreChoose)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(_files.map((f) => f.name).join(', '),
+                        overflow: TextOverflow.ellipsis,
+                        style: OnoteType.ui),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _key,
+                  enabled: !_busy,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  style: OnoteType.mono.copyWith(fontSize: 13),
+                  decoration: InputDecoration(
+                      isDense: true, labelText: l.serverRestoreKey),
+                  onChanged: (_) => setState(() => tidyPastedCode(_key)),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                      onPressed: _busy ? null : _openKey,
+                      child: Text(l.serverCodeOpenFile)),
+                ),
+                if (_busy) ...[
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _key,
-                    enabled: !_busy,
-                    enableSuggestions: false,
-                    autocorrect: false,
-                    style: OnoteType.mono.copyWith(fontSize: 13),
-                    decoration: InputDecoration(
-                        isDense: true, labelText: l.serverRestoreKey),
-                    onChanged: (_) => setState(() => tidyPastedCode(_key)),
+                  Text(l.serverRestoreWorking, style: prose),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: OnoteRadius.smAll,
+                    child: LinearProgressIndicator(
+                        value: _progress,
+                        minHeight: 4,
+                        backgroundColor: s.border,
+                        color: Theme.of(context).colorScheme.primary),
                   ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                        onPressed: _busy ? null : _openKey,
-                        child: Text(l.serverCodeOpenFile)),
-                  ),
-                  if (_busy) ...[
-                    const SizedBox(height: 12),
-                    Text(l.serverRestoreWorking, style: prose),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: OnoteRadius.smAll,
-                      child: LinearProgressIndicator(
-                          value: _progress,
-                          minHeight: 4,
-                          backgroundColor: s.border,
-                          color: Theme.of(context).colorScheme.primary),
-                    ),
-                  ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!,
-                        style: const TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: OnoteColors.danger)),
-                  ],
                 ],
-        ),
+              ],
       ),
       actions: done != null
           ? [

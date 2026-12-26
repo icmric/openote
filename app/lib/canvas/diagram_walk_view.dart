@@ -24,7 +24,6 @@ import '../model/diagram_walk.dart';
 import '../model/flow_code.dart';
 import '../model/flow_look.dart';
 import '../model/flow_python.dart';
-import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../model/page_stats.dart' show plainTextOf;
 import '../state/app_state.dart';
@@ -160,7 +159,10 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       });
 
   _VeilPainter _veil(BuildContext context, DiagramWalk walk) {
-    final primary = Theme.of(context).colorScheme.primary;
+    // Each lights up in its own colour, and an arrow without one in that of the
+    // shape it goes to.
+    final plain = context.surfaces.textPrimary;
+    Color lit(Block b) => flowGlow(context, b) ?? plain;
     final been = Path();
     for (final id in {for (final s in walk.steps) s.$2}) {
       final b = app.blockById(id)!;
@@ -169,10 +171,11 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
           Offset.zero);
     }
     final at = app.blockById(walk.at)!;
-    final went = [
-      for (final id in {for (final s in walk.steps) s.$1})
-        if (id != null) app.blockById(id)!
-    ];
+    final to = {
+      for (final (arrow, shape) in walk.steps)
+        if (arrow != null) arrow: app.blockById(shape)!
+    };
+    final went = [for (final id in to.keys) app.blockById(id)!];
     // The words on an arrow gone along are part of the way, and its line stops
     // for them.
     final words = Path();
@@ -186,14 +189,26 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       matrix: Matrix4.identity()
         ..translateByDouble(c.offset.dx, c.offset.dy, 0, 1)
         ..scaleByDouble(c.scale, c.scale, 1, 1),
-      veil: context.surfaces.canvas.withValues(alpha: .68),
+      veil: context.surfaces.canvas,
       been: been,
       words: words,
       at: FlowLook.of(at).outline(app.blockRect(at)),
-      ring: flowHue(context, at) ?? primary,
+      ring: lit(at),
       arrows: [
         for (final a in went)
-          flowArrow(context, a, app.flow.pathOf(a), selected: true)
+          () {
+            final v = flowArrow(context, a, app.flow.pathOf(a));
+            return (
+              path: v.path,
+              tips: v.tips,
+              dash: v.dash,
+              color: flowGlow(context, a) ?? lit(to[a.id]!),
+              under: v.under,
+              width: math.max(2.4, v.width),
+              radius: v.radius,
+              halo: null,
+            );
+          }()
       ],
     );
   }
@@ -250,7 +265,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
     final on = first(way.arrow);
     if (on.isNotEmpty) return on;
     final to = first(way.to);
-    return to.isNotEmpty ? to : flowShapeName(l, FlowShape.ofBlock(way.to));
+    return to.isNotEmpty ? to : flowNameOf(l, way.to);
   }
 
   Widget _cardFor(BuildContext context, DiagramWalk walk) {
@@ -258,7 +273,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
     final s = context.surfaces;
     final b = app.blockById(walk.at)!;
     final run = _programOf(walk), state = walk.state;
-    final asks = run == null ? null : run.waitsFor(walk.at, state!);
+    final asks = run?.waitsFor(walk.at, state!);
     final on = run == null || asks != null || state!.trouble != null
         ? null
         : run.onward(walk.at, state);
@@ -285,14 +300,14 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
               side: BorderSide(color: s.border)),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-                minWidth: math.min(300, c.viewport.width - 24), maxWidth: 440),
+                minWidth: math.min(400, c.viewport.width - 24), maxWidth: 580),
             child: IntrinsicWidth(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 6, 6, 12),
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     IconButton(
-                      icon: const Icon(Icons.arrow_back, size: 18),
+                      icon: const Icon(Icons.arrow_back, size: OnoteIcon.lg),
                       tooltip: l.commonBack,
                       onPressed: walk.back == null
                           ? null
@@ -303,7 +318,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                         liveRegion: true,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
-                              minHeight: 40,
+                              minHeight: 48,
                               maxHeight: math.max(60, c.viewport.height * .3)),
                           child: Center(
                             heightFactor: 1,
@@ -311,16 +326,14 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 4, vertical: 8),
                               child: words.isEmpty
-                                  ? Text(flowShapeName(l, FlowShape.ofBlock(b)),
-                                      style: TextStyle(color: s.textSecondary))
+                                  ? Text(flowNameOf(l, b),
+                                      style: OnoteType.headline
+                                          .copyWith(color: s.textSecondary))
                                   : MarkdownView(
                                       text: words,
                                       align: TextAlign.center,
-                                      baseStyle: TextStyle(
-                                          fontSize: 16,
-                                          height: 1.35,
-                                          fontWeight: FontWeight.w600,
-                                          color: s.textPrimary)),
+                                      baseStyle: OnoteType.headline.copyWith(
+                                              color: s.textPrimary)),
                             ),
                           ),
                         ),
@@ -328,13 +341,13 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                     ),
                     if (run != null)
                       IconButton(
-                        icon: const Icon(Icons.code, size: 18),
+                        icon: const Icon(Icons.code, size: OnoteIcon.lg),
                         isSelected: _showCode,
                         tooltip: l.insertCode,
                         onPressed: () => setState(() => _showCode = !_showCode),
                       ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 18),
+                      icon: const Icon(Icons.close, size: OnoteIcon.lg),
                       tooltip: keysIn(l, '${l.commonClose} (Esc)'),
                       onPressed: () => app.diagramWalk.value = null,
                     ),
@@ -348,7 +361,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                             : l.flowNoValue(trouble.name!))
                   else if (identical(walk, _stillGoing))
                     _notice(context, l.flowStillGoing(walk.steps.length - 1)),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 10),
                   if (asks != null)
                     _answer(context, run!, asks)
                   else if (run != null && ways.length == 1)
@@ -360,7 +373,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                         child: OutlinedButton(
                           onPressed: () => _runOn(run),
                           child: Icon(Icons.fast_forward_outlined,
-                              size: 20, semanticLabel: l.flowRunOn),
+                              size: OnoteIcon.lg, semanticLabel: l.flowRunOn),
                         ),
                       ),
                     ])
@@ -370,7 +383,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                       child: FilledButton(
                         onPressed: () => _go(ways.single),
                         child: Icon(Icons.arrow_forward,
-                            size: 20, semanticLabel: l.commonNext),
+                            size: OnoteIcon.lg, semanticLabel: l.commonNext),
                       ),
                     )
                   else if (ways.isEmpty)
@@ -381,7 +394,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
                             ? null
                             : () => app.diagramWalk.value = walk.again,
                         child: Icon(Icons.replay,
-                            size: 18, semanticLabel: l.flowWalkAgain),
+                            size: OnoteIcon.md, semanticLabel: l.flowWalkAgain),
                       ),
                     )
                   else
@@ -412,7 +425,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
       ({WayOn? way, bool ask, FlowTrouble? trouble}) on) {
     final l = L.of(context);
     final asked = waysOn(app.blocks, app.diagramWalk.value!.at).length > 1;
-    final icon = Icon(Icons.arrow_forward, size: 20, semanticLabel: l.commonNext);
+    final icon = Icon(Icons.arrow_forward, size: OnoteIcon.lg, semanticLabel: l.commonNext);
     return Tooltip(
       message: _nameOf(l, way),
       child: asked
@@ -431,14 +444,14 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.warning_amber_rounded,
-              size: 16, color: context.surfaces.warning),
+              size: OnoteIcon.sm, color: context.surfaces.warning),
           const SizedBox(width: 6),
           Flexible(
             child: Semantics(
               liveRegion: true,
               child: Text(words,
-                  style: TextStyle(
-                      fontSize: 13, color: context.surfaces.textPrimary)),
+                  style: OnoteType.ui.copyWith(
+                          color: context.surfaces.textPrimary)),
             ),
           ),
         ]),
@@ -463,19 +476,17 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
             builder: (context, v, _) => FilledButton(
               onPressed: v.text.trim().isEmpty ? null : () => _tell(run),
               child: Icon(Icons.arrow_forward,
-                  size: 20, semanticLabel: L.of(context).commonNext),
+                  size: OnoteIcon.lg, semanticLabel: L.of(context).commonNext),
             ),
           ),
         ]),
       );
 
-  TextStyle _mono(BuildContext context) => TextStyle(
-        fontFamily: 'JetBrains Mono',
-        fontFamilyFallback: onoteFontFallback,
-        fontSize: 12.5,
-        height: 1.45,
-        color: context.surfaces.textPrimary,
-      );
+  TextStyle _mono(BuildContext context) =>
+      OnoteType.mono.copyWith(
+          fontFamilyFallback: onoteFontFallback,
+          height: 1.45,
+          color: context.surfaces.textPrimary);
 
   /// What everything is now, what was shown, and the code.
   List<Widget> _worked(BuildContext context, DiagramWalk walk, FlowProgram run) {
@@ -549,7 +560,7 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
               text: value.isEmpty ? '""' : value,
               style: _mono(context).copyWith(fontWeight: FontWeight.w600)),
         ]),
-        style: const TextStyle(fontSize: 12.5),
+        style: OnoteType.small,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -601,14 +612,14 @@ class _DiagramWalkViewState extends State<DiagramWalkView> {
         right: 0,
         child: Row(children: [
           IconButton(
-            icon: const Icon(Icons.copy_outlined, size: 16),
+            icon: const Icon(Icons.copy_outlined, size: OnoteIcon.sm),
             visualDensity: VisualDensity.compact,
             tooltip: l.codeCopy,
             onPressed: () => Clipboard.setData(ClipboardData(text: code)),
           ),
           if (!app.notebookIsReadOnly(app.notebookId ?? ''))
             IconButton(
-              icon: const Icon(Icons.post_add, size: 16),
+              icon: const Icon(Icons.post_add, size: OnoteIcon.sm),
               visualDensity: VisualDensity.compact,
               tooltip: l.flowCodeToPage,
               onPressed: () => app.addFlowCode(walk.at, code),
@@ -643,9 +654,25 @@ class _VeilPainter extends CustomPainter {
     canvas.drawPath(
         Path.combine(
             PathOperation.difference, page, been.transform(matrix.storage)),
-        Paint()..color = veil);
+        Paint()..color = veil.withValues(alpha: .68));
+    // Where it has been is there to be seen, and where it is stands out.
+    canvas.drawPath(
+        Path.combine(
+            PathOperation.difference,
+            been.transform(matrix.storage),
+            (Path.from(at)..addPath(words, Offset.zero))
+                .transform(matrix.storage)),
+        Paint()..color = veil.withValues(alpha: .34));
     canvas.transform(matrix.storage);
     canvas
+      ..drawPath(
+          at,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 20
+            ..strokeJoin = StrokeJoin.round
+            ..color = ring.withValues(alpha: .34))
+      ..drawPath(at, Paint()..color = ring.withValues(alpha: .12))
       ..save()
       ..clipPath(Path.combine(
           PathOperation.difference, Path()..addRect(Rect.largest), words));
@@ -656,7 +683,7 @@ class _VeilPainter extends CustomPainter {
           at,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 4
+            ..strokeWidth = 5
             ..strokeJoin = StrokeJoin.round
             ..color = ring)
       ..restore();

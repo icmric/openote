@@ -769,8 +769,9 @@ _Part _compareGroup(_Ctx c, String gid) {
   final per = <String, List<RestoreStep>>{};
   final all = <RestoreStep>[];
   final own = c.thenNode(gid);
-  if (own != null && own.title != c.now.nodes[gid]?.title)
+  if (own != null && own.title != c.now.nodes[gid]?.title) {
     all.add(c.putNode(gid));
+  }
 
   _Part inner(MatNode n) => c.kindOf(n) == NodeKind.section
       ? _compareSection(c, n.id)

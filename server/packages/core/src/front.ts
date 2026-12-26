@@ -76,6 +76,7 @@ function plainHttpAllowed(host: string, lanTest: boolean): boolean {
   return /^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2[0-9]|3[01])\./.test(host) || host.endsWith('.local');
 }
 
+/** Every request comes in here: it is cleaned, then goes to the organisation or to its notebook. */
 export async function handleFront(env: FrontEnv, req: Request, facts: FrontFacts = {}): Promise<Response> {
   const url = new URL(req.url);
   // Plain HTTP only redirects (spec 15 §2.3). Hosts in front of us normally do this already.
@@ -86,6 +87,14 @@ export async function handleFront(env: FrontEnv, req: Request, facts: FrontFacts
   if (url.pathname === '/web' || url.pathname.startsWith('/web/')) {
     const served = await serveWeb(env, req, url);
     if (served) return served;
+    // A server with no viewer says so on a page, not as the API's "no route".
+    if (!env.web) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+      const off = new URL(url);
+      off.pathname = '/web-off';
+      off.search = '';
+      return env.actors.call('org', 'org', cleanRequest(new Request(off, { method: 'GET', headers: req.headers }), { ...(facts.ip ? { ip: facts.ip } : {}), ...(facts.timeZone ? { tz: facts.timeZone } : {}) }));
+    }
   }
   const clean = cleanRequest(req, { ...(facts.ip ? { ip: facts.ip } : {}), ...(facts.timeZone ? { tz: facts.timeZone } : {}) });
   if (router.match(req.method, url.pathname)) return router.handle(env, clean);

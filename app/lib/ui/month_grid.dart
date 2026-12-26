@@ -2,7 +2,7 @@
 ///
 /// **Deliberately second, and deliberately small.** The v0.5 plan is explicit
 /// that a grid is a lot of layout before any of the model is exercised, and
-/// that an agenda is what a student actually reads daily. So this is not a
+/// that an agenda is what a person actually reads daily. So this is not a
 /// calendar application: it is a compact month strip that answers "when in the
 /// month is that?" and hands the day back to the list below it.
 ///
@@ -69,7 +69,7 @@ class _MonthGridState extends State<MonthGrid> {
       child: Column(children: [
         Row(children: [
           IconButton(
-            icon: const Icon(Icons.chevron_left, size: 16),
+            icon: const Icon(Icons.chevron_left, size: OnoteIcon.sm),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).planPrevMonth,
             onPressed: () => _step(-1),
@@ -79,7 +79,7 @@ class _MonthGridState extends State<MonthGrid> {
             // box like every other control (style guide §7a.2).
             child: InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: OnoteRadius.mdAll,
               onTap: () => setState(
                   () => _month = DateTime(widget.now.year, widget.now.month)),
               child: Padding(
@@ -87,14 +87,13 @@ class _MonthGridState extends State<MonthGrid> {
                 child: Text(
                   monthYearIn(L.of(context), _month.month, _month.year),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w600),
+                  style: OnoteType.small.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.chevron_right, size: 16),
+            icon: const Icon(Icons.chevron_right, size: OnoteIcon.sm),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).planNextMonth,
             onPressed: () => _step(1),
@@ -106,10 +105,8 @@ class _MonthGridState extends State<MonthGrid> {
               Expanded(
                 child: Center(
                   child: Text(d,
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: context.surfaces.textSecondary)),
+                      style: OnoteType.caption.copyWith(
+                              fontWeight: FontWeight.w700).quiet(context)),
                 ),
               ),
           ],
@@ -137,12 +134,12 @@ class _MonthGridState extends State<MonthGrid> {
     return InkWell(
       mouseCursor: WidgetStateMouseCursor.clickable,
       onTap: () => widget.onPick(day),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: OnoteRadius.mdAll,
       child: Container(
         height: 32,
         margin: const EdgeInsets.all(1),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
           color: isPicked ? scheme.primary.withValues(alpha: .16) : null,
           border: isToday
               ? Border.all(color: scheme.primary.withValues(alpha: .7))
@@ -152,8 +149,7 @@ class _MonthGridState extends State<MonthGrid> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text('${day.day}',
-                style: TextStyle(
-                    fontSize: 11,
+                style: OnoteType.caption.copyWith(
                     fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
                     // Days from the neighbouring months stay visible but
                     // recede: hiding them leaves ragged holes, and giving them

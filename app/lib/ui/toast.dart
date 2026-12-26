@@ -11,6 +11,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../theme/tokens.dart';
 
 /// The longest any notice stays up.
 const Duration kToastMax = Duration(seconds: 5);
@@ -121,13 +122,13 @@ VoidCallback _toastOnTop(
               key: const ValueKey('toast-on-top'),
               elevation: 8,
               color: bar.backgroundColor ?? theme.colorScheme.inverseSurface,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: OnoteRadius.lgAll,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Flexible(
                     child: DefaultTextStyle(
-                      style: TextStyle(color: fg, fontSize: 13),
+                      style: OnoteType.ui.copyWith(color: fg),
                       child: bar.content,
                     ),
                   ),

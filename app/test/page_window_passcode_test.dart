@@ -184,7 +184,7 @@ void main() {
           of: find.byType(Dialog), matching: find.text('Diary'));
       expect(
           find.descendant(
-              of: find.ancestor(of: row, matching: find.byType(ListTile)),
+              of: find.ancestor(of: row, matching: find.byType(InkWell)),
               matching: find.byIcon(Icons.lock_outline)),
           findsOneWidget,
           reason: 'the list says which pages have a passcode');

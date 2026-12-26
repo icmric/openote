@@ -2,7 +2,6 @@
 // The channel must look like the live one to the bridge: a welcome once, items
 // and caughtUp as they come, a close code when the server refuses, and no way
 // to write.
-import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 

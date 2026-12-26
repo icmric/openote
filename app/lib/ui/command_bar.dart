@@ -1,3 +1,10 @@
+/// The bar above the page: the tabs, and the row of buttons for the open tab.
+///
+/// [CommandBar] picks the row from the tab and from what is being edited (text,
+/// an equation, a table, ink). What the Insert tab offers is listed in
+/// `insert_catalog.dart`.
+library;
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -37,6 +44,7 @@ import 'settings_dialog.dart';
 import 'update_dialog.dart';
 import '../theme/tokens.dart';
 import 'pen_size_button.dart';
+import 'pick_when.dart' show pickDay;
 import 'review_panel.dart' show ReviewChip;
 import '../canvas/ink_shapes.dart';
 import 'keyboard_map.dart' show keysIn, redoKeys;
@@ -113,7 +121,7 @@ class _CommandBarState extends State<CommandBar>
   /// Tapping a tab mid-equation is the way out, for the rare case of wanting
   /// Home's formatting while an equation is open.
   /// Whether the row is showing the equation's palette right now — an
-  /// equation is open AND the student has not tabbed off this one.
+  /// equation is open AND the person has not tabbed off this one.
   ///
   /// Read by the badge as well as by [_face], because the badge is now how
   /// you get back and has to say whether you are already there.
@@ -397,7 +405,7 @@ class _CommandBarState extends State<CommandBar>
                 //
                 // It was deliberately unpressable — "there is nothing here to
                 // be moved onto and nothing to be moved back from" — which
-                // was true of the row but not of the student. Tapping a tab
+                // was true of the row but not of the person. Tapping a tab
                 // mid-equation IS a way off it, and it was one-way:
                 // `_tabbedAwayFrom` is set and nothing could ever clear it,
                 // so the palette was gone until the equation was closed and
@@ -414,7 +422,7 @@ class _CommandBarState extends State<CommandBar>
                 // So it presses. It still is not a tab — it exists only while
                 // an equation does, and it is drawn as a chip in the place
                 // the old Maths tab sat — but it now carries which face the
-                // row is showing, which is the one thing the student needed
+                // row is showing, which is the one thing the person needed
                 // it to say.
                 if (objectFaceOf(app) == ObjectFace.equation)
                   _EquationTab(
@@ -455,7 +463,7 @@ class _CommandBarState extends State<CommandBar>
                             onPressed: () => showUpdateDialog(context, app),
                             inline: IconButton(
                               icon: Icon(Icons.system_update_alt,
-                                  size: 18, color: scheme.primary),
+                                  size: OnoteIcon.md, color: scheme.primary),
                               tooltip: l.barUpdateOpenote,
                               visualDensity: VisualDensity.compact,
                               onPressed: () => showUpdateDialog(context, app),
@@ -536,7 +544,7 @@ class _CommandBarState extends State<CommandBar>
                           selected: app.showPageOverview,
                           onPressed: app.togglePageOverview,
                           inline: IconButton(
-                            icon: const Icon(Icons.toc, size: 18),
+                            icon: const Icon(Icons.toc, size: OnoteIcon.md),
                             tooltip: l.barPageOverview,
                             isSelected: app.showPageOverview,
                             visualDensity: VisualDensity.compact,
@@ -550,7 +558,7 @@ class _CommandBarState extends State<CommandBar>
                           selected: app.findOpen,
                           onPressed: app.toggleFind,
                           inline: IconButton(
-                            icon: const Icon(Icons.search, size: 18),
+                            icon: const Icon(Icons.search, size: OnoteIcon.md),
                             tooltip: l.barFindOnPageTip(keysIn(l, 'Ctrl+F')),
                             isSelected: app.findOpen,
                             visualDensity: VisualDensity.compact,
@@ -570,7 +578,7 @@ class _CommandBarState extends State<CommandBar>
                           inline: IconButton(
                             key: const ValueKey('bar-export'),
                             icon:
-                                const Icon(Icons.ios_share_outlined, size: 18),
+                                const Icon(Icons.ios_share_outlined, size: OnoteIcon.md),
                             tooltip: l.navMenuExport,
                             visualDensity: VisualDensity.compact,
                             onPressed: () => showExportDialog(context, app),
@@ -584,7 +592,7 @@ class _CommandBarState extends State<CommandBar>
                           label: l.barSettings,
                           onPressed: () => showSettingsDialog(context, app),
                           inline: IconButton(
-                            icon: const Icon(Icons.settings_outlined, size: 18),
+                            icon: const Icon(Icons.settings_outlined, size: OnoteIcon.md),
                             tooltip: l.barSettings,
                             visualDensity: VisualDensity.compact,
                             onPressed: () => showSettingsDialog(context, app),
@@ -692,7 +700,7 @@ class _CommandBarState extends State<CommandBar>
             IconTap(
               icon: icons[i],
               label: i == 0 ? l.barTabWrite : tabs[i],
-              size: 22,
+              size: OnoteIcon.touch,
               width: 44,
               height: 44,
               selected: _tab == i,
@@ -767,15 +775,14 @@ class _CommandBarState extends State<CommandBar>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(icons[i],
-                            size: 22, color: _tab == i ? scheme.primary : null),
+                            size: OnoteIcon.touch, color: _tab == i ? scheme.primary : null),
                         const SizedBox(height: 2),
                         Text(i == 0 ? l.barTabWrite : tabs[i],
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: _tab == i
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                                color: _tab == i ? scheme.primary : null)),
+                            style: OnoteType.caption.copyWith(
+                                    fontWeight: _tab == i
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: _tab == i ? scheme.primary : null)),
                       ]),
                 ),
               ),
@@ -810,7 +817,7 @@ class _CommandBarState extends State<CommandBar>
         IconTap(
           icon: icon,
           label: tip,
-          size: 20,
+          size: OnoteIcon.lg,
           width: 40,
           height: 44,
           selected: mark != null && active.contains(mark),
@@ -848,7 +855,7 @@ class _CommandBarState extends State<CommandBar>
         IconTap(
           icon: Icons.keyboard_hide_outlined,
           label: l.barHideKeyboard,
-          size: 22,
+          size: OnoteIcon.touch,
           width: 44,
           height: 44,
           onPressed: _hideKeyboard,
@@ -1210,7 +1217,7 @@ class _CommandBarState extends State<CommandBar>
   /// with no text box to act on it greys out and its tooltip says why. An
   /// earlier version collapsed to three group heads with nothing focused, and
   /// clicking into a box then shoved everything across the toolbar at the
-  /// moment the student started using it (§7a.2).
+  /// moment the person started using it (§7a.2).
   static List<(IconData, String, String, MdInline)> _lines(L l) => [
         (
           Icons.format_underlined,
@@ -1255,7 +1262,7 @@ class _CommandBarState extends State<CommandBar>
     final canFormat = app.canFormatText;
     final why = l.barClickIntoTextBox;
     // What is switched ON at the caret. With the markers hidden in the
-    // editor, these buttons are the ONLY thing that can tell a student
+    // editor, these buttons are the ONLY thing that can tell a person
     // whether the word they are in is already bold.
     final active = app.marksAtCaret();
     ToolbarControl mark(
@@ -1453,7 +1460,7 @@ class _CommandBarState extends State<CommandBar>
     return InkWell(
       key: _tabKeys[i],
       mouseCursor: WidgetStateMouseCursor.clickable,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: OnoteRadius.mdAll,
       // **The one thing that writes `_tab`.** Nothing else in the app may,
       // which is the whole of the answer to "don't force any navigation".
       onTap: () => setState(() {
@@ -1469,11 +1476,9 @@ class _CommandBarState extends State<CommandBar>
         alignment: Alignment.center,
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-            color: on ? scheme.primary : null,
-          ),
+          style: OnoteType.ui.copyWith(
+                  fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                  color: on ? scheme.primary : null),
         ),
       ),
     );
@@ -1534,7 +1539,7 @@ class _CommandBarState extends State<CommandBar>
   List<ToolbarControl> _drawControls(BuildContext context) {
     final l = L.of(context);
     final scheme = Theme.of(context).colorScheme;
-    // **The eraser lights up while the pen's button is held**, so a student
+    // **The eraser lights up while the pen's button is held**, so a person
     // can see the app was told about the button at all.
     ToolbarControl tool(Tool t, String name, String tip,
         {IconData? icon, Widget? glyph}) {
@@ -1749,7 +1754,7 @@ class _CommandBarState extends State<CommandBar>
                 ButtonSegment(
                     value: m,
                     label:
-                        Text(m.label(l), style: const TextStyle(fontSize: 11))),
+                        Text(m.label(l), style: OnoteType.caption)),
             ],
             selected: {app.eraserMode},
             onSelectionChanged: (s) => app.setEraserMode(s.first),
@@ -1773,7 +1778,7 @@ class _CommandBarState extends State<CommandBar>
   /// not listed under More.
   ToolbarControl _hint(BuildContext context, String text) {
     final style =
-        TextStyle(fontSize: 11, color: context.surfaces.textSecondary);
+        OnoteType.caption.quiet(context);
     final tp = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
@@ -1798,7 +1803,7 @@ class _CommandBarState extends State<CommandBar>
     var w = 0.0;
     for (final m in EraserMode.values) {
       final tp = TextPainter(
-        text: TextSpan(text: m.label(l), style: const TextStyle(fontSize: 11)),
+        text: TextSpan(text: m.label(l), style: OnoteType.caption),
         textDirection: TextDirection.ltr,
         textScaler: MediaQuery.textScalerOf(context),
         maxLines: 1,
@@ -1980,15 +1985,15 @@ class _TagButton extends StatelessWidget {
             : Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon,
                     size: commandIconGlyph(context), color: active.first.color),
-                const Icon(Icons.arrow_drop_down, size: 13),
+                const Icon(Icons.arrow_drop_down, size: OnoteIcon.mark),
               ]),
       ),
       menuChildren: [
         for (final k in TagKind.pickable)
           MenuItemButton(
-            leadingIcon: Icon(k.icon, size: 16, color: k.color),
+            leadingIcon: Icon(k.icon, size: OnoteIcon.sm, color: k.color),
             trailingIcon: active.contains(k)
-                ? Icon(Icons.check, size: 16, color: scheme.primary)
+                ? Icon(Icons.check, size: OnoteIcon.sm, color: scheme.primary)
                 : null,
             onPressed: () => app.toggleTagOnSelection(k),
             child: Text(k.label(l)),
@@ -1999,14 +2004,14 @@ class _TagButton extends StatelessWidget {
         if (active.isNotEmpty) ...[
           const Divider(height: 1),
           MenuItemButton(
-            leadingIcon: const Icon(Icons.event_outlined, size: 16),
+            leadingIcon: const Icon(Icons.event_outlined, size: OnoteIcon.sm),
             onPressed: () => _setDue(context),
             child: Text(
                 _dueOfCaret() == null ? l.barDueDateSet : l.barDueDateChange),
           ),
           if (_dueOfCaret() != null)
             MenuItemButton(
-              leadingIcon: const Icon(Icons.event_busy_outlined, size: 16),
+              leadingIcon: const Icon(Icons.event_busy_outlined, size: OnoteIcon.sm),
               onPressed: _clearDue,
               child: Text(l.barDueDateClear),
             ),
@@ -2041,15 +2046,15 @@ class _TagButton extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
     final existing = _dueOfCaret()?.dueDate;
     final l = L.of(context);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: existing != null && !existing.isBefore(today)
+    final picked = await pickDay(
+      context,
+      existing != null && !existing.isBefore(today)
           ? existing
           : DateTime(today.year, today.month, today.day + 7),
-      firstDate: DateTime(today.year, today.month, today.day - 365),
-      lastDate: DateTime(today.year + 5, today.month, today.day),
-      helpText: l.barDueDatePickerTitle,
-      confirmText: l.barDueDatePickerConfirm,
+      first: DateTime(today.year, today.month, today.day - 365),
+      last: DateTime(today.year + 5, today.month, today.day),
+      help: l.barDueDatePickerTitle,
+      confirm: l.barDueDatePickerConfirm,
     );
     if (picked == null) return;
     // Onto the first tag on the line, and any other dated tag there is cleared,
@@ -2119,13 +2124,13 @@ class _StudyButton extends StatelessWidget {
         daysLeft != null && daysLeft >= 0 && daysLeft <= _urgentDays && due > 0;
     final countdown = daysLeft == null || daysLeft < 0
         ? ''
-        : l.barStudyExamCountdown(countdownIn(l, daysLeft));
+        : l.barStudyDeadlineCountdown(countdownIn(l, daysLeft));
     return Tooltip(
       message:
           total == 0 ? l.barStudyEmpty : l.barStudyDue(due, total, countdown),
       child: Stack(clipBehavior: Clip.none, children: [
         IconButton(
-          icon: const Icon(Icons.school_outlined, size: 18),
+          icon: const Icon(Icons.school_outlined, size: OnoteIcon.md),
           isSelected: app.showStudyPanel,
           visualDensity: VisualDensity.compact,
           onPressed: app.toggleStudyPanel,
@@ -2205,7 +2210,7 @@ class _PlannerButton extends StatelessWidget {
                   : l.barPlannerToday(count),
       child: Stack(clipBehavior: Clip.none, children: [
         IconButton(
-          icon: const Icon(Icons.event_note_outlined, size: 18),
+          icon: const Icon(Icons.event_note_outlined, size: OnoteIcon.md),
           isSelected: app.showPlannerPanel,
           visualDensity: VisualDensity.compact,
           onPressed: app.togglePlannerPanel,
@@ -2277,7 +2282,7 @@ class _InsertButton extends StatelessWidget {
       menuChildren: [
         if (item.selfInMenu)
           MenuItemButton(
-            leadingIcon: Icon(item.icon, size: 16),
+            leadingIcon: Icon(item.icon, size: OnoteIcon.sm),
             onPressed: run,
             child: Text(item.label(l)),
           ),
@@ -2285,7 +2290,7 @@ class _InsertButton extends StatelessWidget {
           _withTip(
             extra.tooltip?.call(l),
             MenuItemButton(
-              leadingIcon: Icon(extra.icon, size: 16),
+              leadingIcon: Icon(extra.icon, size: OnoteIcon.sm),
               onPressed: extra.available ? () => _run(context, extra) : null,
               child: Text(extra.label(l)),
             ),
@@ -2337,14 +2342,14 @@ class _ValueField extends StatelessWidget {
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
           hoverColor: s.textPrimary.withValues(alpha: .06),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
           onTap: onPressed,
           child: Container(
             width: width,
             height: 30,
             padding: const EdgeInsets.only(left: 8, right: 4),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: OnoteRadius.mdAll,
               border: Border.all(color: s.border),
             ),
             child: Row(children: [
@@ -2352,9 +2357,9 @@ class _ValueField extends StatelessWidget {
                 child: Text(value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: fg)),
+                    style: OnoteType.small.copyWith(color: fg)),
               ),
-              Icon(Icons.arrow_drop_down, size: 16, color: fg),
+              Icon(Icons.arrow_drop_down, size: OnoteIcon.sm, color: fg),
             ]),
           ),
         ),
@@ -2384,14 +2389,12 @@ class _StyleField extends StatelessWidget {
 
   static TextStyle _look(String prefix, BuildContext context) =>
       switch (prefix) {
-        '# ' => const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        '## ' => const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        '### ' => const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        '> ' => TextStyle(
-            fontSize: 13,
-            fontStyle: FontStyle.italic,
-            color: context.surfaces.textSecondary),
-        _ => const TextStyle(fontSize: 13),
+        '# ' => OnoteType.headline,
+        '## ' => OnoteType.title,
+        '### ' => OnoteType.uiStrong,
+        '> ' =>
+            OnoteType.ui.copyWith(fontStyle: FontStyle.italic).quiet(context),
+        _ => OnoteType.ui,
       };
 
   @override
@@ -2417,10 +2420,8 @@ class _StyleField extends StatelessWidget {
             trailingIcon: prefix.isEmpty
                 ? null
                 : Text(prefix.trim(),
-                    style: TextStyle(
-                        fontFamily: 'JetBrains Mono',
-                        fontSize: 11,
-                        color: context.surfaces.textSecondary)),
+                    style:
+                        OnoteType.mono.copyWith(fontSize: 11).quiet(context)),
             child: Container(
               constraints: const BoxConstraints(minWidth: 140),
               padding: prefix == '> '
@@ -2550,10 +2551,10 @@ class _MenuSplit extends StatelessWidget {
         menuChildren: [
           for (final (icon, name, on, act) in choices)
             MenuItemButton(
-              leadingIcon: Icon(icon, size: 16),
+              leadingIcon: Icon(icon, size: OnoteIcon.sm),
               trailingIcon: on
                   ? Icon(Icons.check,
-                      size: 16, color: Theme.of(context).colorScheme.primary)
+                      size: OnoteIcon.sm, color: Theme.of(context).colorScheme.primary)
                   : null,
               onPressed: act,
               child: Text(name),
@@ -2617,7 +2618,7 @@ class _Split extends StatelessWidget {
             child: SizedBox(
               width: 14,
               height: side,
-              child: Icon(Icons.arrow_drop_down, size: 14, color: fg),
+              child: Icon(Icons.arrow_drop_down, size: OnoteIcon.sm, color: fg),
             ),
           ),
         ]),
@@ -2679,7 +2680,7 @@ class _Swatch extends StatelessWidget {
         message: tooltip,
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(99),
+          borderRadius: BorderRadius.circular(OnoteRadius.full),
           onTap: onTap,
           child: SizedBox(
             width: cell + 2,
@@ -2787,14 +2788,12 @@ class _EquationTab extends StatelessWidget {
         ),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.functions, size: 15, color: scheme.primary),
+        Icon(Icons.functions, size: OnoteIcon.sm, color: scheme.primary),
         const SizedBox(width: 5),
         Text(l.barEquationBadge,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: scheme.primary,
-            )),
+            style: OnoteType.ui.copyWith(
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: scheme.primary)),
       ]),
     );
     return ExcludeFocus(
@@ -2812,7 +2811,7 @@ class _EquationTab extends StatelessWidget {
               ? face
               : InkWell(
                   mouseCursor: WidgetStateMouseCursor.clickable,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: OnoteRadius.mdAll,
                   onTap: onTap,
                   child: face,
                 ),
@@ -2917,14 +2916,14 @@ class _SheetTile extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: OnoteRadius.xlAll,
         onTap: onTap,
         child: Container(
           width: width,
           height: 72,
           decoration: BoxDecoration(
             color: selected ? scheme.primary.withValues(alpha: .12) : s.chrome,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: OnoteRadius.xlAll,
             border: Border.all(color: selected ? scheme.primary : s.border),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -2935,8 +2934,7 @@ class _SheetTile extends StatelessWidget {
               Icon(icon, size: 24, color: fg)
             else
               Text(text ?? '',
-                  style: TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700, color: fg)),
+                  style: OnoteType.title.copyWith(color: fg)),
             if (swatch != null)
               Container(
                   width: 22,
@@ -2950,13 +2948,13 @@ class _SheetTile extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(name,
-                    maxLines: 1, style: TextStyle(fontSize: 11, color: fg)),
+                    maxLines: 1, style: OnoteType.caption.copyWith(color: fg)),
               ),
             ),
             if (note != null)
               Text(note!,
                   maxLines: 1,
-                  style: TextStyle(fontSize: 9, color: s.textSecondary)),
+                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
           ]),
         ),
       ),

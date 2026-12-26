@@ -121,10 +121,28 @@ class _ViewerState extends State<_Viewer> {
   bool _remembering = false;
 
   /// The code from `/web/#482916`; the server is the page's own address.
-  late final String _code = Uri.base.fragment.isEmpty ||
+  late final String _whole = Uri.base.fragment.isEmpty ||
           _decoded(Uri.base.fragment).startsWith('signin=')
       ? ''
       : _decoded(Uri.base.fragment);
+
+  /// A view link is `/web/#482916.<secret>`: the code, then the secret that
+  /// lets people view without asking.
+  late final String _code = _whole.split('.').first;
+  late final String? _token = RegExp(r'^[^.]+\.([A-Za-z0-9_-]{43})$')
+      .firstMatch(_whole)
+      ?.group(1);
+
+  /// Hands the link to the Openote app (the address it registers). A browser may ask first, and cannot say
+  /// whether the app is there; with no app nothing happens, and this page stays.
+  void _openInApp() {
+    final code = _code.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    web.window.location.href =
+        'openote://join?server=${Uri.encodeComponent(web.window.location.origin)}&code=$code${_token == null ? '' : '&token=$_token'}';
+  }
+
+  void _getApp() =>
+      web.window.open('https://openote.org/download', '_blank', 'noopener');
 
   @override
   void initState() {
@@ -195,8 +213,11 @@ class _ViewerState extends State<_Viewer> {
               app: widget.app,
               address: Uri.base.origin,
               code: _code,
+              token: _token,
               returning: widget.returning,
               goToProvider: goToProvider,
+              onOpenApp: _code.isEmpty ? null : _openInApp,
+              onGetApp: _getApp,
               onOpen: (id, {required remember}) =>
                   _openNotebook(id, remember: remember)),
     );

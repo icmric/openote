@@ -190,7 +190,7 @@ one without losing work.
 | `board` | `{columns: [{title, cards: [string]}]}` | Columns of draggable cards |
 | `graph` | `{latex, view: {x0, x1, y0, y1}, fitY}` | A curve plotted from an equation. §4.2 |
 | `substitute` | `{latex, values: {name: string}, value?}` | An equation with values plugged in. §4.2 |
-| `chart` | `{kind, cells, title?, color?, table?, atom?, colWidths?}` | Numbers drawn as a chart. §4.4 |
+| `chart` | `{kind, cells, title?, xTitle?, yTitle?, color?, colors?, table?, atom?, colWidths?}` | Numbers drawn as a chart. §4.4 |
 | `shape` | `{shape, text, color?, layout?, card?, …look}` | One shape of a diagram. §4.3 |
 | `connector` | `{from, to, text, route?, heads?, dash?, color?, …look}` | An arrow between shapes. §4.3 |
 | `embed` | `{ref, snapshotBlob?, snapshotAt?, scale}` | A live window onto another page. §7 |
@@ -286,6 +286,24 @@ none still has the shape, its words and what it is joined to. A colour is
 | connector | `fill` | What is behind its words |
 
 An end's `on` is `[x, y]`, the exact place on its shape, from 0 to 1.
+
+**What it belongs to**, all optional, and safe for a reader to ignore as long as
+it keeps them:
+
+| On | Key | |
+|---|---|---|
+| shape | `symbol`, `quarter` | What it is a drawing of (`resistor`, `and`, `convexLens`), and how many quarter turns it has had. How it looks is written out in full beside it, so a reader that does not know the name draws it all the same |
+| both | `diagram` | The kind of diagram it was made for, by the name of the kind |
+| both | `whole` | The same for everything put on the page as one diagram. It moves together even where no arrow joins it. Copies get a new one |
+| both | `ray`, `optics` | Its part in a ray diagram (`object`, `image`, `optic`, `axis`, `in0`…), and on the axis, the numbers its rays were last worked out from. What is measured has parts that begin with `mark.` |
+| shape | `measure` | On a ray diagram's `axis`: `true` while its distances and angles are shown |
+| both | `said`, `key` | On what is measured: what Openote wrote there, and the same in no language. Where `text` says something else, somebody has written there |
+| both | `line` | Its part in a number line: `axis`, `number`, `point`, `value` (over a point between two numbers), or `span` for the arrow between two points. Where a point is is what it says |
+| shape | `scale` | On the `axis`: `{from, step, n}`, the first number, the step and how many there are. `comma` is there when numbers are written with one |
+| shape | `tick`, `said` | Which number along it is, from 0, and what Openote wrote on it. Where `text` says something else, somebody has written there |
+| both | `critical`, `plain`, `byHand` | On the critical path, the colour it had before, and that somebody picked its colour, so it is left alone |
+| connector | `auto` | The answer Openote wrote on it. While `text` says the same, it follows the other answer |
+
 Giving a shape another colour or kind takes away the keys that say otherwise.
 
 ### 4.4 Charts
@@ -295,10 +313,14 @@ A `chart` is one block. `kind` is `bar`, `line`, `pie`, `scatter`, `stacked`,
 `funnel` or `gantt`. A reader that meets another draws it as `bar` and keeps the value.
 
 - **`color`** is the section colour its first numbers are drawn in, and the
-  others follow it round the list. Without it the first is `ink`.
+  others follow it round the list. Without it the first is `ink`. **`colors`**
+  is a map from a part's name (a row's label, or a heading) to its own colour.
+- **`xTitle` and `yTitle`** are written along the axes. Without them the
+  headings of `cells` are.
 - **A `gantt`'s rows** are what, start, how long. A start is a number, or a day
   as `2026-02-28` (a time can follow, `2026-02-28T09:30`). How long is then in
-  days, or is the last day. A row with only a name heads those under it.
+  days, or is the last day. A row with only a name heads those under it. Rows
+  with the same name under one heading that do not overlap are one line.
 - **`cells` is always the chart's own copy of its numbers**, as rows of strings
   in the shape of a table's (§5.2). `table` names the block whose table it
   follows, and `atom` which table when that block is text. While that table is

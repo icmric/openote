@@ -341,18 +341,6 @@ abstract class L {
   /// **'Page overview'**
   String get barPageOverview;
 
-  /// Tooltip on one of the preset pen-thickness buttons. {size} is the thickness in pixels.
-  ///
-  /// In en, this message translates to:
-  /// **'Pen size {size}'**
-  String barPenSize(String size);
-
-  /// Tooltip on the button that opens a slider for a thickness none of the presets cover.
-  ///
-  /// In en, this message translates to:
-  /// **'Exact size'**
-  String get barPenSizeExact;
-
   /// Opens the panel listing every date in the notebook.
   ///
   /// In en, this message translates to:
@@ -413,7 +401,7 @@ abstract class L {
   /// **'Recap'**
   String get barStudy;
 
-  /// Tooltip on the study badge. {countdown} is either empty or barStudyExamCountdown.
+  /// Tooltip on the study badge. {countdown} is either empty or barStudyDeadlineCountdown.
   ///
   /// In en, this message translates to:
   /// **'{due} of {total, plural, =1{1 flashcard} other{{total} flashcards}} due in this section{countdown}'**
@@ -429,7 +417,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **' · deadline {when}'**
-  String barStudyExamCountdown(String when);
+  String barStudyDeadlineCountdown(String when);
 
   /// Toolbar tab: pens, highlighters and erasers.
   ///
@@ -776,8 +764,8 @@ abstract class L {
   /// Heading over the Insert items that bring something in from elsewhere — a picture, a video, a file.
   ///
   /// In en, this message translates to:
-  /// **'Bring in'**
-  String get insertGroupBringIn;
+  /// **'Import'**
+  String get insertGroupImport;
 
   /// Heading over the Insert items that point at something that already exists — a page link, a window onto a page.
   ///
@@ -830,7 +818,7 @@ abstract class L {
   /// Confirmation after importing a PDF. {where} is either empty or insertPdfOntoThisPage.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Imported 1 slide} other{Imported {count} slides}}{where}. Write on them with the pen, and search their text.'**
+  /// **'{count, plural, =1{Imported 1 page} other{Imported {count} pages}}{where}. Write on them with the pen, and search their text.'**
   String insertPdfImported(int count, String where);
 
   /// Appended when the slides landed on the page already open rather than on new pages. Keep the leading space.
@@ -839,11 +827,11 @@ abstract class L {
   /// **' onto this page'**
   String get insertPdfOntoThisPage;
 
-  /// Insert choice: give each slide a page of its own.
+  /// PDF insert choice: each page of the PDF becomes a page of its own. Beside "Printout on this page".
   ///
   /// In en, this message translates to:
-  /// **'One page per slide'**
-  String get insertPdfPerSlide;
+  /// **'Each on its own page'**
+  String get insertPdfPerPage;
 
   /// Insert choice: lay the PDF's pages onto this page to write over, the way a paper printout would be.
   ///
@@ -914,7 +902,7 @@ abstract class L {
   /// Tooltip: it takes a file from this computer or a link to one online.
   ///
   /// In en, this message translates to:
-  /// **'A lecture recording, or any web link'**
+  /// **'A recording, or any web link'**
   String get insertVideoTip;
 
   /// What a screen reader says for a rendered equation. {latex} is the equation's own LaTeX source — not translated, because it is what the student typed. Only the word before it is yours.
@@ -1293,7 +1281,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Remove deadline'**
-  String get navMenuRemoveExam;
+  String get navMenuRemoveDeadline;
 
   /// Context-menu item.
   ///
@@ -1317,7 +1305,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Set deadline'**
-  String get navMenuSetExam;
+  String get navMenuSetDeadline;
 
   /// Context-menu item: order the pages by title. Use this language's own alphabet in the arrow, e.g. А→Я.
   ///
@@ -1504,12 +1492,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Remove “{title}” from this device?'**
   String nbRemoveSharedTitle(String title);
-
-  /// Error for a build without the native library. The file name and the path are literal and must not be translated.
-  ///
-  /// In en, this message translates to:
-  /// **'OneNote import needs the Rust core — build onote_core.dll (see rust/onote_core/INTEGRATION.md).'**
-  String get nbCoreMissing;
 
   /// Confirm button in that dialog.
   ///
@@ -1964,7 +1946,7 @@ abstract class L {
   /// Dialog title for importing from OneNote over the internet.
   ///
   /// In en, this message translates to:
-  /// **'Bring a notebook over from OneNote'**
+  /// **'Import from OneNote'**
   String get oneNoteCloudTitle;
 
   /// Body for the exported-file import route: no sign-in, and where the file comes from.
@@ -3224,7 +3206,7 @@ abstract class L {
   /// Button that turns on a reminder 10 minutes before classes.
   ///
   /// In en, this message translates to:
-  /// **'Alert me 10 minutes before classes'**
+  /// **'Alert me 10 minutes before events'**
   String get alertsPreset;
 
   /// Button that turns every reminder off.
@@ -3771,19 +3753,19 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Set deadline'**
-  String get studySetExam;
+  String get studySetDeadline;
 
   /// Menu item: change the exam date.
   ///
   /// In en, this message translates to:
   /// **'Change deadline'**
-  String get studyChangeExam;
+  String get studyChangeDeadline;
 
   /// Menu item and tooltip: remove the exam date.
   ///
   /// In en, this message translates to:
   /// **'Remove deadline'**
-  String get studyRemoveExam;
+  String get studyRemoveDeadline;
 
   /// Menu item: reset the review schedule.
   ///
@@ -3849,7 +3831,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline {when}'**
-  String studyExamWhen(String when);
+  String studyDeadlineWhen(String when);
 
   /// After the exam has passed.
   ///
@@ -3861,13 +3843,13 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'All flashcards seen. Good luck.'**
-  String get studyExamGoodLuck;
+  String get studyDeadlineGoodLuck;
 
   /// Exam is today; how many cards were never seen.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, other{{count} you haven\'t seen yet.}}'**
-  String studyExamUnseenToday(int count);
+  String studyDeadlineUnseenToday(int count);
 
   /// Every card has been seen before the exam.
   ///
@@ -3885,7 +3867,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline today'**
-  String get studyExamToday;
+  String get studyDeadlineToday;
 
   /// Study panel heading, shown in capitals.
   ///
@@ -3903,7 +3885,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Add deadline'**
-  String get studyAddExam;
+  String get studyAddDeadline;
 
   /// How many cards were reviewed today.
   ///
@@ -4005,19 +3987,19 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline today.'**
-  String get studyExamTodayDot;
+  String get studyDeadlineTodayDot;
 
   /// Session summary: time left before the exam.
   ///
   /// In en, this message translates to:
   /// **'{countdown} until the deadline.'**
-  String studyUntilExam(String countdown);
+  String studyUntilDeadline(String countdown);
 
   /// Session summary: time left and cards never seen.
   ///
   /// In en, this message translates to:
   /// **'{countdown} until the deadline · {count} still unseen.'**
-  String studyUntilExamUnseen(String countdown, String count);
+  String studyUntilDeadlineUnseen(String countdown, String count);
 
   /// Button: review the cards graded Again.
   ///
@@ -4113,25 +4095,25 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline {when} · {countdown}'**
-  String studyExamMenu(String when, String countdown);
+  String studyDeadlineMenu(String when, String countdown);
 
   /// Title of the exam date dialog and the date picker.
   ///
   /// In en, this message translates to:
   /// **'Deadline'**
-  String get examDateTitle;
+  String get deadlineTitle;
 
   /// Title of the exam date dialog for a named section.
   ///
   /// In en, this message translates to:
   /// **'Deadline: {section}'**
-  String examTitleFor(String section);
+  String deadlineTitleFor(String section);
 
   /// Toast after removing an exam date.
   ///
   /// In en, this message translates to:
   /// **'Removed the deadline ({date}).'**
-  String examRemoved(String date);
+  String deadlineRemoved(String date);
 
   /// Date picker confirm button.
   ///
@@ -4353,7 +4335,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Deadline'**
-  String get planMenuExam;
+  String get planMenuDeadline;
 
   /// Add menu item: give a tagged line on this page a due date.
   ///
@@ -4527,7 +4509,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'3 hours'**
-  String get planSnoozeEvening;
+  String get planSnooze3Hours;
 
   /// Snooze choice.
   ///
@@ -4580,7 +4562,7 @@ abstract class L {
   /// Where to find a calendar address.
   ///
   /// In en, this message translates to:
-  /// **'Paste your calendar’s private address, from your timetable, Google Calendar, Outlook or Apple Calendar. It usually ends in .ics. No sign-in needed.'**
+  /// **'Paste your calendar’s private address, from Google Calendar, Outlook, Apple Calendar or anywhere else. It usually ends in .ics. No sign-in needed.'**
   String get planSubscribeBody;
 
   /// The timetable is never written to.
@@ -4828,12 +4810,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Open folder'**
   String get syncOpenFolder;
-
-  /// Button closing an explanation the person has read.
-  ///
-  /// In en, this message translates to:
-  /// **'Got it'**
-  String get syncGotIt;
 
   /// Notice when a folder could not be opened. {path} is the folder.
   ///
@@ -6065,12 +6041,6 @@ abstract class L {
   /// **'New notebook'**
   String get nbmNewEmpty;
 
-  /// Small label in that menu over the import choices.
-  ///
-  /// In en, this message translates to:
-  /// **'Import from'**
-  String get nbmImportFrom;
-
   /// Label beside the largest of a set of copies.
   ///
   /// In en, this message translates to:
@@ -6214,12 +6184,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Tidy up'**
   String get nbdTidyUp;
-
-  /// Short explanation under the Backup copies heading in a notebook's details.
-  ///
-  /// In en, this message translates to:
-  /// **'Openote never reads these back.'**
-  String get nbdBackupsIntro;
 
   /// Small heading under Advanced in a notebook's details.
   ///
@@ -7270,12 +7234,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Highlight colour'**
   String get colourHighlightTitle;
-
-  /// Button: use the colour or setting chosen in this window.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply'**
-  String get commonApply;
 
   /// Font window: the search box.
   ///
@@ -9272,7 +9230,7 @@ abstract class L {
   /// The window for adding a video or web link.
   ///
   /// In en, this message translates to:
-  /// **'A link opens in your browser. Use it for a lecture on Panopto or YouTube.'**
+  /// **'A link opens in your browser. Use it for a video on YouTube or anywhere else online.'**
   String get mediaLinkBody;
 
   /// The window for adding a video or web link.
@@ -10250,8 +10208,8 @@ abstract class L {
   /// Merge dialog: heading over the notebooks to tick.
   ///
   /// In en, this message translates to:
-  /// **'Bring in'**
-  String get mergeBringIn;
+  /// **'Merge'**
+  String get mergeAction;
 
   /// Merge dialog: heading over the notebook they all go into.
   ///
@@ -10310,7 +10268,7 @@ abstract class L {
   /// Merge dialog: why a notebook cannot be ticked.
   ///
   /// In en, this message translates to:
-  /// **'Finish bringing it in from OneNote first'**
+  /// **'Finish importing it from OneNote first'**
   String get mergeWhyImporting;
 
   /// Merge dialog: why a notebook cannot be ticked.
@@ -10442,7 +10400,7 @@ abstract class L {
   /// OneNote list, with two or more ticked: heading over the two choices.
   ///
   /// In en, this message translates to:
-  /// **'Bring them in as'**
+  /// **'Import as'**
   String get oneNoteBringAs;
 
   /// OneNote list choice (the default): one notebook each.
@@ -10769,7 +10727,7 @@ abstract class L {
   /// **'Your name'**
   String get serverYourName;
 
-  /// Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add a device, not a share code.
+  /// Under the name field when joining with a share code: the owner joining their own notebook from another device should use Add device, not a share code.
   ///
   /// In en, this message translates to:
   /// **'Your own notebook? On a device that already has it, choose Add device instead.'**
@@ -10779,7 +10737,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Member ID'**
-  String get serverStudentId;
+  String get serverMemberId;
 
   /// Field label: an email address the organisation asks for.
   ///
@@ -11057,7 +11015,7 @@ abstract class L {
   /// **'This notebook can’t be changed right now.'**
   String get readOnlyOther;
 
-  /// Button in Notebook details: move this notebook onto your own "Just me" server.
+  /// Button in Notebook details: move this notebook onto your own personal server.
   ///
   /// In en, this message translates to:
   /// **'Move to my server'**
@@ -11123,12 +11081,6 @@ abstract class L {
   /// **'You let each person in'**
   String get shareAskEach;
 
-  /// Caption under a share code that lets anyone with it straight in.
-  ///
-  /// In en, this message translates to:
-  /// **'Anyone with the code gets in'**
-  String get shareOpen;
-
   /// Button: make a share code for this level.
   ///
   /// In en, this message translates to:
@@ -11152,12 +11104,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Makes a new code. The old one stops working'**
   String get shareNewCodeTip;
-
-  /// Tooltip on a share code's menu button.
-  ///
-  /// In en, this message translates to:
-  /// **'More'**
-  String get shareMore;
 
   /// What Copy puts on the clipboard for a share code: a link that works on any server, and the code as a fallback.
   ///
@@ -11325,13 +11271,13 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Personal'**
-  String get serverKindJustMe;
+  String get serverKindPersonal;
 
-  /// Caption under the Just me choice.
+  /// Caption under the Personal choice.
   ///
   /// In en, this message translates to:
   /// **'Your own notebooks on all your devices, and the people you share them with'**
-  String get serverKindJustMeHint;
+  String get serverKindPersonalHint;
 
   /// A kind of server: an organisation.
   ///
@@ -11459,19 +11405,19 @@ abstract class L {
   /// **'Forget the old server'**
   String get serversForgetOld;
 
-  /// Add a device: how to use the code on the other device.
+  /// Add device: how to use the code on the other device.
   ///
   /// In en, this message translates to:
   /// **'On the new device, choose Add notebook, then Join with a code, and type this. It becomes you, with everything you can do now, admin included. The notebooks you made come with it.'**
   String get addDeviceBody;
 
-  /// Add a device: how long the code lasts.
+  /// Add device: how long the code lasts.
   ///
   /// In en, this message translates to:
   /// **'Works once, for 15 minutes.'**
   String get addDeviceExpiry;
 
-  /// Add a device: this person is at their device limit.
+  /// Add device: this person is at their device limit.
   ///
   /// In en, this message translates to:
   /// **'You’re at your device limit, so “{device}” will be signed out when the new one joins.'**
@@ -11679,91 +11625,91 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Team material'**
-  String get classMaterial;
+  String get teamMaterial;
 
   /// Sidebar: a student's own notebook in a class.
   ///
   /// In en, this message translates to:
   /// **'My work'**
-  String get classMyWork;
+  String get teamMyWork;
 
   /// Sidebar: the notebook everyone in a class can edit.
   ///
   /// In en, this message translates to:
   /// **'Shared'**
-  String get classShared;
+  String get teamShared;
 
   /// Sidebar: the folding row that holds every student's work (teachers).
   ///
   /// In en, this message translates to:
   /// **'Members'**
-  String get classStudents;
+  String get teamMembers;
 
   /// Sidebar: the folding row that holds a class's groups (teachers).
   ///
   /// In en, this message translates to:
   /// **'Groups'**
-  String get classGroups;
+  String get teamGroups;
 
   /// Sidebar: field that filters the students by name.
   ///
   /// In en, this message translates to:
   /// **'Find'**
-  String get classFind;
+  String get teamFind;
 
   /// Sidebar: under a class the person asked to join; name is the teacher.
   ///
   /// In en, this message translates to:
   /// **'Waiting for {name}'**
-  String classWaitingFor(String name);
+  String teamWaitingFor(String name);
 
   /// Sidebar: under a class the person asked to join, when the teacher is not known.
   ///
   /// In en, this message translates to:
   /// **'Waiting to join'**
-  String get classWaiting;
+  String get teamWaiting;
 
   /// Sidebar: under a class that ended or that the person was removed from. Nothing is deleted.
   ///
   /// In en, this message translates to:
   /// **'Ended. You can still read it.'**
-  String get classEnded;
+  String get teamEnded;
 
   /// Tooltip on the lock: this class notebook can be read but not changed.
   ///
   /// In en, this message translates to:
   /// **'You can view this. Only a team lead can change it.'**
-  String get classViewOnly;
+  String get teamViewOnly;
 
-  /// Tooltip on the ⋮ of a class heading.
+  /// Tooltip on the menu button of a team’s heading in the sidebar.
   ///
   /// In en, this message translates to:
-  /// **'Class menu'**
-  String get classMenu;
+  /// **'Team menu'**
+  String get teamMenu;
 
   /// Class heading menu: fold every notebook in the class.
   ///
   /// In en, this message translates to:
   /// **'Fold all'**
-  String get classFoldAll;
+  String get teamFoldAll;
 
   /// Tooltip: open the previous student's work at the same page (teachers).
   ///
   /// In en, this message translates to:
   /// **'Previous member, same page'**
-  String get classPrevStudent;
+  String get teamPrevMember;
 
   /// Tooltip: open the next student's work at the same page (teachers).
   ///
   /// In en, this message translates to:
   /// **'Next member, same page'**
-  String get classNextStudent;
+  String get teamNextMember;
 
   /// Strip above a student's work: which student of how many, e.g. '14 of 28'.
   ///
   /// In en, this message translates to:
   /// **'{n} of {total}'**
-  String classStudentOf(int n, int total);
+  String teamMemberOf(int n, int total);
 
   /// The Servers list when this device has joined none: its heading.
   ///
@@ -11813,7 +11759,7 @@ abstract class L {
   /// **'Use it on another device'**
   String get serverReadyDeviceTitle;
 
-  /// Under serverReadyDeviceTitle, beside the Add a device button.
+  /// Under serverReadyDeviceTitle, beside the Add device button.
   ///
   /// In en, this message translates to:
   /// **'The other device gets a code that works once. No approval is needed.'**
@@ -11861,11 +11807,23 @@ abstract class L {
   /// **'Released {date} ({days, plural, =0{today} =1{yesterday} other{{days} days ago}})'**
   String serverUpdatesReleased(String date, int days);
 
-  /// Server updates window: heading of the backups part.
+  /// Button in a server's window that opens Server backups, and the heading of the nightly backups there.
   ///
   /// In en, this message translates to:
   /// **'Backups'**
   String get serverBackupsHeading;
+
+  /// Title of the window where an admin keeps copies of the server and goes back to one.
+  ///
+  /// In en, this message translates to:
+  /// **'Server backups'**
+  String get serverBackupsTitle;
+
+  /// Tooltip on the Backups button in a server's window.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep copies of the server, or go back to one'**
+  String get serverBackupsTip;
 
   /// Server updates window: when the nightly backup runs.
   ///
@@ -12563,6 +12521,120 @@ abstract class L {
   /// **'None yet.'**
   String get serverNoNotebooks;
 
+  /// Small heading over the pages only a server's admins see, in the server window.
+  ///
+  /// In en, this message translates to:
+  /// **'For admins'**
+  String get serverRailAdmins;
+
+  /// Name of the server window page where admins choose the ways people sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in'**
+  String get serverPageSignIn;
+
+  /// Name of the server window page with the person's own name, devices and sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get serverPageAccount;
+
+  /// Hint in the search box above a server's notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Search notebooks'**
+  String get serverSearchNotebooks;
+
+  /// Said under the search box when no notebook on the server matches.
+  ///
+  /// In en, this message translates to:
+  /// **'No notebooks match.'**
+  String get serverSearchNone;
+
+  /// Button in the server window opening the menu to start or join a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get serverAddMenu;
+
+  /// One line under the Advanced page title in the server window.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings most servers never change.'**
+  String get serverAdvancedLead;
+
+  /// Name of the setting for how many devices one person may sign in on a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices each person may use'**
+  String get serverDevicesMaxTitle;
+
+  /// Title of the window and menu item that makes a team on a server.
+  ///
+  /// In en, this message translates to:
+  /// **'New team'**
+  String get serverNewTeam;
+
+  /// Hint in the box for a new team's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Team name'**
+  String get serverTeamNameHint;
+
+  /// Note after a team was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Made “{name}”'**
+  String serverTeamMade(String name);
+
+  /// Line under a team's join code.
+  ///
+  /// In en, this message translates to:
+  /// **'People use it to ask to join'**
+  String get serverTeamJoinCodeHint;
+
+  /// Menu item and window title that make a collection (a named group of notebooks and teams) on a server.
+  ///
+  /// In en, this message translates to:
+  /// **'New collection'**
+  String get serverNewCollection;
+
+  /// Hint in the box for a collection's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection name'**
+  String get serverCollectionNameHint;
+
+  /// Title of the window that chooses a collection for a notebook or team, and its menu item.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to'**
+  String get serverMoveTo;
+
+  /// Choice in Move to: take it out of any collection.
+  ///
+  /// In en, this message translates to:
+  /// **'No collection'**
+  String get serverNoCollection;
+
+  /// Menu item that deletes a collection; what is inside moves up and nothing is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete collection'**
+  String get serverCollectionDelete;
+
+  /// Label of the choice of who may find a notebook that is open to be found, in Share.
+  ///
+  /// In en, this message translates to:
+  /// **'Found by'**
+  String get shareFoundBy;
+
+  /// Choice meaning everyone the server allows to see it, in Share.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get shareFoundByAll;
+
   /// Server window: this notebook is already on this device.
   ///
   /// In en, this message translates to:
@@ -12581,7 +12653,7 @@ abstract class L {
   /// **'Join'**
   String get serverJoinNow;
 
-  /// Server window, owner of a Just me server: switch letting people they share with add their own notebooks.
+  /// Server window, owner of a Personal server: switch letting people they share with add their own notebooks.
   ///
   /// In en, this message translates to:
   /// **'Let others add their own notebooks'**
@@ -12628,18 +12700,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Everyone on this server can see it and join'**
   String get shareDiscoverableHint;
-
-  /// Share dialog, discoverable notebook: anyone on the server gets in without being let in.
-  ///
-  /// In en, this message translates to:
-  /// **'Anyone on this server gets in'**
-  String get shareDiscoverOpen;
-
-  /// Tooltip on the menu that changes the level and asking for a discoverable notebook.
-  ///
-  /// In en, this message translates to:
-  /// **'Change how people join'**
-  String get shareDiscoverTip;
 
   /// Set up a server, run again for a Cloudflare server already set up: its title.
   ///
@@ -12689,13 +12749,13 @@ abstract class L {
   /// **'Member'**
   String get serverRoleMember;
 
-  /// On a Just me server: the person whose server it is.
+  /// On a Personal server: the person whose server it is.
   ///
   /// In en, this message translates to:
   /// **'Owner'**
   String get serverRoleOwner;
 
-  /// On a Just me server: someone the owner shared a notebook with.
+  /// On a Personal server: someone the owner shared a notebook with.
   ///
   /// In en, this message translates to:
   /// **'Shared with you'**
@@ -12724,12 +12784,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign out'**
   String get serverSignOut;
-
-  /// Confirm: sign a device out of a server.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign out “{device}”?'**
-  String serverSignOutTitle(String device);
 
   /// Confirm body: what signing a device out does.
   ///
@@ -12771,7 +12825,7 @@ abstract class L {
   ///
   /// In en, this message translates to:
   /// **'Asked to join a team'**
-  String get serverAskedClass;
+  String get serverAskedTeam;
 
   /// People: heading over the join code for staff.
   ///
@@ -13139,7 +13193,7 @@ abstract class L {
   /// **'Turn off'**
   String get hintTurnOff;
 
-  /// Server window, admin of a Just me server: label of the choice for how much space each person shared with may use.
+  /// Server window, admin of a Personal server: label of the choice for how much space each person shared with may use.
   ///
   /// In en, this message translates to:
   /// **'Space for each person'**
@@ -13535,7 +13589,7 @@ abstract class L {
   /// **'Use a different token'**
   String get cfDifferentToken;
 
-  /// Move to my server: shown above the list when this person has more than one Just me server.
+  /// Move to my server: shown above the list when this person has more than one Personal server.
   ///
   /// In en, this message translates to:
   /// **'Choose which server to put it on.'**
@@ -13546,6 +13600,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Forget the saved token'**
   String get cfForgetToken;
+
+  /// Button on the Cloudflare step: signs in to Cloudflare in the browser instead of pasting a token.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Cloudflare'**
+  String get cfSignIn;
+
+  /// Line above the Cloudflare sign-in button: what it does and that nothing is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Cloudflare in your browser. Openote sets the server up for you and keeps nothing.'**
+  String get cfSignInBody;
+
+  /// Small line between the sign-in button and the API token steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Or use an API token'**
+  String get cfSignInOr;
+
+  /// Cloudflare's own words when it refuses a sign-in, shown under the error.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare said: {said}'**
+  String cfSignInSaid(String said);
+
+  /// Button on the page the browser ends on after signing in: brings the Openote window forward.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Openote'**
+  String get signInPageOpen;
+
+  /// Under the address box: the name typed is already used in the Cloudflare account; suggestion is a free one to try.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is already used in this account. Nothing was changed. Try {suggestion}.'**
+  String addrNameTakenTry(String name, String suggestion);
+
+  /// Under the address box: the address and its nearby variants are all used in the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Every nearby address is already used in this account. Try a different name.'**
+  String get addrTakenNoneFree;
+
+  /// Updating a server from its page: the signed-in Cloudflare account has no server at its address.
+  ///
+  /// In en, this message translates to:
+  /// **'That server isn’t in this Cloudflare account. Sign in to the account it was set up in.'**
+  String get cfErrNotFoundHere;
+
+  /// Error after signing in to Cloudflare: the sign-in lacks a permission the setup needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cloudflare sign-in doesn’t include a permission Openote needs. Nothing was changed.'**
+  String get cfErrNoRightsSignIn;
+
+  /// Error after signing in to Cloudflare: the sign-in is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cloudflare sign-in ran out. Sign in again.'**
+  String get cfErrSignInEnded;
+
+  /// Setup progress line: the first check, when the person signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked the sign-in and the account'**
+  String get cfStepCheckSignIn;
+
+  /// Server updates window: a Cloudflare server made by signing in holds no Cloudflare access, so it is updated from the app after signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'To update this server, sign in to Cloudflare. Nothing is kept on the server or on this device.'**
+  String get serverUpdatesSignIn;
+
+  /// Main button in the server updates window for a Cloudflare server: signs in and updates it.
+  ///
+  /// In en, this message translates to:
+  /// **'Update with Cloudflare'**
+  String get serverUpdateSignInButton;
+
+  /// Said once on the Cloudflare step when a token saved by an earlier version was removed from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote no longer keeps a Cloudflare token. The one saved on this device was removed. You can also delete it in Cloudflare under My Profile and API Tokens.'**
+  String get cfTokenForgotten;
 
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
@@ -15354,7 +15492,7 @@ abstract class L {
   /// **'Thicker'**
   String get barPenThicker;
 
-  /// Add a device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.
+  /// Add device: shown when the server offers Google or Microsoft sign-in. {signIn} is the name of that button on the new device.
   ///
   /// In en, this message translates to:
   /// **'Or, once your account is linked, choose {signIn} there instead of typing the code.'**
@@ -15425,12 +15563,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Try again'**
   String get viewerTryAgain;
-
-  /// Web viewer: the line across the top. {what} is the notebook.
-  ///
-  /// In en, this message translates to:
-  /// **'You are reading {what}. To edit, open it in Openote.'**
-  String viewerReadingBanner(String what);
 
   /// Share dialog: the switch that also lets people read the notebook in a web browser.
   ///
@@ -15546,37 +15678,37 @@ abstract class L {
   /// **'{address} is already an Openote server on this account. Update it, or go back and choose another address.'**
   String addrExistingServer(String address);
 
-  /// Add a device: what to do on the other device with the code below it.
+  /// Add device: what to do on the other device with the code below it.
   ///
   /// In en, this message translates to:
   /// **'On the new device, choose Add notebook, then Join with a code, and type this.'**
   String get addDeviceHow;
 
-  /// Add a device: warning under the code.
+  /// Add device: warning under the code.
   ///
   /// In en, this message translates to:
   /// **'Only for a device of yours. Never read it out or send it to anyone.'**
   String get addDeviceOnlyYours;
 
-  /// Add a device: beside a small spinner, under the code.
+  /// Add device: beside a small spinner, under the code.
   ///
   /// In en, this message translates to:
   /// **'Waiting for the device'**
   String get addDeviceWaiting;
 
-  /// Add a device: the code no longer works.
+  /// Add device: the code no longer works.
   ///
   /// In en, this message translates to:
   /// **'That code has stopped working. It ran out, or was typed wrong three times.'**
   String get addDeviceGone;
 
-  /// Add a device: title once a device has typed the code.
+  /// Add device: title once a device has typed the code.
   ///
   /// In en, this message translates to:
   /// **'Is this your device?'**
   String get addDeviceIsYours;
 
-  /// Add a device: what saying yes does. {server} is a server's name.
+  /// Add device: what saying yes does. {server} is a server's name.
   ///
   /// In en, this message translates to:
   /// **'It will act as you on “{server}”.'**
@@ -15588,7 +15720,7 @@ abstract class L {
   /// **'It will act as you on “{server}”, admin included.'**
   String addDeviceActsAdmin(String server);
 
-  /// Add a device: a warning about being talked into it. Not mine is the button addDeviceNotMine.
+  /// Add device: a warning about being talked into it. Not mine is the button addDeviceNotMine.
   ///
   /// In en, this message translates to:
   /// **'Did someone ask you for the code? Choose Not mine.'**
@@ -15606,13 +15738,13 @@ abstract class L {
   /// **'Not mine'**
   String get addDeviceNotMine;
 
-  /// Add a device: title once it is added.
+  /// Add device: title once it is added.
   ///
   /// In en, this message translates to:
   /// **'“{device}” is yours'**
   String addDeviceDone(String device);
 
-  /// Add a device: under the title once it is added.
+  /// Add device: under the title once it is added.
   ///
   /// In en, this message translates to:
   /// **'Your notebooks on “{server}” are on their way to it.'**
@@ -15792,6 +15924,18 @@ abstract class L {
   /// **'Add to “{server}”'**
   String yourDevicesAddTo(String server);
 
+  /// Menu item on one of your devices: sign it out of one server and leave it on the others.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of “{server}”'**
+  String yourDevicesSignOut(String server);
+
+  /// Asks before signing one of your devices out of one server.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign “{device}” out of “{server}”?'**
+  String yourDevicesSignOutTitle(String device, String server);
+
   /// Screen reader label of the menu button on a device.
   ///
   /// In en, this message translates to:
@@ -15876,6 +16020,12 @@ abstract class L {
   /// **'You’re at your device limit there, so “{device}” will be signed out. Choose Allow again if that’s fine.'**
   String ownAskReplaces(String device);
 
+  /// Under it, after Allow, when a server the device is on could not be reached. {servers} is one or more server names.
+  ///
+  /// In en, this message translates to:
+  /// **'Openote has to check with {servers} first, and can’t reach it. Try again later.'**
+  String ownAskAway(String servers);
+
   /// Button: let the person's own device join.
   ///
   /// In en, this message translates to:
@@ -15929,6 +16079,1536 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your device'**
   String get yourDevice;
+
+  /// The section of My work that handed-out pages are copied into
+  ///
+  /// In en, this message translates to:
+  /// **'Handouts'**
+  String get handoutSectionName;
+
+  /// Hand-out: navMenuHandOut
+  ///
+  /// In en, this message translates to:
+  /// **'Hand out'**
+  String get navMenuHandOut;
+
+  /// Hand-out: handoutTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Hand out this page'**
+  String get handoutTitle;
+
+  /// Hand-out: handoutWho
+  ///
+  /// In en, this message translates to:
+  /// **'Who gets a copy'**
+  String get handoutWho;
+
+  /// Hand-out: handoutEveryone
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the team'**
+  String get handoutEveryone;
+
+  /// Hand-out: handoutChosen
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen members'**
+  String get handoutChosen;
+
+  /// Hand-out: handoutHandIn
+  ///
+  /// In en, this message translates to:
+  /// **'Members can hand it in'**
+  String get handoutHandIn;
+
+  /// Hand-out: handoutLock
+  ///
+  /// In en, this message translates to:
+  /// **'Lock a copy once it is handed in'**
+  String get handoutLock;
+
+  /// Hand-out: handoutDone
+  ///
+  /// In en, this message translates to:
+  /// **'Handed out. Each member\'s device collects its own copy.'**
+  String get handoutDone;
+
+  /// Hand-out: navMenuHandIn
+  ///
+  /// In en, this message translates to:
+  /// **'Hand in'**
+  String get navMenuHandIn;
+
+  /// Hand-out: handoutsHeading
+  ///
+  /// In en, this message translates to:
+  /// **'Hand-outs'**
+  String get handoutsHeading;
+
+  /// Hand-out: handoutStateWaiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for their device'**
+  String get handoutStateWaiting;
+
+  /// Hand-out: handoutStateNotStarted
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get handoutStateNotStarted;
+
+  /// Hand-out: handoutStateWorking
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get handoutStateWorking;
+
+  /// Hand-out: handoutStateHandedIn
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in'**
+  String get handoutStateHandedIn;
+
+  /// Hand-out: handoutStateChanged
+  ///
+  /// In en, this message translates to:
+  /// **'Changed since handed in'**
+  String get handoutStateChanged;
+
+  /// Hand-out: handoutStateReturned
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get handoutStateReturned;
+
+  /// Hand-out: handoutReturn
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get handoutReturn;
+
+  /// Hand-out: handoutUpdateCopies
+  ///
+  /// In en, this message translates to:
+  /// **'Update copies'**
+  String get handoutUpdateCopies;
+
+  /// Hand-out: handoutStop
+  ///
+  /// In en, this message translates to:
+  /// **'Stop handing out'**
+  String get handoutStop;
+
+  /// Hand-out: handoutUpdateNote
+  ///
+  /// In en, this message translates to:
+  /// **'Only members who have not started get the new version.'**
+  String get handoutUpdateNote;
+
+  /// How many have handed a hand-out in
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} handed in'**
+  String handoutProgress(int done, int total);
+
+  /// Server sign-in page, admin: heading of the list of organisations that join by signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Organisations that join by signing in'**
+  String get serverSignInOrgs;
+
+  /// Server sign-in page, admin: how to fill in the organisations list.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Microsoft to add your own organisation, or type directory IDs, one per line with a name if you like. People from these organisations join as members as soon as they sign in with Microsoft.'**
+  String get serverSignInOrgsHelp;
+
+  /// Server sign-in page, admin: saves the organisations list.
+  ///
+  /// In en, this message translates to:
+  /// **'Save organisations'**
+  String get serverSignInOrgsSave;
+
+  /// Server sign-in page, admin: signs in at Microsoft and adds that organisation to the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my organisation'**
+  String get serverSignInOrgsAdd;
+
+  /// Server sign-in page, admin: a new admin's added organisation waits for another admin to approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the other admins to approve.'**
+  String get serverSignInOrgsAsked;
+
+  /// Web viewer: button that tries to open this link in the Openote app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Openote'**
+  String get viewerOpenApp;
+
+  /// Web viewer: button to the page where Openote is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Openote'**
+  String get viewerGetApp;
+
+  /// Server updates: this server cannot yet show notebooks in a web browser.
+  ///
+  /// In en, this message translates to:
+  /// **'This server cannot show notebooks in a web browser yet.'**
+  String get serverNoViewer;
+
+  /// Server updates: button that puts the web viewer on a Cloudflare server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add web viewer'**
+  String get serverAddViewer;
+
+  /// Tooltip on Add web viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.'**
+  String get serverAddViewerTip;
+
+  /// Hand-out review: handoutReview
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get handoutReview;
+
+  /// Hand-out review: handoutAfterHandIn
+  ///
+  /// In en, this message translates to:
+  /// **'done after handing in'**
+  String get handoutAfterHandIn;
+
+  /// Hand-out review: handoutNotOnDevice
+  ///
+  /// In en, this message translates to:
+  /// **'This copy is not on this device yet.'**
+  String get handoutNotOnDevice;
+
+  /// Hand-out review: handoutNothingLater
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been added or changed since it was handed in.'**
+  String get handoutNothingLater;
+
+  /// Hand-out review: handoutAdded
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get handoutAdded;
+
+  /// Hand-out review: handoutEdited
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get handoutEdited;
+
+  /// Hand-out review: handoutShowOnPage
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the page'**
+  String get handoutShowOnPage;
+
+  /// People waiting to be let in
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person is waiting to join} other{{count} people are waiting to join}}'**
+  String serverWaitingStrip(int count);
+
+  /// Opens the People page
+  ///
+  /// In en, this message translates to:
+  /// **'See who'**
+  String get serverWaitingOpen;
+
+  /// The label on a block done after a hand-in
+  ///
+  /// In en, this message translates to:
+  /// **'After hand-in'**
+  String get handoutLateMark;
+
+  /// The label on a box whose text was changed after a hand-in
+  ///
+  /// In en, this message translates to:
+  /// **'Edited after hand-in'**
+  String get handoutEditedLate;
+
+  /// A copy of the page as it was handed in
+  ///
+  /// In en, this message translates to:
+  /// **'Handed in'**
+  String get handoutWasLabel;
+
+  /// A copy of the page as it is now
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get handoutNowLabel;
+
+  /// A box that was handed in and is no longer on the page
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the page now'**
+  String get handoutNowGone;
+
+  /// Join: button for the sign-in of the server's organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your organisation'**
+  String get serverSignInOrganisation;
+
+  /// Server sign-in page, admin: heading for an organisation's own sign-in (Okta, Keycloak, a university's).
+  ///
+  /// In en, this message translates to:
+  /// **'Your organisation\'s own sign-in'**
+  String get serverSignInCustomTitle;
+
+  /// Server sign-in page, admin: how to set up an organisation's own sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'For Okta, Keycloak, a university or any other OpenID Connect sign-in. Whoever looks after it registers Openote there as a public client with PKCE and the redirect address http://localhost (any port). People at the domains below join as members as soon as they sign in.'**
+  String get serverSignInCustomHelp;
+
+  /// Server sign-in page, admin: field for the provider's address (issuer).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in address'**
+  String get serverSignInIssuer;
+
+  /// Server sign-in page, admin: saves the organisation's own sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Save organisation sign-in'**
+  String get serverSignInCustomSave;
+
+  /// Server sign-in page, admin: field for the client id registered for Openote at the organisation's own sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID registered for Openote'**
+  String get serverSignInCustomClient;
+
+  /// Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Email domains that may join'**
+  String get serverSignInCustomDomains;
+
+  /// Share window: copies the join code only.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get shareCopyCode;
+
+  /// Share window: copies the join link only.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get shareCopyLink;
+
+  /// Share window: menu item that copies a whole invitation (a sentence with the link and the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invitation'**
+  String get shareCopyInvite;
+
+  /// Share window: tooltip on the button that opens more ways to copy.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways to share'**
+  String get shareMoreTip;
+
+  /// Share window: toast after the code was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the code'**
+  String get shareCodeCopied;
+
+  /// Share window: toast after the invitation was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the invitation'**
+  String get shareInviteCopied;
+
+  /// Share window: hint under the web switch when anyone with the link is let in without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can read it in a browser. They cannot change it.'**
+  String get shareWebOnOpen;
+
+  /// Name of a shape in a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Box'**
+  String get partBox;
+
+  /// Name of a shape in a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded box'**
+  String get partRounded;
+
+  /// Name of a shape in a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get partCircle;
+
+  /// Name of a shape in a diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond'**
+  String get partDiamond;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Cell'**
+  String get partCell;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get partBattery;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'AC supply'**
+  String get partAc;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Open switch'**
+  String get partSwitchOpen;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed switch'**
+  String get partSwitchClosed;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistor'**
+  String get partResistor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistor (zigzag)'**
+  String get partResistorZigzag;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable resistor'**
+  String get partVariableResistor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermistor'**
+  String get partThermistor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Light-dependent resistor'**
+  String get partLdr;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Lamp'**
+  String get partLamp;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Diode'**
+  String get partDiode;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'LED'**
+  String get partLed;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacitor'**
+  String get partCapacitor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Inductor'**
+  String get partInductor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuse'**
+  String get partFuse;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Motor'**
+  String get partMotor;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Ammeter'**
+  String get partAmmeter;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Voltmeter'**
+  String get partVoltmeter;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Earth'**
+  String get partGround;
+
+  /// Name of a symbol in a circuit diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Junction'**
+  String get partJunction;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'AND'**
+  String get partAnd;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'OR'**
+  String get partOr;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'NOT'**
+  String get partNot;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'NAND'**
+  String get partNand;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'NOR'**
+  String get partNor;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'XOR'**
+  String get partXor;
+
+  /// Name of a logic gate in a logic diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'XNOR'**
+  String get partXnor;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Convex lens'**
+  String get partConvexLens;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Concave lens'**
+  String get partConcaveLens;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Concave mirror'**
+  String get partConcaveMirror;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Convex mirror'**
+  String get partConvexMirror;
+
+  /// Name of what light meets in a ray diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat mirror'**
+  String get partPlaneMirror;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get partMale;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Male, carrier'**
+  String get partMaleCarrier;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Male, affected'**
+  String get partMaleHas;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get partFemale;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Female, carrier'**
+  String get partFemaleCarrier;
+
+  /// Name of a person’s symbol in a family pedigree.
+  ///
+  /// In en, this message translates to:
+  /// **'Female, affected'**
+  String get partFemaleHas;
+
+  /// A filled dot on a number line: that number counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get partPointIn;
+
+  /// A hollow dot on a number line: that number does not count.
+  ///
+  /// In en, this message translates to:
+  /// **'Not included'**
+  String get partPointOut;
+
+  /// A point in a diagram of code history. A word from Git.
+  ///
+  /// In en, this message translates to:
+  /// **'Commit'**
+  String get partCommit;
+
+  /// Where two branches meet in a diagram of code history. A word from Git.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get partMerge;
+
+  /// Where a state diagram begins.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get partStateStart;
+
+  /// Where a state diagram ends.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get partStateEnd;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get partPerson;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop'**
+  String get partComputer;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Laptop'**
+  String get partLaptop;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get partPhone;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer'**
+  String get partPrinter;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get partServer;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Router'**
+  String get partRouter;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get partSwitch;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Firewall'**
+  String get partFirewall;
+
+  /// Name of a thing on a network diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get partCloud;
+
+  /// Button: turns a symbol in a circuit a quarter round.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn'**
+  String get flowTurn;
+
+  /// Tooltip of the grip that chooses and moves a whole diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the whole diagram'**
+  String get flowMoveAll;
+
+  /// Tooltip: shows every answer a diagram of logic gates can give, as a table of noughts and ones.
+  ///
+  /// In en, this message translates to:
+  /// **'Truth table'**
+  String get logicTable;
+
+  /// Hint in the empty box for the words up the side of a chart
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical axis'**
+  String get chartAxisUp;
+
+  /// Hint in the empty box for the words along the bottom of a chart
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal axis'**
+  String get chartAxisAcross;
+
+  /// Button and dialog title: get back into a server with its recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a recovery code'**
+  String get serverRecoverUse;
+
+  /// Prose in the dialog that uses a recovery code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back into a server when none of your devices can. Openote signs this device in and the server gives you a new recovery code. The old one stops working.'**
+  String get serverRecoverBody;
+
+  /// Button: uses the recovery code typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Get back in'**
+  String get serverRecoverGo;
+
+  /// Prose above a new recovery code that replaced the old one.
+  ///
+  /// In en, this message translates to:
+  /// **'This new recovery code replaces the old one. The old one no longer works. Keep it somewhere safe and away from this device.'**
+  String get serverRecoveryNewBody;
+
+  /// Error: the recovery code is not this server’s.
+  ///
+  /// In en, this message translates to:
+  /// **'That recovery code isn’t right. Check each character.'**
+  String get serverErrRecoveryCode;
+
+  /// Label on a server whose setup stopped part way.
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished'**
+  String get serverNotFinished;
+
+  /// Button: carries on a setup that stopped part way.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get serverContinue;
+
+  /// Button: takes an unfinished server off the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get serverNotFinishedRemove;
+
+  /// Title of the question before an unfinished server is removed from the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this server from the list?'**
+  String get serverNotFinishedRemoveTitle;
+
+  /// Body of that question.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything already made in your hosting account stays there. Openote only forgets it started this one.'**
+  String get serverNotFinishedRemoveBody;
+
+  /// Error when an unfinished server’s codes are missing on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.'**
+  String get serverNotFinishedLost;
+
+  /// Marking panel: markingTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Marking'**
+  String get markingTitle;
+
+  /// Marking panel: markingFull
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get markingFull;
+
+  /// Marking panel: markingHalf
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get markingHalf;
+
+  /// Marking panel: markingNone
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get markingNone;
+
+  /// Marking panel: markingTotal
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get markingTotal;
+
+  /// Marking panel: markingSend
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get markingSend;
+
+  /// Marking panel: markingSent
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get markingSent;
+
+  /// Marking panel: markingDraft
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get markingDraft;
+
+  /// Marking panel: markingEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No box on this page has a worth yet.'**
+  String get markingEmpty;
+
+  /// Marking panel: markingQuestion
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get markingQuestion;
+
+  /// Marking panel: markingOutOf
+  ///
+  /// In en, this message translates to:
+  /// **'out of'**
+  String get markingOutOf;
+
+  /// Marking panel: markingMarks
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get markingMarks;
+
+  /// Marking panel: markingWorth
+  ///
+  /// In en, this message translates to:
+  /// **'Worth'**
+  String get markingWorth;
+
+  /// Marking panel: markingWorthRemove
+  ///
+  /// In en, this message translates to:
+  /// **'Remove worth'**
+  String get markingWorthRemove;
+
+  /// Marking panel: markingSendAll
+  ///
+  /// In en, this message translates to:
+  /// **'Send all'**
+  String get markingSendAll;
+
+  /// Marking panel: markingBack
+  ///
+  /// In en, this message translates to:
+  /// **'Your marks and feedback are back'**
+  String get markingBack;
+
+  /// Marking panel: markingNotSent
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent yet'**
+  String get markingNotSent;
+
+  /// Marking panel: markingShow
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get markingShow;
+
+  /// Marking panel: feedbackTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get feedbackTitle;
+
+  /// Marking panel: feedbackEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'No feedback on this page yet.'**
+  String get feedbackEmpty;
+
+  /// Marking panel: feedbackNote
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get feedbackNote;
+
+  /// Marking panel: feedbackAdd
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get feedbackAdd;
+
+  /// Marking panel: feedbackWords
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get feedbackWords;
+
+  /// Marking panel: feedbackInstead
+  ///
+  /// In en, this message translates to:
+  /// **'Use instead'**
+  String get feedbackInstead;
+
+  /// Marking panel: feedbackUse
+  ///
+  /// In en, this message translates to:
+  /// **'Use this'**
+  String get feedbackUse;
+
+  /// Marking panel: feedbackUsed
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get feedbackUsed;
+
+  /// Marking panel: feedbackOpen
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get feedbackOpen;
+
+  /// Marking panel: feedbackResubmit
+  ///
+  /// In en, this message translates to:
+  /// **'Resubmit'**
+  String get feedbackResubmit;
+
+  /// Marking panel: decisionPending
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get decisionPending;
+
+  /// Marking panel: decisionApproved
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get decisionApproved;
+
+  /// Marking panel: decisionChanges
+  ///
+  /// In en, this message translates to:
+  /// **'Changes needed'**
+  String get decisionChanges;
+
+  /// Marking panel: decisionRejected
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get decisionRejected;
+
+  /// Marking panel: handoutShownAsHandedIn
+  ///
+  /// In en, this message translates to:
+  /// **'Shown as it was handed in. It cannot be changed here.'**
+  String get handoutShownAsHandedIn;
+
+  /// Marking panel: markingNext
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get markingNext;
+
+  /// Marking panel: markingOf
+  ///
+  /// In en, this message translates to:
+  /// **'of'**
+  String get markingOf;
+
+  /// Marking panel: feedbackDone
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get feedbackDone;
+
+  /// Marking panel: markingWaiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get markingWaiting;
+
+  /// Server setup: the web viewer files could not be fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'The web viewer could not be fetched'**
+  String get viewerMissingTitle;
+
+  /// Server setup: what carrying on without the viewer means.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, share links cannot open in a web browser. You can add it later from Server. Carry on without it?'**
+  String get viewerMissingBody;
+
+  /// Server setup: button to carry on without the web viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on without it'**
+  String get viewerMissingGoOn;
+
+  /// Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get cfSignOut;
+
+  /// Shown when Cloudflare sign-in cannot open a browser on this device (a phone, or no browser installed).
+  ///
+  /// In en, this message translates to:
+  /// **'Openote could not open a browser on this device. Set up and update servers from a computer.'**
+  String get cfErrNoBrowser;
+
+  /// Error: the server answered a request with a failure page or nothing readable (a crashed Worker, a Cloudflare limit), as opposed to asking the app to wait.
+  ///
+  /// In en, this message translates to:
+  /// **'The server had a problem and did not answer properly. Try again later.'**
+  String get serverErrBroken;
+
+  /// A small line under an error: what the server or Cloudflare said, for someone looking into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Details: {said}'**
+  String serverErrDetails(String said);
+
+  /// Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not check for a newer version.'**
+  String get serverUpdatesCheckFailed;
+
+  /// Share window: said when the server has no web viewer yet, so links open only in the Openote app.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no web viewer yet, so these links open only in Openote.'**
+  String get shareWebNoViewer;
+
+  /// Web viewer: the title when a link lets people in without asking. what is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “{what}”'**
+  String viewerOpenTitle(String what);
+
+  /// Web viewer: the button that opens a notebook when the link lets people in without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get viewerOpen;
+
+  /// Share window: how many people have opened the link in a web browser, with no name and no asking.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}'**
+  String shareWatching(int count);
+
+  /// Share window: shown in place of the link before one has been made.
+  ///
+  /// In en, this message translates to:
+  /// **'No link yet'**
+  String get shareNoLink;
+
+  /// Share window: button that makes the link for a notebook that is not shared yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Make link'**
+  String get shareMakeLink;
+
+  /// Share window: heading over the View | Edit choice for what anyone with the link can do.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can'**
+  String get shareAnyoneWithLink;
+
+  /// Share window: quiet button that shows the less common settings.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get shareMoreOptions;
+
+  /// Share window: quiet button that hides the less common settings again.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer options'**
+  String get shareFewerOptions;
+
+  /// Share window: label over the short code, for reading out to someone.
+  ///
+  /// In en, this message translates to:
+  /// **'Code to read out'**
+  String get shareReadOut;
+
+  /// Share window: label of the box where a name or email is typed to find people on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add people by name or email'**
+  String get shareAddPeople;
+
+  /// Share window: nobody on the server matches what was typed; says they can join with the link.
+  ///
+  /// In en, this message translates to:
+  /// **'No one on this server matches. They can join with the link.'**
+  String get shareFindNone;
+
+  /// Share window: button that adds the found person to the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get shareAdd;
+
+  /// Toast after adding a person to a notebook. name is the person.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added'**
+  String shareAddedToast(String name);
+
+  /// Servers list: tag on a notebook someone shared that has not been opened yet.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get serverNewShared;
+
+  /// Under a notebook someone shared. name is who shared it.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by {name}'**
+  String serverSharedBy(String name);
+
+  /// Share window: the server is too old to search for people; tells the person to update it.
+  ///
+  /// In en, this message translates to:
+  /// **'This server needs an update before it can find people. Update it from Servers.'**
+  String get shareFindOld;
+
+  /// Share window: label over the Can view | Can edit choice used when adding a person.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as'**
+  String get shareAddAs;
+
+  /// Arrow in a diagram: a database relation, many on both ends
+  ///
+  /// In en, this message translates to:
+  /// **'Many to many'**
+  String get arrowManyToMany;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly one'**
+  String get arrowExactlyOne;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'Zero or one'**
+  String get arrowZeroOrOne;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'One or many'**
+  String get arrowOneOrMany;
+
+  /// Arrow in a diagram: how many there are at one end
+  ///
+  /// In en, this message translates to:
+  /// **'Zero or many'**
+  String get arrowZeroOrMany;
+
+  /// Arrow in a diagram: the end it starts from, where the table there has no name
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get arrowStart;
+
+  /// Arrow in a diagram: the end it goes to, where the table there has no name
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get arrowEnd;
+
+  /// Arrow in a diagram: put what is at one end at the other
+  ///
+  /// In en, this message translates to:
+  /// **'Swap ends'**
+  String get arrowSwap;
+
+  /// Arrow in a diagram: UML class diagram
+  ///
+  /// In en, this message translates to:
+  /// **'Inheritance'**
+  String get arrowInheritance;
+
+  /// Arrow in a diagram: UML class diagram, a class that carries out an interface
+  ///
+  /// In en, this message translates to:
+  /// **'Realisation'**
+  String get arrowRealisation;
+
+  /// Arrow in a diagram: UML class diagram or a process
+  ///
+  /// In en, this message translates to:
+  /// **'Association'**
+  String get arrowAssociation;
+
+  /// Arrow in a diagram: UML class diagram, an association that goes one way
+  ///
+  /// In en, this message translates to:
+  /// **'Directed association'**
+  String get arrowDirected;
+
+  /// Arrow in a diagram: UML class diagram
+  ///
+  /// In en, this message translates to:
+  /// **'Dependency'**
+  String get arrowDependency;
+
+  /// Arrow in a diagram: UML class diagram, a part that can be without the whole
+  ///
+  /// In en, this message translates to:
+  /// **'Aggregation'**
+  String get arrowAggregation;
+
+  /// Arrow in a diagram: UML class diagram, a part that cannot be without the whole
+  ///
+  /// In en, this message translates to:
+  /// **'Composition'**
+  String get arrowComposition;
+
+  /// Arrow in a diagram: UML sequence diagram, a message that waits for an answer
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get arrowCall;
+
+  /// Arrow in a diagram: UML sequence diagram, a message that does not wait
+  ///
+  /// In en, this message translates to:
+  /// **'Signal'**
+  String get arrowSignal;
+
+  /// Arrow in a diagram: UML sequence diagram
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get arrowReply;
+
+  /// Arrow in a diagram: UML sequence diagram, a message that never arrives
+  ///
+  /// In en, this message translates to:
+  /// **'Lost message'**
+  String get arrowLost;
+
+  /// Arrow in a diagram: a process diagram, a message from one lane to another
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get arrowMessage;
+
+  /// Arrow in a diagram: one that ends in a dot
+  ///
+  /// In en, this message translates to:
+  /// **'Dot'**
+  String get arrowDot;
+
+  /// A number line: the end of a part that goes on for ever
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on forever'**
+  String get partPointOn;
+
+  /// A number line: how far apart two numbers next to each other are
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get numberLineStep;
+
+  /// Heading above the choice of ready-made layouts when making a notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with'**
+  String get layoutStartWith;
+
+  /// Layout: no ready-made sections.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank'**
+  String get layoutBlank;
+
+  /// Line under the Blank layout.
+  ///
+  /// In en, this message translates to:
+  /// **'One empty section'**
+  String get layoutBlankLine;
+
+  /// Layout of a new notebook for school work.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get layoutClass;
+
+  /// Layout of a new notebook for a project.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get layoutProject;
+
+  /// Section name in the Class layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons'**
+  String get layoutSecLessons;
+
+  /// Section name in the Class layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get layoutSecHomework;
+
+  /// Section name in the Class layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Revision'**
+  String get layoutSecRevision;
+
+  /// Section name in the Project layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get layoutSecNotes;
+
+  /// Section name in the Project layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get layoutSecTasks;
+
+  /// Section name in the Project layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Decisions'**
+  String get layoutSecDecisions;
+
+  /// Line under Class when making a team.
+  ///
+  /// In en, this message translates to:
+  /// **'Each member gets their own My work'**
+  String get layoutClassTeamLine;
+
+  /// Line under Project when making a team.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone works together'**
+  String get layoutProjectTeamLine;
+
+  /// Line under Blank when making a team.
+  ///
+  /// In en, this message translates to:
+  /// **'As this server usually does'**
+  String get layoutBlankTeamLine;
+
+  /// Title of the window shown when an imported OneNote notebook is a class notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Class notebook'**
+  String get classFoundTitle;
+
+  /// Line listing the three parts of a class notebook that were found.
+  ///
+  /// In en, this message translates to:
+  /// **'Found: content library · collaboration space · teacher only'**
+  String get classFoundParts;
+
+  /// How many student folders were found.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No student folders} =1{1 student folder} other{{count} student folders}}'**
+  String classFoundStudents(int count);
+
+  /// What happens to a class notebook when it is imported.
+  ///
+  /// In en, this message translates to:
+  /// **'It comes in as one notebook. Student folders stay as groups.'**
+  String get classFoundNote;
+
+  /// Name of the notebook only team leads can see, made when a class notebook is imported.
+  ///
+  /// In en, this message translates to:
+  /// **'Team leads only'**
+  String get teamLeadsOnly;
+
+  /// Menu item and title: send an imported class notebook to a team.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to a team'**
+  String get sendClassTitle;
+
+  /// Label of the team choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get sendClassTeam;
+
+  /// Choice for a student who has not joined the server yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not joined yet'**
+  String get sendClassNotJoined;
+
+  /// Button that sends the class notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get sendClassSend;
+
+  /// Shown while sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get sendClassWorking;
+
+  /// Shown when sending finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get sendClassDone;
+
+  /// Shown when sending stopped part way.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped. Send again to carry on.'**
+  String get sendClassStopped;
+
+  /// Reassurance under the student list.
+  ///
+  /// In en, this message translates to:
+  /// **'Only that student and team leads can see their work.'**
+  String get sendClassNote;
+
+  /// Menu item and title: keep this notebook's sections as a layout for new notebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as layout'**
+  String get layoutSaveTitle;
+
+  /// Switch: make the layout available to everyone on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'For everyone'**
+  String get layoutForEveryone;
+
+  /// Field hint: the name of a layout being saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout name'**
+  String get layoutNameHint;
+
+  /// Button that saves a layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get layoutSaveButton;
+
+  /// Turns distances and angles on a ray diagram on or off
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get rayMeasures;
+
+  /// Physics: a real image, one light goes through
+  ///
+  /// In en, this message translates to:
+  /// **'Real'**
+  String get rayReal;
+
+  /// Physics: a virtual image, one light only seems to come from
+  ///
+  /// In en, this message translates to:
+  /// **'Virtual'**
+  String get rayVirtual;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

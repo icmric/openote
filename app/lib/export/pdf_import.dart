@@ -19,7 +19,7 @@
 /// Two deliberate choices survive from the raster era:
 ///
 /// - **Slides keep their layout.** A slide's layout is the information;
-///   re-flowing it into our block model would destroy the thing the student
+///   re-flowing it into our block model would destroy the thing the person
 ///   is annotating. The text layer rides alongside for search.
 /// - **The background is locked.** An annotation layer is only usable if the
 ///   thing underneath cannot be nudged.
@@ -45,7 +45,7 @@ const double kPdfStackGap = 36.0;
 /// Where the imported slides go.
 enum PdfPlacement {
   /// Every slide stacked down the CURRENT page, below whatever is already
-  /// there. The default, because a printout is what a student reaches for:
+  /// there. The default, because a printout is what a person reaches for:
   /// one continuous page you scroll through and write on, exactly like
   /// OneNote's "Insert ▸ PDF printout", and it keeps the slides next to the
   /// notes already on that page.
@@ -322,9 +322,9 @@ Future<PdfImportResult> _importOntoCurrentPage(
 
 /// Where a printout should start, and which blocks have to move to make room.
 ///
-/// **At the cursor if there is one, below everything otherwise.** A student
+/// **At the cursor if there is one, below everything otherwise.** A person
 /// importing a deck mid-lecture wants it where they are working, not appended
-/// a screen and a half below their last note; a student importing into an empty
+/// a screen and a half below their last note; a person importing into an empty
 /// page wants it at the top.
 ///
 /// [displaced] is every block strictly below the anchor, which the caller

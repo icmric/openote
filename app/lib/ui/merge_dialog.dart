@@ -182,91 +182,86 @@ class _MergeDialogState extends State<MergeDialog> {
     ];
     return AlertDialog(
       title: Text(l.mergeTitle),
-      content: SizedBox(
+      content: DialogBody(
         width: 520,
-        child: DialogScrollBody(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              detailsHeading(context, l.mergeBringIn),
-              const SizedBox(height: 6),
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: s.border),
-                ),
-                child: Column(children: [
-                  for (final n in _all) _sourceRow(l, n),
-                ]),
-              ),
-              const SizedBox(height: 14),
-              detailsHeading(context, l.mergeInto),
-              const SizedBox(height: 6),
-              DropdownButtonFormField<String?>(
-                key: const ValueKey('merge-into'),
-                initialValue: _into,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                    isDense: true, border: OutlineInputBorder()),
-                items: [
-                  DropdownMenuItem<String?>(
-                      value: null, child: Text(l.mergeNewNotebook)),
-                  for (final n in targets)
-                    DropdownMenuItem<String?>(
-                        value: n.id,
-                        child: Text(n.title, overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (v) => setState(() => _into = v),
-              ),
-              if (_into == null) ...[
-                const SizedBox(height: 8),
-                TextField(
-                  key: const ValueKey('merge-name'),
-                  controller: _name,
-                  decoration: InputDecoration(
-                      isDense: true,
-                      border: const OutlineInputBorder(),
-                      hintText: l.mergeNameHint),
-                ),
-              ],
-              const SizedBox(height: 14),
-              detailsHeading(context, l.mergeArrange),
-              const SizedBox(height: 6),
-              RadioGroup<bool>(
-                groupValue: _asGroups,
-                onChanged: (v) {
-                  if (v != null) setState(() => _asGroups = v);
-                },
-                child: Column(children: [
-                  ChoiceCard<bool>(
-                    tileKey: const ValueKey('merge-as-groups'),
-                    value: true,
-                    selected: _asGroups,
-                    title: l.mergeAsGroups,
-                    line: l.mergeAsGroupsLine,
-                  ),
-                  ChoiceCard<bool>(
-                    tileKey: const ValueKey('merge-loose'),
-                    value: false,
-                    selected: !_asGroups,
-                    title: l.mergeLoose,
-                    line: l.mergeLooseLine,
-                  ),
-                ]),
-              ),
-              if (cloud.isNotEmpty)
-                _say(Icons.cloud_outlined,
-                    l.mergeCloud(cloud.length, listIn(l, cloud)),
-                    colour: context.surfaces.warning),
-              if (names.isNotEmpty)
-                _say(
-                    Icons.info_outline,
-                    l.mergeToBin(names.length, listIn(l, names),
-                        app.recycleRetentionDays)),
-            ],
+        stretch: true,
+        children: [
+          detailsHeading(context, l.mergeAction),
+          const SizedBox(height: 6),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: OnoteRadius.lgAll,
+              border: Border.all(color: s.border),
+            ),
+            child: Column(children: [
+              for (final n in _all) _sourceRow(l, n),
+            ]),
           ),
-        ),
+          const SizedBox(height: 14),
+          detailsHeading(context, l.mergeInto),
+          const SizedBox(height: 6),
+          DropdownButtonFormField<String?>(
+            key: const ValueKey('merge-into'),
+            initialValue: _into,
+            isExpanded: true,
+            decoration: const InputDecoration(
+                isDense: true, border: OutlineInputBorder()),
+            items: [
+              DropdownMenuItem<String?>(
+                  value: null, child: Text(l.mergeNewNotebook)),
+              for (final n in targets)
+                DropdownMenuItem<String?>(
+                    value: n.id,
+                    child: Text(n.title, overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (v) => setState(() => _into = v),
+          ),
+          if (_into == null) ...[
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey('merge-name'),
+              controller: _name,
+              decoration: InputDecoration(
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                  hintText: l.mergeNameHint),
+            ),
+          ],
+          const SizedBox(height: 14),
+          detailsHeading(context, l.mergeArrange),
+          const SizedBox(height: 6),
+          RadioGroup<bool>(
+            groupValue: _asGroups,
+            onChanged: (v) {
+              if (v != null) setState(() => _asGroups = v);
+            },
+            child: Column(children: [
+              ChoiceCard<bool>(
+                tileKey: const ValueKey('merge-as-groups'),
+                value: true,
+                selected: _asGroups,
+                title: l.mergeAsGroups,
+                line: l.mergeAsGroupsLine,
+              ),
+              ChoiceCard<bool>(
+                tileKey: const ValueKey('merge-loose'),
+                value: false,
+                selected: !_asGroups,
+                title: l.mergeLoose,
+                line: l.mergeLooseLine,
+              ),
+            ]),
+          ),
+          if (cloud.isNotEmpty)
+            _say(Icons.cloud_outlined,
+                l.mergeCloud(cloud.length, listIn(l, cloud)),
+                colour: context.surfaces.warning),
+          if (names.isNotEmpty)
+            _say(
+                Icons.info_outline,
+                l.mergeToBin(names.length, listIn(l, names),
+                    app.recycleRetentionDays)),
+        ],
       ),
       actions: [
         TextButton(
@@ -276,7 +271,7 @@ class _MergeDialogState extends State<MergeDialog> {
         FilledButton.icon(
           key: const ValueKey('merge-go'),
           onPressed: _canMerge ? _merge : null,
-          icon: const Icon(Icons.merge_type, size: 18),
+          icon: const Icon(Icons.merge_type, size: OnoteIcon.md),
           label: Text(l.mergeButton),
         ),
       ],
@@ -309,16 +304,17 @@ class _MergeDialogState extends State<MergeDialog> {
           : null,
       title: Text(n.title,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          style: OnoteType.uiStrong),
       subtitle:
-          Text(detail, style: TextStyle(fontSize: 11, color: s.textSecondary)),
+          Text(detail, style:
+              OnoteType.caption.copyWith(color: s.textSecondary)),
       secondary: cloud == null
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.cloud_outlined, size: 14, color: s.textSecondary),
+              Icon(Icons.cloud_outlined, size: OnoteIcon.sm, color: s.textSecondary),
               const SizedBox(width: 4),
               Text(cloud,
-                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
             ]),
     );
   }
@@ -328,11 +324,11 @@ class _MergeDialogState extends State<MergeDialog> {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 16, color: colour ?? s.textSecondary),
+        Icon(icon, size: OnoteIcon.sm, color: colour ?? s.textSecondary),
         const SizedBox(width: 8),
         Expanded(
           child: Text(text,
-              style: TextStyle(fontSize: 12, color: s.textSecondary)),
+              style: OnoteType.small.copyWith(color: s.textSecondary)),
         ),
       ]),
     );
@@ -346,27 +342,24 @@ class _MergeDialogState extends State<MergeDialog> {
     final total = p?.total ?? 0;
     return AlertDialog(
       title: Text(l.mergeWorkingTitle(_targetTitle)),
-      content: SizedBox(
+      content: DialogBody(
         width: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(p?.notebook ?? '',
-                style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                  value: total == 0 ? null : p!.done / total),
-            ),
-            const SizedBox(height: 6),
-            if (total > 0)
-              Text(l.mergeWorkingLine(p!.done, total),
-                  style: TextStyle(fontSize: 12, color: s.textSecondary)),
-            _say(Icons.info_outline, l.mergeWorkingNote),
-          ],
-        ),
+        stretch: true,
+        children: [
+          Text(p?.notebook ?? '',
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+                value: total == 0 ? null : p!.done / total),
+          ),
+          const SizedBox(height: 6),
+          if (total > 0)
+            Text(l.mergeWorkingLine(p!.done, total),
+                style: OnoteType.small.copyWith(color: s.textSecondary)),
+          _say(Icons.info_outline, l.mergeWorkingNote),
+        ],
       ),
       actions: [
         TextButton(
@@ -410,17 +403,14 @@ class _MergeDialogState extends State<MergeDialog> {
     };
     return AlertDialog(
       title: Text(l.mergeFailedTitle),
-      content: SizedBox(
+      content: DialogBody(
         width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _say(Icons.warning_amber_rounded, main,
-                colour: context.surfaces.warning),
-            if (hint != null) _say(Icons.info_outline, hint),
-          ],
-        ),
+        stretch: true,
+        children: [
+          _say(Icons.warning_amber_rounded, main,
+              colour: context.surfaces.warning),
+          if (hint != null) _say(Icons.info_outline, hint),
+        ],
       ),
       actions: [
         if (r.refusal == MergeRefusal.unreadable && r.problemPageId != null)

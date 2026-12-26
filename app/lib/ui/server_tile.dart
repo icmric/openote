@@ -68,16 +68,16 @@ class ServerTile extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontSize: 12,
-                      height: 1.25,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                      color: s.textPrimary)),
+                  style: OnoteType.small.copyWith(
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: s.textPrimary)),
               if (detail != null)
                 Text(detail!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10, color: s.textSecondary)),
+                    style: OnoteType.caption.copyWith(color: s.textSecondary)),
             ],
           ),
         ),

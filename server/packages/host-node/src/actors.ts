@@ -60,6 +60,8 @@ export interface LocalActorsOptions {
   backups?: Backups;
   /** For a copy kept on this network (a MinIO or Nextcloud on http or a private address); off by default. */
   allowPrivateOffsite?: boolean;
+  /** This process serves the web viewer's files (`OPENOTE_WEB`). */
+  viewer?: boolean;
 }
 
 /** What the off-server copy reaches the network through: never a private place, however the name is written. */
@@ -67,6 +69,7 @@ const guardedOut = guardedFetch();
 
 const keyOf = (kind: ActorKind, id: string) => `${kind}:${id}`;
 
+/** Keeps the actors that live in this process, and starts one when it is first asked for. */
 export class LocalActors implements ActorHost {
   private readonly slots = new Map<string, Slot>();
   private readonly alarms: NodeSql;
@@ -111,6 +114,7 @@ export class LocalActors implements ActorHost {
       scheduler: this.scheduler(kind, id),
       actors: this.o.route(),
       live,
+      ...(this.o.viewer ? { viewer: true } : {}),
       ...(kind === 'org' && this.o.updater ? { updater: this.o.updater } : {}),
       ...(kind === 'org' && this.o.backups ? { backups: this.o.backups } : {}),
       ...(kind === 'org' && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut }),

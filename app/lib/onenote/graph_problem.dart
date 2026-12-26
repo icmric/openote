@@ -2,7 +2,7 @@
 ///
 /// The OneNote code has no language to speak in, so it says *which* problem
 /// it was and the screen says it in the reader's words (`graphProblemIn` in
-/// `lib/l10n/labels.dart`). Every kind is one a student can act on, or at
+/// `lib/l10n/labels.dart`). Every kind is one a person can act on, or at
 /// least one that tells them their notes are safe.
 library;
 

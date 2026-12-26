@@ -28,7 +28,7 @@ import 'dart:typed_data';
 import '../ink/ink_codec.dart';
 import '../ink/ink_storage.dart';
 import '../model/models.dart';
-import '../store/notebook_writer.dart' show sha256Hex;
+import '../core/bytes.dart' show sha256Hex;
 import 'op.dart';
 
 /// Whether [block] is a drawing whose strokes are kept in a blob.

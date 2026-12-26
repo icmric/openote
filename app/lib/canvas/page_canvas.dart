@@ -1,3 +1,12 @@
+/// The page: an endless surface that boxes, ink and pictures sit on.
+///
+/// [PageCanvas] draws the page and turns pointers, wheels and keys into what the
+/// person meant: writing with a pen, dragging and resizing boxes, selecting with
+/// a lasso, panning and zooming. The maths of zoom and position is in
+/// `canvas_controller.dart`, and what a gesture changes goes through `AppState`,
+/// which owns the page and its undo steps.
+library;
+
 import 'dart:io';
 
 import '../ink/ink_storage.dart';
@@ -19,6 +28,7 @@ import '../model/flowchart.dart';
 import '../model/models.dart';
 import '../state/diagram_blocks.dart' show isFrame;
 import '../state/app_state.dart';
+import '../state/diagram_follow.dart';
 import '../state/flowchart_ops.dart';
 import '../ui/flow_choices.dart';
 import '../ui/look_strips.dart';
@@ -27,6 +37,7 @@ import '../theme/tokens.dart';
 import '../ui/context_menus.dart';
 import 'flow_handles.dart';
 import 'diagram_walk_view.dart';
+import 'logic_play_view.dart';
 import 'flow_view.dart';
 import 'ink_handles.dart';
 import 'ink_transform.dart' show OrientedFrame;
@@ -40,9 +51,12 @@ import 'ink_shapes.dart';
 import 'media_drop.dart';
 import '../ink/sketch.dart';
 import '../state/sketch_ops.dart';
+import '../state/number_line_ops.dart';
 import 'ink_painter.dart';
+import 'page_scroll_bars.dart';
 import 'page_title_view.dart';
 import 'portal_view.dart';
+import 'trackpad_pinch.dart';
 import '../ui/toast.dart';
 import '../ui/keyboard_map.dart' show keysIn;
 import 'presence_layer.dart';
@@ -289,6 +303,7 @@ class _PageCanvasState extends State<PageCanvas> {
   /// out past the maximum and back to where it began left the page at 0.15 —
   /// minimum zoom — instead of 1.0.
   double _pzBaseScale = 1.0;
+  final _pinch = TrackpadPinch();
 
   /// The pointer of a trackpad pan/pinch a block has claimed for itself
   /// (a graph, panning its own window) — null once nothing has. Latched
@@ -1610,7 +1625,7 @@ class _PageCanvasState extends State<PageCanvas> {
         (e.buttons & kSecondaryMouseButton) != 0) {
       _mode = _DragMode.none;
       // ...unless this "right-click" is a pen's barrel button arriving the
-      // long way round, and the student has said what that button is for.
+      // long way round, and the person has said what that button is for.
       // See [PenButtons.suppressesMenu].
       if (!_downOnLocked && !PenButtons.suppressesMenu(app.penButton)) {
         // Over handwriting it is the block's menu, as for any other box
@@ -1767,6 +1782,10 @@ class _PageCanvasState extends State<PageCanvas> {
           // they are annotating. The slide itself does not join the
           // selection — see [BlockView._tap].
           app.select(null);
+        } else if (app.blockById(app.editingBlockId ?? '')?.type.isFlow ?? false) {
+          // Done with a shape's words, and nothing more: what comes after them
+          // is the rest of the diagram, not a paragraph beside it.
+          app.select(null);
         } else if (app.editingBlockId != null) {
           // **Writing somewhere, then clicking the page, means "and now
           // here".** The owner: *"If i am in a box and click out onto the
@@ -1854,26 +1873,16 @@ class _PageCanvasState extends State<PageCanvas> {
     if (app.tool == Tool.text) app.setTool(Tool.select);
   }
 
-  // ── The page scroll bar ─────────────────────────────────────────────────
-
-  /// Hover/drag state for the bar, for the colour feedback a control that
-  /// consumes your pointer owes you.
   /// A page from the navigator is being dragged over the canvas.
   bool _pageDragOver = false;
 
-  bool _scrollbarHover = false;
-  bool _scrollbarDrag = false;
-
-  /// Screen-space vertical scroll bar, present only when the page is taller
-  /// than the viewport at the current zoom. Built inside the canvas's
-  /// AnimatedBuilder, so it tracks every pan and zoom without its own state.
-  /// **What is selected, as one rectangle in page space.**
   /// How tall a block nobody has measured yet is assumed to be, for culling
   /// only. Generous on purpose: the cost of guessing high is building a few
   /// blocks that turn out not to be on screen, once, and the cost of guessing
   /// low is a page that looks empty until you scroll. See [_cullRect].
   static const double _kUnmeasuredHeight = 2000;
 
+  /// What is selected, as one rectangle in page space.
   Rect? _selectionRect() {
     Rect? out;
     for (final b in app.blocks) {
@@ -1882,6 +1891,42 @@ class _PageCanvasState extends State<PageCanvas> {
       out = out == null ? r : out.expandToInclude(r);
     }
     return out;
+  }
+
+  /// Where the bar for the shapes in [round] goes: over them, clear of the +
+  /// there, unless that hides another shape, which could then not be pressed.
+  Offset _barSpot(Rect round, Size bar, Size vp) {
+    double inside(double v, double most) => v.clamp(2.0, math.max(2.0, most - 2)).toDouble();
+    final others = [
+      for (final b in app.blocks)
+        if (b.type == BlockType.shape &&
+            !app.selectedIds.contains(b.id) &&
+            FlowShape.ofBlock(b) != FlowShape.frame)
+          if (_blockRect(b) case final r)
+            Rect.fromPoints(controller.pageToScreen(r.topLeft),
+                controller.pageToScreen(r.bottomRight))
+    ];
+    var best = Offset.zero, least = double.infinity;
+    for (final at in [
+      Offset(round.left, round.top - bar.height - kFlowBarGap),
+      Offset(round.right + kFlowBarGap, round.center.dy - bar.height / 2),
+      Offset(round.left, round.bottom + kFlowBarGap),
+      Offset(round.left - kFlowBarGap - bar.width, round.center.dy - bar.height / 2),
+    ]) {
+      final on = Offset(inside(at.dx, vp.width - bar.width), inside(at.dy, vp.height - bar.height)) & bar;
+      var hides = 0.0;
+      // Its own shape counts too, where the edge of the window pushed it back.
+      for (final r in [...others, round]) {
+        final o = on.intersect(r);
+        if (o.width > 0 && o.height > 0) hides += o.width * o.height;
+      }
+      if (hides < least) {
+        least = hides;
+        best = on.topLeft;
+      }
+      if (hides == 0) break;
+    }
+    return best;
   }
 
   /// **A way to delete what is selected that is not a key on a keyboard.**
@@ -1930,6 +1975,11 @@ class _PageCanvasState extends State<PageCanvas> {
           () => app.walkDiagram(flow)),
       if (app.canTidy(flow))
         (Icons.account_tree_outlined, l.flowTidy, () => app.tidyDiagram(flow)),
+      if (app.rayAxisOf(flow) case final axis?)
+        (Icons.straighten, l.rayMeasures, () => app.toggleMeasures(axis)),
+      if (app.canTurn(flow))
+        (Icons.rotate_90_degrees_cw_outlined, l.flowTurn,
+          () => app.turnFlowParts(flow)),
       if (app.canGroup)
         (Icons.group_work_outlined, l.canvasGroupSelection(keysIn(l, 'Ctrl+G')), app.groupSelected),
       if (app.canUngroup)
@@ -1946,25 +1996,34 @@ class _PageCanvasState extends State<PageCanvas> {
         .toDouble();
     final left = at.dx.clamp(2.0, math.max(2.0, vp.width - w - 2)).toDouble();
     if (flow.isNotEmpty) {
-      final wide = FlowBar.widthFor(flow, actions.length);
+      final wide = FlowBar.widthFor(app, flow, actions.length);
+      const high = kFlowChoiceHeight + 8;
+      // Clear of the + above the shape.
+      final foot = controller.pageToScreen(rect.bottomRight);
+      final spot = _barSpot(Rect.fromPoints(at, foot), Size(wide, high), vp);
+      final bar = spot.dy;
+      // Its lists open away from what they are about, where there is room.
+      final up = bar > FlowBar.kListRoom;
       return [
         Positioned(
           key: const ValueKey('flow-bar'),
-          left: at.dx.clamp(2.0, math.max(2.0, vp.width - wide - 2)).toDouble(),
-          // Clear of the + above the shape.
-          top: (at.dy - 40 - kFlowBarGap)
-              .clamp(2.0, math.max(2.0, vp.height - 42))
-              .toDouble(),
+          left: spot.dx,
+          top: up ? null : bar,
+          bottom: up ? vp.height - bar - high : null,
           child: Listener(
             onPointerDown: (e) => app.claimedPointers.add(e.pointer),
             // Out of the way of the strips that come out in its place.
             child: ValueListenableBuilder(
               valueListenable: app.lookKeys,
-              child: FlowBar(app: app, blocks: flow, actions: actions),
-              builder: (context, look, bar) => Visibility(
-                  visible: look == null,
-                  maintainState: true,
-                  child: bar!),
+              child: FlowBar(app: app, blocks: flow, actions: actions, up: up),
+              builder: (context, look, bar) => IgnorePointer(
+                ignoring: look != null,
+                child: AnimatedOpacity(
+                    opacity: look == null ? 1 : 0,
+                    duration: OnoteMotion.of(context, OnoteMotion.standard),
+                    curve: OnoteMotion.curve,
+                    child: bar!),
+              ),
             ),
           ),
         ),
@@ -2004,89 +2063,6 @@ class _PageCanvasState extends State<PageCanvas> {
                     ),
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-    ];
-  }
-
-  List<Widget> _scrollBar(BuildContext context, bool dark) {
-    final vp = controller.viewport;
-    final ps = controller.pageSize;
-    if (ps == null || vp == Size.zero) return const [];
-    final docH = ps.height * controller.scale;
-    final scrollable = docH - vp.height;
-    if (scrollable <= 1) return const [];
-
-    const margin = 4.0;
-    final trackH = vp.height - margin * 2;
-    final thumbH = (trackH * vp.height / docH).clamp(48.0, trackH);
-    final range = trackH - thumbH;
-    if (range <= 0) return const [];
-    final progress = (-controller.offset.dy / scrollable).clamp(0.0, 1.0);
-    final live = _scrollbarDrag || _scrollbarHover;
-
-    void jumpTo(double localY) {
-      final p = ((localY - margin - thumbH / 2) / range).clamp(0.0, 1.0);
-      controller.panBy(Offset(0, -p * scrollable - controller.offset.dy));
-    }
-
-    return [
-      // The track: click to jump, drag to scroll. Kept narrow so the strip
-      // it takes from the page edge is the width every other app's scroll
-      // bar already takes.
-      Positioned(
-        right: 0,
-        top: 0,
-        bottom: 0,
-        width: 12,
-        child: MouseRegion(
-          onEnter: (_) => setState(() => _scrollbarHover = true),
-          onExit: (_) => setState(() => _scrollbarHover = false),
-          child: Listener(
-            // CLAIM the pointer, exactly as a block does. The canvas's
-            // select-mode handler is a raw Listener, not a gesture-arena
-            // participant — the GestureDetector below winning its arena
-            // means nothing to it, so a drag on the track was ALSO a
-            // pending→marquee on the canvas: "it draws up a box behind it
-            // as it goes up".
-            onPointerDown: (e) => app.claimedPointers.add(e.pointer),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (d) => jumpTo(d.localPosition.dy),
-              onVerticalDragStart: (_) =>
-                  setState(() => _scrollbarDrag = true),
-              onVerticalDragUpdate: (d) => controller.panBy(
-                  Offset(0, -d.delta.dy * scrollable / range)),
-              onVerticalDragEnd: (_) =>
-                  setState(() => _scrollbarDrag = false),
-              onVerticalDragCancel: () =>
-                  setState(() => _scrollbarDrag = false),
-              child: Container(
-                color: context.surfaces.border
-                    .withValues(alpha: live ? .55 : .35),
-              ),
-            ),
-          ),
-        ),
-      ),
-      Positioned(
-        right: 2,
-        top: margin + progress * range,
-        child: IgnorePointer(
-          // The track above owns the gestures; the thumb is the indicator —
-          // brighter under the mouse, primary while dragging, so consuming
-          // the pointer LOOKS like consuming the pointer.
-          child: Container(
-            width: 8,
-            height: thumbH,
-            decoration: BoxDecoration(
-              color: _scrollbarDrag
-                  ? Theme.of(context).colorScheme.primary
-                  : (context.surfaces.textSecondary)
-                      .withValues(alpha: _scrollbarHover ? .85 : .55),
-              borderRadius: BorderRadius.circular(4),
             ),
           ),
         ),
@@ -2135,6 +2111,282 @@ class _PageCanvasState extends State<PageCanvas> {
       // boxes and the text together; the chrome around it still follows the
       // system setting.
       MediaQuery.withNoTextScaling(child: Builder(builder: _buildCanvas));
+
+  /// The page under the lasso tool.
+  Widget _lassoPointers(Widget canvas) {
+    // Lasso: draw a freeform loop; on release, the enclosed strokes are
+    // gathered into one selection.
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (e) {
+        // The scroll bar claims its pointers; a lasso must not start
+        // under it.
+        if (app.claimedPointers.remove(e.pointer)) return;
+        _lassoDown(e);
+      },
+      onPointerMove: _lassoMove,
+      onPointerUp: _lassoUp,
+      child: canvas,
+    );
+  }
+
+  /// The page under a pen, highlighter or eraser.
+  Widget _inkPointers(Widget canvas) {
+    // Palm rejection (INK-4), stylus-CONDITIONAL. Pen and mouse always draw.
+    // A finger draws too — unless a stylus is in use, in which case touch
+    // reverts to pan/pinch so a resting palm never marks the page (OneNote's
+    // "draw with pen, navigate with touch"). A second finger always pans,
+    // whatever the setting, so the canvas stays navigable while a drawing
+    // tool is selected. See `app.touchDrawing` for the user override.
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      // The ring follows a hovering pen or mouse, not only a press: an
+      // eraser you can see the reach of BEFORE it touches is the point of
+      // drawing it at all.
+      onPointerHover: (e) => _noteEraser(e.localPosition),
+      onPointerDown: (e) {
+        // The scroll bar claims its pointers; the pen must not draw a
+        // stroke behind it.
+        final inkClaimed = app.claimedPointers.remove(e.pointer);
+        _noteStylus(e);
+        _noteEraser(e.localPosition);
+        // **A second finger is navigation** whatever is in your hand, and
+        // whatever claimed the first one — see the note in [_selectDown].
+        // Checked before the claim, so a pinch with a finger on a box is
+        // still a pinch, and before the pen's own handling, so the first
+        // finger's half-drawn stroke goes rather than being left on the
+        // page as a stray mark.
+        if (e.kind == PointerDeviceKind.touch &&
+            (_touches.isNotEmpty ||
+                (_inkPointer != null && e.pointer != _inkPointer))) {
+          _drawingFingerBecomesPinch();
+          _cancelWetStroke();
+          _touchDown(e);
+          return;
+        }
+        if (inkClaimed) return;
+        // Something selected is something picked up, and a drag on it moves
+        // it whatever is in your hand. A press anywhere else has just put it
+        // down. See [_selectionTakes].
+        if (_selectionTakes(e)) return;
+        if (e.kind != PointerDeviceKind.touch) {
+          _inkDown(e);
+          return;
+        }
+        // One finger: draw with it, or navigate with it, as the setting and
+        // the pen's presence decide. `_touchDraws` counts the touches
+        // already down, so it is asked with this one NOT yet recorded.
+        if (_touchDraws()) {
+          _inkDown(e);
+        } else {
+          _touchDown(e); // records it, and sets up the pinch it may become
+        }
+      },
+      onPointerMove: (e) {
+        _noteStylus(e);
+        _noteEraser(e.localPosition);
+        // The selection took this gesture at the down event; the drag that
+        // moves it is the select-mode one, unchanged.
+        if (_mode == _DragMode.moveSelection) {
+          _selectMove(e);
+          return;
+        }
+        if (_touches.containsKey(e.pointer)) {
+          _touchMove(e);
+        } else {
+          _inkMove(e);
+        }
+      },
+      onPointerUp: (e) {
+        if (_mode == _DragMode.moveSelection) {
+          _selectUp(e);
+          return;
+        }
+        if (_touches.containsKey(e.pointer)) {
+          _touchUp(e);
+        } else {
+          _inkUp(e);
+        }
+        // A pen leaves the page and takes the ring with it; a mouse keeps
+        // hovering and keeps it.
+        if (e.kind != PointerDeviceKind.mouse) _noteEraser(null);
+      },
+      onPointerCancel: (e) {
+        if (_mode == _DragMode.moveSelection) {
+          _mode = _DragMode.none;
+          _moveUndoPushed = false;
+          app.setDragging(false);
+        }
+        _touches.remove(e.pointer);
+        if (e.pointer == _inkPointer) _inkPointer = null;
+        // A cancelled finger ends the pinch like a lifted one. Without this
+        // `app.pinching` stayed true and every block on the page went on
+        // refusing to navigate — the shape of the stale-flag bug
+        // `_selectCancel` was written for, which is where a cancelled touch
+        // comes from in the first place.
+        _endOrRebasePinch();
+        _endHoldToErase();
+        _gestureErase = false;
+        _noteEraser(null);
+        _cancelWetStroke();
+      },
+      child: canvas,
+    );
+  }
+
+  /// **A page dragged out of the navigator and onto this one becomes a
+  /// window onto it.**
+  ///
+  /// The owner: *"If i drag and drop a page from the page list onto the
+  /// currently active page, it should create a page window (and right
+  /// clicking this should provide the option to change this to a page
+  /// link)"*. Insert ▸ Page window already made one, through a dialog that
+  /// asks you to find the page in a list — while the page is right there in
+  /// the navigator, and dragging it was doing nothing at all.
+  ///
+  /// OUTSIDE the file DropTarget, which is a different kind of drag
+  /// entirely: that one is the operating system's, this one never leaves
+  /// Flutter.
+  Widget _pageDropTarget(BuildContext context, Widget beneath) {
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          app.node(d.data)?.kind == NodeKind.page && d.data != app.pageId,
+      onMove: (_) {
+        if (!_pageDragOver) setState(() => _pageDragOver = true);
+      },
+      onLeave: (_) => setState(() => _pageDragOver = false),
+      onAcceptWithDetails: (d) async {
+        setState(() => _pageDragOver = false);
+        final box = context.findRenderObject() as RenderBox?;
+        if (box == null) return;
+        // `d.offset` is the top-left of the feedback, and the navigator's
+        // drag chips are built with `pointerDragAnchorStrategy` — so it is
+        // the pointer, and the window lands under the cursor rather than
+        // up and to the left of it.
+        final at = controller.screenToPage(box.globalToLocal(d.offset));
+        // A page with a passcode asks for it before a window shows it — the
+        // drag that made one was a way to read a locked page (bug 33).
+        if (!await confirmWindowOnto(context, app, d.data) || !mounted) return;
+        app.pushUndo();
+        final b = app.addBlock(Block(
+          type: BlockType.embed,
+          x: at.dx,
+          y: at.dy,
+          w: 380,
+          content: PortalRef.contentFor(d.data),
+        ));
+        app.select(b.id);
+      },
+      builder: (ctx, cand, rej) => beneath,
+    );
+  }
+
+  /// Drag-and-drop (MEDIA-1): files dropped anywhere on the page land where
+  /// they were dropped. Wraps the whole canvas so the drop target matches
+  /// what the user sees, and highlights only while a drag is over it.
+  Widget _fileDropTarget(BuildContext context, Widget canvas) {
+    return DropTarget(
+      onDragEntered: (_) => setState(() => _dragOver = true),
+      onDragExited: (_) => setState(() => _dragOver = false),
+      onDragDone: (details) async {
+        setState(() => _dragOver = false);
+        // `details.localPosition` is ALREADY local to this DropTarget —
+        // desktop_drop calls globalToLocal itself. Converting a second time
+        // subtracted the canvas's global origin (navigator width, command-bar
+        // height) again, so every dropped file landed up and to the left of
+        // the cursor. That was survivable while a drop made a floating block;
+        // it is not, now that the drop point decides which text box you are
+        // dropping INTO.
+        final at = controller.screenToPage(details.localPosition);
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final key = app.openKey;
+        final n = await dropFilesOntoCanvas(
+            app, [for (final f in details.files) f.path], at,
+            dark: dark);
+        // Another page by now: what was read was not placed, and a toast about
+        // this page would be about the wrong one.
+        if (!context.mounted || !app.stillOpen(key)) return;
+        // **A drop that lands nothing says so.** It used to be silent, which
+        // is indistinguishable from the app not having noticed the drop at
+        // all — and the commonest cause is a FOLDER, which nothing anywhere
+        // told the person was not accepted.
+        final messenger = ScaffoldMessenger.of(context);
+        if (n > 0) {
+          messenger.showToast(
+              SnackBar(content: Text(L.of(context).dropAdded(n))));
+        } else {
+          final droppedFolder = details.files.any(
+              (f) => Directory(f.path).existsSync());
+          messenger.showToast(SnackBar(
+            content: Text(droppedFolder
+                ? L.of(context).dropNoFolders
+                : L.of(context).dropFailed),
+          ));
+        }
+      },
+      child: Stack(children: [
+        canvas,
+        // **The eyedropper.** While it is armed, one transparent sheet sits
+        // over the whole page and takes the next click — so nothing else on
+        // the page has to know the mode exists, and nothing can be drawn on,
+        // dragged or opened by the click that was meant to pick a colour.
+        //
+        // Outside `app.canvasKey`, deliberately: that is the boundary the
+        // pixels are read back from, and a sheet inside it would be sampling
+        // itself.
+        if (app.pickingInkColor)
+          Positioned.fill(
+            child: MouseRegion(
+              cursor: SystemMouseCursors.precise,
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (e) => _pickColourAt(e.position),
+              ),
+            ),
+          ),
+        // The same wash the file drop uses, so a drag that will land
+        // something looks the same whatever is being dragged.
+        if (_pageDragOver)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                color: Theme.of(context)
+                    .colorScheme
+                    .primary
+                    .withValues(alpha: .06),
+              ),
+            ),
+          ),
+        if (_dragOver)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                color: Theme.of(context)
+                    .colorScheme
+                    .primary
+                    .withValues(alpha: .06),
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: OnoteRadius.lgAll,
+                      border: Border.all(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 1.5),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
+                      child: Text(L.of(context).dropToAdd),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
 
   Widget _buildCanvas(BuildContext context) {
     final theme = Theme.of(context);
@@ -2303,9 +2555,10 @@ class _PageCanvasState extends State<PageCanvas> {
                                   app.editingBlockId == b.id))
                         ]..sort((a, b) {
                             // Not a filled frame, which would hide what is
-                            // in it.
+                            // in it, nor a line with points on it.
                             int lift(Block x) => (app.selectedIds.contains(x.id) ||
                                         app.editingBlockId == x.id) &&
+                                    lineRole(x) != 'axis' &&
                                     !(isFrame(x) &&
                                         FlowLook.of(x).fill != null)
                                 ? 1
@@ -2441,11 +2694,11 @@ class _PageCanvasState extends State<PageCanvas> {
                     ),
                   ),
                 ),
-                // A real scroll bar for the page — "there is also no scroll
-                // bar for the page". Wheel and drag still pan; this is the
-                // instrument for POSITION: see where you are in a long page,
-                // and cover all of it in one drag.
-                ..._scrollBar(context, dark),
+                Positioned.fill(
+                  child: PageScrollBars(
+                      controller: controller,
+                      onClaim: app.claimedPointers.add),
+                ),
                 // A flowchart's frame, corners and + buttons.
                 if (!_inkTool)
                   Positioned.fill(
@@ -2453,6 +2706,8 @@ class _PageCanvasState extends State<PageCanvas> {
                   ),
                 Positioned.fill(
                     child: DiagramWalkView(app: app, controller: controller)),
+                Positioned.fill(
+                    child: LogicPlayView(app: app, controller: controller)),
                 // Over a shape's handles, as a list it opens falls across them,
                 // and under a drawing's, whose turning handle can sit on it.
                 ..._selectionActions(context),
@@ -2481,121 +2736,9 @@ class _PageCanvasState extends State<PageCanvas> {
     // tool change mid-stroke must not leave a stale one behind (#74).
     if (!_inkTool || _lassoTool) _inkPointer = null;
     if (_lassoTool) {
-      // Lasso: draw a freeform loop; on release, the enclosed strokes are
-      // gathered into one selection.
-      canvas = Listener(
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: (e) {
-          // The scroll bar claims its pointers; a lasso must not start
-          // under it.
-          if (app.claimedPointers.remove(e.pointer)) return;
-          _lassoDown(e);
-        },
-        onPointerMove: _lassoMove,
-        onPointerUp: _lassoUp,
-        child: canvas,
-      );
+      canvas = _lassoPointers(canvas);
     } else if (_inkTool) {
-      // Palm rejection (INK-4), stylus-CONDITIONAL. Pen and mouse always draw.
-      // A finger draws too — unless a stylus is in use, in which case touch
-      // reverts to pan/pinch so a resting palm never marks the page (OneNote's
-      // "draw with pen, navigate with touch"). A second finger always pans,
-      // whatever the setting, so the canvas stays navigable while a drawing
-      // tool is selected. See `app.touchDrawing` for the user override.
-      canvas = Listener(
-        behavior: HitTestBehavior.opaque,
-        // The ring follows a hovering pen or mouse, not only a press: an
-        // eraser you can see the reach of BEFORE it touches is the point of
-        // drawing it at all.
-        onPointerHover: (e) => _noteEraser(e.localPosition),
-        onPointerDown: (e) {
-          // The scroll bar claims its pointers; the pen must not draw a
-          // stroke behind it.
-          final inkClaimed = app.claimedPointers.remove(e.pointer);
-          _noteStylus(e);
-          _noteEraser(e.localPosition);
-          // **A second finger is navigation** whatever is in your hand, and
-          // whatever claimed the first one — see the note in [_selectDown].
-          // Checked before the claim, so a pinch with a finger on a box is
-          // still a pinch, and before the pen's own handling, so the first
-          // finger's half-drawn stroke goes rather than being left on the
-          // page as a stray mark.
-          if (e.kind == PointerDeviceKind.touch &&
-              (_touches.isNotEmpty ||
-                  (_inkPointer != null && e.pointer != _inkPointer))) {
-            _drawingFingerBecomesPinch();
-            _cancelWetStroke();
-            _touchDown(e);
-            return;
-          }
-          if (inkClaimed) return;
-          // Something selected is something picked up, and a drag on it moves
-          // it whatever is in your hand. A press anywhere else has just put it
-          // down. See [_selectionTakes].
-          if (_selectionTakes(e)) return;
-          if (e.kind != PointerDeviceKind.touch) {
-            _inkDown(e);
-            return;
-          }
-          // One finger: draw with it, or navigate with it, as the setting and
-          // the pen's presence decide. `_touchDraws` counts the touches
-          // already down, so it is asked with this one NOT yet recorded.
-          if (_touchDraws()) {
-            _inkDown(e);
-          } else {
-            _touchDown(e); // records it, and sets up the pinch it may become
-          }
-        },
-        onPointerMove: (e) {
-          _noteStylus(e);
-          _noteEraser(e.localPosition);
-          // The selection took this gesture at the down event; the drag that
-          // moves it is the select-mode one, unchanged.
-          if (_mode == _DragMode.moveSelection) {
-            _selectMove(e);
-            return;
-          }
-          if (_touches.containsKey(e.pointer)) {
-            _touchMove(e);
-          } else {
-            _inkMove(e);
-          }
-        },
-        onPointerUp: (e) {
-          if (_mode == _DragMode.moveSelection) {
-            _selectUp(e);
-            return;
-          }
-          if (_touches.containsKey(e.pointer)) {
-            _touchUp(e);
-          } else {
-            _inkUp(e);
-          }
-          // A pen leaves the page and takes the ring with it; a mouse keeps
-          // hovering and keeps it.
-          if (e.kind != PointerDeviceKind.mouse) _noteEraser(null);
-        },
-        onPointerCancel: (e) {
-          if (_mode == _DragMode.moveSelection) {
-            _mode = _DragMode.none;
-            _moveUndoPushed = false;
-            app.setDragging(false);
-          }
-          _touches.remove(e.pointer);
-          if (e.pointer == _inkPointer) _inkPointer = null;
-          // A cancelled finger ends the pinch like a lifted one. Without this
-          // `app.pinching` stayed true and every block on the page went on
-          // refusing to navigate — the shape of the stale-flag bug
-          // `_selectCancel` was written for, which is where a cancelled touch
-          // comes from in the first place.
-          _endOrRebasePinch();
-          _endHoldToErase();
-          _gestureErase = false;
-          _noteEraser(null);
-          _cancelWetStroke();
-        },
-        child: canvas,
-      );
+      canvas = _inkPointers(canvas);
     } else {
       canvas = Listener(
         onPointerDown: _selectDown,
@@ -2614,159 +2757,9 @@ class _PageCanvasState extends State<PageCanvas> {
       if (_spacePanArmed) Positioned.fill(child: _spacePanLayer()),
     ]);
 
-    // **A page dragged out of the navigator and onto this one becomes a
-    // window onto it.**
-    //
-    // The owner: *"If i drag and drop a page from the page list onto the
-    // currently active page, it should create a page window (and right
-    // clicking this should provide the option to change this to a page
-    // link)"*. Insert ▸ Page window already made one, through a dialog that
-    // asks you to find the page in a list — while the page is right there in
-    // the navigator, and dragging it was doing nothing at all.
-    //
-    // OUTSIDE the file DropTarget, which is a different kind of drag
-    // entirely: that one is the operating system's, this one never leaves
-    // Flutter.
-    // Held in its own local before the wrap. A builder closure captures the
-    // VARIABLE, and `canvas` is about to name the DragTarget — so returning
-    // `canvas` from the builder would have it build itself, for ever.
-    final beneath = canvas;
-    canvas = DragTarget<String>(
-      onWillAcceptWithDetails: (d) =>
-          app.node(d.data)?.kind == NodeKind.page && d.data != app.pageId,
-      onMove: (_) {
-        if (!_pageDragOver) setState(() => _pageDragOver = true);
-      },
-      onLeave: (_) => setState(() => _pageDragOver = false),
-      onAcceptWithDetails: (d) async {
-        setState(() => _pageDragOver = false);
-        final box = context.findRenderObject() as RenderBox?;
-        if (box == null) return;
-        // `d.offset` is the top-left of the feedback, and the navigator's
-        // drag chips are built with `pointerDragAnchorStrategy` — so it is
-        // the pointer, and the window lands under the cursor rather than
-        // up and to the left of it.
-        final at = controller.screenToPage(box.globalToLocal(d.offset));
-        // A page with a passcode asks for it before a window shows it — the
-        // drag that made one was a way to read a locked page (bug 33).
-        if (!await confirmWindowOnto(context, app, d.data) || !mounted) return;
-        app.pushUndo();
-        final b = app.addBlock(Block(
-          type: BlockType.embed,
-          x: at.dx,
-          y: at.dy,
-          w: 380,
-          content: PortalRef.contentFor(d.data),
-        ));
-        app.select(b.id);
-      },
-      builder: (ctx, cand, rej) => beneath,
-    );
+    canvas = _pageDropTarget(context, canvas);
 
-    // Drag-and-drop (MEDIA-1): files dropped anywhere on the page land where
-    // they were dropped. Wraps the whole canvas so the drop target matches
-    // what the user sees, and highlights only while a drag is over it.
-    canvas = DropTarget(
-      onDragEntered: (_) => setState(() => _dragOver = true),
-      onDragExited: (_) => setState(() => _dragOver = false),
-      onDragDone: (details) async {
-        setState(() => _dragOver = false);
-        // `details.localPosition` is ALREADY local to this DropTarget —
-        // desktop_drop calls globalToLocal itself. Converting a second time
-        // subtracted the canvas's global origin (navigator width, command-bar
-        // height) again, so every dropped file landed up and to the left of
-        // the cursor. That was survivable while a drop made a floating block;
-        // it is not, now that the drop point decides which text box you are
-        // dropping INTO.
-        final at = controller.screenToPage(details.localPosition);
-        final dark = Theme.of(context).brightness == Brightness.dark;
-        final key = app.openKey;
-        final n = await dropFilesOntoCanvas(
-            app, [for (final f in details.files) f.path], at,
-            dark: dark);
-        // Another page by now: what was read was not placed, and a toast about
-        // this page would be about the wrong one.
-        if (!context.mounted || !app.stillOpen(key)) return;
-        // **A drop that lands nothing says so.** It used to be silent, which
-        // is indistinguishable from the app not having noticed the drop at
-        // all — and the commonest cause is a FOLDER, which nothing anywhere
-        // told the student was not accepted.
-        final messenger = ScaffoldMessenger.of(context);
-        if (n > 0) {
-          messenger.showToast(
-              SnackBar(content: Text(L.of(context).dropAdded(n))));
-        } else {
-          final droppedFolder = details.files.any(
-              (f) => Directory(f.path).existsSync());
-          messenger.showToast(SnackBar(
-            content: Text(droppedFolder
-                ? L.of(context).dropNoFolders
-                : L.of(context).dropFailed),
-          ));
-        }
-      },
-      child: Stack(children: [
-        canvas,
-        // **The eyedropper.** While it is armed, one transparent sheet sits
-        // over the whole page and takes the next click — so nothing else on
-        // the page has to know the mode exists, and nothing can be drawn on,
-        // dragged or opened by the click that was meant to pick a colour.
-        //
-        // Outside `app.canvasKey`, deliberately: that is the boundary the
-        // pixels are read back from, and a sheet inside it would be sampling
-        // itself.
-        if (app.pickingInkColor)
-          Positioned.fill(
-            child: MouseRegion(
-              cursor: SystemMouseCursors.precise,
-              child: Listener(
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: (e) => _pickColourAt(e.position),
-              ),
-            ),
-          ),
-        // The same wash the file drop uses, so a drag that will land
-        // something looks the same whatever is being dragged.
-        if (_pageDragOver)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Container(
-                color: Theme.of(context)
-                    .colorScheme
-                    .primary
-                    .withValues(alpha: .06),
-              ),
-            ),
-          ),
-        if (_dragOver)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Container(
-                color: Theme.of(context)
-                    .colorScheme
-                    .primary
-                    .withValues(alpha: .06),
-                child: Center(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                          color: Theme.of(context).colorScheme.primary,
-                          width: 1.5),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
-                      child: Text(L.of(context).dropToAdd),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ]),
-    );
+    canvas = _fileDropTarget(context, canvas);
 
     return Listener(
       onPointerSignal: _onScroll,
@@ -2798,6 +2791,7 @@ class _PageCanvasState extends State<PageCanvas> {
       // page mid-gesture the instant something unrelated cleared the set.
       onPointerPanZoomStart: (e) {
         _pzBaseScale = controller.scale;
+        _pinch.start();
         _panZoomClaimedBy = app.claimedPointers.contains(e.pointer)
             ? e.pointer
             : null;
@@ -2811,13 +2805,13 @@ class _PageCanvasState extends State<PageCanvas> {
         // nothing to do", and skipping it was right. Here it means "back to
         // the zoom this gesture began at" — the last sample of a pinch that
         // returns to where it started is exactly 1.0, and skipping it left
-        // the page one sample short of home. A pure two-finger PAN reports
-        // 1.0 throughout and is unaffected: the target then equals the
-        // current scale and `zoomTo` has nothing to change.
-        if (e.scale > 0) {
+        // the page one sample short of home.
+        final (:by, :pan) = _pinch.read(e);
+        if (by != null) {
           controller.zoomTo(e.localPosition, _pzBaseScale * e.scale);
+        } else if (pan != Offset.zero) {
+          controller.panBy(pan);
         }
-        if (e.panDelta != Offset.zero) controller.panBy(e.panDelta);
         setState(() {});
       },
       onPointerPanZoomEnd: (e) {

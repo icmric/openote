@@ -22,13 +22,19 @@ import '../editor/table_block_view.dart';
 import '../editor/text_block_view.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../model/ray_measures.dart' show drawnRound;
 import '../state/app_state.dart';
+import '../state/number_line_ops.dart';
 import '../theme/onote_theme.dart';
+import '../theme/section_palette.dart' show sectionColorIn;
 import '../theme/tokens.dart';
 import '../ui/color_picker.dart';
 import '../ui/context_menus.dart';
+import '../ui/hand_in_edit_dialog.dart';
+import '../ui/marking_panel.dart' show PageMark;
 import '../ui/protect_dialog.dart' show confirmWindowOnto;
 import 'canvas_controller.dart';
+import 'flow_handles.dart' show flowFreeHeld;
 import 'flow_view.dart';
 import 'portal_view.dart';
 import 'resize_handle.dart';
@@ -132,6 +138,7 @@ class _BarPainter extends CustomPainter {
 }
 
 class _BlockViewState extends State<BlockView> {
+
   bool _hoverBody = false;
   bool _hoverChrome = false;
 
@@ -321,6 +328,12 @@ class _BlockViewState extends State<BlockView> {
       // Chosen already, so a second click means its numbers.
       app.select(b.id, edit: true);
     } else if (b.type == BlockType.shape && selected && !_groupTakesGesture) {
+      final at = _pressGlobal, box = context.findRenderObject();
+      if (at != null &&
+          box is RenderBox &&
+          app.pressNumberLine(b, b.x + box.globalToLocal(at).dx - _kChromePad)) {
+        return;
+      }
       // Chosen already, so a second click means the words in it.
       app.pendingCaretGlobal = _pressGlobal;
       app.select(b.id, edit: true);
@@ -482,9 +495,7 @@ class _BlockViewState extends State<BlockView> {
   ///
   /// Meta is accepted alongside it because Ctrl-drag is not idiomatic on
   /// macOS, where Ctrl-click is the secondary click.
-  static bool get _modeOverrideHeld =>
-      HardwareKeyboard.instance.isControlPressed ||
-      HardwareKeyboard.instance.isMetaPressed;
+  static bool get _modeOverrideHeld => flowFreeHeld;
 
   /// **[d.delta] is in PAGE units, and every caller owes it that.**
   ///
@@ -658,7 +669,7 @@ class _BlockViewState extends State<BlockView> {
                 // Six dots across: a handle, the way a sheet's is drawn.
                 RotatedBox(
                   quarterTurns: 1,
-                  child: Icon(Icons.drag_indicator, size: 13, color: ink),
+                  child: Icon(Icons.drag_indicator, size: OnoteIcon.mark, color: ink),
                 ),
                 // On hover as well as when chosen (owner, 1 Dec 2026), so a
                 // box can be copied or removed without choosing it first.
@@ -719,14 +730,14 @@ class _BlockViewState extends State<BlockView> {
         message: tip,
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: OnoteRadius.smAll,
           onTap: onTap,
           // 30 points wide and as tall as the bar (22): the icon was 12 and
           // its target 18 by 14, too hard to hit (#48). Not taller, because
           // the bar sits on the space above the box.
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 7),
-            child: Center(child: Icon(icon, size: 16, color: ink)),
+            child: Center(child: Icon(icon, size: OnoteIcon.sm, color: ink)),
           ),
         ),
       );
@@ -833,11 +844,8 @@ class _BlockViewState extends State<BlockView> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).colorScheme.primary;
-
+  /// The width to draw the box at; null for one that sizes itself.
+  double? _displayWidth(bool dark) {
     // Auto-width text boxes are measured HERE (parent build) so the box grows
     // in the same frame the text changes — no wrapping-before-resize lag. We
     // only measure the box being *edited* (the sole time width must track
@@ -885,8 +893,12 @@ class _BlockViewState extends State<BlockView> {
     if (b.type == BlockType.math && !editing) {
       displayW = null;
     }
+    return displayW;
+  }
 
-    final content = switch (b.type) {
+  /// What is in the box.
+  Widget _content(bool dark) {
+    return switch (b.type) {
       BlockType.text => TextBlockView(block: b, app: app),
       BlockType.math => MathBlockView(block: b, app: app),
       BlockType.image => ImageBlockView(block: b, app: app),
@@ -908,11 +920,83 @@ class _BlockViewState extends State<BlockView> {
           onHeight: (h) => app.fitShape(b, h),
           child: TextBlockView(block: b, app: app)),
       _ => Padding(
-          padding: EdgeInsets.all(8),
+          padding: const EdgeInsets.all(8),
           child: Text(L.of(context).a11yUnknownBox,
               style: TextStyle(color: context.surfaces.textDisabled)),
         ),
     };
+  }
+
+  /// The handles on the box's right edge, bottom edge and corner.
+  List<Widget> _resizeHandles(Color handleColor, double frameWidth) {
+    return [
+      Positioned(
+        right: 0,
+        top: _kBarH,
+        bottom: _kChromePad,
+        width: 2 * _kChromePad + frameWidth,
+        child: ResizeHandle(
+          shape: HandleShape.pillTall,
+          color: handleColor,
+          cursor: SystemMouseCursors.resizeLeftRight,
+          onEnter: () => _setHover(handle: true),
+          onExit: () => _setHover(handle: false),
+          onPanStart: _resizeStart,
+          onPanUpdate: _resize,
+          onPanEnd: _resizeEnd,
+        ),
+      ),
+      // Bottom edge and corner (CANVAS-4). Only offered when the
+      // block has a real height to drive: an auto-height text box
+      // is sized by its content, and a handle that fought the text
+      // would be a control that appears not to work.
+      if (_canResizeHeight) ...[
+        Positioned(
+          // Clear of the corner at both ends, so the pill is in the
+          // middle of the edge.
+          left: _kChromePad + 12,
+          right: _kChromePad + 12,
+          bottom: 0,
+          height: 2 * _kChromePad + frameWidth,
+          child: ResizeHandle(
+            shape: HandleShape.pillWide,
+            color: handleColor,
+            cursor: SystemMouseCursors.resizeUpDown,
+            onEnter: () => _setHover(handle: true),
+            onExit: () => _setHover(handle: false),
+            onPanStart: _resizeStart,
+            onPanUpdate: (d) =>
+                _resizeBy(d, width: false, height: true),
+            onPanEnd: _resizeEnd,
+          ),
+        ),
+        Positioned(
+          // Its middle on the corner of the frame's line.
+          right: _kChromePad + frameWidth / 2 - 7,
+          bottom: _kChromePad + frameWidth / 2 - 7,
+          child: ResizeHandle(
+            shape: HandleShape.corner,
+            color: handleColor,
+            cursor: SystemMouseCursors.resizeDownRight,
+            onEnter: () => _setHover(handle: true),
+            onExit: () => _setHover(handle: false),
+            onPanStart: _resizeStart,
+            onPanUpdate: (d) =>
+                _resizeBy(d, width: true, height: true),
+            onPanEnd: _resizeEnd,
+          ),
+        ),
+      ],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
+    final displayW = _displayWidth(dark);
+    final content = _content(dark);
     // Expose content to assistive tech (PLAT-5).
     final labelled = Semantics(
       container: true,
@@ -943,14 +1027,25 @@ class _BlockViewState extends State<BlockView> {
         (_hover || selected || editing);
 
     // The frame, shared by the box and its bar so the two are one outline.
-    final frameWidth = primary && !editing ? 2.0 : 1.0;
+    final frameWidth = primary && !editing || widget.app.notedWholeBox(widget.app.pageId, b.id) ? 2.0 : 1.0;
+    // A lead looking at a handed-in copy sees what came after the hand-in in one colour, added or changed alike
+    // (Eric, 25 Dec); it is read from the hand-out's own record, never stored on the page.
+    final late = lateMarkOf(app.pageId, b.id);
+    final lateColor = late == null ? null : sectionColorIn(context, 'brass');
+    final questionMark = (widget.block.worth ?? 0) > 0 &&
+        widget.app.pageId != null &&
+        (widget.app.markingTarget?.page == widget.app.pageId ||
+            widget.app.feedbackShown(widget.app.pageId!).latest != null);
     final frameColor = editing
         ? primaryColor.withValues(alpha: .55)
         : selected
             ? primaryColor
             : _hover
                 ? (context.surfaces.borderStrong)
-                : Colors.transparent;
+                : lateColor ??
+                    (widget.app.notedWholeBox(widget.app.pageId, b.id)
+                        ? primaryColor.withValues(alpha: .5)
+                        : Colors.transparent);
     final boxFill = dark ? OnoteColors.night50 : OnoteColors.paper0;
     // The resize handles: the accent when the box is chosen, the hover
     // frame's own colour when it is only pointed at, so they belong to the
@@ -982,7 +1077,10 @@ class _BlockViewState extends State<BlockView> {
     // Only the edge and the name of a frame can be pressed: inside it are the
     // page and what is on it.
     final isFrame =
-        isShape && FlowShape.ofBlock(b) == FlowShape.frame && !editing;
+        isShape &&
+            !editing &&
+            // Nor can the thin lines round a ray diagram that is measured.
+            (FlowShape.ofBlock(b) == FlowShape.frame || drawnRound(b));
     final body = MouseRegion(
       hitTestBehavior: isFrame ? HitTestBehavior.deferToChild : null,
       onEnter: (_) => _setHover(body: true),
@@ -1004,7 +1102,7 @@ class _BlockViewState extends State<BlockView> {
             : HitTestBehavior.opaque,
         supportedDevices: devices,
         onTap: editing ? null : _tap,
-        onSecondaryTapUp: editing ||
+        onSecondaryTapUp: editing && b.type != BlockType.chart && !b.type.isFlow ||
                 // A pen's barrel button can arrive as a right-click; where it
                 // has been given a job, that is the job it does rather than
                 // opening a menu. See [PenButtons.suppressesMenu].
@@ -1043,6 +1141,7 @@ class _BlockViewState extends State<BlockView> {
                   // `graphLinkHighlight` answers. Derived on every build, never
                   // stored: this must not dirty the page or survive the click.
                   color: app.graphLinkHighlight(b)?.withValues(alpha: 0.14) ??
+                      lateColor?.withValues(alpha: 0.12) ??
                       onoteColorFromHex(b.content['bg'] as String?) ??
                       // **Hover does not fill.** The owner: *"Hovering over a box
                       // makes its background solid, this makes aligning with other
@@ -1065,7 +1164,33 @@ class _BlockViewState extends State<BlockView> {
               // OneNote-style: no visible box at all until the first
               // keystroke — not even the faint hover/selection tint.
               : const BoxDecoration(),
-          child: labelled,
+          child: (late == null && !questionMark)
+              ? labelled
+              : Stack(clipBehavior: Clip.none, children: [
+                  labelled,
+                  // The mark for a question, beside it, once marks are being given or have been sent.
+                  if (questionMark)
+                    Positioned(
+                      left: widget.block.w + 12,
+                      top: 0,
+                      child: PageMark(
+                          app: widget.app,
+                          block: widget.block,
+                          page: widget.app.pageId!),
+                    ),
+                  if (late != null)
+                    // The word as well as the colour, so the mark never rests on colour alone.
+                  Positioned(
+                    top: -11,
+                    right: 8,
+                    child: HandInTag(
+                        app: widget.app,
+                        blockId: widget.block.id,
+                        fill: boxFill,
+                        edge: lateColor!,
+                        added: late),
+                  ),
+                ]),
         ),
       )),
     );
@@ -1172,65 +1297,7 @@ class _BlockViewState extends State<BlockView> {
               // used to sit a couple of pixels outside it, and off its middle
               // along it too, the bar's and the bottom padding's heights
               // being counted as part of the edge.
-              if (showChrome) ...[
-                Positioned(
-                  right: 0,
-                  top: _kBarH,
-                  bottom: _kChromePad,
-                  width: 2 * _kChromePad + frameWidth,
-                  child: ResizeHandle(
-                    shape: HandleShape.pillTall,
-                    color: handleColor,
-                    cursor: SystemMouseCursors.resizeLeftRight,
-                    onEnter: () => _setHover(handle: true),
-                    onExit: () => _setHover(handle: false),
-                    onPanStart: _resizeStart,
-                    onPanUpdate: _resize,
-                    onPanEnd: _resizeEnd,
-                  ),
-                ),
-                // Bottom edge and corner (CANVAS-4). Only offered when the
-                // block has a real height to drive: an auto-height text box
-                // is sized by its content, and a handle that fought the text
-                // would be a control that appears not to work.
-                if (_canResizeHeight) ...[
-                  Positioned(
-                    // Clear of the corner at both ends, so the pill is in the
-                    // middle of the edge.
-                    left: _kChromePad + 12,
-                    right: _kChromePad + 12,
-                    bottom: 0,
-                    height: 2 * _kChromePad + frameWidth,
-                    child: ResizeHandle(
-                      shape: HandleShape.pillWide,
-                      color: handleColor,
-                      cursor: SystemMouseCursors.resizeUpDown,
-                      onEnter: () => _setHover(handle: true),
-                      onExit: () => _setHover(handle: false),
-                      onPanStart: _resizeStart,
-                      onPanUpdate: (d) =>
-                          _resizeBy(d, width: false, height: true),
-                      onPanEnd: _resizeEnd,
-                    ),
-                  ),
-                  Positioned(
-                    // Its middle on the corner of the frame's line.
-                    right: _kChromePad + frameWidth / 2 - 7,
-                    bottom: _kChromePad + frameWidth / 2 - 7,
-                    child: ResizeHandle(
-                      shape: HandleShape.corner,
-                      color: handleColor,
-                      cursor: SystemMouseCursors.resizeDownRight,
-                      onEnter: () => _setHover(handle: true),
-                      onExit: () => _setHover(handle: false),
-                      onPanStart: _resizeStart,
-                      onPanUpdate: (d) =>
-                          _resizeBy(d, width: true, height: true),
-                      onPanEnd: _resizeEnd,
-                    ),
-                  ),
-                ],
-              ],
+              if (showChrome) ..._resizeHandles(handleColor, frameWidth),
             ],
           ),
         ),

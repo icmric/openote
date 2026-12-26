@@ -4,6 +4,7 @@ import 'dart:io' hide Directory, File, FileMode, FileStat,
     FileSystemEntity, FileSystemEntityType, FileSystemException,
     OSError, RandomAccessFile;
 
+import '../core/bytes.dart';
 import '../core/off_thread.dart';
 import 'demo_notebook.dart';
 import 'atomic_write.dart';
@@ -21,6 +22,7 @@ import '../core/ids.dart';
 import '../core/open_target.dart' show workingCopyFileName;
 import '../ink/ink_codec.dart' show inkMimeType;
 import '../ink/ink_storage.dart';
+import '../l10n/formats.dart' show formatBytes;
 import '../l10n/l10n.dart';
 import '../model/history.dart';
 import '../model/models.dart';
@@ -39,7 +41,7 @@ import 'notebook_writer.dart';
 /// **Why this number is now read and not merely written.** [_loadWorkspace]
 /// skips any registry entry whose file is not there
 /// (`if (File(file).existsSync())`), and [_saveWorkspace] then rewrites the
-/// whole registry from whatever survived. So a student who upgrades the laptop
+/// whole registry from whatever survived. So a person who upgrades the laptop
 /// in October and the desktop at Christmas opens the old build on a migrated
 /// workspace, sees an empty sidebar, creates one notebook — and *permanently
 /// prunes all the others*. Nothing on disk was corrupt; the old build simply
@@ -106,7 +108,7 @@ class SpaceReclaim {
 /// Refusal is the normal outcome and is not an error: every gate exists because
 /// something without it destroyed real data, so a `refusal` is the machinery
 /// working. Only [details] may contain a path, a hash or an exception; the
-/// [refusal] sentence itself is what a year 10 student reads.
+/// [refusal] sentence itself is what a year 10 person reads.
 class BlobReclaim {
   const BlobReclaim({
     this.done = false,
@@ -171,7 +173,7 @@ class BlobRefill {
 ///
 /// Same shape and the same reasoning as [BlobReclaim]: refusal is the normal
 /// outcome, it is not an error, and only [details] may carry a path, an id or
-/// an exception. [refusal] is the sentence a year 10 student reads.
+/// an exception. [refusal] is the sentence a year 10 person reads.
 class ContainerRebuild {
   const ContainerRebuild({
     this.done = false,
@@ -219,7 +221,7 @@ class ContainerRebuild {
 ///
 /// Same shape and the same reasoning as [BlobReclaim] and [ContainerRebuild]:
 /// refusal is a normal outcome rather than an error, [refusal] is the sentence a
-/// year 10 student reads, and only [details] may carry a path or an exception.
+/// year 10 person reads, and only [details] may carry a path or an exception.
 class ContainerDemotion {
   const ContainerDemotion({
     this.done = false,
@@ -425,7 +427,7 @@ class Repository {
   /// itself a modification of Documents, so Controlled Folder Access refuses
   /// it — the very feature that caused this would block the tidy-up. Leaving
   /// the original behind is also the safer half of the trade: if anything here
-  /// is wrong, every byte of the student's writing is still where it was.
+  /// is wrong, every byte of the person's writing is still where it was.
   ///
   /// Every file is verified byte-for-byte as it lands ([_copyDirectory]), so a
   /// half-finished copy throws rather than being adopted.
@@ -468,7 +470,7 @@ class Repository {
   /// refused. So this writes a real file and deletes it again.
   ///
   /// Returns null when all is well, or what is wrong. It is deliberately
-  /// about the *folder*, not about SQLite, because the student did not choose
+  /// about the *folder*, not about SQLite, because the person did not choose
   /// SQLite and cannot do anything about it. The screen words it
   /// (`writeProblemIn`), in the reader's language.
   static WriteProblem? workspaceWriteProblem(Directory dir) {
@@ -938,7 +940,7 @@ class Repository {
   /// was going to do anyway.
   ///
   /// Returns the raw error and nothing else on purpose. Turning a
-  /// `SqliteException` into a sentence a student can act on is a job for the
+  /// `SqliteException` into a sentence a person can act on is a job for the
   /// layer that talks to people — see `AppState.notebookOpenProblem` — and
   /// `store` does not depend on `state`.
   Object? notebookOpenError(String notebookId) {
@@ -1704,7 +1706,7 @@ class Repository {
   /// and it is what makes the leftovers scan go quiet: `findOrphanFiles` marks
   /// an unclaimed workspace `.onote` `safeToDelete: true` and treats a
   /// `-wal`/`-shm` without its `.onote` as an orphan — **which is a state a
-  /// migration creates for its own duration**. A student pressing "Find
+  /// migration creates for its own duration**. A person pressing "Find
   /// leftovers" at the wrong second would be offered their own notebook to
   /// delete.
   bool get reclaimInProgress => _reclaimMarkerFile.existsSync();
@@ -1880,11 +1882,11 @@ class Repository {
           _strings.storageNoSpaceCheck,
           // stays-english: technical detail, under Details
           'FreeSpace.bytesFor returned null for ${p.dirname(ref.file)}; '
-          'needed ${_mb(need)}');
+          'needed ${formatBytes(_strings, need)}');
     }
     if (free < need) {
       return refuse(
-          _strings.storageNeedsSpace(_mbUp(need), _mb(free)),
+          _strings.storageNeedsSpace(formatBytes(_strings, need, up: true), formatBytes(_strings, free)),
           'need ${need}B (2.0 × (${before}B container + ${walBefore}B '
           'write-ahead log)), free ${free}B');
     }
@@ -2240,7 +2242,7 @@ class Repository {
           'changed.',
           // stays-english: technical detail, for logs and Details
           'FreeSpace.bytesFor returned null for ${p.dirname(ref.file)}; '
-          'needed ${_mb(need)}');
+          'needed ${formatBytes(_strings, need)}');
     }
     if (free < need) {
       // Needed rounds UP and free rounds DOWN. With both rounded the same way,
@@ -2250,8 +2252,8 @@ class Repository {
       return refuse(
           // stays-english: rebuild from history has no screen (wording sheet 4, Q2)
           'There is not enough free space to do this safely. Rebuilding needs '
-          '${_mbUp(need)} free for a moment while it works, and this disk has '
-          '${_mb(free)}. Nothing has been changed — free up some room and try '
+          '${formatBytes(_strings, need, up: true)} free for a moment while it works, and this disk has '
+          '${formatBytes(_strings, free)}. Nothing has been changed — free up some room and try '
           'again.',
           'need ${need}B (2.0 × (${before}B container + ${walBefore}B '
           'write-ahead log)), free ${free}B');
@@ -2525,7 +2527,7 @@ class Repository {
   ///
   ///  * **Under the workspace**, which is where every container has always
   ///    lived. Nothing that was local becomes synced and nothing that was synced
-  ///    becomes local; the only tree a student is ever told to put in Drive is
+  ///    becomes local; the only tree a person is ever told to put in Drive is
   ///    the `.onotebook`, and it does not come here.
   ///  * **Keyed by the notebook id, not its title.** The title is renameable and
   ///    two notebooks can share one; the id is the identity, which is exactly
@@ -2536,7 +2538,7 @@ class Repository {
   ///  * **One level down**, so [findOrphanFiles]'s deliberately top-level-only
   ///    workspace scan cannot see a container mid-migration. That scan marks an
   ///    unclaimed workspace `.onote` `safeToDelete`, and a `-wal` whose `.onote`
-  ///    is absent an orphan — offering a student their own half-migrated
+  ///    is absent an orphan — offering a person their own half-migrated
   ///    notebook to delete is the one way that feature could destroy notes.
   ///
   /// The leading dot keeps it out of the way in the user's own Documents folder.
@@ -2612,7 +2614,7 @@ class Repository {
   /// **Opt-in, one notebook at a time, and never on open.** Decision 4 of the
   /// plan ships macOS without a human pass, so a one-way v1 → v2 migration will
   /// run for the first time on a platform nobody has driven by hand. The
-  /// response is not to soften the risk: it is that the student chooses the
+  /// response is not to soften the risk: it is that the person chooses the
   /// moment, the app runs indefinitely without it, and if a problem is ever
   /// reported the answer is *"don't press it yet"* rather than *"we already
   /// did"*.
@@ -2734,11 +2736,11 @@ class Repository {
           _strings.storageNoSpaceCheck,
           // stays-english: technical detail, under Details
           'FreeSpace.bytesFor returned null for ${p.dirname(ref.file)}; '
-          'needed ${_mb(need)}');
+          'needed ${formatBytes(_strings, need)}');
     }
     if (free < need) {
       return refuse(
-          _strings.storageNeedsSpace(_mbUp(need), _mb(free)),
+          _strings.storageNeedsSpace(formatBytes(_strings, need, up: true), formatBytes(_strings, free)),
           // stays-english: technical detail, under Details
           'need ${need}B (2.0 × (${before}B container + ${walBefore}B '
           'write-ahead log)), free ${free}B');
@@ -2913,7 +2915,7 @@ class Repository {
           'FreeSpace.bytesFor returned null; need ${need}B'); // stays-english: technical detail, under Details
     }
     if (free < need) {
-      return refuse(_strings.storageNeedsSpace(_mbUp(need), _mb(free)),
+      return refuse(_strings.storageNeedsSpace(formatBytes(_strings, need, up: true), formatBytes(_strings, free)),
           'need ${need}B, free ${free}B'); // stays-english: technical detail, under Details
     }
 
@@ -3177,15 +3179,6 @@ class Repository {
   /// broken import is hundreds of lines.
   static String _fewHashes(List<String> h) =>
       h.isEmpty ? 'none' : '${h.length}: ${h.take(5).join(', ')}';
-
-  static String _mb(int b) => '${(b / (1024 * 1024)).toStringAsFixed(1)} MB';
-
-  /// [_mb] rounded **up**, for a figure the user has to reach rather than one
-  /// they already have. See the refusal in [rebuildContainerFromLog].
-  static String _mbUp(int b) {
-    final mb = b / (1024 * 1024);
-    return '${((mb * 10).ceil() / 10).toStringAsFixed(1)} MB';
-  }
 
   /// A free `<base>.onotebook` directory in the workspace, for a notebook
   /// arriving as logs rather than as a container.
@@ -3843,7 +3836,7 @@ class Repository {
   // long a notebook had been edited, i.e. by nothing — `database.dart` records
   // 9,840 snapshots in a 322 MB container as the worst shape the owner's
   // 328-page notebook could reach. What replaces it is below, and the plain
-  // statement of what a student loses is in the plan's Step 8a: they can see who
+  // statement of what a person loses is in the plan's Step 8a: they can see who
   // last changed each thing on a page and get back the last ten notable
   // deletions; they cannot wind a page back to how it looked at 09:40.
   //

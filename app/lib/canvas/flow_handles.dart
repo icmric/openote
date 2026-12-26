@@ -9,13 +9,20 @@ library;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard;
 
 import '../l10n/l10n.dart';
 import '../model/flow_look.dart';
+import '../model/flow_parts.dart';
 import '../model/flowchart.dart';
 import '../model/models.dart';
+import '../model/number_line.dart' show LineScale;
+import '../model/ray_measures.dart' show kMeasure;
 import '../state/app_state.dart';
+import '../state/diagram_blocks.dart' show wholeIds;
+import '../state/flow_magnet.dart';
 import '../state/flowchart_ops.dart';
+import '../state/number_line_ops.dart';
 import '../theme/tokens.dart';
 import '../ui/flow_choices.dart';
 import '../ui/keyboard_map.dart' show keysIn;
@@ -31,8 +38,20 @@ const double _kPlus = 20;
 /// Room the bar above a shape leaves for the + there.
 const double kFlowBarGap = kFlowPlusGap + _kPlus / 2 + 8;
 
+const double _kGrip = 28;
+
+/// Held to put something exactly where the pointer has it.
+bool get flowFreeHeld =>
+    HardwareKeyboard.instance.isControlPressed ||
+    HardwareKeyboard.instance.isMetaPressed;
+
 /// How far a + has to be dragged before letting go of it means "here".
 const double _kFarEnough = 24;
+
+/// How near the dot an arrow can be joined at has to be to take it, on the
+/// screen, and how far off the dots begin to show, on the page: about three
+/// shapes.
+const double _kDockReach = 20, _kDockSeen = 460, _kDock = 7;
 
 class FlowHandles extends StatefulWidget {
   const FlowHandles({super.key, required this.app, required this.controller});
@@ -55,9 +74,13 @@ class _Pull {
   final bool start;
   Offset at = Offset.zero; // page
   String? over;
+
+  /// The dot on [over] it has been taken to. Null for anywhere on it.
+  FlowEnd? dock;
 }
 
-class _FlowHandlesState extends State<FlowHandles> {
+class _FlowHandlesState extends State<FlowHandles>
+    with SingleTickerProviderStateMixin {
   _Pull? _byHand;
   set _pull(_Pull? p) => _byHand = p;
 
@@ -76,7 +99,7 @@ class _FlowHandlesState extends State<FlowHandles> {
   ({String from, FlowSide side, Offset at})? _drop;
 
   FlowSide? _hover;
-  Rect? _sizing;
+  Rect? _sizing, _sizedFrom;
 
   AppState get app => widget.app;
   CanvasController get c => widget.controller;
@@ -86,6 +109,30 @@ class _FlowHandlesState extends State<FlowHandles> {
 
   Rect _onScreen(Rect page) =>
       Rect.fromPoints(c.pageToScreen(page.topLeft), c.pageToScreen(page.bottomRight));
+
+  /// Every dot an arrow could be taken to now, and which it has been: not on
+  /// the shape its other end is on.
+  List<({Offset at, FlowEnd end})> _docks() {
+    final p = _byHand;
+    if (p == null) return const [];
+    final not = _fixedEnd(p);
+    return [
+      for (final b in app.blocks)
+        if (b.type == BlockType.shape &&
+            b.id != not &&
+            (app.blockRect(b).center - p.at).distance < _kDockSeen + 400)
+          for (final d in flowDocks(b, app.blockRect(b)))
+            if ((d.at - p.at).distance < _kDockSeen) d
+    ];
+  }
+
+  /// The shape the end of [p] that stays put is on.
+  String? _fixedEnd(_Pull p) {
+    final arrow = p.arrow == true ? app.blockById(p.id) : null;
+    return arrow == null
+        ? p.id
+        : (p.start ? flowTo(arrow) : flowFrom(arrow)).id;
+  }
 
   /// The shape under [at], but never [not].
   Block? _shapeAt(Offset at, String? not) {
@@ -103,7 +150,7 @@ class _FlowHandlesState extends State<FlowHandles> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-      listenable: Listenable.merge([app, app.dragOffset, app.flowJoin]),
+      listenable: Listenable.merge([app, app.dragOffset, app.flowJoin, _glide]),
       builder: (context, _) => _all(context));
 
   Widget _all(BuildContext context) {
@@ -121,20 +168,35 @@ class _FlowHandlesState extends State<FlowHandles> {
     if (chosen.isEmpty) return const SizedBox.shrink();
 
     final primary = Theme.of(context).colorScheme.primary;
+    final whole = _wholeOf(chosen);
+    // All of a diagram is one thing.
+    final all = whole != null && whole.every(app.selectedIds.contains);
     final frames = [
-      for (final b in chosen)
-        if (b.type == BlockType.shape)
-          _onScreen(app
-                  .blockRect(b)
-                  .shift(app.movesWithDrag(b) ? app.dragOffset.value : Offset.zero))
-              .inflate(kFlowFrameGap)
+      if (all)
+        _onScreen(_round(whole)).inflate(kFlowFrameGap + 4)
+      else
+        for (final b in chosen)
+          if (b.type == BlockType.shape)
+            _onScreen(_glided(b, one)).inflate(kFlowFrameGap)
     ];
     final busy = app.draggingBlock;
     return Stack(clipBehavior: Clip.none, children: [
       Positioned.fill(
         child: IgnorePointer(
           child: CustomPaint(
-              painter: _FramePainter(frames, primary, target: _targetPath())),
+              painter: _FramePainter(frames, primary,
+                  target: _targetPath(),
+                  docks: [
+                    for (final d in _docks())
+                      (
+                        at: c.pageToScreen(d.at),
+                        near: 1 - (d.at - _byHand!.at).distance / _kDockSeen,
+                        on: identical(d.end.id, _byHand!.dock?.id) &&
+                            d.end.on == _byHand!.dock?.on &&
+                            d.end.side == _byHand!.dock?.side,
+                      ),
+                  ],
+                  ground: context.surfaces.canvas)),
         ),
       ),
       if (_pull != null || _drop != null)
@@ -144,8 +206,160 @@ class _FlowHandlesState extends State<FlowHandles> {
           ..._shapeHandles(context, one, frames.single, primary)
         else
           ..._arrowEnds(context, one, primary),
+      if (whole != null && _pull == null && _drop == null) _grip(context, whole, primary),
       if (_drop != null) _picker(context),
     ]);
+  }
+
+  // ── All of it ──────────────────────────────────────────────────────────
+
+  (String, Set<String>?)? _wholeWas;
+
+  /// The ids of the whole diagram [chosen] is in. Null where that is only one
+  /// shape.
+  Set<String>? _wholeOf(List<Block> chosen) {
+    final key = '${chosen.map((b) => b.id).join(' ')} ${app.blocks.length} '
+        '${app.docRevision}';
+    if (_wholeWas?.$1 == key) return _wholeWas!.$2;
+    final ids = wholeIds(app.blocks, chosen);
+    final shapes = app.blocks
+        .where((b) => b.type == BlockType.shape && ids.contains(b.id))
+        .take(2)
+        .length;
+    final out = shapes < 2 ? null : ids;
+    // Not in the middle of a drag: what it touches changes nothing until then.
+    _wholeWas = (key, out);
+    return out;
+  }
+
+  Rect _round(Set<String> ids) {
+    Rect? out;
+    for (final b in app.blocks) {
+      if (!ids.contains(b.id)) continue;
+      final r = app
+          .blockRect(b)
+          .shift(app.movesWithDrag(b) ? app.dragOffset.value : Offset.zero);
+      out = out?.expandToInclude(r) ?? r;
+    }
+    return out!;
+  }
+
+  /// At the top left of a diagram while any of it is chosen: press it for all
+  /// of the diagram, drag it to move all of it.
+  Widget _grip(BuildContext context, Set<String> whole, Color primary) {
+    final at = _onScreen(_round(whole)).topLeft, vp = c.viewport;
+    final all = whole.every(app.selectedIds.contains);
+    return Positioned(
+      key: const ValueKey('flow-grip'),
+      left: (at.dx - _kGrip - 12).clamp(4.0, math.max(4.0, vp.width - _kGrip - 4)).toDouble(),
+      top: (at.dy - _kGrip - 12).clamp(4.0, math.max(4.0, vp.height - _kGrip - 4)).toDouble(),
+      width: _kGrip,
+      height: _kGrip,
+      child: Listener(
+        onPointerDown: (e) => app.claimedPointers.add(e.pointer),
+        child: Tooltip(
+          message: L.of(context).flowMoveAll,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.move,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              supportedDevices: kHandleDevices,
+              onTap: () => app.selectMany(whole),
+              onPanStart: (_) {
+                app
+                  ..selectMany(whole)
+                  ..pushUndo()
+                  ..setDragging(true);
+              },
+              onPanUpdate: (d) {
+                app
+                  ..snapOverride = flowFreeHeld
+                  ..moveSelectedBy(d.delta.dx / c.scale, d.delta.dy / c.scale)
+                  ..updateAlignGuides(c.scale);
+              },
+              onPanEnd: (_) => _gripDone(),
+              onPanCancel: _gripDone,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: all ? primary : context.surfaces.raised,
+                  border: Border.all(color: primary, width: 1.5),
+                  borderRadius: OnoteRadius.mdAll,
+                ),
+                child: Icon(Icons.open_with,
+                    size: OnoteIcon.md,
+                    color: all ? Theme.of(context).colorScheme.onPrimary : primary),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _gripDone() {
+    if (!app.draggingBlock) return;
+    app
+      ..snapOverride = flowFreeHeld
+      ..applyAlignSnap()
+      ..settleSelected()
+      ..snapOverride = false
+      ..setDragging(false);
+  }
+
+  // ── A frame that goes with its shape ───────────────────────────────────
+
+  (String, Rect)? _framed;
+  Size? _glideFrom;
+
+  /// Where [b]'s frame is: on its way, just after the shape has changed size
+  /// without going anywhere, as it does when one kind is changed for another.
+  Rect _glided(Block b, Block? one) {
+    final r = app.blockRect(b)
+        .shift(app.movesWithDrag(b) ? app.dragOffset.value : Offset.zero);
+    if (b.id != one?.id) return r;
+    final was = _framed;
+    _framed = (b.id, r);
+    if (was != null &&
+        was.$1 == b.id &&
+        was.$2.topLeft == r.topLeft &&
+        was.$2.size != r.size &&
+        _sizing == null) {
+      _glideFrom = _glideFrom == null
+          ? was.$2.size
+          : Size.lerp(_glideFrom, was.$2.size, _glideT)!;
+      final d = OnoteMotion.of(context, OnoteMotion.standard);
+      if (d == Duration.zero) {
+        _glideFrom = null;
+      } else {
+        _glide
+          ..duration = d
+          ..value = 0;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _glide.forward(from: 0);
+        });
+      }
+    } else if (was == null || was.$2 != r) {
+      _glideFrom = null;
+    }
+    final from = _glideFrom;
+    if (from == null || _glideT >= 1) return r;
+    return r.topLeft & Size.lerp(from, r.size, _glideT)!;
+  }
+
+  late final AnimationController _glide;
+
+  @override
+  void initState() {
+    super.initState();
+    _glide = AnimationController(vsync: this);
+  }
+
+  double get _glideT => OnoteMotion.curve.transform(_glide.value);
+
+  @override
+  void dispose() {
+    _glide.dispose();
+    super.dispose();
   }
 
   Path? _targetPath() {
@@ -160,10 +374,13 @@ class _FlowHandlesState extends State<FlowHandles> {
       BuildContext context, Block b, Rect frame, Color primary) {
     final used = app.flow.usedSides(b.id, app.blocks);
     return [
-      for (final side in FlowSide.values)
+      for (final side in app.sidesOf(b))
         // Not under the menu the last one left open, nor behind its own arrow.
         if (_drop == null || _drop!.side == side)
           _plus(context, b, side, frame, primary, used: used.contains(side)),
+      if (lineRole(b) == 'axis') ..._lineEnds(b, frame, primary),
+      // One of these is as big as it is.
+      if (lineRole(b) == null)
       for (final (left, top) in const [
         (true, true),
         (false, true),
@@ -186,7 +403,7 @@ class _FlowHandlesState extends State<FlowHandles> {
               onPanStart: (_) {
                 app.pushUndo();
                 app.setResizing(b.id);
-                _sizing = app.blockRect(b);
+                _sizing = _sizedFrom = app.blockRect(b);
               },
               onPanUpdate: (d) => _size(b.id, d.delta / c.scale, left, top),
               onPanEnd: () {
@@ -199,6 +416,45 @@ class _FlowHandlesState extends State<FlowHandles> {
     ];
   }
 
+  /// The two ends of a number line: taken along, it has more numbers or fewer.
+  List<Widget> _lineEnds(Block axis, Rect frame, Color primary) => [
+        for (final left in const [true, false])
+          Positioned(
+            key: ValueKey('line-end-${left ? 'left' : 'right'}'),
+            left: (left ? frame.left : frame.right) - 9,
+            top: frame.top,
+            width: 18,
+            height: frame.height,
+            child: Listener(
+              onPointerDown: (e) => app.claimedPointers.add(e.pointer),
+              child: ResizeHandle(
+                shape: HandleShape.pillTall,
+                color: primary,
+                cursor: SystemMouseCursors.resizeLeftRight,
+                onPanStart: (_) {
+                  app.pushUndo();
+                  app.setResizing(axis.id);
+                  _lineBy = 0;
+                },
+                onPanUpdate: (d) => _lineTo(axis.id, d.delta.dx / c.scale, left),
+                onPanEnd: () => app.setResizing(null),
+              ),
+            ),
+          ),
+      ];
+
+  double _lineBy = 0;
+
+  void _lineTo(String id, double by, bool left) {
+    final axis = app.blockById(id), scale = axis == null ? null : LineScale.of(axis);
+    if (scale == null) return;
+    _lineBy += left ? -by : by;
+    final gap = axis!.w / (scale.count + 1), more = (_lineBy / gap).round();
+    if (more == 0) return;
+    final (a, b) = app.growNumberLine(axis, left: left ? more : 0, right: left ? 0 : more);
+    _lineBy -= (a + b) * gap;
+  }
+
   void _size(String id, Offset by, bool left, bool top) {
     final r = _sizing, b = app.blockById(id);
     if (r == null || b == null) return;
@@ -208,7 +464,41 @@ class _FlowHandlesState extends State<FlowHandles> {
         left ? r.right : r.right + by.dx,
         top ? r.bottom : r.bottom + by.dy);
     _sizing = to; // what the pointer asks for, kept even past the smallest
-    final w = math.max(40.0, to.width), h = math.max(28.0, to.height);
+    var w = to.width, h = to.height;
+    final was = _sizedFrom!.size, part = FlowPart.of(b);
+    // Near enough to the size it was, larger or smaller all over, and it is.
+    // A symbol always is.
+    final grown = (w * was.width + h * was.height) /
+        (was.width * was.width + was.height * was.height);
+    final scaled = Size(was.width * grown, was.height * grown);
+    final near = Offset(scaled.width - w, scaled.height - h).distance <=
+        kFlowPull * 1.2 / c.scale;
+    if (part != null && part.isSymbol && !kOptics.contains(part) ||
+        !flowFreeHeld && (near || HardwareKeyboard.instance.isShiftPressed)) {
+      final least = part?.isSymbol ?? false ? 14.0 : 28.0;
+      final k = math.max(grown, least / was.shortestSide);
+      w = was.width * k;
+      h = was.height * k;
+    } else if (!flowFreeHeld) {
+      // Or an arrow of its made straight by it.
+      final r = Rect.fromLTWH(
+          left ? to.right - w : to.left, top ? to.bottom - h : to.top, w, h);
+      final pull = flowPull(
+          r,
+          flowStraightens(app.blocks, (i) => i == id, (i) {
+            final o = app.blockById(i);
+            return i == id ? r : o == null ? null : app.blockRect(o);
+          }),
+          const [],
+          c.scale);
+      // Its middle moves half as far as its edge does.
+      w += pull.by.dx * 2 * (left ? -1 : 1);
+      h += pull.by.dy * 2 * (top ? -1 : 1);
+    }
+    if (part == null || !part.isSymbol) {
+      w = math.max(40, w);
+      h = math.max(28, h);
+    }
     b
       ..x = left ? to.right - w : to.left
       ..y = top ? to.bottom - h : to.top
@@ -282,7 +572,7 @@ class _FlowHandlesState extends State<FlowHandles> {
                         border: Border.all(color: primary, width: 1.5),
                       ),
                       child: Icon(Icons.add,
-                          size: 14,
+                          size: OnoteIcon.sm,
                           color: hot
                               ? Theme.of(context).colorScheme.onPrimary
                               : primary),
@@ -303,13 +593,16 @@ class _FlowHandlesState extends State<FlowHandles> {
     if (p == null) return;
     setState(() {
       p.at = _page(d.globalPosition);
-      final arrow = p.arrow == true ? app.blockById(p.id) : null;
-      p.over = _shapeAt(
-              p.at,
-              arrow == null
-                  ? p.id
-                  : (p.start ? flowTo(arrow) : flowFrom(arrow)).id)
-          ?.id;
+      p.dock = null;
+      var best = _kDockReach / c.scale;
+      for (final d in _docks()) {
+        final far = (d.at - p.at).distance;
+        if (far < best) {
+          best = far;
+          p.dock = d.end;
+        }
+      }
+      p.over = p.dock?.id ?? _shapeAt(p.at, _fixedEnd(p))?.id;
     });
   }
 
@@ -321,11 +614,11 @@ class _FlowHandlesState extends State<FlowHandles> {
     if (p == null || from == null) return;
     final to = p.over == null ? null : app.blockById(p.over!);
     if (p.arrow == true) {
-      app.moveFlowEnd(from, start: p.start, to: to, at: p.at);
+      app.moveFlowEnd(from, start: p.start, to: to, on: p.dock, at: p.at);
       return;
     }
     if (to != null) {
-      app.connectFlow(from, p.side!, to);
+      app.connectFlow(from, p.side!, to, on: p.dock);
       return;
     }
     final edge = flowAnchor(FlowShape.ofBlock(from), app.blockRect(from), p.side!);
@@ -342,7 +635,8 @@ class _FlowHandlesState extends State<FlowHandles> {
     final over = p?.over == null ? null : app.blockById(p!.over!);
     final free = over == null
         ? FlowSpot.at(at)
-        : FlowSpot.on(FlowShape.ofBlock(over), app.blockRect(over));
+        : FlowSpot.on(FlowShape.ofBlock(over), app.blockRect(over),
+            p?.dock?.side, p?.dock?.on);
     final FlowPath path;
     if (arrow != null) {
       final other = scene.spotOf(p!.start ? flowTo(arrow) : flowFrom(arrow));
@@ -373,6 +667,7 @@ class _FlowHandlesState extends State<FlowHandles> {
               under: context.surfaces.canvas,
               radius: null,
               width: 2.2 / c.scale,
+              halo: null,
             )
           ]),
         ),
@@ -382,9 +677,18 @@ class _FlowHandlesState extends State<FlowHandles> {
 
   /// Which shape goes where the arrow was let go.
   Widget _picker(BuildContext context) {
-    final d = _drop!;
-    final w = FlowShape.values.length * kFlowChoiceWidth + 8;
-    const h = kFlowChoiceHeight + 8;
+    final d = _drop!, l = L.of(context);
+    final from = app.blockById(d.from);
+    var parts = from == null ? const <FlowPart>[] : partsFor(from);
+    // One of something there is only one of is followed by any of the others.
+    if (parts.isEmpty) parts = const [FlowPart.step, FlowPart.start, FlowPart.words];
+    final choices = FlowChoices('shape', l.flowShape, columns: flowColumns(parts.length), [
+      for (final p in parts)
+        FlowChoice(flowPartName(l, p, from == null ? null : diagramKindOf(from)),
+            FlowPartIcon(p), () => _place(d, p)),
+    ]);
+    final w = choices.columns * kFlowChoiceWidth + 8;
+    final h = (parts.length / choices.columns).ceil() * kFlowChoiceHeight + 8;
     final at = c.pageToScreen(d.at);
     final vp = c.viewport;
     final below = at.dy + 14 + h < vp.height;
@@ -395,22 +699,13 @@ class _FlowHandlesState extends State<FlowHandles> {
         onTapOutside: (_) => setState(() => _drop = null),
         child: Listener(
           onPointerDown: (e) => app.claimedPointers.add(e.pointer),
-          child: FlowPanel(
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              for (final kind in FlowShape.values)
-                FlowChoiceButton(
-                  label: flowShapeName(L.of(context), kind),
-                  icon: FlowShapeIcon(kind),
-                  onPressed: () => _place(d, kind),
-                ),
-            ]),
-          ),
+          child: FlowPanel(child: FlowChoiceGrid(choices)),
         ),
       ),
     );
   }
 
-  void _place(({String from, FlowSide side, Offset at}) d, FlowShape kind) {
+  void _place(({String from, FlowSide side, Offset at}) d, FlowPart part) {
     setState(() => _drop = null);
     final from = app.blockById(d.from);
     if (from == null) return;
@@ -421,15 +716,17 @@ class _FlowHandlesState extends State<FlowHandles> {
         ? Offset(by.dx.sign, 0)
         : Offset(0, by.dy.sign);
     app.addFlowShape(from, d.side,
-        kind: kind,
+        part: part,
         centre: d.at +
-            Offset(along.dx * kind.size.width / 2,
-                along.dy * kind.size.height / 2));
+            Offset(along.dx * part.sizeAt().width / 2,
+                along.dy * part.sizeAt().height / 2));
   }
 
   // ── An arrow ───────────────────────────────────────────────────────────
 
   List<Widget> _arrowEnds(BuildContext context, Block arrow, Color primary) {
+    // A distance goes from what it is of to what it is to.
+    if ('${arrow.content['ray']}'.startsWith(kMeasure)) return const [];
     final path = app.flow.pathOf(arrow);
     return [
       for (final start in const [true, false])
@@ -478,12 +775,18 @@ class _FlowHandlesState extends State<FlowHandles> {
 }
 
 class _FramePainter extends CustomPainter {
-  _FramePainter(this.frames, this.color, {this.target});
+  _FramePainter(this.frames, this.color,
+      {this.target, this.docks = const [], required this.ground});
   final List<Rect> frames;
   final Color color;
 
   /// The shape an arrow would join if it were let go now.
   final Path? target;
+
+  /// Where it could be joined, larger the nearer it is: from nothing, at 0, to
+  /// whole at 1.
+  final List<({Offset at, double near, bool on})> docks;
+  final Color ground;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -501,6 +804,20 @@ class _FramePainter extends CustomPainter {
       canvas
         ..drawPath(t, Paint()..color = color.withValues(alpha: .13))
         ..drawPath(t, pen..strokeWidth = 2);
+    }
+    for (final d in docks) {
+      final near = Curves.easeIn.transform(d.near.clamp(0, 1));
+      final r = d.on ? _kDock + 2 : _kDock * near;
+      if (r < .6) continue;
+      canvas
+        ..drawCircle(d.at, r, Paint()..color = d.on ? color : ground)
+        ..drawCircle(
+            d.at,
+            r,
+            Paint()
+              ..color = color.withValues(alpha: .35 + .65 * near)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.6);
     }
   }
 

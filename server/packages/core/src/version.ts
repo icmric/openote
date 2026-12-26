@@ -5,10 +5,13 @@
 // sign-in with Google or Microsoft, the second-admin rule, fully saved writes.
 // 1.1.1: going back to an earlier time and copies kept elsewhere, new admins ask first, the admin log,
 // and letting go of replaced file versions.
+// 1.1.2: a recovery that can be asked again when its answer was lost (the app brings the new code).
+// 1.1.3: the sharing answer says whether the server carries the web viewer, and says who shared a
+// notebook; people already on the server can be found and added to a notebook.
 // ANY change to the server's code needs a new version before it is released: a server cannot tell
 // that code is newer when the number is the same. tools/fingerprint.mjs records each release, and
 // test/release-version.test.ts fails if a released version's code changed.
-export const SERVER_VERSION = '1.1.1';
+export const SERVER_VERSION = '1.1.3';
 export const PROTOCOL_MIN = 1;
 export const PROTOCOL_MAX = 1;
 export const MIN_APP = '1.1.0';

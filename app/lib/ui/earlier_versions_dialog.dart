@@ -348,22 +348,22 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
               if (narrow && _showingVersion && !locked)
                 IconButton(
                   tooltip: l.commonBack,
-                  icon: const Icon(Icons.arrow_back, size: 20),
+                  icon: const Icon(Icons.arrow_back, size: OnoteIcon.lg),
                   onPressed: () => setState(() => _showingVersion = false),
                 ),
-              const Icon(Icons.history, size: 20),
+              const Icon(Icons.history, size: OnoteIcon.lg),
               const SizedBox(width: 10),
               Text(l.versionsTitle,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  style: OnoteType.title),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(l.versionsOf(widget.node.title),
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: s.textSecondary)),
+                    style: OnoteType.small.copyWith(color: s.textSecondary)),
               ),
               IconButton(
                 tooltip: l.commonClose,
-                icon: const Icon(Icons.close, size: 20),
+                icon: const Icon(Icons.close, size: OnoteIcon.lg),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ]),
@@ -403,7 +403,7 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
                 if (!locked && _list != null && !_list!.unsupported) ...[
                   OutlinedButton.icon(
                     onPressed: canAct ? _restoreCopy : null,
-                    icon: const Icon(Icons.copy_all_outlined, size: 18),
+                    icon: const Icon(Icons.copy_all_outlined, size: OnoteIcon.md),
                     label: Text(l.versionsRestoreCopy),
                   ),
                   FilledButton(
@@ -424,7 +424,7 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
           const SizedBox(
               width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
           const SizedBox(height: 10),
-          Text(l.versionsReading, style: const TextStyle(fontSize: 12)),
+          Text(l.versionsReading, style: OnoteType.small),
         ]),
       );
 
@@ -439,11 +439,11 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
           const SizedBox(height: 8),
           Text(title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              style: OnoteType.uiStrong),
           const SizedBox(height: 4),
           Text(body,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: s.textSecondary)),
+              style: OnoteType.small.copyWith(color: s.textSecondary)),
           if (action != null) ...[const SizedBox(height: 12), action],
         ]),
       ),
@@ -465,15 +465,15 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
     final places = app.backupFoldersOfOpenNotebook();
     return ListView(padding: const EdgeInsets.all(20), children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.info_outline, size: 20, color: s.textSecondary),
+        Icon(Icons.info_outline, size: OnoteIcon.lg, color: s.textSecondary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(l.versionsCantTitle,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                style: OnoteType.uiStrong),
             const SizedBox(height: 2),
             Text(places.isEmpty ? l.versionsCantNoBackups : l.versionsCantBody,
-                style: TextStyle(fontSize: 12, color: s.textSecondary)),
+                style: OnoteType.small.copyWith(color: s.textSecondary)),
           ]),
         ),
       ]),
@@ -514,11 +514,10 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
         rows.add(Padding(
           padding: const EdgeInsets.fromLTRB(10, 12, 8, 4),
           child: Text(d.toUpperCase(),
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: .3,
-                  color: s.textSecondary)),
+              style: OnoteType.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: .3,
+                      color: s.textSecondary)),
         ));
       }
       final a = clockIn(l, start), b = clockIn(l, end);
@@ -554,27 +553,29 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: selected ? scheme.primary.withValues(alpha: .12) : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: OnoteRadius.lgAll,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
         hoverColor: s.textStrong.withValues(alpha: .06),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, size: 16, color: s.textSecondary),
+            Icon(icon, size: OnoteIcon.sm, color: s.textSecondary),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                        color: selected ? scheme.primary : null)),
+                    style: OnoteType.ui.copyWith(
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: selected ? scheme.primary : null)),
                 if (detail != null && detail.isNotEmpty)
                   Text(detail,
-                      style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                      style:
+                          OnoteType.caption.copyWith(color: s.textSecondary)),
               ]),
             ),
           ]),
@@ -610,7 +611,7 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
           if (_levels.length > 1)
             IconButton(
               tooltip: l.commonBack,
-              icon: const Icon(Icons.arrow_back, size: 18),
+              icon: const Icon(Icons.arrow_back, size: OnoteIcon.md),
               onPressed: () => setState(() => _levels.removeLast()),
             )
           else
@@ -621,16 +622,16 @@ class _EarlierVersionsWindowState extends State<EarlierVersionsWindow> {
                   _levels.length > 1
                       ? '${level.title} · ${_when(l, p.endMs)}'
                       : _when(l, p.endMs),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  style: OnoteType.uiStrong),
               Text(
                   v.kind == NodeKind.page && v.boxesAdded > 0
                       ? '$summary ${l.versionsBoxesAdded(v.boxesAdded)}'
                       : summary,
-                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
             ]),
           ),
           if (v.kind == NodeKind.page) ...[
-            Text(l.versionsShowChanges, style: const TextStyle(fontSize: 12)),
+            Text(l.versionsShowChanges, style: OnoteType.small),
             const SizedBox(width: 6),
             Switch(
                 value: _showChanges,

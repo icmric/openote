@@ -24,6 +24,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../core/bytes.dart';
 import '../store/atomic_write.dart';
 import 'cloudflare_setup.dart'
     show CloudflareApi, CloudflareProblem, validWorkerName;
@@ -397,7 +398,7 @@ class DockerSetup {
     // matters only while the server waits to be set up, and a run again of
     // one that never finished has lost the old one.
     if (ours) await _run(['rm', '-f', serverName]);
-    setupCode = _b64url(List<int>.generate(24, (_) => _random.nextInt(256)));
+    setupCode = b64url(List<int>.generate(24, (_) => _random.nextInt(256)));
     final address = hostname == null ? null : 'https://$hostname';
     // stays-english: a note for the log, not a message
     if (address == null) throw DockerProblem('run', 'no address');
@@ -516,5 +517,3 @@ class DockerSetup {
     return '${r.out}${r.err}'.trim();
   }
 }
-
-String _b64url(List<int> b) => base64Url.encode(b).replaceAll('=', '');

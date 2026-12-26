@@ -156,11 +156,11 @@ Dark-mode interactive uses `ink-400`; dark-mode accent uses `brass-400`. Both ar
 | Info | `#2F6FB3` | `#6FB0EA` | neutral information, tips |
 | Sync-live | `ink-500` | `ink-400` | active sync / collaboration presence |
 
-> Implementation note (2026-08-05): `danger` and `success` exist in
-> `OnoteColors`; `warning` is in code since 1 Dec (`OnoteColors.warning` / `warningDark`,
-> read through `context.surfaces.warning`); `info` is specified here but not yet defined in
-> code — add them to `tokens.dart` when first needed rather than inventing
-> near-misses inline.
+> In code, read `context.surfaces.danger`, `.success` and `.warning`, which pick
+> the light or dark value. A **filled** red button is the light danger in both
+> themes, because its words are white. `theme_hardcoding_ratchet_test` fails when
+> `lib/ui` reads the raw colours for anything else. `info` is specified here but
+> not in code yet: add it to `tokens.dart` when it is first needed.
 
 > Never rely on color alone (§9). Pair every semantic color with an icon and/or text.
 
@@ -236,7 +236,7 @@ colour: ask first and add it here.
 |---|---|---|
 | **Ink** (`primary`) | the one primary action in a view, every button's text and icon, links, focus rings, the selected row's tint, the "on" state of a toggle, the active tab | decoration, large panels, data other than "the main part" |
 | **Ink tint** (`primary` at 13% light / 26% dark) | secondary (tonal) buttons, selected rows, an "on" toggle's fill | text on its own; anything that must be noticed first |
-| **Brass** (`secondary`) | the accent: a tool switched on (pen, highlighter), a highlight, one data series, a small celebration | **buttons**, backgrounds, text, status |
+| **Brass** (`secondary`) | the accent: a tool switched on (pen, highlighter), a highlight, one data series, a small celebration, words added after a hand-in and the "Edited after hand-in" chip (§7o) | **buttons**, backgrounds, text, status |
 | **Danger red** | destructive actions and the confirmation of one, errors, the *Delete* row at the end of a menu | decoration, "important", anything that is not about loss or failure |
 | **Success green** | saved, synced, a tick that something worked | buttons, decoration |
 | **Warning** / **Info** | reversible caution / neutral information. Warning is `context.surfaces.warning` (1 Dec); Info is not yet in code: add to `tokens.dart` at first use | buttons |
@@ -308,6 +308,7 @@ read as one system:
 | `headline` | 18 / 24 | 600 | the one line of an empty state or first-run step |
 | `ui-title` | 15 / 20 | 600 | dialog & sheet titles |
 | `ui` | 13 / 18 | 400 | default chrome text — rows, menus, inputs, buttons |
+| `touch` | 14 / 20 | 400 | `ui` where a finger does the choosing: the phone's lists and sheets |
 | `ui-strong` | 13 / 18 | 600 | emphasis inside `ui` (row titles, counts) |
 | `ui-sm` | 12 / 16 | 400 | secondary text, subtitles, tooltips |
 | `caption` | 11 / 14 | 400 | metadata, hints, badges, the status bar |
@@ -315,8 +316,10 @@ read as one system:
 
 Sizes 9–10.5 are retired (badge counts move to `caption`); anything larger
 than `ui-title` in chrome should be questioning why it isn't the editor scale.
-These land as `TextTheme` + named constants in `tokens.dart` (v0.6 stage 1);
-after stage 3, a bare `fontSize:` literal in `lib/ui` is a review flag.
+They are `OnoteType` in `tokens.dart` and the `TextTheme` *(everywhere since
+25 December)*, with `.quiet(context)` for supporting text and
+`.danger(context)` for a problem. A bare `fontSize:` in `lib/ui` is a review
+flag; codes to copy or read out are the exception (`mono`, larger).
 
 ### 4.3 In-editor Markdown rendering
 
@@ -390,11 +393,11 @@ Prefer **borders and subtle tints over heavy shadows** (flat, paper-like). Three
   rounded joins, closer to the ink line) remains the recorded aspiration, but
   it is a *content* change the token layer will make cheap later; changing
   1,000 glyph references mid-revamp would be churn without system gain.
-- **Operative sizes: 16 / 18 / 20 / 32** — 16 default (rows, panel headers,
-  inline), 18 command bar, 20 rail, **32 empty-state art** (the one icon on a
-  surface with nothing else on it; the app had 32, 34 and 44 doing that job). The eleven ad-hoc sizes
-  in use (12–20) migrate to these three; a bare `size:` on an `Icon` in
-  `lib/ui` is a review flag after v0.6 stage 3. Filled variants only for
+- **Sizes are `OnoteIcon`** *(everywhere since 25 December)*: `mark` 12 (a
+  tick on a tile, the arrow of a button that opens a menu), `sm` 16 (rows,
+  panel headers, inline: the default), `md` 18 (command bar), `lg` 20 (rail),
+  `touch` 22 (what a finger presses on a phone) and `xl` 32 (empty-state art).
+  A bare `size:` on an `Icon` in `lib/ui` is a review flag. Filled variants only for
   active/selected toggle states.
 - **Tool icons** get an active-state accent (`brass-400` fill or `ink-500` background) so the current tool is unmistakable.
 - Always pair icon-only buttons with a tooltip and an accessible label.
@@ -405,7 +408,7 @@ Prefer **borders and subtle tints over heavy shadows** (flat, paper-like). Three
 
 Baseline patterns; a component library/tokens file is a next-pass deliverable.
 
-**Buttons** — Primary (`ink-500` fill, white text), Secondary (border + `graphite-700` text), Ghost (text only, tinted hover), Danger (uses danger semantic). Height 28 (compact) / 32 (default), `radius-md`, `ui` label — **never the Material stadium shape**. Clear hover/pressed/focus/disabled states; visible focus ring (`ink-400`, 2px, offset 2px). Clicks respond with hover/pressed *tints* (the §3.7 named alphas), not the mobile ink ripple — `NoSplash` app-wide.
+**Buttons** — the four weights are in §7a.2b, and only there. Height 28 (compact) / 32 (default), `radius-md`, `ui` label — **never the Material stadium shape**. Clear hover/pressed/focus/disabled states; visible focus ring (`ink-400`, 2px, offset 2px). Clicks respond with hover/pressed *tints* (the §3.7 named alphas), not the mobile ink ripple — `NoSplash` app-wide.
 
 **Inputs** — 1px `paper-300`/`night-300` border, `radius-sm`, focus → `ink-500` border + ring. Labels above, hint/error below. Error state uses danger color **plus** an icon and message.
 
@@ -460,6 +463,8 @@ These standardise what every menu, button, and click does, so the UI stays consi
 ### 7a.1 Menus (dropdown & context)
 - **Anatomy:** rows are 36px tall; a 16px leading icon; 13px label; right-aligned shortcut hint in `caption` size/`graphite-400` where a shortcut exists; `PopupMenuDivider`/thin divider between logical groups; max ~9 items per group before a submenu or dialog is preferred.
 - **Context menus** open at the pointer, never centered. Every context-menu action must also be reachable from the command bar or a dialog (menus are accelerators, not sole homes).
+  - **A box's menu starts with one row of icons** for what every box has: copy, cut, duplicate, bring to front, send to back, pin and delete, with the name and keys of each when pointed at. Rows with words are only for what that box alone can do. What its own bar has is not said again. *(Owner, 26 December: "super busy and has too much going on".)*
+  - **Right-clicking a shape being written in** gives the same menu with paste in the row. With words chosen, the row is copy, cut and paste, for those words. A misspelt word still gets the writing menu.
 - **Dismissal:** Esc, click-away, or action. Menus never nest more than one level.
 - **Destructive items** (Move to recycle bin, Delete permanently) sit last, coloured `danger`, separated by a divider.
 
@@ -545,12 +550,14 @@ sure", as its confirm. Red is for loss and failure; it is never decoration.
 - Dialogs are for **choices too rich for a menu** (colour wheel, font list, recycle bin, version history). `radius-xl`, max-height 60% of window, content scrolls — never the chrome.
 - **Pickers over ~10 options are searchable** (font picker). Lists render each option in its own value where meaningful (fonts in their face, colours as swatches).
 - **Code language picker** (built 16 Dec; `editor/code_language_picker.dart`): the grouped list stays (*Runs on this device*, the C family, common languages, web pages, *Maths and statistics*, *Hardware*, *Functional and logic*, data files, terminal, then *Pseudocode* and *Plain text*), with a search box on top that has the keyboard from the start, and **Recent** (the last four languages picked, newest first) above the groups. Typing turns the list into one list, best match first (a name, id or alias, exact before a start before a later word before anywhere), with the top row tinted; **Enter takes the top row**. Down from the search box, and Tab, walk the rows; Up from the first row goes back to the search box; Enter or Space picks a row. *No matching languages.* when a search finds nothing.
+- **One window for choosing from a long list** *(25 December; `ui/search_list.dart`)*: a search box over a list under headings, for a code language, a diagram (tiles), a font (each in its own face, a sample under it) and a page. The box has the keyboard, typing narrows the list with the row Enter would take tinted, the arrow keys and Tab walk it, and the one in use has a tick. 420 px wide (a grid of diagrams up to 560), 70% of the window high and never over 640, *Cancel* under it.
+- **Choosing a page** (`ui/page_list.dart`): that list, with the pages under their sections in the sidebar's order, subpages indented, a lock on one with a passcode, and *(this page)* on the open one. The same in Link, Insert ▸ Link and Insert ▸ Window.
 - Enter = confirm/primary, Esc = cancel, focus starts in the search field where present.
 - **Colour picker standard** (built 30 Nov; `ui/color_picker.dart`, board *Colour picker*): a **panel that drops under the button** that opened it (a sheet from the bottom under 600 px wide), not a dialog. Top to bottom: the way back (*Automatic* for text and pen, *No highlight*, *No background*), **Suggested** (Openote's own colours for the job: the pen colours, or the highlighter's), one grid of ten hues in a pale, full and dark shade plus six greys, **My colours** (made on the wheel, newest first, sixteen at most, each with a × on hover and *Remove* on right-click or long press, Undo in the panel, ending in a dashed + that opens the wheel), and **More colours**: a wheel, one Brightness slider, the colour shown as it will look, the hex code, and one primary button, **Use**, which applies the colour and keeps it in My colours. One click on a swatch applies and closes; with the wheel open a swatch loads it and a second click uses it. No RGB or transparency sliders; a stored `RRGGBBAA` colour still reads and writes.
 - **One of several, explained: a choice card** (`ui/choice_card.dart`). A bordered card with a radio, a name and one line saying what it means; the chosen one is outlined in the ink hue on a faint tint. Used by Export's formats, a merge's *Each as a group* / *As loose sections*, and the OneNote import's *Separate notebooks* / *One notebook*. Not for two words that need no line under them (use a segmented control).
 - **Which server: server tiles** (`ui/server_tile.dart`, owner's pick, 24 Dec), in Join with a code and Move to my server. Tiles at least 84 px high, three to a row and two when narrow: icon, then the name on up to two lines. The chosen one has a 2 px ink outline on a faint tint. The address is the tooltip, and shows under the name only when two servers share a name. A long list scrolls on its own, so the buttons stay on screen. For choosing by name alone; a choice that needs explaining is a choice card.
 - **Choose what to keep** (built 3 Dec; `ui/two_versions_dialog.dart`, golden `dialog_two-versions_*`): opened from the status bar's *Choose a version*, which shows in the warning colour, in the save chip's shape (icon and words, click cursor), only while a box has two versions. One sentence on what happened, then per box a heading *On “page”* and three choice cards: **Keep both** first and chosen, so the primary button never loses anything; **This version** and **The other version**, whose line is a preview of the box (its words, or what kind of box it is, or *Deleted in this version.*). **Keep** (primary) and **Later** (quiet), which closes and leaves the link. No technical words: not *log*, *copy* or *conflict*.
-- **Merge notebooks** (built 1 Dec; `ui/merge_dialog.dart`, board *Merging notebooks*): **Bring in** (tick boxes; a notebook that cannot take part is greyed with the reason, never hidden), **Into** (*A new notebook* with a name field, or a notebook not ticked), **Arrange** (choice cards, *Each as a group* first), then two sentences only when they apply: a cloud folder's sections leave it on the other devices (warning colour), and the old notebooks go to the recycle bin (always, before Merge). Then a bar. **Done is not a screen** (owner, 1 Dec: "no reason they should have to click through so many screens"): the dialog closes, the merged notebook opens, and a notice says *Merged into …* with **Undo**. Only when nothing moved does the dialog stay, as *Nothing was merged* with the reason and *Back*, because then there is something to do.
+- **Merge notebooks** (built 1 Dec; `ui/merge_dialog.dart`, board *Merging notebooks*): **Merge** (tick boxes; a notebook that cannot take part is greyed with the reason, never hidden), **Into** (*A new notebook* with a name field, or a notebook not ticked), **Arrange** (choice cards, *Each as a group* first), then two sentences only when they apply: a cloud folder's sections leave it on the other devices (warning colour), and the old notebooks go to the recycle bin (always, before Merge). Then a bar. **Done is not a screen** (owner, 1 Dec: "no reason they should have to click through so many screens"): the dialog closes, the merged notebook opens, and a notice says *Merged into …* with **Undo**. Only when nothing moved does the dialog stay, as *Nothing was merged* with the reason and *Back*, because then there is something to do.
 
 ### 7a.4 Shortcuts
 - Shortcuts are **accelerators only** — never the sole route to a function (the colour-flick Ctrl+Shift+C accelerates the picker's last-used value; the picker is the primary path).
@@ -612,47 +619,47 @@ group · Icon and colour · Manage · Export · Hide from sidebar · Move to rec
 (red, last, after a divider). Under the tree, one row opens the notebook
 manager: **Manage** (longer is cut off at the usual width).
 
-### 7b-3. Classes in the navigator *(added 5 December — normative; docs/server/19)*
+### 7b-3. Teams in the navigator *(added 5 December — normative; docs/server/19)*
 
-A class (a server's space; a business says team) is a **heading** in the
+A team (a *space* on the server) is a **heading** in the
 notebooks column, drawn like the column's own *Notebooks* heading: 11 px,
 bold, letter-spaced capitals in `textSecondary`, a fold caret on the left, a
 `border` rule above it, the full name in a tooltip. Its notebooks sit under it
-as ordinary notebook rows **at the same indent as the person's own**: a class
-adds no level. The person's own notebooks come first; classes follow.
+as ordinary notebook rows **at the same indent as the person's own**: a team
+adds no level. The person's own notebooks come first; teams follow.
 
 - **Names** come from the app, never the server: *Team material*, *My
   work*, *Shared*; groups and members by their own names.
-- **Colour:** a class's notebooks wear the class's section colour token on
+- **Colour:** a team's notebooks wear the team's section colour token on
   their mark. The heading has no colour.
 - **Marks** (14 px, right): `Icons.lock_outline` in `textSecondary` when the
-  person can only view (tooltip *You can view this. Only the teacher can
-  change it.*); `Icons.sync_problem` in `warning` when the server can't be
+  person can only view (tooltip *You can view this. Only a team lead
+  can change it.*); `Icons.sync_problem` in `warning` when the server can't be
   reached, on the notebook and on its heading, with the sync dot's words as
   its tooltip (§7j). No cloud: the status bar names the server.
-- **Teachers:** *Students* (`Icons.group_outlined`) and *Groups*
+- **Team leads:** *Members* (`Icons.group_outlined`) and *Groups*
   (`Icons.workspaces_outlined`) are folding rows with a count in 11 px
-  `textSecondary`, folded at first. A student is one row, caret and name, no
-  mark. *Find* (a 28 px field) shows above the students when there are more
+  `textSecondary`, folded at first. A member is one row, caret and name, no
+  mark. *Find* (a 28 px field) shows above the members when there are more
   than ten.
-- **The next-student strip:** while a teacher has a student's work open, a
+- **The next-member strip:** while a team lead has a member's work open, a
   36 px strip above the page (`chrome`, `border` under it): ink
   `chevron_left`, the name in 12.5 px semibold, *3 of 28* in `textSecondary`,
-  ink `chevron_right`. The arrows open that student at the page with the same
+  ink `chevron_right`. The arrows open that member at the page with the same
   title, or their first page.
-- **States:** an ended class (archived, or the person removed) shows one
+- **States:** an ended team (archived, or the person removed) shows one
   `caption` line, *Ended. You can still read it.*, and locks; nothing is
-  removed. A class waiting for its teacher is a heading with one line and an
+  removed. A team waiting for its team lead is a heading with one line and an
   11 px spinner: *Waiting for Ms Patel*.
 - **Menus:** the heading's ⋮ (on hover; right-click and long-press always)
-  holds *Fold all* and *Hide from sidebar*. A class notebook's menu has no
+  holds *Fold all* and *Hide from sidebar*. A team notebook's menu has no
   *Rename*, *Merge* or *Move to recycle bin*; a view-only one has no *New
-  section* either. Class notebooks are not dragged, sections are not dragged
+  section* either. Team notebooks are not dragged, sections are not dragged
   out of them, and nothing is dropped into a view-only one.
-- **⋮ on notebook rows** (all of them, not only classes) shows on hover, on
+- **⋮ on notebook rows** (all of them, not only teams) shows on hover, on
   the open notebook, or with the keyboard on the row, so names keep their
   room. The right-click and long-press menus are unchanged.
-- **Width:** the notebooks column widens to 168 px the first time a class
+- **Width:** the notebooks column widens to 168 px the first time a team
   appears, unless the person has set their own width.
 
 ### 7b-4. Icons, colours and search *(added 23 December, issue #117 — normative)*
@@ -943,6 +950,13 @@ otherwise, `sm`), title in `ui`, optional subtitle in `caption`/
 `danger` and weight 700 when overdue. Group headings use `overline`. Rows are
 `OnoteSpace.row`.
 
+**A date is day, month, year: `25 Dec 2026`**, in English too (owner, 25
+December 2026), and a time is `3:21am`. Every one comes from
+`l10n/planner_words.dart` and `study_words.dart`, which put them in each
+language's own order; Flutter's date pickers are asked for Australian English.
+`date_style_test` fails when a screen formats a date itself. File sizes likewise
+come from `formatBytes` (`l10n/formats.dart`).
+
 **Dates read as words, not numbers.** "Friday", "in 3 days", "yesterday" inside
 a fortnight; a date beyond it. A countdown a reader has to do arithmetic on has
 failed.
@@ -956,7 +970,15 @@ copy than any other surface, which is exactly why they need rules.
 - **Dialog anatomy:** `ui-title` title, `ui` body, `radius-xl`, max-height 60%
   of the window with the *content* scrolling (§7a.3). Width is chosen per
   dialog and stated in one place, not per child.
-- **Prose is `ui` with 1.45 line height**, one idea per paragraph, and it
+- **One way to build it** *(25 December)*: `DialogBody` holds the width, the
+  scrolling and the gutter (only when there is a bar), the spinner while rows
+  are on their way and the red line when something went wrong. Its rows are
+  `DialogRow`, its groups `DialogHeading` (`small`, weight 600,
+  `textSecondary`), its switches `DialogSwitch`. A window that asks a server
+  uses `ServerCalls`, so it says problems in the same words.
+- **Done where something can be changed, Close where it can only be read**:
+  Done is Primary, Close is Quiet. A notice with one thing to say has *OK*.
+- **Prose is `ui`**, one idea per paragraph, and it
   explains *what will happen* before offering the control that does it. The
   voice rules (§11) are load-bearing here: this is where Openote does most of
   its talking.
@@ -983,6 +1005,20 @@ right corner, *Openote is still syncing*, with *Close completely* (Standard) and
 *OK* (Primary). After that a close is silent. *Close completely* also turns the
 setting off. The icon beside the clock opens the window; its menu is *Open* and
 *Quit*. Never write "tray".
+
+### 7h-3. Management windows: a page for each job *(added 25 December — normative; `ui/server_window.dart`, `ui/server_window_pages.dart`)*
+
+A window that manages something with more than about three jobs (the first is a server's) is **one window with a list of pages down its left**, not a dialog with a row of text buttons that each open another dialog.
+
+- **The list** (168 px, `Icons` + name, the open page in the ink tint like a selected row): the pages everyone needs first (*Notebooks*, *Account*), then a small `caption` heading, *For admins*, over the pages only admins see (*People*, *Sign-in*, *Server*, *Advanced*). Someone who is not an admin never sees that heading. Under about 600 px it is one row of choice chips above the page.
+- **The bottom bar is *Done*** and nothing else. Nothing opens on top of a page except a confirm or an input; a page that needs more room becomes a page.
+- **A page can also be a dialog's content.** People, Activity, Updates, Backups and Sign-in are built once, with `dialogOrPage`: as a dialog they have a frame and a closing button, inside `InPage` they are the page itself (no frame, no title, no closing button, as wide as the page). Two or three views of one thing share a page as a row of choice chips (*People* and *Activity*; *Updates* and *Backups*).
+- **A page is rows.** A name in `ui-strong` with one `caption` line under it on the left, what can be done on the right: a switch for on or off, a small picker for a number, a Standard button (`OutlinedButton`, *Open*) for an action, a Secondary (tonal) button for the one thing the page wants done now. Primary is only *Done*. Red only for loss. Groups have a `small` heading.
+- **Rare goes in *Advanced*.** The defaults must be right for the kind of server, so most people never open it. A setting that one number covers has no switch beside it (devices: the number, where 1 means one device); an old on/off setting that is off today keeps showing, so nothing is gained quietly.
+- **Waiting people:** for an admin, a brass dot on *People* in the rail (never red: red is only for loss) and, on every other page, a line above the page (*3 people are waiting to join*, with a Quiet *See who* button). It shows only when the server said so; a failed read shows nothing, never "none".
+- **Hand-outs** (team page, for team leads): each hand-out folds open to its members with a state each: *Waiting for their device* (not yet collected, never shown as *Not started*), *Not started*, *Working*, *Handed in*, *Changed since handed in*, *Returned*. *Review* lists what came after hand-in and *Show on the page* marks those blocks on the page: one colour (brass) for anything added or changed, with the words *After hand-in* so colour is never the only cue. Marks are read from the hand-out record, never stored on the page, and run out after ten minutes.
+- **Notebooks page:** a search box and **Add** (*New notebook*, *Join with a code*) on one row, then notebooks outside any team, each team under its name, then *Notebooks you can join*. On a server with collections, each collection is a folding heading (caret and name) holding its own notebooks, teams and one level of collections inside it. Only admins see *New collection*, a menu on each heading (*Rename*, *Delete*, which moves the contents up) and *Move to* on a row. Searching shows one flat list. The server only sends what the person may find; the window never hides what it was sent.
+- **Who finds a notebook** (Share, a discoverable notebook): *Found by* with *Everyone* or one of the teams the person leads. Where members are kept apart, *Everyone* reaches team leads and admins only.
 
 ## 7i. The notebook manager *(added 26 November — normative)*
 
@@ -1031,7 +1067,7 @@ closes and a toast says *Joined “Year 10 Physics”*.
    (Primary) for the code, off until it is whole. A code never goes to a server
    it is not for. A pasted invite or a link chooses the server.
 2. **Join “name”.** A summary row says what the code joins, so nobody joins the
-   wrong thing: the class mark in the class's colour (§3.8 data colours, never
+   wrong thing: the team mark in the team's colour (§3.8 data colours, never
    grey) or the organisation mark, the name in `ui-strong`, and *Organisation ·
    team lead* in `caption`. Then *Your name* and, only when the server asks,
    *Member ID* with the server's example as helper text. For a notebook's
@@ -1041,9 +1077,9 @@ closes and a toast says *Joined “Year 10 Physics”*.
    (`surfaceMuted`, `radius-md`, a shield icon) saying who will be asked and
    where the notes are kept. Actions: *Back* (Quiet), **Ask to join**
    (Primary), or **Join** when no one has to approve.
-3. **Waiting for “teacher”.** A small spinner and *Asked to join “Year 10
+3. **Waiting for “name”.** A small spinner and *Asked to join “Year 10
    Physics” at 9:02 am.*, then prose: *You can close this and keep working.
-   Openote will tell you when you're in, and the class will appear in the
+   Openote will tell you when you're in, and the notebooks will appear in the
    sidebar.* Actions: *Withdraw request* (Quiet, on the left), **Close**
    (Primary).
 
@@ -1123,15 +1159,15 @@ yet* in `ui-strong`, one line, then *Join with a code* and *Set up a server*
 and open those dialogs. Forget asks
 first (danger confirm): *This device signs out of it. Its notebooks stay on
 this device as ordinary notebooks, and nothing is deleted.* The server window's
-**Add device** (Quiet) opens the same window as this one.
+*Your devices* opens §7j-4, which has **Add device**.
 
 **Errors** sit under the field they are about, in `danger`, in the words of
 §11.3 rule 10; the server's own English never reaches the screen. While a step
 is talking to the server its Primary shows the busy state of §7a.6 and the
 fields are disabled.
 
-**Until the class sidebar has its design round**, a server's notebooks are
-ordinary notebooks in the sidebar (owner, 4 December). Where one lives is said
+**A server's notebooks** are ordinary notebooks in the sidebar (owner,
+4 December), and a team's sit under its heading (§7b-3). Where one lives is said
 in Notebook details: a card in the place of the folder card, *On “Riverside
 High School”*, then a line with the sync dot and its words (*Connected to
 “Org”*, *Syncs with “Org” when open*, *Connecting*, *Not connected…*), then
@@ -1140,10 +1176,10 @@ notebook offers no folder move and no git: it lives on its server. The status
 bar's sync chip names the organisation with `Icons.dns_outlined`, in the dot's
 colour, and has no *check now* (sending is live).
 
-The class mark is the notebook mark (`NotebookIcon`, 28 px) in the class's
+The team mark is the notebook mark (`NotebookIcon`, 28 px) in the team's
 section colour token; a token the app does not know falls back as any section
 colour does. A staff or whole-organisation code shows `Icons.domain_outlined`
-in `textSecondary`. The student ID's helper is the server's example, or nothing.
+in `textSecondary`. The Member ID's helper is the server's example, or nothing.
 Closing the dialog while waiting keeps the request alive: the app asks again
 until it is answered (also after a restart) and says so in a toast: *Joined*,
 *declined*, or *ran out. Ask again with the code*.
@@ -1162,8 +1198,11 @@ not open reads as Connected: it catches up when opened.
 *Servers* in Settings ▸ Connections, with a chevron. It opens a 520 px dialog.
 Each device is a row: its own icon (laptop, desktop or phone outline), the name
 in `ui-strong`, then in `caption` *This device* or the servers it is on and, when
-another device added it, *added by “…”*. A three-dot menu holds *Add to “…”* and
-**Remove device** (the only danger item). Under them, *Also on your other
+another device added it, *added by “…”*. A three-dot menu holds *Add to “…”*, *Sign out of “…”* for each server when it is
+on more than one, and **Remove device** (the only danger item). A web browser
+signed in as this person is listed too, as *A browser*, and each says when it was
+last used. This is the only list of devices: a server's window says how many are
+in use there and opens this one. Under them, *Also on your other
 devices* lists servers this device is not on, each with **Join** (Standard); once
 asked, words take the button's place (*Open Openote on Ideapad and choose
 Allow*). A server someone turned down with *Not now* stays here. **Add device**
@@ -1207,6 +1246,39 @@ usual answer is that nothing is wrong). *Not mine* opens **Remove device**.
 **Remove “…”?** names the servers it is signed out of, offers the devices it
 added as check boxes, says that notes on it stay, then **Remove** (danger). It
 ends in a report, one row per server, when any could not be done.
+
+## 7k-0. Corner cards *(added 25 December — normative)*
+
+Every card in the corner of the window is `CornerCard` (`ui/corner_card.dart`):
+a due reminder, somebody asking to join, a device, a block, an import. One
+thing each: an icon, a title, a line or two, then what can be done. The thing
+to do is first on the left, the rest are Quiet at the far end. The cross puts
+the card away, and there is none while somebody is waiting on an answer. The
+border is red only when something is wrong. A new kind of card uses this
+widget, never its own box.
+
+## 7k-1. The simpler Share window *(added 26 December — normative, replaces the layout below)*
+
+Built for a teacher who is not good with computers. The window shows only what
+is needed, top to bottom: **Add people** (a search box: *Add people by name or
+email*), then one link with **Copy link** (Secondary), then *Anyone with the
+link can* with **Can view** | **Can edit**, then *Waiting* (only when someone
+is), then *People*. The footer has **More options** (Quiet) on the left and
+**Done** (Primary) on the right.
+
+- **Add people.** Two letters or more search the people already on the
+  server after a short pause. Each result has a name, a masked address
+  (`s***@school.example`) to tell two of one name apart, and an **Add**
+  (Standard). Add gives **Can view**; the person's row has the menu to change
+  it. Nobody found says so and that they can join with the link. A server
+  that keeps members apart shows a team lead only their own people (§ docs/server/14).
+- **More options** opens in the same window: *Code to read out* (large, with
+  **Copy code** and a refresh), **Copy invitation**, *Let people in without
+  asking*, *Also open in a web browser*, *Who can find it*, and **Stop
+  sharing** (Quiet, danger) beside More options in the footer. Nothing here is
+  needed to share.
+- No control is shown that does nothing. The directory and email-invitation rows wait until
+  they work.
 
 ## 7k. Sharing a notebook *(added 5 December — normative)*
 
@@ -1279,7 +1351,7 @@ What is on their devices stays there.* with *Cancel* and **Stop sharing**
 
 **What you can do, on the server card** (Notebook details, §7j): one line
 in `small` under the status. The notebook's owner on a Personal server reads
-**You own it**; someone who manages a notebook they do not own (a class's
+**You own it**; someone who manages a notebook they do not own (a team
 lead) reads **You manage it**; everyone else **Can edit** or **Can view**
 (20 December: the owner's own device said *Can edit*, which read as less
 than they are).
@@ -1302,7 +1374,7 @@ the admin")*. When a server blocks a network, or everyone, for guessing at
 codes, its admins see a card in the same corner, above every other card: a
 `danger` border and shield icon, *Joining was blocked on SERVER* in
 `ui-strong`, then in `small` what was tried and from where, until when, and
-the classes and notebooks whose code lets people in without asking (or *Nobody
+the teams and notebooks whose code lets people in without asking (or *Nobody
 can join without being let in*). **Unblock joining** (Standard) shows only for
 one network's join codes; **Activity** (Quiet) opens the log. Wrong recovery
 codes read *Someone tried to take over SERVER*. One device blocked by itself reads
@@ -1396,7 +1468,7 @@ press everything, and a big action answers that it waits.
 of sentences newest first with the time under each (`caption`), a status line
 above (*The log is complete. Checked up to entry N.*, or in danger red when the
 log was cut, changed or not signed by the server's key), **Save a copy of the
-log** (Standard) and **Done** (Primary). Actions the app has no words for read
+log** (Standard) and *Close* (Quiet). Actions the app has no words for read
 *NAME changed something on this server*, never a guess.
 
 ## 7m. Other people on the page *(added 19 December — normative)*
@@ -1409,7 +1481,7 @@ the other (docs/server/04 §4).
 
 - **One colour per person**: one of the eight section hues (§3.9), picked
   from the person's name, so it is the same on every device and every page.
-  In a big class two people can share one; the name tag tells them apart.
+  In a big team two people can share one; the name tag tells them apart.
 - **Writing in a box** (changed 20 December, Eric: *"while im typing in a box,
   we should hide my cursor on other devices as it currently moves heaps and
   blocks it, but instead should highlight the outline of the box in the
@@ -1477,16 +1549,31 @@ mouse as it was, where a pen changes what the mouse does.
   own behind a **+**. A hue is saved by name, so each theme shows its own.
 - **Chosen**: a frame in the primary colour 6 px outside the shape with four
   square corner handles, and a round **+** on each side that has no arrow yet.
-  A side that has one shows its + when pointed at. An arrow turns the primary
-  colour and gets a ring at each end to pull.
+  A side that has one shows its + when pointed at. An arrow keeps its colour
+  and line, so that a change to them is seen, with a halo of the primary colour
+  round it and a ring at each end to pull.
+- **While an end is pulled, or a new arrow is**, shapes near it show a dot at
+  each place it can go. A dot grows as the pointer comes closer and is gone by
+  about three shapes away.
+- **The whole diagram moves by its grip**, the four-way arrow at its top left
+  corner. A frame goes round all of it.
+- **Pulled near to being in line, a shape goes into line**: with what its arrow
+  goes to first, so that the arrow is straight. A corner pulled near the slant
+  its box had keeps its proportions, and is free anywhere else. Circles, ovals
+  and diamonds keep theirs when words make them grow.
 - **The + is a handle, not a button** (§7a.2b), which is why it is round.
   Pressing it adds the next shape. Pulling it joins another shape, or asks
   which shape goes where it was let go.
 - **The bar** above what is chosen holds icons only, on `raised` with a border:
   shape, colour, then Step through, Tidy and delete; or path, arrowheads, line
   (solid, thick, dashed or dotted), colour, then delete.
-  Its lists are grids of the choices themselves. The right-click menu has the
-  same choices with their names.
+  Its buttons are 42 by 38 px. Its lists are grids of the choices themselves,
+  over the bar where there is room, so that they never cover the shape. They
+  hold **the parts of that kind of diagram**: a circuit offers components, a
+  gate other gates, a ray diagram its lenses and mirrors.
+- **The kinds of shape are near enough one size**, so that going through them
+  does not jump about. The top left corner stays, one outline becomes the next,
+  and coming back round gives exactly what was there.
 - **Defaults**: a new shape is a Step. Each kind of shape has its own colour
   (owner, 23 December), and any shape can be given another, or none: start or
   end *fern*, step *ink*, decision *brass*, input or output *lime*, document
@@ -1494,6 +1581,8 @@ mouse as it was, where a pen changes what the mouse does.
   a shape's kind changes its colour too, unless somebody picked it. A new arrow has one head, is
   solid, and takes its path from the newest arrow on the shape it leaves, or
   else on the page. The first two arrows out of a Decision say *Yes* and *No*.
+  Write another answer on one and the other says its opposite, written the same
+  way (*y* and *n*, *true* and *false*), until somebody writes on that one too.
 - **Twelve shapes**: the eight that other apps call basic, and an *oval*, a
   *list with a heading* (a database table or a class), *text* with no outline,
   and a *frame*. A comment is a text shape or a text box. Don't add specialist
@@ -1513,9 +1602,19 @@ mouse as it was, where a pen changes what the mouse does.
   JetBrains Mono for code, made smaller where the words would not fit.
 - **Words on an arrow never cover another arrow's**: shapes stand far enough
   apart for them, and two arrows between the same shapes run side by side.
-- **One to many** ends in three prongs in place of an arrowhead.
+- **Each kind of diagram offers the arrows that mean something in it**, and no
+  others (owner, 26 December). A database has *One to many*, *One to one* and
+  *Many to many*, then a list for each end with how many there are, named after
+  the table there. Classes have the six lines of UML, a sequence its calls and
+  replies, a process its messages. Where the line itself says something the bar
+  has no list of lines. *Swap ends* is there when the ends differ. The bar
+  shows the arrow just as it is, so one from another app keeps its look and is
+  none of the choices.
 - **Tidy** lines the whole diagram up and keeps to the way it already goes. It
-  leaves pinned shapes where they are. One undo takes it all back.
+  leaves pinned shapes where they are. One undo takes it all back. Pressed
+  again on a diagram that is tidy, it turns it on its side.
+- **A critical path is worked out**, from the times on its arrows, and is
+  *coral* with thicker arrows. A colour somebody picks stays.
 - Handles and the bar are screen-sized at any zoom, and are not drawn while
   a shape is being dragged.
 
@@ -1523,7 +1622,8 @@ mouse as it was, where a pen changes what the mouse does.
 
 Approved by the owner from a drawing, 24 December. The mouse is never needed.
 
-- **The arrow keys add, Alt moves, Shift changes how it looks.** These act on
+- **The arrow keys add, Ctrl goes round, Alt moves the shape, Shift changes how
+  it looks** (⌘ for Ctrl on a Mac; the owner swapped Ctrl and Alt, 26 December). These act on
   what is chosen, and go on doing so while it is typed over, as in a
   spreadsheet's cell. **Enter** goes into the words, where the keys move the
   cursor as anywhere else, and **Esc** comes back out. While letters are being
@@ -1531,7 +1631,7 @@ Approved by the owner from a drawing, 24 December. The mouse is never needed.
 - **An arrow key** adds the next shape that way, joined and ready to type in.
   Holding it down adds one, never a row of them. In a mind map or a tree the
   key across adds one more beside this one, and the key back goes back.
-- **Alt with an arrow key** stops on arrows as well as shapes. Typing there
+- **Ctrl with an arrow key** stops on arrows as well as shapes. Typing there
   writes on the arrow.
 - **Shift with an arrow key**: left and right change the shape, or an arrow's
   line and ends, or a chart's kind. Up and down change the colour.
@@ -1575,6 +1675,24 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   next colour. On a timeline it goes at the end, on the other side, and the line
   grows. A fishbone has two to a place and its head moves along. In a sequence
   diagram, across is one more person and down is the next thing said.
+- **A ray diagram works while it is dragged**: the thing, its image, the lens and
+  a focus each move the rest as the light would, and the line between them
+  moves all of it. The thing goes onto a focus, or twice as far out, when it is
+  near. Ctrl leaves it free.
+- **A ruler on its bar measures a ray diagram**, and takes that away again (owner,
+  26 December). Distances are thin lines under it, the shortest first. Beside the
+  image are *Real* or *Virtual*, how many times as large it is and how tall. Angles
+  are a thin arc and a number. All of it is 12 px in `textSecondary`, clear of the
+  rays, with no letters such as *u* or *v*, which differ between countries. Write
+  over a distance or a height and the diagram becomes that. While it is measured,
+  dragging goes in halves of a centimetre.
+- **A number line** is one thing with one frame. Drag the line or a number to move
+  all of it, and a point to move that along the line, onto a number when it is
+  near one. In between it has its value over it. A pill at each end is pulled
+  for more numbers or fewer, and a + there adds one. Writing over a number
+  changes the range: 0 stays where it is and the others count in the new step.
+  The bar has the step. The + on top, or a press on the line once it is chosen,
+  adds a point. Pressing a chosen point empties or fills it.
 - **A Gantt chart** is a chart, so its numbers are in a table: what, start, how
   long. The scale is in days, weeks from a Monday, or months, written the
   reader's way. Colours go by the parts of the plan where it has them. Something
@@ -1590,6 +1708,21 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   Primary: Openote never suggests an answer (owner, 24 December).
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
+- **Where it is now cannot be missed**: a 3 px frame in the shape's own colour
+  with a halo, and its fill deeper (owner, 26 December). The colour is made darker or
+  lighter until it is 3.2 to 1 against the page. A shape that is only black,
+  white or grey has the text colour. An arrow lights up in its own colour, or
+  else in that of the shape it goes to. The ones gone through are paler.
+
+### 7n.3c Logic gates
+
+- The same button plays them. **Press an input to turn it on or off**, or press
+  its number. What is on is lit all the way along: gates and outputs in their own
+  colour, or the primary colour where they have none, and thicker, each input and output with a 1 or a 0. What
+  is off is grey, because here it is not part of the answer.
+- The card at the foot has the inputs, the outputs and, behind an icon, the
+  truth table with the row in force tinted. A gate with nothing on one of its
+  inputs has no answer, and shows none.
 
 ### 7n.3a Run
 
@@ -1630,6 +1763,17 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   somebody who does not see every colour. Don't reorder it. One set of numbers
   in a bar chart gives each bar its own colour. A chart can start further along
   the list (right-click, or Shift with up and down) and the rest follow on.
+  Right-click **one bar, slice or line** and the colours are for that alone.
+  It keeps its colour when it is given another name.
+- **A chosen chart has a dot on everything that can be pulled**: the end of a
+  bar, a point, the edge between two slices, an end of a piece of work. Pulling
+  it writes the number, in the table too when it follows one. The scale stays
+  still while it is pulled. Only a press and a pull does it, never scrolling.
+  A chart that is not chosen has none, so moving it changes nothing.
+- **Its axes say what they are**: the headings of the table, or the words typed
+  in the two boxes under the title.
+- **The same name twice in a Gantt chart is one line with a break in it.** A
+  name with no days yet never repaints the others.
 - **Touching fills stand 2 px apart** (§3.9): no outline round them. Bars have
   3 px corners at the end that shows the number, and square ones on the axis.
 - Lines in the grid are hairlines in `border`, the axis is `textSecondary`, and words
@@ -1641,12 +1785,59 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
 
 ### 7n.5 Save as
 
-*Save as* on the right-click menu opens a second menu of format names alone:
-*PNG, SVG, draw.io, Excalidraw, Obsidian, Mermaid*. A format that cannot hold the diagram
-is not in it. A PNG and an SVG are drawn as on paper, whatever the theme.
+*Save as* on the right-click menu opens under its own row, and the menu stays:
+*PNG, SVG, PDF, draw.io, Excalidraw, Obsidian, Mermaid*, format names alone. A
+format that cannot hold the diagram is not in it. A PNG, an SVG and a PDF are
+drawn as on paper, whatever the theme. A PDF is one sheet the size of the diagram.
 A saved draw.io or Excalidraw file looks the same there. An Obsidian one has the
 same words, colours and arrows on Obsidian's own cards. All three come back into
 Openote exactly as they went unless somebody changed them in between.
+
+A maths graph has *Save as* too, with the formats that suit it: *PNG*, *SVG* and *PDF*.
+
+## 7o. Feedback on handed-in work *(added 26 December — normative)*
+
+Feedback is a layer beside the page, never on it. A lead's notes, marks and
+decisions live in a Feedback panel and on a few marks in the page's margin. The
+member's own page is never changed by them.
+
+**The panels.** *Marking* is the lead's panel and *Feedback* is the member's. Both
+are ordinary side panels (§7a) with their own saved width. Marking opens only
+while a page is being marked: *Next* moves on to the next hand-in, *Send* gives
+this person their marks and *Send all* gives everyone's. Neither button shows a
+count. A draft says **Draft** in `caption` and nothing else. A decision uses a
+word and a tick or cross, never red or green: *Approved* ✓, *Rejected* ✗,
+*Changes needed*, *Pending*.
+
+**Marks.** A box a lead gives a worth shows its mark beside it, in one column
+down the page margin. *Full*, *Half* and *None* are Standard buttons and a custom
+number sits beside them. Keys **1**, **2** and **3** do the same. The total adds
+itself. A page with no worth on any box is decided on, not marked.
+
+**What a page looks like after hand-in.** The page shows what was handed in.
+- Words added inside a box that was there are the only thing in **brass** (the
+  accent of §3.9, as a text wash). The rest of the box is unchanged.
+- A new box gets a brass edge and the **After hand-in** tag.
+- Edited or deleted text stays as it was handed in and carries the **Edited after
+  hand-in** tag. Clicking it shows *Handed in* and *Now*.
+- Moving or resizing is not a change.
+- One small brass chip in the header, **Edited after hand-in**, opens the list of
+  changes. There are no tabs and no numbered dots.
+
+The tag is a 4 px rounded rectangle in `caption` on the brass tint with a brass
+edge (`HandInTag`). It is a label, not a button, so it has no cursor of its own
+unless it opens the change.
+
+**Notes.** A note is shown by tinting the words it is about with the ink tint
+(`primary` at 28%). The highlight is the note, so nothing else marks the place. A
+note on a whole box tints that box's edge instead. In the Feedback list, a click
+scrolls to the note and flashes it. A suggestion says *Use this* (Secondary) and
+later *Used* or *Open* to the lead. *Done* ticks only on the member's own device.
+
+**Permission.** Leads read members' pages and cannot edit them. The permission
+*Edit members' pages* is off by default and is the only way a lead can.
+
+---
 
 ## 8. Canvas interaction guidelines
 
@@ -1658,11 +1849,11 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 - **Text**: click empty canvas to create a text container and start typing (CANVAS-3). Double-click empty space also creates text (familiar OneNote behavior).
 - **Pen / Highlighter / Eraser**: ink tools; while active, single-finger/pen draws and palm is rejected (INK-4). Two-finger gesture still pans/zooms.
 - **Lasso**: freehand-select ink and mixed content. A stroke is caught when most of its points are inside the loop; anything else — a box, a picture, a graph — when at least half of its area is, which is the rule the marquee uses, so the two gestures agree. Neither catches a locked block: that is the page the rest is drawn on. It **selects and nothing else** — a selection must never rearrange storage, so making a lasting group is the group command.
-- **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, an **arrow key** adds the next shape that way, **Alt+arrow** goes to the next one, **Shift+arrow** changes how it looks, and **Esc** from writing leaves it chosen (§7n.2b).
+- **Flowchart shapes and arrows** (§7n): the first click chooses, the second puts the caret in. A shape drags by its body and has no top bar. An arrow is chosen by its line, not by the box round it. Typing over a chosen one writes in it, an **arrow key** adds the next shape that way, **Ctrl+arrow** goes to the next one, **Alt+arrow** moves it, **Shift+arrow** changes how it looks, and **Esc** from writing leaves it chosen (§7n.2b).
 
 ### 8.2 Pan & zoom (CANVAS-2)
-- **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); scrollbars for both axes; middle-drag optional.
-- **Zoom:** Ctrl/⌘-scroll, pinch, and `Ctrl +/-`; zoom centers on the cursor/pinch point. Provide **zoom-to-fit**, **reset (100%)**, and a zoom indicator.
+- **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); middle-drag optional. **Two scroll bars** (`canvas/page_scroll_bars.dart`), down the right edge and along the bottom, each only while the page is larger than the window that way: click the track to jump, drag to scroll, brighter under the mouse, `primary` while held.
+- **Zoom:** Ctrl/⌘-scroll, pinch, and `Ctrl +/-`; zoom centers on the cursor/pinch point. **What is under the cursor stays there.** Zooming in, always: the page may go past its right and bottom edges for it. Zooming out, until the page's top or left edge comes into view, which then stays put. A touchpad sample either zooms or moves, never both (`canvas/trackpad_pinch.dart`), because Windows reports a pinch as movement as well. Provide **zoom-to-fit**, **reset (100%)**, and a zoom indicator.
 - Momentum/inertial scroll on touch; never trap the user with no way back to content (edge hints / minimap, CANVAS-10/12).
 - **A read-only page shown in a dialog** (Earlier versions) zooms the same way: Ctrl/⌘-scroll about the pointer, pinch, `Ctrl +/-`, and `Ctrl 0` to fit. It opens **fitted to the width, never above 100%**, and scrolls both ways with both bars showing. **− 100% +** sits in the bottom-right corner on a raised surface with a 1px border, not a shadow. Clicking the percentage fits the page again. The controls are `IconTap`, with no tooltips.
 
@@ -1769,7 +1960,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Step through** | Following a diagram one shape at a time | play, present, walk |
 | **Run** | Doing what something says: a code box, or a flowchart with sums in it | execute, play, start |
 | **Shape** | One step, decision or other piece of a diagram. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump*, *Oval*, *List with a heading*, *Text*, *Frame* | node, symbol, container |
-| **Arrow** | The line joining two shapes | connector, edge |
+| **Arrow** | The line joining two shapes. What it says at its ends has the name used for it in that kind of diagram: *One to many*, *Inheritance*, *Reply* | connector, edge, cardinality |
 | **Auto shapes**, **Make shapes** | Rough drawings made neat: as they are drawn, or from what is chosen. Not *Snap*, which is the page's grid | ink to shape, recognise, convert |
 | **Card** | One item on a board. Nothing else is called a card | |
 | **Flashcard** | A question and an answer to study | card |
@@ -1820,6 +2011,8 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Server** | An Openote Server: a computer an organisation or a person runs, that keeps notebooks in step for everyone who joins it | sync server, cloud |
 | **Organisation** | The one kind of server for groups: teams and the people in them (a school, a business, a club). The other kind is **Personal** | school server, business server, org, tenant |
 | **Team** | A group of people and notebooks on an organisation's server, with its team leads | class, space, course |
+| **Layout** | The ready-made start of a new notebook or team: **Blank**, **Class** or **Project** (26 Dec 2026). A few starter sections, written once, with no link back. **Class** is the layout's name only; the group of people is still a *team*. Chosen as three `ChoiceCard`s under the name field (`ui/new_notebook_dialog.dart`, the New team window) | template, preset, scaffold |
+| **Send to a team** | Putting an imported OneNote class notebook into a team. Student folders are held for the team leads until a lead has chosen who each student is (`ui/send_class_dialog.dart`) | export, migrate |
 | **Team material** | A team's notebook of the team leads’ material (§7b-3) | Class material, Content library |
 | **My work** | A member's own notebook in a team (§7b-3) | Student notebook |
 | **Team lead**, **Member** | The two roles in a team. A server's own person is its **Admin** | teacher, student, owner (in a team) |
@@ -1841,17 +2034,18 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Hide from my other devices** | A server your other devices are not told about | private server |
 | **Address name** | Set up a server on a Cloudflare account that already has Openote servers: the first part of the new server's web address (its Worker's name), suggested as the next free `openote-2`. The choice there is **Make a new server** or **Update “name”**; a second server's note says the API token reaches every server on the account, with **Use a different token** | Worker name, script name |
 | **Server updates** | Where an admin sees the server's version, installs a newer one (**Check for updates**, **Update now**) and turns **Update the server automatically** on or off. The button on a server in Servers is **Updates**, for admins only. A server on Cloudflare also has **Set up again** (Quiet), which runs Set up a server with the same account: it puts the server this app carries in place and keeps everything, and never replaces a newer server with an older one | upgrade, patch |
+| **Server backups** | Where an admin keeps copies of the server and goes back to one: its nightly backups, going back in time, an archive, and copies in a folder or another place. The button in the server's window is **Backups**, for admins only | snapshots, recovery |
 | **You own it** / **You manage it** | What the server card in Notebook details says for the notebook's owner, or for someone who manages a notebook they do not own, in place of *Can edit* | owner access, admin |
 | **Private** / **Discoverable** | Who can find a server notebook (*Who can find it* in Share): only people with its code, or everyone already on the server, who can **Join** it (or **Ask to join** when its owner lets each person in) | hidden, public, listed |
 | **Add to this device** | Bring a server notebook this person can open onto this device, from the server window. Nothing comes onto a device by itself | download, sync, sync down |
 | **Server page** | The server's own web page (its `/status`), opened in the browser | dashboard, portal |
-| **Your devices** | The devices that are yours, in Settings ▸ Connections (§7j-4); in a server's own window, the ones signed in there, each with **Sign out** | sessions, logins, linked devices |
+| **Your devices** | The devices that are yours, in Settings ▸ Connections (§7j-4); a server's own window says how many are in use there and opens it | sessions, logins, linked devices |
 | **People** (a server) | Everyone on a server, for its admins: who is waiting to be let in, the staff code, each person's role, **Suspend** and **Resume** | users, members, directory |
 | **Suspend** / **Resume** | Stop someone using the server for now, keeping everything of theirs; and let them back | ban, disable, block |
 | **Remove from this device** (a server notebook) | Takes it off this device only, once everything written here has reached the server. It stays on the server, where **Add to this device** brings it back | delete, leave |
 | **Forget** (a server) | This device signs out of a server and keeps its notebooks as ordinary ones. Never deletes | remove, leave, disconnect |
 | **Recovery code** | The one code that gets the owner back in after losing every device | backup code, master password |
-| **Ask to join** | Sending a join request that a teacher or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |
+| **Ask to join** | Sending a join request that a team lead or admin approves. Waiting for it: **Waiting for “Ms Patel”**; taking it back: **Withdraw request** | request access |
 | **AI helper** | An AI tool you let read your notes. The setting is **AI access**. *MCP* only under *Advanced* | AI tool |
 
 **Study and planner**
@@ -1893,7 +2087,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 
 ### 11.3 Writing rules *(operative, agreed 26 November)*
 
-1. **Plain words.** A year-10 student understands it. Technical words only under *Advanced*.
+1. **Plain words.** A fifteen year old understands it. Technical words only under *Advanced*.
 2. **Australian English:** colour, organise, maths.
 3. **Sentence case everywhere.** Names are lower case inside a sentence (*notebook*, *recycle bin*). Capitals only for the first word, brands (*Openote*, *OneNote*, *Google Drive*) and a quoted menu path.
 4. **Headings in capitals are styled that way**, never typed in capitals.

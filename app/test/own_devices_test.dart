@@ -130,6 +130,24 @@ void main() {
     }
   });
 
+  test('signed out of one server, it stays on the other', () async {
+    await add(laptop, desk, work);
+    await settle();
+    await laptop.run(laptop.state.refresh);
+    DeviceEntry there() => laptop.state
+        .entries()
+        .firstWhere((e) => e.device == desk.id);
+    final on = laptop.state.canSignOutOf(there());
+    expect({for (final a in on) a.org}, {home.org, work.org});
+    final a = on.firstWhere((a) => a.org == work.org);
+    expect(await laptop.run(() => laptop.state.signOutOf(there(), a)), isTrue);
+    expect(work.people.containsKey(desk.id), isFalse);
+    expect(home.people.containsKey(desk.id), isTrue);
+    expect(there().servers.keys, [home.org]);
+    // On one server only, Remove device is what does it.
+    expect(laptop.state.canSignOutOf(there()), isEmpty);
+  });
+
   test('Not now, and it can be asked again', () async {
     await desk.run(() => desk.state.want(work.org));
     await settle();
@@ -278,6 +296,97 @@ void main() {
     expect(home.grants, isEmpty);
     await settle();
     expect(other.state.offers().single.name, 'Work');
+  });
+
+  test('Allow waits while a server that has to be asked is away', () async {
+    await desk.run(() => desk.state.want(work.org));
+    await settle();
+    final ask = laptop.state.asks().single.id;
+    home.away = true;
+    expect(await laptop.run(() => laptop.state.answer(ask, true)), 'unasked');
+    expect(work.grants, isEmpty);
+    expect(laptop.state.asks().single.unasked, ['Home']);
+    home.away = false;
+    expect(await laptop.run(() => laptop.state.answer(ask, true)), isNull);
+    expect(laptop.state.asks(), isEmpty);
+    await settle();
+    expect(work.people[desk.id], 'Eric');
+  });
+
+  test('word of a removal that comes late does not undo adding it again',
+      () async {
+    final d = laptop.state.list.all.single;
+    laptop.state.list.remove(d.id, at: d.addedAt! - 1000);
+    expect(laptop.state.list.all, [d]);
+    laptop.state.list.remove(d.id, at: d.addedAt! + 1000);
+    expect(laptop.state.list.all, isEmpty);
+  });
+
+  test('a server the other device is not on hears nothing about it', () async {
+    work.seen.clear();
+    await desk.run(() => desk.state.want(work.org));
+    await settle();
+    expect(work.asked.where((a) => a.contains('/me/mail')), isEmpty);
+    expect(work.seen, isEmpty);
+  });
+
+  test('a hidden server is not offered to a device', () {
+    final d = laptop.state.list.all.single;
+    expect(laptop.state.canOffer(d).single.org, work.org);
+    laptop.run(() => laptop.state.setHidden(work.org, true));
+    expect(laptop.state.canOffer(d), isEmpty);
+  });
+
+  test('a cancelled question leaves no card, and one is not kept for ever',
+      () async {
+    await desk.run(() => desk.state.want(work.org));
+    await settle();
+    expect(laptop.state.asks(), hasLength(1));
+    desk.run(() => desk.state.cancelWant(work.org));
+    await settle();
+    expect(laptop.state.asks(), isEmpty);
+    // Cancelled before it was sent, it is never sent.
+    home.seen.clear();
+    await desk.run(() async {
+      final asked = desk.state.want(work.org);
+      desk.state.list.outbox.clear();
+      await asked;
+    });
+    await settle();
+    laptop.state.list.asks.values.single['at'] =
+        DateTime.now().subtract(const Duration(days: 15)).millisecondsSinceEpoch;
+    await laptop.run(laptop.state.tick);
+    expect(laptop.state.asks(), isEmpty);
+  });
+
+  test('one device cannot change the keys another is known by', () async {
+    final old = device('Old laptop', 3);
+    await add(desk, old, home);
+    await settle();
+    final known = laptop.state.list.byDevice(old.id)!.card;
+    laptop.state.list.notes.clear();
+    desk.state.list.outbox.add({
+      'to': desk.state.list.all.firstWhere((d) => d.card.device == laptop.id).id,
+      'type': 'added', 'id': 'changed', 'at': DateTime.now().millisecondsSinceEpoch,
+      'data': {'card': {...known.toJson(), 'link': 'A' * 43, 'box': 'B' * 43}, 'servers': {home.org: 'Home'}},
+    });
+    await settle();
+    expect(laptop.state.list.byDevice(old.id)!.card.link, known.link);
+    expect(laptop.state.notes(), isEmpty);
+  });
+
+  test('a server that only names the right key is not joined', () async {
+    final real = work.orgKey;
+    final fake = FakeServer(work.org, 'Work', host: 'work-login.example')
+      ..claims = real;
+    desk.servers.add(fake);
+    await expectLater(
+        desk.run(() => desk.joinLetIn(
+            address: fake.origin, org: work.org, orgKey: real)),
+        throwsA(isA<ServerProblem>()
+            .having((e) => e.code, 'code', 'wrong_server')));
+    expect(fake.people, isEmpty);
+    expect(desk.accounts.keys, [home.org]);
   });
 
   test('releases: nothing about other servers is said', () async {

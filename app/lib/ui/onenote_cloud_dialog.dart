@@ -38,9 +38,12 @@ import '../l10n/labels.dart' show graphProblemIn;
 import '../onenote/graph_auth.dart';
 import '../onenote/graph_client.dart';
 import '../state/app_state.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
+import '../onenote/class_notebook.dart';
+import 'send_class_dialog.dart' show showSendClassDialog;
+import '../export/import_job.dart' show ImportJobState;
+import 'class_found_dialog.dart';
 import 'notebook_details.dart' show detailsHeading;
 import 'notebook_manager.dart';
 import 'onote_dialog.dart';
@@ -195,6 +198,26 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     await importOneNoteExportWithFeedback(root, widget.app, messenger);
   }
 
+  /// Any trouble looking is not a reason to stop. Null when the person said no. Otherwise whether it is a class notebook.
+  Future<bool?> _classLookOk(
+      BuildContext root, AppState app, GraphNotebook n) async {
+    ClassNotebookShape? shape;
+    final client = GraphClient(token: _auth.accessToken, words: app.strings);
+    try {
+      final top = <String>{
+        for (final r in await client.sections(n.id))
+          if (r.groupPath.isNotEmpty) r.groupPath.split('/').first
+      };
+      shape = detectClassNotebook(top);
+    } catch (_) {
+      shape = null;
+    } finally {
+      client.close();
+    }
+    if (shape == null || !root.mounted) return false;
+    return await confirmClassNotebook(root, shape) ? true : null;
+  }
+
   /// Start the import of what is ticked, then close. One notebook goes as
   /// it always has; several go through the queue, which says what became of
   /// them in a notice when it is over.
@@ -209,9 +232,32 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     final l = L.of(context);
     final mergeInto =
         list.length > 1 && _asOne ? _mergeName.text.trim() : null;
+    final root = Navigator.of(context, rootNavigator: true).context;
     Navigator.of(context).pop();
     if (list.length == 1) {
-      await app.importFromOneNoteCloud(auth: _auth, notebook: list.single);
+      // A class notebook is shown before it is saved. One look at the group
+      // names, no pages: a failed look just carries on as an ordinary import.
+      final look = await _classLookOk(root, app, list.single);
+      if (look == null) return;
+      final classFound = look;
+      final job =
+          await app.importFromOneNoteCloud(auth: _auth, notebook: list.single);
+      // One flow: when a class notebook has come in whole and this person leads a team, the window that sends it
+      // there opens by itself. Cancel keeps it on this device, as an import always did.
+      if (job != null && classFound) {
+        void offer() {
+          final nb = job.notebookId;
+          if (job.state != ImportJobState.done || nb == null) return;
+          job.removeListener(offer);
+          if (root.mounted &&
+              app.classShapeOf(nb) != null &&
+              app.leadTeams().isNotEmpty) {
+            showSendClassDialog(root, app, nb);
+          }
+        }
+
+        job.addListener(offer);
+      }
       return;
     }
     final r = await importOneNoteNotebooks(app,
@@ -425,10 +471,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
   Widget _working(String label) => Padding(
         padding: const EdgeInsets.only(top: OnoteSpace.x5),
         child: Row(children: [
-          const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2)),
+          const WorkingRing(size: 14),
           const SizedBox(width: OnoteSpace.x4),
           Flexible(
             child: Text(label,
@@ -444,7 +487,7 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(_error!,
-                style: OnoteType.small.copyWith(color: OnoteColors.danger)),
+                style: OnoteType.small.copyWith(color: context.surfaces.danger)),
             if (_errorDetail != null) ...[
               const SizedBox(height: OnoteSpace.x2),
               // The technical half stays behind the plain sentence, the way

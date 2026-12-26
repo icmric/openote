@@ -144,6 +144,7 @@ export interface Role {
   worker?: { socket: string };
 }
 
+/** What process `i` of `n` looks after; null when there is only one. */
 export function roleOf(data: string, i: number, n: number): Role | null {
   if (n <= 1) return null;
   const role: Role = {

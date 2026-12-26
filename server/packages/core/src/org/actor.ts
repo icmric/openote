@@ -12,6 +12,11 @@ import { setting } from './settings.js';
 import type { DeviceRow, PersonRow } from './rows.js';
 import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '../version.js';
 import * as signin from './signin.js';
+import * as collections from './collections.js';
+import * as held from './held.js';
+import * as layouts from './layouts.js';
+import * as handouts from './handouts.js';
+import * as feedback from './feedback.js';
 import * as discover from './discover.js';
 import * as identity from './identity.js';
 import * as manage from './manage.js';
@@ -63,6 +68,7 @@ const routes: R[] = [
   { method: 'GET', path: '/status', auth: 'open', handle: (a, r) => pages.status(a, r) },
   // The bare address, typed into a browser, shows the status page rather than the API's "no route".
   { method: 'GET', path: '/', auth: 'open', handle: () => new Response(null, { status: 302, headers: { Location: '/status' } }) },
+  { method: 'GET', path: '/web-off', auth: 'open', handle: (a, r) => pages.webOff(a, r) },
   { method: 'GET', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupForm(a, r, c) },
   { method: 'POST', path: '/setup', auth: 'setup', handle: (a, r, _p, c) => pages.setupFinish(a, r, c) },
   { method: 'GET', path: '/recover', auth: 'recovery', handle: (a, r, _p, c) => pages.recoverForm(a, r, c) },
@@ -70,6 +76,17 @@ const routes: R[] = [
   { method: 'GET', path: '/auth/callback', auth: 'open', handle: (a, r, _p, c) => signin.callback(a, r, c) },
   { method: 'POST', path: '/auth/confirm', auth: 'open', handle: (a, r, _p, c) => signin.confirm(a, r, c) },
   { method: 'GET', path: '/auth/done', auth: 'open', handle: (a, r) => pages.signinResult(a, r, true) },
+  { method: 'GET', path: '/api/v1/signin/app/options', auth: 'open', handle: (a) => signin.appOptions(a) },
+  { method: 'POST', path: '/api/v1/signin/app/start', auth: 'signed', handle: (a, _r, _p, c) => signin.appStart(a, c) },
+  { method: 'POST', path: '/api/v1/signin/app/finish', auth: 'signed', handle: (a, _r, _p, c) => signin.appFinish(a, c) },
+  { method: 'POST', path: '/api/v1/org/sign-in/orgs/start', auth: 'session+signed', handle: (a, _r, _p, c) => signin.orgStart(a, c) },
+  { method: 'POST', path: '/api/v1/org/sign-in/orgs/verify', auth: 'session+signed', handle: (a, _r, _p, c) => signin.orgVerify(a, c) },
+  gated({ method: 'POST', path: '/api/v1/org/sign-in/orgs/add', auth: 'session+signed', handle: (a, _r, _p, c) => signin.orgAdd(a, c) }, 'signin.orgs'),
+  { method: 'GET', path: '/api/v1/org/sign-in/custom', auth: 'session+signed', handle: (a) => signin.customGet(a) },
+  gated({ method: 'PUT', path: '/api/v1/org/sign-in/custom', auth: 'session+signed', handle: (a, _r, _p, c) => signin.customPut(a, c) }, 'signin.custom'),
+  gated({ method: 'DELETE', path: '/api/v1/org/sign-in/custom', auth: 'session+signed', handle: (a, _r, _p, c) => signin.customDelete(a, c) }, 'signin.custom.off'),
+  { method: 'GET', path: '/api/v1/org/sign-in/orgs', auth: 'session+signed', handle: (a) => signin.orgsGet(a) },
+  gated({ method: 'PUT', path: '/api/v1/org/sign-in/orgs', auth: 'session+signed', handle: (a, _r, _p, c) => signin.orgsPut(a, c) }, 'signin.orgs'),
   { method: 'GET', path: '/api/v1/signin/options', auth: 'open', handle: (a) => signin.options(a) },
   { method: 'POST', path: '/api/v1/signin/start', auth: 'signed', handle: (a, _r, _p, c) => signin.start(a, c) },
   { method: 'GET', path: '/api/v1/signin/:id', auth: 'signed', handle: (a, _r, p, c) => signin.poll(a, c, p.id!) },
@@ -124,6 +141,8 @@ const routes: R[] = [
   { method: 'PUT', path: '/api/v1/notebooks/:id/grants', auth: 'session+signed', handle: (a, _r, p, c) => spaces.grantsPut(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/notebooks/:id/sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.sharing(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/codes', auth: 'session+signed', handle: (a, _r, p, c) => sharing.shareCode(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/notebooks/:id/people/find', auth: 'session+signed', handle: (a, _r, p, c) => sharing.peopleFind(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/people', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personAdd(a, c, p.id!) },
   { method: 'PATCH', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personPatch(a, c, p.id!, p.person!) },
   { method: 'DELETE', path: '/api/v1/notebooks/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => sharing.personRemove(a, c, p.id!, p.person!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/stop-sharing', auth: 'session+signed', handle: (a, _r, p, c) => sharing.stopSharing(a, c, p.id!) },
@@ -131,6 +150,27 @@ const routes: R[] = [
   { method: 'PUT', path: '/api/v1/notebooks/:id/discover', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverPut(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/notebooks/:id/join', auth: 'session+signed', handle: (a, _r, p, c) => discover.discoverJoin(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/discover', auth: 'session+signed', handle: (a, _r, _p, c) => discover.discoverList(a, c) },
+  { method: 'GET', path: '/api/v1/collections', auth: 'session+signed', handle: (a, _r, _p, c) => collections.collectionsList(a, c) },
+  { method: 'POST', path: '/api/v1/collections', auth: 'session+signed', handle: (a, _r, _p, c) => collections.collectionCreate(a, c) },
+  { method: 'PATCH', path: '/api/v1/collections/:id', auth: 'session+signed', handle: (a, _r, p, c) => collections.collectionPatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/collections/:id', auth: 'session+signed', handle: (a, _r, p, c) => collections.collectionDelete(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/collection', auth: 'session+signed', handle: (a, _r, p, c) => collections.notebookCollectionPut(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/layouts', auth: 'session+signed', handle: (a, _r, _p, c) => layouts.layoutsList(a, c) },
+  { method: 'POST', path: '/api/v1/layouts', auth: 'session+signed', handle: (a, _r, _p, c) => layouts.layoutCreate(a, c) },
+  { method: 'DELETE', path: '/api/v1/layouts/:id', auth: 'session+signed', handle: (a, _r, p, c) => layouts.layoutDelete(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/held', auth: 'session+signed', handle: (a, _r, p, c) => held.heldCreate(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces/:id/held', auth: 'session+signed', handle: (a, _r, p, c) => held.heldList(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/held/match', auth: 'session+signed', handle: (a, _r, p, c) => held.heldMatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/notebooks/:id/held/match', auth: 'session+signed', handle: (a, _r, p, c) => held.heldUnmatch(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/held/collected', auth: 'session+signed', handle: (a, _r, p, c) => held.heldCollected(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutsList(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutCreate(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/handouts/:id/update', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutUpdate(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/handouts/:id', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutWithdraw(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/spaces/:id/feedback/:person', auth: 'session+signed', handle: (a, _r, p, c) => feedback.feedbackEnsure(a, c!, p.id!, p.person!) },
+  { method: 'PUT', path: '/api/v1/handouts/:id/copy', auth: 'session+signed', handle: (a, _r, p, c) => handouts.copyReport(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/handouts/:id/people/:person', auth: 'session+signed', handle: (a, _r, p, c) => handouts.copyReturn(a, c, p.id!, p.person!) },
+  { method: 'PUT', path: '/api/v1/spaces/:id/collection', auth: 'session+signed', handle: (a, _r, p, c) => collections.spaceCollectionPut(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spacesList(a, c) },
   { method: 'POST', path: '/api/v1/spaces', auth: 'session+signed', handle: (a, _r, _p, c) => spaces.spaceCreate(a, c) },
   { method: 'GET', path: '/api/v1/spaces/:id', auth: 'session+signed', handle: (a, _r, p, c) => spaces.spaceGet(a, c, p.id!) },
@@ -190,6 +230,10 @@ const router = new Router<OrgActor, Call>(routes, gate);
 
 const DAY = 86_400_000;
 
+/**
+ * The organisation: its people, devices, codes, teams and settings. There is one per server, and it answers
+ * every request that is not about what is inside a notebook.
+ */
 export class OrgActor {
   /** Notebooks whose access copy must be sent before this request answers (04 §5). */
   readonly dirty = new Set<string>();

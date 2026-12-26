@@ -224,7 +224,7 @@ typedef AgendaSection = ({AgendaBucket bucket, List<DatedItem> items});
 /// Group [items] into the agenda's sections as of [now].
 ///
 /// **Empty buckets are omitted.** A panel that always shows six headings tells
-/// a student with two tasks that they have four kinds of nothing, and pushes
+/// a person with two tasks that they have four kinds of nothing, and pushes
 /// the rows that matter below the fold. The headings that survive are therefore
 /// meaningful on their own — "Overdue" appearing at all is the signal.
 ///
@@ -280,13 +280,13 @@ int _compare(_Ranked a, _Ranked b) {
 /// Open question, deliberately not guessed at: this is not real collation, so
 /// "Ångström" sorts after "Zebra" and "élan" after "zebra". Dart's core has no
 /// locale-aware collation and pulling in `intl` to order two rows that a
-/// student is unlikely to have both of is not a trade worth making yet.
+/// person is unlikely to have both of is not a trade worth making yet.
 int _compareTitles(String a, String b) {
   final folded = a.toLowerCase().compareTo(b.toLowerCase());
   return folded != 0 ? folded : a.compareTo(b);
 }
 
-/// A time of day as a student writes it: `4pm`, `4:30pm`, `12am`.
+/// A time of day as a person writes it: `4pm`, `4:30pm`, `12am`.
 ///
 /// 12-hour with no space and no leading zero, and the `:00` dropped on the
 /// hour, because that is the form in the design's mock ("🔔 Re-read the proof

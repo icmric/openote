@@ -5,20 +5,29 @@
 /// reader gets "48 Mo" with a decimal comma rather than an English unit.
 library;
 
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 
 import 'gen/app_localizations.dart';
 
-/// [n] bytes as B, KB, MB or GB, with one decimal from MB up.
-String formatBytes(L l, int n) {
-  String num(double v, int decimals) =>
-      NumberFormat.decimalPatternDigits(locale: l.localeName, decimalDigits: decimals)
-          .format(v);
+/// [n] bytes as B, KB, MB or GB, with one decimal from MB up. [up] never says
+/// less than [n]: for room that has to be found, where rounding down would ask
+/// for too little.
+String formatBytes(L l, int n, {bool up = false}) {
+  String num(int unit, int decimals) {
+    final scale = math.pow(10, decimals);
+    final v = n / unit;
+    return NumberFormat.decimalPatternDigits(
+            locale: l.localeName, decimalDigits: decimals)
+        .format(up ? (v * scale).ceil() / scale : v);
+  }
+
   const k = 1024;
   if (n < k) return l.sizeBytes('$n');
-  if (n < k * k) return l.sizeKB(num(n / k, 0));
-  if (n < k * k * k) return l.sizeMB(num(n / (k * k), 1));
-  return l.sizeGB(num(n / (k * k * k), 2));
+  if (n < k * k) return l.sizeKB(num(k, 0));
+  if (n < k * k * k) return l.sizeMB(num(k * k, 1));
+  return l.sizeGB(num(k * k * k, 2));
 }
 
 /// How long ago [t] was: "just now", "12 s ago", "4 min ago", "3 h ago".
@@ -50,7 +59,9 @@ String Function(double) decimalsIn(L l) {
 /// [hour], the time.
 String Function(DateTime, {bool hour}) daysIn(L l) {
   try {
-    final day = DateFormat.MMMd(l.localeName), time = DateFormat.Hm(l.localeName);
+    // English is asked for as Australia writes it, day first.
+    final day = DateFormat.MMMd(l.localeName == 'en' ? 'en_AU' : l.localeName),
+        time = DateFormat.Hm(l.localeName);
     return (t, {hour = false}) => (hour ? time : day).format(t);
   } on Exception {
     // The names of the months come with the first window. Before it, as when

@@ -10,7 +10,7 @@
 ///
 ///  1. **An asymptote is not an infinity.** `tan(x)` at π/2 measures
 ///     1.63×10¹⁶ — a perfectly finite double — so testing `isInfinite` misses
-///     every pole a student will actually plot, and the curve is drawn with a
+///     every pole a person will actually plot, and the curve is drawn with a
 ///     near-vertical line joining +∞ to −∞ straight through the axis. The test
 ///     has to be geometric: two samples on OPPOSITE sides of the window, both
 ///     outside it, is a pole between them.
@@ -158,7 +158,7 @@ Plot plotFunction(
     return Plot(pieces: const [], view: view, error: f.error);
   }
   if (!view.isSane) {
-    return Plot(pieces: const [], view: GraphView.initial, error: null);
+    return const Plot(pieces: [], view: GraphView.initial, error: null);
   }
   final at = f.at!;
   final n = samples.clamp(2, 4000);
@@ -257,7 +257,7 @@ Offset _towardPole(double Function(double) at, double xa, double xb,
 ///
 /// Trap 3: `1/x` near zero reaches ten million, and a window ten million tall
 /// draws every other feature as a flat line on the axis. The middle 96% of
-/// the finite values is what a student is actually looking at.
+/// the finite values is what a person is actually looking at.
 GraphView _fitY(GraphView view, List<double> ys) {
   final finite = [for (final y in ys) if (y.isFinite) y]..sort();
   if (finite.length < 2) return view;
@@ -296,7 +296,7 @@ GraphView _fitY(GraphView view, List<double> ys) {
 /// sine: in degrees — which is the mode the app starts in — a wave is 360
 /// wide, so the ordinary window shows five per cent of one and draws it as a
 /// straight diagonal filling the block. The single most likely thing a
-/// student graphs, drawn as the one shape it is not.
+/// person graphs, drawn as the one shape it is not.
 ///
 /// Only the x span moves. A fresh graph fits its own y.
 GraphView initialViewFor(String source) {
@@ -391,7 +391,7 @@ String gridLabel(double v, double step) {
 ///  * `x = 3` — a vertical line, which is not a function of x at all and
 ///    would otherwise be refused with a confusing message.
 ///  * `3x + 10` with no equals sign — taken as the curve itself, because a
-///    student who selects an expression and asks for a graph means that.
+///    person who selects an expression and asks for a graph means that.
 ///
 /// Anything else says why in the calculator's own words. There is no solving:
 /// `x^2 + y^2 = 9` is a circle and this returns the reason rather than half
@@ -599,7 +599,7 @@ HoverPoint? hoverPointNear(
 /// is what [graphSourceFromLatex] read the equation as — reused wholesale,
 /// so a substitute block agrees with its sibling graph about what counts as
 /// one equation, right down to the same error messages. [valueText] is
-/// whatever the student typed for the variable, itself run through
+/// whatever the person typed for the variable, itself run through
 /// [evaluateLinear] rather than [double.parse] so `2+3` or `pi` work as the
 /// input, the same as any other number in this app.
 class SubstituteResult {

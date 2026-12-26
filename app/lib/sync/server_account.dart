@@ -23,7 +23,9 @@ import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
 
+import '../core/bytes.dart';
 import '../core/secret_store.dart';
+import '../onenote/graph_auth.dart';
 import '../store/atomic_write.dart';
 import '../store/fs.dart';
 import 'server_client.dart';
@@ -47,14 +49,17 @@ JoinState _joinState(String s) => switch (s) {
 /// words, so it works in every language: one web address, and one code of
 /// two groups of four from the code alphabet (spec 15 §5.1). Anything else,
 /// or more than one of either, is left as typed: null.
-({String address, String code})? splitInvite(String text) {
-  // A join link carries both: `https://<server address>/j/4829167`.
-  final onlyLink = RegExp(r'^https?://[^\s/]+/j/(\d{3})(\d{3,4})/?$')
+({String address, String code, String? token})? splitInvite(String text) {
+  // A join link carries both: `https://<server address>/j/4829167`, and a view
+  // link also the secret after a `#`.
+  final onlyLink = RegExp(
+          r'^https?://[^\s/]+/j/(\d{3})(\d{3,4})/?(?:#([A-Za-z0-9_-]{43}))?$')
       .firstMatch(text.trim());
   if (onlyLink != null) {
     return (
       address: _originOf(text.trim()),
-      code: '${onlyLink.group(1)} ${onlyLink.group(2)}'
+      code: '${onlyLink.group(1)} ${onlyLink.group(2)}',
+      token: onlyLink.group(3)
     );
   }
   if (!text.contains(RegExp(r'\s'))) return null;
@@ -67,12 +72,20 @@ JoinState _joinState(String s) => switch (s) {
           r'(?<![A-Za-z0-9])(?:\d{3} \d{3,4}|[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4})(?![A-Za-z0-9])')
       .allMatches(rest)
       .toList();
-  final inLink = RegExp(r'/j/(\d{3})(\d{3,4})/?$').firstMatch(address);
+  final token =
+      RegExp(r'#([A-Za-z0-9_-]{43})$').firstMatch(address)?.group(1);
+  final inLink =
+      RegExp(r'/j/(\d{3})(\d{3,4})/?(?:#[A-Za-z0-9_-]{43})?$').firstMatch(address);
   if (inLink != null) address = _originOf(address);
-  if (codes.length == 1)
-    return (address: address, code: codes.single.group(0)!);
+  if (codes.length == 1) {
+    return (address: address, code: codes.single.group(0)!, token: token);
+  }
   if (codes.isEmpty && inLink != null) {
-    return (address: address, code: '${inLink.group(1)} ${inLink.group(2)}');
+    return (
+      address: address,
+      code: '${inLink.group(1)} ${inLink.group(2)}',
+      token: token
+    );
   }
   return null;
 }
@@ -124,7 +137,7 @@ class ServerLookup {
   /// notebook's, [approver] its owner, [level] what the code gives.
   final bool isNotebook;
 
-  /// Who a code from Add a device joins as: the person who made it, so there
+  /// Who a code from Add device joins as: the person who made it, so there
   /// is no name to ask for. Null for any other code, for a recovery code
   /// (which makes a new admin) and from a server too old to say.
   final String? joinsAs;
@@ -154,7 +167,8 @@ class ServerLookup {
 
 /// What a server says it is, as the app names it. Servers made before the two became one
 /// still say 'school' or 'business', and a server that says nothing is not guessed to be personal.
-String serverKindOf(Object? raw) => raw == 'personal' ? 'personal' : 'organisation';
+String serverKindOf(Object? raw) =>
+    raw == 'personal' ? 'personal' : 'organisation';
 
 class ServerAccount {
   ServerAccount._(this.dir, Map<String, dynamic> j, {ServerClient? client})
@@ -214,7 +228,7 @@ class ServerAccount {
   bool get isAdmin => role == 'admin';
 
   /// Whether this person may add notebooks of their own here, as the last
-  /// session said: on a Just me server, the owner, or anyone once the owner
+  /// session said: on a personal server, the owner, or anyone once the owner
   /// allows it. Null from a server too old to say, which let everyone; the
   /// server checks again either way.
   bool? addNotebooks;
@@ -329,22 +343,23 @@ class ServerAccount {
   static Future<ServerLookup> lookup({
     required String address,
     required String code,
+    String? token,
     String? device,
     ServerClient Function(String origin)? clientFor,
   }) async {
     final origin = serverOrigin(address);
     if (origin == null) throw ServerProblem('bad_address');
-    final c = normaliseCode(code);
+    final c = token != null ? '' : normaliseCode(code);
     if (c == null) throw ServerProblem('bad_code');
     final client = (clientFor ?? ServerClient.new)(origin);
     final as = device == null ? null : await _lookupIdentity(client, device);
     Map<String, dynamic> answer;
     try {
-      answer = await client.lookup(c, as: as);
+      answer = await client.lookup(c, as: as, token: token);
     } on ServerProblem catch (e) {
       // The server knows this device by another key: the code still works.
       if (as == null || e.code != 'bad_signature') rethrow;
-      answer = await client.lookup(c);
+      answer = await client.lookup(c, token: token);
     }
     if (answer['open'] != true) throw ServerProblem('code_closed');
     return ServerLookup.fromAnswer(origin, answer);
@@ -403,6 +418,93 @@ class ServerAccount {
     }
   }
 
+  /// The person signs in at Microsoft in their own browser, carrying the
+  /// server's [nonce], and this is the signed token that names them. Asks for
+  /// nothing but who they are, and keeps nothing.
+  static Future<String> microsoftIdToken(String nonce,
+      {void Function(String url)? onPrompt}) async {
+    final s = await GraphAuth().signIn(
+        onPrompt: onPrompt,
+        scopes: const ['openid', 'email', 'profile'],
+        authority: 'https://login.microsoftonline.com/organizations',
+        nonce: nonce,
+        remember: false);
+    final t = s.idToken;
+    if (t == null || t.isEmpty) throw ServerProblem('bad_answer');
+    return t;
+  }
+
+  /// The person signs in at their organisation's own provider ([issuer],
+  /// registered for Openote as [clientId]) in their own browser, carrying the
+  /// server's [nonce]. The provider's addresses come from its published
+  /// configuration, which must name itself as [issuer]. Keeps nothing.
+  static Future<String> organisationIdToken(
+      String issuer, String clientId, String nonce,
+      {void Function(String url)? onPrompt,
+      Future<Map<String, dynamic>> Function(Uri url)? getJson}) async {
+    final base = Uri.tryParse(issuer);
+    if (base == null || base.scheme != 'https' || base.host.isEmpty) {
+      throw ServerProblem('bad_answer');
+    }
+    final found = await (getJson ?? _getJson)(Uri.parse(
+        '${issuer.replaceFirst(RegExp(r'/+$'), '')}/.well-known/openid-configuration'));
+    Uri? at(String k) {
+      final v = found[k];
+      final u = v is String ? Uri.tryParse(v) : null;
+      return u != null && u.scheme == 'https' && u.host.isNotEmpty ? u : null;
+    }
+
+    final authorize = at('authorization_endpoint');
+    final token = at('token_endpoint');
+    if (found['issuer'] != issuer || authorize == null || token == null) {
+      throw ServerProblem('bad_answer');
+    }
+    final s = await GraphAuth(clientId: clientId).signIn(
+        onPrompt: onPrompt,
+        scopes: const ['openid', 'email', 'profile'],
+        nonce: nonce,
+        remember: false,
+        authorizeEndpoint: authorize,
+        tokenEndpoint: token);
+    final t = s.idToken;
+    if (t == null || t.isEmpty) throw ServerProblem('bad_answer');
+    return t;
+  }
+
+  static Future<Map<String, dynamic>> _getJson(Uri url) async {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final r = await (await c.getUrl(url)).close();
+      if (r.statusCode != 200) throw ServerProblem('bad_answer');
+      final v = jsonDecode(await utf8.decodeStream(r));
+      if (v is! Map<String, dynamic>) throw ServerProblem('bad_answer');
+      return v;
+    } on SocketException {
+      throw ServerProblem('bad_answer');
+    } finally {
+      c.close(force: true);
+    }
+  }
+
+  /// The ways the server at [address] can sign people in with no setup by its
+  /// owner: `microsoft`, and its organisation's own sign-in (`oidc`, with its
+  /// `issuer`, `clientId` and maybe a `label`). Never throws.
+  static Future<List<Map<String, dynamic>>> appSignInProviders(String address,
+      {ServerClient Function(String origin)? clientFor}) async {
+    final origin = serverOrigin(address);
+    if (origin == null) return const [];
+    try {
+      final o =
+          await (clientFor ?? ServerClient.new)(origin).signinAppOptions();
+      final p = o['providers'];
+      return p is List
+          ? [for (final x in p) if (x is Map) x.cast<String, dynamic>()]
+          : const [];
+    } on ServerProblem {
+      return const [];
+    }
+  }
+
   /// **Start signing in with Google or Microsoft** on the server at
   /// [address]: makes this device's key if it has none for that server, and
   /// asks the server for the address to open in the browser. Finish with
@@ -448,6 +550,70 @@ class ServerAccount {
     }
   }
 
+  /// **Sign in with an account Openote is registered with** (Microsoft), on
+  /// the server at [address], with no setup by the server's owner.
+  ///
+  /// This device does the browser sign-in itself, with Openote's own public
+  /// client and PKCE, carrying the one-off number the server gave it for this
+  /// attempt, and hands the provider's signed token to the server. The answer
+  /// is `done` with a one-use device `code` to join with (see [join]), or
+  /// `failed` with a `reason` (`wrong_domain`, `no_account`, `expired`, ...).
+  /// Throws [ServerProblem] for the server, and [GraphAuthException] for the
+  /// browser part (cancelled, no browser, ...).
+  ///
+  /// [signIn] is for tests: it receives the server's nonce and returns the
+  /// signed token.
+  static Future<({String state, String? code, String? as, String? reason})>
+      signInWithAccount({
+    required String address,
+    required String device,
+    String? label,
+    void Function(String url)? onPrompt,
+    Future<String> Function(String nonce)? signIn,
+    ServerClient Function(String origin)? clientFor,
+    String provider = 'microsoft',
+  }) async {
+    final origin = serverOrigin(address);
+    if (origin == null) throw ServerProblem('bad_address');
+    final client = (clientFor ?? ServerClient.new)(origin);
+    final about = await client.discover();
+    final org = about['org'];
+    if (org is! String || !RegExp(r'^[0-9a-f-]{36}$').hasMatch(org)) {
+      throw ServerProblem('bad_answer');
+    }
+    final offered = (await client.signinAppOptions())['providers'];
+    final entry = offered is List
+        ? offered.whereType<Map>().cast<Map?>().firstWhere(
+            (x) => x?['provider'] == provider,
+            orElse: () => null)
+        : null;
+    if (entry == null) throw ServerProblem('not_offered');
+    await _ensureKey(org);
+    final seed = SecretStore.read(keyName(org))!;
+    final id = ServerIdentity(device, DeviceKey.fromSeed(unb64url(seed)));
+    final started = await client.signinAppStart(id, label: label);
+    final attempt = started['id'];
+    final nonce = started['nonce'];
+    if (attempt is! String || nonce is! String) {
+      throw ServerProblem('bad_answer');
+    }
+    final token = signIn != null
+        ? await signIn(nonce)
+        : provider == 'oidc'
+            ? await organisationIdToken(
+                '${entry['issuer']}', '${entry['clientId']}', nonce,
+                onPrompt: onPrompt)
+            : await microsoftIdToken(nonce, onPrompt: onPrompt);
+    final a = await client.signinAppFinish(id, attempt, provider, token);
+    final state = a['state'];
+    return (
+      state: state == 'done' ? 'done' : 'failed',
+      code: a['code'] as String?,
+      as: a['as'] as String?,
+      reason: a['reason'] as String?,
+    );
+  }
+
   /// **A browser page coming back from the provider**: the sign-in that was
   /// begun on this page (before it went to Google or Microsoft) is asked
   /// about again with [secret], what the server put in the address.
@@ -486,6 +652,7 @@ class ServerAccount {
     required String workspace,
     required String address,
     required String? code,
+    String? token,
     String? orgKey,
     String? onlyOrg,
     required String name,
@@ -498,8 +665,10 @@ class ServerAccount {
   }) async {
     final origin = serverOrigin(address);
     if (origin == null) throw ServerProblem('bad_address');
-    final c = code == null ? null : normaliseCode(code);
-    if (code != null && c == null) throw ServerProblem('bad_code');
+    final c = code == null || token != null ? null : normaliseCode(code);
+    if (code != null && token == null && c == null) {
+      throw ServerProblem('bad_code');
+    }
     final client = (clientFor ?? ServerClient.new)(origin);
     final about = await client.discover();
     final org = about['org'];
@@ -514,6 +683,7 @@ class ServerAccount {
     if (proto is Map && (proto['min'] as int? ?? 1) > 1) {
       throw ServerProblem('upgrade_required');
     }
+    if (orgKey != null) await proveServer(client, orgKey);
     final dir = Directory(p.join(serversDir(workspace).path, org));
     ServerAccount? known;
     for (final a in all(workspace)) {
@@ -544,6 +714,7 @@ class ServerAccount {
     if (again) await account.ensureSession();
     Future<Map<String, dynamic>> ask() => account.client.join(
         code: c,
+        token: token,
         as: id,
         name: name,
         memberId: memberId,
@@ -566,7 +737,7 @@ class ServerAccount {
       answer = await ask();
     }
     account
-      // A code from Add a device joins as the person who made it, and the
+      // A code from Add device joins as the person who made it, and the
       // server says who that is: the name typed (if any) is not theirs.
       ..name = answer['as'] as String? ?? name
       ..request = answer['request'] as String?
@@ -692,12 +863,7 @@ class ServerAccount {
         about['state'] != 'active') {
       throw ServerProblem('wrong_server');
     }
-    final n = nonce?.call() ??
-        b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
-    final sig = await c.prove(n);
-    final proved = DeviceKey.verify(
-        unb64url(known), utf8.encode('openote-org-v1\n$o\n$n'), unb64url(sig));
-    if (!proved) throw ServerProblem('wrong_server');
+    await proveServer(c, known, nonce: nonce);
     final fresh = await c.signIn(id);
     if (fresh.org['id'] != org || fresh.org['key'] != known) {
       throw ServerProblem('wrong_server');
@@ -706,6 +872,24 @@ class ServerAccount {
     client = c;
     session = fresh;
     _save();
+  }
+
+  /// Has the server [c] talks to show that it holds [orgKey], by signing its
+  /// own address and a number made up here. The key is public, so naming it
+  /// shows nothing. Throws `wrong_server` when it cannot.
+  static Future<void> proveServer(ServerClient c, String orgKey,
+      {String Function()? nonce}) async {
+    final n = nonce?.call() ??
+        b64url(List<int>.generate(18, (_) => Random.secure().nextInt(256)));
+    final signature = await c.prove(n);
+    bool proved;
+    try {
+      proved = DeviceKey.verify(unb64url(orgKey),
+          utf8.encode('openote-org-v1\n${c.origin}\n$n'), unb64url(signature));
+    } on FormatException {
+      proved = false;
+    }
+    if (!proved) throw ServerProblem('wrong_server');
   }
 
   /// A management call as this device (spec 15 §11, §12), signed in first.

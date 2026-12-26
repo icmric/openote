@@ -7,8 +7,6 @@
 /// the rest of the sync code can be tested against a fake of this one class.
 library;
 
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 

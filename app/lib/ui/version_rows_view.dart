@@ -75,7 +75,7 @@ class VersionRowsView extends StatelessWidget {
     return switch (r.kind) {
       NodeKind.page => Icon(
           r.subpages > 0 ? Icons.file_copy_outlined : Icons.description_outlined,
-          size: 18,
+          size: OnoteIcon.md,
           color: grey),
       NodeKind.section => Container(
           width: 12,
@@ -83,7 +83,7 @@ class VersionRowsView extends StatelessWidget {
           decoration: BoxDecoration(
               color: sectionColorIn(context, r.color),
               borderRadius: BorderRadius.circular(3))),
-      NodeKind.sectionGroup => Icon(Icons.topic_outlined, size: 18, color: grey),
+      NodeKind.sectionGroup => Icon(Icons.topic_outlined, size: OnoteIcon.md, color: grey),
     };
   }
 
@@ -104,20 +104,21 @@ class VersionRowsView extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(r.title.isEmpty ? l.navUntitled : r.title,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                style: OnoteType.uiStrong),
             if (detail.isNotEmpty)
-              Text(detail, style: TextStyle(fontSize: 11, color: s.textSecondary)),
+              Text(detail, style:
+                  OnoteType.caption.copyWith(color: s.textSecondary)),
           ]),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
           decoration: BoxDecoration(
             border: Border.all(color: scheme.primary.withValues(alpha: .5)),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: OnoteRadius.smAll,
           ),
           child: Text(_label(l, r.change),
-              style: TextStyle(
-                  fontSize: 10, fontWeight: FontWeight.w600, color: scheme.primary)),
+              style: OnoteType.caption.copyWith(
+                      fontWeight: FontWeight.w600, color: scheme.primary)),
         ),
         const SizedBox(width: 6),
         SizedBox(
@@ -135,7 +136,7 @@ class VersionRowsView extends StatelessWidget {
         ),
         IconButton(
           tooltip: l.versionsShow,
-          icon: const Icon(Icons.chevron_right, size: 18),
+          icon: const Icon(Icons.chevron_right, size: OnoteIcon.md),
           onPressed: canOpen ? () => onOpen(r) : null,
         ),
       ]),

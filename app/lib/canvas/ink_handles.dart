@@ -18,6 +18,7 @@ import '../state/app_state.dart';
 import 'canvas_controller.dart';
 import 'ink_transform.dart';
 import 'resize_handle.dart';
+import '../theme/tokens.dart';
 
 /// How far the frame is drawn outside the strokes' bounds (screen px). The
 /// same number the canvas paints its dashed frame with.
@@ -362,7 +363,7 @@ class _InkSelectionHandlesState extends State<InkSelectionHandles> {
                     const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: primary,
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: OnoteRadius.smAll,
                 ),
                 child: Text('$deg°',
                     style: TextStyle(

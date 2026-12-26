@@ -57,6 +57,8 @@ export const Q = {
   usageLogsByPerson: 'SELECT person_id, COALESCE(SUM(bytes), 0) AS n FROM log GROUP BY person_id',
   usageFilesByPerson: "SELECT uploaded_by, COALESCE(SUM(size), 0) AS n FROM file WHERE state = 'ready' GROUP BY uploaded_by",
   refsAfter: "SELECT refs FROM batch WHERE pos > ? AND refs != '[]'",
+  filePin: 'INSERT INTO file_pin (file_id, reason, pinned_at) VALUES (?, ?, ?) ON CONFLICT (file_id) DO NOTHING',
+  filePinned: 'SELECT 1 AS n FROM file_pin WHERE file_id = ?',
   fileRefInsert: 'INSERT INTO file_ref (file_id, log_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
 
   deviceDocGet: 'SELECT * FROM device_doc WHERE device_id = ?',

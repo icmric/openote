@@ -22,6 +22,7 @@ export interface Bookmarks {
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** Updates a server on Cloudflare by uploading the new version over itself. */
 export class CloudflareUpdater implements Updater {
   readonly build = 'cloudflare' as const;
   constructor(

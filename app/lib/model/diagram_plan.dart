@@ -8,8 +8,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'arrow_sorts.dart';
 import 'diagram_kinds.dart';
 import 'diagram_layout.dart';
+import 'flow_parts.dart';
 import 'flowchart.dart';
 import 'outline.dart';
 
@@ -128,7 +130,11 @@ class DiagramPlan {
       {this.layout = DiagramLayout.down,
       this.keep = true,
       this.title = '',
-      this.lines = const []});
+      this.lines = const [],
+      this.kind});
+
+  /// Which of the Diagram window's it is. Null for one from somewhere else.
+  final DiagramKind? kind;
   final List<PlanShape> shapes;
   final List<PlanArrow> arrows;
   final DiagramLayout layout;
@@ -147,7 +153,7 @@ class DiagramPlan {
   DiagramPlan titled(String title) {
     if (!placed) {
       return DiagramPlan(shapes, arrows,
-          layout: layout, keep: keep, title: title, lines: lines);
+          layout: layout, keep: keep, title: title, lines: lines, kind: kind);
     }
     final all = shapes.map((s) => s.box!).reduce((a, b) => a.expandToInclude(b));
     final wide = math.max(all.width, 240.0);
@@ -158,7 +164,7 @@ class DiagramPlan {
           box: Rect.fromLTWH(all.center.dx - wide / 2, all.top - 48, wide, 33),
           asIs: true,
           extra: const {'layout': 'placed'}),
-    ], arrows, layout: layout, keep: keep, lines: lines);
+    ], arrows, layout: layout, keep: keep, lines: lines, kind: kind);
   }
 
   /// Every shape says where it stands.
@@ -171,15 +177,27 @@ class DiagramPlan {
   factory DiagramPlan.starter(DiagramKind kind,
           {required String yes, required String no}) =>
       DiagramPlan([
-        for (final (i, s) in kind.shapes.indexed)
-          PlanShape(s, '', color: kind.colors?[i]),
+        if (kind == DiagramKind.network)
+          for (final p in const [
+            FlowPart.router, FlowPart.computer, FlowPart.laptop, FlowPart.server, //
+          ])
+            PlanShape(p.kind, '',
+                color: p.color, size: p.sizeAt(), extra: p.look(p.color))
+        else
+          for (final (i, s) in kind.shapes.indexed)
+            PlanShape(s, '', color: kind.colors?[i]),
       ], [
         for (final (i, (a, b)) in kind.joins.indexed)
           PlanArrow(a, b,
-              words: !kind.answers ? '' : i.isEven ? yes : no,
+              words: kind.answers
+                  ? i.isEven ? yes : no
+                  : kind.said.elementAtOrNull(i) ?? '',
+              extra: kind.answers
+                  ? {'auto': i.isEven ? yes : no}
+                  : _ownArrow(kind),
               route: kind.route,
               heads: kind.heads),
-      ], layout: kind.layout, keep: kind != DiagramKind.flowchart);
+      ], layout: kind.layout, keep: kind != DiagramKind.flowchart, kind: kind);
 
   /// [list] as a [kind], which must be one of [kindsFor] it.
   factory DiagramPlan.fromOutline(DiagramKind kind, Outline list) {
@@ -194,7 +212,7 @@ class DiagramPlan {
       ], [
         for (var i = 0; i < (ring ? n : n - 1); i++)
           PlanArrow(i, (i + 1) % n, route: kind.route, heads: kind.heads),
-      ], layout: kind.layout, keep: kind != DiagramKind.flowchart);
+      ], layout: kind.layout, keep: kind != DiagramKind.flowchart, kind: kind);
     }
     // One thing in the middle. Where the list has none, it is left to be
     // written.
@@ -223,8 +241,14 @@ class DiagramPlan {
         if (p != null || add == 1)
           PlanArrow(p == null ? 0 : p + add, i + add,
               route: kind.route, heads: kind.heads),
-    ], layout: kind.layout);
+    ], layout: kind.layout, kind: kind);
   }
+
+  /// How a new diagram's arrows look, where that is not a head or none.
+  static Map<String, dynamic>? _ownArrow(DiagramKind kind) =>
+      kind == DiagramKind.database || kind == DiagramKind.classes
+          ? arrowSortsFor(kind).first.fresh
+          : null;
 
   /// What [list] can be drawn as, the likeliest first.
   static List<DiagramKind> kindsFor(Outline list) => [

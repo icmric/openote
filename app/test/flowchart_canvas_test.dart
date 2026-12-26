@@ -3,7 +3,7 @@
 // deleting and copying a shape does to the arrows on it.
 import 'dart:io';
 
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,6 +11,7 @@ import 'package:openote/canvas/flow_view.dart';
 import 'package:openote/canvas/page_canvas.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/diagram_kinds.dart';
+import 'package:openote/model/flow_parts.dart';
 import 'package:openote/model/flowchart.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
@@ -263,10 +264,11 @@ void main() {
     expect(find.byType(FlowBar), findsOneWidget);
     expect(find.descendant(of: find.byType(FlowBar), matching: find.byType(Text)),
         findsNothing);
-    app.setFlowShape([a], FlowShape.decision);
+    app.setFlowPart([a], FlowPart.decision);
     final now = app.blockById(a.id)!;
     expect(now.w, FlowShape.decision.size.width);
-    expect(app.blockRect(now).center, const Offset(475, 327));
+    expect(app.blockRect(now).topLeft, const Offset(400, 300),
+        reason: 'it changes where it is');
     app.setFlowStyle([now], 'color', 'fern');
     expect(app.blockById(a.id)!.content['color'], 'fern');
     app.setFlowStyle([app.blockById(a.id)!], 'color', null);
@@ -347,13 +349,13 @@ void main() {
     ];
     expect(own.toSet(), hasLength(own.length),
         reason: 'each shape has its own');
-    app.setFlowShape([b], FlowShape.decision);
+    app.setFlowPart([b], FlowPart.decision);
     expect(b.content['color'], 'brass', reason: 'the colour of its new kind');
     app.setFlowStyle([b], 'color', 'rose');
-    app.setFlowShape([b], FlowShape.step);
+    app.setFlowPart([b], FlowPart.step);
     expect(b.content['color'], 'rose', reason: 'one somebody picked stays');
     app.setFlowStyle([b], 'color', null);
-    app.setFlowShape([b], FlowShape.data);
+    app.setFlowPart([b], FlowPart.data);
     expect(b.content.containsKey('color'), isFalse, reason: 'so does none');
     expect(arrows().single.content.containsKey('route'), isFalse);
     app.setFlowStyle(arrows(), 'route', 'curve');
@@ -435,5 +437,43 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Start here')), findsWidgets);
     expect(flowArrowLabel(l, c, app.blocks), contains('Then this'));
     handle.dispose();
+  });
+
+  drawing('every kind has its menu, chosen or being typed in, and a grip', (t) async {
+    final l = lookupL(const Locale('en'));
+    await pump(t);
+    var written = 0;
+    for (final kind in DiagramKind.values) {
+      app.blocks = [];
+      app.insertDiagram(kind, const Offset(160, 160));
+      final b = app.blocks.firstWhere(
+          (b) => b.type == BlockType.shape && FlowShape.ofBlock(b) != FlowShape.frame && FlowPart.of(b)?.isSymbol != true,
+          orElse: () => app.blocks.firstWhere((b) => b.type == BlockType.shape));
+      final at = app.canvas.pageToScreen(app.blockRect(b).center) +
+          t.getTopLeft(find.byType(PageCanvas));
+      for (final typing in [false, true]) {
+        app.select(b.id, edit: typing);
+        await t.pumpAndSettle();
+        if (!typing && app.wholeDiagram([b]).length > 1) {
+          expect(find.byKey(const ValueKey('flow-grip')), findsOneWidget, reason: '$kind');
+        }
+        if (typing && find.byType(EditableText).evaluate().isEmpty) continue;
+        await t.tapAt(at, buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+        await t.pumpAndSettle();
+        // On the words themselves, not beside them.
+        if (find.byTooltip('Paste  Ctrl+V').evaluate().isNotEmpty) {
+          expect(typing, isTrue, reason: '$kind');
+          written++;
+        }
+        await t.tap(find.text(l.expSave));
+        await t.pumpAndSettle();
+        expect(find.text('PDF'), findsOneWidget, reason: '$kind: the menu stays');
+        expect(find.byTooltip('Cut  Ctrl+X'), findsOneWidget);
+        await t.tapAt(const Offset(1190, 890));
+        await t.pumpAndSettle();
+        expect(find.text('PDF'), findsNothing);
+      }
+    }
+    expect(written, greaterThan(20));
   });
 }

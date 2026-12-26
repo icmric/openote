@@ -11,23 +11,21 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../sync/device_label.dart';
 import '../sync/server_blocks.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'alert_popup.dart'
     show UnblockButton, blockText, blockWhen, unblockedText;
 import 'compact_choice.dart';
-import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
 import 'server_activity_dialog.dart' show approvalText;
-import 'server_updates_dialog.dart' show ManageCall;
 import 'toast.dart';
+import 'server_calls.dart';
 
 Future<void> showServerPeopleDialog(
         BuildContext context, ServerAccount account) =>
@@ -67,7 +65,7 @@ class PeopleListing {
   final List<ServerBlock> blocks;
 
   /// The staff code's short form, null when there is none yet. Not used on
-  /// a "Just me" server.
+  /// a personal server.
   final String? staffCode;
 }
 
@@ -93,10 +91,9 @@ class ServerPeopleDialog extends StatefulWidget {
   State<ServerPeopleDialog> createState() => _ServerPeopleDialogState();
 }
 
-class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
+class _ServerPeopleDialogState extends State<ServerPeopleDialog>
+    with ServerCalls {
   PeopleListing? _list;
-  String? _error;
-  final _busy = <String>{};
 
   bool get _personal => widget.kind == 'personal';
 
@@ -104,97 +101,84 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
   void initState() {
     super.initState();
     _list = widget.debugListing;
-    if (_list == null) _load();
+    if (_list == null) run(_load);
   }
 
   Future<void> _load() async {
+    final people = await widget.call('GET', '/api/v1/org/people');
+    final reqs = await widget.call('GET', '/api/v1/org/requests');
+    // Only admins see this dialog, and only admins may ask for these.
+    var proposals = const <Map<String, dynamic>>[];
     try {
-      final people = await widget.call('GET', '/api/v1/org/people');
-      final reqs = await widget.call('GET', '/api/v1/org/requests');
-      // Only admins see this dialog, and only admins may ask for these.
-      var proposals = const <Map<String, dynamic>>[];
-      try {
-        final got = await widget.call('GET', '/api/v1/org/proposals');
-        proposals = [
-          for (final x in (got['items'] as List? ?? const []))
-            if (x is Map) x.cast<String, dynamic>()
-        ];
-      } on ServerProblem {
-        // A server from before this: nothing is waiting.
-      }
-      var approvals = const <Map<String, dynamic>>[];
-      var canApprove = false;
-      try {
-        final got = await widget.call('GET', '/api/v1/org/approvals');
-        approvals = [
-          for (final x in (got['items'] as List? ?? const []))
-            if (x is Map) x.cast<String, dynamic>()
-        ];
-        canApprove = got['canApprove'] == true;
-      } on ServerProblem {
-        // A server from before this: nothing is waiting.
-      }
-      var blocks = const <ServerBlock>[];
-      try {
-        blocks = ServerBlocks.fromJson(
-                await widget.call('GET', '/api/v1/org/limits'))
-            .blocks
-            .where((b) => b.active)
-            .toList();
-      } on ServerProblem {
-        // A server from before this: nothing to show.
-      }
-      String? staff;
-      if (!_personal) {
-        final codes = await widget.call('GET', '/api/v1/org/codes');
-        for (final c in (codes['items'] as List? ?? const [])) {
-          if (c is Map && c['scope'] == 'staff' && c['state'] == 'active') {
-            staff = c['short'] as String?;
-          }
+      final got = await widget.call('GET', '/api/v1/org/proposals');
+      proposals = [
+        for (final x in (got['items'] as List? ?? const []))
+          if (x is Map) x.cast<String, dynamic>()
+      ];
+    } on ServerProblem {
+      // A server from before this: nothing is waiting.
+    }
+    var approvals = const <Map<String, dynamic>>[];
+    var canApprove = false;
+    try {
+      final got = await widget.call('GET', '/api/v1/org/approvals');
+      approvals = [
+        for (final x in (got['items'] as List? ?? const []))
+          if (x is Map) x.cast<String, dynamic>()
+      ];
+      canApprove = got['canApprove'] == true;
+    } on ServerProblem {
+      // A server from before this: nothing is waiting.
+    }
+    var blocks = const <ServerBlock>[];
+    try {
+      blocks = ServerBlocks.fromJson(
+              await widget.call('GET', '/api/v1/org/limits'))
+          .blocks
+          .where((b) => b.active)
+          .toList();
+    } on ServerProblem {
+      // A server from before this: nothing to show.
+    }
+    String? staff;
+    if (!_personal) {
+      final codes = await widget.call('GET', '/api/v1/org/codes');
+      for (final c in (codes['items'] as List? ?? const [])) {
+        if (c is Map && c['scope'] == 'staff' && c['state'] == 'active') {
+          staff = c['short'] as String?;
         }
       }
-      if (!mounted) return;
-      setState(() {
-        _error = null;
-        _list = PeopleListing(
-          people: [
-            for (final p in (people['items'] as List? ?? const []))
-              if (p is Map && p['status'] != 'erased') p.cast<String, dynamic>()
-          ]..sort((a, b) => '${a['name']}'
-              .toLowerCase()
-              .compareTo('${b['name']}'.toLowerCase())),
-          // A share code's requests are answered in that notebook's Share.
-          requests: [
-            for (final r in (reqs['items'] as List? ?? const []))
-              if (r is Map && r['scope'] != 'notebook')
-                r.cast<String, dynamic>()
-          ],
-          staffCode: staff,
-          proposals: proposals,
-          approvals: approvals,
-          canApprove: canApprove,
-          blocks: blocks,
-        );
-      });
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
     }
+    if (!mounted) return;
+    setState(() {
+      _list = PeopleListing(
+        people: [
+          for (final p in (people['items'] as List? ?? const []))
+            if (p is Map && p['status'] != 'erased') p.cast<String, dynamic>()
+        ]..sort((a, b) => '${a['name']}'
+            .toLowerCase()
+            .compareTo('${b['name']}'.toLowerCase())),
+        // A share code's requests are answered in that notebook's Share.
+        requests: [
+          for (final r in (reqs['items'] as List? ?? const []))
+            if (r is Map && r['scope'] != 'notebook')
+              r.cast<String, dynamic>()
+        ],
+        staffCode: staff,
+        proposals: proposals,
+        approvals: approvals,
+        canApprove: canApprove,
+        blocks: blocks,
+      );
+    });
   }
 
-  Future<void> _act(String key, Future<void> Function() work) async {
-    setState(() {
-      _busy.add(key);
-      _error = null;
-    });
-    try {
-      await work();
-      await _load();
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
-    } finally {
-      if (mounted) setState(() => _busy.remove(key));
-    }
-  }
+  /// Does something here, then shows how things stand after it.
+  Future<void> _act(String key, Future<void> Function() work) =>
+      run(key: key, () async {
+        await work();
+        await _load();
+      });
 
   String _roleName(L l, String role) => switch ((widget.kind, role)) {
         ('personal', 'admin') => l.serverRoleOwner,
@@ -238,19 +222,16 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
 
   Widget _proposal(L l, Map<String, dynamic> x) {
     final id = x['id'] as String;
-    final busy = _busy.contains(id);
+    final busy = isBusy(id);
     final name = x['name'] as String? ?? '';
     final mine = x['mine'] == true;
-    return _row(
-        // The confirm window's question, as a statement.
+    return DialogRow(// The confirm window's question, as a statement.
         (x['role'] == 'suspend'
                 ? l.serverSuspendTitle(name)
                 : x['role'] == 'admin'
                     ? l.serverMakeAdminTitle(name)
                     : l.serverUnmakeAdminTitle(name))
-            .replaceAll(RegExp(r'[?？]$'), ''),
-        l.serverProposalBy(x['by'] as String? ?? ''),
-        [
+            .replaceAll(RegExp(r'[?？]$'), ''), lines: [l.serverProposalBy(x['by'] as String? ?? '')], actions: [
           if (mine)
             TextButton(
                 onPressed: busy
@@ -287,7 +268,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
 
   Widget _approval(L l, Map<String, dynamic> x, bool canApprove) {
     final id = x['id'] as String;
-    final busy = _busy.contains(id);
+    final busy = isBusy(id);
     final mine = x['mine'] == true;
     final by = x['by'] as String? ?? '';
     final target = x['target'] as String? ?? '';
@@ -296,12 +277,10 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
         id,
         () => widget.call('POST', '/api/v1/org/approvals/$id/$what',
             body: trust ? const {'trust': true} : const {}));
-    return _row(
-        target.isEmpty
+    return DialogRow(target.isEmpty
             ? label
-            : '$label: $target', // stays-english: a colon between two names
-        l.serverProposalBy(by),
-        [
+            : '$label: $target', lines: [// stays-english: a colon between two names
+        l.serverProposalBy(by)], actions: [
           if (mine)
             TextButton(
                 onPressed: busy ? null : () => decide('decline'),
@@ -337,8 +316,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     final day =
         DateTime.fromMillisecondsSinceEpoch(until, isUtc: true).toLocal();
     return l.serverNewAdminUntil(
-        DateFormat.yMMMd(Localizations.localeOf(context).toString())
-            .format(day));
+        dateIn(l, day));
   }
 
   Future<void> _suspend(Map<String, dynamic> p) async {
@@ -389,47 +367,13 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     m?.showToast(SnackBar(content: Text(l.shareCopied)));
   }
 
-  Widget _heading(String text) => Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 4),
-        child: Text(text,
-            style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: context.surfaces.textSecondary)),
-      );
-
-  Widget _row(String title, String line, List<Widget> end) {
-    final s = context.surfaces;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
-      child: Row(children: [
-        Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            if (line.isNotEmpty)
-              Text(line,
-                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
-          ]),
-        ),
-        ...end,
-      ]),
-    );
-  }
-
   Widget _request(L l, Map<String, dynamic> r) {
     final id = r['id'] as String;
-    final busy = _busy.contains(id);
+    final busy = isBusy(id);
     final kind = DeviceLabels.kindOf(l, r['platform'] as String? ?? '');
-    return _row(
-        r['name'] as String? ?? '',
-        [r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedClass, kind]
+    return DialogRow(r['name'] as String? ?? '', lines: [[r['scope'] == 'staff' ? l.serverAskedStaff : l.serverAskedTeam, kind]
             .whereType<String>()
-            .join(' · '),
-        [
+            .join(' · ')], actions: [
           OutlinedButton(
               onPressed: busy
                   ? null
@@ -457,16 +401,13 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     final role = p['role'] as String? ?? 'member';
     final mine = id == widget.me;
     final suspended = p['status'] == 'suspended';
-    final busy = _busy.contains(id);
+    final busy = isBusy(id);
     final ask = _askLine(l, p);
     final canTrust = ask != null && !mine && (_list?.canApprove ?? false);
-    return _row(
-        p['name'] as String? ?? '',
-        [
+    return DialogRow(p['name'] as String? ?? '', lines: [[
           suspended ? l.serverSuspended : ask,
           if (p['web'] == true) l.deviceBrowser,
-        ].whereType<String>().where((x) => x.isNotEmpty).join(' · '),
-        [
+        ].whereType<String>().where((x) => x.isNotEmpty).join(' · ')], actions: [
           if (canTrust)
             Tooltip(
               message: l.serverTrustTip,
@@ -476,8 +417,7 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
             ),
           if (mine || _personal)
             Text(_roleName(l, role),
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textSecondary))
+                style: OnoteType.small.quiet(context))
           else
             compactChoice<String>(
                 context, const ['admin', 'lead', 'member'], role, (v) {
@@ -497,84 +437,64 @@ class _ServerPeopleDialogState extends State<ServerPeopleDialog> {
     final l = L.of(context);
     final list = _list;
     final code = list?.staffCode;
-    return AlertDialog(
+    return dialogOrPage(context,
       title: Text(l.sharePeople),
-      content: SizedBox(
+      content: DialogBody(
         width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (list == null && _error == null)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(
-                      child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))),
-                ),
-              if (list != null) ...[
-                if (list.requests.isNotEmpty) ...[
-                  _heading(l.shareWaiting),
-                  ...list.requests.map((r) => _request(l, r)),
-                ],
-                if (list.approvals.isNotEmpty) ...[
-                  _heading(l.serverApprovalsHeading),
-                  ...list.approvals
-                      .map((x) => _approval(l, x, list.canApprove)),
-                ],
-                if (list.proposals.isNotEmpty) ...[
-                  _heading(l.serverProposalsHeading),
-                  ...list.proposals.map((x) => _proposal(l, x)),
-                ],
-                if (!_personal) ...[
-                  _heading(l.serverStaffCode),
-                  _row(code ?? l.serverStaffNoCode, l.serverStaffCodeHint, [
-                    if (code != null) ...[
-                      TextButton.icon(
-                          onPressed: () => _copy(code),
-                          icon: const Icon(Icons.copy, size: OnoteIcon.sm),
-                          label: Text(l.commonCopy)),
-                      TextButton(
-                          onPressed:
-                              _busy.contains('staff') ? null : _newStaffCode,
-                          child: Text(l.shareNewCode)),
-                    ] else
-                      OutlinedButton(
-                          onPressed:
-                              _busy.contains('staff') ? null : _newStaffCode,
-                          child: Text(l.shareMakeCode)),
-                  ]),
-                ],
-                for (final b in list.blocks)
-                  _row(blockText(l, b), blockWhen(context, b), [
-                    if (b.canLift)
-                      UnblockButton(b,
-                          onPressed: _busy.contains('unblock')
-                              ? null
-                              : () => _unblock(b)),
-                  ]),
-                _heading(l.sharePeople),
-                ...list.people.map((p) => _person(l, p)),
-              ],
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(_error!,
-                      style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: OnoteColors.danger)),
-                ),
+        loading: list == null && error == null,
+        error: error,
+        children: [
+          if (list != null) ...[
+            if (list.requests.isNotEmpty) ...[
+              DialogHeading(l.shareWaiting),
+              ...list.requests.map((r) => _request(l, r)),
             ],
-          ),
-        ),
+            if (list.approvals.isNotEmpty) ...[
+              DialogHeading(l.serverApprovalsHeading),
+              ...list.approvals
+                  .map((x) => _approval(l, x, list.canApprove)),
+            ],
+            if (list.proposals.isNotEmpty) ...[
+              DialogHeading(l.serverProposalsHeading),
+              ...list.proposals.map((x) => _proposal(l, x)),
+            ],
+            if (!_personal) ...[
+              DialogHeading(l.serverStaffCode),
+              DialogRow(code ?? l.serverStaffNoCode, lines: [l.serverStaffCodeHint], actions: [
+                if (code != null) ...[
+                  TextButton.icon(
+                      onPressed: () => _copy(code),
+                      icon: const Icon(Icons.copy, size: OnoteIcon.sm),
+                      label: Text(l.commonCopy)),
+                  TextButton(
+                      onPressed:
+                          isBusy('staff') ? null : _newStaffCode,
+                      child: Text(l.shareNewCode)),
+                ] else
+                  OutlinedButton(
+                      onPressed:
+                          isBusy('staff') ? null : _newStaffCode,
+                      child: Text(l.shareMakeCode)),
+              ]),
+            ],
+            for (final b in list.blocks)
+              DialogRow(blockText(l, b), lines: [blockWhen(context, b)], actions: [
+                if (b.canLift)
+                  UnblockButton(b,
+                      onPressed: isBusy('unblock')
+                          ? null
+                          : () => _unblock(b)),
+              ]),
+            DialogHeading(l.sharePeople),
+            ...list.people.map((p) => _person(l, p)),
+          ],
+        ],
       ),
       actions: [
-        FilledButton(
-            onPressed: () => Navigator.pop(context), child: Text(l.commonDone)),
+        if (!InPage.of(context))
+          FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonDone)),
       ],
     );
   }

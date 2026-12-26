@@ -91,6 +91,7 @@ export async function refuseUpgrade(socket: Duplex, r: Response): Promise<void> 
   socket.end(Buffer.concat([Buffer.from(lines.join('\r\n'), 'utf8'), body]));
 }
 
+/** Turns a live connection down with a plain answer. */
 export function plainRefusal(socket: Duplex, status: number, text: string): void {
   void refuseUpgrade(socket, new Response(text, { status }));
 }

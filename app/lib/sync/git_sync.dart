@@ -235,7 +235,7 @@ class GitSync {
   ///
   /// **The commit identity is Openote's own, always.** A machine that has
   /// never had git configured — which is every computer belonging to the
-  /// student this app is for — refuses to commit at all: "Author identity
+  /// person this app is for — refuses to commit at all: "Author identity
   /// unknown … Please tell me who you are." That is how "create and push"
   /// on a fresh Linux install created the repository (the API needs no git)
   /// and then synced nothing, forever: every cycle died at the commit step.

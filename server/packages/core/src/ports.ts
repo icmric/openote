@@ -122,10 +122,12 @@ export interface ActorEnv {
   scheduler: Scheduler;
   actors: ActorHost;
   live: Live | null;
+  /** This host carries the web viewer's files (docs/server/27). Left out means it does not: web viewing is then not offered. */
+  viewer?: boolean;
   /** The Org actor only, on a host that can update itself. */
   updater?: Updater;
   /** Tests only: where Google and Microsoft sign-in calls go. Hosts leave it out and the standard `fetch` and the real providers are used. */
-  oidc?: { fetch: OidcFetch; issuers: Issuers; allowHttp: boolean };
+  oidc?: { fetch: OidcFetch; issuers: Issuers; allowHttp: boolean; builtIn?: Partial<Record<'microsoft', string>> };
   /** The Org actor only, on a host that makes its own backups (Docker). */
   backups?: Backups;
   /** On a host that keeps this actor's own history (Cloudflare: 30 days), so it can be put back to an earlier time. */

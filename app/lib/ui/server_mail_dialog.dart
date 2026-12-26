@@ -5,17 +5,15 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/planner_words.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show serverProblemText;
 import 'onote_dialog.dart';
-import 'server_updates_dialog.dart' show ManageCall;
 import 'toast.dart';
+import 'server_calls.dart';
 
 Future<void> showServerMailDialog(
         BuildContext context, ServerAccount account) =>
@@ -59,15 +57,14 @@ class ServerMailDialog extends StatefulWidget {
   State<ServerMailDialog> createState() => _ServerMailDialogState();
 }
 
-class _ServerMailDialogState extends State<ServerMailDialog> {
+class _ServerMailDialogState extends State<ServerMailDialog>
+    with ServerCalls {
   final _address = TextEditingController();
   final _server = TextEditingController();
   final _user = TextEditingController();
   final _password = TextEditingController();
   final _to = TextEditingController();
   Map<String, dynamic>? _now;
-  bool _busy = true;
-  String? _error;
 
   /// These follow the address until they are typed in.
   bool _ownServer = false, _ownUser = false, _ownTo = false;
@@ -75,7 +72,7 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
   @override
   void initState() {
     super.initState();
-    _load();
+    run(_load);
   }
 
   @override
@@ -89,33 +86,21 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
   bool get _on => _now?['configured'] == true;
 
   Future<void> _load() async {
-    try {
-      final r = await widget.call('GET', '/api/v1/org/mail');
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _now = r;
-        if (r['configured'] != true) return;
-        final address = '${r['address']}';
-        final to = (r['to'] as List? ?? const []).join(', ');
-        _address.text = address;
-        _server.text = '${r['host']}:${r['port']}';
-        _user.text = '${r['user']}';
-        _to.text = to;
-        _ownServer = _server.text != mailServerFor(address);
-        _ownUser = _user.text != address;
-        _ownTo = to != address;
-      });
-    } on ServerProblem catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        // A server from before email alerts knows no such address.
-        _error = e.code == 'not_found'
-            ? L.of(context).serverMailErrOld
-            : serverProblemText(L.of(context), e);
-      });
-    }
+    final r = await widget.call('GET', '/api/v1/org/mail');
+    if (!mounted) return;
+    setState(() {
+      _now = r;
+      if (r['configured'] != true) return;
+      final address = '${r['address']}';
+      final to = (r['to'] as List? ?? const []).join(', ');
+      _address.text = address;
+      _server.text = '${r['host']}:${r['port']}';
+      _user.text = '${r['user']}';
+      _to.text = to;
+      _ownServer = _server.text != mailServerFor(address);
+      _ownUser = _user.text != address;
+      _ownTo = to != address;
+    });
   }
 
   void _addressTyped() => setState(() {
@@ -147,7 +132,7 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
   }
 
   bool get _ready =>
-      !_busy &&
+      !isBusy() &&
       _now != null &&
       _address.text.contains('@') &&
       parseMailServer(_server.text) != null &&
@@ -155,32 +140,22 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
       (_password.text.isNotEmpty || _sameMailbox) &&
       _recipients.isNotEmpty;
 
-  Future<void> _act(Future<void> Function() work) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await work();
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = _problem(L.of(context), e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  @override
+  String problemText(L l, ServerProblem e) => switch (e.code) {
+        // A server from before email alerts knows no such address.
+        'not_found' => l.serverMailErrOld,
+        'bad_request' => switch (e.extra['why']) {
+            'refused' => l.serverMailErrRefused,
+            'unreachable' || 'bad_answer' => l.serverMailErrReach,
+            'insecure' => l.serverMailErrInsecure,
+            'recipient' => l.serverMailErrTo,
+            'port' => l.serverMailErrPort,
+            _ => l.serverOffsiteErrField,
+          },
+        _ => super.problemText(l, e),
+      };
 
-  String _problem(L l, ServerProblem e) => e.code != 'bad_request'
-      ? serverProblemText(l, e)
-      : switch (e.extra['why']) {
-          'refused' => l.serverMailErrRefused,
-          'unreachable' || 'bad_answer' => l.serverMailErrReach,
-          'insecure' => l.serverMailErrInsecure,
-          'recipient' => l.serverMailErrTo,
-          'port' => l.serverMailErrPort,
-          _ => l.serverOffsiteErrField,
-        };
-
-  Future<void> _save() => _act(() async {
+  Future<void> _save() => run(() async {
         final l = L.of(context);
         final m = ScaffoldMessenger.maybeOf(context);
         final server = parseMailServer(_server.text)!;
@@ -202,7 +177,7 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
         if (mounted) Navigator.pop(context);
       });
 
-  Future<void> _turnOff() => _act(() async {
+  Future<void> _turnOff() => run(() async {
         await widget.call('DELETE', '/api/v1/org/mail');
         if (mounted) Navigator.pop(context);
       });
@@ -214,11 +189,11 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
         padding: const EdgeInsets.only(top: OnoteSpace.x5),
         child: TextField(
           controller: c,
-          enabled: !_busy,
+          enabled: !isBusy(),
           obscureText: secret,
           enableSuggestions: false,
           autocorrect: false,
-          style: const TextStyle(fontSize: 13),
+          style: OnoteType.ui,
           decoration: InputDecoration(
               isDense: true, labelText: label, helperText: hint),
           onChanged: (_) => onTyped == null ? setState(() {}) : onTyped(),
@@ -229,62 +204,47 @@ class _ServerMailDialogState extends State<ServerMailDialog> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final s = context.surfaces;
-    final prose = TextStyle(fontSize: 13, height: 1.45, color: s.textSecondary);
+    final prose = OnoteType.ui.copyWith(height: 1.45, color: s.textSecondary);
     final last = _on ? _now!['last'] as Map? : null;
     String when(Object? at) =>
-        DateFormat.yMMMd(Localizations.localeOf(context).toString())
-            .add_jm()
-            .format(DateTime.fromMillisecondsSinceEpoch(at as int));
+        dateTimeIn(l, DateTime.fromMillisecondsSinceEpoch(at as int));
     return AlertDialog(
       title: Text(l.serverMailButton),
-      content: SizedBox(
+      content: DialogBody(
         width: 440,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l.serverMailBody, style: prose),
-              if (last != null) ...[
-                const SizedBox(height: OnoteSpace.x2),
-                if (last['ok'] == true)
-                  Text(l.serverMailLast(when(last['at'])), style: prose)
-                else
-                  Text(l.serverMailFailed(when(last['at'])),
-                      style: prose.copyWith(color: OnoteColors.danger)),
-              ],
-              _field(_address, l.serverMailAddress, onTyped: _addressTyped),
-              if (_askServer) ...[
-                _field(_server, l.serverMailServer,
-                    onTyped: () => setState(() => _ownServer = true)),
-                _field(_user, l.serverMailUser,
-                    onTyped: () => setState(() => _ownUser = true)),
-              ],
-              _field(_password, l.serverMailPassword,
-                  secret: true,
-                  hint: _sameMailbox
-                      ? l.serverMailPasswordKept
-                      : mailServerFor(_address.text) != null
-                          ? l.serverMailPasswordHint
-                          : null),
-              _field(_to, l.serverMailTo,
-                  onTyped: () => setState(() => _ownTo = true)),
-              if (_error != null) ...[
-                const SizedBox(height: OnoteSpace.x4),
-                Text(_error!,
-                    style: const TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: OnoteColors.danger)),
-              ],
-            ],
-          ),
-        ),
+        error: error,
+        children: [
+          Text(l.serverMailBody, style: prose),
+          if (last != null) ...[
+            const SizedBox(height: OnoteSpace.x2),
+            if (last['ok'] == true)
+              Text(l.serverMailLast(when(last['at'])), style: prose)
+            else
+              Text(l.serverMailFailed(when(last['at'])),
+                  style: prose.copyWith(color: context.surfaces.danger)),
+          ],
+          _field(_address, l.serverMailAddress, onTyped: _addressTyped),
+          if (_askServer) ...[
+            _field(_server, l.serverMailServer,
+                onTyped: () => setState(() => _ownServer = true)),
+            _field(_user, l.serverMailUser,
+                onTyped: () => setState(() => _ownUser = true)),
+          ],
+          _field(_password, l.serverMailPassword,
+              secret: true,
+              hint: _sameMailbox
+                  ? l.serverMailPasswordKept
+                  : mailServerFor(_address.text) != null
+                      ? l.serverMailPasswordHint
+                      : null),
+          _field(_to, l.serverMailTo,
+              onTyped: () => setState(() => _ownTo = true)),
+        ],
       ),
       actions: [
         if (_on)
           TextButton(
-              onPressed: _busy ? null : _turnOff,
+              onPressed: isBusy() ? null : _turnOff,
               child: Text(l.serverMailOff)),
         TextButton(
             onPressed: () => Navigator.pop(context),

@@ -488,7 +488,7 @@ Future<int?> importOneNoteFile(AppState app,
   // notebook or a section.
   final file = chosen ??
       await openFile(acceptedTypeGroups: [
-        XTypeGroup(label: app.strings.importOneNoteSection, extensions: ['one'])
+        XTypeGroup(label: app.strings.importOneNoteSection, extensions: const ['one'])
       ]);
   if (file == null) return null;
 

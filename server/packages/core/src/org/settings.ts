@@ -9,8 +9,11 @@ const GB = 1_000_000_000;
 type Kind = 'organisation' | 'personal';
 type Value = string | number | boolean | null;
 
-// `personal` is a "Just me" server: one person's own notebooks, shared with whom they choose
+// `personal` is a personal server: one person's own notebooks, shared with whom they choose
 // (docs/server/14 §3.1).
+/** Whether browsers may be offered at all: the server's setting allows it AND this host really carries the viewer (a link must never lead to a page that is not there). */
+export const webAllowed = (a: { env: { viewer?: boolean }; setting(k: string): unknown }): boolean => a.env.viewer === true && a.setting('web.allowed') === true;
+
 export const SETTINGS: Record<string, { school: Value; business: Value; personal: Value; organisation?: Value }> = {
   'spaces.whoCreates': { school: 'leads', business: 'leads', personal: 'admins' },
   'spaces.membersSeeEachOther': { school: false, business: true, personal: false },
@@ -20,25 +23,29 @@ export const SETTINGS: Record<string, { school: Value; business: Value; personal
   'join.requireMemberId': { school: false, business: false, personal: false },
   'join.memberIdPattern': { school: '', business: '', personal: '' },
   'join.requireEmail': { school: false, business: false, personal: false },
-  // Just me: 10 (owner, 19 Dec 2026, plan item 4: all of one person's own devices). An admin can change it.
+  // Personal: 10 (owner, 19 Dec 2026, plan item 4: all of one person's own devices). An admin can change it.
   'devices.max': { school: 2, business: 2, personal: 10 },
-  // Whether people may add their own devices with an Add a device code (owner, 25 Dec 2026). Off, only an
+  // Whether people may add their own devices with an Add device code (owner, 25 Dec 2026). Off, only an
   // admin can make a sign-in code for them. Admins can always add their own.
   'devices.selfAdd': { school: true, business: true, personal: true },
+  // Whether a team lead may edit a member's own pages directly (Eric, 25 Dec 2026). Off: leads can read them and
+  // give feedback, which lives in its own notebook, but cannot change them. A permission a role can be given; until
+  // roles can be edited it is this one switch, for the lead role.
+  'permissions.lead.editMemberPages': { school: false, business: false, personal: false },
   'personal.allowed': { school: true, business: true, personal: true },
-  // On a Just me server, whether people the owner shared with may also add notebooks of their own
+  // On a personal server, whether people the owner shared with may also add notebooks of their own
   // there. Off unless the owner turns it on (owner, 19 Dec 2026). School and business keep
   // `personal.allowed` alone.
   'personal.othersMayAdd': { school: true, business: true, personal: false },
   'storage.limit.personal': { school: null, business: null, personal: null },
   // Whether a notebook's manager may open it to web browsers (docs/server/27). Off on a server shared by
-  // several people until an admin allows it; on for "Just me", where the owner is the admin. Each notebook
+  // several people until an admin allows it; on for "Personal", where the owner is the admin. Each notebook
   // is still off until its manager turns it on (Eric, 24 Dec 2026).
   'web.allowed': { school: false, business: false, personal: true },
   'personal.membersMayShare': { school: false, business: true, personal: true },
   'links.allowed': { school: false, business: true, personal: true },
   'ai.allowedByDefault': { school: true, business: true, personal: true },
-  // Just me: 5 GB for each person the owner shares with (owner, 22 Dec 2026). The owner is a lead, so unlimited.
+  // Personal: 5 GB for each person the owner shares with (owner, 22 Dec 2026). The owner is a lead, so unlimited.
   'storage.limit.member': { school: 1 * GB, business: 5 * GB, personal: 5 * GB, organisation: 5 * GB },
   'storage.limit.lead': { school: 10 * GB, business: 10 * GB, personal: null },
   'storage.maxFile': { school: 200_000_000, business: 200_000_000, personal: 200_000_000 },
@@ -60,6 +67,7 @@ export function defaultFor(key: string, kind: Kind): Value {
   return def.organisation !== undefined ? def.organisation : def.school;
 }
 
+/** A setting's value: what an admin chose, or the default for this kind of server. */
 export function setting<T extends Value>(sql: Sql, kind: Kind, key: string): T {
   const row = sql.one<{ value: string }>(Q.settingGet, key);
   return (row ? JSON.parse(row.value) : defaultFor(key, kind)) as T;
@@ -73,6 +81,7 @@ export const TOGETHER: Record<string, Value> = {
   'links.allowed': true,
 };
 
+/** Stores a setting. An unknown name throws. */
 export function putSetting(sql: Sql, key: string, value: Value, by: string | null, now: number): void {
   if (!SETTINGS[key]) throw new Error(`unknown setting ${key}`);
   sql.run(Q.settingPut, key, JSON.stringify(value), by, now);
@@ -89,6 +98,7 @@ export const EDITABLE: Record<string, (v: unknown) => boolean> = {
   // Lowering it signs nobody out: it applies from the next device that joins.
   'devices.max': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 20,
   'devices.selfAdd': (v) => typeof v === 'boolean',
+  'permissions.lead.editMemberPages': (v) => typeof v === 'boolean',
   // Docker's nightly backup (05 §5): when, and how many nights are kept.
   'backup.time': (v) => typeof v === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v),
   'backup.keep': (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 365,

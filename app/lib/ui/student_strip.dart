@@ -1,9 +1,9 @@
-/// **The teacher's next-student strip** (docs/server/19 §3, owner 5 December).
+/// **The teacher's next-person strip** (docs/server/19 §3, owner 5 December).
 ///
-/// While a teacher has one student's work open, a strip above the page says
+/// While a teacher has one person's work open, a strip above the page says
 /// whose it is and which of how many, with arrows that open the previous or
-/// next student at the page with the same name (or their first page). It is
-/// for marking: the same task, student after student. Chrome, not content:
+/// next person at the page with the same name (or their first page). It is
+/// for marking: the same task, person after person. Chrome, not content:
 /// `chrome` with a `border` under it, ink icons, no new colours. It renders
 /// nothing for anyone else.
 library;
@@ -41,8 +41,8 @@ class StudentStrip extends StatelessWidget {
       child: Row(children: [
         IconTap(
           icon: Icons.chevron_left,
-          label: l.classPrevStudent,
-          size: 18,
+          label: l.teamPrevMember,
+          size: OnoteIcon.md,
           color: scheme.primary,
           onPressed:
               prev == null ? null : () => app.openStudentAtSamePage(prev),
@@ -51,19 +51,17 @@ class StudentStrip extends StatelessWidget {
         Flexible(
           child: Text(students[i].title,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: s.textPrimary)),
+              style: OnoteType.small.copyWith(
+                      fontWeight: FontWeight.w600, color: s.textPrimary)),
         ),
         const SizedBox(width: 8),
-        Text(l.classStudentOf(i + 1, students.length),
-            style: TextStyle(fontSize: 11.5, color: s.textSecondary)),
+        Text(l.teamMemberOf(i + 1, students.length),
+            style: OnoteType.caption.copyWith(color: s.textSecondary)),
         const SizedBox(width: 4),
         IconTap(
           icon: Icons.chevron_right,
-          label: l.classNextStudent,
-          size: 18,
+          label: l.teamNextMember,
+          size: OnoteIcon.md,
           color: scheme.primary,
           onPressed:
               next == null ? null : () => app.openStudentAtSamePage(next),

@@ -1,4 +1,4 @@
-// "Just me" servers and sharing a notebook (docs/server/14). Step 8a: the organisation kind, its
+// Personal servers and sharing a notebook (docs/server/14). Step 8a: the organisation kind, its
 // settings, and the migration that makes room for it without losing what a server already holds.
 import { describe, expect, it } from 'vitest';
 import { NodeSql, TestServer, TEST_SECRETS } from '@openote/testkit';
@@ -8,7 +8,7 @@ import { SETTINGS, setting } from '../src/org/settings.js';
 import { validate } from '@openote/protocol';
 import { aClass, j } from './fixtures.js';
 
-describe('a "Just me" server (14 §3.1)', () => {
+describe('a personal server (14 §3.1)', () => {
   it('is set up like any other, and its owner can keep and share their own notebooks', async () => {
     const s = new TestServer();
     const { admin } = await s.setUp('Eric', "Eric's notebooks", 'personal');
@@ -263,7 +263,7 @@ describe('sharing a notebook with a code (14 §3.2, §3.3)', () => {
     expect(s.accessCopy(nb).people[kim.person!.id]).toBe('write');
   });
 
-  it('share codes are only for a "Just me" server in this round', async () => {
+  it('share codes are only for a personal server in this round', async () => {
     const { admin } = await aClass();
     const nb = crypto.randomUUID();
     expect((await admin.req('POST', '/api/v1/notebooks', { id: nb, title: 'Mine', kind: 'personal' })).status).toBe(201);
@@ -271,7 +271,7 @@ describe('sharing a notebook with a code (14 §3.2, §3.3)', () => {
   });
 });
 
-describe('who adds notebooks to a "Just me" server (owner, 19 Dec 2026)', () => {
+describe('who adds notebooks to a personal server (owner, 19 Dec 2026)', () => {
   it('only the owner, until the owner lets others', async () => {
     const { s, admin, code, ask } = await eric();
     const c = await code('write', 'open');
@@ -404,7 +404,7 @@ describe('private or discoverable notebooks (owner, 19 Dec 2026; 14 §3.6)', () 
 });
 
 describe('how many devices one person may use (owner, 19 Dec 2026)', () => {
-  it('ten on a "Just me" server, and its owner can change it', async () => {
+  it('ten on a personal server, and its owner can change it', async () => {
     const { s, admin } = await eric();
     s.clock.advance(1);
     const got = await j(await admin.req('GET', '/api/v1/org/settings'));
@@ -438,7 +438,7 @@ describe('a device names itself when it joins (owner, 19 Dec 2026)', () => {
   });
 });
 
-describe('the limit for people a Just me server is shared with (owner, 22 Dec 2026)', () => {
+describe('the limit for people a personal server is shared with (owner, 22 Dec 2026)', () => {
   const put = (s: TestServer, who: string, bytes: number) => s.sqlOf('org', 'org').run('UPDATE person SET storage_limit = ? WHERE id = ?', bytes, who);
 
   it('applies to a shared person at 5 GB, never to the owner, and an admin can change it', async () => {

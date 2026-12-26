@@ -99,7 +99,7 @@ class VideoSweep {
   //     used to be `page_versions.snapshot` — up to thirty autosaves per page,
   //     each a full copy of the page as it was — and that pinned by accident
   //     and for ever: a snapshot is evicted only when thirty newer snapshots of
-  //     the SAME page exist, so a video deleted from a page the student then
+  //     the SAME page exist, so a video deleted from a page the person then
   //     stops editing was pinned permanently, and on a single-device notebook
   //     (the majority case) it was the ONLY pin, because `_eliminateInFiles`
   //     skips this device's own log. Ten explicit, bounded entries are strictly

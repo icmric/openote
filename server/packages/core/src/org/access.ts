@@ -4,6 +4,7 @@ import { INTERNAL_PREFIX } from '../internal.js';
 import { b64url } from '../auth/bytes.js';
 import type { OrgActor } from './actor.js';
 import { Q } from './queries.js';
+import { webAllowed } from './settings.js';
 import type { SpaceRow } from './rows.js';
 
 export type Level = 'read' | 'write' | 'manage';
@@ -22,6 +23,8 @@ export interface NotebookRow {
   access_version: number;
   access_pushed: number;
   web_view: number;
+  collection_id: string | null;
+  purpose: string | null;
 }
 
 /** The grants a kind starts with (01 §4). */
@@ -33,7 +36,8 @@ export function defaultGrants(kind: NotebookRow['kind'], spaceId: string | null,
     case 'shared':
       return [lead, { subject: `space:${spaceId}:member`, level: 'write' }];
     case 'part':
-      return [lead, { subject: `person:${ownerId}`, level: 'write' }];
+      // Leads read a member's work and give feedback in a notebook of its own; writing to it is a permission (04 §3).
+      return [{ subject: `space:${spaceId}:lead`, level: 'read' }, { subject: `person:${ownerId}`, level: 'write' }];
     case 'group':
       return [lead];
     case 'personal':
@@ -54,7 +58,7 @@ export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level
         if (g.subject === `person:${nb.owner_id}`) {
           if (g.level !== 'write') return "the owner always has write";
         } else if (g.subject === lead) {
-          if (g.level !== 'manage') return 'leads always have manage';
+          if (g.level !== 'read') return 'leads read a member’s work';
         } else return 'nobody else may be granted anything';
         break;
       case 'group':
@@ -75,7 +79,7 @@ export function kindRuleBroken(nb: NotebookRow, grants: { subject: string; level
         break;
     }
   }
-  if (nb.kind === 'part' && !grants.some((g) => g.subject === lead)) return 'leads always have manage';
+  if (nb.kind === 'part' && !grants.some((g) => g.subject === lead)) return 'leads read a member’s work';
   if (nb.kind === 'part' && !grants.some((g) => g.subject === `person:${nb.owner_id}`)) return 'the owner always has write';
   if (nb.kind === 'personal' && !grants.some((g) => g.subject === `person:${nb.owner_id}` && g.level === 'manage')) return "manage is the owner's alone";
   return null;
@@ -99,6 +103,9 @@ export function resolve(a: OrgActor, nb: NotebookRow): Map<string, Level> {
     // Kind caps, again here, so a bad row can never open more than the rules allow (04 §3).
     if (nb.kind === 'material' && parts[0] === 'space' && parts[2] === 'member') level = cap(level, 'read');
     if (nb.kind === 'part' && g.subject !== `person:${nb.owner_id}` && !(parts[0] === 'space' && parts[2] === 'lead')) continue;
+    // Leads read a member's own pages, whatever an older row says. Writing is the `permissions.lead.editMemberPages`
+    // permission, off unless an admin turns it on; it never reaches manage (rename, pause, bin stay the member's).
+    if (nb.kind === 'part' && parts[0] === 'space' && parts[2] === 'lead') level = a.setting<boolean>('permissions.lead.editMemberPages') ? 'write' : 'read';
     // A member who has left keeps read of their own work, nothing more (PROGRESS: choice made).
     if (nb.kind === 'part' && g.subject === `person:${nb.owner_id}` && !sql.one(Q.spaceMembership, nb.space_id!, nb.owner_id!)) level = cap(level, 'read');
     for (const p of people) {
@@ -127,12 +134,13 @@ export const notebooksOfPerson = (a: OrgActor, personId: string): string[] =>
 
 export const notebooksOfSpace = (a: OrgActor, spaceId: string): string[] => a.env.sql.all<NotebookRow>(Q.notebooksOfSpace, spaceId).map((r) => r.id);
 
+/** What a notebook needs to know about who may do what in it, so it can check requests by itself. */
 export function copyOf(a: OrgActor, nb: NotebookRow) {
   const levels = resolve(a, nb);
   // Each device's public key goes too, so a notebook can check signed requests itself (12 §13, 4e).
   // A browser is let in only where the manager has turned web viewing on and the server allows it
   // (docs/server/27); the notebook then reads for it and never writes.
-  const webOk = nb.web_view === 1 && a.setting<boolean>('web.allowed');
+  const webOk = nb.web_view === 1 && webAllowed(a);
   const devices: { id: string; person: string; key: string; web?: boolean }[] = [];
   for (const p of levels.keys()) {
     for (const d of a.env.sql.all<{ id: string; public_key: Uint8Array; platform: string }>(Q.devicesOfPersonIds, p)) {
@@ -204,17 +212,23 @@ export async function retryUnpushed(a: OrgActor): Promise<boolean> {
 
 /** Every notebook a person can use, with their level (for the session answer). */
 export function notebooksFor(a: OrgActor, personId: string, browser = false) {
-  const out: { id: string; title: string; kind: string; space: string | null; level: Level; state: string; mine: boolean }[] = [];
+  const out: { id: string; title: string; kind: string; purpose: string | null; space: string | null; collection: string | null; level: Level; state: string; mine: boolean; sharedBy?: string; sharedAt?: number }[] = [];
   for (const id of notebooksOfPerson(a, personId)) {
     const nb = a.env.sql.one<NotebookRow>(Q.notebookGet, id);
     if (!nb) continue;
     let level = resolve(a, nb).get(personId);
     // A browser is told only of notebooks opened to it, and reads them (docs/server/27).
     if (browser) {
-      if (nb.web_view !== 1 || !a.setting<boolean>('web.allowed')) continue;
+      if (nb.web_view !== 1 || !webAllowed(a)) continue;
       level = level ? 'read' : undefined;
     }
-    if (level) out.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level, state: nb.state, mine: nb.owner_id === personId });
+    if (level) {
+      const mine = nb.owner_id === personId;
+      // Who gave it, and when, for a notebook someone shared or let this person into (so the app can say it is new).
+      const g = mine ? undefined : a.env.sql.one<{ granted_by: string | null; granted_at: number | null }>(Q.grantGet, nb.id, `person:${personId}`);
+      const by = g?.granted_by ? a.env.sql.one<{ name: string }>(Q.personGet, g.granted_by)?.name : undefined;
+      out.push({ id: nb.id, title: nb.title, kind: nb.kind, purpose: nb.purpose ?? null, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine, ...(by ? { sharedBy: by, sharedAt: g!.granted_at ?? 0 } : {}) });
+    }
   }
   return out.sort((x, y) => x.title.localeCompare(y.title));
 }

@@ -1,5 +1,6 @@
 // The auth gate for the Org actor (spec 15 §2.4, §3.2, §4.3; 04 §5; build plan 12 §9 item 7).
 // One function decides `open`, `open+signed`, `signed`, `session` and `session+signed`, so no route can forget a check.
+import { validate } from '@openote/protocol';
 import type { Auth } from '../http/router.js';
 import { ApiError, fail } from '../http/errors.js';
 import { readBytes, JSON_LIMIT } from '../http/respond.js';
@@ -33,6 +34,14 @@ export interface Call {
   approved?: string;
 }
 
+/** The body of `call` as the schema's `def` says it must be; `bad_request` names the first field that is not. No body at all counts as `{}`. */
+export function bodyOf<T>(call: Call, schema: 'http' | 'management', def: string): T {
+  const value = call.body.length ? call.json() : {};
+  const errors = validate(schema, def, value);
+  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
+  return value as T;
+}
+
 /** An archive page is bigger than any other request, and is read only by a server that is not yet set up. */
 const ARCHIVE_IMPORT = '/api/v1/org/archive/import';
 const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
@@ -40,6 +49,7 @@ const ARCHIVE_PAGE_LIMIT = 6 * 1024 * 1024;
 /** The only organisation routes a browser's session may use. */
 const WEB_MAY = /^\/api\/v1\/me\/devices(\/[^/]+)?$/;
 
+/** Checks who is asking, by the kind of proof the route wants, before its handler runs. */
 export async function gate(actor: OrgActor, req: Request, auth: Auth): Promise<Call> {
   const url = new URL(req.url);
   const body = req.method === 'GET' || req.method === 'HEAD' ? new Uint8Array(0) : await readBytes(req, url.pathname === ARCHIVE_IMPORT && actor.org().state === 'setup' ? ARCHIVE_PAGE_LIMIT : JSON_LIMIT);

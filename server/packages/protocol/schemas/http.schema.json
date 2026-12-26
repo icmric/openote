@@ -25,6 +25,58 @@
       },
       "required": ["id", "url", "expires"]
     },
+    "signinAppOptions": {
+      "description": "What anyone may ask before they have an account: the providers this server can sign people in with, without any registration by its owner (Openote's own public client ids). A provider whose id is not built in yet is not listed",
+      "type": "object",
+      "properties": {
+        "providers": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "provider": { "enum": ["microsoft", "oidc"] },
+              "clientId": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "issuer": { "description": "An organisation's own sign-in (`oidc`): its address", "type": "string", "maxLength": 2048 },
+              "label": { "type": "string", "maxLength": 120 }
+            },
+            "required": ["provider", "clientId"]
+          }
+        }
+      },
+      "required": ["providers"]
+    },
+    "signinAppStart": {
+      "description": "The device does the browser sign-in itself and gives the provider's signed token to `signinAppFinish`. `nonce` goes into the sign-in request so the token is good for this one attempt on this one device",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "nonce": { "type": "string", "minLength": 16, "maxLength": 100 },
+        "expires": { "$ref": "common.schema.json#/$defs/time" }
+      },
+      "required": ["id", "nonce", "expires"]
+    },
+    "signinAppFinishRequest": {
+      "description": "Signed by the device's own key, the same key that started the attempt",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "provider": { "enum": ["microsoft", "oidc"] },
+        "idToken": { "type": "string", "minLength": 20, "maxLength": 8192 }
+      },
+      "required": ["id", "provider", "idToken"]
+    },
+    "signinAppFinish": {
+      "description": "The answer straight away (the device is the one that signed in, so nothing waits). `code` is a device code for this device only, as in `signinPoll`",
+      "type": "object",
+      "properties": {
+        "state": { "enum": ["done", "failed"] },
+        "code": { "type": "string", "maxLength": 64 },
+        "as": { "$ref": "common.schema.json#/$defs/name" },
+        "reason": { "enum": ["no_account", "wrong_domain", "not_verified", "taken", "expired", "provider", "cancelled"] }
+      },
+      "required": ["state"]
+    },
     "signinPoll": {
       "description": "Asked again until it is done or failed. `code` is a device code for this device only, shown once; the app joins with it as usual",
       "type": "object",

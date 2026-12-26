@@ -5,7 +5,9 @@
 ///   "kind": "bar",
 ///   "cells": [["", "Score"], ["Maths", "82"]],   // its OWN copy, always
 ///   "table": "0198…",                            // the table it follows
-///   "title": "Term 2"
+///   "title": "Term 2",
+///   "xTitle": "Subject", "yTitle": "Score",      // else what the table says
+///   "colors": {"Maths": "rose"}                  // of one part, by its name
 /// }
 /// ```
 ///
@@ -58,12 +60,19 @@ List<String> chartColours(Object? first) {
       : [...kChartColours.skip(i), ...kChartColours.take(i)];
 }
 
-typedef Series = ({String name, List<double?> values});
+/// [col] is the column of the table it is, and [comma] how that writes a number.
+typedef Series = ({String name, List<double?> values, int col, bool comma});
 
 /// The numbers in a table, and the words beside them.
 class ChartData {
   const ChartData(this.labels, this.series, this.numbers,
-      {this.before = '', this.after = ''});
+      {this.before = '', this.after = '', this.across = '', this.rowOf = const []});
+
+  /// What is written over [labels].
+  final String across;
+
+  /// The row of the table each of [labels] is in.
+  final List<int> rowOf;
 
   /// One for each row.
   final List<String> labels;
@@ -81,10 +90,12 @@ class ChartData {
   bool get isEmpty => rows == 0 || series.isEmpty;
 
   static ChartData of(List<List<String>> raw) {
+    final rows = [
+      for (final (i, r) in raw.indexed)
+        if (r.any((c) => c.trim().isNotEmpty)) i
+    ];
     final cells = [
-      for (final r in raw)
-        if (r.any((c) => c.trim().isNotEmpty))
-          [for (final c in r) _plain(c)]
+      for (final i in rows) [for (final c in raw[i]) _plain(c)]
     ];
     if (cells.isEmpty) return const ChartData([], [], []);
     final cols = cells.fold(0, (m, r) => math.max(m, r.length));
@@ -138,7 +149,9 @@ class ChartData {
           values: [
             for (var r = first; r < cells.length; r++)
               numberIn(at(r, c), comma: comma[c])
-          ]
+          ],
+          col: c,
+          comma: comma[c],
         );
     final numbers = [for (final c in number) column(c)];
     var drawn = number;
@@ -163,6 +176,8 @@ class ChartData {
       ],
       [for (final c in drawn) column(c)],
       numbers,
+      across: header && labelCol != null ? at(0, labelCol) : '',
+      rowOf: rows.sublist(first),
       before: shared((t) => _before.firstMatch(t)?.group(1) ?? ''),
       after: shared((t) => _after.firstMatch(t)?.group(1) ?? ''),
     );
@@ -212,6 +227,23 @@ double? numberIn(String cell, {bool comma = false}) {
   final minus = m.group(1)!.contains(RegExp('[-−–]')) ||
       t.startsWith('(') && t.endsWith(')');
   return minus ? -v : v;
+}
+
+/// [cell] with [v] for its number, and what is round the number as it was.
+String withNumber(String cell, double v, {bool comma = false}) {
+  final t = ChartData._plain(cell);
+  final m = _number.firstMatch(t);
+  final sign = (m?.group(1) ?? '').replaceAll(RegExp(r'[+\-−–\s]'), '');
+  final after = RegExp(r'(\s*(?:%|°C|°F|°|[$€£¥₹₩₽]))\)?$').firstMatch(t)?.group(1) ?? '';
+  var n = numberText(v.abs(), most: comma ? 2 : 10);
+  if (comma) n = n.replaceAll('.', ',');
+  return '${v < 0 && n != '0' ? '-' : ''}$sign$n$after';
+}
+
+/// [v] as a cell holds it, with no more than [most] places.
+String numberText(double v, {int most = 10}) {
+  final t = v.toStringAsFixed(most);
+  return t.contains('.') ? t.replaceFirst(RegExp(r'\.?0+$'), '') : t;
 }
 
 final _number = RegExp(
@@ -278,8 +310,9 @@ List<Flow> flowsIn(List<List<String>> cells) {
 }
 
 /// One line of a plan of work: when it starts and ends, in days, or neither for
-/// the name of the part of it that the lines under it are.
-typedef Task = ({String name, double? start, double? end});
+/// the name of the part of it that the lines under it are. [row] is the row of
+/// the table that says so.
+typedef Task = ({String name, double? start, double? end, int row});
 
 /// Rows of "what, start, how long". The start is a number or a day written
 /// `2026-02-28`, and then how long is in days, or is the last day. Any other
@@ -296,7 +329,7 @@ typedef Task = ({String name, double? start, double? end});
     if (from == null) {
       final bare = at(1).isEmpty && at(2).isEmpty;
       if (bare && at(0).isNotEmpty) {
-        out.add((name: at(0), start: null, end: null));
+        out.add((name: at(0), start: null, end: null, row: i));
       } else if (i > 0) {
         return const (tasks: [], dated: false);
       }
@@ -307,7 +340,7 @@ typedef Task = ({String name, double? start, double? end});
     final end = last != null && dated
         ? last + (last == last.roundToDouble() ? 1 : 0)
         : from + (many ?? 0);
-    out.add((name: at(0), start: from, end: math.max(from, end)));
+    out.add((name: at(0), start: from, end: math.max(from, end), row: i));
   }
   if (dated == null) return const (tasks: [], dated: false);
   return (tasks: out, dated: dated);
@@ -323,6 +356,12 @@ double? dayIn(String t) {
   final at = DateTime.utc(n(1), n(2), n(3), n(4), n(5));
   if (at.month != n(2) || at.day != n(3)) return null; // The 31st of June.
   return at.millisecondsSinceEpoch / Duration.millisecondsPerDay;
+}
+
+/// [day] as a cell holds it, which [dayIn] reads.
+String dayText(double day) {
+  final t = dayAt((day * 1440).round() / 1440).toIso8601String();
+  return t.substring(0, t.startsWith('00:00', 11) ? 10 : 16);
 }
 
 DateTime dayAt(double day) => DateTime.fromMillisecondsSinceEpoch(
@@ -400,4 +439,48 @@ List<List<String>> chartStarter(
           [row(i + 1), '$from', '$long'],
       ],
   };
+}
+
+/// Whether [k] has two axes to write along.
+bool hasAxes(ChartKind k) => const {
+      ChartKind.bar, ChartKind.stacked, ChartKind.line, ChartKind.area, //
+      ChartKind.scatter, ChartKind.histogram, ChartKind.box, ChartKind.heatmap,
+    }.contains(k);
+
+/// What is written along a chart's axes: what somebody typed there, or what
+/// the table says.
+({String across, String up}) axisTitles(
+        Map<String, dynamic> content, ChartData d) =>
+    (
+      across: '${content['xTitle'] ?? d.across}'.trim(),
+      up: '${content['yTitle'] ?? (d.series.length == 1 ? d.series.single.name : '')}'
+          .trim(),
+    );
+
+/// The colours of one part each that [content] has, by the part's name.
+Map<String, String> partColours(Map<String, dynamic> content) => {
+      if (content['colors'] case final Map m)
+        for (final e in m.entries) '${e.key}': '${e.value}'
+    };
+
+/// A part that has been given another name keeps its colour: [content]'s
+/// colours, once [was] says [now].
+void carryColours(Map<String, dynamic> content, List<List<String>> was,
+    List<List<String>> now) {
+  final colours = partColours(content);
+  if (colours.isEmpty || was.length != now.length) return;
+  final names = {for (final r in now) for (final c in r) ChartData._plain(c)};
+  var changed = false;
+  for (final (r, row) in was.indexed) {
+    if (row.length != now[r].length) return;
+    for (final (c, cell) in row.indexed) {
+      final old = ChartData._plain(cell), to = ChartData._plain(now[r][c]);
+      if (old == to || to.isEmpty || names.contains(old)) continue;
+      if (colours.remove(old) case final colour?) {
+        colours[to] = colour;
+        changed = true;
+      }
+    }
+  }
+  if (changed) content['colors'] = colours;
 }

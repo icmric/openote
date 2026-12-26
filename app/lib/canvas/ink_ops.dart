@@ -79,7 +79,7 @@ bool penGestureErases({
 ///
 /// Separated from what it MEANS because the two answers have different
 /// owners: this one is about the hardware and the platform, and the meaning
-/// is the student's setting. It also matters that it is one function rather
+/// is the person's setting. It also matters that it is one function rather
 /// than two: on Linux the barrel arrives through here (GTK reports a pen as
 /// `GDK_SOURCE_PEN` and passes the real button number through), while on
 /// Windows it arrives through `PenButtons` from the runner — and both have to

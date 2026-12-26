@@ -69,7 +69,7 @@ class _DiagramCardState extends State<DiagramCard> {
           decoration: BoxDecoration(
               color: s.canvas,
               border: Border.all(color: s.border),
-              borderRadius: BorderRadius.circular(12)),
+              borderRadius: OnoteRadius.xlAll),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (widget.leading != null)
               Align(alignment: Alignment.centerRight, child: widget.leading),
@@ -109,7 +109,7 @@ class _DiagramCardState extends State<DiagramCard> {
                                 border: Border.all(
                                     color: Theme.of(context).colorScheme.primary,
                                     width: 2),
-                                borderRadius: BorderRadius.circular(8)),
+                                borderRadius: OnoteRadius.lgAll),
                           ),
                         ),
                       ),

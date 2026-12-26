@@ -3,7 +3,7 @@
 ///
 /// A class is a heading, drawn like the column's own Notebooks heading, with
 /// its notebooks under it at the same indent as the person's own. A teacher's
-/// students fold under one Students row, and groups under one Groups row.
+/// people fold under one People row, and groups under one Groups row.
 /// This file only sorts; the sidebar draws.
 library;
 
@@ -50,7 +50,7 @@ class ClassSpace {
   /// A section colour token, or null for the default.
   final String? color;
 
-  /// A teacher (space role `lead`) rather than a student.
+  /// A teacher (space role `lead`) rather than a person.
   final bool lead;
 
   /// No longer in the server's list of this person's classes.
@@ -63,13 +63,13 @@ class ClassBlock {
   final ClassSpace space;
 
   /// The rows directly under the heading, in order: Class material, My work,
-  /// Shared, then a student's groups.
+  /// Shared, then a person's groups.
   final List<NotebookRef> notebooks = [];
 
-  /// A teacher's students' notebooks (`part`), by name. Empty for a student.
+  /// A teacher's people' notebooks (`part`), by name. Empty for a person.
   final List<NotebookRef> students = [];
 
-  /// A teacher's groups. A student's groups are in [notebooks].
+  /// A teacher's groups. A person's groups are in [notebooks].
   final List<NotebookRef> groups = [];
 
   bool get ended =>
@@ -142,7 +142,7 @@ SidebarLayout layoutSidebar(
   return SidebarLayout(own, [for (final k in order) blocks[k]!]);
 }
 
-/// The student before or after [current] in [students] (as listed), wrapping
+/// The person before or after [current] in [people] (as listed), wrapping
 /// round neither end. Null at either end, or when [current] is not there.
 NotebookRef? neighbourStudent(
     List<NotebookRef> students, String current, int step) {
@@ -152,8 +152,8 @@ NotebookRef? neighbourStudent(
   return j < 0 || j >= students.length ? null : students[j];
 }
 
-/// Students shown under the Students row, filtered by [query] (any part of
-/// the name, any case). The Find field shows above ten students.
+/// People shown under the People row, filtered by [query] (any part of
+/// the name, any case). The Find field shows above ten people.
 List<NotebookRef> filterStudents(List<NotebookRef> students, String query) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return students;
@@ -163,7 +163,7 @@ List<NotebookRef> filterStudents(List<NotebookRef> students, String query) {
   ];
 }
 
-/// More than this many students shows the Find field (docs/server/19 §3).
+/// More than this many people shows the Find field (docs/server/19 §3).
 const kStudentsFindAbove = 10;
 
 /// The notebooks column widens to this the first time a class appears, unless

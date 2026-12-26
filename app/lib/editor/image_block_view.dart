@@ -250,7 +250,7 @@ class _ImageBlockViewState extends State<ImageBlockView> {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(isPdf ? Icons.picture_as_pdf_outlined : Icons.broken_image_outlined,
               color: context.surfaces.textDisabled),
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
           Text(isPdf ? L.of(context).pdfNotHereYet : L.of(context).pictureMissing,
               style: TextStyle(color: context.surfaces.textDisabled)),
         ]),
@@ -261,7 +261,7 @@ class _ImageBlockViewState extends State<ImageBlockView> {
     final aspect = (nw != null && nh != null && nh > 0) ? nw / nh : null;
     final boxH = widget.block.h;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: OnoteRadius.xlAll,
       // Anchor top-left, always.
       //
       // This is why imported images sat **too high**. `BlockView` gives the block

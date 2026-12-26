@@ -26,7 +26,7 @@ List<List<String>>? readXlsxRows(Uint8List bytes) {
   final Archive zip;
   try {
     zip = ZipDecoder().decodeBytes(bytes);
-    // A worksheet of a few hundred megabytes is not a student's spreadsheet.
+    // A worksheet of a few hundred megabytes is not a person's spreadsheet.
     if (!zipClaimsFit(zip, maxEntry: 256 << 20, maxTotal: 512 << 20)) {
       return null;
     }

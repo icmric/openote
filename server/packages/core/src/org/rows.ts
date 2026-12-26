@@ -99,6 +99,7 @@ export interface SpaceRow extends R {
   join_closes_at: number | null;
   join_limit: number | null;
   state: 'active' | 'archived' | 'deleted';
+  collection_id: string | null;
 }
 
 export type ProposalRow = {

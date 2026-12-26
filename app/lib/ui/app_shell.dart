@@ -1,3 +1,10 @@
+/// The window around the page: the top bar, the sidebar, the page and the side
+/// panels, and the keyboard shortcuts that work wherever the caret is.
+///
+/// [AppShell] decides what is on screen at each width (phone, tablet, desktop).
+/// What each part shows is in that part's own file.
+library;
+
 import 'join_server_dialog.dart' show showJoinServerDialog;
 import '../viewer/viewer_mode.dart';
 import 'opening_mark.dart';
@@ -15,7 +22,7 @@ import '../canvas/media_drop.dart';
 import '../canvas/page_canvas.dart';
 import '../canvas/read_only_page.dart';
 import '../math/math_field.dart';
-import '../model/flowchart.dart' show FlowSide;
+import '../model/flowchart.dart' show FlowSide, flowFrom, flowTo;
 import '../model/models.dart';
 import '../model/tags.dart';
 import '../core/onote_ffi.dart';
@@ -24,7 +31,6 @@ import '../state/app_state.dart';
 import '../state/chart_ops.dart';
 import '../state/flowchart_ops.dart';
 import '../store/workspace_fs.dart';
-import '../theme/onote_theme.dart';
 import 'alert_popup.dart';
 import 'import_progress.dart';
 import 'student_strip.dart';
@@ -36,6 +42,8 @@ import 'open_notice_dialog.dart';
 import 'planner_panel.dart';
 import 'phone_shell.dart';
 import 'command_faces.dart' show WordCount;
+import 'feedback_panel.dart';
+import 'marking_panel.dart';
 import 'review_panel.dart';
 import 'side_panel.dart';
 import 'protect_dialog.dart';
@@ -103,13 +111,27 @@ class _AppShellState extends State<AppShell> {
   /// clear-selection below it.
   bool _shortcutsOpen = false;
 
+  /// Marks the lead sent have arrived: said once, as a message.
+  void _marksBackSays() {
+    if (!mounted || !app.takeMarksBack()) return;
+    final l = L.of(context);
+    final shown = app.hasMarksBackPage;
+    ScaffoldMessenger.maybeOf(context)?.showToast(SnackBar(
+        content: Text(l.markingBack),
+        action: !shown
+            ? null
+            : SnackBarAction(label: l.markingShow, onPressed: app.showMarksBack)));
+  }
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    app.addListener(_marksBackSays);
     // The OneNote-style pending caret's arrow keys (live_markdown_engine.dart)
     // reuse this same block-nudge rather than reimplementing it.
     app.navigateNudge = _nudge;
+    app.leaveWords = _leaveWords;
     // The app's own paste into writing, for a field that answers its own keys
     // (a card's side): see [AppState.pasteIntoWriting].
     app.pasteIntoWriting = _pasteIntoEditor;
@@ -134,6 +156,9 @@ class _AppShellState extends State<AppShell> {
     // until this shell is mounted.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // The web viewer reads one notebook for someone who may never have used
+      // Openote: no tour, no tips, nothing to dismiss first.
+      if (inWebViewer) return;
       // The hand-off notice takes the slot when there is one. On a fresh
       // install whose shortcut points at a moved notebook BOTH would fire, and
       // two modal dialogs stacked on first run is a worse first minute than
@@ -191,7 +216,7 @@ class _AppShellState extends State<AppShell> {
     if (link != null) {
       app.pendingJoinLink = null;
       await showJoinServerDialog(context, app,
-          address: link.address, code: link.code);
+          address: link.address, code: link.code, token: link.token);
       return;
     }
     // An Openote file handed over (a double-click on one): opened as a new
@@ -220,8 +245,10 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _resumeTimer?.cancel();
+    app.removeListener(_marksBackSays);
     HardwareKeyboard.instance.removeHandler(_onKey);
     app.navigateNudge = null;
+    app.leaveWords = null;
     app.pasteIntoWriting = null;
     app.removeListener(_openNoticeChanged);
     for (final n in [
@@ -250,7 +277,7 @@ class _AppShellState extends State<AppShell> {
   /// A `MathField` counts, and used not to. It is a bare `Focus` rather than
   /// an `EditableText` — it has no linear string to own — so the shell did not
   /// recognise it as an editor and **Ctrl+X cut the whole block out from under
-  /// a student mid-equation.** The field's own Ctrl+X never even ran: the
+  /// a person mid-equation.** The field's own Ctrl+X never even ran: the
   /// shell's global handler sees the key first, before focus dispatch.
   bool _editableFocused() {
     final ctx = FocusManager.instance.primaryFocus?.context;
@@ -409,7 +436,7 @@ class _AppShellState extends State<AppShell> {
   ///   as the logical one, where `character` may be absent) is taken only when
   ///   Shift is not held. With Shift down the label is ambiguous — on Windows
   ///   it is the unshifted key — so guessing would fire Ctrl+Shift+` as
-  ///   backtick/code when the student asked for a tilde.
+  ///   backtick/code when the person asked for a tilde.
   static String? _producedCharacter(KeyEvent e, bool shift) {
     bool printable(String s) =>
         s.length == 1 && s.codeUnitAt(0) > 0x20 && s.codeUnitAt(0) != 0x7f;
@@ -437,7 +464,7 @@ class _AppShellState extends State<AppShell> {
   /// it was always meant to be. The selection is seeded into BOTH
   /// `linearSource` and `latex`: an equation whose `latex` is empty is swept
   /// away when the editor closes, so seeding only the source would lose the
-  /// text if the student pressed Escape without typing.
+  /// text if the person pressed Escape without typing.
   void _startEquation({bool forceBlock = false}) {
     // Already writing an equation? Then the chord has nothing to add, and a
     // second empty block appearing underneath would be a surprise.
@@ -450,7 +477,7 @@ class _AppShellState extends State<AppShell> {
     // writing used to drop a separate equation block below it — which is why
     // the owner reported that Openote "doesnt seem to allow me to do
     // equations inline with a regular text block yet" — and selected words
-    // were cut OUT and floated below. Now they stay where the student put
+    // were cut OUT and floated below. Now they stay where the person put
     // them. Alt+Shift+= is the way to a display block of its own (except in a
     // card, which has no "below").
     if ((!forceBlock || app.writingInCard) && app.insertMathAtCaret()) return;
@@ -497,90 +524,7 @@ class _AppShellState extends State<AppShell> {
 
     // Escape: close find / exit our editors / clear selection. Gated on our
     // own state so a dialog's own Escape-to-cancel still works.
-    if (k == LogicalKeyboardKey.escape) {
-      if (_shortcutsOpen) {
-        Navigator.of(context, rootNavigator: true).pop();
-        return true;
-      }
-      // Everything below is the SHELL's Escape ladder, and none of it may
-      // run while a dialog owns the screen. This handler fires regardless of
-      // what is on top, and a HardwareKeyboard handler's `true` does not stop
-      // the framework popping the dialog on the same keystroke — so one
-      // Escape aimed at a dialog was ALSO toggling find off and unfocusing
-      // the dialog's own text field on the way past. Traversal already
-      // checked this; the ladder never did.
-      if (_routeOnTop) return false;
-      if (app.diagramWalk.value != null) {
-        app.diagramWalk.value = null;
-        return true;
-      }
-      // While an equation holds the keyboard, Escape means "leave the
-      // equation" and nothing else — the field's own handler runs onExit,
-      // and the HOST decides where the caret lands. Without this gate one
-      // Escape both closed the equation AND deselected the block.
-      if (_mathFieldFocused()) return false;
-      if (app.flowJoin.value != null) {
-        app.flowJoin.value = null;
-        return true;
-      }
-      // Something inside the card's side has the keyboard (a code block):
-      // Escape leaves THAT, back to the side, and nothing more.
-      if (app.writingInCard &&
-          (app.activeSession?.inlineChildFocused ?? false)) {
-        return false;
-      }
-      // The same for a card being written beside other writing: Escape
-      // finishes the CARD (its own handler), and the box stays open with the
-      // caret just after it. Leaving the box is the next Escape. A card that
-      // is all its box holds has nothing beside it to go back to, so one
-      // Escape leaves the box (the rung below).
-      if (app.writingInCard &&
-          app.activeEditor?.block.type == BlockType.text &&
-          !app.isSoleCard(app.activeEditor!.block.id)) {
-        return false;
-      }
-      if (app.findOpen) {
-        app.toggleFind();
-        return true;
-      }
-      if (app.editingBlockId != null || app.titleEditing) {
-        FocusManager.instance.primaryFocus?.unfocus();
-        // Hand focus back to the canvas so Tab/arrow traversal keeps
-        // working after climbing out of an editor — the root scope would
-        // otherwise let the framework's own focus walk take the arrows.
-        _canvasFocus.requestFocus();
-        // A shape stays chosen, so drawing goes on from it by keyboard. The
-        // next Escape lets it go.
-        final was = app.editingBlockId;
-        app.select(was != null && (app.blockById(was)?.type.isFlow ?? false)
-            ? was
-            : null);
-        return true;
-      }
-      if (!editable && app.selectedIds.isNotEmpty) {
-        app.select(null);
-        _canvasFocus.requestFocus();
-        return true;
-      }
-      // **Last rung: put the tool down.** With the Done chip gone, a tool
-      // somebody chose from the Draw tab needs a way out that is not a trip
-      // back to that tab — and Escape already means "step back out of the
-      // thing you are in" everywhere above. The pen's own tool puts itself
-      // down when the mouse comes back, so this rung is only ever reached by
-      // a tool that was picked on purpose.
-      if (app.tool != Tool.select) {
-        app.setTool(Tool.select);
-        return true;
-      }
-      // Deliberately NOT a rung for the reminder cards, though they were the
-      // one popup with no keyboard route at all (phase-3 audit). Dismissing a
-      // reminder writes through to the store — `PlannerState.dismissAlert`
-      // calls `reminders.dismiss`, which persists — so it is an action with a
-      // consequence, not a step back, and a third idle Escape would silently
-      // lose a reminder that had never been read. They join the F6 rotation
-      // instead, which puts Done, Snooze and Dismiss all under the keyboard.
-      return false;
-    }
+    if (k == LogicalKeyboardKey.escape) return _onEscape(editable);
 
     // F6 / Shift+F6 — walk the window's big areas. Sits with the navigator
     // chords BEFORE the typing early-return on purpose: getting out of the
@@ -608,7 +552,7 @@ class _AppShellState extends State<AppShell> {
     // **Shift+F10 / the Menu key — the same menu the right button opens.**
     //
     // It was reachable from `kSecondaryMouseButton` and from nowhere else, so
-    // half of what a student can add to a page had no keyboard route at all.
+    // half of what a person can add to a page had no keyboard route at all.
     // Anchored at the middle of the page area, which is also where the block
     // lands, so what you get is what the anchor said.
     if ((k == LogicalKeyboardKey.f10 && shift) ||
@@ -712,168 +656,10 @@ class _AppShellState extends State<AppShell> {
     // While typing: allow only formatting accelerators; everything else
     // flows to the field untouched.
     if (editable) {
-      // **Undo, redo and paste inside a box are NOT handled here.** They are
-      // the field's own text-editing intents, and this handler cannot take
-      // them: a `HardwareKeyboard` handler's `true` does not stop the
-      // framework's `Shortcuts`/`Actions` layer running on the same keystroke
-      // (`KeyEventManager.handleRawKeyMessage` dispatches to it either way),
-      // so claiming them here left BOTH running — one app undo and one field
-      // undo per press, one box paste and one clipboard paste per Ctrl+V.
-      // They are overridden where an override actually wins, in
-      // [_blockTextActions]; see the note there.
-      // `canFormatText` is the same gate the command bar's own buttons
-      // read, and it is what stands these chords down while an equation or a
-      // table cell inside the paragraph has the keyboard — otherwise Ctrl+B
-      // in a cell silently queues a style on the sentence outside it.
-      if (ctrl &&
-          app.activeEditor != null &&
-          !_mathFieldFocused() &&
-          app.canFormatText) {
-        if (k == LogicalKeyboardKey.keyB) {
-          app.wrapSelection('**');
-          return true;
-        }
-        if (k == LogicalKeyboardKey.keyI) {
-          app.wrapSelection('*');
-          return true;
-        }
-        // Ctrl+Shift+U — UPPERCASE, and back to lowercase. Before plain
-        // Ctrl+U (underline), which does not look at Shift.
-        if (shift && k == LogicalKeyboardKey.keyU) {
-          app.toggleCase();
-          return true;
-        }
-        if (k == LogicalKeyboardKey.keyU) {
-          app.wrapSelection('++'); // underline (TEXT-1)
-          return true;
-        }
-        // Ctrl+= / Ctrl+Shift+= — small text below / above the line
-        // (`H~2~O`, `x^2^`), on OneNote's own chords. Reached only from
-        // INSIDE a text box: the canvas keeps Ctrl+= for zoom, which is why
-        // this sits behind the `editable` early-return and that one does not.
-        //
-        // `add` is the `+` CHARACTER a shifted `=` reports on layouts that
-        // hand Flutter the shifted logical key, so it means "above the line"
-        // however Shift arrives; `equal` plus the Shift flag is what Windows
-        // sends.
-        if (_isEqualsKey(k)) {
-          app.wrapSelection(
-              (shift || k == LogicalKeyboardKey.add) ? '^' : '~');
-          return true;
-        }
-        // Ctrl+Shift+C — flick the selection to the last colour and back.
-        if (shift && k == LogicalKeyboardKey.keyC) {
-          app.toggleTextColor();
-          return true;
-        }
-        // Ctrl+1/2/3 — tag the caret's line. OneNote's own chords, so the
-        // muscle memory a switching student already has keeps working.
-        final tag = switch (k) {
-          LogicalKeyboardKey.digit1 => TagKind.todo,
-          LogicalKeyboardKey.digit2 => TagKind.important,
-          LogicalKeyboardKey.digit3 => TagKind.question,
-          LogicalKeyboardKey.digit4 => TagKind.remember,
-          LogicalKeyboardKey.digit5 => TagKind.definition,
-          _ => null,
-        };
-        if (tag != null) {
-          // Tags are a text box's: on a card's side the chord does nothing,
-          // but it is still taken, so the digit is not typed into the card.
-          if (app.inTextBox) app.toggleTagOnSelection(tag);
-          return true;
-        }
-        // Ctrl + a Markdown marker character — wrap the word at the caret in
-        // it, and press again for another layer: `*w*`, `**w**`, `***w***`,
-        // and then nothing, because `****w****` is not emphasis. Which
-        // characters count, and where each one stops, come from the grammar
-        // (`AppState.markerChordLadders`), so a Ctrl+chord with a character
-        // Markdown does not use falls straight through to the field.
-        //
-        // LAST of the writing chords on purpose: every named accelerator
-        // above keeps its meaning, which is why Ctrl+= is still subscript
-        // rather than highlight even though `=` has a ladder.
-        final produced = _producedCharacter(e, shift);
-        if (produced != null && app.cycleMarker(produced)) return true;
-      }
-      return false;
+      return _onTypingKey(e, ctrl: ctrl, shift: shift);
     }
 
-    if (ctrl) {
-      if (k == LogicalKeyboardKey.keyC) {
-        if (app.selectedIds.isEmpty) return false;
-        app.copySelectedBlocks();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyX) {
-        if (app.selectedIds.isEmpty) return false;
-        app.cutSelectedBlocks();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyV) {
-        // System clipboard first (an image from a screenshot tool), our own
-        // block clipboard second. The reverse order would make Ctrl+V paste a
-        // stale block instead of the screenshot just taken — and copying a
-        // block is far rarer than copying an image from elsewhere. The one
-        // exception lives in _pasteFromSystemOrBlocks: plain text that is
-        // OLDER than the blocks loses to them.
-        _pasteFromSystemOrBlocks();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyF) {
-        app.toggleFind();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyP) {
-        // Muscle memory, and the reason P13 was worth doing at all: a student
-        // printing a revision sheet reaches for Ctrl+P, not a menu. Unawaited
-        // because the OS dialog owns the interaction from here.
-        unawaited(printCurrentPage(app));
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyZ && !shift) {
-        app.undo();
-        return true;
-      }
-      if ((k == LogicalKeyboardKey.keyZ && shift) ||
-          k == LogicalKeyboardKey.keyY) {
-        app.redo();
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyD) {
-        final s = app.selectedBlockId;
-        if (s != null) app.duplicateBlock(s);
-        return true;
-      }
-      if (k == LogicalKeyboardKey.keyG) {
-        // Ctrl+G joins, Ctrl+Shift+G takes apart — the pairing every drawing
-        // tool has used for thirty years, so it needs no teaching.
-        //
-        // Not swallowed when there is nothing to do: a chord that returns
-        // true having changed nothing is a dead key, and this one is reached
-        // whenever the canvas has the keyboard.
-        if (shift) {
-          if (!app.canUngroup) return false;
-          app.ungroupSelected();
-        } else {
-          if (!app.canGroup) return false;
-          app.groupSelected();
-        }
-        return true;
-      }
-      if (k == LogicalKeyboardKey.equal || k == LogicalKeyboardKey.add) {
-        app.canvas.setZoom(app.canvas.scale * 1.2);
-        return true;
-      }
-      if (k == LogicalKeyboardKey.minus) {
-        app.canvas.setZoom(app.canvas.scale / 1.2);
-        return true;
-      }
-      if (k == LogicalKeyboardKey.digit0) {
-        app.canvas.reset();
-        return true;
-      }
-      return false;
-    }
+    if (ctrl) return _onPageChord(k, shift: shift);
 
     // Bare keys — only reached when no text field is focused. Tool letters
     // additionally step aside when the selection is a box you can TYPE
@@ -901,6 +687,264 @@ class _AppShellState extends State<AppShell> {
         app.removeSelected();
         return true;
       }
+    }
+    return false;
+  }
+
+  /// Escape: one step back out of whatever the person is in.
+  bool _onEscape(bool editable) {
+    if (_shortcutsOpen) {
+      Navigator.of(context, rootNavigator: true).pop();
+      return true;
+    }
+    // Everything below is the SHELL's Escape ladder, and none of it may
+    // run while a dialog owns the screen. This handler fires regardless of
+    // what is on top, and a HardwareKeyboard handler's `true` does not stop
+    // the framework popping the dialog on the same keystroke — so one
+    // Escape aimed at a dialog was ALSO toggling find off and unfocusing
+    // the dialog's own text field on the way past. Traversal already
+    // checked this; the ladder never did.
+    if (_routeOnTop) return false;
+    if (app.logicPlay.value != null) {
+      app.logicPlay.value = null;
+      return true;
+    }
+    if (app.diagramWalk.value != null) {
+      app.diagramWalk.value = null;
+      return true;
+    }
+    // While an equation holds the keyboard, Escape means "leave the
+    // equation" and nothing else — the field's own handler runs onExit,
+    // and the HOST decides where the caret lands. Without this gate one
+    // Escape both closed the equation AND deselected the block.
+    if (_mathFieldFocused()) return false;
+    if (app.flowJoin.value != null) {
+      app.flowJoin.value = null;
+      return true;
+    }
+    // Something inside the card's side has the keyboard (a code block):
+    // Escape leaves THAT, back to the side, and nothing more.
+    if (app.writingInCard &&
+        (app.activeSession?.inlineChildFocused ?? false)) {
+      return false;
+    }
+    // The same for a card being written beside other writing: Escape
+    // finishes the CARD (its own handler), and the box stays open with the
+    // caret just after it. Leaving the box is the next Escape. A card that
+    // is all its box holds has nothing beside it to go back to, so one
+    // Escape leaves the box (the rung below).
+    if (app.writingInCard &&
+        app.activeEditor?.block.type == BlockType.text &&
+        !app.isSoleCard(app.activeEditor!.block.id)) {
+      return false;
+    }
+    if (app.findOpen) {
+      app.toggleFind();
+      return true;
+    }
+    if (app.editingBlockId != null || app.titleEditing) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      // Hand focus back to the canvas so Tab/arrow traversal keeps
+      // working after climbing out of an editor — the root scope would
+      // otherwise let the framework's own focus walk take the arrows.
+      _canvasFocus.requestFocus();
+      // A shape stays chosen, so drawing goes on from it by keyboard. The
+      // next Escape lets it go.
+      final was = app.editingBlockId;
+      app.select(was != null && (app.blockById(was)?.type.isFlow ?? false)
+          ? was
+          : null);
+      return true;
+    }
+    if (!editable && app.selectedIds.isNotEmpty) {
+      app.select(null);
+      _canvasFocus.requestFocus();
+      return true;
+    }
+    // **Last rung: put the tool down.** With the Done chip gone, a tool
+    // somebody chose from the Draw tab needs a way out that is not a trip
+    // back to that tab — and Escape already means "step back out of the
+    // thing you are in" everywhere above. The pen's own tool puts itself
+    // down when the mouse comes back, so this rung is only ever reached by
+    // a tool that was picked on purpose.
+    if (app.tool != Tool.select) {
+      app.setTool(Tool.select);
+      return true;
+    }
+    // Deliberately NOT a rung for the reminder cards, though they were the
+    // one popup with no keyboard route at all (phase-3 audit). Dismissing a
+    // reminder writes through to the store — `PlannerState.dismissAlert`
+    // calls `reminders.dismiss`, which persists — so it is an action with a
+    // consequence, not a step back, and a third idle Escape would silently
+    // lose a reminder that had never been read. They join the F6 rotation
+    // instead, which puts Done, Snooze and Dismiss all under the keyboard.
+    return false;
+  }
+
+  /// A key pressed while a text field has the keyboard. Only the formatting
+  /// chords are taken; everything else is left to the field.
+  bool _onTypingKey(KeyEvent e, {required bool ctrl, required bool shift}) {
+    final k = e.logicalKey;
+    // **Undo, redo and paste inside a box are NOT handled here.** They are
+    // the field's own text-editing intents, and this handler cannot take
+    // them: a `HardwareKeyboard` handler's `true` does not stop the
+    // framework's `Shortcuts`/`Actions` layer running on the same keystroke
+    // (`KeyEventManager.handleRawKeyMessage` dispatches to it either way),
+    // so claiming them here left BOTH running — one app undo and one field
+    // undo per press, one box paste and one clipboard paste per Ctrl+V.
+    // They are overridden where an override actually wins, in
+    // [_blockTextActions]; see the note there.
+    // `canFormatText` is the same gate the command bar's own buttons
+    // read, and it is what stands these chords down while an equation or a
+    // table cell inside the paragraph has the keyboard — otherwise Ctrl+B
+    // in a cell silently queues a style on the sentence outside it.
+    if (ctrl &&
+        app.activeEditor != null &&
+        !_mathFieldFocused() &&
+        app.canFormatText) {
+      if (k == LogicalKeyboardKey.keyB) {
+        app.wrapSelection('**');
+        return true;
+      }
+      if (k == LogicalKeyboardKey.keyI) {
+        app.wrapSelection('*');
+        return true;
+      }
+      // Ctrl+Shift+U — UPPERCASE, and back to lowercase. Before plain
+      // Ctrl+U (underline), which does not look at Shift.
+      if (shift && k == LogicalKeyboardKey.keyU) {
+        app.toggleCase();
+        return true;
+      }
+      if (k == LogicalKeyboardKey.keyU) {
+        app.wrapSelection('++'); // underline (TEXT-1)
+        return true;
+      }
+      // Ctrl+= / Ctrl+Shift+= — small text below / above the line
+      // (`H~2~O`, `x^2^`), on OneNote's own chords. Reached only from
+      // INSIDE a text box: the canvas keeps Ctrl+= for zoom, which is why
+      // this sits behind the `editable` early-return and that one does not.
+      //
+      // `add` is the `+` CHARACTER a shifted `=` reports on layouts that
+      // hand Flutter the shifted logical key, so it means "above the line"
+      // however Shift arrives; `equal` plus the Shift flag is what Windows
+      // sends.
+      if (_isEqualsKey(k)) {
+        app.wrapSelection(
+            (shift || k == LogicalKeyboardKey.add) ? '^' : '~');
+        return true;
+      }
+      // Ctrl+Shift+C — flick the selection to the last colour and back.
+      if (shift && k == LogicalKeyboardKey.keyC) {
+        app.toggleTextColor();
+        return true;
+      }
+      // Ctrl+1/2/3 — tag the caret's line. OneNote's own chords, so the
+      // muscle memory a switching person already has keeps working.
+      final tag = switch (k) {
+        LogicalKeyboardKey.digit1 => TagKind.todo,
+        LogicalKeyboardKey.digit2 => TagKind.important,
+        LogicalKeyboardKey.digit3 => TagKind.question,
+        LogicalKeyboardKey.digit4 => TagKind.remember,
+        LogicalKeyboardKey.digit5 => TagKind.definition,
+        _ => null,
+      };
+      if (tag != null) {
+        // Tags are a text box's: on a card's side the chord does nothing,
+        // but it is still taken, so the digit is not typed into the card.
+        if (app.inTextBox) app.toggleTagOnSelection(tag);
+        return true;
+      }
+      // Ctrl + a Markdown marker character — wrap the word at the caret in
+      // it, and press again for another layer: `*w*`, `**w**`, `***w***`,
+      // and then nothing, because `****w****` is not emphasis. Which
+      // characters count, and where each one stops, come from the grammar
+      // (`AppState.markerChordLadders`), so a Ctrl+chord with a character
+      // Markdown does not use falls straight through to the field.
+      //
+      // LAST of the writing chords on purpose: every named accelerator
+      // above keeps its meaning, which is why Ctrl+= is still subscript
+      // rather than highlight even though `=` has a ladder.
+      final produced = _producedCharacter(e, shift);
+      if (produced != null && app.cycleMarker(produced)) return true;
+    }
+    return false;
+  }
+
+  /// Ctrl and a key, while nothing is being typed in: the page's own chords.
+  bool _onPageChord(LogicalKeyboardKey k, {required bool shift}) {
+    if (k == LogicalKeyboardKey.keyC) {
+      if (app.selectedIds.isEmpty) return false;
+      app.copySelectedBlocks();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyX) {
+      if (app.selectedIds.isEmpty) return false;
+      app.cutSelectedBlocks();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyV) {
+      // System clipboard first (an image from a screenshot tool), our own
+      // block clipboard second. The reverse order would make Ctrl+V paste a
+      // stale block instead of the screenshot just taken — and copying a
+      // block is far rarer than copying an image from elsewhere. The one
+      // exception lives in _pasteFromSystemOrBlocks: plain text that is
+      // OLDER than the blocks loses to them.
+      _pasteFromSystemOrBlocks();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyF) {
+      app.toggleFind();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyP) {
+      // Muscle memory, and the reason P13 was worth doing at all: a person
+      // printing a revision sheet reaches for Ctrl+P, not a menu. Unawaited
+      // because the OS dialog owns the interaction from here.
+      unawaited(printCurrentPage(app));
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyZ && !shift) {
+      app.undo();
+      return true;
+    }
+    if ((k == LogicalKeyboardKey.keyZ && shift) ||
+        k == LogicalKeyboardKey.keyY) {
+      app.redo();
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyD) {
+      final s = app.selectedBlockId;
+      if (s != null) app.duplicateBlock(s);
+      return true;
+    }
+    if (k == LogicalKeyboardKey.keyG) {
+      // Ctrl+G joins, Ctrl+Shift+G takes apart — the pairing every drawing
+      // tool has used for thirty years, so it needs no teaching.
+      //
+      // Not swallowed when there is nothing to do: a chord that returns
+      // true having changed nothing is a dead key, and this one is reached
+      // whenever the canvas has the keyboard.
+      if (shift) {
+        if (!app.canUngroup) return false;
+        app.ungroupSelected();
+      } else {
+        if (!app.canGroup) return false;
+        app.groupSelected();
+      }
+      return true;
+    }
+    if (k == LogicalKeyboardKey.equal || k == LogicalKeyboardKey.add) {
+      app.canvas.setZoom(app.canvas.scale * 1.2);
+      return true;
+    }
+    if (k == LogicalKeyboardKey.minus) {
+      app.canvas.setZoom(app.canvas.scale / 1.2);
+      return true;
+    }
+    if (k == LogicalKeyboardKey.digit0) {
+      app.canvas.reset();
+      return true;
     }
     return false;
   }
@@ -938,13 +982,13 @@ class _AppShellState extends State<AppShell> {
         // default ScrollAction, which asserts when more than one primary
         // scrollable exists (the sidebar and the page both do).
         SingleActivator(LogicalKeyboardKey.arrowLeft, control: true):
-            _NudgeIntent(-1, 0, fine: false),
+            _GoIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.arrowRight, control: true):
-            _NudgeIntent(1, 0, fine: false),
+            _GoIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowUp, control: true):
-            _NudgeIntent(0, -1, fine: false),
+            _GoIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowDown, control: true):
-            _NudgeIntent(0, 1, fine: false),
+            _GoIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft,
             control: true, shift: true): _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight,
@@ -954,21 +998,30 @@ class _AppShellState extends State<AppShell> {
         SingleActivator(LogicalKeyboardKey.arrowDown,
             control: true, shift: true): _NudgeIntent(0, 1, fine: true),
         // Drawing a diagram: the arrow keys alone add to it (_SpatialIntent),
-        // Alt goes round it, and Shift changes how what is chosen looks.
+        // Ctrl goes round it, Alt moves what is chosen, and Shift changes how it
+        // looks.
         SingleActivator(LogicalKeyboardKey.arrowUp, alt: true):
-            _GoIntent(FlowSide.top),
+            _NudgeIntent(0, -1, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowUp, alt: true, shift: true):
+            _NudgeIntent(0, -1, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowUp, shift: true):
             _LookIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowRight, alt: true):
-            _GoIntent(FlowSide.right),
+            _NudgeIntent(1, 0, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowRight, alt: true, shift: true):
+            _NudgeIntent(1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight, shift: true):
             _LookIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowDown, alt: true):
-            _GoIntent(FlowSide.bottom),
+            _NudgeIntent(0, 1, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowDown, alt: true, shift: true):
+            _NudgeIntent(0, 1, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowDown, shift: true):
             _LookIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true):
-            _GoIntent(FlowSide.left),
+            _NudgeIntent(-1, 0, fine: false),
+        SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true, shift: true):
+            _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true):
             _LookIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.backspace, includeRepeats: false):
@@ -983,13 +1036,13 @@ class _AppShellState extends State<AppShell> {
         // in the app, and what the shortcut list shows there. Control+arrows
         // are taken by macOS for switching desktops.
         SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true):
-            _NudgeIntent(-1, 0, fine: false),
+            _GoIntent(FlowSide.left),
         SingleActivator(LogicalKeyboardKey.arrowRight, meta: true):
-            _NudgeIntent(1, 0, fine: false),
+            _GoIntent(FlowSide.right),
         SingleActivator(LogicalKeyboardKey.arrowUp, meta: true):
-            _NudgeIntent(0, -1, fine: false),
+            _GoIntent(FlowSide.top),
         SingleActivator(LogicalKeyboardKey.arrowDown, meta: true):
-            _NudgeIntent(0, 1, fine: false),
+            _GoIntent(FlowSide.bottom),
         SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true, shift: true):
             _NudgeIntent(-1, 0, fine: true),
         SingleActivator(LogicalKeyboardKey.arrowRight, meta: true, shift: true):
@@ -1016,7 +1069,12 @@ class _AppShellState extends State<AppShell> {
               (i) => _arrow(i.dx, i.dy)),
           _EditIntent:
               _CanvasAction<_EditIntent>(_canvasFocus, (_) => _editSelected()),
-          _GoIntent: _DrawAction<_GoIntent>(_canGo, (i) => _go(i.way)),
+          _GoIntent: _DrawAction<_GoIntent>(
+              () => _canGo() || _canvasFocus.hasPrimaryFocus,
+              // Any other box has nowhere to go: it is moved, as it always was.
+              (i) => _flowOne != null && _canGo()
+                  ? _go(i.way)
+                  : _nudge(i.way.out.dx, i.way.out.dy, fine: false)),
           _LookIntent: _DrawAction<_LookIntent>(
               () => _drawing && _looks() != null, (i) => _look(i.way)),
           _TakeBackIntent: _DrawAction<_TakeBackIntent>(_canTakeBack, (_) {
@@ -1045,7 +1103,20 @@ class _AppShellState extends State<AppShell> {
             } else if (_inWords(e.localPosition)) {
               // Pressed in the words: gone into them.
               app.flowThroughId = null;
+            } else {
+              _keysToPage = true;
             }
+          },
+          // Pressed somewhere else while writing: once the words are left, the
+          // keys are the page's again.
+          onPointerUp: (_) {
+            if (!_keysToPage) return;
+            _keysToPage = false;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && !_routeOnTop && app.editingBlockId == null && !_editableFocused()) {
+                _canvasFocus.requestFocus();
+              }
+            });
           },
           child: Focus(
             focusNode: _canvasFocus,
@@ -1250,6 +1321,9 @@ class _AppShellState extends State<AppShell> {
         // Gone for anyone not writing English.
         SidePanelKind.review =>
           !app.review.available ? null : ReviewPanel(app: app),
+        SidePanelKind.marking =>
+          app.markingTarget == null ? null : MarkingPanel(app: app),
+        SidePanelKind.feedback => page == null ? null : FeedbackPanel(app: app),
         null => null,
       };
 
@@ -1351,6 +1425,9 @@ class _AppShellState extends State<AppShell> {
 
   // ── Drawing a diagram by keyboard (style guide §8.1) ───────────────────
 
+  /// The page was pressed, away from the words being written.
+  bool _keysToPage = false;
+
   /// Whether the key now being pressed is one held down.
   bool _held = false;
 
@@ -1392,8 +1469,8 @@ class _AppShellState extends State<AppShell> {
               ? FlowSide.top
               : FlowSide.bottom;
 
-  /// From the words too, except on a Mac: Option with an arrow key walks the
-  /// words there.
+  /// From the words too, except on a Mac: Cmd with an arrow key goes to the end
+  /// of the line there.
   bool _canGo() =>
       _drawing ||
       _flowOne != null &&
@@ -1414,6 +1491,21 @@ class _AppShellState extends State<AppShell> {
     _show(to);
   }
 
+  /// Out of the words with an arrow key alone: to the next shape that way,
+  /// over the arrow between, since one press is one thing to write in.
+  void _leaveWords(FlowSide way) {
+    final from = _flowOne;
+    if (from == null) return;
+    var to = app.flowStop(from, way);
+    if (to != null && to.type == BlockType.connector) {
+      final start = flowFrom(to).id, end = flowTo(to).id;
+      to = app.blockById((start == from.id ? end : start) ?? '') ?? to;
+    }
+    app.select((to ?? from).id);
+    _canvasFocus.requestFocus();
+    _show(to);
+  }
+
   /// Bring [b] into view, with room round it for its handles.
   void _show(Block? b) {
     if (b == null) return;
@@ -1424,7 +1516,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   /// What Shift with the arrow keys can change now.
-  ({FlowChoices across, FlowChoices down})? _looks({bool undo = true}) {
+  ({FlowChoices? across, FlowChoices down})? _looks({bool undo = true}) {
     if (app.flowJoin.value != null) return null;
     final chosen = [
       for (final b in app.blocks)
@@ -1443,7 +1535,8 @@ class _AppShellState extends State<AppShell> {
     if (looks == null) return;
     final by = way == FlowSide.right || way == FlowSide.bottom ? 1 : -1;
     final across = way.out.dx != 0;
-    final list = (across ? looks.across : looks.down).items;
+    final list = (across ? looks.across : looks.down)?.items;
+    if (list == null) return;
     final now = list.indexWhere((c) => c.on);
     list[now < 0 ? (by > 0 ? 0 : list.length - 1) : (now + by) % list.length]
         .pick();
@@ -1930,7 +2023,7 @@ class _AppShellState extends State<AppShell> {
                     // A notebook this device can only read says why, and its
                     // page takes no typing (see [ReadOnlyPage]).
                     ReadOnlyBar(app: app),
-                    // A teacher looking at one student's work: whose, and the
+                    // A teacher looking at one person's work: whose, and the
                     // arrows to the next (docs/server/19 §3).
                     StudentStrip(app: app),
                     Expanded(
@@ -2095,17 +2188,17 @@ class _FindBarState extends State<_FindBar> {
                 border: InputBorder.none,
                 hintText: L.of(context).shellReplaceWith,
               ),
-              style: const TextStyle(fontSize: 13),
+              style: OnoteType.ui,
               onSubmitted: (_) => _replace(all: false),
             ),
           ),
           TextButton(
             onPressed: app.findMatches.isEmpty ? null : () => _replace(all: false),
-            child: Text(L.of(context).shellReplace, style: TextStyle(fontSize: 12)),
+            child: Text(L.of(context).shellReplace, style: OnoteType.small),
           ),
           TextButton(
             onPressed: app.findMatches.isEmpty ? null : () => _replace(all: true),
-            child: Text(L.of(context).shellReplaceAll, style: TextStyle(fontSize: 12)),
+            child: Text(L.of(context).shellReplaceAll, style: OnoteType.small),
           ),
         ]),
       );
@@ -2121,7 +2214,7 @@ class _FindBarState extends State<_FindBar> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.search, size: 16),
+          const Icon(Icons.search, size: OnoteIcon.sm),
           const SizedBox(width: 8),
           Expanded(
             // Enter and Shift+Enter walk the matches — forward and back, the
@@ -2151,7 +2244,7 @@ class _FindBarState extends State<_FindBar> {
                   border: InputBorder.none,
                   hintText: L.of(context).barFindOnPage,
                 ),
-                style: TextStyle(fontSize: 13),
+                style: OnoteType.ui,
                 onChanged: app.setFindQuery,
               ),
             ),
@@ -2160,19 +2253,19 @@ class _FindBarState extends State<_FindBar> {
             app.findMatches.isEmpty
                 ? (app.findQuery.isEmpty ? '' : L.of(context).shellNoMatches)
                 : '${app.findIndex + 1} of ${app.findMatches.length}',
-            style: TextStyle(fontSize: 12, color: context.surfaces.textSecondary),
+            style: OnoteType.small.quiet(context),
           ),
           // The two buttons that had no tooltip at all: the chord is the
           // faster route and the button is where anyone would look for it.
           IconButton(
-            icon: Icon(Icons.keyboard_arrow_up, size: 18),
+            icon: const Icon(Icons.keyboard_arrow_up, size: OnoteIcon.md),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).shellPreviousMatch(
                 keysIn(L.of(context), 'Shift+Enter')), // stays-english: key name, swapped by keysIn
             onPressed: app.findMatches.isEmpty ? null : () => app.findNext(-1),
           ),
           IconButton(
-            icon: Icon(Icons.keyboard_arrow_down, size: 18),
+            icon: const Icon(Icons.keyboard_arrow_down, size: OnoteIcon.md),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).shellNextMatch(
                 keysIn(L.of(context), 'Enter')), // stays-english: key name, swapped by keysIn
@@ -2181,14 +2274,14 @@ class _FindBarState extends State<_FindBar> {
           IconButton(
             icon: Icon(
                 _showReplace ? Icons.find_replace : Icons.find_replace_outlined,
-                size: 18),
+                size: OnoteIcon.md),
             visualDensity: VisualDensity.compact,
             isSelected: _showReplace,
             tooltip: L.of(context).shellReplace,
             onPressed: () => setState(() => _showReplace = !_showReplace),
           ),
           IconButton(
-            icon: Icon(Icons.close, size: 16),
+            icon: const Icon(Icons.close, size: OnoteIcon.sm),
             visualDensity: VisualDensity.compact,
             tooltip: L.of(context).shellCloseEsc(
                 keysIn(L.of(context), 'Esc')), // stays-english: key name, swapped by keysIn
@@ -2212,7 +2305,7 @@ class _PageHeader extends StatelessWidget {
     final notebook =
         app.notebooks.firstWhere((n) => n.id == app.notebookId);
     final crumbStyle =
-        TextStyle(fontSize: 12, color: context.surfaces.textSecondary);
+        OnoteType.small.quiet(context);
     return Container(
       height: 26,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -2279,14 +2372,14 @@ class _TagsPanel extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
                           child: Row(children: [
-                            Icon(kind.icon, size: 16, color: kind.color),
+                            Icon(kind.icon, size: OnoteIcon.sm, color: kind.color),
                             const SizedBox(width: 5),
                             Text(
                                 L.of(context).shellTagGroup(
                                     kind.label(L.of(context)),
                                     byKind[kind]!.length),
-                                style: const TextStyle(
-                                    fontSize: 11, fontWeight: FontWeight.w600)),
+                                style: OnoteType.caption.copyWith(
+                                        fontWeight: FontWeight.w600)),
                           ]),
                         ),
                         for (final e in byKind[kind]!)
@@ -2303,21 +2396,17 @@ class _TagsPanel extends StatelessWidget {
                                       e.text.isEmpty ? '(empty line)' : e.text,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontSize: 12,
-                                          decoration:
-                                              (e.tag.checked ?? false)
+                                      style: OnoteType.small.copyWith(
+                                              decoration: (e.tag.checked ?? false)
                                                   ? TextDecoration.lineThrough
                                                   : null,
-                                          color: (e.tag.checked ?? false)
-                                              ? context.surfaces.textSecondary
-                                              : null)),
+                                              color: (e.tag.checked ?? false)
+                                                  ? context.surfaces.textSecondary
+                                                  : null)),
                                   Text(e.pageTitle,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: context.surfaces.textSecondary)),
+                                      style: OnoteType.caption.quiet(context)),
                                 ],
                               ),
                             ),
@@ -2395,12 +2484,9 @@ class _TocPanel extends StatelessWidget {
                         it.text,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: it.level == 1 ? 13 : 12,
-                          fontWeight: it.level == 1
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                        ),
+                        style: it.level == 1
+                              ? OnoteType.uiStrong
+                              : OnoteType.small,
                       ),
                     ),
                   );
@@ -2447,8 +2533,7 @@ class _LinksPanel extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
               child: Text(empty,
-                  style:
-                      TextStyle(fontSize: 12, color: context.surfaces.textSecondary)),
+                  style: OnoteType.small.quiet(context)),
             )
           else
             for (final p in pages)
@@ -2460,12 +2545,12 @@ class _LinksPanel extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: Row(children: [
                     Icon(Icons.description_outlined,
-                        size: 16, color: Theme.of(context).colorScheme.primary),
+                        size: OnoteIcon.sm, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(width: 8),
                     Expanded(
                         child: Text(p.title,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13))),
+                            style: OnoteType.ui)),
                   ]),
                 ),
               ),
@@ -2482,7 +2567,7 @@ class _LinksPanel extends StatelessWidget {
         children: [
           section(L.of(context).shellLinkedFrom, Icons.call_received,
               backlinks, L.of(context).shellNoBacklinks),
-          SizedBox(height: OnoteSpace.x4),
+          const SizedBox(height: OnoteSpace.x4),
           section(L.of(context).shellLinksTo, Icons.call_made, outgoing,
               L.of(context).shellNoLinks),
         ],
@@ -2578,22 +2663,21 @@ class _StatusBar extends StatelessWidget {
                               : Icons.sync,
                       size: OnoteIcon.sm,
                       color: failed
-                          ? OnoteColors.danger
+                          ? context.surfaces.danger
                           : saved
-                              ? OnoteColors.success
+                              ? context.surfaces.success
                               : context.surfaces.textSecondary),
-                  SizedBox(width: 5),
+                  const SizedBox(width: 5),
                   Text(
                       failed
                           ? problem.shortIn(L.of(context))
                           : saved
                               ? L.of(context).shellChangesSaved
                               : L.of(context).shellSaving,
-                      style: TextStyle(
-                          fontSize: 11,
-                          color: failed
-                              ? OnoteColors.danger
-                              : context.surfaces.textSecondary)),
+                      style: OnoteType.caption.copyWith(
+                              color: failed
+                                  ? context.surfaces.danger
+                                  : context.surfaces.textSecondary)),
                 ]),
               ),
             ),
@@ -2618,8 +2702,8 @@ class _StatusBar extends StatelessWidget {
                         size: OnoteIcon.sm, color: context.surfaces.warning),
                     const SizedBox(width: 5),
                     Text(L.of(context).twoVersionsStatus,
-                        style: TextStyle(
-                            fontSize: 11, color: context.surfaces.warning)),
+                        style: OnoteType.caption.copyWith(
+                                color: context.surfaces.warning)),
                   ]),
                 ),
               ),
@@ -2630,8 +2714,7 @@ class _StatusBar extends StatelessWidget {
           if (app.keptDeletedBoxId != null) ...[
             const SizedBox(width: 10),
             Text(L.of(context).keptDeletedBox,
-                style: TextStyle(
-                    fontSize: 11, color: context.surfaces.textSecondary)),
+                style: OnoteType.caption.quiet(context)),
           ],
           // Background housekeeping, when there is any. Nothing to click and
           // nothing to decide — it says what is happening and goes away.
@@ -2640,8 +2723,7 @@ class _StatusBar extends StatelessWidget {
           if (app.housekeepingNote != null) ...[
             const SizedBox(width: 10),
             Text(app.housekeepingNote!,
-                style: TextStyle(
-                    fontSize: 11, color: context.surfaces.textSecondary)),
+                style: OnoteType.caption.quiet(context)),
           ],
           Expanded(
             child: LayoutBuilder(builder: (context, room) {
@@ -2665,7 +2747,7 @@ class _StatusBar extends StatelessWidget {
               // linked, with the live page content-hash it computed on save.
               //
               // DEBUG BUILDS ONLY. The stale-library trap this chip exists for
-              // is a developer problem; a student reading "Rust · a3f9c210"
+              // is a developer problem; a person reading "Rust · a3f9c210"
               // learns nothing except that the app is talking to itself. It
               // is the first thing to give way when the bar is short.
               if (kDebugMode && room.maxWidth >= 160)
@@ -2683,9 +2765,9 @@ class _StatusBar extends StatelessWidget {
                         : 'Running the pure-Dart engine. Build the onote-core library to link the Rust core.',
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.memory,
-                          size: 16,
+                          size: OnoteIcon.sm,
                           color: rust
-                              ? OnoteColors.success
+                              ? context.surfaces.success
                               : context.surfaces.textSecondary),
                       const SizedBox(width: 4),
                       Flexible(
@@ -2695,11 +2777,10 @@ class _StatusBar extends StatelessWidget {
                               : app.engineLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 11,
-                              color: rust
-                                  ? OnoteColors.success
-                                  : context.surfaces.textSecondary),
+                          style: OnoteType.caption.copyWith(
+                                  color: rust
+                                      ? context.surfaces.success
+                                      : context.surfaces.textSecondary),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -2743,17 +2824,17 @@ class _EmptyState extends StatelessWidget {
         children: [
           Icon(Icons.auto_stories_outlined,
               size: OnoteIcon.xl, color: context.surfaces.textSecondary),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Text(L.of(context).shellEmptyTitle, style: OnoteType.headline),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
             L.of(context).shellEmptyBody,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: context.surfaces.textSecondary),
+            style: OnoteType.ui.quiet(context),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            icon: Icon(Icons.note_add_outlined, size: 18),
+            icon: const Icon(Icons.note_add_outlined, size: OnoteIcon.md),
             label: Text(L.of(context).shellCreateFirstPage),
             onPressed: () => app.addPage(),
           ),
@@ -2780,7 +2861,7 @@ class _SyncChip extends StatelessWidget {
     final l = L.of(context);
     final color = switch (syncStateOf(app, nb)) {
       SyncState.serverTrouble => context.surfaces.warning,
-      SyncState.synced => OnoteColors.success,
+      SyncState.synced => context.surfaces.success,
       _ => context.surfaces.textSecondary,
     };
     return Tooltip(
@@ -2794,14 +2875,14 @@ class _SyncChip extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.dns_outlined, size: 16, color: color),
+              Icon(Icons.dns_outlined, size: OnoteIcon.sm, color: color),
               const SizedBox(width: 5),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 220),
                 child: Text(app.serverOrgName(nb) ?? l.serverHeading,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: color)),
+                    style: OnoteType.caption.copyWith(color: color)),
               ),
             ]),
           ),
@@ -2818,7 +2899,7 @@ class _SyncChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // Green once it is actually somewhere that syncs; grey when it is only on
     // this machine. The colour is the whole at-a-glance answer.
-    final color = s.isSynced ? OnoteColors.success : context.surfaces.textSecondary;
+    final color = s.isSynced ? context.surfaces.success : context.surfaces.textSecondary;
 
     final l = L.of(context);
     // The chip names the place; the bubble says the rest.
@@ -2832,7 +2913,7 @@ class _SyncChip extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(s.icon, size: 16, color: color),
+            Icon(s.icon, size: OnoteIcon.sm, color: color),
             const SizedBox(width: 5),
             // A folder's name is the person's own and can be any length.
             ConstrainedBox(
@@ -2840,7 +2921,7 @@ class _SyncChip extends StatelessWidget {
               child: Text(s.label(l),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: color)),
+                  style: OnoteType.caption.copyWith(color: color)),
             ),
             // "Check now". Offered whenever this notebook is synced at all,
             // not only once a second device has appeared: a git-synced
@@ -2857,6 +2938,7 @@ class _SyncChip extends StatelessWidget {
                     ? null
                     : () async {
                         final messenger = ScaffoldMessenger.of(context);
+                        final l = L.of(context);
                         // Through git when git is what syncs this notebook:
                         // `syncPull` only reads what is already on disk, so on
                         // its own it would report "already up to date" without
@@ -2866,10 +2948,10 @@ class _SyncChip extends StatelessWidget {
                             : await app.syncPull(nb);
                         messenger.showToast(SnackBar(
                             content: Text(n == 0
-                                ? L.of(context).shellAlreadyUpToDate
-                                : L.of(context).shellPulled(n))));
+                                ? l.shellAlreadyUpToDate
+                                : l.shellPulled(n))));
                       },
-                child: Icon(Icons.refresh, size: 16, color: scheme.primary),
+                child: Icon(Icons.refresh, size: OnoteIcon.sm, color: scheme.primary),
               )),
             ],
           ]),
@@ -2907,19 +2989,19 @@ class _LockedPage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.lock_outline, size: 40, color: scheme.primary),
-            SizedBox(height: 14),
+            const SizedBox(height: 14),
             Text(L.of(context).protectLockedTitle(rootTitle),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                style: OnoteType.headline),
             const SizedBox(height: 8),
             Text(
               L.of(context).protectReadHint,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, height: 1.45),
+              style: OnoteType.ui.copyWith(height: 1.45),
             ),
             const SizedBox(height: 18),
             FilledButton.icon(
-              icon: const Icon(Icons.lock_open_outlined, size: 18),
+              icon: const Icon(Icons.lock_open_outlined, size: OnoteIcon.md),
               label: Text(L.of(context).shellUnlock),
               onPressed: () => promptUnlock(context, app, page.id),
             ),
@@ -3051,8 +3133,7 @@ class _DemoNotice extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             L.of(context).shellDemoNothingSaved,
-            style: TextStyle(
-                fontSize: 11, color: context.surfaces.textSecondary),
+            style: OnoteType.caption.quiet(context),
           ),
         ],
       );

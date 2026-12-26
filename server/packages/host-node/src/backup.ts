@@ -99,6 +99,7 @@ export function isEncrypted(dir: string): boolean {
   }
 }
 
+/** The backup is not a locked one. */
 export class NotLocked extends Error {}
 
 /**
@@ -300,6 +301,7 @@ export function checkBackup(data: string, name: string): BackupCheck {
   return out;
 }
 
+/** Another backup is being made or opened. */
 export class Busy extends Error {}
 
 /** Whether another process is making or opening a backup. */

@@ -89,7 +89,7 @@ class LiveMarkdownController extends TextEditingController {
   /// correctly and then never be saved.
   VoidCallback? onSelfEdit;
 
-  /// A student clicked an equation sitting in a sentence. Offsets are into the
+  /// A person clicked an equation sitting in a sentence. Offsets are into the
   /// buffer and cover the whole `$…$`; the rect is in global coordinates, for
   /// anchoring the editor, and `tapGlobal` is the click itself, also global —
   /// where the caret lands once the equation opens. Null leaves inline
@@ -162,7 +162,7 @@ class LiveMarkdownController extends TextEditingController {
   void replaceMathAt(int start, int end, String latex,
       {bool keepEmptyPair = false, int? caretAt, int dollars = 1}) {
     // `start == end` is LEGITIMATE: it means the equation is currently
-    // zero-length, which is exactly what happens the moment a student clears
+    // zero-length, which is exactly what happens the moment a person clears
     // the card to retype. Rejecting it left the caller's idea of where the
     // equation was running ahead of the buffer, so the next keystroke wrote
     // over the words AFTER the equation instead of replacing it — reported as
@@ -172,11 +172,11 @@ class LiveMarkdownController extends TextEditingController {
     final tidy = latex.trim();
     // [keepEmptyPair]: while the equation is being edited IN PLACE, an
     // emptied one must stay `$$` — removing the dollars would unmount the
-    // very editor the student is typing into. The pair is swept on close.
+    // very editor the person is typing into. The pair is swept on close.
     final wrap = r'$' * dollars;
     final next = tidy.isEmpty
         ? (keepEmptyPair ? '\$\$' : '')
-        : '${wrap}${tidy}${wrap}';
+        : '$wrap$tidy$wrap';
     value = TextEditingValue(
       text: text.replaceRange(start, end, next),
       selection: TextSelection.collapsed(offset: caretAt ?? (start + next.length)),
@@ -381,7 +381,7 @@ class LiveMarkdownController extends TextEditingController {
       final c = classifyInline(m);
       // An inline equation is drawn as ONE object, so everything after the
       // code unit it stands on — `frac{1}{2}$` and all — is invisible. The
-      // caret has to cross the whole of it in one step, or a student pressing
+      // caret has to cross the whole of it in one step, or a person pressing
       // Left inside their own sentence gets twelve dead keystrokes. Recorded
       // as a single hidden span from just after the object to the end.
       if (c.kind == MdInline.math ||

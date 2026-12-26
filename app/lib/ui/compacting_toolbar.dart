@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import 'command_button.dart' show RibbonNames;
+import '../theme/tokens.dart';
 
 /// **A row of controls that compacts before it scrolls.**
 ///
@@ -252,7 +253,7 @@ class _MoreMenu extends StatelessWidget {
     if (overflow.isEmpty) return const SizedBox.shrink();
     return MenuAnchor(
       builder: (context, controller, _) => IconButton(
-        icon: const Icon(Icons.more_horiz, size: 18),
+        icon: const Icon(Icons.more_horiz, size: OnoteIcon.md),
         tooltip: L.of(context).barMore,
         visualDensity: VisualDensity.compact,
         onPressed: () =>
@@ -262,11 +263,11 @@ class _MoreMenu extends StatelessWidget {
         for (final c in overflow)
           if (c.submenu case final items?)
             SubmenuButton(
-              leadingIcon: Icon(c.icon, size: 18),
+              leadingIcon: Icon(c.icon, size: OnoteIcon.md),
               menuChildren: [
                 for (final s in items)
                   MenuItemButton(
-                    leadingIcon: Icon(s.icon, size: 18),
+                    leadingIcon: Icon(s.icon, size: OnoteIcon.md),
                     onPressed: s.onPressed,
                     child: Text(s.label),
                   ),
@@ -275,8 +276,8 @@ class _MoreMenu extends StatelessWidget {
             )
           else
             MenuItemButton(
-              leadingIcon: Icon(c.icon, size: 18),
-              trailingIcon: c.selected ? const Icon(Icons.check, size: 16) : null,
+              leadingIcon: Icon(c.icon, size: OnoteIcon.md),
+              trailingIcon: c.selected ? const Icon(Icons.check, size: OnoteIcon.sm) : null,
               onPressed: c.onPressed,
               child: Text(c.label),
             ),

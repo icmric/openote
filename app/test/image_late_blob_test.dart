@@ -34,7 +34,7 @@ import 'package:openote/editor/image_block_view.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
-import 'package:openote/store/notebook_writer.dart' show sha256Hex;
+import 'package:openote/core/bytes.dart' show sha256Hex;
 import 'package:openote/store/repository.dart';
 
 import 'support/sqlite.dart';

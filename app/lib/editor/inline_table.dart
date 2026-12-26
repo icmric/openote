@@ -12,6 +12,7 @@ import '../theme/onote_theme.dart';
 import '../ui/link_dialog.dart';
 import 'live_markdown_controller.dart';
 import 'nested_field.dart';
+import '../ui/page_list.dart';
 
 /// Where a table's data lives, and how a change to it is saved.
 class TableBinding {
@@ -64,7 +65,7 @@ class TableBinding {
 /// **320 was too tight**, which is what *"its not quite expanding enough to
 /// contain the words"* turned out to be. It is about 22 characters, so
 /// `Deoxyribonucleic acid` — 21 — wanted 322.5px, was capped at 320, and
-/// wrapped one and a half pixels short. A chemistry term a student types every
+/// wrapped one and a half pixels short. A chemistry term a person types every
 /// day is not the "crazy long cell" this was aimed at; a cell holding a
 /// sentence is. 420 is about 29 characters, which fits the terms and still
 /// stops the sentences, and two such columns still sit inside a normal page
@@ -230,7 +231,7 @@ class InlineTable extends StatefulWidget {
   /// by Ctrl+K. A cell is a paragraph like any other as far as links are
   /// concerned, and offering it a smaller dialog than the sentence outside the
   /// table would be a difference with nothing behind it.
-  final List<({String id, String title})> Function()? linkPages;
+  final List<PageChoice> Function()? linkPages;
 
   /// The cell to put the caret in, asked for ONCE as this table mounts —
   /// by a click on a cell while the table was being read, or by the Tab that

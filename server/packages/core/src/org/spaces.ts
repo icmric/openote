@@ -3,7 +3,7 @@ import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
 import { validate } from '@openote/protocol';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
+import { bodyOf, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import type { PersonRow, SpaceRow } from './rows.js';
 import { defaultGrants, kindRuleBroken, notebooksOfPerson, notebooksOfSpace, resolve, touch, type Level, type NotebookRow } from './access.js';
@@ -11,13 +11,6 @@ import { makeCode } from './identity.js';
 
 const now = (a: OrgActor) => a.env.clock.now();
 const isAdmin = (w: Who) => w.person.role === 'admin';
-
-function parsed<T>(call: Call, schema: 'http' | 'management', def: string): T {
-  const value = call.body.length ? call.json() : {};
-  const errors = validate(schema, def, value);
-  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
-  return value as T;
-}
 
 function spaceOr404(a: OrgActor, id: string): SpaceRow {
   const s = a.env.sql.one<SpaceRow>(Q.spaceGet, id);
@@ -68,15 +61,16 @@ function requireManage(a: OrgActor, w: Who, nb: NotebookRow): void {
   if (levelOf(a, nb, w.person.id) !== 'manage') fail(levelOf(a, nb, w.person.id) ? 'forbidden' : 'not_found');
 }
 
+/** `POST /notebooks`: a new notebook, with this person as its owner. */
 export function notebookCreate(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const b = parsed<{ id: string; title: string; kind: 'personal' | 'material' | 'shared' | 'group'; space?: string }>(call, 'http', 'notebookCreate');
+  const b = bodyOf<{ id: string; title: string; kind: 'personal' | 'material' | 'shared' | 'group'; space?: string }>(call, 'http', 'notebookCreate');
   const sql = a.env.sql;
   if (sql.one(Q.notebookGet, b.id)) fail('bad_request', 'id in use', { field: 'id' });
   let nb: NotebookRow;
   if (b.kind === 'personal') {
     if (!a.setting<boolean>('personal.allowed')) fail('forbidden', 'personal notebooks are off');
-    // A Just me server is the owner's: others add notebooks only when the owner lets them.
+    // A personal server is the owner's: others add notebooks only when the owner lets them.
     if (a.org().kind === 'personal' && w.person.role !== 'admin' && !a.setting<boolean>('personal.othersMayAdd')) {
       fail('forbidden', 'only the owner adds notebooks here', { reason: 'owner_only' });
     }
@@ -91,11 +85,12 @@ export function notebookCreate(a: OrgActor, call: Call): Response {
   return json({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, level: 'manage', state: nb.state }, 201);
 }
 
+/** `PATCH /notebooks/:id`: its name or colour. */
 export function notebookPatch(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const nb = notebookOr404(a, id);
   requireManage(a, w, nb);
-  const b = parsed<{ title?: string; state?: NotebookRow['state'] }>(call, 'http', 'notebookPatch');
+  const b = bodyOf<{ title?: string; state?: NotebookRow['state'] }>(call, 'http', 'notebookPatch');
   const sql = a.env.sql;
   sql.tx(() => {
     if (b.title) sql.run(Q.notebookSetTitle, b.title, now(a), id);
@@ -110,6 +105,7 @@ export function notebookPatch(a: OrgActor, call: Call, id: string): Response {
   return json({ id, title: after.title, kind: after.kind, space: after.space_id, level: levelOf(a, after, w.person.id) ?? 'read', state: after.state });
 }
 
+/** `DELETE /notebooks/:id`: deletes it. */
 export function notebookDelete(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const nb = notebookOr404(a, id);
@@ -123,17 +119,19 @@ export function notebookDelete(a: OrgActor, call: Call, id: string): Response {
   return json({ id, state: 'deleted' });
 }
 
+/** `GET /notebooks/:id/grants`: who has been given it. */
 export function grantsGet(a: OrgActor, call: Call, id: string): Response {
   const nb = notebookOr404(a, id);
   requireManage(a, call.who!, nb);
   return json({ grants: a.env.sql.all(Q.grantsOf, id) });
 }
 
+/** `PUT /notebooks/:id/grants`: gives it to people, or takes it back. */
 export function grantsPut(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const nb = notebookOr404(a, id);
   requireManage(a, w, nb);
-  const b = parsed<{ grants: { subject: string; level: Level }[] }>(call, 'management', 'grants');
+  const b = bodyOf<{ grants: { subject: string; level: Level }[] }>(call, 'management', 'grants');
   const owner = nb.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
   const broken = kindRuleBroken(nb, b.grants, a.setting<boolean>('personal.membersMayShare'), owner?.role ?? null);
   if (broken) fail('forbidden', broken);
@@ -169,23 +167,26 @@ function spaceOut(a: OrgActor, s: SpaceRow) {
     joinLimit: s.join_limit,
     options: JSON.parse(String(s.options)),
     state: s.state,
+    collection: s.collection_id ?? null,
     leads: a.env.sql.all<{ person_id: string }>(Q.spaceMembersByRole, s.id, 'lead').map((r) => r.person_id),
     members: Number(a.env.sql.one<{ n: number }>(Q.spaceMemberCount, s.id)!.n),
   };
 }
 
+/** `GET /spaces`: the teams this person may see. */
 export function spacesList(a: OrgActor, call: Call): Response {
   const w = call.who!;
   const rows = isAdmin(w) ? a.env.sql.all<SpaceRow>(Q.spacesAll) : a.env.sql.all<SpaceRow>(Q.spacesOfMember, w.person.id);
   return json({ items: rows.map((s) => spaceOut(a, s)), next: null });
 }
 
+/** `POST /spaces`: a new team. */
 export async function spaceCreate(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
   const who = a.setting<string>('spaces.whoCreates');
   const may = isAdmin(w) || who === 'anyone' || (who === 'leads' && w.person.role === 'lead');
   if (!may) fail('forbidden');
-  const b = parsed<{ name: string; color: string; layout: 'class' | 'team' | 'team-private'; joinMode?: 'approve' | 'open' }>(call, 'management', 'spaceCreate');
+  const b = bodyOf<{ name: string; color: string; layout: 'class' | 'team' | 'team-private'; joinMode?: 'approve' | 'open' }>(call, 'management', 'spaceCreate');
   const sql = a.env.sql;
   const id = crypto.randomUUID();
   const t = now(a);
@@ -201,6 +202,7 @@ export async function spaceCreate(a: OrgActor, call: Call): Promise<Response> {
   return json({ ...spaceOut(a, sql.one<SpaceRow>(Q.spaceGet, id)!), code: { id: code.row.id, short: code.shown, link: code.link } }, 201);
 }
 
+/** `GET /spaces/:id`: one team. */
 export function spaceGet(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const s = spaceOr404(a, id);
@@ -208,6 +210,7 @@ export function spaceGet(a: OrgActor, call: Call, id: string): Response {
   return json(spaceOut(a, s));
 }
 
+/** `PATCH /spaces/:id`: its name, colour, how people join and its options. */
 export function spacePatch(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const s = spaceOr404(a, id);
@@ -228,6 +231,10 @@ export function spacePatch(a: OrgActor, call: Call, id: string): Response {
   return json(spaceOut(a, spaceOr404(a, id)));
 }
 
+/**
+ * `DELETE /spaces/:id` and `POST /spaces/:id/archive` and `POST /spaces/:id/restore`: puts a team away,
+ * brings it back or deletes it.
+ */
 export function spaceState(a: OrgActor, call: Call, id: string, state: 'archived' | 'active' | 'deleted'): Response {
   const w = call.who!;
   const s = a.env.sql.one<SpaceRow>(Q.spaceGet, id);
@@ -241,11 +248,12 @@ export function spaceState(a: OrgActor, call: Call, id: string, state: 'archived
   return json(spaceOut(a, a.env.sql.one<SpaceRow>(Q.spaceGet, id)!));
 }
 
+/** `POST /spaces/:id/handover`: makes someone else its lead, and this person leaves the lead. */
 export function handover(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const s = spaceOr404(a, id);
   requireManager(a, w, id);
-  const b = parsed<{ to: string; confirm: string }>(call, 'management', 'handover');
+  const b = bodyOf<{ to: string; confirm: string }>(call, 'management', 'handover');
   if (b.confirm !== s.name) fail('confirm_required');
   const to = a.env.sql.one<PersonRow>(Q.personGet, b.to);
   if (!to || to.status !== 'active' || to.role === 'member') fail('bad_request', 'to', { field: 'to' });
@@ -263,6 +271,7 @@ export function handover(a: OrgActor, call: Call, id: string): Response {
 
 // ---------------------------------------------------------------- members
 
+/** `GET /spaces/:id/members`: the people in a team, as far as this person may see them. */
 export function members(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   spaceOr404(a, id);
@@ -279,11 +288,12 @@ export function members(a: OrgActor, call: Call, id: string): Response {
   });
 }
 
+/** `POST /spaces/:id/members`: adds someone who is on the server already. */
 export function memberAdd(a: OrgActor, call: Call, id: string): Response {
   const w = call.who!;
   const s = spaceOr404(a, id);
   requireManager(a, w, id);
-  const b = parsed<{ person?: string; memberId?: string; spaceRole: 'lead' | 'member' }>(call, 'management', 'memberAdd');
+  const b = bodyOf<{ person?: string; memberId?: string; spaceRole: 'lead' | 'member' }>(call, 'management', 'memberAdd');
   const sql = a.env.sql;
   const p = b.person ? sql.one<PersonRow>(Q.personGet, b.person) : sql.one<PersonRow>(Q.personByMemberId, b.memberId!);
   if (!p || p.status !== 'active') fail('not_found');
@@ -297,6 +307,7 @@ export function memberAdd(a: OrgActor, call: Call, id: string): Response {
   return json({ person: p!.id, name: p!.name, spaceRole: b.spaceRole }, 201);
 }
 
+/** `PATCH /spaces/:id/members/:person`: changes someone's role or groups in the team. */
 export function memberPatch(a: OrgActor, call: Call, id: string, personId: string): Response {
   const w = call.who!;
   spaceOr404(a, id);

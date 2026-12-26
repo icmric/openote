@@ -114,7 +114,7 @@ class _MathBlockViewState extends State<MathBlockView> {
   /// from the LaTeX: the caret rule, the empty `\square` boxes and a
   /// summation's stacked limits all add width no string-inspection would
   /// predict. Grow only — never shrink — because shrinking mid-keystroke makes
-  /// the box twitch while you type, and a student who has widened it by hand
+  /// the box twitch while you type, and a person who has widened it by hand
   /// should keep that width.
   void _growToWidth(double fieldWidth) {
     if (!mounted) return;
@@ -186,12 +186,12 @@ class _MathBlockViewState extends State<MathBlockView> {
     if (latex.isEmpty) {
       // F-3: never render an invisible, unclickable husk.
       return Padding(
-        padding: EdgeInsets.all(10),
+        padding: const EdgeInsets.all(10),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.functions, size: 16, color: context.surfaces.textDisabled),
-            SizedBox(width: 6),
+            Icon(Icons.functions, size: OnoteIcon.sm, color: context.surfaces.textDisabled),
+            const SizedBox(width: 6),
             Text(L.of(context).mathEmptyEquation,
                 style: TextStyle(fontSize: 12, color: context.surfaces.textDisabled)),
           ],

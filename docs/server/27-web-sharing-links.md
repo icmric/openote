@@ -1,4 +1,4 @@
-# 27. Web sharing links: plan (24 Dec 2026, design only, nothing built)
+# 27. Web sharing links: the plan (24 Dec 2026, built the same day)
 
 Mockups: `web-sharing-light.png` / `-dark.png` (W1 to W6). Builds on 21 (links, joining), 04 (permissions),
 22 (Google/Microsoft sign-in), 25 (email alerts), and the web demo (`wrangler.demo.jsonc`).
@@ -124,4 +124,21 @@ usable viewer build can drop pdfium and the desktop-only parts.
 - Docker: the image copies `packages/host-node/web-viewer/` to `/app/web` (empty unless the release pipeline fills it).
 - Caching (25 Dec): every viewer file carries an ETag and is answered 304 while unchanged; the Node host sends scripts and WebAssembly as Brotli or gzip, and Cloudflare compresses on its way out; fonts, named by their content, are kept for a year. Measured in a real browser against a Node host: a first visit is about 9.6 MB over the wire (script 2.6 MB, canvaskit 1.9 MB, the app's Inter fonts about 3 MB; CJK slices come only if the page has such text), a reload about 0.02 MB.
 - People: a person with a web browser signed in is tagged "A browser" in the server's People list and in a notebook's share list.
+- Opening a link (25 Dec): the link page (`/j/<code>`) tries the app by itself (`openote://join`), and when the page is still in front after 2.5 seconds, moves on to the web viewer without a click. A web page cannot tell whether an app is installed; a browser may ask "Open Openote?", which stops the countdown and leaves the buttons, and an app that is not installed simply does nothing, so the timer is the only signal. Phones go straight to the viewer (no app for them yet). The page's one script is allowed by hash in its policy (`LINK_SCRIPT_HASH`, kept in step by a test); every other server page has none. The viewer itself shows *Open in Openote* and *Download Openote* under whatever it is asking.
+- A server with no viewer answers `/web/…` with a page that says so (404, 7 languages), not the API's raw "no route". The link page only offers the web when the viewer is there and the notebook is on.
+- **How a server gets the viewer.** The viewer's files come only from a release's signed `openote-viewer-<ver>.zip` and are uploaded next to the server: by the app's *Set up a server* on Cloudflare, or in the Docker image. A server set up before the first release that carries the viewer (1.1.1 and earlier) has none, and *Update* from the app keeps assets but cannot add them. Until a release carries the zip, no server can have it.
+- Only offered where it exists (25 Dec): a server offers web viewing (the Share switch, the link page button, a browser's join) only when its host really carries the viewer files, not just because the setting allows it (`webAllowed`). A server whose notebook had web viewing on, with no viewer files, sent people to a raw JSON error before this.
+- Adding it later: on a Cloudflare server with no viewer the app's *Server* page says so and offers *Add web viewer*, which is *Set up again* (same account, data stays) with the viewer uploaded.
+- Trying a viewer before a release carries one: in a development build, run `.\tools\dev.ps1` from the Openote folder (Windows, PowerShell). It builds the viewer from the code in the folder (again only when something it is made from changed), then runs the app with `--dart-define=OPENOTE_DEV_VIEWER=<folder>`; Set up and Update then upload that folder, unsigned. Released builds never look there and keep checking the signed viewer in a release. The workflow *dev viewer script* runs the script from a clean checkout on Windows.
+- `openote://` links are registered by the Windows installer only (per user, `HKCU\Software\Classes\openote`, since 20 Dec 2026), the .deb and .rpm, and the macOS app. A portable zip or a `flutter run` build registers nothing, and an installer older than 20 Dec has no such entry, so *Open in Openote* then does nothing.
 - Not yet: the release pipeline publishing the Docker image.
+
+## View links (server 1.1.3)
+
+A notebook's link is `https://<server>/j/<code>#<secret>`. The secret is 43 characters made from the organisation key and the code's id, so the owner's app can show the link whenever it likes while the server keeps only a hash of it. It follows the `#`, so a browser never sends it: it is in no log and no referrer (the link and viewer pages also send `Referrer-Policy: no-referrer`). The link page copies it on to `openote://join?...&token=` and to `/web/#<code>.<secret>`. If a chat app cuts the `#...` off, the page says so and the person is asked as before.
+
+- **View links need no asking.** A browser that joins with the secret of a `read` code joins as one shared stand-in person ("Web viewers", member id `link:<code id>`). It has no name and no form, is not listed under People or in the organisation's people, can read only that notebook, and sees nobody. The owner sees a count (`web.watching`).
+- **Limits.** 300 devices per link (the longest unused is replaced) and 300 joins per network per hour.
+- **It ends with the link.** A new link, replacing the code or Stop sharing ends the stand-in's devices and its access.
+- **Edit links and typed codes still ask**, unless the owner's "without asking" switch is on.
+- **Dev builds** have a "Reinstall this version" button on the Updates page, to put the app's own server and viewer on a server again.

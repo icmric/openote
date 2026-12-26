@@ -122,7 +122,7 @@ class StudyState extends ChangeNotifier {
   final Map<String, CardState> _cardStates = {};
 
   /// Reviews per local calendar day (P1). Workspace-wide and **not** per
-  /// notebook: a streak is a fact about the student's week, not about one
+  /// notebook: a streak is a fact about the person's week, not about one
   /// subject, and splitting it per notebook would mean a diligent week spent
   /// across three modules showed as three broken streaks.
   final StudyDays _studyDays = {};
@@ -348,18 +348,18 @@ class StudyState extends ChangeNotifier {
 
   /// Scheduling state for a card. **Read-only**: a card that has never been
   /// graded must not be written just because something asked about it, or the
-  /// settings blob grows with every card the student merely looked at.
+  /// settings blob grows with every card the person merely looked at.
   CardState cardState(String cardId) => _cardStates[cardId] ?? CardState();
 
   /// Cards for one sitting.
   ///
   /// [StudyMode.due] is the real schedule: what spaced repetition says you
   /// should see, most-overdue first, capped so a session ends — a deck of 400
-  /// with no cap is a wall a student bounces off.
+  /// with no cap is a wall a person bounces off.
   ///
   /// [StudyMode.cram] ignores the schedule entirely and shuffles. It exists
   /// because "I want to go over this again" is the single most common thing a
-  /// student wants the night before an exam, and a review app that answers it
+  /// person wants the night before an exam, and a review app that answers it
   /// with "nothing due" is useless to them.
   List<Flashcard> sessionCards({
     String? sectionId,
@@ -389,7 +389,7 @@ class StudyState extends ChangeNotifier {
   void gradeCard(String cardId, Grade g, {bool schedule = true}) {
     // Counted BEFORE the cram-mode early return, and that placement is the
     // decision: an hour of practice the night before an exam is the most
-    // studying a student will do all term, and a streak that ignored it would
+    // studying a person will do all term, and a streak that ignored it would
     // punish them for the one session that mattered most. What is recorded
     // here is "you sat down and worked", which is true in both modes; the
     // schedule is what practice leaves alone.

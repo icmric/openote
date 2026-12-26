@@ -99,6 +99,7 @@ export function keepPrivate(data: string, log: { event(name: string, d?: Record<
   }
 }
 
+/** Starts a server on this machine. */
 export async function startNode(o: NodeOptions): Promise<RunningNode> {
   setDurability(o.env?.OPENOTE_DURABILITY);
   const log = o.log ?? stdoutLog;
@@ -113,6 +114,7 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
   const owns = role?.owns ?? (() => true);
   let routed: ActorHost;
   const actors = new LocalActors({
+    ...(webFolder(o.web) ? { viewer: true } : {}),
     data: o.data,
     clock,
     log,

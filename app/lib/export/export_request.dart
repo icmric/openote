@@ -401,8 +401,9 @@ Future<ExportOutcome> runExport(
   // download (#49). The other formats need files to build, so the dialog
   // does not offer them there.
   if (kIsWeb) {
-    if (format != ExportFormat.pdf)
+    if (format != ExportFormat.pdf) {
       throw UnsupportedError('web export: $format');
+    }
     try {
       final bytes = await buildPdf();
       if (isCancelled?.call() ?? false) throw const ExportCancelled();
@@ -876,8 +877,9 @@ Future<CopyArrival> importOpenoteCopy(AppState app, String path) async {
       } on FormatException {
         continue; // holds more than it declared
       }
-      if (bytes != null)
+      if (bytes != null) {
         sink.blob(Uint8List.fromList(bytes), 'application/octet-stream');
+      }
     }
     for (final n in rawNodes) {
       final kind = NodeKind.values

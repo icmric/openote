@@ -11,8 +11,7 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../state/own_devices_state.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
-import '../theme/tokens.dart';
+import 'corner_card.dart';
 import 'device_line.dart';
 import 'join_server_dialog.dart' show serverProblemText;
 import 'your_devices_dialog.dart' show removeOwnDevice;
@@ -25,92 +24,6 @@ List<Widget> ownDeviceCards(AppState app) {
     for (final n in own.notes()) _NoteCard(app, n, key: ValueKey(n.id)),
     for (final o in own.offers()) _OfferCard(app, o, key: ValueKey(o.org)),
   ];
-}
-
-class _Card extends StatelessWidget {
-  const _Card(
-      {required this.icon,
-      required this.title,
-      required this.lines,
-      required this.primary,
-      this.quiet,
-      this.onClose,
-      this.error});
-  final IconData icon;
-  final String title;
-  final List<String> lines;
-  final Widget primary;
-  final Widget? quiet;
-  final VoidCallback? onClose;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.surfaces;
-    return Material(
-      color: s.raised,
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: .28),
-      borderRadius: OnoteRadius.lgAll,
-      child: Container(
-        padding: const EdgeInsets.all(OnoteSpace.x5),
-        decoration: BoxDecoration(
-          borderRadius: OnoteRadius.lgAll,
-          border: Border.all(color: s.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(icon,
-                  size: OnoteIcon.md,
-                  color: Theme.of(context).colorScheme.primary),
-              const SizedBox(width: OnoteSpace.x4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title,
-                        style:
-                            OnoteType.uiStrong.copyWith(color: s.textPrimary),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis),
-                    for (final t in lines) ...[
-                      const SizedBox(height: OnoteSpace.x1),
-                      Text(t,
-                          style: OnoteType.small
-                              .copyWith(color: s.textSecondary)),
-                    ],
-                    if (error != null) ...[
-                      const SizedBox(height: OnoteSpace.x1),
-                      Text(error!,
-                          style: OnoteType.small
-                              .copyWith(color: OnoteColors.danger)),
-                    ],
-                  ],
-                ),
-              ),
-              if (onClose != null)
-                IconButton(
-                  icon: const Icon(Icons.close, size: OnoteIcon.sm),
-                  tooltip: L.of(context).alertDismiss,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: onClose,
-                ),
-            ]),
-            const SizedBox(height: OnoteSpace.x3),
-            Row(children: [
-              primary,
-              const Spacer(),
-              if (quiet != null) quiet!,
-            ]),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// **Let “Study desktop” join “Riverside”?** It stays until answered: the
@@ -137,7 +50,7 @@ class _AskCardState extends State<_AskCard> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (code != null && code != 'replaces') {
+      if (code != null && code != 'replaces' && code != 'unasked') {
         _error = serverProblemText(L.of(context), ServerProblem(code));
       }
     });
@@ -147,20 +60,22 @@ class _AskCardState extends State<_AskCard> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final a = widget.ask;
-    return _Card(
+    return CornerCard(
       icon: Icons.devices_outlined,
+      closable: false,
       title: l.ownAskTitle(a.device, OwnDevicesState.nameOf(a.account)),
       lines: [
         l.ownAskBody(a.account.name),
+        if (a.unasked.isNotEmpty) l.ownAskAway(a.unasked.join(', ')),
         if (a.replaces case final r?) l.ownAskReplaces(r.label),
       ],
       error: _error,
-      primary: FilledButton(
+      actions: [FilledButton(
           onPressed: _busy ? null : () => _answer(true),
-          child: Text(l.ownAllow)),
-      quiet: TextButton(
+          child: Text(l.ownAllow))],
+      trailing: [TextButton(
           onPressed: _busy ? null : () => _answer(false),
-          child: Text(l.joinAskNotNow)),
+          child: Text(l.joinAskNotNow))],
     );
   }
 }
@@ -174,17 +89,18 @@ class _OfferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final own = app.ownDevices;
-    return _Card(
+    return CornerCard(
       icon: Icons.dns_outlined,
+      closable: false,
       title: l.ownOfferTitle(offer.on.join(', '), offer.name),
       lines: [l.ownOfferBody],
-      primary: FilledButton(
+      actions: [FilledButton(
           onPressed: () => unawaited(own.want(offer.org).catchError((Object e) {
                 debugPrint('[openote/devices] $e');
               })),
-          child: Text(l.serverJoinButton)),
-      quiet: TextButton(
-          onPressed: () => own.dismiss(offer.org), child: Text(l.joinAskNotNow)),
+          child: Text(l.serverJoinButton))],
+      trailing: [TextButton(
+          onPressed: () => own.dismiss(offer.org), child: Text(l.joinAskNotNow))],
     );
   }
 }
@@ -203,27 +119,28 @@ class _NoteCard extends StatelessWidget {
         ? null
         : own.entries().where((e) => e.own?.id == note.link).firstOrNull;
     if (note.kind == 'joined') {
-      return _Card(
-        icon: Icons.check_circle_outline,
-        title: l.ownJoinedTitle(note.name),
-        lines: const [],
-        primary: OutlinedButton(onPressed: close, child: Text(l.commonOk)),
-      );
+      return CornerCard(
+      icon: Icons.check_circle_outline,
+      closable: false,
+      title: l.ownJoinedTitle(note.name),
+      actions: [OutlinedButton(onPressed: close, child: Text(l.commonOk))],
+    );
     }
-    return _Card(
+    return CornerCard(
       icon: deviceIcon(device?.platform),
       title: l.ownAddedTitle(note.name),
       lines: [l.ownAddedBody],
       onClose: close,
-      primary: OutlinedButton(onPressed: close, child: Text(l.commonOk)),
-      quiet: device == null
-          ? null
-          : TextButton(
+      actions: [OutlinedButton(onPressed: close, child: Text(l.commonOk))],
+      trailing: [
+        if (device != null)
+          TextButton(
               onPressed: () async {
                 await removeOwnDevice(context, app, device);
                 if (own.list.byLink(note.link!) == null) close();
               },
               child: Text(l.addDeviceNotMine)),
+      ],
     );
   }
 }

@@ -28,8 +28,12 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'icon_colour_panel.dart';
 import 'item_marks.dart';
+import 'handout_dialog.dart';
 import 'onote_dialog.dart';
 import 'search_results.dart';
+import 'new_notebook_dialog.dart';
+import 'save_layout_dialog.dart';
+import 'send_class_dialog.dart';
 import 'open_notebook.dart';
 import 'sync_dot.dart';
 import 'toast.dart';
@@ -330,7 +334,7 @@ class _FoldCaret extends StatelessWidget {
         duration: _Reveal.duration,
         curve: Curves.easeInOutCubic,
         child: Icon(Icons.chevron_right,
-            size: 16, color: context.surfaces.textSecondary),
+            size: OnoteIcon.sm, color: context.surfaces.textSecondary),
       );
 }
 
@@ -524,13 +528,13 @@ class _SidebarState extends State<Sidebar> {
               child: TextField(
                 controller: _searchCtl,
                 onChanged: (v) => setState(() => _query = v),
-                style: const TextStyle(fontSize: 13),
+                style: OnoteType.ui,
                 decoration: InputDecoration(
                   isDense: true,
                   filled: true,
                   hintText: l.navSearchHint,
-                  hintStyle: const TextStyle(fontSize: 13),
-                  prefixIcon: const Icon(Icons.search, size: 16),
+                  hintStyle: OnoteType.ui,
+                  prefixIcon: const Icon(Icons.search, size: OnoteIcon.sm),
                   prefixIconConstraints:
                       const BoxConstraints(minWidth: 32, minHeight: 32),
                   suffixIcon: _query.isEmpty
@@ -538,18 +542,18 @@ class _SidebarState extends State<Sidebar> {
                       : InkWell(
                           mouseCursor: WidgetStateMouseCursor.clickable,
                           onTap: _clearSearch,
-                          child: const Icon(Icons.close, size: 16),
+                          child: const Icon(Icons.close, size: OnoteIcon.sm),
                         ),
                   suffixIconConstraints:
                       const BoxConstraints(minWidth: 30, minHeight: 30),
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: OnoteRadius.lgAll,
                     borderSide: BorderSide(color: scheme.outline),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: OnoteRadius.lgAll,
                     borderSide: BorderSide(color: scheme.outline.withValues(alpha: .6)),
                   ),
                 ),
@@ -565,7 +569,7 @@ class _SidebarState extends State<Sidebar> {
             key: const ValueKey('nav-step-close'),
             icon: Icons.chevron_left,
             label: app.navSectionsCollapsed ? l.navHidePages : l.navHideSections,
-            size: 20,
+            size: OnoteIcon.lg,
             width: 32,
             height: 30,
             onPressed: app.navSectionsCollapsed
@@ -577,7 +581,7 @@ class _SidebarState extends State<Sidebar> {
               key: const ValueKey('nav-step-open'),
               icon: Icons.chevron_right,
               label: l.navShowSections,
-              size: 20,
+              size: OnoteIcon.lg,
               width: 32,
               height: 30,
               onPressed: app.toggleNavSectionsCollapsed,
@@ -669,12 +673,7 @@ class _SidebarState extends State<Sidebar> {
                 child: Text(
                   section.title.toUpperCase(),
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .6,
-                    color: context.surfaces.textSecondary,
-                  ),
+                  style: OnoteType.overline.quiet(context),
                 ),
               ),
               _PlusButton(
@@ -695,9 +694,7 @@ class _SidebarState extends State<Sidebar> {
             child: pages.isEmpty
                 ? Center(
                     child: Text(l.navNoPages,
-                        style: TextStyle(
-                            fontSize: 12,
-                            color: context.surfaces.textSecondary)),
+                        style: OnoteType.small.quiet(context)),
                   )
                 : ListView(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -736,8 +733,7 @@ class _SidebarState extends State<Sidebar> {
           Padding(
             padding: const EdgeInsets.fromLTRB(28, 4, 8, 6),
             child: Text(l.navNoSections,
-                style: TextStyle(
-                    fontSize: 12, color: context.surfaces.textSecondary)),
+                style: OnoteType.small.quiet(context)),
           ),
         for (final g in groups) ...[
           _GroupHeader(key: ValueKey(g.id), app: app, group: g),
@@ -836,8 +832,8 @@ class _SidebarState extends State<Sidebar> {
             _ClassHeading(app: app, title: w.title),
             _ClassNote(
                 text: w.approver == null
-                    ? l.classWaiting
-                    : l.classWaitingFor(w.approver!),
+                    ? l.teamWaiting
+                    : l.teamWaitingFor(w.approver!),
                 busy: true),
           ],
         ],
@@ -846,7 +842,7 @@ class _SidebarState extends State<Sidebar> {
   }
 
   /// One class: its heading, then (unless folded) its notebooks, a teacher's
-  /// Students and Groups folds (docs/server/19 §2, §3).
+  /// People and Groups folds (docs/server/19 §2, §3).
   List<Widget> _classBlock(BuildContext context, ClassBlock c,
       Widget Function(NotebookRef, {String? label, bool noIcon, bool classRow})
           block) {
@@ -854,17 +850,17 @@ class _SidebarState extends State<Sidebar> {
     final key = c.space.key;
     final open = !app.isClassFolded(key);
     String? labelOf(NotebookRef n) => switch (app.classInfoOf(n.id)?.kind) {
-          'material' => l.classMaterial,
-          'shared' => l.classShared,
-          'part' => l.classMyWork,
+          'material' => l.teamMaterial,
+          'shared' => l.teamShared,
+          'part' => l.teamMyWork,
           _ => null,
         };
-    // Students and Groups start folded: the key records them OPEN.
+    // People and Groups start folded: the key records them OPEN.
     final studentsKey = '$key#students-open', groupsKey = '$key#groups-open';
     return [
       _ClassHeading(app: app, title: c.space.name, block: c),
       if (open) ...[
-        if (c.ended) _ClassNote(text: l.classEnded),
+        if (c.ended) _ClassNote(text: l.teamEnded),
         for (final n in c.notebooks)
           block(n, label: labelOf(n), classRow: true),
         if (c.students.isNotEmpty) ...[
@@ -872,7 +868,7 @@ class _SidebarState extends State<Sidebar> {
               app: app,
               foldKey: studentsKey,
               icon: Icons.group_outlined,
-              label: l.classStudents,
+              label: l.teamMembers,
               count: c.students.length),
           if (app.isClassFolded(studentsKey))
             _StudentList(
@@ -885,7 +881,7 @@ class _SidebarState extends State<Sidebar> {
               app: app,
               foldKey: groupsKey,
               icon: Icons.workspaces_outlined,
-              label: l.classGroups,
+              label: l.teamGroups,
               count: c.groups.length),
           if (app.isClassFolded(groupsKey))
             for (final n in c.groups) block(n, noIcon: true, classRow: true),
@@ -1100,9 +1096,7 @@ class _GroupHeaderState extends State<_GroupHeader> {
 
   Widget _header(BuildContext context, bool collapsed, ColorScheme scheme,
       bool target) {
-    final labelStyle = TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
+    final labelStyle = OnoteType.uiStrong.copyWith(
         fontStyle: target ? FontStyle.italic : FontStyle.normal,
         color: target ? scheme.primary : null);
     return InkWell(
@@ -1133,7 +1127,7 @@ class _GroupHeaderState extends State<_GroupHeader> {
         decoration: target
             ? BoxDecoration(
                 border: Border.all(color: scheme.primary, width: 1.5),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: OnoteRadius.mdAll,
                 color: scheme.primary.withValues(alpha: .06))
             : null,
         padding: const EdgeInsets.fromLTRB(8, 10, 8, 2),
@@ -1144,7 +1138,7 @@ class _GroupHeaderState extends State<_GroupHeader> {
             // A small folder in the group's colour, not a dot: a dot beside
             // a name is what "unread" and "unsaved" look like.
             Icon(Icons.folder_outlined,
-                size: 14,
+                size: OnoteIcon.sm,
                 color: _groupColor(app, group,
                     Theme.of(context).brightness == Brightness.dark)),
             const SizedBox(width: 8),
@@ -1299,16 +1293,16 @@ class _PlusButton extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: OnoteRadius.mdAll,
         onTap: onPressed,
         child: Container(
           width: 28,
           height: 28,
           decoration: BoxDecoration(
               color: open ? scheme.primary.withValues(alpha: .14) : null,
-              borderRadius: BorderRadius.circular(6)),
+              borderRadius: OnoteRadius.mdAll),
           child: Icon(Icons.add,
-              size: 16,
+              size: OnoteIcon.sm,
               color: open ? scheme.primary : context.surfaces.textPrimary),
         ),
       ),
@@ -1358,7 +1352,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
             Expanded(
                 child: Text(l.navNewSection,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13))),
+                    style: OnoteType.ui)),
           ]),
         ),
         _nodeItem('group', Icons.create_new_folder_outlined,
@@ -1371,12 +1365,12 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
           child: Row(children: [
             NotebookIcon(
                 color: sectionColorIn(context, app.nextNotebookColour),
-                size: 16),
+                size: OnoteIcon.sm),
             const SizedBox(width: 10),
             Expanded(
                 child: Text(l.nbNewTitle,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13))),
+                    style: OnoteType.ui)),
           ]),
         ),
       ],
@@ -1389,9 +1383,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
         app.addSectionGroup();
       case 'notebook':
         if (!mounted) return;
-        final title = await promptForText(context,
-            title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-        if (title != null) await app.createNotebook(title);
+        await createNotebookFromPrompt(context, app);
     }
   }
 
@@ -1414,7 +1406,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
               child: InkWell(
                 key: const ValueKey('nav-notebooks-heading'),
                 mouseCursor: WidgetStateMouseCursor.clickable,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: OnoteRadius.mdAll,
                 onTap: () => showNotebookManager(context, widget.app),
                 child: Padding(
                   padding:
@@ -1422,12 +1414,7 @@ class _SectionsHeaderState extends State<_SectionsHeader> {
                   child: Text(
                     l.navNotebooksHeader.toUpperCase(),
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .6,
-                      color: context.surfaces.textSecondary,
-                    ),
+                    style: OnoteType.overline.quiet(context),
                   ),
                 ),
               ),
@@ -1480,7 +1467,7 @@ class _DropPill {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     color: s.textPrimary,
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(OnoteRadius.full),
                     boxShadow: const [
                       BoxShadow(
                           color: Color(0x66000000),
@@ -1489,13 +1476,11 @@ class _DropPill {
                     ],
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(v.icon, size: 16, color: s.canvas),
+                    Icon(v.icon, size: OnoteIcon.sm, color: s.canvas),
                     const SizedBox(width: 6),
                     Text(v.label,
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: s.canvas)),
+                        style: OnoteType.small.copyWith(
+                                fontWeight: FontWeight.w500, color: s.canvas)),
                   ]),
                 ),
               ),
@@ -1601,7 +1586,7 @@ class _Place extends StatelessWidget {
     return named(
       InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: OnoteRadius.mdAll,
         onTap: onTap,
         child: Stack(clipBehavior: Clip.none, children: [
           Container(
@@ -1609,9 +1594,9 @@ class _Place extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: label == null ? 8 : 9),
             decoration: BoxDecoration(
                 color: on ? scheme.primary.withValues(alpha: .14) : null,
-                borderRadius: BorderRadius.circular(6)),
+                borderRadius: OnoteRadius.mdAll),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 16, color: fg),
+              Icon(icon, size: OnoteIcon.sm, color: fg),
               if (label != null) ...[
                 const SizedBox(width: 7),
                 Flexible(
@@ -1619,7 +1604,7 @@ class _Place extends StatelessWidget {
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: fg)),
+                      style: OnoteType.small.copyWith(color: fg)),
                 ),
               ],
             ]),
@@ -1645,11 +1630,7 @@ class _HomePane extends StatelessWidget {
     Widget label(String s) => Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
           child: Text(s,
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: .6,
-                  color: context.surfaces.textSecondary)),
+              style: OnoteType.overline.quiet(context)),
         );
 
     Widget row(TreeNode page, IconData icon, {Color? iconColor}) => InkWell(
@@ -1658,7 +1639,7 @@ class _HomePane extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Row(children: [
-              Icon(icon, size: 16, color: iconColor ?? context.surfaces.textSecondary),
+              Icon(icon, size: OnoteIcon.sm, color: iconColor ?? context.surfaces.textSecondary),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -1666,11 +1647,10 @@ class _HomePane extends StatelessWidget {
                   children: [
                     Text(page.title.isEmpty ? l.navUntitled : page.title,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13)),
+                        style: OnoteType.ui),
                     Text(app.node(page.parentId)?.title ?? '',
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 11, color: context.surfaces.textSecondary)),
+                        style: OnoteType.caption.quiet(context)),
                   ],
                 ),
               ),
@@ -1683,7 +1663,7 @@ class _HomePane extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Text(
           L.of(context).navHomeEmpty,
-          style: const TextStyle(fontSize: 12, height: 1.45),
+          style: OnoteType.small.copyWith(height: 1.45),
         ),
       );
     }
@@ -1753,11 +1733,7 @@ class _ComingUp extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 12, 6, 4),
           child: Row(children: [
             Text(l.navComingUp.toUpperCase(),
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .6,
-                    color: context.surfaces.textSecondary)),
+                style: OnoteType.overline.quiet(context)),
             const Spacer(),
             InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
@@ -1765,7 +1741,7 @@ class _ComingUp extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Text(total > _max ? l.navSeeAll : l.navOpen,
-                    style: TextStyle(fontSize: 11, color: scheme.primary)),
+                    style: OnoteType.caption.copyWith(color: scheme.primary)),
               ),
             ),
           ]),
@@ -1778,16 +1754,15 @@ class _ComingUp extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 3, 12, 3),
               child: Row(children: [
                 Icon(Icons.notifications_active_outlined,
-                    size: 16, color: scheme.primary),
+                    size: OnoteIcon.sm, color: scheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                       l.barRemindersWaiting(alerts),
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.primary)),
+                      style: OnoteType.small.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: scheme.primary)),
                 ),
               ]),
             ),
@@ -1812,18 +1787,17 @@ class _ComingUp extends StatelessWidget {
                 Expanded(
                   child: Text(it.title,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12,
-                          decoration:
-                              it.done ? TextDecoration.lineThrough : null)),
+                      style: OnoteType.small.copyWith(
+                              decoration: it.done
+                                  ? TextDecoration.lineThrough
+                                  : null)),
                 ),
                 const SizedBox(width: 6),
                 Text(plannerWhenIn(L.of(context), it, now),
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: bucketFor(it, now) == AgendaBucket.overdue
-                            ? OnoteColors.danger
-                            : context.surfaces.textSecondary)),
+                    style: OnoteType.caption.copyWith(
+                            color: bucketFor(it, now) == AgendaBucket.overdue
+                                ? context.surfaces.danger
+                                : context.surfaces.textSecondary)),
               ]),
             ),
           ),
@@ -1872,7 +1846,7 @@ class _NavRail extends StatelessWidget {
             key: const ValueKey('nav-step-open'),
             icon: Icons.chevron_right,
             label: l.navShowPages,
-            size: 20,
+            size: OnoteIcon.lg,
             width: 32,
             height: 30,
             onPressed: app.toggleNavCollapsed,
@@ -1890,7 +1864,7 @@ class _NavRail extends StatelessWidget {
                         message: s.title,
                         child: InkWell(
                           mouseCursor: WidgetStateMouseCursor.clickable,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: OnoteRadius.mdAll,
                           onTap: () => app.activateSection(s.id),
                           child: Container(
                             width: 32,
@@ -1901,7 +1875,7 @@ class _NavRail extends StatelessWidget {
                                   ? _sectionColor(s.color, dark)
                                       .withValues(alpha: .18)
                                   : null,
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: OnoteRadius.mdAll,
                             ),
                             child: SectionMark(section: s),
                           ),
@@ -2120,8 +2094,7 @@ class _SectionHeaderState extends State<_SectionHeader> {
     // Plain 12px rows, not tracked small-caps: a narrow sections column has
     // to fit real course names, and the caps identity now lives on the pages
     // pane's header where there is room for it.
-    final labelStyle = TextStyle(
-        fontSize: 12,
+    final labelStyle = OnoteType.small.copyWith(
         fontWeight:
             (active || pageTarget) ? FontWeight.w600 : FontWeight.w400,
         fontStyle: pageTarget ? FontStyle.italic : FontStyle.normal,
@@ -2161,12 +2134,12 @@ class _SectionHeaderState extends State<_SectionHeader> {
         decoration: pageTarget
             ? BoxDecoration(
                 border: Border.all(color: scheme.primary, width: 1.5),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: OnoteRadius.mdAll,
                 color: scheme.primary.withValues(alpha: .06))
             : active
                 ? BoxDecoration(
                     color: color.withValues(alpha: .15),
-                    borderRadius: BorderRadius.circular(6))
+                    borderRadius: OnoteRadius.mdAll)
                 : null,
         padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
         child: Row(
@@ -2351,7 +2324,7 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
     return Material(
       color: s.raised,
       elevation: 8,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: OnoteRadius.lgAll,
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -2365,8 +2338,8 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
               child: Row(children: [
                 Expanded(
                   child: Text(l.navRecycleBin,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600)),
+                      style: OnoteType.small.copyWith(
+                              fontWeight: FontWeight.w600)),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(
@@ -2375,21 +2348,21 @@ class _RecycleBinPanelState extends State<_RecycleBinPanel> {
                       foregroundColor: s.textSecondary),
                   onPressed: empty ? null : () => _empty(notebooks, items),
                   child: Text(l.navBinEmptyAction,
-                      style: const TextStyle(fontSize: 12)),
+                      style: OnoteType.small),
                 ),
               ]),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Text(l.navBinRetention(retention),
-                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
             ),
             Divider(height: 1, color: s.border),
             if (empty)
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(l.navBinEmpty,
-                    style: TextStyle(fontSize: 12, color: s.textSecondary)),
+                    style: OnoteType.small.copyWith(color: s.textSecondary)),
               )
             else
               Flexible(
@@ -2475,7 +2448,7 @@ class _BinRowState extends State<_BinRow> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
       child: Row(children: [
-        Icon(widget.icon, size: 16, color: s.textSecondary),
+        Icon(widget.icon, size: OnoteIcon.sm, color: s.textSecondary),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
@@ -2484,12 +2457,11 @@ class _BinRowState extends State<_BinRow> {
               Text(widget.title.isEmpty ? l.navUntitled : widget.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w500)),
+                  style: OnoteType.ui.copyWith(fontWeight: FontWeight.w500)),
               Text(widget.line,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
             ],
           ),
         ),
@@ -2498,8 +2470,8 @@ class _BinRowState extends State<_BinRow> {
               minimumSize: const Size(0, 26),
               padding: const EdgeInsets.symmetric(horizontal: 8),
               foregroundColor: scheme.primary),
-          icon: const Icon(Icons.restore_from_trash_outlined, size: 16),
-          label: Text(l.navRestore, style: const TextStyle(fontSize: 12)),
+          icon: const Icon(Icons.restore_from_trash_outlined, size: OnoteIcon.sm),
+          label: Text(l.navRestore, style: OnoteType.small),
           onPressed: widget.onRestore,
         ),
         MouseRegion(
@@ -2509,17 +2481,17 @@ class _BinRowState extends State<_BinRow> {
             message: l.navDeletePermanently,
             child: InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: OnoteRadius.mdAll,
               onTap: widget.onForever,
               child: Container(
                 width: 26,
                 height: 26,
                 decoration: BoxDecoration(
                     color: _overCross ? s.border.withValues(alpha: .7) : null,
-                    borderRadius: BorderRadius.circular(6)),
+                    borderRadius: OnoteRadius.mdAll),
                 child: Icon(Icons.close,
-                    size: 16,
-                    color: _overCross ? OnoteColors.danger : s.textSecondary),
+                    size: OnoteIcon.sm,
+                    color: _overCross ? context.surfaces.danger : s.textSecondary),
               ),
             ),
           ),
@@ -2643,11 +2615,11 @@ class _InlineRenameState extends State<_InlineRename> {
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
           borderSide: BorderSide(color: scheme.primary),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
           borderSide: BorderSide(color: scheme.primary, width: 1.4),
         ),
       ),
@@ -2664,16 +2636,16 @@ Widget dragChip(BuildContext context, String label, IconData icon) {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.primary,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: OnoteRadius.lgAll,
         boxShadow: const [
           BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))
         ],
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 16, color: Colors.white),
+        Icon(icon, size: OnoteIcon.sm, color: Colors.white),
         const SizedBox(width: 6),
         Text(label,
-            style: const TextStyle(color: Colors.white, fontSize: 12)),
+            style: OnoteType.small.copyWith(color: Colors.white)),
       ]),
     ),
   );
@@ -2834,12 +2806,10 @@ class _PageTileState extends State<_PageTile> {
   Widget _tile(BuildContext context, {bool subpageTarget = false}) {
     final scheme = Theme.of(context).colorScheme;
     final selected = app.pageId == page.id;
-    final labelStyle = TextStyle(
-      fontSize: 13,
-      fontStyle: subpageTarget ? FontStyle.italic : FontStyle.normal,
-      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-      color: selected || subpageTarget ? scheme.primary : null,
-    );
+    final labelStyle = OnoteType.ui.copyWith(
+        fontStyle: subpageTarget ? FontStyle.italic : FontStyle.normal,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        color: selected || subpageTarget ? scheme.primary : null);
     return Material(
       color:
           selected ? scheme.primary.withValues(alpha: .10) : Colors.transparent,
@@ -2873,7 +2843,7 @@ class _PageTileState extends State<_PageTile> {
           decoration: subpageTarget
               ? BoxDecoration(
                   border: Border.all(color: scheme.primary, width: 1.5),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: OnoteRadius.mdAll,
                   color: scheme.primary.withValues(alpha: .06))
               : null,
           padding: EdgeInsets.only(
@@ -2942,8 +2912,7 @@ class _EmptyHint extends StatelessWidget {
           const SizedBox(height: 8),
           Text(text,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 12, color: context.surfaces.textSecondary)),
+              style: OnoteType.small.quiet(context)),
           const SizedBox(height: 10),
           FilledButton.tonal(onPressed: onAction, child: Text(actionLabel)),
         ],
@@ -2953,28 +2922,39 @@ class _EmptyHint extends StatelessWidget {
 }
 
 /// One entry in the pop-out node menu (mirrors the canvas context menus).
+/// The class key (`<org>/<space>`) when the open notebook is a team's material
+/// and this person leads the team, else null.
+String? _handOutSpace(AppState app) {
+  final nb = app.notebookId;
+  final info = nb == null ? null : app.classInfoOf(nb);
+  if (info == null || info.kind != 'material') return null;
+  return app.classSpace(info.spaceKey)?.lead == true ? info.spaceKey : null;
+}
+
 PopupMenuItem<String> _nodeItem(String v, IconData icon, String label,
     {bool danger = false}) {
-  final color = danger ? OnoteColors.danger : null;
   return PopupMenuItem<String>(
     value: v,
     height: 36,
-    child: Row(children: [
-      Icon(icon, size: 16, color: color),
-      const SizedBox(width: 10),
-      // **Expanded, like the canvas menu this claims to mirror.** A bare
-      // `Text` here sizes to its content, and a popup menu is narrower than
-      // the longest label in this menu ("Sort pages by last edited", and the
-      // exam row carries a date) — so the row overflowed by up to 98px, which
-      // is a layout error Flutter paints a striped banner over. It went
-      // unnoticed because nothing opened this menu in a test until
-      // `node_menu_rename_test.dart` did.
-      Expanded(
-        child: Text(label,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: color)),
-      ),
-    ]),
+    child: Builder(builder: (context) {
+      final color = danger ? context.surfaces.danger : null;
+      return Row(children: [
+        Icon(icon, size: OnoteIcon.sm, color: color),
+        const SizedBox(width: 10),
+        // **Expanded, like the canvas menu this claims to mirror.** A bare
+        // `Text` here sizes to its content, and a popup menu is narrower than
+        // the longest label in this menu ("Sort pages by last edited", and the
+        // exam row carries a date) — so the row overflowed by up to 98px, which
+        // is a layout error Flutter paints a striped banner over. It went
+        // unnoticed because nothing opened this menu in a test until
+        // `node_menu_rename_test.dart` did.
+        Expanded(
+          child: Text(label,
+              overflow: TextOverflow.ellipsis,
+              style: OnoteType.ui.copyWith(color: color)),
+        ),
+      ]);
+    }),
   );
 }
 
@@ -3335,9 +3315,7 @@ Future<void> showNavCreateMenu(BuildContext context, AppState app,
     case 'group':
       app.addSectionGroup();
     case 'notebook':
-      final title = await promptForText(context,
-          title: l.nbNewTitle, okLabel: l.nbCreate, hintText: l.nbNameHint);
-      if (title != null) await app.createNotebook(title);
+      await createNotebookFromPrompt(context, app);
     case 'open':
       if (messenger != null) {
         await openNotebookFromFolder(context, app, messenger: messenger);
@@ -3392,7 +3370,7 @@ IconColourTarget iconTargetFor(AppState app, TreeNode node) {
             node.level == 0
                 ? Icons.description_outlined
                 : Icons.subdirectory_arrow_right,
-            size: 20,
+            size: OnoteIcon.lg,
             color: c)
         : SectionRing(color: c, size: 18),
   );
@@ -3427,6 +3405,12 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       // would mean copying every page in it, which is a different question.
       if (isPage)
         _nodeItem('duplicate', Icons.copy_all_outlined, l.navMenuDuplicate),
+      // A team lead's own page of the team's material can be handed out.
+      if (isPage && _handOutSpace(app) != null)
+        _nodeItem('handout', Icons.outbox_outlined, l.navMenuHandOut),
+      // A member's copy of a hand-out can be handed in.
+      if (isPage && app.handoutOfPage(node.id) != null)
+        _nodeItem('handin', Icons.move_to_inbox_outlined, l.navMenuHandIn),
       // Made HERE, from wherever in the section list the right-click was
       // (owner, 1 Dec): a section below this one, or in this group.
       if (isSection || isGroup) ...[
@@ -3454,7 +3438,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         // section, and this covers the rest.
         _nodeItem('newpage', Icons.note_add_outlined, l.navMenuNewPage),
         _nodeItem('togroup', Icons.drive_file_move_outline, l.navMenuMoveToGroup),
-        // The navigator is where a student thinks in subjects rather than in
+        // The navigator is where a person thinks in subjects rather than in
         // decks, so it is the more natural of the two places an exam date is
         // set. The label carries the current value: a menu that says only
         // "Exam date…" makes you open a dialog to find out whether there is
@@ -3463,9 +3447,9 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
         if (app.study.examDate(node.id) case final exam?) ...[
           _nodeItem('exam', Icons.flag_outlined,
               _examMenuLabel(context, app, node.id, exam)),
-          _nodeItem('examclear', Icons.event_busy_outlined, l.navMenuRemoveExam),
+          _nodeItem('examclear', Icons.event_busy_outlined, l.navMenuRemoveDeadline),
         ] else
-          _nodeItem('exam', Icons.event_outlined, l.navMenuSetExam),
+          _nodeItem('exam', Icons.event_outlined, l.navMenuSetDeadline),
       ],
       // A page can always indent (make subpage) or outdent (promote) at some
       // level in 0..2, so the separator is shown whenever those items are.
@@ -3508,6 +3492,21 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       // No snackbar: the copy opens, with its title selected, which says
       // what happened better than a message about it would.
       await app.duplicatePage(node.id);
+    case 'handin':
+      final nbId = app.notebookId;
+      if (nbId != null) await app.handInPage(nbId, node.id);
+    case 'handout':
+      final nbId = app.notebookId;
+      final key = _handOutSpace(app);
+      final account = nbId == null ? null : app.serverAccountOf(nbId);
+      if (nbId != null && key != null && account != null) {
+        await showHandOutDialog(context,
+            account: account,
+            spaceId: key.substring(key.indexOf('/') + 1),
+            notebook: app.serverNotebookIdOf(nbId) ?? '',
+            page: node.id,
+            title: node.title);
+      }
     case 'rename':
       onRename();
     case 'look':
@@ -3558,7 +3557,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
     // **These five VISIT another page and come home.**
     //
     // Each of them needs the page open to work on it, and each used to leave
-    // the student sitting on it afterwards — with the page they had been
+    // the person sitting on it afterwards — with the page they had been
     // writing on now behind them and its undo stack cleared, because
     // `selectPage` clears it. They asked to print a page, not to go there.
     case 'print':
@@ -3598,7 +3597,7 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
             SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, _kNewGroup),
                 child: Row(children: [
-                  const Icon(Icons.create_new_folder_outlined, size: 16),
+                  const Icon(Icons.create_new_folder_outlined, size: OnoteIcon.sm),
                   const SizedBox(width: 8),
                   Text(L.of(ctx).navNewSectionGroup),
                 ])),
@@ -3639,13 +3638,13 @@ String _examMenuLabel(
   final date = shortDateIn(l, exam, now);
   final when =
       minute == null ? date : '$date, ${examTimeLabel(context, minute)}';
-  return l.studyExamMenu(when, countdownIn(l, daysBetween(now, exam)));
+  return l.studyDeadlineMenu(when, countdownIn(l, daysBetween(now, exam)));
 }
 
 /// Do something that needs [pageId] open, then go back to where you were.
 ///
 /// `selectPage` also clears the undo stack, so the cost of the detour is not
-/// only the view: a student who printed a neighbouring page lost the ability
+/// only the view: a person who printed a neighbouring page lost the ability
 /// to undo on the one they were writing.
 Future<void> _onPage(AppState app, String pageId, Future<void> Function() body)
     async {
@@ -3795,7 +3794,7 @@ class _NotebookBlock extends StatelessWidget {
             decoration: moving
                 ? BoxDecoration(
                     border: Border.all(color: scheme.primary, width: 1.5),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: OnoteRadius.mdAll,
                     color: scheme.primary.withValues(alpha: .06))
                 : const BoxDecoration(),
             child: Column(
@@ -3852,7 +3851,7 @@ class _OtherGroupRow extends StatelessWidget {
             decoration: target
                 ? BoxDecoration(
                     border: Border.all(color: scheme.primary, width: 1.5),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: OnoteRadius.mdAll,
                     color: scheme.primary.withValues(alpha: .06))
                 : null,
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
@@ -3860,17 +3859,15 @@ class _OtherGroupRow extends StatelessWidget {
               _FoldCaret(open: !collapsed),
               const SizedBox(width: 6),
               Icon(Icons.folder_outlined,
-                  size: 14,
+                  size: OnoteIcon.sm,
                   color: groupColorFor(first?.color, dark,
                       hasSections: first != null)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(group.title,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: target ? scheme.primary : s.textPrimary)),
+                    style: OnoteType.uiStrong.copyWith(
+                            color: target ? scheme.primary : s.textPrimary)),
               ),
             ]),
           ),
@@ -3905,7 +3902,7 @@ class _NotebookRow extends StatefulWidget {
   /// in the server's.
   final String? label;
 
-  /// A student's row under Students: the name, no mark, so names have room.
+  /// A person's row under People: the name, no mark, so names have room.
   final bool noIcon;
 
   /// In a class (docs/server/19): not dragged, and its menu has nothing that
@@ -3952,7 +3949,7 @@ class _NotebookRowState extends State<_NotebookRow> {
         setColour: (c) => app.setNotebookColour(notebook.id, c!),
         icon: () => app.notebookIcon(notebook.id),
         setIcon: (i) => app.setNotebookIcon(notebook.id, i),
-        own: (c) => NotebookIcon(color: c, size: 20),
+        own: (c) => NotebookIcon(color: c, size: OnoteIcon.lg),
       );
 
   Future<void> _menu(BuildContext context, Offset at) async {
@@ -3965,7 +3962,7 @@ class _NotebookRowState extends State<_NotebookRow> {
           value: v,
           height: 36,
           child: Row(children: [
-            Icon(icon, size: 16, color: context.surfaces.textSecondary),
+            Icon(icon, size: OnoteIcon.sm, color: context.surfaces.textSecondary),
             const SizedBox(width: 10),
             Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
           ]),
@@ -3991,6 +3988,13 @@ class _NotebookRowState extends State<_NotebookRow> {
         // belongs to the class (docs/server/19 §5).
         if (app.notebooks.length >= 2 && !widget.classRow)
           item('merge', Icons.merge_type, l.mergeMenu),
+        if (!widget.classRow && app.layoutTargets().isNotEmpty)
+          item('savelayout', Icons.dashboard_customize_outlined, l.layoutSaveTitle),
+        // A class notebook from OneNote, for someone who leads a team.
+        if (!widget.classRow &&
+            app.classShapeOf(notebook.id) != null &&
+            app.leadTeams().isNotEmpty)
+          item('sendclass', Icons.groups_outlined, l.sendClassTitle),
         const PopupMenuDivider(),
         if (!widget.classRow)
           item('divider', Icons.horizontal_rule, l.navAddDivider),
@@ -4027,6 +4031,10 @@ class _NotebookRowState extends State<_NotebookRow> {
         await showExportDialogForNotebook(context, app, notebook.id);
       case 'merge':
         await showMergeDialog(context, app, from: notebook.id);
+      case 'savelayout':
+        await showSaveLayoutDialog(context, app, notebook.id);
+      case 'sendclass':
+        await showSendClassDialog(context, app, notebook.id);
       case 'divider':
         app.addNotebookDivider(notebook.id);
       case 'hide':
@@ -4098,7 +4106,7 @@ class _NotebookRowState extends State<_NotebookRow> {
               turnDuration: _Reveal.duration,
               label: open ? l.navFoldNotebook(notebook.title)
                   : l.navUnfoldNotebook(notebook.title),
-              size: 15,
+              size: OnoteIcon.sm,
               width: 22,
               height: 28,
               color: s.textSecondary,
@@ -4112,29 +4120,28 @@ class _NotebookRowState extends State<_NotebookRow> {
                       notebookId: notebook.id,
                       colour: colour,
                       plain: !app.sidebarIcons,
-                      size: 16)),
+                      size: OnoteIcon.sm)),
               const SizedBox(width: 7),
             ],
             Expanded(
               child: Text(widget.label ?? notebook.title,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: current ? s.textPrimary : s.textSecondary)),
+                  style: OnoteType.small.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: current ? s.textPrimary : s.textSecondary)),
             ),
             if (synced) ...[
               const SizedBox(width: 4),
               Icon(Icons.cloud_outlined,
-                  size: 13, color: OnoteColors.success,
+                  size: OnoteIcon.mark, color: context.surfaces.success,
                   semanticLabel: l.navNotebookSynced),
             ],
             if (info != null && info.readOnly && !trouble) ...[
               const SizedBox(width: 4),
               Tooltip(
-                message: l.classViewOnly,
+                message: l.teamViewOnly,
                 child: Icon(Icons.lock_outline,
-                    size: 14, color: s.textSecondary),
+                    size: OnoteIcon.mark, color: s.textSecondary),
               ),
             ],
             if (trouble) ...[
@@ -4142,14 +4149,14 @@ class _NotebookRowState extends State<_NotebookRow> {
               Tooltip(
                 message: serverTooltip(app, notebook.id, l),
                 child: Icon(Icons.sync_problem,
-                    size: 14, color: s.warning),
+                    size: OnoteIcon.mark, color: s.warning),
               ),
             ],
             if (hidden)
               IconTap(
                 icon: Icons.visibility_off_outlined,
                 label: l.nbdShow,
-                size: 14,
+                size: OnoteIcon.sm,
                 width: 24,
                 height: 26,
                 color: s.textSecondary,
@@ -4159,7 +4166,7 @@ class _NotebookRowState extends State<_NotebookRow> {
               builder: (b) => IconTap(
                 icon: Icons.more_vert,
                 label: l.navNotebookMenu,
-                size: 15,
+                size: OnoteIcon.sm,
                 width: 24,
                 height: 26,
                 color: s.textSecondary,
@@ -4212,8 +4219,8 @@ class _OtherSectionRowState extends State<_OtherSectionRow> {
             Expanded(
               child: Text(section.title,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12, color: context.surfaces.textPrimary)),
+                  style: OnoteType.small.copyWith(
+                          color: context.surfaces.textPrimary)),
             ),
           ]),
         ),
@@ -4296,17 +4303,17 @@ class _NotebooksPlace extends StatelessWidget {
         Expanded(
           child: InkWell(
             mouseCursor: WidgetStateMouseCursor.clickable,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: OnoteRadius.mdAll,
             onTap: () => showNotebookManager(context, app),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               child: Row(children: [
-                NotebookIcon(color: scheme.primary, size: 15),
+                NotebookIcon(color: scheme.primary, size: OnoteIcon.sm),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(l.navNotebooksPlace,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: s.textPrimary)),
+                      style: OnoteType.small.copyWith(color: s.textPrimary)),
                 ),
               ]),
             ),
@@ -4319,7 +4326,7 @@ class _NotebooksPlace extends StatelessWidget {
                 : Icons.visibility_off_outlined,
             label: app.revealHidden ? l.navTuckHidden : l.navRevealHidden,
             selected: app.revealHidden,
-            size: 15,
+            size: OnoteIcon.sm,
             onPressed: () => app.setRevealHidden(!app.revealHidden),
           ),
       ]),
@@ -4355,7 +4362,7 @@ class _ClassHeadingState extends State<_ClassHeading> {
       context: context,
       position: RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
       items: [
-        _nodeItem('fold', Icons.unfold_less, l.classFoldAll),
+        _nodeItem('fold', Icons.unfold_less, l.teamFoldAll),
         _nodeItem('hide', Icons.visibility_off_outlined, l.nbdHide),
       ],
     );
@@ -4391,7 +4398,7 @@ class _ClassHeadingState extends State<_ClassHeading> {
         onExit: (_) => setState(() => _hover = false),
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: OnoteRadius.mdAll,
           hoverColor: Theme.of(context).hoverColor,
           onTapDown: (d) => down = d.globalPosition,
           onTap: key == null ? null : () => app.setClassFolded(key, open),
@@ -4407,7 +4414,7 @@ class _ClassHeadingState extends State<_ClassHeading> {
                 label: open
                     ? l.navFoldNotebook(widget.title)
                     : l.navUnfoldNotebook(widget.title),
-                size: 15,
+                size: OnoteIcon.sm,
                 width: 22,
                 height: 28,
                 color: s.textSecondary,
@@ -4421,26 +4428,23 @@ class _ClassHeadingState extends State<_ClassHeading> {
                   waitDuration: const Duration(milliseconds: 600),
                   child: Text(widget.title.toUpperCase(),
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: .6,
-                          color: s.textSecondary)),
+                      style:
+                          OnoteType.overline.copyWith(color: s.textSecondary)),
                 ),
               ),
               if (troubled != null) ...[
                 const SizedBox(width: 4),
                 Tooltip(
                   message: serverTooltip(app, troubled.id, l),
-                  child: Icon(Icons.sync_problem, size: 14, color: s.warning),
+                  child: Icon(Icons.sync_problem, size: OnoteIcon.mark, color: s.warning),
                 ),
               ],
               if (b != null && _hover)
                 Builder(
                   builder: (bc) => IconTap(
                     icon: Icons.more_vert,
-                    label: l.classMenu,
-                    size: 15,
+                    label: l.teamMenu,
+                    size: OnoteIcon.sm,
                     width: 24,
                     height: 26,
                     color: s.textSecondary,
@@ -4487,15 +4491,14 @@ class _ClassNote extends StatelessWidget {
         ],
         Expanded(
           child: Text(text,
-              style: TextStyle(
-                  fontSize: 11, height: 1.35, color: s.textSecondary)),
+              style: OnoteType.caption.copyWith(color: s.textSecondary)),
         ),
       ]),
     );
   }
 }
 
-/// A teacher's *Students* or *Groups* row: a fold with an icon and a count.
+/// A teacher's *People* or *Groups* row: a fold with an icon and a count.
 /// Starts folded; [foldKey] records it open.
 class _FoldRow extends StatelessWidget {
   const _FoldRow({
@@ -4529,24 +4532,22 @@ class _FoldRow extends StatelessWidget {
             turns: open ? .25 : 0,
             turnDuration: _Reveal.duration,
             label: open ? l.navFoldNotebook(label) : l.navUnfoldNotebook(label),
-            size: 15,
+            size: OnoteIcon.sm,
             width: 22,
             height: 28,
             color: s.textSecondary,
             onPressed: toggle,
           ),
-          Icon(icon, size: 16, color: s.textSecondary),
+          Icon(icon, size: OnoteIcon.sm, color: s.textSecondary),
           const SizedBox(width: 7),
           Expanded(
             child: Text(label,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: s.textSecondary)),
+                style: OnoteType.small.copyWith(
+                        fontWeight: FontWeight.w600, color: s.textSecondary)),
           ),
           Text('$count',
-              style: TextStyle(fontSize: 11, color: s.textSecondary)),
+              style: OnoteType.caption.copyWith(color: s.textSecondary)),
           const SizedBox(width: 8),
         ]),
       ),
@@ -4554,7 +4555,7 @@ class _FoldRow extends StatelessWidget {
   }
 }
 
-/// A teacher's students, one row each, with *Find* above them once there are
+/// A teacher's people, one row each, with *Find* above them once there are
 /// more than ten (docs/server/19 §3).
 class _StudentList extends StatefulWidget {
   const _StudentList({super.key, required this.students, required this.row});
@@ -4590,11 +4591,11 @@ class _StudentListState extends State<_StudentList> {
               child: TextField(
                 controller: _find,
                 onChanged: (_) => setState(() {}),
-                style: TextStyle(fontSize: 12, color: s.textPrimary),
+                style: OnoteType.small.copyWith(color: s.textPrimary),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: l.classFind,
-                  prefixIcon: Icon(Icons.search, size: 15, color: s.textSecondary),
+                  hintText: l.teamFind,
+                  prefixIcon: Icon(Icons.search, size: OnoteIcon.sm, color: s.textSecondary),
                   prefixIconConstraints:
                       const BoxConstraints(minWidth: 28, minHeight: 20),
                   contentPadding:

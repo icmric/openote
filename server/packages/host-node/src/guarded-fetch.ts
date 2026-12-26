@@ -71,6 +71,7 @@ export function guardedLookup(resolve: Lookup = dns.lookup): Lookup {
   }) as Lookup;
 }
 
+/** `fetch` that will not reach addresses inside the private network. */
 export function guardedFetch(lookup: Lookup = guardedLookup()): (url: string, init?: RequestInit) => Promise<Response> {
   return (url, init = {}) =>
     new Promise<Response>((resolve, reject) => {

@@ -20,7 +20,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart'
     show debugPrint, mapEquals, visibleForTesting;
 
-import '../store/notebook_writer.dart' show sha256Hex;
+import '../core/bytes.dart' show sha256Hex;
 import 'folder_bridge.dart';
 import 'op.dart';
 import 'op_log.dart';

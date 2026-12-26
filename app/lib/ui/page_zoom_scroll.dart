@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
+import '../canvas/trackpad_pinch.dart';
 import '../theme/tokens.dart';
 import 'icon_tap.dart';
 import 'keyboard_map.dart' show keysIn;
@@ -64,6 +65,16 @@ class _PageZoomScrollState extends State<PageZoomScroll> {
 
   // A trackpad pinch reports its scale from the gesture's start.
   double _panZoomFrom = 1;
+  final _pinch = TrackpadPinch();
+
+  /// Where the last zoom puts the page and what it was about, with where that
+  /// left it once a frame has done it. The next can come before then, and the
+  /// page's edges can keep it from getting there: one about the same place
+  /// goes on from where it should be, or it would drift.
+  ({Offset to, Offset about, Offset? got})? _last;
+
+  Offset get _scrolled => Offset(
+      _h.hasClients ? _h.offset : 0, _v.hasClients ? _v.offset : 0);
 
   double get _scale => _zoom ?? _fit;
 
@@ -82,20 +93,28 @@ class _PageZoomScrollState extends State<PageZoomScroll> {
     final next = to.clamp(_min, _max);
     if ((next - from).abs() < 1e-4) return;
     final at = about ?? _viewport.center(Offset.zero);
-    final h = _h.hasClients ? _h.offset : 0.0;
-    final v = _v.hasClients ? _v.offset : 0.0;
+    final last = _last;
+    final waiting = last != null && last.got == null;
+    final was = last != null &&
+            (waiting ||
+                last.got == _scrolled && (last.about - at).distance < 1)
+        ? last.to
+        : _scrolled;
     final k = next / from;
     setState(() => _zoom = next);
+    const pad = Offset(_pad, _pad);
+    _last = (to: (was + at - pad) * k - at + pad, about: at, got: null);
+    if (waiting) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final (:to, :about, got: _) = _last!;
       if (_h.hasClients) {
-        _h.jumpTo(((h + at.dx - _pad) * k - at.dx + _pad)
-            .clamp(0.0, _h.position.maxScrollExtent));
+        _h.jumpTo(to.dx.clamp(0.0, _h.position.maxScrollExtent));
       }
       if (_v.hasClients) {
-        _v.jumpTo(((v + at.dy - _pad) * k - at.dy + _pad)
-            .clamp(0.0, _v.position.maxScrollExtent));
+        _v.jumpTo(to.dy.clamp(0.0, _v.position.maxScrollExtent));
       }
+      _last = (to: to, about: about, got: _scrolled);
     });
   }
 
@@ -191,9 +210,13 @@ class _PageZoomScrollState extends State<PageZoomScroll> {
                 onPointerMove: _onMove,
                 onPointerUp: _onUp,
                 onPointerCancel: _onUp,
-                onPointerPanZoomStart: (_) => _panZoomFrom = _scale,
+                onPointerPanZoomStart: (_) {
+                  _panZoomFrom = _scale;
+                  _pinch.start();
+                },
                 onPointerPanZoomUpdate: (e) {
-                  if ((e.scale - 1).abs() > .01) {
+                  // The scroll views do the moving; a zoom ends theirs.
+                  if (_pinch.read(e).by != null) {
                     _zoomTo(_panZoomFrom * e.scale, e.localPosition);
                   }
                 },
@@ -241,7 +264,7 @@ class _PageZoomScrollState extends State<PageZoomScroll> {
                   decoration: BoxDecoration(
                     color: s.raised,
                     border: Border.all(color: s.border),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: OnoteRadius.lgAll,
                   ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -268,7 +291,7 @@ class _PageZoomScrollState extends State<PageZoomScroll> {
                               minimumSize: const Size(54, 30),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6)),
+                                  borderRadius: OnoteRadius.mdAll),
                             ),
                             child: Text(
                                 l.objectRowZoomPercent((scale * 100).round()),

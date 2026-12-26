@@ -2,9 +2,10 @@
 /// strong key, and anyone between them learns nothing they could test guesses
 /// against later. One wrong guess costs one try, which the code counts.
 ///
-/// This is the published protocol (Abdalla and Pointcheval; RFC 9382) over the
-/// Ed25519 group, byte for byte as the Python `spake2` package and Magic
-/// Wormhole speak it, so it is checked against that separate implementation
+/// This is the published protocol of Abdalla and Pointcheval over the Ed25519
+/// group, byte for byte as the Python `spake2` package and Magic Wormhole speak
+/// it. RFC 9382 is the same protocol with other fixed points and another
+/// transcript, so the RFC's own test values do not apply here. It is checked against that separate implementation
 /// (`test/spake2_test.dart`, vectors made by `tool/make_spake2_vectors.py`) and
 /// not only against itself. Nothing here is Openote's own idea, and nothing
 /// here should be: see docs/server/28-your-devices.md before changing a line.
@@ -23,7 +24,8 @@ import 'package:crypto/crypto.dart';
 final BigInt _p = (BigInt.one << 255) - BigInt.from(19);
 final BigInt _order = (BigInt.one << 252) +
     BigInt.parse('27742317777372353535851937790883648493');
-final BigInt _d = (-BigInt.from(121665) * BigInt.from(121666).modInverse(_p)) % _p;
+final BigInt _d =
+    (-BigInt.from(121665) * BigInt.from(121666).modInverse(_p)) % _p;
 final BigInt _two = BigInt.two;
 
 /// A point in extended coordinates (x = X/Z, y = Y/Z, T = XY/Z).
@@ -106,23 +108,26 @@ Uint8List _toLittle(BigInt n) {
   return out;
 }
 
-Uint8List _hex(String h) => Uint8List.fromList(
-    [for (var i = 0; i < h.length; i += 2) int.parse(h.substring(i, i + 2), radix: 16)]);
+Uint8List _hex(String h) => Uint8List.fromList([
+      for (var i = 0; i < h.length; i += 2)
+        int.parse(h.substring(i, i + 2), radix: 16)
+    ]);
 
-final _base = _Point.decode(_hex(
-    '5866666666666666666666666666666666666666666666666666666666666666'))!;
+final _base = _Point.decode(
+    _hex('5866666666666666666666666666666666666666666666666666666666666666'))!;
 
 /// The two fixed points of the protocol, one for each side. Nobody knows how
 /// either relates to the base point: they come out of a hash of "M" and "N".
-final _m = _Point.decode(_hex(
-    '15cfd18e385952982b6a8f8c7854963b58e34388c8e6dae891db756481a02312'))!;
-final _n = _Point.decode(_hex(
-    'f04f2e7eb734b2a8f8b472eaf9c3c632576ac64aea650b496a8a20ff00e583c3'))!;
+final _m = _Point.decode(
+    _hex('15cfd18e385952982b6a8f8c7854963b58e34388c8e6dae891db756481a02312'))!;
+final _n = _Point.decode(
+    _hex('f04f2e7eb734b2a8f8b472eaf9c3c632576ac64aea650b496a8a20ff00e583c3'))!;
 
 /// RFC 5869 with SHA-256.
 Uint8List hkdf(List<int> key, String info, int length,
     {List<int> salt = const []}) {
-  final prk = Hmac(sha256, salt.isEmpty ? Uint8List(32) : salt).convert(key).bytes;
+  final prk =
+      Hmac(sha256, salt.isEmpty ? Uint8List(32) : salt).convert(key).bytes;
   final out = <int>[];
   var last = <int>[];
   for (var i = 1; out.length < length; i++) {
@@ -187,7 +192,8 @@ class Spake2 {
     if (secret == null) throw StateError('a SPAKE2 exchange is used once');
     _secret = null;
     final point = _Point.decode(theirs);
-    if (point == null || sameBytes(theirs, message)) throw const Spake2Refused();
+    if (point == null || sameBytes(theirs, message))
+      throw const Spake2Refused();
     final k = (point + -((first ? _n : _m).times(_w))).times(secret);
     if (k.isZero) throw const Spake2Refused();
     List<int> h(List<int> b) => sha256.convert(b).bytes;

@@ -21,7 +21,7 @@ const onoteApplicationId = 0x4F4E4F54; // "ONOT"
 
 /// What a container that is somebody's **notebook file** is stamped with.
 ///
-/// Still 1, deliberately, and it stays 1: a notebook a student can hand to
+/// Still 1, deliberately, and it stays 1: a notebook a person can hand to
 /// another computer is a v1 `.onote` and every build ever released reads one.
 const onoteFormatMajor = 1;
 

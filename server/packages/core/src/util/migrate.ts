@@ -9,6 +9,7 @@ import type { Sql } from '../ports.js';
 
 export const ADDITIVE = '-- additive';
 
+/** Runs the steps this database has not had yet, and says which version it is at. */
 export function migrate(sql: Sql, steps: readonly string[]): number {
   sql.script('CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL)');
   sql.script('CREATE TABLE IF NOT EXISTS schema_step (version INTEGER PRIMARY KEY, additive INTEGER NOT NULL)');

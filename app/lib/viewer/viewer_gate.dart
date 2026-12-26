@@ -34,15 +34,24 @@ class ViewerGate extends StatefulWidget {
       required this.app,
       required this.address,
       required this.code,
+      this.token,
       required this.onOpen,
       this.returning,
-      this.goToProvider});
+      this.goToProvider,
+      this.onOpenApp,
+      this.onGetApp});
 
   final AppState app;
+
+  /// Try the link in the Openote app, and go to where it is downloaded. Left out, no buttons.
+  final VoidCallback? onOpenApp, onGetApp;
 
   /// The server's address: the page's own origin.
   final String address;
   final String code;
+
+  /// The secret of a view link: viewing then needs no name and no asking.
+  final String? token;
 
   /// Called once the notebook is here: [id] is its id in the app.
   ///
@@ -93,11 +102,16 @@ class _ViewerGateState extends State<ViewerGate> {
   Future<void> _lookup() async {
     _go(_Step.loading);
     try {
-      final look =
-          await widget.app.lookupServerCode(widget.address, widget.code);
+      final look = await widget.app
+          .lookupServerCode(widget.address, widget.code, token: widget.token);
       if (!mounted) return;
       _look = look;
-      _go(look.isNotebook ? _Step.ask : _Step.closed);
+      if (!look.isNotebook) return _go(_Step.closed);
+      // A view link needs no name and no asking: straight in.
+      if (widget.token != null && look.needsApproval == false) {
+        return await _join(widget.app.thisComputerName);
+      }
+      _go(_Step.ask);
     } on ServerProblem catch (e) {
       _go(e.code == 'offline' ? _Step.offline : _Step.closed);
     }
@@ -187,10 +201,17 @@ class _ViewerGateState extends State<ViewerGate> {
   Future<void> _ask() async {
     final name = _name.text.trim();
     if (name.isEmpty || _busy) return;
+    await _join(name);
+  }
+
+  Future<void> _join(String name) async {
     setState(() => _busy = true);
     try {
-      final a = await widget.app
-          .joinServer(address: widget.address, code: widget.code, name: name);
+      final a = await widget.app.joinServer(
+          address: widget.address,
+          code: widget.token == null ? widget.code : null,
+          token: widget.token,
+          name: name);
       if (a.state == JoinState.declined) return _go(_Step.declined);
       _go(a.state == JoinState.approved ? _Step.loading : _Step.waiting);
       final end = await widget.app.watchServerJoin(a);
@@ -233,7 +254,12 @@ class _ViewerGateState extends State<ViewerGate> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.viewerAskTitle(what), style: t.textTheme.titleLarge),
+            // A link that lets people in without asking does not say "ask".
+            Text(
+                _look?.needsApproval == false
+                    ? l.viewerOpenTitle(what)
+                    : l.viewerAskTitle(what),
+                style: t.textTheme.titleLarge),
             const SizedBox(height: 16),
             TextField(
               controller: _name,
@@ -259,7 +285,9 @@ class _ViewerGateState extends State<ViewerGate> {
               alignment: Alignment.centerRight,
               child: FilledButton(
                 onPressed: _name.text.trim().isEmpty || _busy ? null : _ask,
-                child: Text(l.viewerAsk(_owner)),
+                child: Text(_look?.needsApproval == false
+                    ? l.viewerOpen
+                    : l.viewerAsk(_owner)),
               ),
             ),
           ],
@@ -314,11 +342,27 @@ class _ViewerGateState extends State<ViewerGate> {
           ],
         ),
     };
+    final open = widget.onOpenApp, get = widget.onGetApp;
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: Padding(padding: const EdgeInsets.all(24), child: card),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              card,
+              // For someone who has the app, or wants it: the viewer is the way in for those who do not.
+              if (_step != _Step.loading && (open != null || get != null)) ...[
+                const SizedBox(height: 24),
+                Wrap(spacing: 8, children: [
+                  if (open != null)
+                    TextButton(onPressed: open, child: Text(l.viewerOpenApp)),
+                  if (get != null)
+                    TextButton(onPressed: get, child: Text(l.viewerGetApp)),
+                ]),
+              ],
+            ]),
+          ),
         ),
       ),
     );

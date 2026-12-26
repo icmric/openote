@@ -43,6 +43,7 @@ export interface UpdateRow {
   next_check: number | null;
 }
 
+/** What is known about updates; the one row, made when missing. */
 export function updateRow(a: OrgActor): UpdateRow {
   a.env.sql.run(Q.updateEnsure);
   return a.env.sql.one<UpdateRow>(Q.updateGet)!;
@@ -220,9 +221,14 @@ function out(a: OrgActor) {
     // Beyond the schema's required fields: where an install is, and whether this server can.
     state: { phase: r.phase, to: r.to_version, error: r.error, checkedAt: r.checked_at },
     canInstall: a.env.updater ? null : 'no_updater',
+    // For the admin only (this answer is): which kind of host this is, and whether it carries the web viewer, so the app
+    // offers the right way to update it and does not guess from the address.
+    platform: a.env.updater?.build ?? null,
+    viewer: a.env.viewer === true,
   };
 }
 
+/** `GET /org/updates`: this version, the newest, and how installing is going. */
 export async function updatesGet(a: OrgActor, call: Call): Promise<Response> {
   requireAdmin(call.who!);
   const u = a.env.updater;

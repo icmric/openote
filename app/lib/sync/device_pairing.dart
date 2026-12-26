@@ -19,6 +19,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' show Hmac, sha256;
 import 'package:pinenacl/x25519.dart' show EncryptedMessage, SecretBox;
 
+import '../core/bytes.dart';
 import 'device_code.dart';
 import 'own_devices.dart';
 import 'server_account.dart';
@@ -45,13 +46,13 @@ class _Agreed {
       Hmac(sha256, _k['prove $side']!).convert(utf8.encode(side)).bytes;
 
   /// Padded, so its length says nothing about the names in it.
-  String seal(String side, Map<String, dynamic> what) => b64url(
-      SecretBox(_k['seal $side']!).encrypt(padded(what, 1024)).toList());
+  String seal(String side, Map<String, dynamic> what) =>
+      b64url(SecretBox(_k['seal $side']!).encrypt(padded(what, 1024)).toList());
 
   Map<String, dynamic> open(String side, Object? sealed) {
     try {
-      final clear = SecretBox(_k['seal $side']!).decrypt(
-          EncryptedMessage.fromList(unb64url(sealed as String)));
+      final clear = SecretBox(_k['seal $side']!)
+          .decrypt(EncryptedMessage.fromList(unb64url(sealed as String)));
       return jsonDecode(utf8.decode(clear)) as Map<String, dynamic>;
     } catch (_) {
       throw ServerProblem('bad_answer');
@@ -68,8 +69,8 @@ Uint8List padded(Map<String, dynamic> what, int block) {
 }
 
 /// A server that answers a long wait at once is not asked again at once.
-Future<void> _breathe() =>
-    Future<void>.delayed(const Duration(milliseconds: 250)); // sleep-ok: see above
+Future<void> _breathe() => Future<void>.delayed(
+    const Duration(milliseconds: 250)); // sleep-ok: see above
 
 String _pack(Map<String, dynamic> m) => b64url(utf8.encode(jsonEncode(m)));
 
@@ -77,15 +78,17 @@ String _pack(Map<String, dynamic> m) => b64url(utf8.encode(jsonEncode(m)));
 /// refused where its half, proof or sealed part is looked for.
 Map<String, dynamic> _unpack(Object? s) {
   try {
-    return jsonDecode(utf8.decode(unb64url(s as String))) as Map<String, dynamic>;
+    return jsonDecode(utf8.decode(unb64url(s as String)))
+        as Map<String, dynamic>;
   } catch (_) {
     return const {};
   }
 }
 
 /// Who each side is meant to be, bound into the key: the roles, the server,
-/// and the server's own signing key, so a server at another address passing
-/// itself off as this one gets nothing.
+/// and the server's own signing key, so a server that names another key than the
+/// real one gets nowhere. One that names the real key has to prove it holds it
+/// before the code is used ([ServerAccount.proveServer]).
 List<int> _id(String side, String org, String orgKey) =>
     utf8.encode('openote-devices-v1|$side|$org|$orgKey');
 
@@ -104,6 +107,15 @@ Uint8List _finish(Spake2 s, Object? theirs) {
   }
 }
 
+/// Whether [theirs] is the proof [ours]. What is not even a proof is not one.
+bool _proves(Object? theirs, List<int> ours) {
+  try {
+    return theirs is String && sameBytes(unb64url(theirs), ours);
+  } on FormatException {
+    return false;
+  }
+}
+
 /// The new device, as the old one has just heard from it.
 ///
 /// [key] is what it will join with; null when it is on this server already and
@@ -112,8 +124,8 @@ typedef NewDevice = ({DeviceCard card, String? key});
 
 /// The side that is already here.
 class DevicePairing {
-  DevicePairing._(this.account, this.code, this._me, this._orgKey, this._pairing,
-      this.expires, this.replaces);
+  DevicePairing._(this.account, this.code, this._me, this._orgKey,
+      this._pairing, this.expires, this.replaces);
 
   final ServerAccount account;
   final DeviceCode9 code;
@@ -135,7 +147,8 @@ class DevicePairing {
   /// Makes a code on [account]'s server. Throws `not_found` where the server
   /// is too old for this, and `forbidden` (`devices_off`) where its admin has
   /// turned adding devices off.
-  static Future<DevicePairing> open(ServerAccount account, DeviceCard me) async {
+  static Future<DevicePairing> open(
+      ServerAccount account, DeviceCard me) async {
     await account.ensureSession();
     final orgKey = account.orgKey;
     if (orgKey == null) throw ServerProblem('no_server_key');
@@ -202,13 +215,13 @@ class DevicePairing {
       String t, List<({int n, Map<String, dynamic> body})> first) async {
     final mine = _side(true, code, account.org, _orgKey);
     final agreed = _Agreed(_finish(mine, first.first.body['p']));
-    await _send({'try': t, 'body': _pack({'p': b64url(mine.message)})});
+    await _send({
+      'try': t,
+      'body': _pack({'p': b64url(mine.message)})
+    });
     final proof = await _next(t, first.first.n);
     if (proof == null) return null;
-    final c = proof.body['c'];
-    if (c is! String || !sameBytes(unb64url(c), agreed.proof('new'))) {
-      return null;
-    }
+    if (!_proves(proof.body['c'], agreed.proof('new'))) return null;
     await _send({
       'try': t,
       'body': _pack({
@@ -227,8 +240,7 @@ class DevicePairing {
     final key = j['key'];
     if (card == null ||
         key != null &&
-            (key is! String ||
-                !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(key))) {
+            (key is! String || !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(key))) {
       return null;
     }
     _try = t;
@@ -245,8 +257,12 @@ class DevicePairing {
     if (key != null) {
       await account.letIn(f.card.device, key, replaces: replaces?.device);
     }
-    await _send(
-        {'try': _try, 'body': _pack({'s': _agreed!.seal('old', {'yes': true})})});
+    await _send({
+      'try': _try,
+      'body': _pack({
+        's': _agreed!.seal('old', {'yes': true})
+      })
+    });
   }
 
   /// **Not mine**, Cancel, or done with: the code stops working.
@@ -282,7 +298,8 @@ class DevicePairing {
   }
 
   /// The new device's next message in try [t], or null when it has gone.
-  Future<({int n, Map<String, dynamic> body})?> _next(String t, int after) async {
+  Future<({int n, Map<String, dynamic> body})?> _next(
+      String t, int after) async {
     for (;;) {
       final r = await _read(try_: t, after: after);
       if (r == null || r.try_ != t) return null;
@@ -338,6 +355,7 @@ class DeviceAnswer {
     }
     // Every server new enough for this has a key to say it is itself.
     if (orgKey is! String) throw ServerProblem('server_too_old');
+    await ServerAccount.proveServer(client, orgKey);
     final as = await ServerAccount.identityFor(org, device);
     final mine = _side(false, code, org, orgKey);
     final began = await client.pair('', as, body: {
@@ -354,8 +372,7 @@ class DeviceAnswer {
       await _say(client, as, id, {'c': b64url(agreed.proof('new'))});
       // A wrong code shows here: the other device ends the try.
       final proof = await _next(client, as, id, half.n, closed: 'wrong_code');
-      final c = proof.body['c'];
-      if (c is! String || !sameBytes(unb64url(c), agreed.proof('old'))) {
+      if (!_proves(proof.body['c'], agreed.proof('old'))) {
         throw ServerProblem('wrong_code');
       }
       final j = agreed.open('old', proof.body['s']);
@@ -376,10 +393,8 @@ class DeviceAnswer {
   /// nothing to let in.
   Future<bool> ask(DeviceCard me, {bool already = false}) async {
     await _say(_client, _as, _id, {
-      's': _agreed.seal('new', {
-        'card': me.toJson(),
-        if (!already) 'key': b64url(_as.key.publicKey)
-      })
+      's': _agreed.seal('new',
+          {'card': me.toJson(), if (!already) 'key': b64url(_as.key.publicKey)})
     });
     try {
       final m = await _next(_client, _as, _id, _after, closed: 'code_closed');

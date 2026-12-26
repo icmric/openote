@@ -98,17 +98,16 @@ class FixNoticeChip extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 150),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.undo, size: 13, color: scheme.primary),
+                  Icon(Icons.undo, size: OnoteIcon.mark, color: scheme.primary),
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(typed,
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            color: s.textSecondary,
-                            decoration: TextDecoration.none)),
+                        style: OnoteType.caption.copyWith(
+                                color: s.textSecondary,
+                                decoration: TextDecoration.none)),
                   ),
                 ]),
               ),

@@ -32,7 +32,6 @@ import 'package:flutter/services.dart';
 import '../canvas/ink_ops.dart';
 import '../core/pen_buttons.dart';
 import '../l10n/l10n.dart';
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 
@@ -230,20 +229,15 @@ class _PenTestDialogState extends State<_PenTestDialog> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final mono = TextStyle(
-      fontFamily: 'JetBrains Mono',
-      fontFamilyFallback: onoteFontFallback,
-      fontSize: 11,
-      color: context.surfaces.textSecondary,
-    );
+    final mono = OnoteType.mono.copyWith(fontSize: 11).quiet(context);
     return AlertDialog(
       title: Text(l.settingsPenTest),
-      content: SizedBox(
+      content: DialogBody(
         width: 560,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        children: [
           Text(
             l.penTestInstructions,
-            style: TextStyle(fontSize: 12, color: context.surfaces.textSecondary),
+            style: OnoteType.small.quiet(context),
           ),
           const SizedBox(height: 8),
           Listener(
@@ -256,14 +250,13 @@ class _PenTestDialogState extends State<_PenTestDialog> {
             child: Container(
               height: 120,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: OnoteRadius.lgAll,
                 border: Border.all(color: context.surfaces.border),
                 color: context.surfaces.canvas,
               ),
               alignment: Alignment.center,
               child: Text(l.penTestDrawHere,
-                  style: TextStyle(
-                      fontSize: 12, color: context.surfaces.textSecondary)),
+                  style: OnoteType.small.quiet(context)),
             ),
           ),
           const SizedBox(height: 8),
@@ -278,17 +271,15 @@ class _PenTestDialogState extends State<_PenTestDialog> {
             ),
           ),
           const SizedBox(height: 6),
-          // **Flexible, not a fixed height.** A dialog gets whatever the
-          // window leaves it, and three fixed heights plus two paragraphs
-          // overflowed a 600x800 window by sixteen pixels — which the test
-          // below caught before anybody with a small screen did.
-          Flexible(
-              child: Container(
+          // A fixed height, because the whole window scrolls when the screen is
+          // too short for it: a list inside a scrolling column has to be told
+          // how tall it is.
+          Container(
             width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 60),
+            height: 160,
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: OnoteRadius.lgAll,
               color: context.surfaces.chrome2,
             ),
             child: Builder(builder: (_) {
@@ -298,8 +289,8 @@ class _PenTestDialogState extends State<_PenTestDialog> {
                 itemBuilder: (_, i) => Text(lines[i], style: mono),
               );
             }),
-          )),
-        ]),
+          ),
+        ],
       ),
       actions: [
         TextButton(

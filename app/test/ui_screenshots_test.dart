@@ -27,7 +27,6 @@ import 'dart:async' show unawaited;
 import 'dart:convert' show jsonEncode;
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,12 +44,21 @@ import 'package:openote/ui/first_close_note.dart';
 import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
 import 'package:openote/ui/onenote_cloud_dialog.dart';
+import 'package:openote/ui/new_notebook_dialog.dart';
+import 'package:openote/ui/class_found_dialog.dart';
+import 'package:openote/ui/send_class_dialog.dart';
+import 'package:openote/ui/save_layout_dialog.dart';
+import 'package:openote/onenote/class_notebook.dart';
 import 'package:openote/ui/merge_dialog.dart';
 import 'package:openote/ui/two_versions_dialog.dart';
 import 'package:openote/sync/version_choices.dart';
+import 'package:openote/sync/pending_server.dart';
+import 'package:openote/ui/recover_server_dialog.dart';
 import 'package:openote/core/onote_text.dart';
 import 'package:openote/l10n/l10n.dart';
 import 'package:openote/model/models.dart';
+import 'package:openote/model/handin_view.dart';
+import 'package:openote/model/feedback_records.dart';
 import 'package:openote/model/tags.dart';
 import 'package:openote/editor/text_block_view.dart';
 import 'package:openote/export/import_job.dart';
@@ -90,9 +98,12 @@ import 'package:openote/sync/server_audit.dart';
 import 'package:openote/ui/server_activity_dialog.dart';
 import 'package:openote/ui/server_mail_dialog.dart';
 import 'package:openote/ui/server_people_dialog.dart';
+import 'package:openote/ui/server_backups_dialog.dart';
 import 'package:openote/ui/server_updates_dialog.dart';
 import 'package:openote/ui/change_address_dialog.dart';
 import 'package:openote/ui/server_notebooks.dart';
+import 'package:openote/ui/server_team_page.dart' show showNewTeamDialog;
+import 'package:openote/ui/server_collections.dart';
 import 'package:openote/ui/server_window.dart';
 import 'package:openote/ui/servers_dialog.dart';
 import 'package:openote/ui/setup_server_dialog.dart';
@@ -114,6 +125,9 @@ import 'package:openote/sync/own_devices.dart';
 import 'package:openote/sync/server_account.dart';
 import 'package:openote/ui/add_device_dialog.dart';
 import 'package:openote/ui/your_devices_dialog.dart';
+import 'package:openote/ui/page_list.dart';
+import 'package:openote/core/system_fonts.dart';
+import 'package:openote/ui/font_picker.dart';
 
 final bool _enabled = Platform.environment['ONOTE_SCREENSHOTS'] == '1';
 
@@ -215,6 +229,25 @@ List<Block> _morning() {
   ];
 }
 
+/// Pages to choose from, under two sections.
+final List<PageChoice> _somePages = [
+  for (final (i, (section, title)) in const [
+    ('Lectures', 'Week 1'),
+    ('Lectures', 'Week 2'),
+    ('Lectures', 'Week 3'),
+    ('Labs', 'Pendulum'),
+    ('Labs', 'Circuits'),
+  ].indexed)
+    (
+      id: '$i',
+      title: title,
+      section: section,
+      level: title == 'Week 2' ? 1 : 0,
+      locked: title == 'Pendulum',
+      here: false
+    ),
+];
+
 void main() {
   var haveSqlite = false;
   setUpAll(() async {
@@ -290,8 +323,8 @@ void main() {
 
   Future<void> shot(WidgetTester tester, AppState app, Brightness b,
       String name,
-      {OnoteAppearance? appearance}) async {
-    tester.view.physicalSize = const Size(1440, 900);
+      {OnoteAppearance? appearance, Size size = const Size(1440, 900)}) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final key = GlobalKey();
@@ -517,6 +550,169 @@ void main() {
     }
   }
 
+  // **Marking** (feedback design, 25 Dec 2026): a lead marks a member's handed-in page beside it.
+  for (final (b, lang, size, tag) in [
+    for (final b in Brightness.values) (b, 'en', const Size(1440, 900), ''),
+    // The longest words, in a narrow window: the buttons beside a question must never be cut off.
+    for (final b in Brightness.values) (b, 'it', const Size(1000, 700), '_it_narrow'),
+    for (final b in Brightness.values) (b, 'de', const Size(1000, 700), '_de_narrow'),
+  ]) {
+    testWidgets('marking${tag.isEmpty ? '' : tag} ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t, more: ['Drafts', 'Feedback']);
+      if (lang != 'en') app.uiLocale = Locale(lang);
+      await t.runAsync(() async {
+        final nbs = app.notebooks;
+        final home = nbs.firstWhere((n) => n.title == 'Discrete Maths').id;
+        final drafts = nbs.firstWhere((n) => n.title == 'Drafts').id;
+        final feedback = nbs.firstWhere((n) => n.title == 'Feedback').id;
+        final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+        final qs = [
+          Block(type: BlockType.text, x: 40, y: 60, w: 520, content: {
+            'text': '1. What is a tautology?\nA formula true under every valuation.'
+          })
+            ..worth = 4,
+          Block(type: BlockType.text, x: 40, y: 200, w: 520, content: {
+            'text': '2. Simplify p AND (p OR q).\nIt is p.'
+          })
+            ..worth = 2,
+          Block(type: BlockType.text, x: 40, y: 320, w: 520, content: {
+            'text': '3. State De Morgan\'s law.\nNot (p and q) is not p or not q.'
+          })
+            ..worth = 4,
+        ];
+        app.debugPurpose(drafts, 'drafts');
+        app.debugPurpose(feedback, 'feedback');
+        app.importPage(home, page, qs, PageProps());
+        app.markQuestion(drafts, page, 1, FeedbackMark.full(qs[0].id, 4));
+        app.markQuestion(drafts, page, 1, FeedbackMark.half(qs[2].id, 4));
+        await app.selectPage(page);
+        app.debugMarking(MarkingTarget(
+            nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback));
+      });
+      await shot(t, app, b, 'marking${tag}_${b.name}', size: size);
+    });
+  }
+
+  // **Notes, decisions and the member's own Feedback panel** on a worksheet of three questions (feedback design,
+  // 25 Dec 2026).
+  for (final b in Brightness.values) {
+    for (final who in ['lead', 'business', 'member']) {
+      testWidgets('feedback $who ${b.name}', (t) async {
+        if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+        if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+        final app = await seed(t, more: ['Drafts', 'Feedback']);
+        await t.runAsync(() async {
+          final nbs = app.notebooks;
+          final home = nbs.firstWhere((n) => n.title == 'Discrete Maths').id;
+          final drafts = nbs.firstWhere((n) => n.title == 'Drafts').id;
+          final feedback = nbs.firstWhere((n) => n.title == 'Feedback').id;
+          app.debugPurpose(drafts, 'drafts');
+          app.debugPurpose(feedback, 'feedback');
+          final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+          app.renameNode(page, who == 'business' ? 'Launch plan' : 'Doppler worksheet');
+          Block q(String id, double y, String text, double? worth) => Block(
+              id: id, type: BlockType.text, x: 60, y: y, w: 520, content: {'text': text})
+            ..worth = worth;
+          final handedIn = who == 'business'
+              ? [q('p1', 120, 'We will launch in the spring and finish the pilot by June.', null)]
+              : [
+                  q('q1', 110, 'Q1. Why does the pitch rise as an ambulance comes closer?\nThe waves bunch up, so the frequency is higher.', 4),
+                  q('q2', 250, 'Q2. What is the speed of sound in air?\nAbout 340 m/s.', 2),
+                  q('q3', 390, 'Q3. Name the effect.\nThe Doppler effect.', 4),
+                ];
+          app.importPage(home, page, handedIn, PageProps());
+          await app.selectPage(page);
+          final bytes = handedInPageBytes(page, app.readPageOf(home, page));
+          final target = MarkingTarget(
+              nb: home, page: page, handIn: 1, drafts: drafts, feedback: feedback,
+              who: 'Ana Silva', place: (at: 3, of: 28), next: () async {});
+          if (who == 'lead') {
+            // After hand-in the student added a line to question 1.
+            final now = [
+              Block.fromJson({
+                ...handedIn[0].toJson(),
+                'content': {'text': '${handedIn[0].content['text']} It also gets quieter once it has passed.'}
+              }),
+              handedIn[1],
+              handedIn[2],
+            ];
+            app.importPage(home, page, now, PageProps());
+            await app.showHandedInPage(
+                home, page, readHandInView(bytes, app.readPageOf(home, page).blocks)!);
+            app.debugMarking(target);
+            app.markingGive('q1', 4, 4);
+            app.markingGive('q2', 1, 2);
+            app.setPageSelection('About 340 m/s');
+            app.feedbackAddNote('Say what temperature.');
+            app.setPageSelection('');
+            app.selectedBlockId = 'q3';
+            app.feedbackAddNote('Good. Say who found it.');
+          } else if (who == 'business') {
+            app.debugMarking(target);
+            app.selectedBlockId = 'p1';
+            app.setPageSelection('in the spring');
+            app.feedbackAddNote('Which spring?', instead: 'in September');
+            app.setPageSelection('');
+            app.markingDecide(FeedbackDecision.changesNeeded);
+          } else {
+            app.debugMarking(target);
+            app.markingGive('q1', 4, 4);
+            app.markingGive('q2', 1, 2);
+            app.markingGive('q3', 3, 4);
+            app.setPageSelection('About 340 m/s');
+            app.feedbackAddNote('Say what temperature.', instead: 'About 343 m/s at 20 degrees');
+            app.setPageSelection('');
+            app.markingSend();
+            app.closeMarking();
+            await app.selectPage(page);
+            app.showFeedbackPanel();
+          }
+        });
+        await shot(t, app, b, 'feedback_${who}_${b.name}');
+      });
+    }
+  }
+
+  // **A page shown as it was handed in**, with the chip in the header (feedback design, 25 Dec 2026).
+  for (final b in Brightness.values) {
+    testWidgets('handed in ${b.name}', (t) async {
+      if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+      if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+      final app = await seed(t);
+      await t.runAsync(() async {
+        final nb = app.notebooks.first.id;
+        final page = app.nodes.firstWhere((n) => n.kind == NodeKind.page).id;
+        final one = Block(id: 'q1', type: BlockType.text, x: 40, y: 120, w: 520, content: {
+          'text': 'The pitch rises as the source moves closer.'
+        });
+        final two = Block(id: 'q2', type: BlockType.text, x: 40, y: 180, w: 520, content: {
+          'text': 'The wave speed is 340 m/s.'
+        });
+        app.importPage(nb, page, [one, two], PageProps());
+        final bytes = handedInPageBytes(page, app.readPageOf(nb, page));
+        // After hand-in: words added to one box, another box reworded, and a new box.
+        final added = Block.fromJson({
+          ...one.toJson(),
+          'content': {'text': 'The pitch rises as the source moves closer and the waves bunch up.'}
+        });
+        final reworded = Block.fromJson({
+          ...two.toJson(),
+          'content': {'text': 'The wave speed is 343 m/s.'}
+        });
+        final fresh = Block(id: 'q3', type: BlockType.text, x: 40, y: 300, w: 520, content: {
+          'text': 'Extra: this is the Doppler effect.'
+        });
+        app.importPage(nb, page, [added, reworded, fresh], PageProps());
+        await app.selectPage(page);
+        final view = readHandInView(bytes, app.readPageOf(nb, page).blocks)!;
+        await app.showHandedInPage(nb, page, view);
+      });
+      await shot(t, app, b, 'handed_in_${b.name}');
+    });
+  }
+
   // **Icons, colours and search across notebooks** (issue #117, 23 December).
   for (final b in Brightness.values) {
     for (final what in
@@ -589,6 +785,19 @@ void main() {
             arrange: (app) => app.select(app.blocks
                 .firstWhere((x) => x.type == BlockType.text)
                 .id)));
+  }
+  // **What a member added or changed after handing in**, marked on their page for the lead.
+  for (final b in Brightness.values) {
+    testWidgets('late work marked ${b.name}',
+        (t) => run(t, 'handout_late_${b.name}', brightness: b, arrange: (app) {
+              final texts = app.blocks
+                  .where((x) => x.type == BlockType.text)
+                  .toList();
+              debugMarkLate(app.pageId!, {
+                if (texts.isNotEmpty) texts.first.id: false,
+                for (final x in texts.skip(1).take(1)) x.id: true,
+              });
+            }));
   }
   // **What each diagram starts as**, three to a page, with words in.
   for (final b in Brightness.values) {
@@ -933,6 +1142,17 @@ void main() {
     testWidgets('shell $id',
         (t) => run(t, 'shell_${id.replaceAll("-", "_")}', brightness: a.brightness, appearance: a));
   }
+  // Zoomed in, so the page is bigger than the window both ways.
+  testWidgets('page zoomed in', (t) => run(t, 'page_zoomed_in', arrange: (a) {
+        a.addBlock(Block(
+            type: BlockType.graph,
+            x: 560,
+            y: 330,
+            w: 360,
+            h: 240,
+            content: {'latex': r'y=\sin(x)'}));
+        a.canvas.setZoom(1.6);
+      }));
   testWidgets('study panel',
       (t) => run(t, 'shell_study', arrange: (a) => a.toggleStudyPanel()));
   testWidgets('planner panel',
@@ -1491,6 +1711,26 @@ void main() {
   // laptop's, so the comfort pass can be looked at rather than assumed.
   final dialogs = <String, Future<void> Function(WidgetTester, AppState, BuildContext)>{
     'notebooks': (t, app, c) async => unawaited(showNotebookManager(c, app)),
+    // A team is one named group in Manage notebooks as well (Eric, 25 Dec 2026).
+    'manage-team': (t, app, c) async {
+      final byId = {for (final n in app.notebooks) n.id: n};
+      app.debugClassInfo = (id) {
+        final k = switch (byId[id]?.title) {
+          'Team material' => 'material',
+          'Shared' => 'shared',
+          _ => null,
+        };
+        return k == null
+            ? null
+            : ClassNotebookInfo(spaceKey: 'o/physics', kind: k, level: 'write');
+      };
+      app.debugClassSpace = (key) => ClassSpace(
+          key: key, name: 'Year 10 Physics', color: 'sky', lead: false);
+      app.navSectionsW = kClassColumnWidth;
+      app.setClassFolded('o/physics#students-open', false);
+      await t.pumpAndSettle();
+      unawaited(showNotebookManager(c, app));
+    },
     'sync': (t, app, c) async => unawaited(showNotebookManager(c, app, focusId: app.notebookId)),
     // Both folds open: Files and space, and Advanced (owner, 25 Nov).
     'sync-folds': (t, app, c) async {
@@ -1717,7 +1957,7 @@ void main() {
             title: 'Recipes',
             debugState: ShareState.fromJson({
               'codes': [
-                {'id': 'c1', 'short': 'K7QM-2XPA', 'level': 'read', 'mode': 'approve'},
+                {'id': 'c1', 'short': '482 9167', 'level': 'read', 'mode': 'approve'},
               ],
               'people': [
                 {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
@@ -1730,6 +1970,26 @@ void main() {
               ],
               'discover': {'level': 'read', 'mode': 'approve'},
             })))),
+    // Share with More options open: the code to read out, the web, who can find it.
+    'share-more': (t, app, c) async {
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => ShareDialog(
+              sharing: _NoServer(),
+              title: 'Maths Term 3',
+              debugState: ShareState.fromJson({
+                'codes': [
+                  {'id': 'c1', 'short': '482 9167', 'level': 'read', 'mode': 'approve'},
+                ],
+                'people': [
+                  {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+                ],
+                'web': {'on': true, 'allowed': true},
+                'requests': [],
+              }))));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.shareMoreOptions));
+    },
     // Share, the menu behind a person: View, Edit, and the tick under Edit.
     'share-person-menu': (t, app, c) async {
       unawaited(showOnoteDialog<void>(
@@ -1751,6 +2011,54 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text(app.strings.serverCanManage));
     },
+    // Ready-made layouts and the class notebook import (Eric, 26 Dec 2026).
+    'layout-new-notebook': (t, app, c) async =>
+        unawaited(promptNewNotebook(c, app)),
+    'layout-class-found': (t, app, c) async => unawaited(confirmClassNotebook(
+        c,
+        detectClassNotebook(const [
+          '_Collaboration Space',
+          '_Content Library',
+          '_Teacher Only',
+          'Sam Chen',
+          'Priya Nair',
+          'Alex Wong'
+        ])!)),
+    'layout-send-class': (t, app, c) async {
+      _twoServers(app);
+      for (final g in const [
+        '_Collaboration Space',
+        '_Content Library',
+        '_Teacher Only',
+        'Sam Chen',
+        'Priya Nair',
+        'Alex Wong'
+      ]) {
+        app.addSectionGroup();
+        final id = app.nodes
+            .lastWhere((n) => n.kind == NodeKind.sectionGroup)
+            .id;
+        app.renameNode(id, g);
+      }
+      await t.pump();
+      unawaited(showSendClassDialog(c, app, app.notebookId ?? '',
+          debugTeams: [
+            (
+              account: app.serverAccounts().first,
+              spaceId: 'sp1',
+              name: 'Year 10 Science'
+            )
+          ],
+          debugPeople: const [
+            ServerPerson(id: 'p1', name: 'Sam Chen'),
+            ServerPerson(id: 'p2', name: 'Priya Nair'),
+            ServerPerson(id: 'p3', name: 'Alex Wong'),
+          ]));
+    },
+    'layout-save': (t, app, c) async {
+      _twoServers(app);
+      unawaited(showSaveLayoutDialog(c, app, app.notebookId ?? ''));
+    },
     'server-setup': (t, app, c) async =>
         unawaited(showSetupServerDialog(c, app)),
     'server-setup-where': (t, app, c) async => unawaited(showOnoteDialog<void>(
@@ -1759,9 +2067,6 @@ void main() {
     'server-setup-cf-key': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 6))),
-    'server-setup-cf-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
-        context: c,
-        builder: (_) => SetupServerDialog(app: app, debugStep: 9))),
     'server-setup-cf-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 7))),
@@ -1796,6 +2101,25 @@ void main() {
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 4))),
     'servers': (t, app, c) async => unawaited(showServersDialog(c, app)),
+    // A setup that stopped part way, listed beside a finished server.
+    'servers-not-finished': (t, app, c) async {
+      _twoServers(app);
+      await t.runAsync(() => app.savePendingServer(PendingServer(
+          id: 'abc',
+          worker: 'notes',
+          serverName: 'Eric’s notebooks',
+          adminName: 'Eric',
+          personal: false,
+          together: false,
+          origin: 'https://notes.example.org')));
+      unawaited(showServersDialog(c, app));
+    },
+    'server-recover': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c, builder: (_) => RecoverServerDialog(app: app))),
+    'server-recover-new': (t, app, c) async => unawaited(showOnoteDialog<void>(
+        context: c,
+        builder: (_) => RecoverServerDialog(
+            app: app, debugNew: 'K7QM-2XPA-9RTB-4WCE-H8NV-3JDF'))),
     // Two servers joined: one approved, one still waiting for an answer.
     'servers-joined': (t, app, c) async {
       _twoServers(app);
@@ -1880,64 +2204,25 @@ void main() {
                   'b': SignedOut.away,
                   'c': SignedOut.notHere,
                 }))),
-    'server-window': (t, app, c) async {
-      File('${app.workspacePath}/servers/org-a/account.json')
-        ..createSync(recursive: true)
-        ..writeAsStringSync(jsonEncode({
-          'origin': 'https://notes.example.workers.dev',
-          'org': 'org-a',
-          'orgName': "Eric's notebooks",
-          'kind': 'personal',
-          'device': 'dev-a',
-          'name': 'Eric',
-          'state': 'approved',
-          'role': 'admin',
-        }));
+    'server-window': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.notebooks),
+    'server-window-teams': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.notebooks, school: true),
+    'server-window-account': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.account),
+    'server-window-people': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.people, school: true),
+    'server-window-signin': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.signIn, school: true),
+    'server-new-team': (t, app, c) async {
+      _serverWindowShot(app, c, ServerWindowPage.notebooks, school: true);
       final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
-      unawaited(showOnoteDialog<void>(
-          context: c,
-          builder: (_) => ServerWindow(
-              app: app,
-              account: a,
-              debugListing: ServerListing(mine: const [
-                ServerNotebook(
-                    id: 'n1', title: 'Recipes', level: 'manage', here: true),
-                ServerNotebook(
-                    id: 'n2', title: 'Holidays', level: 'manage'),
-                ServerNotebook(
-                    id: 'n3',
-                    title: 'Garden plans',
-                    owner: 'Kim Nguyen',
-                    level: 'write',
-                    here: true),
-              ], toJoin: const [
-                ServerNotebook(
-                    id: 'n4',
-                    title: 'Book club',
-                    owner: 'Sam',
-                    joinLevel: 'read',
-                    open: true),
-                ServerNotebook(
-                    id: 'n5',
-                    title: 'Family history',
-                    owner: 'Lou',
-                    joinLevel: 'write',
-                    waiting: true),
-              ],
-                  othersMayAdd: false,
-                  shareGb: 5,
-                  devices: [
-                    ServerDevice(
-                        id: 'd1', label: 'Windows device', here: true),
-                    ServerDevice(
-                        id: 'd2',
-                        label: 'Mac',
-                        lastSeen: DateTime(2026, 12, 18)),
-                  ],
-                  maxDevices: 10,
-                  selfAddSetting: true,
-                  maxEditable: true))));
+      unawaited(showNewTeamDialog(c, a, teams: 2));
     },
+    'server-window-server': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.server),
+    'server-window-advanced': (t, app, c) async =>
+        _serverWindowShot(app, c, ServerWindowPage.advanced, school: true),
     'server-people': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => ServerPeopleDialog(
@@ -2036,11 +2321,17 @@ void main() {
               'state': {'phase': 'idle'},
               'canInstall': null,
             }))),
+    'font': (t, app, c) async {
+      // Read first: the window waits for the device's list of fonts.
+      await t.runAsync(SystemFonts.families);
+      unawaited(showFontPicker(c));
+    },
     // A link to a file on this device: making one, and the question a click
     // asks (issue #117).
     for (final (name, open) in <(String, void Function(BuildContext))>[
       ('first-close', showFirstCloseNote),
       ('link', (c) => showLinkDialog(c, label: 'slides')),
+      ('link-page', (c) => showLinkDialog(c, label: 'slides', pages: _somePages)),
       ('link-file', (c) => showLinkDialog(c,
           label: 'slides', target: 'file:///home/sam/Uni/Slides/week1.pdf')),
       ('link-file-open', (c) => openFileLink(
@@ -2054,9 +2345,8 @@ void main() {
     // Cloudflare's server: its history to go back to, and the copy elsewhere.
     'server-go-back': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
-        builder: (_) => ServerUpdatesDialog(
+        builder: (_) => ServerBackupsDialog(
             orgName: "Eric's notebooks",
-            origin: 'https://notes.example.workers.dev',
             copies: ArchiveCopies(
                 current: () => null, start: (_) async => '', stop: () {}),
             call: (m, p, {body}) async => p.startsWith('/api/v1/org/rollback')
@@ -2083,9 +2373,8 @@ void main() {
       code ? 'server-copy-code' : 'server-copy-place': (t, app, c) async {
         unawaited(showOnoteDialog<void>(
             context: c,
-            builder: (_) => ServerUpdatesDialog(
+            builder: (_) => ServerBackupsDialog(
                 orgName: "Eric's notebooks",
-                origin: 'https://notes.example.workers.dev',
                 call: (m, p, {body}) async => switch (p) {
                       '/api/v1/org/offsite' => {
                           'configured': false,
@@ -2127,9 +2416,8 @@ void main() {
       },
     'server-backups': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
-        builder: (_) => ServerUpdatesDialog(
+        builder: (_) => ServerBackupsDialog(
             orgName: "Eric's notebooks",
-            origin: 'https://notes.example.workers.dev',
             call: (m, p, {body}) async => p.startsWith('/api/v1/org/backups')
                 ? {
                     'supported': true,
@@ -2376,10 +2664,24 @@ void main() {
         await device(t, 'dialog_${d.key}_${size.width.toInt()}', size,
             touch: false,
             act: d.value,
-            more: d.key == 'merge' ? const ['Chemistry', 'School'] : const []);
+            more: d.key == 'merge'
+                ? const ['Chemistry', 'School']
+                : d.key == 'manage-team'
+                    ? const ['Team material', 'Shared']
+                    : const []);
       });
     }
   }
+
+  testWidgets('dialog manage-team dark', (t) async {
+    if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    await device(t, 'dialog_manage-team_dark', const Size(1366, 768),
+        b: Brightness.dark,
+        touch: false,
+        act: dialogs['manage-team']!,
+        more: const ['Team material', 'Shared']);
+  });
 
   // The server screens on a phone (390 x 844, touch): they must fit and not
   // overflow. Pictures in goldens/dialog_<name>_phone.png.
@@ -2387,7 +2689,8 @@ void main() {
       d.key.startsWith('server') ||
       d.key.startsWith('add-device') ||
       d.key.startsWith('diagram') ||
-      d.key == 'share')) {
+      d.key == 'share' ||
+      d.key == 'share-more')) {
     testWidgets('dialog ${d.key} phone', (t) async {
       if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
@@ -2566,6 +2869,84 @@ ServerLookup _recipesLookup() =>
     });
 
 /// The Share dialog's screenshot is drawn from a fixed answer; nothing is sent.
+/// The server window on [page], for a personal server or, with [school], an
+/// organisation's with two teams.
+void _serverWindowShot(AppState app, BuildContext c, ServerWindowPage page,
+    {bool school = false}) {
+  File('${app.workspacePath}/servers/org-a/account.json')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(jsonEncode({
+      'origin': 'https://notes.example.workers.dev',
+      'org': 'org-a',
+      'orgName': school ? 'Riverside High School' : "Eric's notebooks",
+      'kind': school ? 'school' : 'personal',
+      'device': 'dev-a',
+      'name': 'Eric',
+      'state': 'approved',
+      'role': 'admin',
+      if (school)
+        'spaces': [
+          {'id': 's1', 'name': 'Year 10 Physics'},
+          {'id': 's2', 'name': 'Year 10 Maths'},
+        ],
+    }));
+  final a = app.serverAccounts().firstWhere((x) => x.org == 'org-a');
+  unawaited(showOnoteDialog<void>(
+      context: c,
+      builder: (_) => ServerWindow(
+          app: app,
+          account: a,
+          page: page,
+          debugListing: ServerListing(mine: [
+            const ServerNotebook(
+                id: 'n1', title: 'Recipes', level: 'manage', here: true),
+            ServerNotebook(
+                id: 'n2',
+                title: 'Holidays',
+                level: 'manage',
+                collection: school ? 'c1' : null),
+            if (school) ...const [
+              ServerNotebook(
+                  id: 'n6',
+                  title: 'Team material',
+                  level: 'read',
+                  space: 's1'),
+              ServerNotebook(
+                  id: 'n7', title: 'Shared', level: 'write', space: 's1'),
+              ServerNotebook(
+                  id: 'n8', title: 'My work', level: 'write', space: 's1'),
+            ] else
+              const ServerNotebook(
+                  id: 'n3',
+                  title: 'Garden plans',
+                  owner: 'Kim Nguyen',
+                  level: 'write',
+                  here: true),
+          ], collections: school
+              ? const [ServerCollection(id: 'c1', name: 'Year 10')]
+              : const [], toJoin: const [
+            ServerNotebook(
+                id: 'n4',
+                title: 'Book club',
+                owner: 'Sam',
+                joinLevel: 'read',
+                open: true),
+            ServerNotebook(
+                id: 'n5',
+                title: 'Family history',
+                owner: 'Lou',
+                joinLevel: 'write',
+                waiting: true),
+          ],
+              waiting: school ? 3 : null,
+              othersMayAdd: school ? null : false,
+              shareGb: school ? null : 5,
+              devicesUsed: 1,
+              maxDevices: school ? 1 : 10,
+              selfAddSetting: school ? false : true,
+              maxEditable: true))));
+}
+
 class _NoServer implements ShareActions {
   @override
   String get address => 'https://notes.example';

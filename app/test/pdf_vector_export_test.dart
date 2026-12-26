@@ -879,7 +879,7 @@ void main() {
     // Neither type had ever been printed here before today: a missing case
     // in this exact switch is how `board` disappeared from a whole release
     // of PDFs with nothing on the page to say so — see the doc comment on
-    // `_graphWidget`. These are the tests that would have caught a graph or
+    // `_blockChild`. These are the tests that would have caught a graph or
     // a substitute block silently falling through the same `_ => null` arm.
     test('a graph makes the PDF bigger than the same page without it',
         () async {

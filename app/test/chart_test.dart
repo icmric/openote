@@ -334,4 +334,68 @@ void main() {
       expect([for (final a in one.arrows) (a.from, a.to)], [(0, 1), (0, 2)]);
     });
   });
+
+  group('pulled', () {
+    const cells = [['Subject', 'Score'], ['Maths', r'$82.00'], ['Art', '60%']];
+
+    test('what is round a number stays', () {
+      expect(withNumber(r'$82', 90), r'$90');
+      expect(withNumber('60 %', 61.5), '61.5 %');
+      expect(withNumber('-4', 3), '3');
+      expect(withNumber('4 €', -3.5, comma: true), '-3,5 €');
+      expect(withNumber('', 3), '3');
+      expect(withNumber('words', 0), '0');
+    });
+
+    test('a bar follows the pointer, and stops at nothing', () {
+      final d = _draw(ChartKind.bar, const [['', 'n'], ['a', '40'], ['b', '100']]);
+      final (a, b) = (d.grips[0], d.grips[1]);
+      final per = 60 / (a.at.dy - b.at.dy);
+      expect(a.pull(const Offset(0, -30)), {(1, 1): '${(40 + 30 * per).round()}'});
+      expect(a.pull(const Offset(0, 999)), {(1, 1): '0'});
+    });
+
+    test('its scale stays while it is pulled', () {
+      final d = _draw(ChartKind.bar, const [['', 'n'], ['a', '40'], ['b', '81']]);
+      final now = drawChart(ChartKind.bar, const [['', 'n'], ['a', '40'], ['b', '55']],
+          const Size(400, 280), keep: d.scale, measure: _measure, format: _format);
+      expect(now.grips[0].at, d.grips[0].at);
+    });
+
+    test('a point goes both ways, a slice takes from the next', () {
+      final s = _draw(ChartKind.scatter, const [['x', 'y'], ['1', '1'], ['5', '5']]);
+      final got = s.grips[1].pull(const Offset(-120, 80));
+      expect(got.keys, {(2, 0), (2, 1)});
+      expect(got.values.every((v) => double.parse(v) < 5), isTrue);
+      final p = _draw(ChartKind.pie, const [['a', '50'], ['b', '30'], ['c', '20']]);
+      expect(p.grips, hasLength(2));
+      final cut = p.grips.first.pull(const Offset(-20, 0));
+      expect(cut.values.map(double.parse).reduce((a, b) => a + b), 80);
+      expect(double.parse(cut[(0, 1)]!), greaterThan(50));
+      final r = _draw(ChartKind.radar, const [['a', '3'], ['b', '3'], ['c', '3'], ['d', '4']]);
+      expect(double.parse(r.grips.first.pull(const Offset(0, -900)).values.single),
+          greaterThan(4));
+    });
+
+    test('blank rows above do not move what is written to', () {
+      final d = _draw(ChartKind.bar, const [['', ''], ['', 'n'], ['', ''], ['a', '4']]);
+      expect(d.grips.single.pull(const Offset(0, -10)).keys.single, (3, 1));
+    });
+
+    test('its axes say what they are', () {
+      final d = drawChart(ChartKind.bar, cells, const Size(400, 280),
+          across: 'Subject', up: 'Score', measure: _measure, format: _format);
+      expect(_words(d), containsAll(['Subject', 'Score']));
+      expect(axisTitles(const {}, ChartData.of(cells)), (across: 'Subject', up: 'Score'));
+      expect(axisTitles(const {'yTitle': 'Mark'}, ChartData.of(cells)).up, 'Mark');
+    });
+
+    test('a part renamed keeps its colour', () {
+      final c = <String, dynamic>{'colors': {'Art': 'rose'}};
+      carryColours(c, cells, [cells[0], cells[1], ['Arts', '60%']]);
+      expect(partColours(c), {'Arts': 'rose'});
+      carryColours(c, [['Arts', '1']], [['', '1']]);
+      expect(partColours(c), {'Arts': 'rose'}, reason: 'on its way to another name');
+    });
+  });
 }

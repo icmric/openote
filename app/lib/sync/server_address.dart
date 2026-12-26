@@ -27,6 +27,15 @@ String cleanAddressPrefix(String raw) {
 String finishAddressPrefix(String raw) =>
     cleanAddressPrefix(raw).replaceAll(RegExp(r'[.-]+$'), '');
 
+/// The first part of an address made from a server's [name]: cleaned for use
+/// in an address and at most 30 characters. Null when the name has nothing an
+/// address can hold (a name in another script, say).
+String? addressPrefixFromName(String name) {
+  var s = finishAddressPrefix(name.replaceAll('.', '-'));
+  if (s.length > 30) s = finishAddressPrefix(s.substring(0, 30));
+  return s.isEmpty ? null : s;
+}
+
 /// Whether [prefix] (finished) can be the free part of [zone]'s address.
 bool validAddressPrefix(String prefix, {String zone = ''}) {
   if (prefix.isEmpty) return false;

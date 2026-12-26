@@ -110,8 +110,12 @@ abstract final class OnoteColors {
   static const moon300 = Color(0xFFB8B4C2);
   static const moon400 = Color(0xFF8E8A99);
   // Semantic
+  // Read danger and success through `context.surfaces`, which picks the light
+  // or dark one. The exception is a filled red button, [danger] in both.
   static const danger = Color(0xFFC63838);
+  static const dangerDark = Color(0xFFF07373);
   static const success = Color(0xFF2E8B57);
+  static const successDark = Color(0xFF5FCB8A);
 
   /// Reversible caution (style guide §3.5): a sentence to read before acting
   /// that is not about loss. Always with an icon. Read it through
@@ -207,8 +211,8 @@ ThemeData onoteTheme(Brightness brightness,
     secondaryContainer: Color.alphaBlend(
         primary.withValues(alpha: dark ? .26 : .13), surfaces.raised),
     onSecondaryContainer: dark ? OnoteColors.ink200 : OnoteColors.ink800,
-    error: OnoteColors.danger,
-    onError: Colors.white,
+    error: surfaces.danger,
+    onError: dark ? OnoteColors.graphite900 : Colors.white,
     surface: surfaces.chrome,
     onSurface: surfaces.textPrimary,
     surfaceContainerHighest: surfaces.chrome2,
@@ -377,7 +381,7 @@ ThemeData onoteTheme(Brightness brightness,
       // Every row of every popup menu: "New section", "New group", Rename...
       mouseCursor: clickable,
     ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
+    segmentedButtonTheme: const SegmentedButtonThemeData(
       style: ButtonStyle(mouseCursor: clickable),
     ),
     tabBarTheme: const TabBarThemeData(mouseCursor: clickable),
@@ -494,7 +498,7 @@ ThemeData onoteTheme(Brightness brightness,
       hintStyle: OnoteType.ui.copyWith(color: surfaces.textSecondary),
       labelStyle: OnoteType.small.copyWith(color: surfaces.textSecondary),
       helperStyle: OnoteType.caption.copyWith(color: surfaces.textSecondary),
-      errorStyle: OnoteType.caption.copyWith(color: OnoteColors.danger),
+      errorStyle: OnoteType.caption.copyWith(color: surfaces.danger),
     ),
     checkboxTheme: CheckboxThemeData(
       mouseCursor: clickable,

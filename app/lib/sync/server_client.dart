@@ -13,6 +13,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../core/bytes.dart';
 import 'server_http.dart';
 import 'server_wire.dart';
 
@@ -43,6 +44,26 @@ class ServerProblem implements Exception {
   }
 
   bool get offline => code == 'offline';
+
+  /// What the server (or Cloudflare in front of it) said, for a details line:
+  /// the status, the code, the reason and a Cloudflare error number when its
+  /// page carried one. Nothing secret is ever in these.
+  String get said => [
+        // stays-english: a details line for whoever looks into it
+        if (status > 0) 'status $status',
+        code,
+        if (extra['why'] is String) extra['why'] as String,
+        if (extra['reason'] is String) extra['reason'] as String,
+        if (extra['message'] is String &&
+            (extra['message'] as String).isNotEmpty)
+          extra['message'] as String,
+        // stays-english: a details line for whoever looks into it
+        if (extra['cf'] is String) 'Cloudflare error ${extra['cf']}',
+      ].join(', ');
+
+  /// A failure with no readable answer, as a crashed Worker or a Cloudflare
+  /// limit gives: not the server asking the app to wait.
+  bool get unreadable => extra['unreadable'] == true;
 
   @override
   // stays-english: a note for the log and Details, not a message
@@ -141,8 +162,9 @@ class PollingChannel implements LiveChannel {
             epoch = f.header['epoch'] as String? ?? epoch;
             if (!first) continue;
           }
-          if (f.type == 'caughtUp')
+          if (f.type == 'caughtUp') {
             pos = (f.header['pos'] as num?)?.toInt() ?? pos;
+          }
           _in.add(f);
         }
         first = false;
@@ -328,14 +350,28 @@ class ServerClient {
       if (j is Map<String, dynamic>) return j;
       throw ServerProblem('bad_answer', status: status);
     }
-    throw _problem(status, j);
+    throw _problem(status, j, body);
   }
 
-  static ServerProblem _problem(int status, Object? j) {
+  static ServerProblem _problem(int status, Object? j, [Uint8List? body]) {
     if (j is Map<String, dynamic> && j['error'] is String) {
       return ServerProblem(j['error'] as String, status: status, extra: j);
     }
-    return ServerProblem(status >= 500 ? 'busy' : 'bad_answer', status: status);
+    // Cloudflare's own error pages say "error code: 1101" and the like.
+    String? cf;
+    if (body != null && body.isNotEmpty) {
+      final head = utf8.decode(
+          body.length > 2000 ? body.sublist(0, 2000) : body,
+          allowMalformed: true);
+      cf = RegExp(r'error code:?\s*(\d{3,4})', caseSensitive: false)
+          .firstMatch(head)?[1];
+    }
+    return ServerProblem(status >= 500 ? 'busy' : 'bad_answer',
+        status: status,
+        extra: {
+          if (status >= 500) 'unreadable': true,
+          if (cf != null) 'cf': cf
+        });
   }
 
   // ── Discovery, joining and signing in (spec 15 §4, §5) ────────────────────
@@ -368,6 +404,27 @@ class ServerClient {
     return _answer(r.status, r.body);
   }
 
+  /// Uses the server's recovery code (`POST /recover`, the server's own page
+  /// for it, asked for as data). The answer has a sign-in code for this
+  /// device, and a NEW recovery code: the one given stops working. The new
+  /// one is made here and sent along ([next]), so asking again with the same
+  /// two codes gets the same answer when the first answer was lost. A server
+  /// that does not know `newRecoveryCode` makes its own and says so.
+  Future<Map<String, dynamic>> recover(String recoveryCode, String next) async {
+    final r = await _send('POST', '/recover',
+        body: utf8.encode(jsonEncode(
+            {'recoveryCode': recoveryCode, 'newRecoveryCode': next})),
+        contentType: 'application/json',
+        session: false,
+        // stays-english: an HTTP header, never shown
+        headers: {'Accept': 'application/json'});
+    return _answer(r.status, r.body);
+  }
+
+  /// Whether this server carries the web viewer: it answers `/web/` with the page, and a server without one with a 404.
+  Future<bool> hasViewer() async =>
+      (await _send('GET', '/web/', session: false)).status == 200;
+
   /// Whether the server offers sign-in with Google or Microsoft (`provider`
   /// is null when it does not), and whether new people must use it.
   Future<Map<String, dynamic>> signinOptions() =>
@@ -389,6 +446,39 @@ class ServerClient {
                   ? label.trim().substring(0, 120)
                   : label.trim(),
           },
+          signAs: as,
+          session: false);
+
+  /// The accounts this server can sign people in with, with nothing set up
+  /// by its owner (`providers`: each with Openote's public `clientId`).
+  Future<Map<String, dynamic>> signinAppOptions() =>
+      _json('GET', '/api/v1/signin/app/options', session: false);
+
+  /// Asks for a one-off `nonce` to put in this device's own sign-in at the
+  /// provider; the signed token that comes back is handed to
+  /// [signinAppFinish].
+  Future<Map<String, dynamic>> signinAppStart(ServerIdentity as,
+          {String? label}) =>
+      _json('POST', '/api/v1/signin/app/start',
+          body: {
+            'device': as.device,
+            'publicKey': b64url(as.key.publicKey),
+            'platform': platform,
+            'appVersion': appVersion,
+            if (label != null && label.trim().isNotEmpty)
+              'label': label.trim().length > 120
+                  ? label.trim().substring(0, 120)
+                  : label.trim(),
+          },
+          signAs: as,
+          session: false);
+
+  /// Hands the provider's signed token to the server, which answers at once:
+  /// `done` with a one-use device `code`, or `failed` with a `reason`.
+  Future<Map<String, dynamic>> signinAppFinish(
+          ServerIdentity as, String id, String provider, String idToken) =>
+      _json('POST', '/api/v1/signin/app/finish',
+          body: {'id': id, 'provider': provider, 'idToken': idToken},
           signAs: as,
           session: false);
 
@@ -422,10 +512,14 @@ class ServerClient {
   /// wrong codes over and over is stopped by itself and not the network it
   /// shares (docs/server/10 §3.4). Only the key and platform go with it: the
   /// device's name is sent when it joins, not before.
-  Future<Map<String, dynamic>> lookup(String code, {ServerIdentity? as}) =>
+  ///
+  /// A [token] is the secret at the end of a view link: it stands for the
+  /// code, and a view link lets people in without asking.
+  Future<Map<String, dynamic>> lookup(String? code,
+          {ServerIdentity? as, String? token}) =>
       _json('POST', '/api/v1/join/lookup',
           body: {
-            'code': code,
+            if (token != null) 'token': token else 'code': code,
             if (as != null) 'publicKey': b64url(as.key.publicKey),
             if (as != null) 'platform': platform,
           },
@@ -444,10 +538,16 @@ class ServerClient {
           String? memberId,
           String? email,
           String? label,
+          String? token,
           bool withSession = false}) =>
       _json('POST', '/api/v1/join',
           body: {
-            if (code != null) 'code': code else 'grant': true,
+            if (token != null)
+              'token': token
+            else if (code != null)
+              'code': code
+            else
+              'grant': true,
             'device': as.device,
             'publicKey': b64url(as.key.publicKey),
             'boxKey': null,

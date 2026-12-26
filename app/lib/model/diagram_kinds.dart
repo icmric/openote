@@ -63,7 +63,16 @@ enum DiagramKind implements AnyDiagram {
       colors: ['ink', 'sky', 'fern', 'brass'],
       route: 'curve'),
   timeline.placed(DiagramGroup.plans),
-  criticalPath.placed(DiagramGroup.plans),
+  criticalPath(
+      DiagramGroup.plans,
+      DiagramLayout.right,
+      [FlowShape.jump, FlowShape.jump, FlowShape.jump, FlowShape.jump, FlowShape.jump, FlowShape.jump],
+      [(0, 1), (0, 2), (1, 3), (2, 4), (3, 5), (4, 5)],
+      colors: ['ink', 'ink', 'ink', 'ink', 'ink', 'ink'],
+      route: 'straight',
+      // How long each takes, to be written over: the longest way through is
+      // worked out from these.
+      said: ['3', '2', '4', '3', '2', '1']),
   journey.placed(DiagramGroup.plans),
   venn.placed(DiagramGroup.comparing),
   quadrant.placed(DiagramGroup.comparing),
@@ -74,15 +83,13 @@ enum DiagramKind implements AnyDiagram {
       DiagramLayout.right,
       [FlowShape.entity, FlowShape.entity],
       [(0, 1)],
-      colors: ['sky', 'orchid'],
-      heads: 'many'),
+      colors: ['sky', 'orchid']),
   classes(
       DiagramGroup.computing,
       DiagramLayout.down,
       [FlowShape.entity, FlowShape.entity, FlowShape.entity],
       [(0, 1), (0, 2)],
-      colors: ['orchid', 'orchid', 'orchid'],
-      heads: 'none'),
+      colors: ['orchid', 'orchid', 'orchid']),
   state(
       DiagramGroup.computing,
       DiagramLayout.right,
@@ -117,7 +124,7 @@ enum DiagramKind implements AnyDiagram {
   numberLine.placed(DiagramGroup.science);
 
   const DiagramKind(this.group, this.layout, this.shapes, this.joins,
-      {this.colors, this.route, this.heads, this.answers = false});
+      {this.colors, this.route, this.heads, this.answers = false, this.said = const []});
 
   /// One whose parts each have a place of their own (`diagram_starters.dart`).
   const DiagramKind.placed(this.group)
@@ -127,7 +134,8 @@ enum DiagramKind implements AnyDiagram {
         colors = null,
         route = null,
         heads = null,
-        answers = false;
+        answers = false,
+        said = const [];
   final DiagramGroup group;
 
   bool get isPlaced => shapes.isEmpty;
@@ -141,6 +149,9 @@ enum DiagramKind implements AnyDiagram {
   /// Null for each shape's own colour.
   final List<String>? colors;
   final String? route, heads;
+
+  /// What its arrows say.
+  final List<String> said;
 
   /// Its arrows say Yes and No.
   final bool answers;

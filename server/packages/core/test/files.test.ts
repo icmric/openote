@@ -175,6 +175,7 @@ describe('resumable uploads (spec §9.1)', () => {
     const b = bytes(10);
     const id = sha(b);
     const u = (await j(await sam.nb('POST', `/api/v1/n/${part}/files/${id}/upload`, { size: 10, mime: 'image/png' }))).body.upload;
-    expect((await teacher.putPart(part, id, u, 1, b)).status).toBe(404);
+    // A lead only reads a member's notebook now, so the refusal comes before the upload is even looked for.
+    expect((await teacher.putPart(part, id, u, 1, b)).status).toBe(403);
   });
 });

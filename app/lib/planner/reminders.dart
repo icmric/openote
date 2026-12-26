@@ -11,7 +11,7 @@
 ///
 /// **The consequence that must not be treated as an edge case.** A desktop app
 /// that is not running cannot interrupt you, and pretending otherwise is the
-/// worst available outcome: a student who trusts a nudge that never arrives is
+/// worst available outcome: a person who trusts a nudge that never arrives is
 /// worse off than one who never set it. So anything that came due while Openote
 /// was closed has to be recoverable on next open — [ReminderStore.missedWhileAway]
 /// is that list, and it is first-class state rather than a fallback. Every
@@ -77,7 +77,7 @@ class Reminder {
   /// That is the same call `study_state.dart` makes for exam dates and for the
   /// same reason: an epoch instant re-read in a different timezone lands at a
   /// different time of day, so "nudge me at 4pm" set in London becomes 8am
-  /// after flying to New York. A student means 4pm. The cost is that a reminder
+  /// after flying to New York. A person means 4pm. The cost is that a reminder
   /// set for a specific *instant* (a lecture starting at 14:00 UTC) drifts if
   /// the machine's zone changes; that is the rarer case and the less alarming
   /// failure. A caller that genuinely means an instant may pass a UTC
@@ -103,7 +103,7 @@ class Reminder {
   ///
   /// **Persisted**, and that is the load-bearing part: if this only lived in
   /// memory then every restart would re-fire everything in the past, so a
-  /// student who left a week of reminders behind would be greeted by a week of
+  /// person who left a week of reminders behind would be greeted by a week of
   /// popups they had already dealt with.
   bool fired;
 
@@ -458,7 +458,7 @@ class ReminderStore {
   /// for what it showed. Two failure modes sit either side of that:
   ///
   /// * marking something that was never displayed silently swallows it — the
-  ///   reminder is gone from [due] and from [missedWhileAway] and the student
+  ///   reminder is gone from [due] and from [missedWhileAway] and the person
   ///   never learns it existed;
   /// * not marking what was displayed leaves it due, so [nextDueAt] keeps
   ///   reporting `now` and the layer above re-ticks immediately, forever.

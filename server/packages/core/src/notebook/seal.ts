@@ -29,6 +29,7 @@ export async function wantAlarm(a: NotebookActor, at: number): Promise<void> {
   if (now === null || now > at) await a.env.scheduler.setAlarm(at);
 }
 
+/** How much is stored that has not been sealed into a segment yet. */
 export function unsealedBytes(a: NotebookActor): number {
   return a.env.sql.one<{ n: number }>(Q.unsealedBytes)!.n;
 }

@@ -24,7 +24,7 @@ import '../theme/tokens.dart';
 /// The shell provides the node; [SidePanel] attaches it around the panel's
 /// BODY, deliberately not around the whole panel. Landing on the first
 /// focusable thing in the panel as a whole means landing on the header's
-/// Close button — and then Space, the key a student presses to reveal a
+/// Close button — and then Space, the key a person presses to reveal a
 /// flashcard, closes the panel instead. The body is what F6 is for.
 class PanelEntryFocus extends InheritedWidget {
   const PanelEntryFocus({super.key, required this.node, required super.child});

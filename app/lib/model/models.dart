@@ -198,7 +198,7 @@ class PaperSize {
   static const tabloid = PaperSize('Tabloid', 1320, 2040);
 
   /// Offered in the picker, metric first — the default is A4 and most of the
-  /// world's students are on it.
+  /// world's people are on it.
   static const all = [a4, a5, a3, letter, legal, tabloid];
 
   static PaperSize byName(String? n) =>
@@ -445,6 +445,22 @@ class Block {
   final List<String> absorbedIds;
   Map<String, dynamic>? access; // reserved (SYNC-9); v1 writes null
   final Map<String, dynamic> unknownFields; // forward-compat round-trip
+
+  /// What a question on a handed-out page is worth, in marks, or null when it is not marked (feedback design,
+  /// 25 Dec 2026). Kept as a block field of its own so it travels with every copy of the page. Held with the fields
+  /// a build does not know, so an older build keeps it untouched.
+  double? get worth => (unknownFields['worth'] as num?)?.toDouble();
+  set worth(double? v) {
+    if (v == null) {
+      unknownFields.remove('worth');
+    } else {
+      unknownFields['worth'] = v;
+    }
+  }
+
+  /// Where this block was copied from when its page was handed out: `{'p': original page, 'b': original block}`,
+  /// or null for a block made here.
+  Map<String, dynamic>? get origin => (unknownFields['origin'] as Map?)?.cast<String, dynamic>();
 
   /// The on-the-wire `type` string when [type] is [BlockType.unknown], so
   /// re-serialising preserves it exactly.

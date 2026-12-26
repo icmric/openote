@@ -133,7 +133,7 @@ void main() {
               content: {'text': 'hello'}));
       expect(find.text('Save picture as'), findsNothing,
           reason: 'there is no picture here to save');
-      expect(find.text('Delete'), findsOneWidget,
+      expect(find.byTooltip('Delete  Del'), findsOneWidget,
           reason: 'but the menu itself is still the menu');
       // The owner: *"Please remove the edit button in the right click menu as
       // thats accesable by left clicking the boxes."* A left click has opened

@@ -1,3 +1,8 @@
+/// How the app talks to a server on a device: HTTP and the live connection, over
+/// `dart:io`. The web's version of the same two things is chosen in its place
+/// when Openote runs in a browser.
+library;
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';

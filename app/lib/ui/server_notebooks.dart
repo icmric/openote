@@ -10,10 +10,10 @@ import '../l10n/l10n.dart';
 import '../state/app_state.dart';
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerProblem;
-import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
-import 'join_server_dialog.dart' show serverProblemText;
+import 'onote_dialog.dart';
 import 'toast.dart';
+import 'server_calls.dart';
 
 /// One notebook on a server.
 class ServerNotebook {
@@ -25,11 +25,33 @@ class ServerNotebook {
       this.here = false,
       this.joinLevel,
       this.open = false,
-      this.waiting = false});
+      this.waiting = false,
+      this.space,
+      this.collection,
+      this.sharedBy,
+      this.sharedAt});
 
   final String id;
   final String title;
   final String? owner;
+
+  /// Who shared it with this person (or let them in), and when, as the
+  /// server says. A notebook given in the last week and not yet on this
+  /// device is marked new.
+  final String? sharedBy;
+  final DateTime? sharedAt;
+
+  bool get isNew =>
+      !here &&
+      level != null &&
+      sharedAt != null &&
+      DateTime.now().difference(sharedAt!) < const Duration(days: 7);
+
+  /// The team it belongs to, when it is a team's notebook.
+  final String? space;
+
+  /// The collection it is in, when it is in one (a team's notebooks go with their team).
+  final String? collection;
 
   /// What this person has of it (`read`, `write`, `manage`), null when they
   /// can only find it.
@@ -53,6 +75,7 @@ typedef ServerNotebooks = ({
 Future<ServerNotebooks> readServerNotebooks(
     AppState app, ServerAccount a) async {
   final session = await a.ensureSession(again: true);
+  app.rememberClasses(a, session);
   final found = await a.discoverable();
   final mine = <ServerNotebook>[];
   for (final n in session.notebooks) {
@@ -64,6 +87,12 @@ Future<ServerNotebooks> readServerNotebooks(
         title: n['title'] as String? ?? '',
         owner: f?['owner'] as String?,
         level: n['level'] as String? ?? 'read',
+        space: n['space'] as String?,
+        collection: n['collection'] as String?,
+        sharedBy: n['sharedBy'] as String?,
+        sharedAt: n['sharedAt'] is int && (n['sharedAt'] as int) > 0
+            ? DateTime.fromMillisecondsSinceEpoch(n['sharedAt'] as int)
+            : null,
         here: app.hasServerNotebook(a, id)));
   }
   final toJoin = [
@@ -140,16 +169,18 @@ class ServerNotebookRow extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(n.title,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
+                  overflow: TextOverflow.ellipsis, style: OnoteType.uiStrong),
               Text(
                   [
-                    if (n.owner != null && n.level != 'manage') n.owner!,
+                    if (n.isNew) l.serverNewShared,
+                    if (n.sharedBy != null)
+                      l.serverSharedBy(n.sharedBy!)
+                    else if (n.owner != null && n.level != 'manage')
+                      n.owner!,
                     level,
                   ].join(' · '),
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                  style: OnoteType.caption.copyWith(color: s.textSecondary)),
             ]),
           ),
           const SizedBox(width: 8),
@@ -165,7 +196,7 @@ class ServerNotebookRow extends StatelessWidget {
                             size: OnoteIcon.md,
                             color: s.textSecondary)))
                 : Text(state,
-                    style: TextStyle(fontSize: 12, color: s.textSecondary))
+                    style: OnoteType.small.copyWith(color: s.textSecondary))
           else if (narrow)
             SizedBox(
               width: 40,
@@ -212,15 +243,14 @@ class ServerNotebookList extends StatefulWidget {
   State<ServerNotebookList> createState() => _ServerNotebookListState();
 }
 
-class _ServerNotebookListState extends State<ServerNotebookList> {
+class _ServerNotebookListState extends State<ServerNotebookList>
+    with ServerCalls {
   late ServerNotebooks? _list = widget.debugNotebooks;
-  final _busy = <String>{};
-  String? _error;
 
   @override
   void initState() {
     super.initState();
-    if (_list == null) _guard(_load);
+    if (_list == null) run(_load);
   }
 
   Future<void> _load() async {
@@ -228,26 +258,11 @@ class _ServerNotebookListState extends State<ServerNotebookList> {
     if (mounted) setState(() => _list = got);
   }
 
-  Future<void> _guard(Future<void> Function() work) async {
-    try {
-      await work();
-    } on ServerProblem catch (e) {
-      if (mounted) setState(() => _error = serverProblemText(L.of(context), e));
-    }
-  }
-
-  Future<void> _get(ServerNotebook n) async {
-    setState(() {
-      _busy.add(n.id);
-      _error = null;
-    });
-    await _guard(() async {
-      await getServerNotebook(context, widget.app, widget.account, n);
-      widget.onGot?.call();
-      if (mounted && widget.debugNotebooks == null) await _load();
-    });
-    if (mounted) setState(() => _busy.remove(n.id));
-  }
+  Future<void> _get(ServerNotebook n) => run(key: n.id, () async {
+        await getServerNotebook(context, widget.app, widget.account, n);
+        widget.onGot?.call();
+        if (mounted && widget.debugNotebooks == null) await _load();
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -263,15 +278,7 @@ class _ServerNotebookListState extends State<ServerNotebookList> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (list == null && _error == null)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(
-                  child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))),
-            ),
+          if (list == null && error == null) const DialogLoading(),
           if (rows.isNotEmpty)
             ConstrainedBox(
               // Four rows and part of the next, so it shows there is more.
@@ -281,17 +288,11 @@ class _ServerNotebookListState extends State<ServerNotebookList> {
                   for (final n in rows)
                     ServerNotebookRow(n,
                         key: ValueKey(n.id),
-                        onGet: _busy.contains(n.id) ? null : () => _get(n)),
+                        onGet: isBusy(n.id) ? null : () => _get(n)),
                 ]),
               ),
             ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_error!,
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.4, color: OnoteColors.danger)),
-            ),
+          if (error != null) DialogError(error!, top: 8),
         ]);
   }
 }

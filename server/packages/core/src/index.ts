@@ -1,3 +1,5 @@
+// What the hosts (Cloudflare, Node) and the test kit use from the server's core.
+// Everything a host has to supply is in ports.ts; nothing here knows which host it runs on.
 export * from './ports.js';
 export * from './version.js';
 export { ApiError, fail, ERROR_STATUS, type ErrorCode } from './http/errors.js';

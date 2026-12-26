@@ -164,12 +164,14 @@ export interface CheckedRelease {
   sums: string;
 }
 
+/** Why an update could not be checked or installed. */
 export class UpdateProblem extends Error {
   constructor(readonly code: 'offline' | 'not_signed' | 'bad_release' | 'too_old' | 'bad_file' | 'blocked' | 'install_failed', detail = '') {
     super(detail ? `${code}: ${detail}` : code);
   }
 }
 
+/** Fetches the newest release and checks its signature before anything in it is believed. */
 export async function newestRelease(fetch: Fetch, base: string, keys: readonly string[]): Promise<CheckedRelease> {
   const [sums, sig] = await Promise.all([download(fetch, base + SUMS, 100_000), download(fetch, base + SUMS_SIG, 1000)]);
   if (!sums || !sig) throw new UpdateProblem('offline', 'no signed sums');

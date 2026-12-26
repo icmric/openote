@@ -118,7 +118,7 @@ class _SearchResultsState extends State<SearchResults> {
           padding: const EdgeInsets.all(16),
           child: Text(l.navNoMatches(widget.query.trim()),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: s.textSecondary)),
+              style: OnoteType.small.copyWith(color: s.textSecondary)),
         ),
       );
     }
@@ -129,15 +129,14 @@ class _SearchResultsState extends State<SearchResults> {
           (context) => Padding(
                 padding: EdgeInsets.fromLTRB(inset, 10, inset, 4),
                 child: Row(children: [
-                  NotebookMark(app: app, notebookId: g.notebook.id, size: 16),
+                  NotebookMark(app: app, notebookId: g.notebook.id, size: OnoteIcon.sm),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(g.notebook.title,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: s.textSecondary)),
+                        style: OnoteType.small.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: s.textSecondary)),
                   ),
                 ]),
               ),
@@ -205,12 +204,13 @@ class _HitRow extends StatelessWidget {
                 Text(n.title.isEmpty ? l.navUntitled : n.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: touch ? 14 : 13)),
+                    style: touch ? OnoteType.touch : OnoteType.ui),
                 if (under != null)
                   Text(under,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: s.textSecondary)),
+                      style:
+                          OnoteType.caption.copyWith(color: s.textSecondary)),
                 if (hit.preview.isNotEmpty) _preview(context),
               ],
             ),
@@ -222,7 +222,7 @@ class _HitRow extends StatelessWidget {
 
   Widget _preview(BuildContext context) {
     final s = context.surfaces;
-    final style = TextStyle(fontSize: 11, color: s.textSecondary);
+    final style = OnoteType.caption.copyWith(color: s.textSecondary);
     final mark = switch (hit.kind) {
       TextKind.text => null,
       TextKind.equation => Icons.functions,
@@ -262,7 +262,7 @@ class _HitRow extends StatelessWidget {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(top: 2, right: 4),
-        child: Icon(mark, size: 12, color: s.textSecondary),
+        child: Icon(mark, size: OnoteIcon.mark, color: s.textSecondary),
       ),
       Expanded(child: words),
     ]);

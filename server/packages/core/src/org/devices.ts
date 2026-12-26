@@ -6,10 +6,9 @@
 // and cannot read. What it does decide is what it always has: whether this person may add a device here.
 import { fail } from '../http/errors.js';
 import { json } from '../http/respond.js';
-import { validate } from '@openote/protocol';
 import { fromB64url, sameBytes } from '../auth/bytes.js';
 import type { OrgActor } from './actor.js';
-import type { Call, Who } from './gate.js';
+import { bodyOf, type Call, type Who } from './gate.js';
 import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { DEVICE_CODE_MS, makeCode } from './identity.js';
 import { maySelfAdd, nextReplaces } from './manage.js';
@@ -28,13 +27,6 @@ export const MAIL_MS = 14 * 24 * 3_600_000;
 /** Messages waiting for one device, and from one device among them. */
 export const MAIL_MAX = 200;
 export const MAIL_FROM_MAX = 50;
-
-function body<T>(call: Call, def: string): T {
-  const value = call.json();
-  const errors = validate('http', def, value);
-  if (errors.length) fail('bad_request', errors[0], { field: errors[0]!.split(' ')[0] });
-  return value as T;
-}
 
 const pairKey = (id: string) => `pair:${id}`;
 const after = (call: Call) => Math.max(0, Number(call.url.searchParams.get('after') ?? '0') || 0);
@@ -68,7 +60,7 @@ export function endDevice(a: OrgActor, person: string, device: string): void {
 /** `POST /me/pairings`: waits for this person's next device under the first letters of the code. */
 export function open(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const { locator } = body<{ locator: string }>(call, 'pairingOpen');
+  const { locator } = bodyOf<{ locator: string }>(call, 'http', 'pairingOpen');
   maySelfAdd(a, w);
   prune(a, w.device.id); // one at a time: a new code ends the last
   const id = crypto.randomUUID();
@@ -111,7 +103,7 @@ function say(a: OrgActor, t: PairingTryRow, side: 'old' | 'new', text: string): 
 
 /** `POST /me/pairings/:id`: a message for the try, or the end of it (`close`). */
 export function oldSend(a: OrgActor, call: Call, id: string): Response {
-  const b = body<{ try: string; body?: string; close?: boolean }>(call, 'pairingSend');
+  const b = bodyOf<{ try: string; body?: string; close?: boolean }>(call, 'http', 'pairingSend');
   const p = mine(a, call, id);
   const t = a.env.sql.one<PairingTryRow>(Q.tryGet, b.try);
   if (!p || !t || t.pairing_id !== p.id || t.state !== 'open') fail('not_found', 'no such try');
@@ -124,6 +116,7 @@ export function oldSend(a: OrgActor, call: Call, id: string): Response {
   return json({ ok: true });
 }
 
+/** `DELETE /me/pairings/:id`: ends a code that is being shown. */
 export function close(a: OrgActor, call: Call, id: string): Response {
   if (mine(a, call, id)) drop(a, id);
   return json({ ok: true });
@@ -134,7 +127,7 @@ export function close(a: OrgActor, call: Call, id: string): Response {
 /** `POST /pair`: the first letters of the code, and the first message for the device waiting behind them. */
 export async function begin(a: OrgActor, call: Call): Promise<Response> {
   a.requireActive();
-  const b = body<{ locator: string; device: string; publicKey: string; body: string }>(call, 'pairBegin');
+  const b = bodyOf<{ locator: string; device: string; publicKey: string; body: string }>(call, 'http', 'pairBegin');
   const key = fromB64url(b.publicKey)!;
   if (call.signer!.device !== b.device || !sameBytes(call.signer!.publicKey, key)) fail('bad_signature', 'signed with another key');
   const sql = a.env.sql;
@@ -180,6 +173,7 @@ function ownTry(a: OrgActor, call: Call, id: string): PairingTryRow {
 const live = (a: OrgActor, t: PairingTryRow): boolean =>
   t.state === 'open' && (a.env.sql.one<PairingRow>(Q.pairingGet, t.pairing_id)?.expires_at ?? 0) > a.env.clock.now();
 
+/** `GET /pair/:id`: the new device waits for what the old one says. */
 export async function newRead(a: OrgActor, call: Call, id: string): Promise<Response> {
   const t = ownTry(a, call, id);
   const read = () => {
@@ -192,14 +186,16 @@ export async function newRead(a: OrgActor, call: Call, id: string): Promise<Resp
   return json(r);
 }
 
+/** `POST /pair/:id`: the new device answers. */
 export function newSend(a: OrgActor, call: Call, id: string): Response {
-  const b = body<{ body: string }>(call, 'pairSay');
+  const b = bodyOf<{ body: string }>(call, 'http', 'pairSay');
   const t = ownTry(a, call, id);
   if (!live(a, t)) fail('code_closed', 'closed', { reason: 'closed' });
   say(a, t, 'new', b.body);
   return json({ ok: true });
 }
 
+/** `DELETE /pair/:id`: the new device stops asking. */
 export function giveUp(a: OrgActor, call: Call, id: string): Response {
   const t = ownTry(a, call, id);
   a.env.sql.run(Q.tryClose, t.id);
@@ -215,7 +211,7 @@ export function giveUp(a: OrgActor, call: Call, id: string): Response {
  */
 export async function grant(a: OrgActor, call: Call): Promise<Response> {
   const w: Who = call.who!;
-  const b = body<{ device: string; publicKey: string; replaces: string | null }>(call, 'grant');
+  const b = bodyOf<{ device: string; publicKey: string; replaces: string | null }>(call, 'http', 'grant');
   maySelfAdd(a, w);
   const r = nextReplaces(a, w, w.person.id);
   // At the limit, only once the person has seen which device is signed out.
@@ -238,6 +234,7 @@ export function grantFor(a: OrgActor, device: string, key: Uint8Array): CodeRow 
 
 // ---------------------------------------------------------------- messages between a person's own devices
 
+/** `GET /me/mail`: waits for messages from this person's other devices. */
 export async function mailRead(a: OrgActor, call: Call): Promise<Response> {
   const w = call.who!;
   prune(a);
@@ -247,9 +244,10 @@ export async function mailRead(a: OrgActor, call: Call): Promise<Response> {
   return json({ items: r });
 }
 
+/** `POST /me/mail`: a sealed message to another device of the same person. */
 export function mailSend(a: OrgActor, call: Call): Response {
   const w = call.who!;
-  const b = body<{ to: string; body: string }>(call, 'ownMail');
+  const b = bodyOf<{ to: string; body: string }>(call, 'http', 'ownMail');
   const sql = a.env.sql;
   const to = sql.one<DeviceRow>(Q.deviceGet, b.to);
   // Only between one person's own devices, and never to a browser.
@@ -263,6 +261,7 @@ export function mailSend(a: OrgActor, call: Call): Response {
   return json({ ok: true }, 201);
 }
 
+/** `DELETE /me/mail/:id`: a message has been read, so it goes. */
 export function mailTake(a: OrgActor, call: Call, id: string): Response {
   a.env.sql.run(Q.ownMailTake, Number(id) || 0, call.who!.device.id);
   return json({ ok: true });

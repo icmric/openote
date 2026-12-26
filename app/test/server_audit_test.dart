@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openote/core/bytes.dart';
 import 'package:openote/sync/server_audit.dart';
 import 'package:openote/sync/server_client.dart';
 import 'package:openote/sync/server_wire.dart';
@@ -25,7 +26,7 @@ class _Log {
       'detail': detail,
       'prev': prev,
     };
-    e['hash'] = sha256Hex(AuditEntry(e).hashed);
+    e['hash'] = sha256Hex(utf8.encode(AuditEntry(e).hashed));
     entries.add(e);
   }
 

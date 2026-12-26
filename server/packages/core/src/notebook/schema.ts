@@ -118,4 +118,13 @@ CREATE INDEX file_let_go_at ON file_let_go(let_go_at);
 `,  /* 6: a browser is a device that may only read (docs/server/27). The Org actor says which devices are browsers. */ `
 ALTER TABLE access_device ADD COLUMN web INTEGER NOT NULL DEFAULT 0;
 `,
+  /* 7: files kept for a hand-in (feedback design, 25 Dec 2026). The Org actor pins what a member handed in, so the
+     member cannot let it go afterwards and the lead can always see what was handed in. */ `
+-- additive
+CREATE TABLE file_pin (
+  file_id TEXT PRIMARY KEY,
+  reason TEXT NOT NULL,
+  pinned_at INTEGER NOT NULL
+);
+`,
 ];
