@@ -1758,7 +1758,7 @@ The canvas is the product; its interaction model deserves explicit rules so it s
 
 ### 8.2 Pan & zoom (CANVAS-2)
 - **Pan:** space-drag or hand tool (mouse); two-finger drag (trackpad/touch); middle-drag optional. **Two scroll bars** (`canvas/page_scroll_bars.dart`), down the right edge and along the bottom, each only while the page is larger than the window that way: click the track to jump, drag to scroll, brighter under the mouse, `primary` while held.
-- **Zoom:** Ctrl/⌘-scroll, pinch, and `Ctrl +/-`; zoom centers on the cursor/pinch point. Provide **zoom-to-fit**, **reset (100%)**, and a zoom indicator.
+- **Zoom:** Ctrl/⌘-scroll, pinch, and `Ctrl +/-`; zoom centers on the cursor/pinch point. **What is under the cursor stays there.** Zooming in, always: the page may go past its right and bottom edges for it. Zooming out, until the page's top or left edge comes into view, which then stays put. A touchpad sample either zooms or moves, never both (`canvas/trackpad_pinch.dart`), because Windows reports a pinch as movement as well. Provide **zoom-to-fit**, **reset (100%)**, and a zoom indicator.
 - Momentum/inertial scroll on touch; never trap the user with no way back to content (edge hints / minimap, CANVAS-10/12).
 - **A read-only page shown in a dialog** (Earlier versions) zooms the same way: Ctrl/⌘-scroll about the pointer, pinch, `Ctrl +/-`, and `Ctrl 0` to fit. It opens **fitted to the width, never above 100%**, and scrolls both ways with both bars showing. **− 100% +** sits in the bottom-right corner on a raised surface with a 1px border, not a shadow. Clicking the percentage fits the page again. The controls are `IconTap`, with no tooltips.
 

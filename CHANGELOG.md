@@ -73,6 +73,9 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
 
 ### Fixed
 
+- **Zooming with a touchpad stays on the cursor.** On Windows a pinch also slid
+  the page, further the more it zoomed. What is under the cursor now stays there,
+  near the end of a page and on a page smaller than the window too.
 - **Code cells colour HTML, CSS, Python docstrings and SQL properly.** HTML
   tags, attributes and comments are coloured, the words between tags stay
   plain (an apostrophe no longer colours the rest of the line), and a

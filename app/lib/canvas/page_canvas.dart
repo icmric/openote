@@ -54,6 +54,7 @@ import 'ink_painter.dart';
 import 'page_scroll_bars.dart';
 import 'page_title_view.dart';
 import 'portal_view.dart';
+import 'trackpad_pinch.dart';
 import '../ui/toast.dart';
 import '../ui/keyboard_map.dart' show keysIn;
 import 'presence_layer.dart';
@@ -300,6 +301,7 @@ class _PageCanvasState extends State<PageCanvas> {
   /// out past the maximum and back to where it began left the page at 0.15 —
   /// minimum zoom — instead of 1.0.
   double _pzBaseScale = 1.0;
+  final _pinch = TrackpadPinch();
 
   /// The pointer of a trackpad pan/pinch a block has claimed for itself
   /// (a graph, panning its own window) — null once nothing has. Latched
@@ -2744,6 +2746,7 @@ class _PageCanvasState extends State<PageCanvas> {
       // page mid-gesture the instant something unrelated cleared the set.
       onPointerPanZoomStart: (e) {
         _pzBaseScale = controller.scale;
+        _pinch.start();
         _panZoomClaimedBy = app.claimedPointers.contains(e.pointer)
             ? e.pointer
             : null;
@@ -2757,13 +2760,13 @@ class _PageCanvasState extends State<PageCanvas> {
         // nothing to do", and skipping it was right. Here it means "back to
         // the zoom this gesture began at" — the last sample of a pinch that
         // returns to where it started is exactly 1.0, and skipping it left
-        // the page one sample short of home. A pure two-finger PAN reports
-        // 1.0 throughout and is unaffected: the target then equals the
-        // current scale and `zoomTo` has nothing to change.
-        if (e.scale > 0) {
+        // the page one sample short of home.
+        final (:by, :pan) = _pinch.read(e);
+        if (by != null) {
           controller.zoomTo(e.localPosition, _pzBaseScale * e.scale);
+        } else if (pan != Offset.zero) {
+          controller.panBy(pan);
         }
-        if (e.panDelta != Offset.zero) controller.panBy(e.panDelta);
         setState(() {});
       },
       onPointerPanZoomEnd: (e) {
