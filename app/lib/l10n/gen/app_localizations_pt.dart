@@ -10587,4 +10587,12 @@ class LPt extends L {
   @override
   String get shareWebNoViewer =>
       'Este servidor ainda não tem o visualizador web, então estes links só abrem no Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return 'Abrir “$what”';
+  }
+
+  @override
+  String get viewerOpen => 'Abrir';
 }

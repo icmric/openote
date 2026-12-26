@@ -16535,6 +16535,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This server has no web viewer yet, so these links open only in Openote.'**
   String get shareWebNoViewer;
+
+  /// Web viewer: the title when a link lets people in without asking. what is the notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “{what}”'**
+  String viewerOpenTitle(String what);
+
+  /// No description provided for @viewerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get viewerOpen;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

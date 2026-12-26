@@ -10505,4 +10505,12 @@ class LEn extends L {
   @override
   String get shareWebNoViewer =>
       'This server has no web viewer yet, so these links open only in Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return 'Open “$what”';
+  }
+
+  @override
+  String get viewerOpen => 'Open';
 }

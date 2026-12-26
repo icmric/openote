@@ -10024,4 +10024,12 @@ class LZh extends L {
 
   @override
   String get shareWebNoViewer => '此服务器还没有网页查看器，所以这些链接只能在 Openote 中打开。';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return '打开“$what”';
+  }
+
+  @override
+  String get viewerOpen => '打开';
 }

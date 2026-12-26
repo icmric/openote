@@ -10616,4 +10616,12 @@ class LIt extends L {
   @override
   String get shareWebNoViewer =>
       'Questo server non ha ancora il visualizzatore web, quindi questi link si aprono solo in Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return 'Apri «$what»';
+  }
+
+  @override
+  String get viewerOpen => 'Apri';
 }

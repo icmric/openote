@@ -10607,4 +10607,12 @@ class LEs extends L {
   @override
   String get shareWebNoViewer =>
       'Este servidor aún no tiene visor web, así que estos enlaces solo se abren en Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return 'Abrir «$what»';
+  }
+
+  @override
+  String get viewerOpen => 'Abrir';
 }

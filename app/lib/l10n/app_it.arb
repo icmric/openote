@@ -2738,5 +2738,7 @@
   "serverErrBroken": "Il server ha avuto un problema e non ha risposto correttamente. Riprova più tardi.",
   "serverErrDetails": "Dettagli: {said}",
   "serverUpdatesCheckFailed": "Il server non ha potuto cercare una versione più recente.",
-  "shareWebNoViewer": "Questo server non ha ancora il visualizzatore web, quindi questi link si aprono solo in Openote."
+  "shareWebNoViewer": "Questo server non ha ancora il visualizzatore web, quindi questi link si aprono solo in Openote.",
+  "viewerOpenTitle": "Apri «{what}»",
+  "viewerOpen": "Apri"
 }

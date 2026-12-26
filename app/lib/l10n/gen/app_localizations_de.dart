@@ -10636,4 +10636,12 @@ class LDe extends L {
   @override
   String get shareWebNoViewer =>
       'Dieser Server hat noch keinen Web-Viewer, daher öffnen sich diese Links nur in Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return '„$what“ öffnen';
+  }
+
+  @override
+  String get viewerOpen => 'Öffnen';
 }

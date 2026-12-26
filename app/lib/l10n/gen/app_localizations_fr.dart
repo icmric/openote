@@ -10650,4 +10650,12 @@ class LFr extends L {
   @override
   String get shareWebNoViewer =>
       'Ce serveur n’a pas encore de visionneuse web, donc ces liens ne s’ouvrent que dans Openote.';
+
+  @override
+  String viewerOpenTitle(String what) {
+    return 'Ouvrir « $what »';
+  }
+
+  @override
+  String get viewerOpen => 'Ouvrir';
 }

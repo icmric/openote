@@ -50,6 +50,22 @@ describe('web viewing is on at a notebook\'s first share, and the owner can turn
   });
 });
 
+describe('a link that lets people in without asking does, in a browser too (Eric, 26 Dec 2026)', () => {
+  it('the lookup says which it is, and the join follows it, whatever the server asks of new staff', async () => {
+    const { s, code, browser } = await eric();
+    for (const mode of ['open', 'approve'] as const) {
+      const c = await code('read', mode);
+      s.clock.advance(1);
+      const d = await s.device();
+      const look = await j(await d.req('POST', '/api/v1/join/lookup', { code: c.short, publicKey: d.publicKey, platform: 'web' }, { session: false }));
+      expect(look.body.mode).toBe(mode);
+      s.clock.advance(1);
+      const { r } = await browser(c.short);
+      expect(r.body.state).toBe(mode === 'open' ? 'approved' : 'pending');
+    }
+  });
+});
+
 describe('web viewing can be off, and a browser then reads nothing (Eric, 24 Dec 2026)', () => {
   it('defaults: the notebook is off, and the server allows it only on "Personal"', () => {
     expect(SETTINGS['web.allowed']).toEqual({ school: false, business: false, personal: true });

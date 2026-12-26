@@ -238,7 +238,12 @@ class _ViewerGateState extends State<ViewerGate> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.viewerAskTitle(what), style: t.textTheme.titleLarge),
+            // A link that lets people in without asking does not say "ask".
+            Text(
+                _look?.needsApproval == false
+                    ? l.viewerOpenTitle(what)
+                    : l.viewerAskTitle(what),
+                style: t.textTheme.titleLarge),
             const SizedBox(height: 16),
             TextField(
               controller: _name,
@@ -264,7 +269,9 @@ class _ViewerGateState extends State<ViewerGate> {
               alignment: Alignment.centerRight,
               child: FilledButton(
                 onPressed: _name.text.trim().isEmpty || _busy ? null : _ask,
-                child: Text(l.viewerAsk(_owner)),
+                child: Text(_look?.needsApproval == false
+                    ? l.viewerOpen
+                    : l.viewerAsk(_owner)),
               ),
             ),
           ],

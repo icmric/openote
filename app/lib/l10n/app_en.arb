@@ -13927,5 +13927,15 @@
   "@serverUpdatesCheckFailed": {
     "description": "Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date."
   },
-  "shareWebNoViewer": "This server has no web viewer yet, so these links open only in Openote."
+  "shareWebNoViewer": "This server has no web viewer yet, so these links open only in Openote.",
+  "viewerOpenTitle": "Open “{what}”",
+  "@viewerOpenTitle": {
+    "description": "Web viewer: the title when a link lets people in without asking. what is the notebook.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerOpen": "Open"
 }
