@@ -8876,6 +8876,11 @@ class LIt extends L {
   String get cfSignInOr => 'Oppure usa un token API';
 
   @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare ha risposto: $said';
+  }
+
+  @override
   String get navIconAndColour => 'Icona e colore';
 
   @override

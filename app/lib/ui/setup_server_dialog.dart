@@ -584,9 +584,12 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       await _checkKey(grant.accessToken, oauth: true);
     } on CloudflareSignInException catch (e) {
       if (mounted && e.problem != CloudflareSignInProblem.unfinished) {
+        final said = e.details;
         setState(() => _error = e.problem == CloudflareSignInProblem.offline
             ? l.cfErrOffline
-            : l.cfErrRefused);
+            : said == null || said.isEmpty
+                ? l.cfErrRefused
+                : '${l.cfErrRefused}\n${l.cfSignInSaid(said)}');
       }
     } finally {
       if (identical(_oauth, oauth)) _oauth = null;

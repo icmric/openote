@@ -8889,6 +8889,11 @@ class LDe extends L {
   String get cfSignInOr => 'Oder verwende stattdessen ein API-Token';
 
   @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare meldet: $said';
+  }
+
+  @override
   String get navIconAndColour => 'Symbol und Farbe';
 
   @override

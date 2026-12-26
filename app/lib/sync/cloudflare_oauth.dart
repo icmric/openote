@@ -45,7 +45,7 @@ final Uri kCloudflareToken =
 /// own scope catalogue (GET /oauth/scopes), and the client holds them.
 const kCloudflareSetupScopes = <String>[
   // Upload the server, its secrets and its workers.dev address.
-  'workers-scripts.write',
+  'workers-scripts.edit',
   // Put it on the person's own address.
   'workers-routes.write',
   // List the person's domains and see an address is free.
@@ -209,6 +209,12 @@ class CloudflareOAuth {
       }
       final q = request.uri.queryParameters;
       final error = q['error'];
+      final said = error == null
+          ? null
+          : [error, q['error_description']]
+              .whereType<String>()
+              .where((e) => e.isNotEmpty)
+              .join(': ');
       final code = q['code'];
       final ok = error == null && code != null && q['state'] == state;
       request.response
@@ -216,11 +222,12 @@ class CloudflareOAuth {
         ..headers.contentType = ContentType.html
         ..headers.set(HttpHeaders.connectionHeader, 'close')
         ..persistentConnection = false
-        ..write(_page(ok ? words.done : words.failed, words.close));
+        ..write(_page(ok ? words.done : words.failed,
+            said == null ? words.close : '${words.close}\n\n$said'));
       await request.response.close();
       if (error != null) {
         throw CloudflareSignInException(CloudflareSignInProblem.refused,
-            details: error);
+            details: said);
       }
       // The state is the check that stops another program on this device
       // firing a request at the port mid-sign-in.
@@ -259,7 +266,9 @@ class CloudflareOAuth {
     final token = j['access_token'];
     if (status != 200 || token is! String) {
       throw CloudflareSignInException(CloudflareSignInProblem.refused,
-          details: j['error'] as String?);
+          details: [j['error'], j['error_description']]
+              .whereType<String>()
+              .join(': '));
     }
     return CloudflareGrant(
         accessToken: token,
@@ -272,5 +281,6 @@ class CloudflareOAuth {
       '<body style="font-family:system-ui,sans-serif;max-width:32rem;'
       'margin:4rem auto;padding:0 1rem;line-height:1.5">'
       '<h1 style="font-size:1.4rem">${escapeHtml(heading, quotes: false)}</h1>'
-      '<p>${escapeHtml(body, quotes: false)}</p></body></html>';
+      '<p style="white-space:pre-wrap">${escapeHtml(body, quotes: false)}</p>'
+      '</body></html>';
 }

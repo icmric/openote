@@ -8391,6 +8391,11 @@ class LZh extends L {
   String get cfSignInOr => '或者改用 API 令牌';
 
   @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare 的回复：$said';
+  }
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override

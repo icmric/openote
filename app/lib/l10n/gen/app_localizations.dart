@@ -13619,6 +13619,12 @@ abstract class L {
   /// **'Or use an API token'**
   String get cfSignInOr;
 
+  /// Cloudflare's own words when it refuses a sign-in, shown under the error.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare said: {said}'**
+  String cfSignInSaid(String said);
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:

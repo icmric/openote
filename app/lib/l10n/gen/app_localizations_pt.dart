@@ -8850,6 +8850,11 @@ class LPt extends L {
   String get cfSignInOr => 'Ou use um token de API';
 
   @override
+  String cfSignInSaid(String said) {
+    return 'A Cloudflare respondeu: $said';
+  }
+
+  @override
   String get navIconAndColour => 'Ícone e cor';
 
   @override

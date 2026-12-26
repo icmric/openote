@@ -8904,6 +8904,11 @@ class LFr extends L {
   String get cfSignInOr => 'Ou utilisez plutôt un jeton d\'API';
 
   @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare a répondu : $said';
+  }
+
+  @override
   String get navIconAndColour => 'Icône et couleur';
 
   @override

@@ -11676,6 +11676,11 @@
   "@cfSignInOr": {
     "description": "Small line between the sign-in button and the API token steps."
   },
+  "cfSignInSaid": "Cloudflare said: {said}",
+  "@cfSignInSaid": {
+    "description": "Cloudflare's own words when it refuses a sign-in, shown under the error.",
+    "placeholders": {"said": {"type": "String"}}
+  },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
     "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."

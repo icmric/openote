@@ -2252,6 +2252,7 @@
   "cfSignIn": "Entrar com a Cloudflare",
   "cfSignInBody": "Entre na Cloudflare no navegador. O Openote configura o servidor por você e não guarda nada.",
   "cfSignInOr": "Ou use um token de API",
+  "cfSignInSaid": "A Cloudflare respondeu: {said}",
   "navIconAndColour": "Ícone e cor",
   "navAddDivider": "Adicionar divisor",
   "navDivider": "Divisor",

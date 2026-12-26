@@ -8782,6 +8782,11 @@ class LEn extends L {
   String get cfSignInOr => 'Or use an API token';
 
   @override
+  String cfSignInSaid(String said) {
+    return 'Cloudflare said: $said';
+  }
+
+  @override
   String get navIconAndColour => 'Icon and colour';
 
   @override

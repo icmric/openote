@@ -2252,6 +2252,7 @@
   "cfSignIn": "Se connecter avec Cloudflare",
   "cfSignInBody": "Connectez-vous à Cloudflare dans votre navigateur. Openote installe le serveur pour vous et ne garde rien.",
   "cfSignInOr": "Ou utilisez plutôt un jeton d'API",
+  "cfSignInSaid": "Cloudflare a répondu : {said}",
   "navIconAndColour": "Icône et couleur",
   "navAddDivider": "Ajouter un séparateur",
   "navDivider": "Séparateur",
