@@ -2797,6 +2797,7 @@
   "viewerMissingBody": "Ohne sie lassen sich Freigabe-Links nicht im Browser öffnen. Du kannst sie später unter Server hinzufügen. Ohne fortfahren?",
   "viewerMissingGoOn": "Ohne fortfahren",
   "cfSignOut": "Abmelden",
+  "cfSignOut": "Abmelden",
   "cfErrNoBrowser": "Openote konnte auf diesem Gerät keinen Browser öffnen. Richte Server auf einem Computer ein und aktualisiere sie dort.",
   "serverErrBroken": "Der Server hatte ein Problem und hat nicht richtig geantwortet. Versuche es später noch einmal.",
   "serverErrDetails": "Details: {said}",

@@ -11679,11 +11679,7 @@
   "cfSignInSaid": "Cloudflare said: {said}",
   "@cfSignInSaid": {
     "description": "Cloudflare's own words when it refuses a sign-in, shown under the error.",
-    "placeholders": {
-      "said": {
-        "type": "String"
-      }
-    }
+    "placeholders": {"said": {"type": "String"}}
   },
   "signInPageOpen": "Open Openote",
   "@signInPageOpen": {
@@ -11692,14 +11688,7 @@
   "addrNameTakenTry": "“{name}” is already used in this account. Nothing was changed. Try {suggestion}.",
   "@addrNameTakenTry": {
     "description": "Under the address box: the name typed is already used in the Cloudflare account; suggestion is a free one to try.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "suggestion": {
-        "type": "String"
-      }
-    }
+    "placeholders": {"name": {"type": "String"}, "suggestion": {"type": "String"}}
   },
   "addrTakenNoneFree": "Every nearby address is already used in this account. Try a different name.",
   "@addrTakenNoneFree": {
@@ -13730,101 +13719,49 @@
     "description": "Under a device's picture: it belongs to this person."
   },
   "handoutSectionName": "Handouts",
-  "@handoutSectionName": {
-    "description": "The section of My work that handed-out pages are copied into"
-  },
+  "@handoutSectionName": {"description": "The section of My work that handed-out pages are copied into"},
   "navMenuHandOut": "Hand out",
-  "@navMenuHandOut": {
-    "description": "Hand-out: navMenuHandOut"
-  },
+  "@navMenuHandOut": {"description": "Hand-out: navMenuHandOut"},
   "handoutTitle": "Hand out this page",
-  "@handoutTitle": {
-    "description": "Hand-out: handoutTitle"
-  },
+  "@handoutTitle": {"description": "Hand-out: handoutTitle"},
   "handoutWho": "Who gets a copy",
-  "@handoutWho": {
-    "description": "Hand-out: handoutWho"
-  },
+  "@handoutWho": {"description": "Hand-out: handoutWho"},
   "handoutEveryone": "Everyone in the team",
-  "@handoutEveryone": {
-    "description": "Hand-out: handoutEveryone"
-  },
+  "@handoutEveryone": {"description": "Hand-out: handoutEveryone"},
   "handoutChosen": "Chosen members",
-  "@handoutChosen": {
-    "description": "Hand-out: handoutChosen"
-  },
+  "@handoutChosen": {"description": "Hand-out: handoutChosen"},
   "handoutHandIn": "Members can hand it in",
-  "@handoutHandIn": {
-    "description": "Hand-out: handoutHandIn"
-  },
+  "@handoutHandIn": {"description": "Hand-out: handoutHandIn"},
   "handoutLock": "Lock a copy once it is handed in",
-  "@handoutLock": {
-    "description": "Hand-out: handoutLock"
-  },
+  "@handoutLock": {"description": "Hand-out: handoutLock"},
   "handoutDone": "Handed out. Each member's device collects its own copy.",
-  "@handoutDone": {
-    "description": "Hand-out: handoutDone"
-  },
+  "@handoutDone": {"description": "Hand-out: handoutDone"},
   "navMenuHandIn": "Hand in",
-  "@navMenuHandIn": {
-    "description": "Hand-out: navMenuHandIn"
-  },
+  "@navMenuHandIn": {"description": "Hand-out: navMenuHandIn"},
   "handoutsHeading": "Hand-outs",
-  "@handoutsHeading": {
-    "description": "Hand-out: handoutsHeading"
-  },
+  "@handoutsHeading": {"description": "Hand-out: handoutsHeading"},
   "handoutStateWaiting": "Waiting for their device",
-  "@handoutStateWaiting": {
-    "description": "Hand-out: handoutStateWaiting"
-  },
+  "@handoutStateWaiting": {"description": "Hand-out: handoutStateWaiting"},
   "handoutStateNotStarted": "Not started",
-  "@handoutStateNotStarted": {
-    "description": "Hand-out: handoutStateNotStarted"
-  },
+  "@handoutStateNotStarted": {"description": "Hand-out: handoutStateNotStarted"},
   "handoutStateWorking": "Working",
-  "@handoutStateWorking": {
-    "description": "Hand-out: handoutStateWorking"
-  },
+  "@handoutStateWorking": {"description": "Hand-out: handoutStateWorking"},
   "handoutStateHandedIn": "Handed in",
-  "@handoutStateHandedIn": {
-    "description": "Hand-out: handoutStateHandedIn"
-  },
+  "@handoutStateHandedIn": {"description": "Hand-out: handoutStateHandedIn"},
   "handoutStateChanged": "Changed since handed in",
-  "@handoutStateChanged": {
-    "description": "Hand-out: handoutStateChanged"
-  },
+  "@handoutStateChanged": {"description": "Hand-out: handoutStateChanged"},
   "handoutStateReturned": "Returned",
-  "@handoutStateReturned": {
-    "description": "Hand-out: handoutStateReturned"
-  },
+  "@handoutStateReturned": {"description": "Hand-out: handoutStateReturned"},
   "handoutReturn": "Return",
-  "@handoutReturn": {
-    "description": "Hand-out: handoutReturn"
-  },
+  "@handoutReturn": {"description": "Hand-out: handoutReturn"},
   "handoutUpdateCopies": "Update copies",
-  "@handoutUpdateCopies": {
-    "description": "Hand-out: handoutUpdateCopies"
-  },
+  "@handoutUpdateCopies": {"description": "Hand-out: handoutUpdateCopies"},
   "handoutStop": "Stop handing out",
-  "@handoutStop": {
-    "description": "Hand-out: handoutStop"
-  },
+  "@handoutStop": {"description": "Hand-out: handoutStop"},
   "handoutUpdateNote": "Only members who have not started get the new version.",
-  "@handoutUpdateNote": {
-    "description": "Hand-out: handoutUpdateNote"
-  },
+  "@handoutUpdateNote": {"description": "Hand-out: handoutUpdateNote"},
   "handoutProgress": "{done} of {total} handed in",
-  "@handoutProgress": {
-    "description": "How many have handed a hand-out in",
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
+  "@handoutProgress": {"description": "How many have handed a hand-out in","placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
   "serverSignInOrgs": "Organisations that join by signing in",
   "@serverSignInOrgs": {
     "description": "Server sign-in page, admin: heading of the list of organisations that join by signing in."
@@ -13846,70 +13783,35 @@
     "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
   },
   "viewerOpenApp": "Open in Openote",
-  "@viewerOpenApp": {
-    "description": "Web viewer: button that tries to open this link in the Openote app."
-  },
+  "@viewerOpenApp": {"description": "Web viewer: button that tries to open this link in the Openote app."},
   "viewerGetApp": "Download Openote",
-  "@viewerGetApp": {
-    "description": "Web viewer: button to the page where Openote is downloaded."
-  },
+  "@viewerGetApp": {"description": "Web viewer: button to the page where Openote is downloaded."},
   "serverNoViewer": "This server cannot show notebooks in a web browser yet.",
-  "@serverNoViewer": {
-    "description": "Server updates: this server cannot yet show notebooks in a web browser."
-  },
+  "@serverNoViewer": {"description": "Server updates: this server cannot yet show notebooks in a web browser."},
   "serverAddViewer": "Add web viewer",
-  "@serverAddViewer": {
-    "description": "Server updates: button that puts the web viewer on a Cloudflare server."
-  },
+  "@serverAddViewer": {"description": "Server updates: button that puts the web viewer on a Cloudflare server."},
   "serverAddViewerTip": "Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.",
-  "@serverAddViewerTip": {
-    "description": "Tooltip on Add web viewer."
-  },
+  "@serverAddViewerTip": {"description": "Tooltip on Add web viewer."},
   "handoutReview": "Review",
-  "@handoutReview": {
-    "description": "Hand-out review: handoutReview"
-  },
+  "@handoutReview": {"description": "Hand-out review: handoutReview"},
   "handoutAfterHandIn": "done after handing in",
-  "@handoutAfterHandIn": {
-    "description": "Hand-out review: handoutAfterHandIn"
-  },
+  "@handoutAfterHandIn": {"description": "Hand-out review: handoutAfterHandIn"},
   "handoutNotOnDevice": "This copy is not on this device yet.",
-  "@handoutNotOnDevice": {
-    "description": "Hand-out review: handoutNotOnDevice"
-  },
+  "@handoutNotOnDevice": {"description": "Hand-out review: handoutNotOnDevice"},
   "handoutNothingLater": "Nothing has been added or changed since it was handed in.",
-  "@handoutNothingLater": {
-    "description": "Hand-out review: handoutNothingLater"
-  },
+  "@handoutNothingLater": {"description": "Hand-out review: handoutNothingLater"},
   "handoutAdded": "Added",
-  "@handoutAdded": {
-    "description": "Hand-out review: handoutAdded"
-  },
+  "@handoutAdded": {"description": "Hand-out review: handoutAdded"},
   "handoutEdited": "Changed",
-  "@handoutEdited": {
-    "description": "Hand-out review: handoutEdited"
-  },
+  "@handoutEdited": {"description": "Hand-out review: handoutEdited"},
   "handoutShowOnPage": "Show on the page",
-  "@handoutShowOnPage": {
-    "description": "Hand-out review: handoutShowOnPage"
-  },
+  "@handoutShowOnPage": {"description": "Hand-out review: handoutShowOnPage"},
   "serverWaitingStrip": "{count, plural, =1{1 person is waiting to join} other{{count} people are waiting to join}}",
-  "@serverWaitingStrip": {
-    "description": "People waiting to be let in",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@serverWaitingStrip": {"description": "People waiting to be let in","placeholders": {"count": {"type": "int"}}},
   "serverWaitingOpen": "See who",
-  "@serverWaitingOpen": {
-    "description": "Opens the People page"
-  },
+  "@serverWaitingOpen": {"description": "Opens the People page"},
   "handoutLateMark": "After hand-in",
-  "@handoutLateMark": {
-    "description": "The label on a block done after a hand-in"
-  },
+  "@handoutLateMark": {"description": "The label on a block done after a hand-in"},
   "serverSignInOrganisation": "Sign in with your organisation",
   "@serverSignInOrganisation": {
     "description": "Join: button for the sign-in of the server's organisation."
@@ -13939,33 +13841,19 @@
     "description": "Server sign-in page, admin: the email domains whose people join through the organisation's own sign-in."
   },
   "shareCopyCode": "Copy code",
-  "@shareCopyCode": {
-    "description": "Share window: copies the join code only."
-  },
+  "@shareCopyCode": {"description": "Share window: copies the join code only."},
   "shareCopyLink": "Copy link",
-  "@shareCopyLink": {
-    "description": "Share window: copies the join link only."
-  },
+  "@shareCopyLink": {"description": "Share window: copies the join link only."},
   "shareCopyInvite": "Copy invitation",
-  "@shareCopyInvite": {
-    "description": "Share window: menu item that copies a whole invitation (a sentence with the link and the code)."
-  },
+  "@shareCopyInvite": {"description": "Share window: menu item that copies a whole invitation (a sentence with the link and the code)."},
   "shareMoreTip": "More ways to share",
-  "@shareMoreTip": {
-    "description": "Share window: tooltip on the button that opens more ways to copy."
-  },
+  "@shareMoreTip": {"description": "Share window: tooltip on the button that opens more ways to copy."},
   "shareCodeCopied": "Copied the code",
-  "@shareCodeCopied": {
-    "description": "Share window: toast after the code was copied."
-  },
+  "@shareCodeCopied": {"description": "Share window: toast after the code was copied."},
   "shareInviteCopied": "Copied the invitation",
-  "@shareInviteCopied": {
-    "description": "Share window: toast after the invitation was copied."
-  },
+  "@shareInviteCopied": {"description": "Share window: toast after the invitation was copied."},
   "shareWebOnOpen": "Anyone with the link can read it in a browser. They cannot change it.",
-  "@shareWebOnOpen": {
-    "description": "Share window: hint under the web switch when anyone with the link is let in without asking."
-  },
+  "@shareWebOnOpen": {"description": "Share window: hint under the web switch when anyone with the link is let in without asking."},
   "partBox": "Box",
   "@partBox": {
     "description": "Name of a shape in a diagram."
@@ -14240,7 +14128,7 @@
   },
   "serverErrRecoveryCode": "That recovery code isn’t right. Check each character.",
   "@serverErrRecoveryCode": {
-    "description": "Error: the recovery code is not this server’s."
+    "description": "Error: the recovery code is not this server\u2019s."
   },
   "serverNotFinished": "Not finished",
   "@serverNotFinished": {
@@ -14264,20 +14152,14 @@
   },
   "serverNotFinishedLost": "This setup can’t carry on from this device. Its codes weren’t kept. Use the recovery code from the file you saved.",
   "@serverNotFinishedLost": {
-    "description": "Error when an unfinished server’s codes are missing on this device."
+    "description": "Error when an unfinished server\u2019s codes are missing on this device."
   },
   "viewerMissingTitle": "The web viewer could not be fetched",
-  "@viewerMissingTitle": {
-    "description": "Server setup: the web viewer files could not be fetched."
-  },
+  "@viewerMissingTitle": {"description": "Server setup: the web viewer files could not be fetched."},
   "viewerMissingBody": "Without it, share links cannot open in a web browser. You can add it later from Server. Carry on without it?",
-  "@viewerMissingBody": {
-    "description": "Server setup: what carrying on without the viewer means."
-  },
+  "@viewerMissingBody": {"description": "Server setup: what carrying on without the viewer means."},
   "viewerMissingGoOn": "Carry on without it",
-  "@viewerMissingGoOn": {
-    "description": "Server setup: button to carry on without the web viewer."
-  },
+  "@viewerMissingGoOn": {"description": "Server setup: button to carry on without the web viewer."},
   "cfSignOut": "Sign out",
   "@cfSignOut": {
     "description": "Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare."
@@ -14294,9 +14176,7 @@
   "@serverErrDetails": {
     "description": "A small line under an error: what the server or Cloudflare said, for someone looking into it.",
     "placeholders": {
-      "said": {
-        "type": "String"
-      }
+      "said": {"type": "String"}
     }
   },
   "serverUpdatesCheckFailed": "The server could not check for a newer version.",

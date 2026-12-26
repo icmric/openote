@@ -2797,6 +2797,7 @@
   "viewerMissingBody": "Sem ele, as ligações de partilha não abrem no navegador. Podes adicioná-lo mais tarde em Servidor. Continuar sem ele?",
   "viewerMissingGoOn": "Continuar sem ele",
   "cfSignOut": "Terminar sessão",
+  "cfSignOut": "Terminar sessão",
   "cfErrNoBrowser": "O Openote não conseguiu abrir um navegador neste dispositivo. Configure e atualize os servidores a partir de um computador.",
   "serverErrBroken": "O servidor teve um problema e não respondeu bem. Tente de novo mais tarde.",
   "serverErrDetails": "Detalhes: {said}",
