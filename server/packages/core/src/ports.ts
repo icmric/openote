@@ -122,6 +122,8 @@ export interface ActorEnv {
   scheduler: Scheduler;
   actors: ActorHost;
   live: Live | null;
+  /** This host carries the web viewer's files (docs/server/27). Left out means it does not: web viewing is then not offered. */
+  viewer?: boolean;
   /** The Org actor only, on a host that can update itself. */
   updater?: Updater;
   /** Tests only: where Google and Microsoft sign-in calls go. Hosts leave it out and the standard `fetch` and the real providers are used. */

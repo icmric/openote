@@ -13724,6 +13724,16 @@
   "@serverSignInOrgsAsked": {
     "description": "Server sign-in page, admin: a new admin's added organisation waits for another admin to approve."
   },
+  "viewerOpenApp": "Open in Openote",
+  "@viewerOpenApp": {"description": "Web viewer: button that tries to open this link in the Openote app."},
+  "viewerGetApp": "Download Openote",
+  "@viewerGetApp": {"description": "Web viewer: button to the page where Openote is downloaded."},
+  "serverNoViewer": "This server cannot show notebooks in a web browser yet.",
+  "@serverNoViewer": {"description": "Server updates: this server cannot yet show notebooks in a web browser."},
+  "serverAddViewer": "Add web viewer",
+  "@serverAddViewer": {"description": "Server updates: button that puts the web viewer on a Cloudflare server."},
+  "serverAddViewerTip": "Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.",
+  "@serverAddViewerTip": {"description": "Tooltip on Add web viewer."},
   "handoutReview": "Review",
   "@handoutReview": {"description": "Hand-out review: handoutReview"},
   "handoutAfterHandIn": "done after handing in",

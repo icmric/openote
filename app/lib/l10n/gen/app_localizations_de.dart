@@ -10409,6 +10409,23 @@ class LDe extends L {
       'An die anderen Admins zur Freigabe gesendet.';
 
   @override
+  String get viewerOpenApp => 'In Openote öffnen';
+
+  @override
+  String get viewerGetApp => 'Openote herunterladen';
+
+  @override
+  String get serverNoViewer =>
+      'Dieser Server kann Notizbücher noch nicht im Browser anzeigen.';
+
+  @override
+  String get serverAddViewer => 'Browser-Ansicht hinzufügen';
+
+  @override
+  String get serverAddViewerTip =>
+      'Fügt dem Server mit demselben Cloudflare-Konto die Browser-Ansicht hinzu. Notizbücher und Personen bleiben.';
+
+  @override
   String get handoutReview => 'Ansehen';
 
   @override

@@ -25,12 +25,24 @@ void main() {
       expect(f.keys.toSet(), {'/index.html', '/assets/a.json'});
     });
 
-    test('a zip without index.html, or with a path that climbs out, is no viewer',
+    test(
+        'the real viewer, with its font slices, is about 650 files and still fits',
+        () {
+      final files = {
+        'index.html': '<html>',
+        for (var i = 0; i < 700; i++) 'fonts/notosanssc/v1/s$i.woff2': 'x$i',
+      };
+      expect(viewerFilesFrom(zipOf(files))?.length, 701);
+    });
+
+    test(
+        'a zip without index.html, or with a path that climbs out, is no viewer',
         () {
       expect(viewerFilesFrom(zipOf({'main.js': 'x'})), isNull);
+      expect(viewerFilesFrom(zipOf({'index.html': 'x', '../evil.js': 'x'})),
+          isNull);
       expect(
-          viewerFilesFrom(zipOf({'index.html': 'x', '../evil.js': 'x'})), isNull);
-      expect(viewerFilesFrom(zipOf({'index.html': 'x', 'a//b.js': 'x'})), isNull);
+          viewerFilesFrom(zipOf({'index.html': 'x', 'a//b.js': 'x'})), isNull);
       expect(viewerFilesFrom(Uint8List.fromList([1, 2, 3])), isNull);
     });
   });

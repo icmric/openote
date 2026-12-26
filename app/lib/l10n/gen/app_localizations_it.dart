@@ -10390,6 +10390,23 @@ class LIt extends L {
       'Inviato agli altri amministratori per l\'approvazione.';
 
   @override
+  String get viewerOpenApp => 'Apri in Openote';
+
+  @override
+  String get viewerGetApp => 'Scarica Openote';
+
+  @override
+  String get serverNoViewer =>
+      'Questo server non può ancora mostrare i quaderni in un browser.';
+
+  @override
+  String get serverAddViewer => 'Aggiungi visualizzatore web';
+
+  @override
+  String get serverAddViewerTip =>
+      'Mette il visualizzatore web su questo server con lo stesso account Cloudflare. Quaderni e persone restano.';
+
+  @override
   String get handoutReview => 'Rivedi';
 
   @override

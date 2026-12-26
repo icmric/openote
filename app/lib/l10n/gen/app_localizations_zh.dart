@@ -9817,6 +9817,22 @@ class LZh extends L {
   String get serverSignInOrgsAsked => '已发送给其他管理员批准。';
 
   @override
+  String get viewerOpenApp => '在 Openote 中打开';
+
+  @override
+  String get viewerGetApp => '下载 Openote';
+
+  @override
+  String get serverNoViewer => '此服务器暂时还不能在浏览器中显示笔记本。';
+
+  @override
+  String get serverAddViewer => '添加网页查看器';
+
+  @override
+  String get serverAddViewerTip =>
+      '使用同一个 Cloudflare 账户把网页查看器放到此服务器上。笔记本和人员都会保留。';
+
+  @override
   String get handoutReview => '查看';
 
   @override

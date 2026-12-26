@@ -11,6 +11,9 @@ type Value = string | number | boolean | null;
 
 // `personal` is a personal server: one person's own notebooks, shared with whom they choose
 // (docs/server/14 §3.1).
+/** Whether browsers may be offered at all: the server's setting allows it AND this host really carries the viewer (a link must never lead to a page that is not there). */
+export const webAllowed = (a: { env: { viewer?: boolean }; setting(k: string): unknown }): boolean => a.env.viewer === true && a.setting('web.allowed') === true;
+
 export const SETTINGS: Record<string, { school: Value; business: Value; personal: Value; organisation?: Value }> = {
   'spaces.whoCreates': { school: 'leads', business: 'leads', personal: 'admins' },
   'spaces.membersSeeEachOther': { school: false, business: true, personal: false },

@@ -114,6 +114,7 @@ export async function startNode(o: NodeOptions): Promise<RunningNode> {
   const owns = role?.owns ?? (() => true);
   let routed: ActorHost;
   const actors = new LocalActors({
+    ...(webFolder(o.web) ? { viewer: true } : {}),
     data: o.data,
     clock,
     log,

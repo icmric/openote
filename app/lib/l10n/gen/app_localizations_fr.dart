@@ -10423,6 +10423,23 @@ class LFr extends L {
       'Envoyé aux autres administrateurs pour approbation.';
 
   @override
+  String get viewerOpenApp => 'Ouvrir dans Openote';
+
+  @override
+  String get viewerGetApp => 'Télécharger Openote';
+
+  @override
+  String get serverNoViewer =>
+      'Ce serveur ne peut pas encore afficher les carnets dans un navigateur.';
+
+  @override
+  String get serverAddViewer => 'Ajouter la vue web';
+
+  @override
+  String get serverAddViewerTip =>
+      'Met la vue web sur ce serveur avec le même compte Cloudflare. Les carnets et les personnes restent.';
+
+  @override
   String get handoutReview => 'Examiner';
 
   @override

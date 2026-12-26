@@ -4,6 +4,7 @@ import { INTERNAL_PREFIX } from '../internal.js';
 import { b64url } from '../auth/bytes.js';
 import type { OrgActor } from './actor.js';
 import { Q } from './queries.js';
+import { webAllowed } from './settings.js';
 import type { SpaceRow } from './rows.js';
 
 export type Level = 'read' | 'write' | 'manage';
@@ -134,7 +135,7 @@ export function copyOf(a: OrgActor, nb: NotebookRow) {
   // Each device's public key goes too, so a notebook can check signed requests itself (12 §13, 4e).
   // A browser is let in only where the manager has turned web viewing on and the server allows it
   // (docs/server/27); the notebook then reads for it and never writes.
-  const webOk = nb.web_view === 1 && a.setting<boolean>('web.allowed');
+  const webOk = nb.web_view === 1 && webAllowed(a);
   const devices: { id: string; person: string; key: string; web?: boolean }[] = [];
   for (const p of levels.keys()) {
     for (const d of a.env.sql.all<{ id: string; public_key: Uint8Array; platform: string }>(Q.devicesOfPersonIds, p)) {
@@ -213,7 +214,7 @@ export function notebooksFor(a: OrgActor, personId: string, browser = false) {
     let level = resolve(a, nb).get(personId);
     // A browser is told only of notebooks opened to it, and reads them (docs/server/27).
     if (browser) {
-      if (nb.web_view !== 1 || !a.setting<boolean>('web.allowed')) continue;
+      if (nb.web_view !== 1 || !webAllowed(a)) continue;
       level = level ? 'read' : undefined;
     }
     if (level) out.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
