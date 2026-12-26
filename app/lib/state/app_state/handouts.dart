@@ -465,6 +465,8 @@ extension AppHandouts on AppState {
   /// problem leaves the hand-out waiting, which a lead sees as "waiting", never as "not started".
   Future<int> collectHandouts() async {
     var made = 0;
+    // First what leads have sent, so a hand-out that has come back finds its feedback already here.
+    await pullFeedbackNotebooks();
     for (final block in sidebarLayout.classes) {
       if (block.space.lead || block.space.ended) continue;
       final material =

@@ -10820,4 +10820,7 @@ class LIt extends L {
 
   @override
   String get feedbackDone => 'Fatto';
+
+  @override
+  String get markingWaiting => 'In attesa di invio';
 }

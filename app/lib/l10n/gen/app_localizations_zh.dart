@@ -10239,4 +10239,7 @@ class LZh extends L {
 
   @override
   String get feedbackDone => '完成';
+
+  @override
+  String get markingWaiting => '等待发送';
 }

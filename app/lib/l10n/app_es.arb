@@ -2827,5 +2827,6 @@
   "handoutShownAsHandedIn": "Se muestra como se entregó. No se puede cambiar aquí.",
   "markingNext": "Siguiente",
   "markingOf": "de",
-  "feedbackDone": "Hecho"
+  "feedbackDone": "Hecho",
+  "markingWaiting": "Esperando para enviar"
 }

@@ -10791,4 +10791,7 @@ class LPt extends L {
 
   @override
   String get feedbackDone => 'Feito';
+
+  @override
+  String get markingWaiting => 'Aguardando envio';
 }

@@ -10709,4 +10709,7 @@ class LEn extends L {
 
   @override
   String get feedbackDone => 'Done';
+
+  @override
+  String get markingWaiting => 'Waiting to send';
 }

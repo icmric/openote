@@ -2827,5 +2827,6 @@
   "handoutShownAsHandedIn": "So angezeigt, wie abgegeben. Hier nicht änderbar.",
   "markingNext": "Weiter",
   "markingOf": "von",
-  "feedbackDone": "Erledigt"
+  "feedbackDone": "Erledigt",
+  "markingWaiting": "Wartet auf Senden"
 }

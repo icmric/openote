@@ -179,7 +179,18 @@ class MarkingTarget {
 final _markingOf = Expando<MarkingTarget>('marking');
 final _selectionOf = Expando<String>('selection');
 
+/// Feedback notebooks (by local id) with something not yet on the server, and what to do once it is there. Kept per
+/// app, tried again every fifteen seconds until delivered.
+final _outboxOf = Expando<Map<String, Future<void> Function()?>>('feedback outbox'); // stays-english: a debug name
+final _outboxTimerOf = Expando<Timer>('feedback outbox timer'); // stays-english: a debug name
+
 extension AppMarking on AppState {
+  /// What to do once [feedback] has been delivered: tell the member, if this is the page being marked.
+  Future<void> Function()? _marking2tell(String feedback) {
+    final t = _markingOf[this];
+    return t != null && t.feedback == feedback ? t.tell : null;
+  }
+
   /// Whether [nb] is a member's Feedback notebook or a team's Drafts notebook. They are kept out of the sidebar and
   /// every list of notebooks: nobody writes in them by hand.
   bool isFeedbackNotebook(String nb) {
@@ -301,9 +312,81 @@ extension AppMarking on AppState {
             page: t.page,
             handIn: t.handIn,
             fields: {if (serverNotebookId(t.feedback) case final to?) 'to': to});
-    final ok = _sendDraft(t.drafts, t.feedback, d);
-    if (ok) unawaited(t.tell?.call());
-    return ok;
+    return _sendDraft(t.drafts, t.feedback, d);
+  }
+
+  /// Whether what a lead sent to [feedback] is still waiting to go to the server: the lead's panel says so.
+  bool markingWaiting(String feedback) => _outboxOf[this]?.containsKey(feedback) ?? false;
+
+  /// **Brings one hidden notebook up to date with the server, both ways**, even though it is not the open notebook
+  /// (only the open notebook keeps a connection): connect, read what is there, send what is here, disconnect. True
+  /// when nothing of ours is left unsent. Never throws; offline is just "not yet".
+  Future<bool> syncFeedbackNotebook(String nb) async {
+    final bridge = _serverBridgeFor(nb);
+    if (bridge == null) return false;
+    try {
+      bridge.start();
+      await bridge.caughtUp(timeout: const Duration(seconds: 15));
+      await _syncPullComplete(nb);
+      await bridge.push();
+      if (notebookId != nb) await bridge.stop();
+      return notebookId == nb ? true : !bridge.unsentAtStop;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Sends the notebooks in [nbs], then runs [after] (telling the member). Whatever is not delivered is kept and
+  /// tried again until it is, so a connection lost halfway loses nothing and sends nothing twice: the log is
+  /// append-only and the server keeps what it has already been given.
+  void _deliver(List<String> all, Future<void> Function()? after) {
+    // Only server notebooks have anywhere to go.
+    final nbs = [for (final n in all) if (isServerNotebook(n)) n];
+    if (nbs.isEmpty) return;
+    final box = _outboxOf[this] ??= {};
+    box[nbs.first] = nbs.first == all.first ? after : null;
+    for (final n in nbs.skip(1)) {
+      box.putIfAbsent(n, () => null);
+    }
+    _changed();
+    Future<void> attempt() async {
+      for (final n in List.of(box.keys)) {
+        if (await syncFeedbackNotebook(n)) {
+          final done = box.remove(n);
+          // The member is told only once their notebook has what was sent.
+          if (done != null) {
+            try {
+              await done();
+            } catch (_) {}
+          }
+        }
+      }
+      if (box.isEmpty) {
+        _outboxTimerOf[this]?.cancel();
+        _outboxTimerOf[this] = null;
+      }
+      _changed();
+    }
+
+    unawaited(attempt());
+    _outboxTimerOf[this] ??= Timer.periodic(const Duration(seconds: 15), (_) {
+      if (_disposed) {
+        _outboxTimerOf[this]?.cancel();
+        return;
+      }
+      unawaited(attempt());
+    });
+  }
+
+  /// A member's device: bring each Feedback notebook up to date, so what a lead sent arrives without anyone opening
+  /// the notebook (nobody does: it is not in the sidebar).
+  Future<void> pullFeedbackNotebooks() async {
+    for (final n in List.of(_repo.notebooks)) {
+      if (_repo.getSetting('${AppState._purposeKey}${n.id}') == 'feedback' &&
+          !markingWaiting(n.id)) {
+        await syncFeedbackNotebook(n.id);
+      }
+    }
   }
 
   bool _sendDraft(String drafts, String feedback, FeedbackResult d) {
@@ -320,7 +403,9 @@ extension AppMarking on AppState {
       return false;
     }
     // The draft keeps its marks, now said to be sent.
-    return saveFeedback(drafts, d.page, results: [sent]);
+    final ok = saveFeedback(drafts, d.page, results: [sent]);
+    _deliver([feedback, drafts], _marking2tell(feedback));
+    return ok;
   }
 
   /// **Send all**: every draft in the team's Drafts notebook that has not been sent goes to its member. A member's

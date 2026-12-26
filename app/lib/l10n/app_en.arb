@@ -14193,5 +14193,7 @@
   "markingOf": "of",
   "@markingOf": {"description": "Marking panel: markingOf"},
   "feedbackDone": "Done",
-  "@feedbackDone": {"description": "Marking panel: feedbackDone"}
+  "@feedbackDone": {"description": "Marking panel: feedbackDone"},
+  "markingWaiting": "Waiting to send",
+  "@markingWaiting": {"description": "Marking panel: markingWaiting"}
 }

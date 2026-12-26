@@ -10854,4 +10854,7 @@ class LFr extends L {
 
   @override
   String get feedbackDone => 'Fait';
+
+  @override
+  String get markingWaiting => 'En attente d’envoi';
 }

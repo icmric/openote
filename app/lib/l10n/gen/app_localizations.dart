@@ -16979,6 +16979,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Done'**
   String get feedbackDone;
+
+  /// Marking panel: markingWaiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get markingWaiting;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -57,7 +57,7 @@ class MarkingPanel extends StatelessWidget {
                           '${l.markingTotal}  ${_n(total?.got ?? 0)} / ${_n(questions.fold<double>(0, (a, b) => a + (b.worth ?? 0)))}',
                           style: OnoteType.uiStrong.copyWith(color: s.textPrimary)),
                 ),
-                Text(sent ? l.markingSent : l.markingDraft,
+                Text(sent ? (app.markingWaiting(target.feedback) ? l.markingWaiting : l.markingSent) : l.markingDraft,
                     style: OnoteType.caption.copyWith(color: s.textSecondary)),
               ]),
               const SizedBox(height: OnoteSpace.x3),

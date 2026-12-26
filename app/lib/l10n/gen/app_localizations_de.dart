@@ -10840,4 +10840,7 @@ class LDe extends L {
 
   @override
   String get feedbackDone => 'Erledigt';
+
+  @override
+  String get markingWaiting => 'Wartet auf Senden';
 }

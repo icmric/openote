@@ -2827,5 +2827,6 @@
   "handoutShownAsHandedIn": "按提交时的样子显示，不能在这里修改。",
   "markingNext": "下一个",
   "markingOf": "/",
-  "feedbackDone": "完成"
+  "feedbackDone": "完成",
+  "markingWaiting": "等待发送"
 }

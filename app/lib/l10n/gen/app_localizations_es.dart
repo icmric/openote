@@ -10811,4 +10811,7 @@ class LEs extends L {
 
   @override
   String get feedbackDone => 'Hecho';
+
+  @override
+  String get markingWaiting => 'Esperando para enviar';
 }
