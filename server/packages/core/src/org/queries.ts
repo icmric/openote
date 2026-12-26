@@ -33,7 +33,7 @@ export const Q = {
   personSetName: 'UPDATE person SET name = ?, updated_at = ? WHERE id = ?',
   personSetStatus: 'UPDATE person SET status = ?, updated_at = ? WHERE id = ?',
   personSeen: 'UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
-  personList: 'SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?',
+  personList: "SELECT * FROM person WHERE id > ? AND status != ? AND (member_id IS NULL OR member_id NOT LIKE 'link:%') ORDER BY id LIMIT ?",
   countActiveAdmins: "SELECT COUNT(*) AS n FROM person WHERE role = 'admin' AND status = 'active'",
 
   // Devices

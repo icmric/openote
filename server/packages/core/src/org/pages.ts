@@ -90,8 +90,8 @@ const COPY_SCRIPT = `for(const b of document.querySelectorAll('[data-copy]'))b.a
  * buttons are there. Phones are sent straight on, since there is no app for them yet. Its hash is in the page's
  * policy, so it is the only script that may run; a test keeps the two in step.
  */
-export const LINK_SCRIPT = "(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});location.href=a})();";
-export const LINK_SCRIPT_HASH = 'sha256-jJkQ+jjnydqEUsWYNb+X4qlGd0hq/UFYoQelftwVOQM=';
+export const LINK_SCRIPT = "(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web,h=location.hash.slice(1),k=/^[A-Za-z0-9_-]{43}$/.test(h)?h:\"\",n=document.getElementById(\"nt\");if(k){if(a)a+=\"&token=\"+k;if(w)w=w.split(\"#\")[0]+\"#\"+k;var l=document.querySelectorAll(\"a[data-k]\");for(var i=0;i<l.length;i++)l[i].href=l[i].dataset.k==\"a\"?a:w}else if(n&&w)n.hidden=false;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener(\"blur\",stop);addEventListener(\"pagehide\",stop);document.addEventListener(\"visibilitychange\",function(){if(document.hidden)stop()});location.href=a})();";
+export const LINK_SCRIPT_HASH = 'sha256-7PU6m8BCgqpYNbNPB8bx6uc9bkP1cZlwCwuX2EtBfME=';
 
 function page(lang: Lang, title: string, heading: string, body: string, status = 200, centre = false, attrs = '', script = false, withCopy = false): Response {
   let nonce = '';
@@ -107,6 +107,7 @@ function page(lang: Lang, title: string, heading: string, body: string, status =
       status,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
+        'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; ${sources ? `script-src ${sources}; ` : ''}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
       },
     },
@@ -388,7 +389,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     'Openote',
     `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ''}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ''}</p><p class="hint">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" data-k="a" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" data-k="w" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ''}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ''}</p><p class="hint">${esc(w.getFirst)}</p>${onWeb ? `<p class="hint" id="nt" hidden>${esc(w.incomplete)}</p>` : ''}`,
     200,
     true,
     ` data-app="${esc(openLink)}"${onWeb ? ` data-web="${esc(webLink)}"` : ''}`,

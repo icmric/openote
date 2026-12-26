@@ -9,7 +9,7 @@ import { Q } from './queries.js';
 import type { CodeRow, PersonRow } from './rows.js';
 import { webAllowed } from './settings.js';
 import { touch, type NotebookRow } from './access.js';
-import { makeCode } from './identity.js';
+import { endLinkViewers, isGuest, linkViewerCount, makeCode, notebookLink } from './identity.js';
 import { codeOut, managesNotebook, requestOut, type PendingRow } from './manage.js';
 import { discoverOf } from './discover.js';
 
@@ -33,7 +33,7 @@ function peopleOf(a: OrgActor, nb: NotebookRow) {
   for (const g of sql.all<{ subject: string; level: 'read' | 'write' | 'manage' }>(Q.grantsOf, nb.id)) {
     if (!g.subject.startsWith('person:')) continue;
     const p = sql.one<PersonRow>(Q.personGet, g.subject.slice('person:'.length));
-    if (!p || p.status === 'erased') continue;
+    if (!p || p.status === 'erased' || isGuest(p)) continue;
     out.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
   }
   // The owner first, then by name.
@@ -41,17 +41,17 @@ function peopleOf(a: OrgActor, nb: NotebookRow) {
 }
 
 /** `GET /notebooks/:id/sharing`: who a notebook is shared with, and its code. */
-export function sharing(a: OrgActor, call: Call, id: string): Response {
+export async function sharing(a: OrgActor, call: Call, id: string): Promise<Response> {
   const nb = managed(a, call, id);
   const sql = a.env.sql;
   return json({
-    codes: sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map((c) => codeOut(a, c, null)),
+    codes: await Promise.all(sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin)))),
     people: peopleOf(a, nb),
     requests: sql.all<PendingRow>(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true },
+    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true, watching: linkViewerCount(a, sql.all<CodeRow>(Q.codesOfNotebook, nb.id).map((c) => c.id)) },
   });
 }
 
@@ -79,7 +79,10 @@ export async function shareCode(a: OrgActor, call: Call, id: string): Promise<Re
   onlyOwnerGivesManage(nb, w.person.id, b.level);
   const sql = a.env.sql;
   const old = sql.one<CodeRow>(Q.codeActiveForNotebook, nb.id, b.level);
-  if (old) sql.run(Q.codeSetState, 'replaced', old.id);
+  if (old) {
+    sql.run(Q.codeSetState, 'replaced', old.id);
+    endLinkViewers(a, nb.id, old.id);
+  }
   // The first time a notebook is shared, reading it in a browser is switched on too (owner, 26 Dec), where this
   // server allows it. The owner can turn it off at any time; later codes never switch it back on.
   if (nb.web_view === 0 && webAllowed(a) && !sql.one(Q.codeAnyForNotebook, nb.id)) {
@@ -144,6 +147,7 @@ export function stopSharing(a: OrgActor, call: Call, id: string): Response {
   const t = a.env.clock.now();
   const waiting = sql.all<PendingRow>(Q.joinPendingForNotebook, t - PENDING_WINDOW_MS, nb.id);
   sql.tx(() => {
+    for (const c of sql.all<CodeRow>(Q.codesOfNotebook, nb.id)) endLinkViewers(a, nb.id, c.id);
     sql.run(Q.codesOfNotebookEnd, nb.id);
     for (const r of waiting) sql.run(Q.joinDecide, 'declined', w.person.id, t, r.id);
     sql.run(Q.grantsKeepOnly, nb.id, `person:${nb.owner_id}`);

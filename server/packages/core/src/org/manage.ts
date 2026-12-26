@@ -7,7 +7,7 @@ import { bodyOf, type Call, type Who } from './gate.js';
 import { Q } from './queries.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, ProposalRow } from './rows.js';
 import { endDevice } from './devices.js';
-import { approve, DEVICE_CODE_MS, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
+import { approve, DEVICE_CODE_MS, endLinkViewers, makeCode as newCode, SIGN_IN_CODE_MS } from './identity.js';
 import { showShortCode } from '../auth/codes.js';
 import { notebooksOfPerson, resolve, touch, type NotebookRow } from './access.js';
 import { defaultFor, EDITABLE, putSetting, setting, SETTINGS } from './settings.js';
@@ -168,6 +168,7 @@ export async function codeState(a: OrgActor, call: Call, id: string, action: 'pa
   if (action === 'replace') {
     sql.run(Q.codeSetState, 'replaced', c!.id);
     if (c!.scope === 'notebook') {
+      endLinkViewers(a, c!.notebook_id!, c!.id);
       const m = await newCode(a, call.origin, { scope: 'notebook', notebookId: c!.notebook_id, level: c!.level, mode: c!.mode, by: w.person.id });
       a.audit(w.person, w.device.id, 'code.make', `code:${m.row.id}`, { scope: 'notebook', notebook: c!.notebook_id, level: c!.level });
       return json(codeOut(a, m.row, m.link), 201);

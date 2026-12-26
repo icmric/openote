@@ -3867,7 +3867,7 @@ import fs10 from "node:fs";
 import os2 from "node:os";
 
 // packages/core/src/version.ts
-var SERVER_VERSION = "1.1.2";
+var SERVER_VERSION = "1.1.3";
 var PROTOCOL_MIN = 1;
 var PROTOCOL_MAX = 1;
 var MIN_APP = "1.1.0";
@@ -4895,7 +4895,7 @@ var Q = {
   personSetName: "UPDATE person SET name = ?, updated_at = ? WHERE id = ?",
   personSetStatus: "UPDATE person SET status = ?, updated_at = ? WHERE id = ?",
   personSeen: "UPDATE person SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)",
-  personList: "SELECT * FROM person WHERE id > ? AND status != ? ORDER BY id LIMIT ?",
+  personList: "SELECT * FROM person WHERE id > ? AND status != ? AND (member_id IS NULL OR member_id NOT LIKE 'link:%') ORDER BY id LIMIT ?",
   countActiveAdmins: "SELECT COUNT(*) AS n FROM person WHERE role = 'admin' AND status = 'active'",
   // Devices
   deviceGet: "SELECT * FROM device WHERE id = ?",
@@ -23522,6 +23522,10 @@ async function prove(a, call) {
   const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(proofText(call.origin, nonce))));
   return json({ signature: b64url(sig) });
 }
+async function linkToken(a, codeId) {
+  return b64url(await sha256(await signText(a, `openote-link-v1
+${codeId}`)));
+}
 async function signText(a, text2) {
   const k = await load(a);
   return b64url(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.priv, utf8(text2))));
@@ -24334,6 +24338,7 @@ async function codeState(a, call, id, action) {
   if (action === "replace") {
     sql.run(Q.codeSetState, "replaced", c.id);
     if (c.scope === "notebook") {
+      endLinkViewers(a, c.notebook_id, c.id);
       const m = await makeCode(a, call.origin, { scope: "notebook", notebookId: c.notebook_id, level: c.level, mode: c.mode, by: w.person.id });
       a.audit(w.person, w.device.id, "code.make", `code:${m.row.id}`, { scope: "notebook", notebook: c.notebook_id, level: c.level });
       return json(codeOut(a, m.row, m.link), 201);
@@ -24809,6 +24814,10 @@ var HOUR = 36e5;
 var DAY = 24 * HOUR;
 var DEVICE_CODE_MS = 15 * 6e4;
 var WEB_DEVICES_MAX = 3;
+var LINK_VIEWERS_MAX = 300;
+var LINK_JOINS_PER_NETWORK_HOUR = 300;
+var GUEST_PREFIX = "link:";
+var isGuest = (p) => p.member_id?.startsWith(GUEST_PREFIX) === true;
 var SIGN_IN_CODE_MS = DAY;
 var RECOVERY_CODE_MS = HOUR;
 var PENDING_MS = 14 * DAY;
@@ -24816,17 +24825,18 @@ var roundHour = (t) => t - t % HOUR;
 async function makeCode(a, origin, opts) {
   const sql = a.env.sql;
   const now4 = a.env.clock.now();
-  const token = newLinkToken();
-  const tokenHash = await sha256(token);
   for (let tries = 0; ; tries++) {
+    const id = crypto.randomUUID();
+    const token = opts.scope === "notebook" ? await linkToken(a, id) : newLinkToken();
+    const tokenHash = await sha256(token);
     const short = opts.scope === "device" || opts.scope === "admin" ? newLongCode() : newShortCode();
     if (sql.one(Q.codeByShort, short)) {
       if (tries > 10) throw new Error("could not make a unique code");
       continue;
     }
-    const id = crypto.randomUUID();
     sql.run(Q.codeInsert, id, opts.scope, opts.spaceId ?? null, opts.personId ?? null, opts.replacesDevice ?? null, opts.notebookId ?? null, opts.level ?? null, opts.mode ?? null, short, tokenHash, opts.ttl ? now4 + opts.ttl : null, opts.by, now4);
-    return { row: sql.one(Q.codeGet, id), link: `${origin}/j/${token}`, shown: showShortCode(short) };
+    const link = opts.scope === "notebook" ? `${origin}/j/${short}#${token}` : `${origin}/j/${token}`;
+    return { row: sql.one(Q.codeGet, id), link, shown: showShortCode(short) };
   }
 }
 function closedReason(a, code) {
@@ -24961,7 +24971,7 @@ async function lookup(a, call) {
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
     out7.notebook = { title: nb?.title ?? "", owner: owner?.name ?? org.name };
     out7.level = code.level;
-    out7.mode = code.mode ?? "approve";
+    out7.mode = req.token !== void 0 && code.level === "read" ? "open" : code.mode ?? "approve";
   } else if (code.scope === "staff") {
     out7.mode = a.setting("join.staffApproval") ? "approve" : "open";
   } else {
@@ -24993,6 +25003,7 @@ async function join(a, req, call) {
     if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !webAllowed(a)) fail("forbidden", "web viewing is off", { reason: "web_off" });
   }
   if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
+  if (b.platform === "web" && b.token !== void 0 && !who && !b.grant && code.scope === "notebook" && code.level === "read") return linkViewer(a, call, b, code, publicKey);
   const sql = a.env.sql;
   const now4 = a.env.clock.now();
   const known = sql.one(Q.deviceGet, b.device);
@@ -25066,9 +25077,59 @@ async function join(a, req, call) {
   code.scope === "device" && code.created_by === "sso" || code.scope === "device" && !replaces || // The person was shown which device is signed out before they let this one in.
   code.bound_key !== null && replaces?.id === code.replaces_device || // The recovery code on a personal server: its owner lost every device, so nobody is left to
   // approve the one this replaces (pages.ts recoverFinish).
-  code.scope === "device" && code.created_by === "recovery" || code.scope === "staff" && !a.setting("join.staffApproval") || code.scope === "space" && sql.one(Q.spaceGet, code.space_id).join_mode === "open" || code.scope === "notebook" && code.mode === "open";
+  code.scope === "device" && code.created_by === "recovery" || code.scope === "staff" && !a.setting("join.staffApproval") || code.scope === "space" && sql.one(Q.spaceGet, code.space_id).join_mode === "open" || code.scope === "notebook" && code.mode === "open" || // The secret in a view link is the approval to view (an edit link still asks).
+  code.scope === "notebook" && b.token !== void 0 && code.level === "read";
   if (autoApprove) approve2(a, id, null);
   return json(joinAnswer(a, sql.one(Q.joinGet, id)));
+}
+async function linkViewer(a, call, b, code, publicKey) {
+  const sql = a.env.sql;
+  const now4 = a.env.clock.now();
+  const memberId = GUEST_PREFIX + code.id;
+  const known = sql.one(Q.deviceGet, b.device);
+  let guest = sql.one(Q.personByMemberId, memberId);
+  if (known && known.revoked_at === null) {
+    if (guest && known.person_id === guest.id && sameBytes(known.public_key, publicKey)) return json({ request: crypto.randomUUID(), state: "approved" });
+    fail("forbidden", "device already signed in; sign in first");
+  }
+  a.rate("link-viewer", call.ip, "hit", LINK_JOINS_PER_NETWORK_HOUR);
+  sql.tx(() => {
+    if (!guest) {
+      const id = crypto.randomUUID();
+      sql.run(Q.personInsert, id, "Web viewers", "member", "active", memberId, null, now4, null, now4, now4);
+      guest = sql.one(Q.personGet, id);
+      a.audit(null, null, "link.viewers.start", `code:${code.id}`, { notebook: code.notebook_id });
+    }
+    const subject = `person:${guest.id}`;
+    if (!sql.one(Q.grantGet, code.notebook_id, subject)) sql.run(Q.grantPut, code.notebook_id, subject, "read", `code:${code.id}`, now4);
+    const active = sql.all(Q.devicesOfPersonWeb, guest.id);
+    if (active.length >= LINK_VIEWERS_MAX) sql.run(Q.deviceRevoke, now4, guest.id, now4, active[0].id);
+    const label = "Browser";
+    if (known) sql.run(Q.deviceReinstate, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, roundHour(now4), now4, b.device);
+    else sql.run(Q.deviceInsert, b.device, guest.id, publicKey, null, label, "web", b.appVersion, PROTOCOL_MAX, now4, roundHour(now4), now4);
+    touch(a, [code.notebook_id]);
+  });
+  return json({ request: crypto.randomUUID(), state: "approved" });
+}
+function endLinkViewers(a, notebookId, codeId) {
+  const sql = a.env.sql;
+  const guest = sql.one(Q.personByMemberId, GUEST_PREFIX + codeId);
+  if (!guest) return;
+  const now4 = a.env.clock.now();
+  sql.tx(() => {
+    for (const d of sql.all(Q.devicesOfPersonWeb, guest.id)) sql.run(Q.deviceRevoke, now4, guest.id, now4, d.id);
+    sql.run(Q.grantDelete, notebookId, `person:${guest.id}`);
+    sql.run(Q.personSetStatus, "suspended", now4, guest.id);
+    touch(a, [notebookId]);
+  });
+}
+function linkViewerCount(a, codeIds) {
+  let n = 0;
+  for (const id of codeIds) {
+    const g = a.env.sql.one(Q.personByMemberId, GUEST_PREFIX + id);
+    if (g && g.status === "active") n += a.env.sql.all(Q.devicesOfPersonWeb, g.id).length;
+  }
+  return n;
 }
 function safeTest(pattern, value) {
   try {
@@ -25169,6 +25230,16 @@ function confirm(a, call, id) {
   const person2 = approve2(a, id, null);
   return json({ request: id, state: "approved", as: person2.name });
 }
+async function notebookLink(a, c, origin) {
+  if (c.scope !== "notebook" || !c.token_hash) return null;
+  const token = await linkToken(a, c.id);
+  const want = await sha256(token);
+  const have = c.token_hash;
+  if (want.length !== have.length) return null;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want[i] ^ have[i];
+  return diff === 0 ? `${origin}/j/${c.short}#${token}` : null;
+}
 
 // packages/core/src/org/page-words.ts
 var LANGS = ["en", "de", "es", "fr", "it", "pt", "zh"];
@@ -25231,6 +25302,7 @@ var en = {
   getApp: "Get Openote",
   openApp: "Open in Openote",
   viewWeb: "View on the web",
+  incomplete: "This link looks incomplete (the end of it was cut off), so you will be asked to join. Ask for the link again.",
   noWeb: "This server does not show notebooks in a web browser. Open the link in Openote.",
   opening: "Opening Openote\u2026",
   openingHint: "If Openote does not open, this page will show the notebook in your browser instead.",
@@ -25312,6 +25384,7 @@ var de = {
   getApp: "Openote holen",
   openApp: "In Openote \xF6ffnen",
   viewWeb: "Im Browser ansehen",
+  incomplete: "Dieser Link wirkt unvollst\xE4ndig (das Ende fehlt), daher wirst du um Beitritt gebeten. Bitte um den Link noch einmal.",
   noWeb: "Dieser Server zeigt Notizb\xFCcher nicht im Browser an. \xD6ffne den Link in Openote.",
   opening: "Openote wird ge\xF6ffnet \u2026",
   openingHint: "Falls Openote sich nicht \xF6ffnet, zeigt diese Seite das Notizbuch stattdessen im Browser.",
@@ -25393,6 +25466,7 @@ var es = {
   getApp: "Obtener Openote",
   openApp: "Abrir en Openote",
   viewWeb: "Ver en el navegador",
+  incomplete: "Este enlace parece incompleto (le falta el final), as\xED que se te pedir\xE1 unirte. Pide el enlace de nuevo.",
   noWeb: "Este servidor no muestra cuadernos en un navegador. Abre el enlace en Openote.",
   opening: "Abriendo Openote\u2026",
   openingHint: "Si Openote no se abre, esta p\xE1gina mostrar\xE1 el cuaderno en el navegador.",
@@ -25474,6 +25548,7 @@ var fr = {
   getApp: "Obtenir Openote",
   openApp: "Ouvrir dans Openote",
   viewWeb: "Voir dans le navigateur",
+  incomplete: "Ce lien semble incomplet (la fin est coup\xE9e), donc on te demandera de rejoindre. Redemande le lien.",
   noWeb: "Ce serveur n\u2019affiche pas les carnets dans un navigateur. Ouvrez le lien dans Openote.",
   opening: "Ouverture d\u2019Openote\u2026",
   openingHint: "Si Openote ne s\u2019ouvre pas, cette page affichera le carnet dans votre navigateur.",
@@ -25555,6 +25630,7 @@ var it = {
   getApp: "Scarica Openote",
   openApp: "Apri in Openote",
   viewWeb: "Vedi nel browser",
+  incomplete: "Questo link sembra incompleto (manca la fine), quindi ti verr\xE0 chiesto di unirti. Chiedi di nuovo il link.",
   noWeb: "Questo server non mostra i quaderni in un browser. Apri il link in Openote.",
   opening: "Apertura di Openote\u2026",
   openingHint: "Se Openote non si apre, questa pagina mostrer\xE0 il quaderno nel browser.",
@@ -25636,6 +25712,7 @@ var pt = {
   getApp: "Obter o Openote",
   openApp: "Abrir no Openote",
   viewWeb: "Ver no navegador",
+  incomplete: "Este link parece incompleto (faltou o final), ent\xE3o voc\xEA ser\xE1 convidado a participar. Pe\xE7a o link de novo.",
   noWeb: "Este servidor n\xE3o mostra cadernos no navegador. Abra o link no Openote.",
   opening: "A abrir o Openote\u2026",
   openingHint: "Se o Openote n\xE3o abrir, esta p\xE1gina mostrar\xE1 o caderno no navegador.",
@@ -25717,6 +25794,7 @@ var zh = {
   getApp: "\u83B7\u53D6 Openote",
   openApp: "\u5728 Openote \u4E2D\u6253\u5F00",
   viewWeb: "\u5728\u6D4F\u89C8\u5668\u4E2D\u67E5\u770B",
+  incomplete: "\u6B64\u94FE\u63A5\u4F3C\u4E4E\u4E0D\u5B8C\u6574\uFF08\u672B\u5C3E\u88AB\u622A\u6389\u4E86\uFF09\uFF0C\u6240\u4EE5\u4F1A\u8BF7\u4F60\u7533\u8BF7\u52A0\u5165\u3002\u8BF7\u518D\u8981\u4E00\u6B21\u94FE\u63A5\u3002",
   noWeb: "\u6B64\u670D\u52A1\u5668\u4E0D\u5728\u6D4F\u89C8\u5668\u4E2D\u663E\u793A\u7B14\u8BB0\u672C\u3002\u8BF7\u5728 Openote \u4E2D\u6253\u5F00\u94FE\u63A5\u3002",
   opening: "\u6B63\u5728\u6253\u5F00 Openote\u2026",
   openingHint: "\u5982\u679C Openote \u6CA1\u6709\u6253\u5F00\uFF0C\u6B64\u9875\u9762\u4F1A\u6539\u4E3A\u5728\u6D4F\u89C8\u5668\u4E2D\u663E\u793A\u7B14\u8BB0\u672C\u3002",
@@ -26325,8 +26403,8 @@ function codePanel(steps, w, origin, code, copy = false) {
 }
 var MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
 var COPY_SCRIPT = `for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent=b.dataset.done})})`;
-var LINK_SCRIPT = "(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});location.href=a})();";
-var LINK_SCRIPT_HASH = "sha256-jJkQ+jjnydqEUsWYNb+X4qlGd0hq/UFYoQelftwVOQM=";
+var LINK_SCRIPT = '(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web,h=location.hash.slice(1),k=/^[A-Za-z0-9_-]{43}$/.test(h)?h:"",n=document.getElementById("nt");if(k){if(a)a+="&token="+k;if(w)w=w.split("#")[0]+"#"+k;var l=document.querySelectorAll("a[data-k]");for(var i=0;i<l.length;i++)l[i].href=l[i].dataset.k=="a"?a:w}else if(n&&w)n.hidden=false;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener("blur",stop);addEventListener("pagehide",stop);document.addEventListener("visibilitychange",function(){if(document.hidden)stop()});location.href=a})();';
+var LINK_SCRIPT_HASH = "sha256-7PU6m8BCgqpYNbNPB8bx6uc9bkP1cZlwCwuX2EtBfME=";
 function page(lang, title, heading, body, status2 = 200, centre = false, attrs = "", script = false, withCopy = false) {
   let nonce = "";
   if (withCopy) {
@@ -26341,6 +26419,7 @@ function page(lang, title, heading, body, status2 = 200, centre = false, attrs =
       status: status2,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
+        "Referrer-Policy": "no-referrer",
         "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; ${sources ? `script-src ${sources}; ` : ""}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
       }
     }
@@ -26557,7 +26636,7 @@ async function joinLink(a, req, call, token) {
     "Openote",
     `<h1>${esc(w.joinTitle.replace("{what}", what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ""}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ""}</p><p class="hint">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" data-k="a" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" data-k="w" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ""}</p><p class="hint">${esc(w.getFirst)}</p>${onWeb ? `<p class="hint" id="nt" hidden>${esc(w.incomplete)}</p>` : ""}`,
     200,
     true,
     ` data-app="${esc(openLink)}"${onWeb ? ` data-web="${esc(webLink)}"` : ""}`,
@@ -27311,22 +27390,22 @@ function peopleOf(a, nb) {
   for (const g of sql.all(Q.grantsOf, nb.id)) {
     if (!g.subject.startsWith("person:")) continue;
     const p = sql.one(Q.personGet, g.subject.slice("person:".length));
-    if (!p || p.status === "erased") continue;
+    if (!p || p.status === "erased" || isGuest(p)) continue;
     out7.push({ person: p.id, name: p.name, level: g.level, owner: p.id === nb.owner_id, lastSeen: p.last_seen_at, web: sql.all(Q.devicesOfPersonWeb, p.id).length > 0 });
   }
   return out7.sort((x, y) => x.owner === y.owner ? x.name.localeCompare(y.name) : x.owner ? -1 : 1);
 }
-function sharing(a, call, id) {
+async function sharing(a, call, id) {
   const nb = managed(a, call, id);
   const sql = a.env.sql;
   return json({
-    codes: sql.all(Q.codesOfNotebook, nb.id).map((c) => codeOut(a, c, null)),
+    codes: await Promise.all(sql.all(Q.codesOfNotebook, nb.id).map(async (c) => codeOut(a, c, await notebookLink(a, c, call.origin)))),
     people: peopleOf(a, nb),
     requests: sql.all(Q.joinPendingForNotebook, a.env.clock.now() - PENDING_WINDOW_MS, nb.id).map(requestOut),
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true }
+    web: { on: nb.web_view === 1, allowed: webAllowed(a), viewer: a.env.viewer === true, watching: linkViewerCount(a, sql.all(Q.codesOfNotebook, nb.id).map((c) => c.id)) }
   });
 }
 function webPut(a, call, id) {
@@ -27350,7 +27429,10 @@ async function shareCode(a, call, id) {
   onlyOwnerGivesManage(nb, w.person.id, b.level);
   const sql = a.env.sql;
   const old = sql.one(Q.codeActiveForNotebook, nb.id, b.level);
-  if (old) sql.run(Q.codeSetState, "replaced", old.id);
+  if (old) {
+    sql.run(Q.codeSetState, "replaced", old.id);
+    endLinkViewers(a, nb.id, old.id);
+  }
   if (nb.web_view === 0 && webAllowed(a) && !sql.one(Q.codeAnyForNotebook, nb.id)) {
     sql.run(Q.notebookSetWeb, 1, nb.id);
     touch(a, [nb.id]);
@@ -27403,6 +27485,7 @@ function stopSharing(a, call, id) {
   const t = a.env.clock.now();
   const waiting = sql.all(Q.joinPendingForNotebook, t - PENDING_WINDOW_MS, nb.id);
   sql.tx(() => {
+    for (const c of sql.all(Q.codesOfNotebook, nb.id)) endLinkViewers(a, nb.id, c.id);
     sql.run(Q.codesOfNotebookEnd, nb.id);
     for (const r of waiting) sql.run(Q.joinDecide, "declined", w.person.id, t, r.id);
     sql.run(Q.grantsKeepOnly, nb.id, `person:${nb.owner_id}`);
