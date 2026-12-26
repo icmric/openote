@@ -1796,9 +1796,6 @@ void main() {
     'server-setup-cf-key': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 6))),
-    'server-setup-cf-server': (t, app, c) async => unawaited(showOnoteDialog<void>(
-        context: c,
-        builder: (_) => SetupServerDialog(app: app, debugStep: 9))),
     'server-setup-cf-working': (t, app, c) async => unawaited(showOnoteDialog<void>(
         context: c,
         builder: (_) => SetupServerDialog(app: app, debugStep: 7))),

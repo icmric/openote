@@ -11685,6 +11685,19 @@
   "@signInPageOpen": {
     "description": "Button on the page the browser ends on after signing in: brings the Openote window forward."
   },
+  "addrNameTakenTry": "“{name}” is already used in this account. Nothing was changed. Try {suggestion}.",
+  "@addrNameTakenTry": {
+    "description": "Under the address box: the name typed is already used in the Cloudflare account; suggestion is a free one to try.",
+    "placeholders": {"name": {"type": "String"}, "suggestion": {"type": "String"}}
+  },
+  "addrTakenNoneFree": "Every nearby address is already used in this account. Try a different name.",
+  "@addrTakenNoneFree": {
+    "description": "Under the address box: the address and its nearby variants are all used in the account."
+  },
+  "cfErrNotFoundHere": "That server isn’t in this Cloudflare account. Sign in to the account it was set up in.",
+  "@cfErrNotFoundHere": {
+    "description": "Updating a server from its page: the signed-in Cloudflare account has no server at its address."
+  },
   "navIconAndColour": "Icon and colour",
   "@navIconAndColour": {
     "description": "Menu item on a notebook, section or page: opens the panel that sets its icon and colour."

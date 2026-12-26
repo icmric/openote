@@ -8858,6 +8858,19 @@ class LPt extends L {
   String get signInPageOpen => 'Abrir o Openote';
 
   @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '“$name” já é usado nesta conta. Nada foi alterado. Tente $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Todos os endereços parecidos já são usados nesta conta. Tente outro nome.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Esse servidor não está nesta conta da Cloudflare. Entre na conta em que ele foi configurado.';
+
+  @override
   String get navIconAndColour => 'Ícone e cor';
 
   @override

@@ -13631,6 +13631,24 @@ abstract class L {
   /// **'Open Openote'**
   String get signInPageOpen;
 
+  /// Under the address box: the name typed is already used in the Cloudflare account; suggestion is a free one to try.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is already used in this account. Nothing was changed. Try {suggestion}.'**
+  String addrNameTakenTry(String name, String suggestion);
+
+  /// Under the address box: the address and its nearby variants are all used in the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Every nearby address is already used in this account. Try a different name.'**
+  String get addrTakenNoneFree;
+
+  /// Updating a server from its page: the signed-in Cloudflare account has no server at its address.
+  ///
+  /// In en, this message translates to:
+  /// **'That server isn’t in this Cloudflare account. Sign in to the account it was set up in.'**
+  String get cfErrNotFoundHere;
+
   /// Menu item on a notebook, section or page: opens the panel that sets its icon and colour.
   ///
   /// In en, this message translates to:

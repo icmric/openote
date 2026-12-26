@@ -8884,6 +8884,19 @@ class LIt extends L {
   String get signInPageOpen => 'Apri Openote';
 
   @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '«$name» è già usato in questo account. Non è stato cambiato nulla. Prova $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Tutti gli indirizzi simili sono già usati in questo account. Prova un altro nome.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Quel server non è in questo account Cloudflare. Accedi all’account in cui è stato configurato.';
+
+  @override
   String get navIconAndColour => 'Icona e colore';
 
   @override

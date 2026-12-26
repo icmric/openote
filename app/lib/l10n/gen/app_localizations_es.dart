@@ -8874,6 +8874,19 @@ class LEs extends L {
   String get signInPageOpen => 'Abrir Openote';
 
   @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '«$name» ya se usa en esta cuenta. No se cambió nada. Prueba con $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Todas las direcciones parecidas ya se usan en esta cuenta. Prueba con otro nombre.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Ese servidor no está en esta cuenta de Cloudflare. Inicia sesión en la cuenta donde se configuró.';
+
+  @override
   String get navIconAndColour => 'Icono y color';
 
   @override

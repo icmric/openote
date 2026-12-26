@@ -8399,6 +8399,17 @@ class LZh extends L {
   String get signInPageOpen => '打开 Openote';
 
   @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '此账户已在使用“$name”。未做任何更改。请试试 $suggestion。';
+  }
+
+  @override
+  String get addrTakenNoneFree => '此账户已在使用所有相近的地址。请换一个名称。';
+
+  @override
+  String get cfErrNotFoundHere => '该服务器不在此 Cloudflare 账户中。请登录设置它时使用的账户。';
+
+  @override
   String get navIconAndColour => '图标和颜色';
 
   @override

@@ -8912,6 +8912,19 @@ class LFr extends L {
   String get signInPageOpen => 'Ouvrir Openote';
 
   @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '« $name » est déjà utilisé dans ce compte. Rien n’a été modifié. Essayez $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Toutes les adresses proches sont déjà utilisées dans ce compte. Essayez un autre nom.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Ce serveur n’est pas dans ce compte Cloudflare. Connectez-vous au compte où il a été installé.';
+
+  @override
   String get navIconAndColour => 'Icône et couleur';
 
   @override

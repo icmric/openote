@@ -24,10 +24,15 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../core/bytes.dart';
 import '../core/secret_store.dart';
 import '../update/app_update.dart' show compareVersions;
+import 'server_address.dart' show addressHost, workerNameForPrefix;
 
 /// A refusal or failure from Cloudflare, or a check that did not pass.
 class CloudflareProblem implements Exception {
-  CloudflareProblem(this.code, {this.status = 0, this.cfCode});
+  CloudflareProblem(this.code,
+      {this.status = 0, this.cfCode, this.suggestion});
+
+  /// For `address_taken` and `name_taken`: a free one to offer instead.
+  final String? suggestion;
 
   /// `offline`, `bad_key` (not a working key), `no_rights` (the key lacks a
   /// permission), `no_account`, `taken` (the name belongs to something else
@@ -856,6 +861,47 @@ class CloudflareSetup {
     workerNames = names;
     servers = found..sort();
     subdomain = await api.subdomain(a.id);
+  }
+
+  /// What a new server will be called and where, for the address the person
+  /// typed: [prefix] (finished) in the domain [zone], or on workers.dev when
+  /// there is none. The typed address is used exactly or refused with a
+  /// reason and a free one to offer, never swapped for another. Needs
+  /// [findServers] first. Reads only.
+  ///
+  /// The Worker is named after the address, so it is recognisable in the
+  /// person's Cloudflare account. Only the Worker's name, which the person
+  /// never types, may get a number when another Worker already has it.
+  Future<({String name, String? hostname, String? zoneId})> planNew(
+      String prefix,
+      {({String id, String name})? zone}) async {
+    final a = account;
+    if (a == null) throw CloudflareProblem('no_account');
+    if (zone == null) {
+      if (!validWorkerName(prefix)) throw CloudflareProblem('bad_name');
+      if (workerNames.contains(prefix)) {
+        throw CloudflareProblem('name_taken',
+            suggestion: nextFreeWorkerName(workerNames, base: prefix));
+      }
+      return (name: prefix, hostname: null, zoneId: null);
+    }
+    final host = addressHost(prefix, zone.name);
+    if (host == null) throw CloudflareProblem('bad_name');
+    Future<bool> free(String h) async =>
+        (await checkAddress(zone.id, h)).state == AddressState.free;
+    if (!await free(host)) {
+      String? other;
+      for (var n = 2; n <= 9 && other == null; n++) {
+        final h = addressHost('$prefix-$n', zone.name);
+        if (h != null && await free(h)) other = h;
+      }
+      throw CloudflareProblem('address_taken', suggestion: other);
+    }
+    return (
+      name: nextFreeWorkerName(workerNames, base: workerNameForPrefix(prefix)),
+      hostname: host,
+      zoneId: zone.id
+    );
   }
 
   /// Looks at an own address before anything is set up: `free`, an Openote

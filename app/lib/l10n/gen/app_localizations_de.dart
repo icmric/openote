@@ -8897,6 +8897,19 @@ class LDe extends L {
   String get signInPageOpen => 'Openote öffnen';
 
   @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '„$name“ wird in diesem Konto schon verwendet. Es wurde nichts geändert. Versuche $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Alle ähnlichen Adressen werden in diesem Konto schon verwendet. Versuche einen anderen Namen.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'Dieser Server ist nicht in diesem Cloudflare-Konto. Melde dich bei dem Konto an, in dem er eingerichtet wurde.';
+
+  @override
   String get navIconAndColour => 'Symbol und Farbe';
 
   @override

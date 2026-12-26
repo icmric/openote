@@ -8790,6 +8790,19 @@ class LEn extends L {
   String get signInPageOpen => 'Open Openote';
 
   @override
+  String addrNameTakenTry(String name, String suggestion) {
+    return '“$name” is already used in this account. Nothing was changed. Try $suggestion.';
+  }
+
+  @override
+  String get addrTakenNoneFree =>
+      'Every nearby address is already used in this account. Try a different name.';
+
+  @override
+  String get cfErrNotFoundHere =>
+      'That server isn’t in this Cloudflare account. Sign in to the account it was set up in.';
+
+  @override
   String get navIconAndColour => 'Icon and colour';
 
   @override
