@@ -342,7 +342,7 @@ class PortalContent extends StatelessWidget {
     final added = lateMarkOf(page, _rawId(b));
     if (added == null) return child;
     final brass = sectionColorIn(context, 'brass');
-    final fill = dark ? OnoteColors.night50 : OnoteColors.paper0;
+    final fill = context.surfaces.canvas;
     return Stack(clipBehavior: Clip.none, children: [
       DecoratedBox(
         position: DecorationPosition.foreground,
