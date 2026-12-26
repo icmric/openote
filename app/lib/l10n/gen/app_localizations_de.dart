@@ -10473,4 +10473,27 @@ class LDe extends L {
 
   @override
   String get layoutBlankTeamLine => 'Wie auf diesem Server üblich';
+
+  @override
+  String get classFoundTitle => 'Klassennotizbuch';
+
+  @override
+  String get classFoundParts =>
+      'Gefunden: Inhaltsbibliothek · Zusammenarbeitsbereich · nur Lehrkräfte';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Schülerordner',
+      one: '1 Schülerordner',
+      zero: 'Keine Schülerordner',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote =>
+      'Es kommt als ein Notizbuch. Schülerordner bleiben Gruppen.';
 }

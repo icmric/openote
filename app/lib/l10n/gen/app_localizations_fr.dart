@@ -10489,4 +10489,27 @@ class LFr extends L {
 
   @override
   String get layoutBlankTeamLine => 'Comme d’habitude sur ce serveur';
+
+  @override
+  String get classFoundTitle => 'Bloc-notes de classe';
+
+  @override
+  String get classFoundParts =>
+      'Trouvé : bibliothèque de contenu · espace de collaboration · enseignants seulement';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dossiers d’élèves',
+      one: '1 dossier d’élève',
+      zero: 'Aucun dossier d’élève',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote =>
+      'Il arrive en un seul carnet. Les dossiers d’élèves restent des groupes.';
 }

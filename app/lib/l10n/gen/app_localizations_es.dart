@@ -10443,4 +10443,27 @@ class LEs extends L {
 
   @override
   String get layoutBlankTeamLine => 'Como suele hacer este servidor';
+
+  @override
+  String get classFoundTitle => 'Cuaderno de clase';
+
+  @override
+  String get classFoundParts =>
+      'Encontrado: biblioteca de contenido · espacio de colaboración · solo profesores';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count carpetas de alumnos',
+      one: '1 carpeta de alumno',
+      zero: 'Sin carpetas de alumnos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote =>
+      'Llega como un solo cuaderno. Las carpetas de alumnos quedan como grupos.';
 }

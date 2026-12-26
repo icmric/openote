@@ -2695,5 +2695,9 @@
   "layoutSecDecisions": "Entscheidungen",
   "layoutClassTeamLine": "Jedes Mitglied hat seine eigene Meine Arbeit",
   "layoutProjectTeamLine": "Alle arbeiten gemeinsam",
-  "layoutBlankTeamLine": "Wie auf diesem Server üblich"
+  "layoutBlankTeamLine": "Wie auf diesem Server üblich",
+  "classFoundTitle": "Klassennotizbuch",
+  "classFoundParts": "Gefunden: Inhaltsbibliothek · Zusammenarbeitsbereich · nur Lehrkräfte",
+  "classFoundStudents": "{count, plural, =0{Keine Schülerordner} =1{1 Schülerordner} other{{count} Schülerordner}}",
+  "classFoundNote": "Es kommt als ein Notizbuch. Schülerordner bleiben Gruppen."
 }

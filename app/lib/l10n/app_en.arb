@@ -13807,5 +13807,22 @@
   "layoutBlankTeamLine": "As this server usually does",
   "@layoutBlankTeamLine": {
     "description": "Line under Blank when making a team."
+  },
+  "classFoundTitle": "Class notebook",
+  "@classFoundTitle": {
+    "description": "Title of the window shown when an imported OneNote notebook is a class notebook."
+  },
+  "classFoundParts": "Found: content library · collaboration space · teacher only",
+  "@classFoundParts": {
+    "description": "Line listing the three parts of a class notebook that were found."
+  },
+  "classFoundStudents": "{count, plural, =0{No student folders} =1{1 student folder} other{{count} student folders}}",
+  "@classFoundStudents": {
+    "description": "How many student folders were found.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "classFoundNote": "It comes in as one notebook. Student folders stay as groups.",
+  "@classFoundNote": {
+    "description": "What happens to a class notebook when it is imported."
   }
 }

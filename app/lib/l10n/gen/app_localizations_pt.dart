@@ -10426,4 +10426,27 @@ class LPt extends L {
 
   @override
   String get layoutBlankTeamLine => 'Como este servidor costuma fazer';
+
+  @override
+  String get classFoundTitle => 'Caderno de turma';
+
+  @override
+  String get classFoundParts =>
+      'Encontrado: biblioteca de conteúdo · espaço de colaboração · só professores';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pastas de alunos',
+      one: '1 pasta de aluno',
+      zero: 'Nenhuma pasta de aluno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote =>
+      'Chega como um só caderno. As pastas dos alunos ficam como grupos.';
 }

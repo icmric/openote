@@ -2695,5 +2695,9 @@
   "layoutSecDecisions": "Decisiones",
   "layoutClassTeamLine": "Cada miembro tiene su propio «Mi trabajo»",
   "layoutProjectTeamLine": "Todos trabajan juntos",
-  "layoutBlankTeamLine": "Como suele hacer este servidor"
+  "layoutBlankTeamLine": "Como suele hacer este servidor",
+  "classFoundTitle": "Cuaderno de clase",
+  "classFoundParts": "Encontrado: biblioteca de contenido · espacio de colaboración · solo profesores",
+  "classFoundStudents": "{count, plural, =0{Sin carpetas de alumnos} =1{1 carpeta de alumno} other{{count} carpetas de alumnos}}",
+  "classFoundNote": "Llega como un solo cuaderno. Las carpetas de alumnos quedan como grupos."
 }

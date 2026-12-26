@@ -2695,5 +2695,9 @@
   "layoutSecDecisions": "Decisões",
   "layoutClassTeamLine": "Cada membro tem o seu próprio «O meu trabalho»",
   "layoutProjectTeamLine": "Todos trabalham juntos",
-  "layoutBlankTeamLine": "Como este servidor costuma fazer"
+  "layoutBlankTeamLine": "Como este servidor costuma fazer",
+  "classFoundTitle": "Caderno de turma",
+  "classFoundParts": "Encontrado: biblioteca de conteúdo · espaço de colaboração · só professores",
+  "classFoundStudents": "{count, plural, =0{Nenhuma pasta de aluno} =1{1 pasta de aluno} other{{count} pastas de alunos}}",
+  "classFoundNote": "Chega como um só caderno. As pastas dos alunos ficam como grupos."
 }

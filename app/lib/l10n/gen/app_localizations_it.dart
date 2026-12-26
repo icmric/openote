@@ -10452,4 +10452,27 @@ class LIt extends L {
 
   @override
   String get layoutBlankTeamLine => 'Come di solito su questo server';
+
+  @override
+  String get classFoundTitle => 'Quaderno di classe';
+
+  @override
+  String get classFoundParts =>
+      'Trovato: raccolta di contenuti · spazio di collaborazione · solo docenti';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cartelle studente',
+      one: '1 cartella studente',
+      zero: 'Nessuna cartella studente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote =>
+      'Arriva come un solo quaderno. Le cartelle degli studenti restano gruppi.';
 }

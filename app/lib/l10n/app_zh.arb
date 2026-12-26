@@ -2695,5 +2695,9 @@
   "layoutSecDecisions": "决定",
   "layoutClassTeamLine": "每位成员都有自己的“我的作业”",
   "layoutProjectTeamLine": "大家一起协作",
-  "layoutBlankTeamLine": "按此服务器的默认方式"
+  "layoutBlankTeamLine": "按此服务器的默认方式",
+  "classFoundTitle": "班级笔记本",
+  "classFoundParts": "已找到：内容库 · 协作空间 · 仅教师",
+  "classFoundStudents": "{count, plural, =0{没有学生文件夹} =1{1 个学生文件夹} other{{count} 个学生文件夹}}",
+  "classFoundNote": "它会作为一个笔记本导入。学生文件夹保留为分组。"
 }

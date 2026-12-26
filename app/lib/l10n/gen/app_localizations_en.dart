@@ -10343,4 +10343,27 @@ class LEn extends L {
 
   @override
   String get layoutBlankTeamLine => 'As this server usually does';
+
+  @override
+  String get classFoundTitle => 'Class notebook';
+
+  @override
+  String get classFoundParts =>
+      'Found: content library · collaboration space · teacher only';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count student folders',
+      one: '1 student folder',
+      zero: 'No student folders',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote =>
+      'It comes in as one notebook. Student folders stay as groups.';
 }

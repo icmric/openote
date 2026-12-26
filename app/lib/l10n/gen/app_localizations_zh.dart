@@ -9879,4 +9879,25 @@ class LZh extends L {
 
   @override
   String get layoutBlankTeamLine => '按此服务器的默认方式';
+
+  @override
+  String get classFoundTitle => '班级笔记本';
+
+  @override
+  String get classFoundParts => '已找到：内容库 · 协作空间 · 仅教师';
+
+  @override
+  String classFoundStudents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个学生文件夹',
+      one: '1 个学生文件夹',
+      zero: '没有学生文件夹',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFoundNote => '它会作为一个笔记本导入。学生文件夹保留为分组。';
 }

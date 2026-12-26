@@ -40,6 +40,8 @@ import '../onenote/graph_client.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
+import '../onenote/class_notebook.dart';
+import 'class_found_dialog.dart';
 import 'notebook_details.dart' show detailsHeading;
 import 'notebook_manager.dart';
 import 'onote_dialog.dart';
@@ -194,6 +196,27 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     await importOneNoteExportWithFeedback(root, widget.app, messenger);
   }
 
+  /// Whether to go on with [n]. False only when it is a class notebook and the
+  /// person said no. Any trouble looking is not a reason to stop.
+  Future<bool> _classLookOk(
+      BuildContext root, AppState app, GraphNotebook n) async {
+    ClassNotebookShape? shape;
+    final client = GraphClient(token: _auth.accessToken, words: app.strings);
+    try {
+      final top = <String>{
+        for (final r in await client.sections(n.id))
+          if (r.groupPath.isNotEmpty) r.groupPath.split('/').first
+      };
+      shape = detectClassNotebook(top);
+    } catch (_) {
+      shape = null;
+    } finally {
+      client.close();
+    }
+    if (shape == null || !root.mounted) return true;
+    return confirmClassNotebook(root, shape);
+  }
+
   /// Start the import of what is ticked, then close. One notebook goes as
   /// it always has; several go through the queue, which says what became of
   /// them in a notice when it is over.
@@ -208,8 +231,12 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     final l = L.of(context);
     final mergeInto =
         list.length > 1 && _asOne ? _mergeName.text.trim() : null;
+    final root = Navigator.of(context, rootNavigator: true).context;
     Navigator.of(context).pop();
     if (list.length == 1) {
+      // A class notebook is shown before it is saved. One look at the group
+      // names, no pages: a failed look just carries on as an ordinary import.
+      if (!await _classLookOk(root, app, list.single)) return;
       await app.importFromOneNoteCloud(auth: _auth, notebook: list.single);
       return;
     }

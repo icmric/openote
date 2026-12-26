@@ -16283,6 +16283,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'As this server usually does'**
   String get layoutBlankTeamLine;
+
+  /// Title of the window shown when an imported OneNote notebook is a class notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Class notebook'**
+  String get classFoundTitle;
+
+  /// Line listing the three parts of a class notebook that were found.
+  ///
+  /// In en, this message translates to:
+  /// **'Found: content library · collaboration space · teacher only'**
+  String get classFoundParts;
+
+  /// How many student folders were found.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No student folders} =1{1 student folder} other{{count} student folders}}'**
+  String classFoundStudents(int count);
+
+  /// What happens to a class notebook when it is imported.
+  ///
+  /// In en, this message translates to:
+  /// **'It comes in as one notebook. Student folders stay as groups.'**
+  String get classFoundNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
