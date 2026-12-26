@@ -670,4 +670,21 @@ CREATE TABLE signin_custom (
   updated_at INTEGER NOT NULL
 );
 `,
+  /* 24: held student work (Eric, 26 Dec 2026). A student's imported work waits in a leads-only group notebook until a
+     lead confirms who they are. Positional: renumber when merged in order. */ `
+-- additive
+CREATE TABLE held_work (
+  notebook_id TEXT PRIMARY KEY REFERENCES notebook(id),
+  space_id TEXT NOT NULL,
+  label TEXT NOT NULL,
+  person_id TEXT,
+  matched_by TEXT,
+  matched_at INTEGER,
+  collected_at INTEGER,
+  collected_part TEXT,
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX held_work_space ON held_work(space_id);
+`,
 ];

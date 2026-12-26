@@ -13,6 +13,7 @@ import type { DeviceRow, PersonRow } from './rows.js';
 import { FEATURES, MIN_APP, PROTOCOL_MAX, PROTOCOL_MIN, SERVER_VERSION } from '../version.js';
 import * as signin from './signin.js';
 import * as collections from './collections.js';
+import * as held from './held.js';
 import * as handouts from './handouts.js';
 import * as discover from './discover.js';
 import * as identity from './identity.js';
@@ -149,6 +150,11 @@ const routes: R[] = [
   { method: 'PATCH', path: '/api/v1/collections/:id', auth: 'session+signed', handle: (a, _r, p, c) => collections.collectionPatch(a, c, p.id!) },
   { method: 'DELETE', path: '/api/v1/collections/:id', auth: 'session+signed', handle: (a, _r, p, c) => collections.collectionDelete(a, c, p.id!) },
   { method: 'PUT', path: '/api/v1/notebooks/:id/collection', auth: 'session+signed', handle: (a, _r, p, c) => collections.notebookCollectionPut(a, c, p.id!) },
+  { method: 'POST', path: '/api/v1/notebooks/:id/held', auth: 'session+signed', handle: (a, _r, p, c) => held.heldCreate(a, c, p.id!) },
+  { method: 'GET', path: '/api/v1/spaces/:id/held', auth: 'session+signed', handle: (a, _r, p, c) => held.heldList(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/held/match', auth: 'session+signed', handle: (a, _r, p, c) => held.heldMatch(a, c, p.id!) },
+  { method: 'DELETE', path: '/api/v1/notebooks/:id/held/match', auth: 'session+signed', handle: (a, _r, p, c) => held.heldUnmatch(a, c, p.id!) },
+  { method: 'PUT', path: '/api/v1/notebooks/:id/held/collected', auth: 'session+signed', handle: (a, _r, p, c) => held.heldCollected(a, c, p.id!) },
   { method: 'GET', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutsList(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/spaces/:id/handouts', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutCreate(a, c, p.id!) },
   { method: 'POST', path: '/api/v1/handouts/:id/update', auth: 'session+signed', handle: (a, _r, p, c) => handouts.handoutUpdate(a, c, p.id!) },
