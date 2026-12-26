@@ -2930,5 +2930,12 @@
   "layoutSaveTitle": "Salvar como modelo",
   "layoutForEveryone": "Para todos",
   "layoutNameHint": "Nome do modelo",
-  "layoutSaveButton": "Salvar"
+  "layoutSaveButton": "Salvar",
+  "navMenuSendForReview": "Enviar para revisão",
+  "reviewTitle": "Enviar para revisão",
+  "reviewWho": "Quem revisa",
+  "reviewNoOne": "Ninguém nesta equipa pode revisar ainda.",
+  "reviewSend": "Enviar",
+  "reviewDone": "Enviada para revisão",
+  "reviewFailed": "Não foi possível enviar. Tenta de novo."
 }

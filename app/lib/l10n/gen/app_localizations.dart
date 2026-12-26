@@ -1061,10 +1061,10 @@ abstract class L {
   /// **'{kind} · {when}'**
   String navBinItemLine(String kind, String when);
 
-  /// Title of the panel that lists every spelling, grammar and punctuation suggestion on the page.
+  /// Title of the dialog that sends a page for review.
   ///
   /// In en, this message translates to:
-  /// **'Review'**
+  /// **'Send for review'**
   String get reviewTitle;
 
   /// The entry in the status bar when there is something to review. {count} is how many suggestions.
@@ -17591,6 +17591,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Save'**
   String get layoutSaveButton;
+
+  /// Page menu: send a page of your own to someone to review.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review'**
+  String get navMenuSendForReview;
+
+  /// Heading above the list of people who can review the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Who reviews it'**
+  String get reviewWho;
+
+  /// Shown when the team has no one who can review.
+  ///
+  /// In en, this message translates to:
+  /// **'No one in this team can review yet.'**
+  String get reviewNoOne;
+
+  /// Button that sends the page for review.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get reviewSend;
+
+  /// Toast after a page was sent for review.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent for review'**
+  String get reviewDone;
+
+  /// Shown when sending a page for review failed.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be sent. Try again.'**
+  String get reviewFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

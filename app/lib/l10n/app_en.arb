@@ -14577,5 +14577,19 @@
   "layoutSaveButton": "Save",
   "@layoutSaveButton": {
     "description": "Button that saves a layout."
-  }
+  },
+  "navMenuSendForReview": "Send for review",
+  "@navMenuSendForReview": {"description": "Page menu: send a page of your own to someone to review."},
+  "reviewTitle": "Send for review",
+  "@reviewTitle": {"description": "Title of the dialog that sends a page for review."},
+  "reviewWho": "Who reviews it",
+  "@reviewWho": {"description": "Heading above the list of people who can review the page."},
+  "reviewNoOne": "No one in this team can review yet.",
+  "@reviewNoOne": {"description": "Shown when the team has no one who can review."},
+  "reviewSend": "Send",
+  "@reviewSend": {"description": "Button that sends the page for review."},
+  "reviewDone": "Sent for review",
+  "@reviewDone": {"description": "Toast after a page was sent for review."},
+  "reviewFailed": "It could not be sent. Try again.",
+  "@reviewFailed": {"description": "Shown when sending a page for review failed."}
 }

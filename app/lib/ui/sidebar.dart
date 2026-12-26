@@ -28,6 +28,7 @@ import '../theme/section_palette.dart';
 import '../theme/tokens.dart';
 import 'icon_colour_panel.dart';
 import 'item_marks.dart';
+import 'review_dialog.dart';
 import 'handout_dialog.dart';
 import 'onote_dialog.dart';
 import 'search_results.dart';
@@ -2931,6 +2932,16 @@ String? _handOutSpace(AppState app) {
   return app.classSpace(info.spaceKey)?.lead == true ? info.spaceKey : null;
 }
 
+/// The team's key when the open notebook is this person's own work in a team they are a member of (not a lead),
+/// where a page can be sent to a lead for review; else null.
+String? _reviewSpace(AppState app) {
+  final nb = app.notebookId;
+  final info = nb == null ? null : app.classInfoOf(nb);
+  if (info == null || info.kind != 'part') return null;
+  final space = app.classSpace(info.spaceKey);
+  return space != null && !space.lead && !space.ended ? info.spaceKey : null;
+}
+
 PopupMenuItem<String> _nodeItem(String v, IconData icon, String label,
     {bool danger = false}) {
   return PopupMenuItem<String>(
@@ -3409,6 +3420,8 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
       if (isPage && _handOutSpace(app) != null)
         _nodeItem('handout', Icons.outbox_outlined, l.navMenuHandOut),
       // A member's copy of a hand-out can be handed in.
+      if (isPage && _reviewSpace(app) != null && app.handoutOfPage(node.id) == null)
+        _nodeItem('review', Icons.rate_review_outlined, l.navMenuSendForReview),
       if (isPage && app.handoutOfPage(node.id) != null)
         _nodeItem('handin', Icons.move_to_inbox_outlined, l.navMenuHandIn),
       // Made HERE, from wherever in the section list the right-click was
@@ -3495,6 +3508,19 @@ Future<void> showNodeMenu(BuildContext context, AppState app, TreeNode node,
     case 'handin':
       final nbId = app.notebookId;
       if (nbId != null) await app.handInPage(nbId, node.id);
+    case 'review':
+      final nbId = app.notebookId;
+      final key = _reviewSpace(app);
+      final account = nbId == null ? null : app.serverAccountOf(nbId);
+      if (nbId != null && key != null && account != null) {
+        await showSendForReview(context,
+            app: app,
+            account: account,
+            spaceId: key.substring(key.indexOf('/') + 1),
+            nb: nbId,
+            page: node.id,
+            title: node.title);
+      }
     case 'handout':
       final nbId = app.notebookId;
       final key = _handOutSpace(app);
