@@ -2787,5 +2787,9 @@
   "markingEmpty": "Aucune zone de cette page n’a encore de valeur.",
   "markingQuestion": "Question",
   "markingOutOf": "sur",
-  "markingMarks": "Points"
+  "markingMarks": "Points",
+  "markingWorth": "Valeur",
+  "markingWorthRemove": "Retirer la valeur",
+  "markingSendAll": "Tout envoyer",
+  "markingBack": "Vos notes et commentaires sont arrivés"
 }

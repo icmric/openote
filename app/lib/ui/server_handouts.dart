@@ -69,7 +69,7 @@ class _HandoutBoardState extends State<HandoutBoard> {
   }
 
   /// What this member added or changed after handing in, set against the kept copy of the page as handed in.
-  Future<void> _review(Map<String, dynamic> p) async {
+  Future<void> _review(Map<String, dynamic> p, String handout) async {
     final l = L.of(context);
     final key = '${widget.account.org}/${widget.spaceId}';
     final nb = widget.app.memberNotebookOf(key, p['name'] as String);
@@ -120,7 +120,7 @@ class _HandoutBoardState extends State<HandoutBoard> {
                         await app.showHandedInPage(nb!, page, view);
                         // Marking sits beside the page. If it cannot be opened the page is still there to read.
                         await app.openMarking(
-                            account, space, p['person'] as String, nb, page, n);
+                            account, space, p['person'] as String, nb, page, n, handout: handout);
                       },
                       child: Text(l.handoutShowOnPage)),
                 FilledButton(
@@ -189,7 +189,7 @@ class _HandoutBoardState extends State<HandoutBoard> {
                         style: OnoteType.caption.quiet(context)),
                     if (p['snapshot'] is Map && p['page'] is String)
                       TextButton(
-                          onPressed: () => _review(p),
+                          onPressed: () => _review(p, id),
                           child: Text(l.handoutReview)),
                     if (p['state'] == 'handed_in' || p['state'] == 'changed')
                       TextButton(

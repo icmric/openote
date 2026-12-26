@@ -110,10 +110,18 @@ class _AppShellState extends State<AppShell> {
   /// clear-selection below it.
   bool _shortcutsOpen = false;
 
+  /// Marks the lead sent have arrived: said once, as a message.
+  void _marksBackSays() {
+    if (!mounted || !app.takeMarksBack()) return;
+    ScaffoldMessenger.maybeOf(context)
+        ?.showToast(SnackBar(content: Text(L.of(context).markingBack)));
+  }
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    app.addListener(_marksBackSays);
     // The OneNote-style pending caret's arrow keys (live_markdown_engine.dart)
     // reuse this same block-nudge rather than reimplementing it.
     app.navigateNudge = _nudge;
@@ -227,6 +235,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _resumeTimer?.cancel();
+    app.removeListener(_marksBackSays);
     HardwareKeyboard.instance.removeHandler(_onKey);
     app.navigateNudge = null;
     app.pasteIntoWriting = null;

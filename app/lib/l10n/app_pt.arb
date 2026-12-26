@@ -2787,5 +2787,9 @@
   "markingEmpty": "Nenhuma caixa desta página tem valor ainda.",
   "markingQuestion": "Pergunta",
   "markingOutOf": "de",
-  "markingMarks": "Pontos"
+  "markingMarks": "Pontos",
+  "markingWorth": "Valor",
+  "markingWorthRemove": "Remover valor",
+  "markingSendAll": "Enviar tudo",
+  "markingBack": "Suas notas e comentários chegaram"
 }

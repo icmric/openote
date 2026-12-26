@@ -10781,4 +10781,16 @@ class LFr extends L {
 
   @override
   String get markingMarks => 'Points';
+
+  @override
+  String get markingWorth => 'Valeur';
+
+  @override
+  String get markingWorthRemove => 'Retirer la valeur';
+
+  @override
+  String get markingSendAll => 'Tout envoyer';
+
+  @override
+  String get markingBack => 'Vos notes et commentaires sont arrivés';
 }

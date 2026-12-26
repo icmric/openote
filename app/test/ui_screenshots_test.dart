@@ -570,6 +570,8 @@ void main() {
           })
             ..worth = 4,
         ];
+        app.debugPurpose(drafts, 'drafts');
+        app.debugPurpose(feedback, 'feedback');
         app.importPage(home, page, qs, PageProps());
         app.markQuestion(drafts, page, 1, FeedbackMark.full(qs[0].id, 4));
         app.markQuestion(drafts, page, 1, FeedbackMark.half(qs[2].id, 4));

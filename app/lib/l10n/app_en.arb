@@ -14113,5 +14113,13 @@
   "markingOutOf": "out of",
   "@markingOutOf": {"description": "Marking panel: markingOutOf"},
   "markingMarks": "Marks",
-  "@markingMarks": {"description": "Marking panel: markingMarks"}
+  "@markingMarks": {"description": "Marking panel: markingMarks"},
+  "markingWorth": "Worth",
+  "@markingWorth": {"description": "Marking panel: markingWorth"},
+  "markingWorthRemove": "Remove worth",
+  "@markingWorthRemove": {"description": "Marking panel: markingWorthRemove"},
+  "markingSendAll": "Send all",
+  "@markingSendAll": {"description": "Marking panel: markingSendAll"},
+  "markingBack": "Your marks and feedback are back",
+  "@markingBack": {"description": "Marking panel: markingBack"}
 }

@@ -118,6 +118,7 @@ class HandoutForMe {
 }
 
 bool _collectingHandouts = false;
+bool _marksBack = false;
 
 /// The page exactly as it is handed in, as the bytes kept for the hand-in (feedback design, 25 Dec 2026). Versioned,
 /// so a later build can still read one made now.
@@ -136,6 +137,13 @@ extension AppHandouts on AppState {
     return raw is Map && raw['notebook'] is String
         ? raw['notebook'] as String
         : null;
+  }
+
+  /// True once after marks come back, for the one message that says so.
+  bool takeMarksBack() {
+    final v = _marksBack;
+    _marksBack = false;
+    return v;
   }
 
   /// Starts [collectHandouts] after the current step, once at a time.
@@ -424,6 +432,20 @@ extension AppHandouts on AppState {
         body: {'state': wanted, 'version': h.mineVersion ?? h.version, 'page': page});
   }
 
+  /// A hand-out that has just come back marked says so once on this device. The first look at a hand-out only
+  /// records where it stands, so opening the app after being away does not announce old marks.
+  void _noteMarksBack(HandoutForMe h) {
+    final key = 'handoutSeen:${h.id}';
+    final before = _repo.getSetting(key);
+    final now = h.mineState;
+    if (now == null || before == now) return;
+    _repo.setSetting(key, now);
+    if (before != null && now == 'returned') {
+      _marksBack = true;
+      _changed();
+    }
+  }
+
   /// A member's device: collect the hand-outs waiting for this person from every team they are in. Quiet: a
   /// problem leaves the hand-out waiting, which a lead sees as "waiting", never as "not started".
   Future<int> collectHandouts() async {
@@ -445,6 +467,7 @@ extension AppHandouts on AppState {
           final h = HandoutForMe.fromJson((raw as Map).cast<String, dynamic>());
           if (h.minePage != null) {
             _myHandouts[h.minePage!] = (handout: h, account: account);
+            _noteMarksBack(h);
             if (!h.needsCopy) await _reportHandoutProgress(mine.id, h, account);
           }
           if (!h.needsCopy || h.notebook != serverNotebookIdOf(material.id)) {

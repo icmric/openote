@@ -593,7 +593,10 @@ class AppState extends ChangeNotifier
   SaveProblem? _blobWriteError;
 
   /// Every notebook in the workspace (registry order).
-  List<NotebookRef> get notebooks => _repo.notebooks;
+  List<NotebookRef> get notebooks => [
+        for (final n in _repo.notebooks)
+          if (!isFeedbackNotebook(n.id)) n
+      ];
 
   /// The open notebook's registry entry.
   NotebookRef get currentNotebook =>
@@ -1089,6 +1092,7 @@ class AppState extends ChangeNotifier
   // folder the server bridge fills (docs/server/13-app-sync-plan.md). The
   // setting `serverSync:<nb>` says which server and notebook it is.
 
+  static const _purposeKey = 'nbPurpose:';
   static String _serverKey(String nb) => 'serverSync:$nb';
 
   final Map<String, ServerBridge> _serverBridges = {};
@@ -10394,7 +10398,7 @@ class AppState extends ChangeNotifier
     final order = ((_repo.getSetting(_nbOrderKey) as List?) ?? const [])
         .whereType<String>()
         .toList();
-    final all = _repo.notebooks;
+    final all = notebooks;
     int rank(NotebookRef n) {
       final i = order.indexOf(n.id);
       return i < 0 ? order.length + all.indexOf(n) : i;

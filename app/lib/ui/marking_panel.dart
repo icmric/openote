@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
 import '../model/feedback_records.dart';
@@ -40,23 +41,34 @@ class MarkingPanel extends StatelessWidget {
               : Padding(
                   padding: const EdgeInsets.symmetric(
                       horizontal: OnoteSpace.x5, vertical: OnoteSpace.x3),
-                  child: Row(children: [
-                    Expanded(
-                      child: Text(
-                          '${l.markingTotal}  ${_n(total?.got ?? 0)} / ${_n(questions.fold<double>(0, (a, b) => a + (b.worth ?? 0)))}',
-                          style: OnoteType.uiStrong.copyWith(color: s.textPrimary)),
-                    ),
-                    Text(sent ? l.markingSent : l.markingDraft,
-                        style: OnoteType.caption.copyWith(color: s.textSecondary)),
-                    const SizedBox(width: OnoteSpace.x3),
-                    FilledButton(
-                        onPressed: marks.isEmpty ? null : () => app.markingSend(),
-                        child: Text(l.markingSend)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(
+                        child: Text(
+                            '${l.markingTotal}  ${_n(total?.got ?? 0)} / ${_n(questions.fold<double>(0, (a, b) => a + (b.worth ?? 0)))}',
+                            style: OnoteType.uiStrong.copyWith(color: s.textPrimary)),
+                      ),
+                      Text(sent ? l.markingSent : l.markingDraft,
+                          style: OnoteType.caption.copyWith(color: s.textSecondary)),
+                    ]),
+                    const SizedBox(height: OnoteSpace.x3),
+                    Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      OutlinedButton(
+                          onPressed: () => app.markingSendAll(),
+                          child: Text(l.markingSendAll)),
+                      const SizedBox(width: OnoteSpace.x3),
+                      FilledButton(
+                          onPressed: marks.isEmpty || sent ? null : () => app.markingSend(),
+                          child: Text(l.markingSend)),
+                    ]),
                   ]),
                 ),
           child: questions.isEmpty
               ? PanelEmpty(headline: l.markingTitle, body: l.markingEmpty)
-              : ListView(
+              : Focus(
+                  autofocus: true,
+                  onKeyEvent: (_, e) => _key(e, questions, marks),
+                  child: ListView(
                   padding: const EdgeInsets.symmetric(vertical: OnoteSpace.x3),
                   children: [
                     for (var i = 0; i < questions.length; i++)
@@ -66,10 +78,32 @@ class MarkingPanel extends StatelessWidget {
                           block: questions[i],
                           mark: marks[questions[i].id]),
                   ],
-                ),
+                )),
         );
       },
     );
+  }
+
+  /// **1, 2 and 3** give full, half and no marks to the first question not marked yet, so a page is marked without
+  /// the mouse. Not while a number is being typed.
+  KeyEventResult _key(KeyEvent e, List<Block> questions, Map<String, FeedbackMark> marks) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    final at = FocusManager.instance.primaryFocus?.context;
+    final typing = at != null &&
+        (at.widget is EditableText ||
+            at.findAncestorWidgetOfExactType<EditableText>() != null);
+    if (typing) return KeyEventResult.ignored;
+    final share = switch (e.logicalKey) {
+      LogicalKeyboardKey.digit1 => 1.0,
+      LogicalKeyboardKey.digit2 => .5,
+      LogicalKeyboardKey.digit3 => 0.0,
+      _ => null,
+    };
+    if (share == null) return KeyEventResult.ignored;
+    final next = questions.where((q) => !marks.containsKey(q.id)).firstOrNull;
+    if (next == null) return KeyEventResult.handled;
+    app.markingGive(next.id, (next.worth ?? 0) * share, next.worth ?? 0);
+    return KeyEventResult.handled;
   }
 }
 

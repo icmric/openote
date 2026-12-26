@@ -10747,4 +10747,16 @@ class LIt extends L {
 
   @override
   String get markingMarks => 'Punti';
+
+  @override
+  String get markingWorth => 'Valore';
+
+  @override
+  String get markingWorthRemove => 'Rimuovi valore';
+
+  @override
+  String get markingSendAll => 'Invia tutto';
+
+  @override
+  String get markingBack => 'Voti e commenti sono arrivati';
 }

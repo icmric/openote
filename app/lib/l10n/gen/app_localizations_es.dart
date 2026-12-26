@@ -10738,4 +10738,16 @@ class LEs extends L {
 
   @override
   String get markingMarks => 'Puntos';
+
+  @override
+  String get markingWorth => 'Valor';
+
+  @override
+  String get markingWorthRemove => 'Quitar valor';
+
+  @override
+  String get markingSendAll => 'Enviar todo';
+
+  @override
+  String get markingBack => 'Tus notas y comentarios ya están aquí';
 }

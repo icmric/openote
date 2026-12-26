@@ -10636,4 +10636,16 @@ class LEn extends L {
 
   @override
   String get markingMarks => 'Marks';
+
+  @override
+  String get markingWorth => 'Worth';
+
+  @override
+  String get markingWorthRemove => 'Remove worth';
+
+  @override
+  String get markingSendAll => 'Send all';
+
+  @override
+  String get markingBack => 'Your marks and feedback are back';
 }

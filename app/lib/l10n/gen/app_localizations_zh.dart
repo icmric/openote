@@ -10167,4 +10167,16 @@ class LZh extends L {
 
   @override
   String get markingMarks => '分数';
+
+  @override
+  String get markingWorth => '分值';
+
+  @override
+  String get markingWorthRemove => '移除分值';
+
+  @override
+  String get markingSendAll => '全部发送';
+
+  @override
+  String get markingBack => '你的分数和反馈已送达';
 }

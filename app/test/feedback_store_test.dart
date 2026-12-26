@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:openote/model/feedback_records.dart';
+import 'package:openote/model/models.dart';
 import 'package:openote/state/app_state.dart';
 import 'package:openote/store/repository.dart';
 
@@ -58,5 +59,55 @@ void main() {
     app.saveFeedback(nb, 'p1', removeNotes: ['n1']);
     expect(app.feedbackOf(nb, 'p1').notes, isEmpty);
     expect(app.feedbackOf(nb, 'p1').results, hasLength(1));
+  });
+
+  test('marks wait in the drafts until Send, and a new mark is a new draft',
+      () async {
+    if (!haveSqlite) return markTestSkipped('sqlite unavailable');
+    AppState.syncLogEnabled = false;
+    final tmp = Directory.systemTemp.createTempSync('onote_marking_');
+    final repo = await Repository.openAt(tmp);
+    addTearDown(() {
+      AppState.syncLogEnabled = true;
+      repo.dispose();
+      try {
+        tmp.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    final work = (await repo.createNotebook('Work')).id;
+    final drafts = (await repo.createNotebook('Drafts')).id;
+    final feedback = (await repo.createNotebook('Feedback')).id;
+    final app = AppState(repo)
+      ..notebookId = work
+      ..spellCheckEnabled = false;
+    app.reloadNodes();
+    addTearDown(app.cancelPendingSave);
+    app.debugPurpose(drafts, 'drafts');
+    app.debugPurpose(feedback, 'feedback');
+    expect(app.notebooks.map((n) => n.id), [work]);
+
+    final section = repo.loadNodes(work).firstWhere((n) => n.kind == NodeKind.section);
+    final page = app.importNode(work, TreeNode(kind: NodeKind.page, parentId: section.id, title: 'Lab', position: 'a1'));
+    final q = Block(type: BlockType.text, x: 0, y: 0, w: 300, content: {'text': 'Q1'})..worth = 4;
+    app.importPage(work, page.id, [q], PageProps());
+    app.debugMarking(MarkingTarget(nb: work, page: page.id, handIn: 1, drafts: drafts, feedback: feedback));
+
+    expect(app.markingQuestions().single.id, q.id);
+    expect(app.markingGive(q.id, 3, 4), isTrue);
+    // Nothing the member can read yet.
+    expect(app.feedbackOf(feedback, page.id).results, isEmpty);
+    expect(app.markingSent(), isFalse);
+
+    expect(app.markingSend(), isTrue);
+    expect(app.feedbackOf(feedback, page.id).results.single.sent, isTrue);
+    expect(app.feedbackOf(feedback, page.id).results.single.total, (got: 3.0, of: 4.0));
+    expect(app.markingSent(), isTrue);
+
+    // Changing a mark makes a new draft; what the member holds stays until it is sent.
+    app.markingGive(q.id, 4, 4);
+    expect(app.markingSent(), isFalse);
+    expect(app.feedbackOf(feedback, page.id).results.single.total.got, 3.0);
+    expect(app.markingSend(), isTrue);
+    expect(app.feedbackOf(feedback, page.id).results.single.total.got, 4.0);
   });
 }

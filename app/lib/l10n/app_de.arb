@@ -2787,5 +2787,9 @@
   "markingEmpty": "Noch kein Feld auf dieser Seite hat eine Punktzahl.",
   "markingQuestion": "Frage",
   "markingOutOf": "von",
-  "markingMarks": "Punkte"
+  "markingMarks": "Punkte",
+  "markingWorth": "Punktzahl",
+  "markingWorthRemove": "Punktzahl entfernen",
+  "markingSendAll": "Alle senden",
+  "markingBack": "Ihre Punkte und Rückmeldungen sind da"
 }

@@ -109,7 +109,8 @@ extension AppFeedback on AppState {
   }
 
   /// A lead gives a mark for one question: it replaces any earlier mark for that box.
-  bool markQuestion(String nb, String page, int handIn, FeedbackMark mark) {
+  bool markQuestion(String nb, String page, int handIn, FeedbackMark mark,
+      {Map<String, dynamic> extra = const {}}) {
     final cur = feedbackOf(nb, page).results.where((r) => r.handIn == handIn).firstOrNull;
     final next = FeedbackResult(
       page: page,
@@ -121,8 +122,9 @@ extension AppFeedback on AppState {
       ],
       decision: cur?.decision,
       decisionWord: cur?.decisionWord,
-      sent: cur?.sent ?? false,
-      fields: cur?.fields ?? const {},
+      // A new mark is not sent yet, even when the earlier ones were.
+      sent: false,
+      fields: {...?cur?.fields, ...extra},
     );
     return saveFeedback(nb, page, results: [next]);
   }
@@ -136,6 +138,7 @@ class MarkingTarget {
     required this.handIn,
     required this.drafts,
     required this.feedback,
+    this.tell,
   });
 
   /// The member's notebook and the page in it.
@@ -147,11 +150,22 @@ class MarkingTarget {
   /// notebook, where they are sent.
   final String drafts;
   final String feedback;
+
+  /// How to tell the member their marks are back: the server call that hands the copy back. Null when there is
+  /// nobody to tell (a test).
+  final Future<void> Function()? tell;
 }
 
 MarkingTarget? _marking;
 
 extension AppMarking on AppState {
+  /// Whether [nb] is a member's Feedback notebook or a team's Drafts notebook. They are kept out of the sidebar and
+  /// every list of notebooks: nobody writes in them by hand.
+  bool isFeedbackNotebook(String nb) {
+    final p = _repo.getSetting('${AppState._purposeKey}$nb');
+    return p == 'feedback' || p == 'drafts';
+  }
+
   /// The page being marked, or null.
   MarkingTarget? get markingTarget => _marking;
 
@@ -166,7 +180,7 @@ extension AppMarking on AppState {
   /// the team's Drafts notebook exist and are on this device, then opens the panel. False when it cannot be done,
   /// so a lead is never shown a panel that would lose their marks.
   Future<bool> openMarking(ServerAccount account, String spaceId, String person,
-      String nb, String page, int handIn) async {
+      String nb, String page, int handIn, {String? handout}) async {
     try {
       final r = await account.manage('POST', '/api/v1/spaces/$spaceId/feedback/$person');
       final feedback = r['feedback'], drafts = r['drafts'];
@@ -175,8 +189,25 @@ extension AppMarking on AppState {
       if (!await addServerNotebook(account, drafts)) return false;
       final f = _localOfServerNotebook(feedback), d = _localOfServerNotebook(drafts);
       if (f == null || d == null) return false;
+      _repo.setSetting('${AppState._purposeKey}$f', 'feedback');
+      _repo.setSetting('${AppState._purposeKey}$d', 'drafts');
       _marking = MarkingTarget(
-          nb: nb, page: page, handIn: handIn, drafts: d, feedback: f);
+          nb: nb,
+          page: page,
+          handIn: handIn,
+          drafts: d,
+          feedback: f,
+          tell: handout == null
+              ? null
+              : () async {
+                  // The server moves the copy to "returned", which the member's device announces. A copy that
+                  // is not handed in cannot be returned, and that is fine: they still read it in their notebook.
+                  try {
+                    await account.manage('PUT', '/api/v1/handouts/$handout/people/$person');
+                  } on ServerProblem {
+                    // Quiet: the marks are sent either way.
+                  }
+                });
       showPanel(SidePanelKind.marking);
       return true;
     } catch (_) {
@@ -213,21 +244,19 @@ extension AppMarking on AppState {
         .firstOrNull;
   }
 
-  /// Whether what was marked has been sent. The member's own copy is the record of that.
-  bool markingSent() {
-    final t = _marking;
-    if (t == null) return false;
-    return feedbackOf(t.feedback, t.page)
-        .results
-        .any((r) => r.handIn == t.handIn && r.sent);
-  }
-
   /// A lead gives [got] marks for question [block]. Kept in the drafts.
   bool markingGive(String block, double got, double of) {
     final t = _marking;
     if (t == null) return false;
-    return markQuestion(t.drafts, t.page, t.handIn, FeedbackMark(block, got, of));
+    // `to` is where Send puts it: the member's Feedback notebook, by its id on the server, so Send all can find it
+    // again from any page.
+    final to = serverNotebookId(t.feedback);
+    return markQuestion(t.drafts, t.page, t.handIn, FeedbackMark(block, got, of),
+        extra: {if (to != null) 'to': to});
   }
+
+  /// Whether what is in the drafts has been sent: false again as soon as another mark is given.
+  bool markingSent() => markingDraft()?.sent ?? false;
 
   /// **Send**: what is in the drafts goes to the member's Feedback notebook, where they can read it. True when it
   /// was written; marks are never dropped from the drafts, so a failed send can be tried again.
@@ -235,6 +264,12 @@ extension AppMarking on AppState {
     final t = _marking;
     final d = markingDraft();
     if (t == null || d == null) return false;
+    final ok = _sendDraft(t.drafts, t.feedback, d);
+    if (ok) unawaited(t.tell?.call());
+    return ok;
+  }
+
+  bool _sendDraft(String drafts, String feedback, FeedbackResult d) {
     final sent = FeedbackResult(
         page: d.page,
         handIn: d.handIn,
@@ -243,13 +278,40 @@ extension AppMarking on AppState {
         decisionWord: d.decisionWord,
         sent: true,
         fields: d.fields);
-    final notes = feedbackOf(t.drafts, t.page).notes;
-    return saveFeedback(t.feedback, t.page, results: [sent], notes: notes);
+    final notes = feedbackOf(drafts, d.page).notes;
+    if (!saveFeedback(feedback, d.page, results: [sent], notes: notes)) {
+      return false;
+    }
+    // The draft keeps its marks, now said to be sent.
+    return saveFeedback(drafts, d.page, results: [sent]);
+  }
+
+  /// **Send all**: every draft in the team's Drafts notebook that has not been sent goes to its member. Drafts whose
+  /// member's notebook is not on this device are left where they are. Returns how many went.
+  int markingSendAll() {
+    final t = _marking;
+    if (t == null) return 0;
+    var sent = 0;
+    for (final n in _repo.loadNodes(t.drafts)) {
+      if (n.kind != NodeKind.page || !n.title.startsWith('for ')) continue;
+      final page = n.title.substring(4);
+      for (final d in feedbackOf(t.drafts, page).results) {
+        if (d.sent || d.marks.isEmpty) continue;
+        final to = d.fields['to'];
+        final local = to is String ? _localOfServerNotebook(to) : null;
+        if (local != null && _sendDraft(t.drafts, local, d)) sent++;
+      }
+    }
+    return sent;
   }
 }
 
 extension AppMarkingDebug on AppState {
   /// For tests: marks [t] as the page being marked, without a server.
+  @visibleForTesting
+  void debugPurpose(String nb, String purpose) =>
+      _repo.setSetting('${AppState._purposeKey}$nb', purpose);
+
   @visibleForTesting
   void debugMarking(MarkingTarget t) {
     _marking = t;

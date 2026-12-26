@@ -16835,6 +16835,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Marks'**
   String get markingMarks;
+
+  /// Marking panel: markingWorth
+  ///
+  /// In en, this message translates to:
+  /// **'Worth'**
+  String get markingWorth;
+
+  /// Marking panel: markingWorthRemove
+  ///
+  /// In en, this message translates to:
+  /// **'Remove worth'**
+  String get markingWorthRemove;
+
+  /// Marking panel: markingSendAll
+  ///
+  /// In en, this message translates to:
+  /// **'Send all'**
+  String get markingSendAll;
+
+  /// Marking panel: markingBack
+  ///
+  /// In en, this message translates to:
+  /// **'Your marks and feedback are back'**
+  String get markingBack;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

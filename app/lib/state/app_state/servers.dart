@@ -768,6 +768,10 @@ extension AppServers on AppState {
       'notebook': id,
       if (n['space'] is String) 'space': n['space'],
     });
+    // Feedback and Drafts notebooks are worked in from the marking panel, never opened from the sidebar.
+    if (n['purpose'] is String) {
+      _repo.setSetting('${AppState._purposeKey}${ref.id}', n['purpose']);
+    }
     // **Read in all the way before it is listed or opened**, for the reason
     // joinNotebookFromFolder gives: a page opened half-folded is an old page.
     final bridge = _serverBridgeFor(ref.id);

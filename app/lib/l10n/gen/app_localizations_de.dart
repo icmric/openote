@@ -10767,4 +10767,16 @@ class LDe extends L {
 
   @override
   String get markingMarks => 'Punkte';
+
+  @override
+  String get markingWorth => 'Punktzahl';
+
+  @override
+  String get markingWorthRemove => 'Punktzahl entfernen';
+
+  @override
+  String get markingSendAll => 'Alle senden';
+
+  @override
+  String get markingBack => 'Ihre Punkte und Rückmeldungen sind da';
 }

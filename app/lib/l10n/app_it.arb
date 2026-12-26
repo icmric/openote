@@ -2787,5 +2787,9 @@
   "markingEmpty": "Nessun riquadro di questa pagina ha ancora un valore.",
   "markingQuestion": "Domanda",
   "markingOutOf": "su",
-  "markingMarks": "Punti"
+  "markingMarks": "Punti",
+  "markingWorth": "Valore",
+  "markingWorthRemove": "Rimuovi valore",
+  "markingSendAll": "Invia tutto",
+  "markingBack": "Voti e commenti sono arrivati"
 }

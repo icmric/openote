@@ -10718,4 +10718,16 @@ class LPt extends L {
 
   @override
   String get markingMarks => 'Pontos';
+
+  @override
+  String get markingWorth => 'Valor';
+
+  @override
+  String get markingWorthRemove => 'Remover valor';
+
+  @override
+  String get markingSendAll => 'Enviar tudo';
+
+  @override
+  String get markingBack => 'Suas notas e comentários chegaram';
 }

@@ -2787,5 +2787,9 @@
   "markingEmpty": "Ningún cuadro de esta página tiene valor todavía.",
   "markingQuestion": "Pregunta",
   "markingOutOf": "de",
-  "markingMarks": "Puntos"
+  "markingMarks": "Puntos",
+  "markingWorth": "Valor",
+  "markingWorthRemove": "Quitar valor",
+  "markingSendAll": "Enviar todo",
+  "markingBack": "Tus notas y comentarios ya están aquí"
 }
