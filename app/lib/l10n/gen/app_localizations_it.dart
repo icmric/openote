@@ -10595,4 +10595,22 @@ class LIt extends L {
 
   @override
   String get cfSignOut => 'Esci';
+
+  @override
+  String get shareNoLink => 'Ancora nessun link';
+
+  @override
+  String get shareMakeLink => 'Crea link';
+
+  @override
+  String get shareAnyoneWithLink => 'Chiunque abbia il link può';
+
+  @override
+  String get shareMoreOptions => 'Altre opzioni';
+
+  @override
+  String get shareFewerOptions => 'Meno opzioni';
+
+  @override
+  String get shareReadOut => 'Codice da leggere ad alta voce';
 }

@@ -10566,4 +10566,22 @@ class LPt extends L {
 
   @override
   String get cfSignOut => 'Terminar sessão';
+
+  @override
+  String get shareNoLink => 'Ainda não há link';
+
+  @override
+  String get shareMakeLink => 'Criar link';
+
+  @override
+  String get shareAnyoneWithLink => 'Qualquer pessoa com o link pode';
+
+  @override
+  String get shareMoreOptions => 'Mais opções';
+
+  @override
+  String get shareFewerOptions => 'Menos opções';
+
+  @override
+  String get shareReadOut => 'Código para ler em voz alta';
 }

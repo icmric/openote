@@ -10586,4 +10586,22 @@ class LEs extends L {
 
   @override
   String get cfSignOut => 'Cerrar sesión';
+
+  @override
+  String get shareNoLink => 'Aún no hay enlace';
+
+  @override
+  String get shareMakeLink => 'Crear enlace';
+
+  @override
+  String get shareAnyoneWithLink => 'Cualquiera con el enlace puede';
+
+  @override
+  String get shareMoreOptions => 'Más opciones';
+
+  @override
+  String get shareFewerOptions => 'Menos opciones';
+
+  @override
+  String get shareReadOut => 'Código para leer en voz alta';
 }

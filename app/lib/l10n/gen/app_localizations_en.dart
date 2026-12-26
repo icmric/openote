@@ -10484,4 +10484,22 @@ class LEn extends L {
 
   @override
   String get cfSignOut => 'Sign out';
+
+  @override
+  String get shareNoLink => 'No link yet';
+
+  @override
+  String get shareMakeLink => 'Make link';
+
+  @override
+  String get shareAnyoneWithLink => 'Anyone with the link can';
+
+  @override
+  String get shareMoreOptions => 'More options';
+
+  @override
+  String get shareFewerOptions => 'Fewer options';
+
+  @override
+  String get shareReadOut => 'Code to read out';
 }

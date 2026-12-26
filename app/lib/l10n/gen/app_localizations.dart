@@ -16505,6 +16505,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign out'**
   String get cfSignOut;
+
+  /// No description provided for @shareNoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'No link yet'**
+  String get shareNoLink;
+
+  /// No description provided for @shareMakeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Make link'**
+  String get shareMakeLink;
+
+  /// No description provided for @shareAnyoneWithLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can'**
+  String get shareAnyoneWithLink;
+
+  /// No description provided for @shareMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get shareMoreOptions;
+
+  /// No description provided for @shareFewerOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer options'**
+  String get shareFewerOptions;
+
+  /// No description provided for @shareReadOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Code to read out'**
+  String get shareReadOut;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

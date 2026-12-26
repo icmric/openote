@@ -13907,5 +13907,11 @@
   "cfSignOut": "Sign out",
   "@cfSignOut": {
     "description": "Quiet button beside the signed-in Cloudflare account: forgets the sign-in on this device and ends it at Cloudflare."
-  }
+  },
+  "shareNoLink": "No link yet",
+  "shareMakeLink": "Make link",
+  "shareAnyoneWithLink": "Anyone with the link can",
+  "shareMoreOptions": "More options",
+  "shareFewerOptions": "Fewer options",
+  "shareReadOut": "Code to read out"
 }

@@ -10007,4 +10007,22 @@ class LZh extends L {
 
   @override
   String get cfSignOut => '退出登录';
+
+  @override
+  String get shareNoLink => '还没有链接';
+
+  @override
+  String get shareMakeLink => '创建链接';
+
+  @override
+  String get shareAnyoneWithLink => '拿到链接的人可以';
+
+  @override
+  String get shareMoreOptions => '更多选项';
+
+  @override
+  String get shareFewerOptions => '更少选项';
+
+  @override
+  String get shareReadOut => '可朗读的代码';
 }

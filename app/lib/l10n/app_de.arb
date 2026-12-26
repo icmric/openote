@@ -2732,5 +2732,11 @@
   "viewerMissingTitle": "Die Browser-Ansicht konnte nicht geladen werden",
   "viewerMissingBody": "Ohne sie lassen sich Freigabe-Links nicht im Browser öffnen. Du kannst sie später unter Server hinzufügen. Ohne fortfahren?",
   "viewerMissingGoOn": "Ohne fortfahren",
-  "cfSignOut": "Abmelden"
+  "cfSignOut": "Abmelden",
+  "shareNoLink": "Noch kein Link",
+  "shareMakeLink": "Link erstellen",
+  "shareAnyoneWithLink": "Alle mit dem Link können",
+  "shareMoreOptions": "Mehr Optionen",
+  "shareFewerOptions": "Weniger Optionen",
+  "shareReadOut": "Code zum Vorlesen"
 }

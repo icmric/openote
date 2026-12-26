@@ -2732,5 +2732,11 @@
   "viewerMissingTitle": "No se pudo obtener el visor web",
   "viewerMissingBody": "Sin él, los enlaces para compartir no se pueden abrir en un navegador. Puedes añadirlo más tarde desde Servidor. ¿Continuar sin él?",
   "viewerMissingGoOn": "Continuar sin él",
-  "cfSignOut": "Cerrar sesión"
+  "cfSignOut": "Cerrar sesión",
+  "shareNoLink": "Aún no hay enlace",
+  "shareMakeLink": "Crear enlace",
+  "shareAnyoneWithLink": "Cualquiera con el enlace puede",
+  "shareMoreOptions": "Más opciones",
+  "shareFewerOptions": "Menos opciones",
+  "shareReadOut": "Código para leer en voz alta"
 }

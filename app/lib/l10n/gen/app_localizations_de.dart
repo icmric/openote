@@ -10615,4 +10615,22 @@ class LDe extends L {
 
   @override
   String get cfSignOut => 'Abmelden';
+
+  @override
+  String get shareNoLink => 'Noch kein Link';
+
+  @override
+  String get shareMakeLink => 'Link erstellen';
+
+  @override
+  String get shareAnyoneWithLink => 'Alle mit dem Link können';
+
+  @override
+  String get shareMoreOptions => 'Mehr Optionen';
+
+  @override
+  String get shareFewerOptions => 'Weniger Optionen';
+
+  @override
+  String get shareReadOut => 'Code zum Vorlesen';
 }

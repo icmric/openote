@@ -2732,5 +2732,11 @@
   "viewerMissingTitle": "无法获取网页查看器",
   "viewerMissingBody": "没有它，分享链接无法在浏览器中打开。你可以稍后在“服务器”中添加。要不带它继续吗？",
   "viewerMissingGoOn": "不带它继续",
-  "cfSignOut": "退出登录"
+  "cfSignOut": "退出登录",
+  "shareNoLink": "还没有链接",
+  "shareMakeLink": "创建链接",
+  "shareAnyoneWithLink": "拿到链接的人可以",
+  "shareMoreOptions": "更多选项",
+  "shareFewerOptions": "更少选项",
+  "shareReadOut": "可朗读的代码"
 }

@@ -84,9 +84,19 @@ void tall(WidgetTester t) {
   addTearDown(t.view.reset);
 }
 
+/// Opens More options, where the code, the web, who can find it and Stop
+/// sharing are.
+Future<void> more(WidgetTester t) async {
+  await t.tap(find.text('More options'));
+  await t.pumpAndSettle();
+}
+
+/// Kim's level button (Can edit): the last one, after the View | Edit choice.
+Finder kimsLevel(String name) => find.widgetWithText(TextButton, name).last;
+
 /// Remove, from the menu behind Kim's level (Can edit).
 Future<void> removeKim(WidgetTester t) async {
-  await t.tap(find.widgetWithText(TextButton, 'Can edit'));
+  await t.tap(kimsLevel('Can edit'));
   await t.pumpAndSettle();
   await t.tap(find.text('Remove'));
   await t.pumpAndSettle();
@@ -102,10 +112,13 @@ void main() {
     await t.pumpAndSettle();
     expect(f.calls, ['load']);
     expect(find.text('Share “Recipes”'), findsOneWidget);
+    // One link, for what anyone with it can do. The code is under More options.
+    expect(find.text('https://notes.example/j/ABCDEFGH'), findsOneWidget);
+    expect(find.text('ABCD-EFGH'), findsNothing);
+    await more(t);
     expect(find.text('ABCD-EFGH'), findsOneWidget);
-    // No Can edit code yet: a button to make it. There is no code that makes
-    // someone a manager: that is a tick on the person.
-    expect(find.text('Make code'), findsOneWidget);
+    await t.tap(find.text('Fewer options'));
+    await t.pumpAndSettle();
     expect(find.text('Can edit and share'), findsNothing);
     expect(find.text('Lou'), findsOneWidget);
     expect(find.text('Owner'), findsOneWidget);
@@ -113,7 +126,10 @@ void main() {
 
     await t.tap(find.text('Let in'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Make code').first);
+    // No Can edit link yet: choosing Edit offers to make it.
+    await t.tap(find.widgetWithText(SegmentedButton<String>, 'Can edit'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Make link'));
     await t.pumpAndSettle();
     await removeKim(t);
     expect(f.calls, ['load', 'let in r1', 'code write', 'remove p1']);
@@ -126,7 +142,7 @@ void main() {
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
     await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(TextButton, 'Can edit'));
+    await t.tap(kimsLevel('Can edit'));
     await t.pumpAndSettle();
     expect(find.text('Can manage'), findsNothing);
     // The server answers with Kim now sharing too.
@@ -138,7 +154,7 @@ void main() {
     await t.pumpAndSettle();
     expect(f.calls.last, 'level p1 manage');
 
-    await t.tap(find.widgetWithText(TextButton, 'Can edit and share'));
+    await t.tap(kimsLevel('Can edit and share'));
     await t.pumpAndSettle();
     await t.tap(find.text('Can also share, rename and delete'));
     await t.pumpAndSettle();
@@ -165,16 +181,15 @@ void main() {
     await t.pumpAndSettle();
     final l = L.of(t.element(find.byType(ShareDialog)));
     final code = ShareState.fromJson(f.next).codes.first;
-    await t.tap(find.text(l.shareCopyCode));
-    await t.pumpAndSettle();
-    expect(copied.last, code.short);
     await t.tap(find.text(l.shareCopyLink));
     await t.pumpAndSettle();
     expect(copied.last,
         'https://notes.example/j/${code.short.replaceAll(RegExp(r'[^0-9A-Z]'), '')}');
-    // The whole invitation is still there, one step further.
-    await t.tap(find.byTooltip(l.shareMoreTip));
+    // The code to read out, and the whole invitation, under More options.
+    await more(t);
+    await t.tap(find.text(l.shareCopyCode));
     await t.pumpAndSettle();
+    expect(copied.last, code.short);
     await t.tap(find.text(l.shareCopyInvite));
     await t.pumpAndSettle();
     expect(copied.last, contains('Recipes'));
@@ -240,6 +255,8 @@ void main() {
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
     await t.pumpAndSettle();
+    expect(find.text('Stop sharing'), findsNothing);
+    await more(t);
     await t.tap(find.text('Stop sharing'));
     await t.pumpAndSettle();
     expect(find.text('Stop sharing “Recipes”?'), findsOneWidget);
@@ -276,6 +293,7 @@ void main() {
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
     await t.pumpAndSettle();
+    await more(t);
     expect(find.text('Who can find it'), findsOneWidget);
     expect(find.text('Only people with a code can join'), findsOneWidget);
     f.next = {
@@ -292,7 +310,7 @@ void main() {
       ..._state(),
       'discover': {'level': 'write', 'mode': 'approve'}
     };
-    await t.tap(find.widgetWithText(SegmentedButton<String>, 'Can edit'));
+    await t.tap(find.widgetWithText(SegmentedButton<String>, 'Can edit').last);
     await t.pumpAndSettle();
     expect(f.calls.last, 'find write');
   });
@@ -309,6 +327,7 @@ void main() {
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
     await t.pumpAndSettle();
+    await more(t);
     expect(find.text('You let each person in'), findsOneWidget);
     f.next = {
       ..._state(open: true),
@@ -320,7 +339,9 @@ void main() {
     expect(find.text('Anyone with a code, or who finds it, gets in'),
         findsOneWidget);
     // A code made now lets people in the same way.
-    await t.tap(find.text('Make code').first);
+    await t.tap(find.widgetWithText(SegmentedButton<String>, 'Can edit').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Make link'));
     await t.pumpAndSettle();
     expect(f.calls.last, 'code write open');
   });
@@ -331,6 +352,7 @@ void main() {
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
     await t.pumpAndSettle();
+    await more(t);
     expect(find.text('Off. Only the Openote app opens it.'), findsOneWidget);
     await t.tap(find.text('Also open in a web browser'));
     await t.pumpAndSettle();
@@ -347,6 +369,7 @@ void main() {
     await t.pumpWidget(
         testApp(Scaffold(body: ShareDialog(sharing: f, title: 'Recipes'))));
     await t.pumpAndSettle();
+    await more(t);
     expect(find.text('Also open in a web browser'), findsNothing);
   });
 }

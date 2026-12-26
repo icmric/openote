@@ -1754,7 +1754,7 @@ void main() {
             title: 'Recipes',
             debugState: ShareState.fromJson({
               'codes': [
-                {'id': 'c1', 'short': 'K7QM-2XPA', 'level': 'read', 'mode': 'approve'},
+                {'id': 'c1', 'short': '482 9167', 'level': 'read', 'mode': 'approve'},
               ],
               'people': [
                 {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
@@ -1767,6 +1767,26 @@ void main() {
               ],
               'discover': {'level': 'read', 'mode': 'approve'},
             })))),
+    // Share with More options open: the code to read out, the web, who can find it.
+    'share-more': (t, app, c) async {
+      unawaited(showOnoteDialog<void>(
+          context: c,
+          builder: (_) => ShareDialog(
+              sharing: _NoServer(),
+              title: 'Maths Term 3',
+              debugState: ShareState.fromJson({
+                'codes': [
+                  {'id': 'c1', 'short': '482 9167', 'level': 'read', 'mode': 'approve'},
+                ],
+                'people': [
+                  {'person': 'p0', 'name': 'Eric', 'level': 'manage', 'owner': true},
+                ],
+                'web': {'on': true, 'allowed': true},
+                'requests': [],
+              }))));
+      await t.pumpAndSettle();
+      await t.tap(find.text(app.strings.shareMoreOptions));
+    },
     // Share, the menu behind a person: View, Edit, and the tick under Edit.
     'share-person-menu': (t, app, c) async {
       unawaited(showOnoteDialog<void>(
@@ -2404,7 +2424,8 @@ void main() {
       d.key.startsWith('server') ||
       d.key.startsWith('add-device') ||
       d.key.startsWith('diagram') ||
-      d.key == 'share')) {
+      d.key == 'share' ||
+      d.key == 'share-more')) {
     testWidgets('dialog ${d.key} phone', (t) async {
       if (!_enabled) return markTestSkipped('set ONOTE_SCREENSHOTS=1 to render');
       if (!haveSqlite) return markTestSkipped('sqlite unavailable');
