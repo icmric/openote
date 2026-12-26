@@ -6,6 +6,33 @@ part of '../app_state.dart';
 // The hand-outs this device's person holds, by the id of their copy's page, with the account to tell.
 final _myHandouts = <String, ({HandoutForMe handout, ServerAccount account})>{};
 
+/// Blocks on [page] that were added (true) or changed (false) after hand-in, while a lead looks at that copy.
+/// Marks run out after ten minutes, so a page opened later is never found still marked.
+class LateMarks {
+  const LateMarks(this.page, this.late, this.until);
+  final String page;
+  final Map<String, bool> late;
+  final DateTime until;
+}
+
+LateMarks? _lateMarks;
+
+/// How [blockId] on [page] should be marked: true added, false changed, null not marked.
+bool? lateMarkOf(String? page, String blockId) {
+  final m = _lateMarks;
+  if (m == null || page == null || m.page != page) return null;
+  if (DateTime.now().isAfter(m.until)) {
+    _lateMarks = null;
+    return null;
+  }
+  return m.late[blockId];
+}
+
+/// For screenshots: marks [late] blocks of [page] as if a lead had asked to see them.
+@visibleForTesting
+void debugMarkLate(String page, Map<String, bool> late) => _lateMarks =
+    LateMarks(page, late, DateTime.now().add(const Duration(minutes: 10)));
+
 /// One hand-out as this device's person sees it.
 class HandoutForMe {
   const HandoutForMe({
@@ -196,6 +223,32 @@ extension AppHandouts on AppState {
                 .first
           )
     ];
+  }
+
+  /// Opens a member's copy and marks on the page what was added or changed after hand-in.
+  Future<bool> showLateWorkOnPage(
+      String nb, String page, Map<String, dynamic> snapshot) async {
+    final List<Block> blocks;
+    try {
+      if (!_repo.loadNodes(nb).any((n) => n.id == page)) return false;
+      blocks = _repo.readPage(nb, page).blocks;
+    } catch (_) {
+      return false;
+    }
+    _lateMarks = LateMarks(
+        page,
+        {
+          for (final b in blocks)
+            if (snapshot[b.id] == null)
+              b.id: true
+            else if (snapshot[b.id] != _blockPrint(b))
+              b.id: false
+        },
+        DateTime.now().add(const Duration(minutes: 10)));
+    await selectNotebook(nb);
+    await selectPage(page);
+    _changed();
+    return true;
   }
 
   /// The notebook of a member of the class [spaceKey] that this device holds, found by the member's name.
