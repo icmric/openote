@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../theme/onote_theme.dart';
 import '../theme/tokens.dart';
+import 'submit_on_enter.dart';
 
 /// Every Openote dialog opens through here (PLANNING "Consistency/UX":
 /// "simple unobtrusive animations consistently … a little bounce when a
@@ -140,7 +141,9 @@ Widget dialogOrPage(BuildContext context,
     required Widget content,
     List<Widget> actions = const []}) {
   if (!InPage.of(context)) {
-    return AlertDialog(title: title, content: content, actions: actions);
+    return SubmitOnEnter(
+        onSubmit: SubmitOnEnter.mainOf(context, actions),
+        child: AlertDialog(title: title, content: content, actions: actions));
   }
   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Expanded(child: content),

@@ -42,6 +42,7 @@ import 'keep_code.dart';
 import 'add_device_dialog.dart' show showAddDeviceDialog;
 import 'notebook_manager.dart' show showNotebookManager;
 import 'onote_dialog.dart';
+import 'submit_on_enter.dart';
 import 'recover_server_dialog.dart' show showRecoverServerDialog;
 import 'restore_archive_dialog.dart';
 import 'servers_dialog.dart' show ServerErrorNote, shownAddress;
@@ -2052,13 +2053,16 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
       _Step.ready => _readyStep(l),
       _Step.updated => _updatedStep(l),
     };
-    return AlertDialog(
-      title: Text(title),
-      content: DialogBody(
-        width: 440,
-        children: body,
+    return SubmitOnEnter(
+      onSubmit: SubmitOnEnter.mainOf(context, actions),
+      child: AlertDialog(
+        title: Text(title),
+        content: DialogBody(
+          width: 440,
+          children: body,
+        ),
+        actions: actions,
       ),
-      actions: actions,
     );
   }
 }
