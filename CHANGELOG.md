@@ -11,7 +11,8 @@ All notable changes to Openote. The format follows [Keep a Changelog](https://ke
   a table as you type in it. Press the + beside a shape for the next one,
   already joined. Arrows follow when a shape moves, and the arrow keys draw one
   without the mouse. Two people can draw in one diagram at once. Move a lens and
-  its rays follow, and a critical path finds itself. Pull the end of a bar or a
+  its rays follow, drag a point along a number line, and a critical path finds
+  itself. Databases, classes and sequences have arrows of their own. Pull the end of a bar or a
   point on a chart to change its number.
 - **Step through, run and study a diagram.** Go through it one step at a time,
   work out the sums in a flowchart and copy it as Python, or make flashcards

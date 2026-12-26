@@ -1579,7 +1579,14 @@ mouse as it was, where a pen changes what the mouse does.
   JetBrains Mono for code, made smaller where the words would not fit.
 - **Words on an arrow never cover another arrow's**: shapes stand far enough
   apart for them, and two arrows between the same shapes run side by side.
-- **One to many** ends in three prongs in place of an arrowhead.
+- **Each kind of diagram offers the arrows that mean something in it**, and no
+  others (owner, 26 December). A database has *One to many*, *One to one* and
+  *Many to many*, then a list for each end with how many there are, named after
+  the table there. Classes have the six lines of UML, a sequence its calls and
+  replies, a process its messages. Where the line itself says something the bar
+  has no list of lines. *Swap ends* is there when the ends differ. The bar
+  shows the arrow just as it is, so one from another app keeps its look and is
+  none of the choices.
 - **Tidy** lines the whole diagram up and keeps to the way it already goes. It
   leaves pinned shapes where they are. One undo takes it all back. Pressed
   again on a diagram that is tidy, it turns it on its side.
@@ -1645,6 +1652,17 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   next colour. On a timeline it goes at the end, on the other side, and the line
   grows. A fishbone has two to a place and its head moves along. In a sequence
   diagram, across is one more person and down is the next thing said.
+- **A ray diagram works while it is dragged**: the thing, its image, the lens and
+  a focus each move the rest as the light would, and the line between them
+  moves all of it. The thing goes onto a focus, or twice as far out, when it is
+  near. Ctrl leaves it free.
+- **A number line** is one thing with one frame. Drag the line or a number to move
+  all of it, and a point to move that along the line, onto a number when it is
+  near one. In between it has its value over it. A pill at each end is pulled
+  for more numbers or fewer, and a + there adds one. Writing over a number
+  changes the range: 0 stays where it is and the others count in the new step.
+  The bar has the step. The + on top, or a press on the line once it is chosen,
+  adds a point. Pressing a chosen point empties or fills it.
 - **A Gantt chart** is a chart, so its numbers are in a table: what, start, how
   long. The scale is in days, weeks from a Monday, or months, written the
   reader's way. Colours go by the parts of the plan where it has them. Something
@@ -1660,14 +1678,17 @@ Any one of three ways makes a rough shape neat. None needs another (owner,
   Primary: Openote never suggests an answer (owner, 24 December).
 - Back and close are icons in the card's top corners. The arrow keys, Enter
   and Esc do the same.
-- **Where it is now cannot be missed**: a 3 px frame in the primary colour with
-  a halo, and its fill deeper. The ones gone through are paler than it.
+- **Where it is now cannot be missed**: a 3 px frame in the shape's own colour
+  with a halo, and its fill deeper (owner, 26 December). The colour is made darker or
+  lighter until it is 3.2 to 1 against the page. A shape that is only black,
+  white or grey has the text colour. An arrow lights up in its own colour, or
+  else in that of the shape it goes to. The ones gone through are paler.
 
 ### 7n.3c Logic gates
 
 - The same button plays them. **Press an input to turn it on or off**, or press
-  its number. What is on is lit all the way along: wires, gates and outputs in
-  the primary colour and thicker, each input and output with a 1 or a 0. What
+  its number. What is on is lit all the way along: gates and outputs in their own
+  colour, or the primary colour where they have none, and thicker, each input and output with a 1 or a 0. What
   is off is grey, because here it is not part of the answer.
 - The card at the foot has the inputs, the outputs and, behind an icon, the
   truth table with the row in force tinted. A gate with nothing on one of its
@@ -1865,7 +1886,7 @@ One name for each thing, in every string. "Not" lists the words the name replace
 | **Step through** | Following a diagram one shape at a time | play, present, walk |
 | **Run** | Doing what something says: a code box, or a flowchart with sums in it | execute, play, start |
 | **Shape** | One step, decision or other piece of a diagram. Each has a name: *Start or end*, *Step*, *Decision*, *Input or output*, *Document*, *Stored data*, *Another flowchart*, *Jump*, *Oval*, *List with a heading*, *Text*, *Frame* | node, symbol, container |
-| **Arrow** | The line joining two shapes | connector, edge |
+| **Arrow** | The line joining two shapes. What it says at its ends has the name used for it in that kind of diagram: *One to many*, *Inheritance*, *Reply* | connector, edge, cardinality |
 | **Auto shapes**, **Make shapes** | Rough drawings made neat: as they are drawn, or from what is chosen. Not *Snap*, which is the page's grid | ink to shape, recognise, convert |
 | **Card** | One item on a board. Nothing else is called a card | |
 | **Flashcard** | A question and an answer to study | card |
