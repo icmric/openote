@@ -16451,6 +16451,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Openote could not open a browser on this device. Set up and update servers from a computer.'**
   String get cfErrNoBrowser;
+
+  /// Error: the server answered a request with a failure page or nothing readable (a crashed Worker, a Cloudflare limit), as opposed to asking the app to wait.
+  ///
+  /// In en, this message translates to:
+  /// **'The server had a problem and did not answer properly. Try again later.'**
+  String get serverErrBroken;
+
+  /// A small line under an error: what the server or Cloudflare said, for someone looking into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Details: {said}'**
+  String serverErrDetails(String said);
+
+  /// Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not check for a newer version.'**
+  String get serverUpdatesCheckFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

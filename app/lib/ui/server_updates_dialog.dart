@@ -15,9 +15,11 @@ import 'package:flutter/material.dart';
 import '../core/platform_open.dart';
 import '../l10n/l10n.dart';
 import '../l10n/planner_words.dart';
+import '../sync/cloudflare_setup.dart' show builtInServer;
 import '../sync/server_account.dart';
 import '../sync/server_client.dart' show ServerClient, ServerProblem;
 import '../theme/tokens.dart';
+import '../update/app_update.dart' show compareVersions;
 import 'onote_dialog.dart';
 import 'server_calls.dart';
 
@@ -78,11 +80,29 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
 
   Timer? _poll;
 
+  /// The version of the server this app carries and can put in place.
+  String? _appVersion;
+
+  /// Why the server's own look for a newer release failed, when it did. While
+  /// this is set nothing says "up to date": that was never found out.
+  ServerProblem? _checkFail;
+
+  /// Whether the look on opening has finished.
+  bool _looked = false;
+
   @override
   void initState() {
     super.initState();
     _a = widget.debugAnswer;
     _viewer = widget.debugViewer;
+    _looked = widget.debugAnswer != null;
+    if (widget.onSetUpAgain != null) {
+      unawaited(builtInServer().then((b) {
+        if (mounted && b != null && b.version.isNotEmpty) {
+          setState(() => _appVersion = b.version);
+        }
+      }));
+    }
     if (_a == null) unawaited(_open());
     if (widget.onSetUpAgain != null && _viewer == null) {
       unawaited(_askViewer());
@@ -93,9 +113,20 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
   /// button to press at most: *Update* (owner, 20 Dec 2026: "very obtuse").
   Future<void> _open() async {
     await _ask(() => widget.call('GET', _path));
-    if (!mounted || _installing || _blocked != null || _a == null) return;
-    if (_available == null) {
-      await _ask(() => widget.call('POST', '$_path/check'));
+    if (!mounted || _installing || _a == null) return;
+    if (_available == null && _blocked == null) await _check();
+    if (mounted) setState(() => _looked = true);
+  }
+
+  /// The server's look for a newer release. A failure is kept to be said
+  /// (with what the server answered), not turned into "up to date".
+  Future<void> _check() async {
+    setState(() => _checkFail = null);
+    try {
+      final a = await widget.call('POST', '$_path/check');
+      if (mounted) setState(() => _a = a);
+    } on ServerProblem catch (e) {
+      if (mounted) setState(() => _checkFail = e);
     }
   }
 
@@ -122,6 +153,24 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
   bool get _installing => _running.contains(_phase);
   Map? get _available => _a?['available'] as Map?;
   String? get _blocked => _a?['canInstall'] as String?;
+  String? get _checkedAt => ((_a?['state'] as Map?)?['checkedAt'])?.toString();
+
+  /// The version this server runs, as it said.
+  String get _serverVersion => _a?['version'] as String? ?? '';
+
+  /// Whether the server this app carries is newer than the one running, so
+  /// the app can put it in place by signing in to Cloudflare. Never when it
+  /// is the same or older (no going back), and only for a Cloudflare server.
+  bool get _appNewer {
+    final mine = _appVersion;
+    if (mine == null || _serverVersion.isEmpty || !_cloudflare) return false;
+    if (widget.onSetUpAgain == null || _installing) return false;
+    final theirs = _available?['version'] as String?;
+    final top = theirs != null && compareVersions(theirs, _serverVersion) > 0
+        ? theirs
+        : _serverVersion;
+    return compareVersions(mine, top) > 0;
+  }
 
   Future<void> _ask(Future<Map<String, dynamic>> Function() go) async {
     await run(() async {
@@ -178,6 +227,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
       widget.onSetUpAgain != null &&
       (_blocked == 'no_key' || _blocked == 'set_up_again');
 
+  /// Updated from this app by signing in: it holds no Cloudflare access, or
+  /// this app carries a newer server than it runs.
+  bool get _viaApp => _bySignIn || _appNewer;
+
   /// Whether this is a Cloudflare server: on workers.dev, or one the server
   /// itself says is updated by signing in.
   bool get _cloudflare =>
@@ -185,8 +238,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
       (Uri.tryParse(widget.origin)?.host ?? '').endsWith('.workers.dev');
 
   String? _blockedText(L l) => switch (_blocked) {
+        null when _appNewer => l.serverUpdatesSignIn,
         null => null,
-        'no_key' || 'set_up_again' when widget.onSetUpAgain != null =>
+        'no_key' ||
+        'set_up_again' when widget.onSetUpAgain != null =>
           l.serverUpdatesSignIn,
         'set_up_again' => l.serverUpdatesSetUpAgain,
         _ => l.serverUpdatesCannot,
@@ -203,7 +258,14 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
       'failed' ||
       'rolled_back' when ready != null =>
         l.serverUpdatesFailed(version),
+      _ when _appNewer => l.serverUpdatesReady(_appVersion!),
       _ when ready != null => l.serverUpdatesReady(ready),
+      // Never "up to date" unless the server really looked.
+      _ when _checkFail != null => l.serverUpdatesCheckFailed,
+      // A server that cannot check on its own says why below, and is not
+      // called up to date for it.
+      _ when _blocked != null => '',
+      _ when _checkedAt == null => _looked ? l.serverUpdatesCheckFailed : '',
       _ => l.serverUpdatesUpToDate,
     };
   }
@@ -230,8 +292,11 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
     final body = OnoteType.ui.quiet(context);
     final ready = _available?['version'] as String?;
     final blocked = _blockedText(l);
-    final canInstall =
-        a != null && ready != null && _blocked == null && !_installing;
+    final canInstall = a != null &&
+        ready != null &&
+        _blocked == null &&
+        !_installing &&
+        !_appNewer;
     final page = InPage.of(context);
     return dialogOrPage(
       context,
@@ -252,6 +317,10 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
               ],
               Expanded(child: Text(_statusText(l), style: body)),
             ]),
+            if (_checkFail case final f?) ...[
+              const SizedBox(height: 2),
+              Text(l.serverErrDetails(f.said), style: body),
+            ],
             if (_releasedText(l) case final released?) ...[
               const SizedBox(height: 2),
               Text(released, style: body),
@@ -274,7 +343,9 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                 icon: const Icon(Icons.open_in_new, size: OnoteIcon.sm),
                 label: Text(l.serverPage)),
           ),
-          if (_viewer == false && widget.onSetUpAgain != null && _cloudflare) ...[
+          if (_viewer == false &&
+              widget.onSetUpAgain != null &&
+              _cloudflare) ...[
             const SizedBox(height: 8),
             Text(l.serverNoViewer, style: body),
             Tooltip(
@@ -290,7 +361,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
                   label: Text(l.serverAddViewer)),
             ),
           ],
-          if (widget.onSetUpAgain != null && _cloudflare && !_bySignIn)
+          if (widget.onSetUpAgain != null && _cloudflare && !_viaApp)
             Tooltip(
               message: l.serverSetUpAgainTip,
               child: TextButton.icon(
@@ -306,7 +377,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
         ],
       ),
       actions: [
-        if (_bySignIn) ...[
+        if (_viaApp) ...[
           if (!page)
             TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -334,7 +405,7 @@ class _ServerUpdatesDialogState extends State<ServerUpdatesDialog>
               onPressed:
                   isBusy() || _installing || a == null || _blocked != null
                       ? null
-                      : () => _ask(() => widget.call('POST', '$_path/check')),
+                      : () => _check(),
               child: Text(l.settingsCheckUpdates)),
           if (!page)
             FilledButton(

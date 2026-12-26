@@ -9980,4 +9980,15 @@ class LZh extends L {
 
   @override
   String get cfErrNoBrowser => 'Openote 无法在此设备上打开浏览器。请在电脑上设置和更新服务器。';
+
+  @override
+  String get serverErrBroken => '服务器出了问题，没有正常回应。请稍后再试。';
+
+  @override
+  String serverErrDetails(String said) {
+    return '详情：$said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed => '服务器无法检查是否有更新版本。';
 }

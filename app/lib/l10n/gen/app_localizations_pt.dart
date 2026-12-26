@@ -10538,4 +10538,17 @@ class LPt extends L {
   @override
   String get cfErrNoBrowser =>
       'O Openote não conseguiu abrir um navegador neste dispositivo. Configure e atualize os servidores a partir de um computador.';
+
+  @override
+  String get serverErrBroken =>
+      'O servidor teve um problema e não respondeu bem. Tente de novo mais tarde.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Detalhes: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'O servidor não conseguiu procurar uma versão mais recente.';
 }

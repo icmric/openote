@@ -10566,4 +10566,17 @@ class LIt extends L {
   @override
   String get cfErrNoBrowser =>
       'Openote non è riuscito ad aprire un browser su questo dispositivo. Configura e aggiorna i server da un computer.';
+
+  @override
+  String get serverErrBroken =>
+      'Il server ha avuto un problema e non ha risposto correttamente. Riprova più tardi.';
+
+  @override
+  String serverErrDetails(String said) {
+    return 'Dettagli: $said';
+  }
+
+  @override
+  String get serverUpdatesCheckFailed =>
+      'Il server non ha potuto cercare una versione più recente.';
 }

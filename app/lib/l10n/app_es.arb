@@ -2723,5 +2723,8 @@
   "serverNotFinishedRemoveBody": "Lo que ya se creó en tu cuenta de alojamiento se queda allí. Openote solo olvida que empezó este.",
   "serverNotFinishedLost": "Esta configuración no puede continuar desde este dispositivo. No se guardaron sus códigos. Usa el código de recuperación del archivo que guardaste.",
   "cfSignOut": "Cerrar sesión",
-  "cfErrNoBrowser": "Openote no pudo abrir un navegador en este dispositivo. Configura y actualiza los servidores desde un ordenador."
+  "cfErrNoBrowser": "Openote no pudo abrir un navegador en este dispositivo. Configura y actualiza los servidores desde un ordenador.",
+  "serverErrBroken": "El servidor tuvo un problema y no respondió bien. Inténtalo más tarde.",
+  "serverErrDetails": "Detalles: {said}",
+  "serverUpdatesCheckFailed": "El servidor no pudo buscar una versión más reciente."
 }

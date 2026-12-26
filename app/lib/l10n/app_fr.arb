@@ -2723,5 +2723,8 @@
   "serverNotFinishedRemoveBody": "Ce qui a déjà été créé dans votre compte d’hébergement y reste. Openote oublie seulement qu’il a commencé celui-ci.",
   "serverNotFinishedLost": "Cette configuration ne peut pas continuer depuis cet appareil. Ses codes n’ont pas été conservés. Utilisez le code de récupération du fichier enregistré.",
   "cfSignOut": "Se déconnecter",
-  "cfErrNoBrowser": "Openote n’a pas pu ouvrir de navigateur sur cet appareil. Configurez et mettez à jour les serveurs depuis un ordinateur."
+  "cfErrNoBrowser": "Openote n’a pas pu ouvrir de navigateur sur cet appareil. Configurez et mettez à jour les serveurs depuis un ordinateur.",
+  "serverErrBroken": "Le serveur a eu un problème et n’a pas répondu correctement. Réessayez plus tard.",
+  "serverErrDetails": "Détails : {said}",
+  "serverUpdatesCheckFailed": "Le serveur n’a pas pu chercher une version plus récente."
 }

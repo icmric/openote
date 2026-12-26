@@ -2723,5 +2723,8 @@
   "serverNotFinishedRemoveBody": "托管账户里已经创建的内容会保留。Openote 只是不再记得它开始过这个服务器。",
   "serverNotFinishedLost": "这个设置无法在这台设备上继续。它的代码没有被保存。请使用你保存的文件中的恢复码。",
   "cfSignOut": "退出登录",
-  "cfErrNoBrowser": "Openote 无法在此设备上打开浏览器。请在电脑上设置和更新服务器。"
+  "cfErrNoBrowser": "Openote 无法在此设备上打开浏览器。请在电脑上设置和更新服务器。",
+  "serverErrBroken": "服务器出了问题，没有正常回应。请稍后再试。",
+  "serverErrDetails": "详情：{said}",
+  "serverUpdatesCheckFailed": "服务器无法检查是否有更新版本。"
 }
