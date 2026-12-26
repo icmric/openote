@@ -16913,6 +16913,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'For everyone'**
   String get layoutForEveryone;
+
+  /// Field hint: the name of a layout being saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout name'**
+  String get layoutNameHint;
+
+  /// Button that saves a layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get layoutSaveButton;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

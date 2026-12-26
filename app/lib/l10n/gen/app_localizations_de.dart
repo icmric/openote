@@ -10818,4 +10818,10 @@ class LDe extends L {
 
   @override
   String get layoutForEveryone => 'Für alle';
+
+  @override
+  String get layoutNameHint => 'Name der Vorlage';
+
+  @override
+  String get layoutSaveButton => 'Speichern';
 }

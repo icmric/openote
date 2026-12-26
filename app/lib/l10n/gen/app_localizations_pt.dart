@@ -10770,4 +10770,10 @@ class LPt extends L {
 
   @override
   String get layoutForEveryone => 'Para todos';
+
+  @override
+  String get layoutNameHint => 'Nome do modelo';
+
+  @override
+  String get layoutSaveButton => 'Salvar';
 }

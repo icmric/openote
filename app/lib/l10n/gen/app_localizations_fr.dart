@@ -10833,4 +10833,10 @@ class LFr extends L {
 
   @override
   String get layoutForEveryone => 'Pour tout le monde';
+
+  @override
+  String get layoutNameHint => 'Nom du modèle';
+
+  @override
+  String get layoutSaveButton => 'Enregistrer';
 }

@@ -44,6 +44,11 @@ import 'package:openote/ui/first_close_note.dart';
 import 'package:openote/ui/link_dialog.dart';
 import 'package:openote/ui/backups_dialog.dart' show showBackupsOf;
 import 'package:openote/ui/onenote_cloud_dialog.dart';
+import 'package:openote/ui/new_notebook_dialog.dart';
+import 'package:openote/ui/class_found_dialog.dart';
+import 'package:openote/ui/send_class_dialog.dart';
+import 'package:openote/ui/save_layout_dialog.dart';
+import 'package:openote/onenote/class_notebook.dart';
 import 'package:openote/ui/merge_dialog.dart';
 import 'package:openote/ui/two_versions_dialog.dart';
 import 'package:openote/sync/version_choices.dart';
@@ -1787,6 +1792,54 @@ void main() {
               }))));
       await t.pumpAndSettle();
       await t.tap(find.text(app.strings.serverCanManage));
+    },
+    // Ready-made layouts and the class notebook import (Eric, 26 Dec 2026).
+    'layout-new-notebook': (t, app, c) async =>
+        unawaited(promptNewNotebook(c, app)),
+    'layout-class-found': (t, app, c) async => unawaited(confirmClassNotebook(
+        c,
+        detectClassNotebook(const [
+          '_Collaboration Space',
+          '_Content Library',
+          '_Teacher Only',
+          'Sam Chen',
+          'Priya Nair',
+          'Alex Wong'
+        ])!)),
+    'layout-send-class': (t, app, c) async {
+      _twoServers(app);
+      for (final g in const [
+        '_Collaboration Space',
+        '_Content Library',
+        '_Teacher Only',
+        'Sam Chen',
+        'Priya Nair',
+        'Alex Wong'
+      ]) {
+        app.addSectionGroup();
+        final id = app.nodes
+            .lastWhere((n) => n.kind == NodeKind.sectionGroup)
+            .id;
+        app.renameNode(id, g);
+      }
+      await t.pump();
+      unawaited(showSendClassDialog(c, app, app.notebookId ?? '',
+          debugTeams: [
+            (
+              account: app.serverAccounts().first,
+              spaceId: 'sp1',
+              name: 'Year 10 Science'
+            )
+          ],
+          debugPeople: const [
+            ServerPerson(id: 'p1', name: 'Sam Chen'),
+            ServerPerson(id: 'p2', name: 'Priya Nair'),
+            ServerPerson(id: 'p3', name: 'Alex Wong'),
+          ]));
+    },
+    'layout-save': (t, app, c) async {
+      _twoServers(app);
+      unawaited(showSaveLayoutDialog(c, app, app.notebookId ?? ''));
     },
     'server-setup': (t, app, c) async =>
         unawaited(showSetupServerDialog(c, app)),

@@ -10215,4 +10215,10 @@ class LZh extends L {
 
   @override
   String get layoutForEveryone => '对所有人';
+
+  @override
+  String get layoutNameHint => '模板名称';
+
+  @override
+  String get layoutSaveButton => '保存';
 }

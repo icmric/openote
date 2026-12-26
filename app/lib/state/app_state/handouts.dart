@@ -73,6 +73,7 @@ extension AppHandouts on AppState {
       try {
         await collectHandouts();
         await collectHeldWork();
+        startTeamNotebooks();
       } finally {
         _collectingHandouts = false;
       }

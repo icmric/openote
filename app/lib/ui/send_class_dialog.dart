@@ -3,22 +3,30 @@
 /// the lead chose. A student who has not joined yet is held, and matched later.
 library;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../onenote/class_notebook.dart';
 import '../state/app_state.dart';
+import '../sync/server_account.dart';
 import '../theme/tokens.dart';
 import 'onote_dialog.dart';
 
-Future<void> showSendClassDialog(BuildContext context, AppState app, String nb) =>
+Future<void> showSendClassDialog(BuildContext context, AppState app, String nb,
+        {@visibleForTesting
+        List<({ServerAccount account, String spaceId, String name})>? debugTeams,
+        @visibleForTesting List<ServerPerson>? debugPeople}) =>
     showOnoteDialog<void>(
-        context: context, builder: (_) => _SendClassDialog(app, nb));
+        context: context,
+        builder: (_) => _SendClassDialog(app, nb, debugTeams, debugPeople));
 
 class _SendClassDialog extends StatefulWidget {
-  const _SendClassDialog(this.app, this.nb);
+  const _SendClassDialog(this.app, this.nb, this.debugTeams, this.debugPeople);
   final AppState app;
   final String nb;
+  final List<({ServerAccount account, String spaceId, String name})>? debugTeams;
+  final List<ServerPerson>? debugPeople;
 
   @override
   State<_SendClassDialog> createState() => _SendClassDialogState();
@@ -26,7 +34,7 @@ class _SendClassDialog extends StatefulWidget {
 
 class _SendClassDialogState extends State<_SendClassDialog> {
   late final ClassNotebookShape? _shape = widget.app.classShapeOf(widget.nb);
-  late final _teams = widget.app.leadTeams();
+  late final _teams = widget.debugTeams ?? widget.app.leadTeams();
   int _team = 0;
   List<ServerPerson> _people = const [];
   // Student folder name to the chosen person's id, null for "Not joined yet".
@@ -44,12 +52,15 @@ class _SendClassDialogState extends State<_SendClassDialog> {
     if (_teams.isEmpty) return;
     final t = _teams[_team];
     try {
-      final r = await t.account.manage('GET', '/api/v1/spaces/${t.spaceId}/members');
-      final people = [
-        for (final m in (r['items'] as List? ?? const []))
-          if (m is Map && m['spaceRole'] == 'member')
-            ServerPerson(id: '${m['person']}', name: '${m['name']}')
-      ];
+      final people = widget.debugPeople ??
+          [
+            for (final m in ((await t.account
+                        .manage('GET', '/api/v1/spaces/${t.spaceId}/members'))['items']
+                    as List? ??
+                const []))
+              if (m is Map && m['spaceRole'] == 'member')
+                ServerPerson(id: '${m['person']}', name: '${m['name']}')
+          ];
       if (!mounted) return;
       setState(() {
         _people = people;

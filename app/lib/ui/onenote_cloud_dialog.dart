@@ -41,6 +41,8 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import '../onenote/class_notebook.dart';
+import 'send_class_dialog.dart' show showSendClassDialog;
+import '../export/import_job.dart' show ImportJobState;
 import 'class_found_dialog.dart';
 import 'notebook_details.dart' show detailsHeading;
 import 'notebook_manager.dart';
@@ -196,9 +198,8 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     await importOneNoteExportWithFeedback(root, widget.app, messenger);
   }
 
-  /// Whether to go on with [n]. False only when it is a class notebook and the
-  /// person said no. Any trouble looking is not a reason to stop.
-  Future<bool> _classLookOk(
+  /// Any trouble looking is not a reason to stop. Null when the person said no. Otherwise whether it is a class notebook.
+  Future<bool?> _classLookOk(
       BuildContext root, AppState app, GraphNotebook n) async {
     ClassNotebookShape? shape;
     final client = GraphClient(token: _auth.accessToken, words: app.strings);
@@ -213,8 +214,8 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     } finally {
       client.close();
     }
-    if (shape == null || !root.mounted) return true;
-    return confirmClassNotebook(root, shape);
+    if (shape == null || !root.mounted) return false;
+    return await confirmClassNotebook(root, shape) ? true : null;
   }
 
   /// Start the import of what is ticked, then close. One notebook goes as
@@ -236,8 +237,27 @@ class _OneNoteDialogState extends State<_OneNoteDialog> {
     if (list.length == 1) {
       // A class notebook is shown before it is saved. One look at the group
       // names, no pages: a failed look just carries on as an ordinary import.
-      if (!await _classLookOk(root, app, list.single)) return;
-      await app.importFromOneNoteCloud(auth: _auth, notebook: list.single);
+      final look = await _classLookOk(root, app, list.single);
+      if (look == null) return;
+      final classFound = look;
+      final job =
+          await app.importFromOneNoteCloud(auth: _auth, notebook: list.single);
+      // One flow: when a class notebook has come in whole and this person leads a team, the window that sends it
+      // there opens by itself. Cancel keeps it on this device, as an import always did.
+      if (job != null && classFound) {
+        void offer() {
+          final nb = job.notebookId;
+          if (job.state != ImportJobState.done || nb == null) return;
+          job.removeListener(offer);
+          if (root.mounted &&
+              app.classShapeOf(nb) != null &&
+              app.leadTeams().isNotEmpty) {
+            showSendClassDialog(root, app, nb);
+          }
+        }
+
+        job.addListener(offer);
+      }
       return;
     }
     final r = await importOneNoteNotebooks(app,

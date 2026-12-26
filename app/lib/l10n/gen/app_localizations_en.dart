@@ -10687,4 +10687,10 @@ class LEn extends L {
 
   @override
   String get layoutForEveryone => 'For everyone';
+
+  @override
+  String get layoutNameHint => 'Layout name';
+
+  @override
+  String get layoutSaveButton => 'Save';
 }

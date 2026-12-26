@@ -10797,4 +10797,10 @@ class LIt extends L {
 
   @override
   String get layoutForEveryone => 'Per tutti';
+
+  @override
+  String get layoutNameHint => 'Nome del modello';
+
+  @override
+  String get layoutSaveButton => 'Salva';
 }

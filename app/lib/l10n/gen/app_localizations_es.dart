@@ -10788,4 +10788,10 @@ class LEs extends L {
 
   @override
   String get layoutForEveryone => 'Para todos';
+
+  @override
+  String get layoutNameHint => 'Nombre del diseño';
+
+  @override
+  String get layoutSaveButton => 'Guardar';
 }

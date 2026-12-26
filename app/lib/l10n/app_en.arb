@@ -14198,5 +14198,13 @@
   "layoutForEveryone": "For everyone",
   "@layoutForEveryone": {
     "description": "Switch: make the layout available to everyone on the server."
+  },
+  "layoutNameHint": "Layout name",
+  "@layoutNameHint": {
+    "description": "Field hint: the name of a layout being saved."
+  },
+  "layoutSaveButton": "Save",
+  "@layoutSaveButton": {
+    "description": "Button that saves a layout."
   }
 }

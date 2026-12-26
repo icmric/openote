@@ -2800,5 +2800,7 @@
   "sendClassStopped": "Arrêté. Renvoyez pour continuer.",
   "sendClassNote": "Seul cet élève et les responsables voient son travail.",
   "layoutSaveTitle": "Enregistrer comme modèle",
-  "layoutForEveryone": "Pour tout le monde"
+  "layoutForEveryone": "Pour tout le monde",
+  "layoutNameHint": "Nom du modèle",
+  "layoutSaveButton": "Enregistrer"
 }

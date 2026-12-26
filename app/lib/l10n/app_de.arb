@@ -2800,5 +2800,7 @@
   "sendClassStopped": "Gestoppt. Zum Fortfahren erneut senden.",
   "sendClassNote": "Nur die Person selbst und die Leitung sehen ihre Arbeit.",
   "layoutSaveTitle": "Als Vorlage speichern",
-  "layoutForEveryone": "Für alle"
+  "layoutForEveryone": "Für alle",
+  "layoutNameHint": "Name der Vorlage",
+  "layoutSaveButton": "Speichern"
 }

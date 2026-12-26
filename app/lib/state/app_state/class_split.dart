@@ -87,6 +87,42 @@ extension AppClassSend on AppState {
     return null;
   }
 
+  /// Remembers the sections a new team's notebook of [kind] should start with. They are written by
+  /// [startTeamNotebooks] once the notebook is on this device. A person who chose Blank never gets here.
+  void planTeamStart(String spaceId, String kind, List<String> sections) {
+    final all = ((_repo.getSetting('teamStart') as Map?) ?? const {}).cast<String, dynamic>();
+    _repo.setSetting('teamStart', {
+      ...all,
+      spaceId: {'kind': kind, 'sections': sections}
+    });
+    _collectHandoutsSoon();
+  }
+
+  /// Writes the remembered starter sections into team notebooks that are on this device and still have no
+  /// section at all. Fail safe: a notebook that already has anything in it is left alone, and the plan is dropped.
+  void startTeamNotebooks() {
+    final all = ((_repo.getSetting('teamStart') as Map?) ?? const {}).cast<String, dynamic>();
+    if (all.isEmpty) return;
+    final left = Map<String, dynamic>.of(all);
+    for (final e in all.entries) {
+      final plan = e.value as Map;
+      final nb = _teamNotebook(e.key, plan['kind'] as String);
+      if (nb == null) continue; // not here yet: try again next cycle
+      left.remove(e.key);
+      if (notebookIsReadOnly(nb)) continue;
+      final has = _repo.loadNodes(nb).any((n) => n.kind == NodeKind.section);
+      if (has) continue;
+      for (final name in (plan['sections'] as List).cast<String>()) {
+        final sec = _putNode(nb,
+            TreeNode(kind: NodeKind.section, title: name, position: _nextPosition()));
+        _putNode(nb,
+            TreeNode(kind: NodeKind.page, title: '', parentId: sec.id, position: _nextPosition()));
+      }
+      if (nb == notebookId) reloadNodes();
+    }
+    _repo.setSetting('teamStart', left);
+  }
+
   String? _localOfServer(String serverId) {
     for (final n in _repo.notebooks) {
       if (serverNotebookIdOf(n.id) == serverId) return n.id;

@@ -66,7 +66,7 @@ class _SaveLayoutDialogState extends State<_SaveLayoutDialog> {
         TextField(
           controller: _name,
           autofocus: true,
-          decoration: InputDecoration(hintText: l.nbNameHint),
+          decoration: InputDecoration(hintText: l.layoutNameHint),
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _busy ? null : _save(),
         ),
@@ -83,7 +83,7 @@ class _SaveLayoutDialogState extends State<_SaveLayoutDialog> {
             child: Text(l.commonCancel)),
         FilledButton(
             onPressed: _busy || _name.text.trim().isEmpty ? null : _save,
-            child: Text(l.nbCreate)),
+            child: Text(l.layoutSaveButton)),
       ],
     );
   }

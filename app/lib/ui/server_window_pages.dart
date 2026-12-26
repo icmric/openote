@@ -217,7 +217,7 @@ class _NotebooksPageState extends State<NotebooksPage> {
               leadingIcon: const Icon(Icons.groups_outlined, size: OnoteIcon.sm),
               onPressed: () async {
                 final made = await showNewTeamDialog(context, a,
-                    teams: a.spaces.length);
+                    teams: a.spaces.length, app: _h.app);
                 if (made && mounted) {
                   await a.ensureSession(again: true);
                   await _h.reload();

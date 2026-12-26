@@ -2800,5 +2800,7 @@
   "sendClassStopped": "已停止。再次发送即可继续。",
   "sendClassNote": "只有该学生和负责人能看到其作业。",
   "layoutSaveTitle": "保存为模板",
-  "layoutForEveryone": "对所有人"
+  "layoutForEveryone": "对所有人",
+  "layoutNameHint": "模板名称",
+  "layoutSaveButton": "保存"
 }

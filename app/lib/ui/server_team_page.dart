@@ -16,6 +16,7 @@ import '../theme/section_palette.dart' show sectionPalette;
 import '../theme/tokens.dart';
 import 'choice_card.dart';
 import 'join_server_dialog.dart' show serverProblemText;
+import '../state/app_state.dart';
 import 'new_notebook_dialog.dart' show builtInLayouts;
 import 'notebook_details.dart' show detailsHeading;
 import 'onote_dialog.dart';
@@ -26,16 +27,17 @@ import 'toast.dart';
 
 /// Asks for a team's name and makes it. True when it was made.
 Future<bool> showNewTeamDialog(BuildContext context, ServerAccount a,
-    {required int teams}) async {
+    {required int teams, AppState? app}) async {
   final made = await showOnoteDialog<bool>(
-      context: context, builder: (_) => _NewTeamDialog(a, teams));
+      context: context, builder: (_) => _NewTeamDialog(a, teams, app));
   return made == true;
 }
 
 class _NewTeamDialog extends StatefulWidget {
-  const _NewTeamDialog(this.account, this.teams);
+  const _NewTeamDialog(this.account, this.teams, this.app);
   final ServerAccount account;
   final int teams;
+  final AppState? app;
 
   @override
   State<_NewTeamDialog> createState() => _NewTeamDialogState();
@@ -67,7 +69,7 @@ class _NewTeamDialogState extends State<_NewTeamDialog> {
     });
     try {
       final hues = sectionPalette;
-      await widget.account.manage('POST', '/api/v1/spaces', body: {
+      final made = await widget.account.manage('POST', '/api/v1/spaces', body: {
         'name': name,
         'color': hues[widget.teams % hues.length].token,
         // A school's teams are classes; anyone else's are plain teams, unless
@@ -79,6 +81,13 @@ class _NewTeamDialogState extends State<_NewTeamDialog> {
                 : (widget.account.kind == 'school' ? 'class' : 'team'),
         'joinMode': _open ? 'open' : 'approve',
       });
+      // The layout's sections are written once this device has the team's notebooks.
+      final id = made['id'];
+      if (id is String && _layoutId != 'blank') {
+        final named = builtInLayouts(l).firstWhere((x) => x.id == _layoutId);
+        widget.app?.planTeamStart(
+            id, _layoutId == 'class' ? 'material' : 'shared', named.sections);
+      }
       m?.showToast(SnackBar(content: Text(l.serverTeamMade(name))));
       if (mounted) Navigator.pop(context, true);
     } on ServerProblem catch (e) {
