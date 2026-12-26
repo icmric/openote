@@ -126,6 +126,17 @@ class _ViewerState extends State<_Viewer> {
       ? ''
       : _decoded(Uri.base.fragment);
 
+  /// Hands the link to the Openote app (the address it registers). A browser may ask first, and cannot say
+  /// whether the app is there; with no app nothing happens, and this page stays.
+  void _openInApp() {
+    final code = _code.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    web.window.location.href =
+        'openote://join?server=${Uri.encodeComponent(web.window.location.origin)}&code=$code';
+  }
+
+  void _getApp() =>
+      web.window.open('https://openote.org/download', '_blank', 'noopener');
+
   @override
   void initState() {
     super.initState();
@@ -197,6 +208,8 @@ class _ViewerState extends State<_Viewer> {
               code: _code,
               returning: widget.returning,
               goToProvider: goToProvider,
+              onOpenApp: _code.isEmpty ? null : _openInApp,
+              onGetApp: _getApp,
               onOpen: (id, {required remember}) =>
                   _openNotebook(id, remember: remember)),
     );

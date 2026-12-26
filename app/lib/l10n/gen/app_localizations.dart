@@ -16158,6 +16158,96 @@ abstract class L {
   /// **'Sent to the other admins to approve.'**
   String get serverSignInOrgsAsked;
 
+  /// Web viewer: button that tries to open this link in the Openote app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Openote'**
+  String get viewerOpenApp;
+
+  /// Web viewer: button to the page where Openote is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Openote'**
+  String get viewerGetApp;
+
+  /// Server updates: this server cannot yet show notebooks in a web browser.
+  ///
+  /// In en, this message translates to:
+  /// **'This server cannot show notebooks in a web browser yet.'**
+  String get serverNoViewer;
+
+  /// Server updates: button that puts the web viewer on a Cloudflare server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add web viewer'**
+  String get serverAddViewer;
+
+  /// Tooltip on Add web viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.'**
+  String get serverAddViewerTip;
+
+  /// Hand-out review: handoutReview
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get handoutReview;
+
+  /// Hand-out review: handoutAfterHandIn
+  ///
+  /// In en, this message translates to:
+  /// **'done after handing in'**
+  String get handoutAfterHandIn;
+
+  /// Hand-out review: handoutNotOnDevice
+  ///
+  /// In en, this message translates to:
+  /// **'This copy is not on this device yet.'**
+  String get handoutNotOnDevice;
+
+  /// Hand-out review: handoutNothingLater
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been added or changed since it was handed in.'**
+  String get handoutNothingLater;
+
+  /// Hand-out review: handoutAdded
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get handoutAdded;
+
+  /// Hand-out review: handoutEdited
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get handoutEdited;
+
+  /// Hand-out review: handoutShowOnPage
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the page'**
+  String get handoutShowOnPage;
+
+  /// People waiting to be let in
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person is waiting to join} other{{count} people are waiting to join}}'**
+  String serverWaitingStrip(int count);
+
+  /// Opens the People page
+  ///
+  /// In en, this message translates to:
+  /// **'See who'**
+  String get serverWaitingOpen;
+
+  /// The label on a block done after a hand-in
+  ///
+  /// In en, this message translates to:
+  /// **'After hand-in'**
+  String get handoutLateMark;
+
   /// Join: button for the sign-in of the server's organisation.
   ///
   /// In en, this message translates to:

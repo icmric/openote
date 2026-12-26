@@ -10,7 +10,7 @@ import { pickLang, wordsFor, type Lang, type Words } from './page-words.js';
 import { RECOVER_PER_NETWORK_HOUR, type OrgActor } from './actor.js';
 import type { Call } from './gate.js';
 import { Q } from './queries.js';
-import { putSetting, TOGETHER } from './settings.js';
+import { putSetting, TOGETHER, webAllowed } from './settings.js';
 import { dropHalfImport } from '../archive/org.js';
 import { couldBeCode, makeCode, RECOVERY_CODE_MS, SIGN_IN_CODE_MS } from './identity.js';
 import type { CodeRow, PersonRow, SpaceRow } from './rows.js';
@@ -80,26 +80,44 @@ function codePanel(steps: string[], w: Words, origin: string, code: string, copy
 /** The Openote mark: an open white ring with a brass dot, on ink. */
 const MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
 
-/** The only script a page of this server ever has: what the Copy buttons do. Allowed by a nonce made for the one response. */
+/** The Copy buttons' script: allowed by a nonce made for the one response (see `page`). */
 const COPY_SCRIPT = `for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent=b.dataset.done})})`;
 
-function page(lang: Lang, title: string, heading: string, body: string, status = 200, centre = false, withCopy = false): Response {
+/**
+ * The link page's one script: it tries the app, and when the page stays
+ * in front for 2.5 seconds, nothing took over, so it moves on to the web viewer. A browser cannot be told
+ * whether an app is installed; it may ask the person ("Open Openote?"), which stops the countdown, and then the
+ * buttons are there. Phones are sent straight on, since there is no app for them yet. Its hash is in the page's
+ * policy, so it is the only script that may run; a test keeps the two in step.
+ */
+export const LINK_SCRIPT = "(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});location.href=a})();";
+export const LINK_SCRIPT_HASH = 'sha256-jJkQ+jjnydqEUsWYNb+X4qlGd0hq/UFYoQelftwVOQM=';
+
+function page(lang: Lang, title: string, heading: string, body: string, status = 200, centre = false, attrs = '', script = false, withCopy = false): Response {
   let nonce = '';
   if (withCopy) {
     const n = new Uint8Array(16);
     crypto.getRandomValues(n);
     nonce = btoa(String.fromCharCode(...n));
   }
+  const sources = [script ? `'${LINK_SCRIPT_HASH}'` : '', withCopy ? `'nonce-${nonce}'` : ''].filter(Boolean).join(' ');
   return new Response(
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main${centre ? ' class="centre"' : ''}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main>${withCopy ? `<script nonce="${nonce}">${COPY_SCRIPT}</script>` : ''}</body></html>`,
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body${attrs}><main${centre ? ' class="centre"' : ''}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main>${script ? `<script>${LINK_SCRIPT}</script>` : ''}${withCopy ? `<script nonce="${nonce}">${COPY_SCRIPT}</script>` : ''}</body></html>`,
     {
       status,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; ${withCopy ? `script-src 'nonce-${nonce}'; ` : ''}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+        'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; ${sources ? `script-src ${sources}; ` : ''}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
       },
     },
   );
+}
+
+/** `GET /web/…` on a server that carries no viewer: say so, rather than the API's "no route". */
+export function webOff(a: OrgActor, req: Request): Response {
+  const { w, lang } = wordsOf(a, req);
+  const org = brandOf(a);
+  return page(lang, org, org, `<p class="lead">${esc(w.noWeb)}</p><div class="stack"><a class="button" href="https://openote.org/download">${esc(w.getApp)}</a></div>`, 404, true);
 }
 
 /** The heading beside the mark: the organisation's name once it has one. */
@@ -244,6 +262,8 @@ function done(req: Request, lang: Lang, brand: string, origin: string, code: str
     }${codePanel([w.step1, w.step2, step3], w, origin, code, true)}${gate}<div class="stack${newRecovery ? ' gated' : ''}"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div>`,
     201,
     true,
+    '',
+    false,
     true,
   );
 }
@@ -351,7 +371,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     const owner = nb?.owner_id ? a.env.sql.one<PersonRow>(Q.personGet, nb.owner_id) : undefined;
     who = owner?.name ?? null;
     // Only when the owner has opened this notebook to browsers and the server allows it (docs/server/27).
-    onWeb = nb?.web_view === 1 && !!a.setting<boolean>('web.allowed') && !!short;
+    onWeb = nb?.web_view === 1 && webAllowed(a) && !!short;
   } else if (row.scope === 'space' && row.space_id) {
     const space = a.env.sql.one<SpaceRow>(Q.spaceGet, row.space_id);
     if (space?.name) what = space.name;
@@ -359,6 +379,7 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
   }
   const shown = showShortCode(row.short);
   // What the app registers to open (Windows, Mac, Linux): the server's own address and the code.
+  const webLink = `/web/#${encodeURIComponent(row.short ?? '')}`;
   const openLink = `openote://join?server=${encodeURIComponent(call.origin)}&code=${row.short}`;
   const from = [what === org ? null : org, who].filter((x): x is string => !!x).join(' · ');
   return page(
@@ -367,8 +388,10 @@ export async function joinLink(a: OrgActor, req: Request, call: Call, token: str
     'Openote',
     `<h1>${esc(w.joinTitle.replace('{what}', what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ''}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="/web/#${encodeURIComponent(row.short)}">${esc(w.viewWeb)}</a>` : ''}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ''}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ''}</p><p class="hint">${esc(w.getFirst)}</p>`,
     200,
+    true,
+    ` data-app="${esc(openLink)}"${onWeb ? ` data-web="${esc(webLink)}"` : ''}`,
     true,
   );
 }

@@ -10409,6 +10409,63 @@ class LDe extends L {
       'An die anderen Admins zur Freigabe gesendet.';
 
   @override
+  String get viewerOpenApp => 'In Openote öffnen';
+
+  @override
+  String get viewerGetApp => 'Openote herunterladen';
+
+  @override
+  String get serverNoViewer =>
+      'Dieser Server kann Notizbücher noch nicht im Browser anzeigen.';
+
+  @override
+  String get serverAddViewer => 'Browser-Ansicht hinzufügen';
+
+  @override
+  String get serverAddViewerTip =>
+      'Fügt dem Server mit demselben Cloudflare-Konto die Browser-Ansicht hinzu. Notizbücher und Personen bleiben.';
+
+  @override
+  String get handoutReview => 'Ansehen';
+
+  @override
+  String get handoutAfterHandIn => 'nach der Abgabe';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Diese Kopie ist noch nicht auf diesem Gerät.';
+
+  @override
+  String get handoutNothingLater =>
+      'Seit der Abgabe wurde nichts hinzugefügt oder geändert.';
+
+  @override
+  String get handoutAdded => 'Neu';
+
+  @override
+  String get handoutEdited => 'Geändert';
+
+  @override
+  String get handoutShowOnPage => 'Auf der Seite zeigen';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen warten auf Aufnahme',
+      one: '1 Person wartet auf Aufnahme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ansehen';
+
+  @override
+  String get handoutLateMark => 'Nach der Abgabe';
+
+  @override
   String get serverSignInOrganisation => 'Mit deiner Organisation anmelden';
 
   @override

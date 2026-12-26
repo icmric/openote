@@ -4086,6 +4086,13 @@ async function handleFront(env, req, facts = {}) {
   if (url.pathname === "/web" || url.pathname.startsWith("/web/")) {
     const served = await serveWeb(env, req, url);
     if (served) return served;
+    if (!env.web) {
+      if (req.method !== "GET" && req.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+      const off = new URL(url);
+      off.pathname = "/web-off";
+      off.search = "";
+      return env.actors.call("org", "org", cleanRequest(new Request(off, { method: "GET", headers: req.headers }), { ...facts.ip ? { ip: facts.ip } : {}, ...facts.timeZone ? { tz: facts.timeZone } : {} }));
+    }
   }
   const clean = cleanRequest(req, { ...facts.ip ? { ip: facts.ip } : {}, ...facts.timeZone ? { tz: facts.timeZone } : {} });
   if (router.match(req.method, url.pathname)) return router.handle(env, clean);
@@ -4846,6 +4853,12 @@ CREATE TABLE signin_custom (
   updated_by TEXT,
   updated_at INTEGER NOT NULL
 );
+`,
+  /* 22: what a copy looked like when it was handed in (Eric, 25 Dec 2026: what is done after hand-in shows
+   differently): each block's id with a short fingerprint, so a lead's review can mark what was added or changed. */
+  `
+-- additive
+ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
 `
 ];
 
@@ -4983,7 +4996,7 @@ var Q = {
   handoutWithdraw: "UPDATE handout SET state = 'withdrawn', updated_at = ? WHERE id = ?",
   handoutCopiesOf: "SELECT * FROM handout_copy WHERE handout_id = ?",
   handoutCopyGet: "SELECT * FROM handout_copy WHERE handout_id = ? AND person_id = ?",
-  handoutCopyPut: "INSERT INTO handout_copy (handout_id, person_id, state, version, page_id, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(handout_id, person_id) DO UPDATE SET state = excluded.state, version = excluded.version, page_id = COALESCE(excluded.page_id, handout_copy.page_id), updated_at = excluded.updated_at",
+  handoutCopyPut: "INSERT INTO handout_copy (handout_id, person_id, state, version, page_id, updated_at, snapshot) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(handout_id, person_id) DO UPDATE SET state = excluded.state, version = excluded.version, page_id = COALESCE(excluded.page_id, handout_copy.page_id), updated_at = excluded.updated_at, snapshot = COALESCE(excluded.snapshot, handout_copy.snapshot)",
   collectionChildrenMove: "UPDATE collection SET parent_id = ? WHERE parent_id = ?",
   collectionNotebooksMove: "UPDATE notebook SET collection_id = ? WHERE collection_id = ?",
   collectionSpacesMove: "UPDATE space SET collection_id = ? WHERE collection_id = ?",
@@ -23258,6 +23271,7 @@ async function signed(actor, req, call, mustBe) {
 
 // packages/core/src/org/settings.ts
 var GB = 1e9;
+var webAllowed = (a) => a.env.viewer === true && a.setting("web.allowed") === true;
 var SETTINGS = {
   "spaces.whoCreates": { school: "leads", business: "leads", personal: "admins" },
   "spaces.membersSeeEachOther": { school: false, business: true, personal: false },
@@ -23642,7 +23656,7 @@ var notebooksOfPerson = (a, personId) => a.env.sql.all(Q.notebooksOfPerson, `per
 var notebooksOfSpace = (a, spaceId) => a.env.sql.all(Q.notebooksOfSpace, spaceId).map((r) => r.id);
 function copyOf(a, nb) {
   const levels = resolve(a, nb);
-  const webOk = nb.web_view === 1 && a.setting("web.allowed");
+  const webOk = nb.web_view === 1 && webAllowed(a);
   const devices = [];
   for (const p of levels.keys()) {
     for (const d of a.env.sql.all(Q.devicesOfPersonIds, p)) {
@@ -23713,7 +23727,7 @@ function notebooksFor(a, personId, browser = false) {
     if (!nb) continue;
     let level = resolve(a, nb).get(personId);
     if (browser) {
-      if (nb.web_view !== 1 || !a.setting("web.allowed")) continue;
+      if (nb.web_view !== 1 || !webAllowed(a)) continue;
       level = level ? "read" : void 0;
     }
     if (level) out7.push({ id: nb.id, title: nb.title, kind: nb.kind, space: nb.space_id, collection: nb.collection_id, level, state: nb.state, mine: nb.owner_id === personId });
@@ -24975,7 +24989,7 @@ async function join(a, req, call) {
   const ssoBrowser = code.scope === "device" && code.created_by === "sso";
   if (b.platform === "web" && !ssoBrowser) {
     const nb = code.scope === "notebook" && code.notebook_id ? a.env.sql.one(Q.notebookGet, code.notebook_id) : void 0;
-    if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !a.setting("web.allowed")) fail("forbidden", "web viewing is off", { reason: "web_off" });
+    if (!nb || nb.state === "deleted" || nb.web_view !== 1 || !webAllowed(a)) fail("forbidden", "web viewing is off", { reason: "web_off" });
   }
   if (!who && code.scope !== "admin" && code.scope !== "device" && signinRequired(a)) fail("forbidden", "sign in with the organisation account first", { reason: "sign_in_required" });
   const sql = a.env.sql;
@@ -25216,6 +25230,9 @@ var en = {
   getApp: "Get Openote",
   openApp: "Open in Openote",
   viewWeb: "View on the web",
+  noWeb: "This server does not show notebooks in a web browser. Open the link in Openote.",
+  opening: "Opening Openote\u2026",
+  openingHint: "If Openote does not open, this page will show the notebook in your browser instead.",
   signinDone: "You are signed in",
   signinDoneBody: "Go back to Openote. You can close this tab.",
   signinFailed: "Sign-in did not work. Go back to Openote and try again.",
@@ -25294,6 +25311,9 @@ var de = {
   getApp: "Openote holen",
   openApp: "In Openote \xF6ffnen",
   viewWeb: "Im Browser ansehen",
+  noWeb: "Dieser Server zeigt Notizb\xFCcher nicht im Browser an. \xD6ffne den Link in Openote.",
+  opening: "Openote wird ge\xF6ffnet \u2026",
+  openingHint: "Falls Openote sich nicht \xF6ffnet, zeigt diese Seite das Notizbuch stattdessen im Browser.",
   signinDone: "Du bist angemeldet",
   signinDoneBody: "Geh zur\xFCck zu Openote. Du kannst diesen Tab schlie\xDFen.",
   signinFailed: "Die Anmeldung hat nicht geklappt. Geh zur\xFCck zu Openote und versuche es noch einmal.",
@@ -25372,6 +25392,9 @@ var es = {
   getApp: "Obtener Openote",
   openApp: "Abrir en Openote",
   viewWeb: "Ver en el navegador",
+  noWeb: "Este servidor no muestra cuadernos en un navegador. Abre el enlace en Openote.",
+  opening: "Abriendo Openote\u2026",
+  openingHint: "Si Openote no se abre, esta p\xE1gina mostrar\xE1 el cuaderno en el navegador.",
   signinDone: "Has iniciado sesi\xF3n",
   signinDoneBody: "Vuelve a Openote. Puedes cerrar esta pesta\xF1a.",
   signinFailed: "No se pudo iniciar sesi\xF3n. Vuelve a Openote e int\xE9ntalo de nuevo.",
@@ -25450,6 +25473,9 @@ var fr = {
   getApp: "Obtenir Openote",
   openApp: "Ouvrir dans Openote",
   viewWeb: "Voir dans le navigateur",
+  noWeb: "Ce serveur n\u2019affiche pas les carnets dans un navigateur. Ouvrez le lien dans Openote.",
+  opening: "Ouverture d\u2019Openote\u2026",
+  openingHint: "Si Openote ne s\u2019ouvre pas, cette page affichera le carnet dans votre navigateur.",
   signinDone: "Vous \xEAtes connect\xE9",
   signinDoneBody: "Retournez dans Openote. Vous pouvez fermer cet onglet.",
   signinFailed: "La connexion a \xE9chou\xE9. Retournez dans Openote et r\xE9essayez.",
@@ -25528,6 +25554,9 @@ var it = {
   getApp: "Scarica Openote",
   openApp: "Apri in Openote",
   viewWeb: "Vedi nel browser",
+  noWeb: "Questo server non mostra i quaderni in un browser. Apri il link in Openote.",
+  opening: "Apertura di Openote\u2026",
+  openingHint: "Se Openote non si apre, questa pagina mostrer\xE0 il quaderno nel browser.",
   signinDone: "Hai effettuato l\u2019accesso",
   signinDoneBody: "Torna a Openote. Puoi chiudere questa scheda.",
   signinFailed: "L\u2019accesso non \xE8 riuscito. Torna a Openote e riprova.",
@@ -25606,6 +25635,9 @@ var pt = {
   getApp: "Obter o Openote",
   openApp: "Abrir no Openote",
   viewWeb: "Ver no navegador",
+  noWeb: "Este servidor n\xE3o mostra cadernos no navegador. Abra o link no Openote.",
+  opening: "A abrir o Openote\u2026",
+  openingHint: "Se o Openote n\xE3o abrir, esta p\xE1gina mostrar\xE1 o caderno no navegador.",
   signinDone: "Iniciou sess\xE3o",
   signinDoneBody: "Volte ao Openote. Pode fechar este separador.",
   signinFailed: "O in\xEDcio de sess\xE3o n\xE3o funcionou. Volte ao Openote e tente de novo.",
@@ -25684,6 +25716,9 @@ var zh = {
   getApp: "\u83B7\u53D6 Openote",
   openApp: "\u5728 Openote \u4E2D\u6253\u5F00",
   viewWeb: "\u5728\u6D4F\u89C8\u5668\u4E2D\u67E5\u770B",
+  noWeb: "\u6B64\u670D\u52A1\u5668\u4E0D\u5728\u6D4F\u89C8\u5668\u4E2D\u663E\u793A\u7B14\u8BB0\u672C\u3002\u8BF7\u5728 Openote \u4E2D\u6253\u5F00\u94FE\u63A5\u3002",
+  opening: "\u6B63\u5728\u6253\u5F00 Openote\u2026",
+  openingHint: "\u5982\u679C Openote \u6CA1\u6709\u6253\u5F00\uFF0C\u6B64\u9875\u9762\u4F1A\u6539\u4E3A\u5728\u6D4F\u89C8\u5668\u4E2D\u663E\u793A\u7B14\u8BB0\u672C\u3002",
   signinDone: "\u4F60\u5DF2\u767B\u5F55",
   signinDoneBody: "\u8BF7\u56DE\u5230 Openote\u3002\u4F60\u53EF\u4EE5\u5173\u95ED\u6B64\u6807\u7B7E\u9875\u3002",
   signinFailed: "\u767B\u5F55\u6CA1\u6709\u6210\u529F\u3002\u8BF7\u56DE\u5230 Openote \u518D\u8BD5\u4E00\u6B21\u3002",
@@ -26289,23 +26324,31 @@ function codePanel(steps, w, origin, code, copy = false) {
 }
 var MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#4a45d6"/><path d="M19.2 9.6A7 7 0 1 0 21 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="19.6" cy="9.4" r="2.4" fill="#d9971f"/></svg>`;
 var COPY_SCRIPT = `for(const b of document.querySelectorAll('[data-copy]'))b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent=b.dataset.done})})`;
-function page(lang, title, heading, body, status2 = 200, centre = false, withCopy = false) {
+var LINK_SCRIPT = "(function(){var b=document.body,a=b.dataset.app,w=b.dataset.web;if(!a||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){if(w)location.replace(w);return}var t=w?setTimeout(function(){location.replace(w)},2500):0;function stop(){clearTimeout(t)}addEventListener('blur',stop);addEventListener('pagehide',stop);document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});location.href=a})();";
+var LINK_SCRIPT_HASH = "sha256-jJkQ+jjnydqEUsWYNb+X4qlGd0hq/UFYoQelftwVOQM=";
+function page(lang, title, heading, body, status2 = 200, centre = false, attrs = "", script = false, withCopy = false) {
   let nonce = "";
   if (withCopy) {
     const n = new Uint8Array(16);
     crypto.getRandomValues(n);
     nonce = btoa(String.fromCharCode(...n));
   }
+  const sources = [script ? `'${LINK_SCRIPT_HASH}'` : "", withCopy ? `'nonce-${nonce}'` : ""].filter(Boolean).join(" ");
   return new Response(
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main${centre ? ' class="centre"' : ""}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main>${withCopy ? `<script nonce="${nonce}">${COPY_SCRIPT}</script>` : ""}</body></html>`,
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body${attrs}><main${centre ? ' class="centre"' : ""}><div class="brand">${MARK}<span>${esc(heading)}</span></div>${body}</main>${script ? `<script>${LINK_SCRIPT}</script>` : ""}${withCopy ? `<script nonce="${nonce}">${COPY_SCRIPT}</script>` : ""}</body></html>`,
     {
       status: status2,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; ${withCopy ? `script-src 'nonce-${nonce}'; ` : ""}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
+        "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; ${sources ? `script-src ${sources}; ` : ""}form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
       }
     }
   );
+}
+function webOff(a, req) {
+  const { w, lang } = wordsOf(a, req);
+  const org = brandOf(a);
+  return page(lang, org, org, `<p class="lead">${esc(w.noWeb)}</p><div class="stack"><a class="button" href="https://openote.org/download">${esc(w.getApp)}</a></div>`, 404, true);
 }
 var brandOf = (a) => a.org().state === "setup" || !a.org().name ? "Openote Server" : a.org().name;
 function status(a, req) {
@@ -26422,6 +26465,8 @@ function done(req, lang, brand, origin, code, link, row3, title, step3, w, newRe
     `<h1>${esc(title)}</h1><p class="lead">${esc(w.keepOpen)}</p>${newRecovery ? `<div class="panel"><h2>${esc(w.recovery)}</h2><p class="hint" style="margin:0 0 10px">${esc(w.newRecovery)}</p>${recoveryPanel(w, origin, newRecovery)}</div>` : ""}${codePanel([w.step1, w.step2, step3], w, origin, code, true)}${gate2}<div class="stack${newRecovery ? " gated" : ""}"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a><a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div>`,
     201,
     true,
+    "",
+    false,
     true
   );
 }
@@ -26495,13 +26540,14 @@ async function joinLink(a, req, call, token) {
     if (nb?.title) what = nb.title;
     const owner = nb?.owner_id ? a.env.sql.one(Q.personGet, nb.owner_id) : void 0;
     who = owner?.name ?? null;
-    onWeb = nb?.web_view === 1 && !!a.setting("web.allowed") && !!short;
+    onWeb = nb?.web_view === 1 && webAllowed(a) && !!short;
   } else if (row3.scope === "space" && row3.space_id) {
     const space = a.env.sql.one(Q.spaceGet, row3.space_id);
     if (space?.name) what = space.name;
     who = a.env.sql.all(Q.spaceLeadNames, row3.space_id)[0]?.name ?? null;
   }
   const shown = showShortCode(row3.short);
+  const webLink = `/web/#${encodeURIComponent(row3.short ?? "")}`;
   const openLink = `openote://join?server=${encodeURIComponent(call.origin)}&code=${row3.short}`;
   const from = [what === org ? null : org, who].filter((x) => !!x).join(" \xB7 ");
   return page(
@@ -26510,8 +26556,10 @@ async function joinLink(a, req, call, token) {
     "Openote",
     `<h1>${esc(w.joinTitle.replace("{what}", what))}</h1>${from ? `<p class="lead">${esc(from)}</p>` : ""}
 ${codePanel([w.step1, w.step2, w.step3], w, call.origin, shown)}
-<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="/web/#${encodeURIComponent(row3.short)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.getFirst)}</p>`,
+<div class="stack"><a class="button" href="${esc(openLink)}">${esc(w.openApp)}</a>${onWeb ? `<a class="button outlined" href="${esc(webLink)}">${esc(w.viewWeb)}</a>` : ""}<a class="button outlined" href="https://openote.org/download">${esc(w.getApp)}</a></div><p class="hint" style="margin-top:12px">${esc(w.opening)} ${onWeb ? esc(w.openingHint) : ""}</p><p class="hint">${esc(w.getFirst)}</p>`,
     200,
+    true,
+    ` data-app="${esc(openLink)}"${onWeb ? ` data-web="${esc(webLink)}"` : ""}`,
     true
   );
 }
@@ -27069,7 +27117,7 @@ function handoutsList(a, call, spaceId) {
           ...out3(h),
           people: members2.filter((m) => aimedAt(h, m.person_id)).map((m) => {
             const c = copies.get(m.person_id);
-            return { person: m.person_id, name: m.name, state: c ? c.state : "waiting", version: c?.version ?? null, page: c?.page_id ?? null };
+            return { person: m.person_id, name: m.name, state: c ? c.state : "waiting", version: c?.version ?? null, page: c?.page_id ?? null, snapshot: c?.snapshot ? JSON.parse(c.snapshot) : null };
           })
         };
       })
@@ -27130,11 +27178,18 @@ function copyReport(a, call, id) {
   if (b.state === "handed_in" && h.hand_in !== 1) fail("bad_request", "this hand-out is not handed in", { field: "state" });
   const version = typeof b.version === "number" && Number.isInteger(b.version) && b.version >= 1 && b.version <= h.version ? b.version : fail("bad_request", "version", { field: "version" });
   const page2 = typeof b.page === "string" && b.page.length <= 100 ? b.page : null;
+  let snapshot = null;
+  if (b.state === "handed_in" && b.snapshot !== void 0 && b.snapshot !== null) {
+    const snap = b.snapshot;
+    const ok = typeof snap === "object" && !Array.isArray(snap) && Object.keys(snap).length <= 5e3 && Object.entries(snap).every(([k, v]) => k.length <= 64 && typeof v === "string" && v.length <= 64);
+    if (!ok) fail("bad_request", "snapshot is block ids with short fingerprints", { field: "snapshot" });
+    snapshot = JSON.stringify(snap);
+  }
   const had = a.env.sql.one(Q.handoutCopyGet, id, w.person.id);
   const handedIn = had?.state === "handed_in" || had?.state === "changed";
   if (b.state === "changed" && !handedIn) fail("bad_request", "nothing was handed in");
   if (handedIn && b.state !== "handed_in" && b.state !== "changed") fail("bad_request", "already handed in");
-  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page2, a.env.clock.now());
+  a.env.sql.run(Q.handoutCopyPut, id, w.person.id, b.state, version, page2, a.env.clock.now(), snapshot);
   return json({ state: b.state, locked: h.lock_on_hand_in === 1 && b.state === "handed_in" });
 }
 function copyReturn(a, call, id, personId) {
@@ -27142,7 +27197,7 @@ function copyReturn(a, call, id, personId) {
   leadOf(a, call.who, h.space_id);
   const had = a.env.sql.one(Q.handoutCopyGet, id, personId);
   if (!had || had.state !== "handed_in" && had.state !== "changed") fail("bad_request", "only a handed-in copy is returned");
-  a.env.sql.run(Q.handoutCopyPut, id, personId, "returned", had.version, null, a.env.clock.now());
+  a.env.sql.run(Q.handoutCopyPut, id, personId, "returned", had.version, null, a.env.clock.now(), null);
   return json({ state: "returned" });
 }
 
@@ -27270,21 +27325,21 @@ function sharing(a, call, id) {
     // Private (null) or how anyone on the server can join it (14 §3.6).
     discover: discoverOf(a, nb.id),
     // Whether people can read it in a web browser, and whether this server allows that at all (27).
-    web: { on: nb.web_view === 1, allowed: a.setting("web.allowed") }
+    web: { on: nb.web_view === 1, allowed: webAllowed(a) }
   });
 }
 function webPut(a, call, id) {
   const nb = managed(a, call, id);
   const b = call.body.length ? call.json() : {};
   if (typeof b.on !== "boolean") fail("bad_request", "on is true or false", { field: "on" });
-  if (b.on && !a.setting("web.allowed")) fail("forbidden", "web viewing is off on this server", { reason: "web_off" });
+  if (b.on && !webAllowed(a)) fail("forbidden", "web viewing is off on this server", { reason: "web_off" });
   const want = b.on ? 1 : 0;
   if (nb.web_view !== want) {
     a.env.sql.run(Q.notebookSetWeb, want, nb.id);
     touch(a, [nb.id]);
     a.audit(call.who.person, call.who.device.id, "notebook.web", `notebook:${nb.id}`, { on: b.on });
   }
-  return json({ web: { on: b.on, allowed: a.setting("web.allowed") } });
+  return json({ web: { on: b.on, allowed: webAllowed(a) } });
 }
 async function shareCode(a, call, id) {
   const w = call.who;
@@ -29643,6 +29698,7 @@ var routes2 = [
   { method: "GET", path: "/status", auth: "open", handle: (a, r) => status(a, r) },
   // The bare address, typed into a browser, shows the status page rather than the API's "no route".
   { method: "GET", path: "/", auth: "open", handle: () => new Response(null, { status: 302, headers: { Location: "/status" } }) },
+  { method: "GET", path: "/web-off", auth: "open", handle: (a, r) => webOff(a, r) },
   { method: "GET", path: "/setup", auth: "setup", handle: (a, r, _p, c) => setupForm(a, r, c) },
   { method: "POST", path: "/setup", auth: "setup", handle: (a, r, _p, c) => setupFinish(a, r, c) },
   { method: "GET", path: "/recover", auth: "recovery", handle: (a, r, _p, c) => recoverForm(a, r, c) },
@@ -32039,6 +32095,7 @@ var LocalActors = class {
       scheduler: this.scheduler(kind, id),
       actors: this.o.route(),
       live: live2,
+      ...this.o.viewer ? { viewer: true } : {},
       ...kind === "org" && this.o.updater ? { updater: this.o.updater } : {},
       ...kind === "org" && this.o.backups ? { backups: this.o.backups } : {},
       ...kind === "org" && this.o.allowPrivateOffsite ? { allowPrivateOffsite: true } : { fetch: guardedOut },
@@ -32375,6 +32432,7 @@ async function startNode(o) {
   const owns = role?.owns ?? (() => true);
   let routed;
   const actors = new LocalActors({
+    ...webFolder(o.web) ? { viewer: true } : {},
     data: o.data,
     clock,
     log,

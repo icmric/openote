@@ -10281,6 +10281,62 @@ class LEn extends L {
   String get serverSignInOrgsAsked => 'Sent to the other admins to approve.';
 
   @override
+  String get viewerOpenApp => 'Open in Openote';
+
+  @override
+  String get viewerGetApp => 'Download Openote';
+
+  @override
+  String get serverNoViewer =>
+      'This server cannot show notebooks in a web browser yet.';
+
+  @override
+  String get serverAddViewer => 'Add web viewer';
+
+  @override
+  String get serverAddViewerTip =>
+      'Puts the web viewer on this server with the same Cloudflare account. Notebooks and people stay.';
+
+  @override
+  String get handoutReview => 'Review';
+
+  @override
+  String get handoutAfterHandIn => 'done after handing in';
+
+  @override
+  String get handoutNotOnDevice => 'This copy is not on this device yet.';
+
+  @override
+  String get handoutNothingLater =>
+      'Nothing has been added or changed since it was handed in.';
+
+  @override
+  String get handoutAdded => 'Added';
+
+  @override
+  String get handoutEdited => 'Changed';
+
+  @override
+  String get handoutShowOnPage => 'Show on the page';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people are waiting to join',
+      one: '1 person is waiting to join',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'See who';
+
+  @override
+  String get handoutLateMark => 'After hand-in';
+
+  @override
   String get serverSignInOrganisation => 'Sign in with your organisation';
 
   @override

@@ -10377,6 +10377,63 @@ class LEs extends L {
       'Enviado a los demás administradores para que lo aprueben.';
 
   @override
+  String get viewerOpenApp => 'Abrir en Openote';
+
+  @override
+  String get viewerGetApp => 'Descargar Openote';
+
+  @override
+  String get serverNoViewer =>
+      'Este servidor aún no puede mostrar cuadernos en un navegador.';
+
+  @override
+  String get serverAddViewer => 'Añadir visor web';
+
+  @override
+  String get serverAddViewerTip =>
+      'Pone el visor web en este servidor con la misma cuenta de Cloudflare. Los cuadernos y las personas se quedan.';
+
+  @override
+  String get handoutReview => 'Revisar';
+
+  @override
+  String get handoutAfterHandIn => 'hecho tras entregar';
+
+  @override
+  String get handoutNotOnDevice =>
+      'Esta copia aún no está en este dispositivo.';
+
+  @override
+  String get handoutNothingLater =>
+      'No se ha añadido ni cambiado nada desde que se entregó.';
+
+  @override
+  String get handoutAdded => 'Añadido';
+
+  @override
+  String get handoutEdited => 'Cambiado';
+
+  @override
+  String get handoutShowOnPage => 'Mostrar en la página';
+
+  @override
+  String serverWaitingStrip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas esperan para unirse',
+      one: '1 persona espera para unirse',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverWaitingOpen => 'Ver quiénes';
+
+  @override
+  String get handoutLateMark => 'Tras entregar';
+
+  @override
   String get serverSignInOrganisation => 'Iniciar sesión con tu organización';
 
   @override

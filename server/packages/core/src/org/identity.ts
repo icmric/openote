@@ -15,6 +15,7 @@ import { deviceCheck, deviceHit, guesser } from './guessers.js';
 import { bodyOf, gate, type Call, type Who } from './gate.js';
 import { signinRequired } from './signin.js';
 import { Q } from './queries.js';
+import { webAllowed } from './settings.js';
 import type { CodeRow, DeviceRow, JoinRow, PersonRow, SpaceRow } from './rows.js';
 
 const HOUR = 3_600_000;
@@ -280,7 +281,7 @@ export async function join(a: OrgActor, req: Request, call: Call): Promise<Respo
   const ssoBrowser = code.scope === 'device' && code.created_by === 'sso';
   if (b.platform === 'web' && !ssoBrowser) {
     const nb = code.scope === 'notebook' && code.notebook_id ? a.env.sql.one<NotebookRow>(Q.notebookGet, code.notebook_id) : undefined;
-    if (!nb || nb.state === 'deleted' || nb.web_view !== 1 || !a.setting<boolean>('web.allowed')) fail('forbidden', 'web viewing is off', { reason: 'web_off' });
+    if (!nb || nb.state === 'deleted' || nb.web_view !== 1 || !webAllowed(a)) fail('forbidden', 'web viewing is off', { reason: 'web_off' });
   }
   // Where the organisation asks for Google or Microsoft sign-in, a new person comes in that way first.
   if (!who && code.scope !== 'admin' && code.scope !== 'device' && signinRequired(a)) fail('forbidden', 'sign in with the organisation account first', { reason: 'sign_in_required' });
