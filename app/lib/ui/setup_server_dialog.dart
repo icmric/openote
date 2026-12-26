@@ -122,6 +122,19 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
 
   /// The server's name box: it keeps the caret when the kind is chosen.
   final _nameFocus = FocusNode();
+
+  /// Whether the person has typed in the address box themselves. Until they
+  /// have, it follows the server's name; once they have, it is theirs.
+  bool _prefixEdited = false;
+
+  /// The first part of the address, from the server's name: cleaned for use
+  /// in an address and kept short. Left as it was when the name has nothing
+  /// an address can hold, or when the person has typed their own.
+  void _followName() {
+    if (_prefixEdited) return;
+    final s = addressPrefixFromName(_name.text);
+    if (s != null) _prefix.text = s;
+  }
   var _step = _Step.code;
   var _kind = ServerKind.personal;
 
@@ -1132,7 +1145,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             isDense: true,
             labelText: l.dkAddressName,
             errorText: prefix.isEmpty || ok ? null : l.addrErrBad),
-        onChanged: (_) => setState(() {}),
+        onChanged: (_) => setState(() => _prefixEdited = true),
       ),
       const SizedBox(height: 10),
       DropdownButtonFormField<({String id, String name})?>(
@@ -1847,7 +1860,7 @@ class _SetupServerDialogState extends State<SetupServerDialog> {
             labelText: l.serverSetupName,
             helperText: l.serverSetupNameHelp,
             helperMaxLines: 3),
-        onChanged: (_) => setState(() {}),
+        onChanged: (_) => setState(_followName),
       ),
       const SizedBox(height: 16),
       TextField(
