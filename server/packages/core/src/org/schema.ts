@@ -684,6 +684,9 @@ ALTER TABLE handout_copy ADD COLUMN snapshot TEXT;
 UPDATE notebook SET access_version = access_version + 1 WHERE kind = 'part';
 -- What each hand-in held (feedback design): the page as handed in, a file in the member's own notebook that the
 -- server keeps (pins) so it cannot be let go or replaced. A hand-in again makes the next one; none is overwritten.
+-- What a notebook is for when its kind is not enough: 'feedback' (a member's returned feedback, marks and decisions)
+-- or 'drafts' (a team's feedback not yet sent). Null for every other notebook.
+ALTER TABLE notebook ADD COLUMN purpose TEXT;
 CREATE TABLE handout_submission (
   handout_id TEXT NOT NULL,
   person_id TEXT NOT NULL,

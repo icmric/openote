@@ -128,3 +128,30 @@ describe('what a hand-in held', () => {
     expect((await as(sam, 'PUT', `/api/v1/handouts/${h.id}/copy`, { state: 'handed_in', version: 1, submission: { file: id1 } })).status).toBe(400);
   });
 });
+
+describe('where feedback lives', () => {
+  it("each member has a Feedback notebook they read and leads write; the team's Drafts are for leads only", async () => {
+    const { admin, as, person, space } = await school();
+    const kim = await person('Kim');
+    const sam = await person('Sam');
+    const made = (await as(admin, 'POST', `/api/v1/spaces/${space}/feedback/${(await personId(as, admin, space, 'Kim'))}`)).body;
+    expect(made.feedback).toBeTruthy();
+    expect(made.drafts).toBeTruthy();
+    // Safe to ask again: the same ones.
+    expect((await as(admin, 'POST', `/api/v1/spaces/${space}/feedback/${(await personId(as, admin, space, 'Kim'))}`)).body).toEqual(made);
+    const levels = async (d: TestDevice) => Object.fromEntries(((await j(await d.signIn())).body.notebooks as { id: string; level: string; purpose: string | null }[]).filter((n) => n.purpose).map((n) => [n.purpose, n.level]));
+    expect(await levels(admin)).toEqual({ feedback: 'manage', drafts: 'manage' });
+    expect(await levels(kim)).toEqual({ feedback: 'read' });
+    expect(await levels(sam)).toEqual({});
+    // Members cannot make them, or ask for someone else's.
+    expect((await as(kim, 'POST', `/api/v1/spaces/${space}/feedback/${(await personId(as, admin, space, 'Kim'))}`)).status).toBe(403);
+    // Not a member of this team: refused.
+    expect((await as(admin, 'POST', `/api/v1/spaces/${space}/feedback/${crypto.randomUUID()}`)).status).toBe(400);
+  });
+});
+
+async function personId(as: (d: TestDevice, m: string, p: string) => Promise<{ body: any }>, admin: TestDevice, space: string, name: string): Promise<string> {
+  const members = (await as(admin, 'GET', `/api/v1/spaces/${space}/members`)).body.items as { name: string; personId?: string; person?: string; id?: string }[];
+  const m = members.find((x) => x.name === name)!;
+  return (m.personId ?? m.person ?? m.id)!;
+}

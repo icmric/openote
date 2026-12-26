@@ -125,6 +125,8 @@ export const Q = {
   notebookBumpAccess: 'UPDATE notebook SET access_version = access_version + 1 WHERE id = ?',
   notebookPushed: 'UPDATE notebook SET access_pushed = ? WHERE id = ? AND access_pushed < ?',
   notebookUnpushed: 'SELECT id FROM notebook WHERE access_pushed < access_version LIMIT 100',
+  notebookSetPurpose: 'UPDATE notebook SET purpose = ? WHERE id = ?',
+  notebookByPurpose: "SELECT * FROM notebook WHERE space_id = ? AND purpose = ? AND owner_id IS ? AND state != 'deleted' ORDER BY created_at LIMIT 1",
   notebooksOfSpace: 'SELECT * FROM notebook WHERE space_id = ? ORDER BY created_at',
   collectionsAll: 'SELECT * FROM collection ORDER BY name COLLATE NOCASE',
   collectionHasChildren: 'SELECT 1 AS n FROM collection WHERE parent_id = ? LIMIT 1',
