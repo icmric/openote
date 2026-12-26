@@ -14184,6 +14184,7 @@
     "description": "Server updates: the server's own check for a newer release failed. Shown instead of saying it is up to date."
   },
   "shareWebNoViewer": "This server has no web viewer yet, so these links open only in Openote.",
+  "@shareWebNoViewer": {"description": "Share window: said when the server has no web viewer yet, so links open only in the Openote app."},
   "viewerOpenTitle": "Open “{what}”",
   "@viewerOpenTitle": {
     "description": "Web viewer: the title when a link lets people in without asking. what is the notebook.",
@@ -14194,6 +14195,7 @@
     }
   },
   "viewerOpen": "Open",
+  "@viewerOpen": {"description": "Web viewer: the button that opens a notebook when the link lets people in without asking."},
   "shareWatching": "{count, plural, =1{1 person has opened it in a browser} other{{count} people have opened it in a browser}}",
   "@shareWatching": {
     "description": "Share window: how many people have opened the link in a web browser, with no name and no asking.",
